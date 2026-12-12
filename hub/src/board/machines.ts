@@ -1,0 +1,168 @@
+import { serviceBun } from "../service-bun.ts";
+import { availableRelease, newer, releaseVersion } from "../machines/releases.ts";
+import type { SQL } from "bun";
+import { addOnePerson } from "../chat/people.ts";
+import type { Clock } from "../clock.ts";
+import type { Home } from "../home.ts";
+import { expirePendingJoins, removePendingJoin, rename, sayYes } from "../machines/join.ts";
+import { machineRows, type MachineRow } from "../machines/machines.ts";
+import { goneOffered, lastSeen, retire, sayGone } from "../machines/retire.ts";
+import { latestSettings } from "../machines/settings-copy.ts";
+import { askUpdate, lastUpdates, type UpdateRow } from "../machines/update.ts";
+import type { VaultCopies } from "../machines/vault-copies.ts";
+import type { Machine } from "../prerequisites.ts";
+import { readSettings } from "../settings/settings.ts";
+import { line, type Line } from "../text/catalog.ts";
+import { esc, s, t, time, type Page } from "./html.ts";
+import { slotsPress, type Kept } from "./slots.ts";
+
+// The Board's part for the household's machines and Add a person, on Settings: each machine's card with its version,
+// its update and its settings copy, a join request with Yes and a name, Update for every machine, Retire machine on an
+// added machine's card and Retire as gone once it is offered, never on the main machine's (IH14 IH21 IH22 IH29 IH30
+// IH32 IH33 BD49 BD50 BD51).
+
+export interface MachineCard {
+  row: MachineRow;
+  seen: Date;
+  update?: UpdateRow;
+  /** It runs an older copy of the settings than the main machine's newest (IH21). */
+  older: boolean;
+  available?: string;
+  /** Its card offers Retire as gone (IH33). */
+  gone: boolean;
+}
+
+/** Every machine the Hub expects or that asks to join; a retired one is gone from the Board. */
+export async function machineCards(sql: SQL, now: Date, goneAfterDays: number): Promise<MachineCard[]> {
+  await expirePendingJoins(sql, now);
+  const latest = await latestSettings(sql);
+  const updates = await lastUpdates(sql);
+  const rows = await machineRows(sql);
+  const checked = await availableRelease(sql);
+  const current = rows.find(r => r.kind === "main")?.version;
+  const release = checked && current && newer(current, checked) ? current : checked;
+  const out: MachineCard[] = [];
+  for (const row of rows) {
+    if (row.state === "retired") continue;
+    const seen = await lastSeen(sql, row);
+    const update = updates.get(row.machine);
+    out.push({
+      row, seen, ...(update ? { update } : {}),
+      ...(row.state === "joined" && release && row.version !== release ? { available: release } : {}),
+      // An older version, or a copy changed on the machine itself, which it keeps instead of a newer one (IH21).
+      older: row.kind === "added" && row.state === "joined" && ((latest !== null && row.settings_version !== latest) || row.settings_changed),
+      gone: goneOffered(row, seen, now, goneAfterDays),
+    });
+  }
+  return out;
+}
+
+const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
+const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string) =>
+  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit">${t(page, label)}</button></form>`;
+
+/** How a machine's newest update went, as its card says it (BD50). */
+function updateLine(page: Page, c: MachineCard): string {
+  const u = c.update;
+  if (!u) return "";
+  const name = c.row.name;
+  const kept = c.row.version ?? line("notRecorded");
+  if (u.state === "done") return `<p>${t(page, "updateLanded", { machine: name, version: u.version ?? kept })}</p>`;
+  // A failed recovery cannot say which version the machine keeps (IH29).
+  const recovered = u.cause?.key !== "updateCauseNotRecovered" && u.cause?.key !== "updateCauseInterrupted";
+  if (u.state === "failed") return `<p>${t(page, recovered ? "updateFailed" : "updateFailedBroken", { machine: name, cause: u.cause ? s(page, u.cause) : "", version: kept })}</p>` + button(page, "/machines/update", "updateRetry", c.row.machine);
+  return `<p>${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</p>`;
+}
+
+/** The machines' part of Settings, with a Retire as gone preview when one was asked for. */
+export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
+  const head = `<h2>${t(page, "householdMachines")}</h2>`;
+  if (cards === undefined) return head + `<p>${t(page, "storeUnreadable")}</p>`;
+  const shownPreview = preview ? `<section><p>${esc(preview.text)}</p>${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</section>` : "";
+  const available = cards.find((c) => c.available)?.available;
+  const update = available ? `<p>${t(page, "updateAvailable", { version: available })}</p>${button(page, "/machines/update", "updateButton", undefined, available)}` : "";
+  const list = cards.map((c) => {
+    const r = c.row;
+    if (r.state === "asking") {
+      return `<section><h3>${t(page, "machineWantsToJoin", { machine: r.machine })}</h3><form method="post" action="/machines/yes">${hidden("machine", r.machine)}${hidden("request", r.request_id)}` +
+        `<p><label>${t(page, "machineNameLabel")} <input name="name" value="${esc(r.machine)}"></label></p><button type="submit">${t(page, "machineYes")}</button></form>` +
+        `<form method="post" action="/machines/remove-pending">${hidden("machine", r.machine)}${hidden("request", r.request_id)}<button type="submit">${t(page, "machineRemovePending")}</button></form></section>`;
+    }
+    const added = r.kind === "added";
+    const retire = added ? button(page, "/machines/retire", "retireButton", r.machine) + (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine) : button(page, "/machines/gone", "goneSay", r.machine)) : "";
+    return `<section><h3>${esc(r.name)}</h3><p>${t(page, added ? "machineAddedKind" : "machineMainKind")}</p>` +
+      `<p>${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p><p>${t(page, "machineLastSeen", { time: time(page, c.seen) })}</p>` +
+      (c.older ? `<p>${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
+      `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<p><label>${t(page, "machineNameLabel")} <input name="name" value="${esc(r.name)}"></label></p><button type="submit">${t(page, "machineRename")}</button></form>` +
+      retire + (slots?.get(r.machine) ?? "") + `</section>`;
+  }).join("");
+  return head + shownPreview + update + list;
+}
+
+/** Add a person on Settings (BD49). */
+export function addPersonSection(page: Page): string {
+  return `<h3>${t(page, "personAddHeading")}</h3><p>${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
+    `<p><input name="accounts" value=""></p><button type="submit">${t(page, "personAddButton")}</button></form>`;
+}
+
+export interface MachinePressDeps { home: Home; sql: SQL; clock: Clock; vaultCopies: VaultCopies; /** The main machine, this one. */ machine: string }
+
+export type Pressed = { notice?: Line; preview?: { machine: string; text: Line }; kept?: Kept } | null;
+
+/** A press on the machines' part of Settings: what the page says after it, or null for a press about no such machine. */
+export async function machinePress(d: MachinePressDeps, action: string, form: { get(name: string): unknown }): Promise<Pressed> {
+  const machine = String(form.get("machine") ?? "");
+  const now = d.clock.now();
+  const goneAfterDays = readSettings(d.home.settings).settings.goneAfter;
+  const named = async () => (await d.sql`select name from machines where machine = ${machine}` as { name: string }[])[0]?.name ?? machine;
+  switch (action) {
+    case "remove-pending": return await removePendingJoin(d.sql, machine, String(form.get("request") ?? "")) ? { notice: line("machinePendingRemoved", { machine }) } : null;
+    case "yes": { const said = await sayYes(d, machine, String(form.get("name") ?? ""), now, String(form.get("request") ?? "")); return said ? { notice: said } : null; }
+    case "name": { const said = await rename(d.sql, machine, String(form.get("name") ?? "")); return said ? { notice: said } : null; }
+    case "update": {
+      if (!machine) {
+        const offered = form.get("version");
+        if (!releaseVersion(offered)) return null;
+        const asked = await askUpdate(d.sql, now, undefined, offered);
+        // A press that asks nothing new still answers: each machine runs that version or is updating (BD50).
+        return { notice: line(asked.length ? "updateAsked" : "updateNothingAsked") };
+      }
+      if (!(await d.sql`select 1 from machines where machine = ${machine} and state = 'joined'`).length) return null;
+      const asked = await askUpdate(d.sql, now, machine);
+      return { notice: asked.length ? line("updateRetryAsked", { machine: await named() }) : line("updateNothingAsked") };
+    }
+    case "retire": { const r = await retire({ ...d, goneAfterDays }, machine, "retired", now); return r ? { notice: r.line } : null; }
+    case "gone": { const said = await sayGone(d.sql, machine); return said ? { notice: said } : null; }
+    case "gone-preview": {
+      const row = (await d.sql`select * from machines where machine = ${machine} and kind = 'added' and state = 'joined'` as MachineRow[])[0];
+      if (!row) return null;
+      const seen = await lastSeen(d.sql, row);
+      if (!goneOffered(row, seen, now, goneAfterDays)) return null;
+      const zone = readSettings(d.home.settings).settings.timeZone;
+      const at = (when: Date) => time({ zone, gaps: [], dashboards: false }, when);
+      const synced = await d.vaultCopies.lastSync(machine);
+      const text = synced ? line("gonePreview", { machine: row.name, time: at(seen), synced: at(synced) }) : line("gonePreviewNeverSynced", { machine: row.name, time: at(seen) });
+      return { preview: { machine, text } };
+    }
+    case "retire-gone": { const r = await retire({ ...d, goneAfterDays }, machine, "gone", now); return r ? { notice: r.line } : null; }
+    // A machine's working chats (SL10 SL12 SL28): only a machine of the household.
+    case "slots":
+    case "slots-use": {
+      if (!(await d.sql`select 1 from machines where machine = ${machine} and state = 'joined'`).length) return null;
+      return await slotsPress(d.sql, d.home.settings, readSettings(d.home.settings), action, form, now);
+    }
+  }
+  return null;
+}
+
+/** Add a person pressed: the install's step for one person, on this machine (BD49 IH26). */
+export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<Line> {
+  const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""));
+  if ("added" in r) {
+    // A General that took the next free name says why with the added line (CH58 CH61).
+    const added = r.named.length ? line("personAddedBoardNamed", { added: line("personAddedBoard", r.added), named: r.named.join(" ") }) : line("personAddedBoard", r.added);
+    return r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added;
+  }
+  if (r.notice) return r.notice;
+  return line("personNotAdded", { reason: r.refused.join(" ") || line("personBadAccount", { answer: String(form.get("accounts") ?? "") }) });
+}

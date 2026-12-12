@@ -1,0 +1,133 @@
+import type { SQL } from "bun";
+import { esc, layout, t, time, type Page } from "../board/html.ts";
+import type { Clock } from "../clock.ts";
+import { HubError } from "../errors.ts";
+import type { Home } from "../home.ts";
+import type { Read } from "../settings/settings.ts";
+import { line } from "../text/catalog.ts";
+import { listed } from "../chat/posts.ts";
+import { saveKey, toolOf } from "../tools/logins.ts";
+import { consumers, entries, ownerName, secretName, usersOf, type Entry } from "./list.ts";
+import { kindOf, readValue, removeSecret, setSecret, writeValue } from "./store.ts";
+
+// The Board's Secrets page (SE12 to SE15): every secret with its owner, its holder, set or not set, when and by whom,
+// and what uses it. A value typed here is set or changed in its one place (SE06 SE14), shows only on a press of Show,
+// on the page that press returns (SE13), and is removed only after the page names everything that still uses it (SE15).
+
+/** What a person may type on the Board: a chat app's token, a per-token key, a tool's fixed key (SE06 SE21). */
+const TYPED = new Set(["bot", "key", "tool-key"]);
+/** What Remove takes: what was typed, and a tool login, which the tool's own sign-in sets again (SE15 SE07). */
+const REMOVABLE = new Set([...TYPED, "tool-login"]);
+/** What Show reveals: every value the main machine holds; never a plan login, which the Hub never reads (SE03 SE13). */
+export const showable = (name: string): boolean => !["plan-login", "machine-key", "backup-key", "backup-login"].includes(kindOf(name) ?? "plan-login");
+
+/** Who set a value, as the row says it (SE12): typed on the Board says only that, since the Board has no sign-in (X30). */
+function setWords(page: Page, e: Entry): string {
+  if (e.setAt === null) return t(page, "secretNotSet");
+  const at = time(page, e.setAt);
+  if (e.setBy === "board") return t(page, "secretSetOnBoard", { time: at });
+  const who = e.setBy === "join" ? line("secretByJoin") : e.setBy === "sign-in" ? line("secretBySignIn") : e.setBy?.startsWith("account:") ? e.setBy.slice(8) : line("secretByInstall");
+  return t(page, "secretSetBy", { time: at, who });
+}
+
+const hiddenName = (e: Entry) => `<input type="hidden" name="name" value="${esc(e.name)}">`;
+
+/** One secret's row, its buttons, and its value when Show was pressed for it on this page. */
+function rowOf(page: Page, e: Entry, people: Map<number, string>, users: string[], shown: { name: string; value: string } | null, servers: string | null = null): string {
+  const head = t(page, "secretRowHead", { secret: e.what, owner: ownerName(e.name, people), holder: e.holderName });
+  const used = t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") });
+  const kind = kindOf(e.name) ?? "";
+  const show = showable(e.name) && e.setAt !== null ? `<form method="post" action="/secrets/show">${hiddenName(e)}<button type="submit">${t(page, "buttonShow")}</button></form>` : "";
+  const set = TYPED.has(kind) ? `<form method="post" action="/secrets/set">${hiddenName(e)}<label>${t(page, "secretValueLabel")} <input type="password" name="value" value="" autocomplete="off"></label>` +
+    `<button type="submit">${t(page, e.setAt === null ? "buttonSecretSet" : "buttonSecretChange")}</button></form>` : "";
+  const remove = REMOVABLE.has(kind) && e.setAt !== null ? `<form method="post" action="/secrets/remove">${hiddenName(e)}<button type="submit">${t(page, "buttonSecretRemove")}</button></form>` : "";
+  const value = shown && shown.name === e.name ? `<p><code>${t(page, "secretShownLabel", { secret: e.what, value: shown.value })}</code></p>` : "";
+  return `<li>${head} · ${setWords(page, e)} · ${used}${servers ? `<p><small>${t(page, "discordServerName", { server: servers })}</small></p>` : ""}${value}${show}${set}${remove}</li>`;
+}
+
+export interface SecretsView { notice?: string; shown?: { name: string; value: string }; confirm?: { name: string; users: string[] } }
+
+/** The Secrets page: what a press did, a remove to confirm, then the list. */
+export async function secretsPage(sql: SQL, page: Page, home: Home, read: Read, machine: string, v: SecretsView = {}): Promise<string> {
+  const list = await entries(sql, home, read, machine);
+  const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
+  const machines = new Map(list.map((e) => [e.holder, e.holderName]));
+  const users = await consumers(sql);
+  const notice = v.notice ? `<p><strong>${esc(v.notice)}</strong></p>` : "";
+  const confirm = v.confirm
+    ? `<p><strong>${t(page, "secretBeforeRemove", { secret: secretName(v.confirm.name), users: v.confirm.users.length ? listed(v.confirm.users) : line("partNothing") })}</strong></p>` +
+      `<form method="post" action="/secrets/remove"><input type="hidden" name="name" value="${esc(v.confirm.name)}"><input type="hidden" name="yes" value="yes"><button type="submit">${t(page, "buttonSecretRemove")}</button></form>`
+    : "";
+  const servers = await sql`select distinct s.name from discord_servers s join accounts a on a.platform = 'discord'
+    where s.id = a.server order by s.name` as { name: string }[];
+  const rows = list.map((e) => rowOf(page, e, people, usersOf(e.name, read, users, machines, e.holder), v.shown ?? null, e.name === "bots/discord" && servers.length ? listed(servers.map(s => s.name)) : null));
+  return layout(page, "secretsHeading", notice + confirm + `<p>${t(page, "secretsAbout")}</p>` + (rows.length ? `<ul>${rows.join("")}</ul>` : `<p>${t(page, "secretsNone")}</p>`));
+}
+
+/** Every user of a secret, on every holder, named once (SE15). */
+async function allUsers(sql: SQL, home: Home, read: Read, machine: string, name: string): Promise<string[]> {
+  const list = (await entries(sql, home, read, machine)).filter((e) => e.name === name);
+  const machines = new Map(list.map((e) => [e.holder, e.holderName]));
+  const users = await consumers(sql);
+  return [...new Set(list.flatMap((e) => usersOf(name, read, users, machines, e.holder)))];
+}
+
+/**
+ * A press on the Secrets page (SE06 SE13 SE14 SE15): Set or Change writes the one value and lists it as set on the
+ * Board; Show gives the page with that value; Remove first names every user, then removes it everywhere it is held.
+ * Null for a press that names no secret of the list.
+ */
+export async function secretPress(sql: SQL, home: Home, read: Read, machine: string, clock: Clock, action: string, form: { get(name: string): unknown }): Promise<SecretsView | null> {
+  const text = (k: string) => { const v = form.get(k); return typeof v === "string" ? v : ""; };
+  const name = text("name").trim();
+  const listedHere = (await entries(sql, home, read, machine)).some((e) => e.name === name);
+  const kind = kindOf(name);
+  if (!kind || !listedHere) return null;
+  const said = secretName(name);
+  if (action === "set") {
+    if (!TYPED.has(kind)) return null;
+    const value = text("value").trim();
+    if (!value) return { notice: line("secretEmpty") };
+    const [, person = "", tool = ""] = name.split("/");
+    const spec = kind === "tool-key" ? toolOf(read.agents, Number(person), tool) : null;
+    if (kind === "tool-key" && spec?.login !== "key") return null;
+    try {
+      await setSecret(sql, home, machine, name, () => spec ? saveKey(home, spec, value) : writeValue(home, name, value), "board", clock.now());
+    } catch (e) { if (e instanceof HubError) return { notice: e.line }; throw e; }
+    return { notice: line("secretSaved", { secret: said }) };
+  }
+  if (action === "show") {
+    const raw = showable(name) ? readValue(home, name) : null;
+    const value = raw === null ? null : shownValue(name, raw);
+    if (value === null) return { notice: line("secretCannotShow", { secret: said }) };
+    return { shown: { name, value } };
+  }
+  if (action === "remove") {
+    if (!REMOVABLE.has(kind)) return null;
+    if (text("yes") !== "yes") return { confirm: { name, users: await allUsers(sql, home, read, machine, name) } };
+    // A tool login removed is no login: its chats get the tool's sign-in link again, never another login (SE15 X09).
+    // Its row is held and its version moved on before its file goes, under the lock a renewal settles under, so a
+    // renewal still on its way matches no version and brings nothing back (LG41).
+    const [, person = "", tool = ""] = name.split("/");
+    await removeSecret(sql, home, machine, name, kind !== "tool-login" ? undefined : async (tx) => {
+      await tx`update tool_logins set state = 'missing', version = version + 1, broken_since = coalesce(broken_since, ${clock.now()}), renewable = false,
+               expires_at = null, account = null, renewing_at = null where person = ${Number(person)} and tool = ${tool}`;
+    });
+    return { notice: line("secretRemoved", { secret: said }) };
+  }
+  return null;
+}
+
+/**
+ * The value as a person uses it: a tool's key without the address it was typed for, a tool login's access token, a
+ * sign-in's client secret, which its tool's registration gave; null for a sign-in whose tool gave none, as a public
+ * client's gives none, whose verifier the Hub made and no person uses.
+ */
+export function shownValue(name: string, raw: string): string | null {
+  const kind = kindOf(name);
+  const field = (k: string) => { try { const v = (JSON.parse(raw) as Record<string, unknown>)[k]; return typeof v === "string" && v ? v : null; } catch { return null; } };
+  if (kind === "tool-key") return raw.split("\n")[1]?.trim() ?? "";
+  if (kind === "tool-login") return field("access") ?? "";
+  if (kind === "sign-in") return field("clientSecret");
+  return raw.trim();
+}

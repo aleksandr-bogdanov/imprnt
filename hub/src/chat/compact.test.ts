@@ -1,0 +1,607 @@
+import { sessionTurns, type Call } from "../engines/test-engine.ts";
+import { afterEach, expect, test } from "bun:test";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { DEFAULT_PRESET, presetId, type Preset } from "../engines/presets.ts";
+
+const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+import { DEFAULTS } from "../settings/settings.ts";
+import { doneAll, onDone } from "../test-home.ts";
+import { compactAt } from "./compact.ts";
+import { request } from "./lifecycle.ts";
+import { setting, type ChatHome } from "./test-chats.ts";
+import { chatNamed, FakeHarvester, household, ownTurn, press, read, tool, until } from "./test-lifecycle.ts";
+
+afterEach(doneAll, 60_000);
+const SLOW = 180_000;
+const promptOf = (h: ChatHome, call: Call) => call.session ? sessionTurns(h.t.engines.dir, call.pid!).join("\n") : call.engine === "opencode" ? call.args.at(-1)! : call.stdin;
+
+/** A chat with some talk, answered, whose engine reported `size` tokens read for its last turn. */
+async function talked(h: ChatHome, person: number, name: string, size = 1200, account = "111") {
+  const chat = await h.chat(person, "discord", name);
+  h.script({ steps: [{ text: "The budget is 400 a month." }], tokens: { input: size - 200, output: 50, cached: 200 } });
+  const m = h.discord.say(chat.place, account, "Our grocery budget is 400 a month.");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  return chat;
+}
+
+test("[CH41][CH43][CH46][CH45][CH42] asked in words, a chat with talk the vault lacks offers a harvest first; the harvest saves it, the handover names those notes, the fresh conversation starts from it, and one line says the size before and after, on each engine", async () => {
+  for (const preset of [undefined, CODEX, DEFAULT_PRESET]) {
+  const harvester = new FakeHarvester();
+  harvester.saves = ["finances/grocery-budget"];
+  const { h, mara } = await household({ harvester, ...(preset ? { preset } : {}) });
+  const chat = await talked(h, mara.id, "Budget");
+  const before = (await chatNamed(h, "Budget"))!;
+  expect(before.session).not.toBeNull();
+  h.script({ steps: [{ text: "Handover: the grocery budget is 400 a month, saved in finances/grocery-budget. Open: the holiday budget." }] });
+  const ctx = await ownTurn(h, chat.id, mara.id, "compact this chat, keep the open deadlines");
+  expect((await tool(ctx, "chat_compact", { keep: "the open deadlines" })).refused).toBe(false);
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
+  expect((await h.sql`select shows, buttons from questions where kind = 'compact-first'`)[0].shows).toBe("Part of this talk is not in the vault yet.");
+  await press(h, "compact-first", "Harvest first");
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  expect(harvester.runs.length).toBe(1);
+  // Read the prompt on the transport the engine actually received.
+  const handing = h.t.engines.calls().at(-1)!;
+  expect(promptOf(h, handing)).toContain("name them for the fresh conversation to find: finances/grocery-budget. Keep: the open deadlines.");
+  const after = (await chatNamed(h, "Budget"))!;
+  // Name, channel, setup and instructions stay; only the conversation is new.
+  expect({ name: after.name, place: after.place, preset: after.preset, engine: after.engine }).toEqual({ name: before.name, place: before.place, preset: before.preset, engine: before.engine });
+  expect(after.session).toBeNull();
+  await until(h, () => read(h, chat.place).some((l) => l.startsWith("Budget is compacted")));
+  expect(read(h, chat.place).filter((l) => /^Budget is compacted: \d+ tokens down to 26 tokens\. Its name, setup and instructions are unchanged\.$/.test(l)).length).toBe(1);
+  if (!preset) expect(read(h, chat.place)).toContain("Budget is compacted: 1200 tokens down to 26 tokens. Its name, setup and instructions are unchanged.");
+  expect(read(h, chat.place)).toContain("Budget goes on in a fresh conversation from this handover: Handover: the grocery budget is 400 a month, saved in finances/grocery-budget. Open: the holiday budget.");
+  // The next answer comes from a fresh conversation that starts from the handover.
+  h.script({ steps: [{ text: "400." }] });
+  const next = h.discord.say(chat.place, "111", "what is the budget?");
+  expect(await until(h, async () => !!(await h.message(next.id))?.delivered_at)).toBe(true);
+  const fresh = h.t.engines.calls().at(-1)!;
+  expect(fresh.engine).toBe(preset?.engine ?? "claude-code");
+  expect(fresh.args).not.toContain(before.session!);
+  expect(promptOf(h, fresh)).toContain("[This conversation starts fresh from the handover the agent wrote before:]\nHandover: the grocery budget is 400 a month");
+  expect(promptOf(h, fresh)).not.toContain("Our grocery budget is 400 a month.");
+  // No turn's own folder is left, the handover's included.
+  expect(readdirSync(h.t.work).filter((n) => n.startsWith(`${chat.id}-`))).toEqual([]);
+  await h.stop({ endTurns: true });
+  }
+}, SLOW);
+
+test("[CH46] a handover that fails leaves its folder behind no more than one that is written", async () => {
+  const { h, mara } = await household({ harvester: new FakeHarvester() });
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
+  h.script({ steps: [{ fail: "the model refused the request" }] });
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
+  expect(readdirSync(h.t.work).filter((n) => n.startsWith(`${chat.id}-`))).toEqual([]);
+}, SLOW);
+
+test("[CH45][CH49] a conversation's size is the context its engine reports for its last turn; a turn that reports none clears it, a failed one too, and the stored text counts, which a compact by setting goes by", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off" });
+  // Claude Code reports each request's input, the cached part included.
+  const budget = await talked(h, mara.id, "Budget", 1500);
+  expect(Number((await chatNamed(h, "Budget"))!.size)).toBe(1500);
+  // A turn that fails reports no size: the old one is cleared, not kept.
+  h.script({ steps: [{ fail: "the model refused the request" }] });
+  const failed = h.discord.say(budget.place, "111", "and the rent?");
+  expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.size).toBeNull();
+  // Codex's usage is the thread's running total, no conversation size: an old size is cleared, not kept.
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [opus, CODEX], household: presetId(CODEX) });
+  const rent = await h.chat(mara.id, "discord", "Rent");
+  await h.sql`update chats set size = 99999 where id = ${rent.id}`;
+  h.script({ steps: [{ text: "Rent is 900." }], tokens: { input: 5000, output: 50, cached: 4000 } });
+  const asked = `what is the rent? ${"the flat ".repeat(500)}`;
+  const m = h.discord.say(rent.place, "111", asked);
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect((await chatNamed(h, "Rent"))!.size).toBeNull();
+  // The stored text then counts, at 4 characters a token: the message's 4518 and the answer's 12, 4530 characters.
+  expect(asked.length + "Rent is 900.".length).toBe(4530);
+  const { sizeOf } = await import("./harvest.ts");
+  expect(await sizeOf(h.sql, (await chatNamed(h, "Rent"))!)).toBe(1133);
+  await h.sql`update chats set compaction = 'size 1134' where id = ${rent.id}`;
+  await h.run(5, ["turn"]);
+  expect(harvester.runs.filter((r) => r.chat === Number(rent.id))).toEqual([]);
+  await h.sql`update chats set compaction = 'size 1133' where id = ${rent.id}`;
+  expect(await until(h, () => harvester.runs.some((r) => r.chat === Number(rent.id)))).toBe(true);
+}, SLOW);
+
+test("[CH46] a handover written in a fresh conversation starts from the handover before it, as a fresh turn does", async () => {
+  const { h, mara } = await household({ harvester: new FakeHarvester() });
+  const chat = await talked(h, mara.id, "Budget");
+  // Just compacted: no conversation yet, the handover it starts from.
+  await h.sql`update chats set handover = 'Handover: open thread, the holiday budget.', session = null, session_preset = null,
+              compacted_to = (select max(id) from messages where chat = ${chat.id}), harvested_to = 1000000000 where id = ${chat.id}`;
+  const calls = h.t.engines.calls().length;
+  h.script({ steps: [{ text: "Handover: the holiday budget is still open." }] });
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.handover === "Handover: the holiday budget is still open.")).toBe(true);
+  const handing = h.t.engines.calls().slice(calls);
+  expect(handing.length).toBe(1);
+  expect(handing[0]!.args).not.toContain("--resume");
+  expect(handing[0]!.stdin).toContain("[This conversation starts fresh from the handover the agent wrote before:]\nHandover: open thread, the holiday budget.");
+}, SLOW);
+
+test("[CH43] the harvested mark stops before a message still waiting for its answer: once answered, it is not in the vault, and the next compact offers the harvest", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget");
+  // A message waits, unanswered, as the harvest starts: the chat is paused.
+  await h.sql`update chats set paused = true where id = ${chat.id}`;
+  const waiting = h.discord.say(chat.place, "111", "and the rent?");
+  expect(await until(h, async () => !!(await h.message(waiting.id)))).toBe(true);
+  h.script({ steps: [{ text: "Handover: budget 400." }] });
+  await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  expect(harvester.runs.length).toBe(1);
+  expect(Number((await chatNamed(h, "Budget"))!.harvested_to)).toBeLessThan(Number((await h.message(waiting.id)).id));
+  await h.sql`update chats set paused = false where id = ${chat.id}`;
+  h.script({ steps: [{ text: "Rent is 900." }] });
+  expect(await until(h, async () => !!(await h.message(waiting.id))?.delivered_at)).toBe(true);
+  // Asked on the Board, so no new message of the ask itself is talk the vault lacks.
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
+}, SLOW);
+
+test("[CH44] one conversation change at a time per chat: a second request waits for the first, and asking the same again is the same request", async () => {
+  const harvester = new FakeHarvester();
+  let letGo!: () => void;
+  harvester.hold = new Promise<void>((r) => { letGo = r; });
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }), compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget");
+  const compact = await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  // The same ask again, once the first has moved on, is that first request.
+  expect(await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() })).toBe(compact);
+  const change = await request(h.sql, { chat: chat.id, kind: "change", person: mara.id, args: { model: "sonnet" }, at: h.t.clock.now() });
+  await h.run(5, ["turn"]);
+  expect((await h.sql`select state, step from requests where id = ${change}`)[0]).toEqual({ state: "open", step: null });
+  expect((await chatNamed(h, "Budget"))!.model).toBeNull();
+  h.script({ steps: [{ text: "Handover: budget 400." }] });
+  letGo();
+  expect(await until(h, async () => (await h.sql`select state from requests where id = ${change}`)[0].state === "done")).toBe(true);
+  expect((await h.sql`select state from requests where id = ${compact}`)[0].state).toBe("done");
+  expect((await chatNamed(h, "Budget"))!.model).toBe("sonnet");
+  expect(harvester.runs.length).toBe(1);
+}, SLOW);
+
+test("[EN15][CH44] a change asked while a turn runs applies after that turn and before the next: the next message runs on the new model and effort in the same conversation", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  const chat = await talked(h, mara.id, "Budget");
+  const session = (await chatNamed(h, "Budget"))!.session;
+  const { driven } = await import("./test-chats.ts");
+  const go = driven(h, [{ tool: "Read", input: { file_path: "notes" } }]);
+  const first = h.discord.say(chat.place, "111", "add up the receipts");
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
+  const ctx = await ownTurn(h, chat.id, mara.id, "use sonnet at max effort from now on");
+  expect((await tool(ctx, "chat_change", { model: "sonnet", effort: "max" })).refused).toBe(false);
+  // A second message queued behind the running turn.
+  const second = h.discord.say(chat.place, "111", "and the bills?");
+  for (let i = 0; i < 3; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
+  go([{ text: "Receipts: 120." }]);
+  expect(await until(h, async () => !!(await h.message(first.id))?.answered_at)).toBe(true);
+  h.script({ steps: [{ text: "Bills: 80." }] });
+  expect(await until(h, async () => !!(await h.message(second.id))?.delivered_at)).toBe(true);
+  const call = h.t.engines.calls().at(-1)!;
+  expect(call.args[call.args.indexOf("--model") + 1]).toBe("sonnet");
+  expect(call.args[call.args.indexOf("--effort") + 1]).toBe("max");
+  expect(call.args[call.args.indexOf("--resume") + 1]).toBe(session!);
+  expect((await chatNamed(h, "Budget"))!.session).toBe(session);
+}, SLOW);
+
+test("[EN15][CH44] a setup change closes the chat to new turns as it is asked, and the chat stays closed while another change of it is still asked", async () => {
+  const { h, mara } = await household({ start: false });
+  const chat = await h.chat(mara.id, "discord", "Budget");
+  const first = await request(h.sql, { chat: chat.id, kind: "change", person: mara.id, args: { effort: "max" }, at: h.t.clock.now() });
+  // Closed by the ask itself, before the chats have read the request at all.
+  expect((await chatNamed(h, "Budget"))!.changing).toBe(true);
+  await request(h.sql, { chat: chat.id, kind: "change", person: mara.id, args: { effort: "low" }, at: h.t.clock.now() });
+  const { done } = await import("./lifecycle.ts");
+  const row = (await h.sql`select * from requests where id = ${first}`)[0];
+  await done(h.sql, row, h.t.clock.now());
+  expect((await chatNamed(h, "Budget"))!.changing).toBe(true);
+  const second = (await h.sql`select * from requests where state = 'open' and kind = 'change'`)[0];
+  await done(h.sql, second, h.t.clock.now());
+  expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
+}, SLOW);
+
+test("[EN22][EN15] a change asked after an engine change is worked out on the new engine when it runs: an effort change keeps Codex, and no second harvest runs", async () => {
+  const harvester = new FakeHarvester();
+  let letGo!: () => void;
+  harvester.hold = new Promise<void>((r) => { letGo = r; });
+  harvester.saves = ["finances/budget"];
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [opus, CODEX], compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget");
+  const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex, and use xhigh effort");
+  expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  // Asked while the chat still runs on Claude Code: only the effort is asked.
+  expect((await tool(ctx, "chat_change", { effort: "xhigh" })).refused).toBe(false);
+  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
+  letGo();
+  expect(await until(h, async () => (await h.sql`select 1 from requests where kind = 'change' and state = 'open'`).length === 0)).toBe(true);
+  const after = (await chatNamed(h, "Budget"))!;
+  expect({ engine: after.engine, preset: after.preset, effort: after.effort }).toEqual({ engine: "codex", preset: presetId(CODEX), effort: "xhigh" });
+  expect(harvester.runs.length).toBe(1);
+}, SLOW);
+
+test("[EN22] an engine change whose old engine's program is missing harvests and writes its handover on the new one, as a turn would refuse to start there", async () => {
+  const harvester = new FakeHarvester();
+  harvester.saves = ["finances/budget"];
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [opus, CODEX] });
+  const chat = await talked(h, mara.id, "Budget");
+  // Claude Code's login is still there; its program is not.
+  const { rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  rmSync(join(h.t.bin, "claude"));
+  const calls = h.t.engines.calls().length;
+  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
+  const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
+  expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
+  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
+  expect(h.t.engines.calls().slice(calls).map((c) => c.engine)).toEqual(["codex"]);
+}, SLOW);
+
+test("[BD54][EN15] an archived chat's setup change is applied, never marked done unapplied", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set state = 'archived' where id = ${chat.id}`;
+  const ctx = await ownTurn(h, mara.discord!.id, mara.id, "budget on sonnet please");
+  expect((await tool(ctx, "chat_change", { chat: "Budget", model: "sonnet" })).refused).toBe(false);
+  expect(await until(h, async () => (await h.sql`select state from requests where kind = 'change'`)[0].state === "done")).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.model).toBe("sonnet");
+}, SLOW);
+
+test("[CH49] a compact by setting that failed is not tried again until something changes: a new message, a changed setting or a person's ask", async () => {
+  const harvester = new FakeHarvester();
+  harvester.fail = true;
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off" });
+  const chat = await talked(h, mara.id, "Rent", 5000);
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  const failed = "Rent is not compacted: the harvest did not save its talk to the vault. Its conversation is as it was.";
+  expect(await until(h, () => read(h, chat.place).includes(failed))).toBe(true);
+  await h.run(10, ["turn"]);
+  expect(harvester.runs.length).toBe(1);
+  expect(read(h, chat.place).filter((l) => l === failed).length).toBe(1);
+  // A new message is something new to compact.
+  h.script({ steps: [{ text: "ok" }], tokens: { input: 4800, output: 5, cached: 200 } });
+  const m = h.discord.say(chat.place, "111", "one more");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect(await until(h, () => harvester.runs.length === 2)).toBe(true);
+  // So is a changed setting.
+  await h.run(10, ["turn"]);
+  expect(harvester.runs.length).toBe(2);
+  await h.sql`update chats set compaction = 'size 1000' where id = ${chat.id}`;
+  expect(await until(h, () => harvester.runs.length === 3)).toBe(true);
+}, SLOW);
+
+test("[CH43][CH44] the harvested mark is the last message the harvest covered: a message that came during the harvest is not in the vault, and the next compact offers the harvest again", async () => {
+  const harvester = new FakeHarvester();
+  let letGo!: () => void;
+  harvester.hold = new Promise<void>((r) => { letGo = r; });
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget", 5000);
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  const meanwhile = h.discord.say(chat.place, "111", "and the rent?");
+  await h.run(3, ["turn"]);
+  h.script({ steps: [{ text: "Handover: budget 400." }] });
+  await h.sql`update chats set compaction = 'off' where id = ${chat.id}`;
+  letGo();
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  h.script({ steps: [{ text: "Rent is 900." }] });
+  expect(await until(h, async () => !!(await h.message(meanwhile.id))?.delivered_at)).toBe(true);
+  const after = (await chatNamed(h, "Budget"))!;
+  expect(Number(after.harvested_to)).toBeLessThan(Number((await h.message(meanwhile.id)).id));
+  const ctx = await ownTurn(h, chat.id, mara.id, "compact this chat");
+  await tool(ctx, "chat_compact");
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
+}, SLOW);
+
+test("[CH46][CH49] stopping the chats ends a running harvest and a handover: the runtime's shutdown reaches them, and it waits for them to end", async () => {
+  const harvester = new FakeHarvester();
+  harvester.hold = new Promise<void>(() => {});
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget", 5000);
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  const stopped = await Promise.race([h.stop({ endTurns: true }).then(() => true), Bun.sleep(20_000).then(() => false)]);
+  expect(stopped).toBe(true);
+  expect(harvester.runs[0]).toMatchObject({ stopped: true, ended: true });
+  expect((await h.sql`select stopped_at from jobs where kind = 'harvest'`)[0].stopped_at).not.toBeNull();
+}, SLOW);
+
+test("[CH46][CH49] stopping the chats ends a running handover: its engine and the command it runs end, its folder goes, and the stop waits for that", async () => {
+  const { h, mara } = await household({ harvester: new FakeHarvester() });
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
+  // The handover's engine runs a command that lasts until it is killed.
+  const pidFile = join(h.t.root, "handover-command.pid");
+  const engines = () => readdirSync(join(h.t.engines.dir, "calls")).map((n) => Number(n.replace(/\.json$/, "").split("-")[1]));
+  const pid = () => (existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : 0);
+  // Ended at the end whatever the test did, so nothing it started outlives it.
+  onDone(async () => { for (const p of [...engines(), pid()]) { try { if (p) process.kill(p, "SIGKILL"); } catch { /* gone already */ } } });
+  h.script({ steps: [{ sleep: pidFile }] });
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, () => pid() > 0)).toBe(true);
+  const command = pid();
+  const stopped = await Promise.race([h.stop({ endTurns: true }).then(() => true), Bun.sleep(20_000).then(() => false)]);
+  expect(stopped).toBe(true);
+  const alive = (p: number) => { try { process.kill(p, 0); return true; } catch { return false; } };
+  for (let i = 0; i < 100 && alive(command); i++) await Bun.sleep(20);
+  expect(alive(command)).toBe(false);
+  expect(readdirSync(h.t.work).filter((n) => n.startsWith(`${chat.id}-`))).toEqual([]);
+  expect((await h.sql`select stopped_at from jobs where kind = 'handover'`)[0].stopped_at).not.toBeNull();
+  expect((await chatNamed(h, "Budget"))!.compacted_at).toBeNull();
+}, SLOW);
+
+test("[CH43] Compact without skips the harvest", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const chat = await talked(h, mara.id, "Budget");
+  h.script({ steps: [{ text: "Handover: nothing open." }] });
+  const ctx = await ownTurn(h, chat.id, mara.id);
+  await tool(ctx, "chat_compact");
+  await press(h, "compact-first", "Compact without");
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  expect(harvester.runs).toEqual([]);
+}, SLOW);
+
+test("[CH44] a compact waits for a running turn to end, and a message that arrives meanwhile is answered after it", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const chat = await h.chat(mara.id, "discord", "Budget");
+  const { driven } = await import("./test-chats.ts");
+  const go = driven(h, [{ tool: "Read", input: { file_path: "notes" } }]);
+  const first = h.discord.say(chat.place, "111", "add up the receipts");
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
+  // The turn's engine has started, and recorded its start.
+  for (let i = 0; i < 200 && !h.t.engines.calls().length; i++) await Bun.sleep(20);
+  const started = h.t.engines.calls().length;
+  expect(started).toBe(1);
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "person" }, at: h.t.clock.now() });
+  await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
+  for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(200); }
+  // No handover starts while the turn runs.
+  expect(h.t.engines.calls().length).toBe(started);
+  expect((await chatNamed(h, "Budget"))!.compacted_at).toBeNull();
+  const second = h.discord.say(chat.place, "111", "and the bills?");
+  h.script({ steps: [{ text: "Handover: receipts added." }] });
+  go([{ text: "Receipts: 120." }]);
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  h.script({ steps: [{ text: "Bills: 80." }] });
+  expect(await until(h, async () => !!(await h.message(second.id))?.answered_at)).toBe(true);
+  const compacted = new Date((await chatNamed(h, "Budget"))!.compacted_at!).getTime();
+  expect(new Date((await h.message(first.id)).answered_at).getTime()).toBeLessThanOrEqual(compacted);
+  expect(new Date((await h.message(second.id)).acked_at).getTime()).toBeGreaterThanOrEqual(compacted);
+}, SLOW);
+
+test("[CH49][CH51] by the chat's compaction setting the Hub compacts by itself, harvesting first; a message meanwhile waits with its card saying so; off means it never does; a failed harvest compacts nothing and says why", async () => {
+  expect(DEFAULTS().compaction).toEqual({ mode: "size", tokens: 200_000 });
+  // A room not larger than the size compacts at the room less a tenth.
+  expect(compactAt({ mode: "size", tokens: 200_000 }, 200_000)).toBe(180_000);
+  expect(compactAt({ mode: "size", tokens: 200_000 }, 1_000_000)).toBe(200_000);
+  expect(compactAt({ mode: "share", percent: 80 }, 100_000)).toBe(80_000);
+  const harvester = new FakeHarvester();
+  let letGo!: () => void;
+  harvester.hold = new Promise<void>((r) => { letGo = r; });
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", suggestShare: 100 });
+  const chat = await talked(h, mara.id, "Budget", 5000);
+  await h.run(5, ["turn"]);
+  expect(await h.sql`select * from requests`).toEqual([]);
+  // The chat's own setting: a small fixed size, which it is past.
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  h.script({ steps: [{ text: "Handover: budget 400." }] });
+  const waiting = h.discord.say(chat.place, "111", "and the rent?");
+  await h.run(35, ["turn"]);
+  expect((await h.card(waiting.id))?.text).toContain("this chat is being saved to the vault and compacted first.");
+  expect((await h.message(waiting.id)).acked_at).toBeNull();
+  letGo();
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  h.script({ steps: [{ text: "Rent is 900." }] });
+  expect(await until(h, async () => !!(await h.message(waiting.id))?.delivered_at)).toBe(true);
+  // A harvest that fails: nothing is compacted, and the chat says why.
+  harvester.hold = null;
+  harvester.fail = true;
+  const other = await talked(h, mara.id, "Rent", 5000);
+  await h.sql`update chats set compaction = 'size 2000' where id = ${other.id}`;
+  expect(await until(h, () => read(h, other.place).includes("Rent is not compacted: the harvest did not save its talk to the vault. Its conversation is as it was."))).toBe(true);
+  expect((await chatNamed(h, "Rent"))!.compacted_at).toBeNull();
+}, SLOW);
+
+test("[CH48] a chat suggests a compact once, when its conversation passes the suggest share of its model's room", async () => {
+  const { h, mara } = await household();
+  setting(h, { compaction: "off" });
+  const chat = await talked(h, mara.id, "Budget", 120_000);
+  const line = "This chat's conversation now fills more than 50 percent of its model's room. Ask me to compact this chat to make it short again.";
+  expect(await until(h, () => read(h, chat.place).includes(line))).toBe(true);
+  h.script({ steps: [{ text: "ok" }], tokens: { input: 130_000, output: 5, cached: 0 } });
+  const m = h.discord.say(chat.place, "111", "more");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  await h.run(3, ["turn"]);
+  expect(read(h, chat.place).filter((l) => l === line).length).toBe(1);
+}, SLOW);
+
+test("[EN15][EN25] a person asks the chat for another effort or model: the chat offers only what its engine listed, the engine decides an effort, and the change applies from the next reply with the conversation kept", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  const chat = await talked(h, mara.id, "Budget");
+  const session = (await chatNamed(h, "Budget"))!.session;
+  const ctx = await ownTurn(h, chat.id, mara.id, "what can you run on?");
+  // Claude Code has listed no efforts yet: the chat names none of its own.
+  expect((await tool(ctx, "chat_change")).text).toBe("Budget runs on Claude Code opus, model opus, effort high. Its models: opus, sonnet. Its efforts: none listed by its engine yet, which judges an effort asked for on the next reply. Other setups: Claude Code opus.");
+  // An effort Claude Code does not know is asked; Claude Code itself refuses it on the next reply, by its warning.
+  expect((await tool(ctx, "chat_change", { effort: "turbo" })).refused).toBe(false);
+  expect(await until(h, () => read(h, chat.place).includes("Setup of Budget changed: effort turbo. It applies from the chat's next reply."))).toBe(true);
+  h.script({ steps: [{ text: "ok" }] });
+  const m = h.discord.say(chat.place, "111", "go on");
+  expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
+  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("its engine does not take the effort turbo for model opus. Pick one of: low, medium, high, xhigh, max on the Board. Your message is kept."))).toBe(true);
+  // Now the chat offers the efforts Claude Code named, and refuses another name in its terms.
+  expect((await tool(ctx, "chat_change")).text).toContain("Its efforts: low, medium, high, xhigh, max.");
+  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("The change to Budget was not made: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max. Nothing was changed. Ask again.");
+  expect((await tool(ctx, "chat_change", { effort: "max", model: "sonnet" })).refused).toBe(false);
+  expect(await until(h, () => read(h, chat.place).includes("Setup of Budget changed: model sonnet · effort max. It applies from the chat's next reply."))).toBe(true);
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  const call = h.t.engines.calls().at(-1)!;
+  expect(call.args.join(" ")).toContain("--model sonnet --effort max");
+  expect(call.args).toContain("--resume");
+  expect((await chatNamed(h, "Budget"))!.session).toBe(session);
+}, SLOW);
+
+test("[EN22] an engine change runs a compact's steps: a harvest, a handover that names what it saved, then a fresh conversation on the new engine; a failed harvest changes nothing", async () => {
+  const harvester = new FakeHarvester();
+  harvester.saves = ["finances/budget"];
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+  setting(h, { presets: [opus, codex] });
+  const chat = await talked(h, mara.id, "Budget");
+  harvester.fail = true;
+  const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
+  await tool(ctx, "chat_change", { setup: "gpt-5.5" });
+  expect(await until(h, () => read(h, chat.place).includes("The change to Budget was not made: the harvest did not save its talk to the vault. Nothing was changed. Ask again."))).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.engine).not.toBe("codex");
+  harvester.fail = false;
+  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
+  await tool(ctx, "chat_change", { setup: "gpt-5.5" });
+  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(h.t.engines.calls().at(-1)!.stdin).toContain("finances/budget");
+  expect(await until(h, () => read(h, chat.place).includes("Setup of Budget changed: engine Codex gpt-5.5, effort medium, in a fresh conversation that starts from a handover. It applies from the chat's next reply."))).toBe(true);
+  h.script({ steps: [{ text: "400." }] });
+  const m = h.discord.say(chat.place, "111", "what is the budget?");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  const call = h.t.engines.calls().at(-1)!;
+  expect(call.engine).toBe("codex");
+  expect(promptOf(h, call)).toContain("Handover: the budget is in finances/budget.");
+}, SLOW);
+
+test("[EN22] an engine change whose old setup cannot run harvests on the new one, and the new one writes the handover from the harvest's notes and the recent history", async () => {
+  const harvester = new FakeHarvester();
+  harvester.saves = ["finances/budget"];
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+  setting(h, { presets: [opus, codex] });
+  const chat = await talked(h, mara.id, "Budget");
+  // Claude Code's program is gone from this machine: the old setup cannot run.
+  const { rmSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  rmSync(join(h.t.bin, "claude"));
+  const calls = h.t.engines.calls().length;
+  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
+  const ctx = await ownTurn(h, mara.discord!.id, mara.id, "switch budget to codex");
+  expect((await tool(ctx, "chat_change", { chat: "Budget", setup: "gpt-5.5" })).refused).toBe(false);
+  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
+  const handover = h.t.engines.calls().slice(calls);
+  expect(handover.map((c) => c.engine)).toEqual(["codex"]);
+  expect(handover[0]!.args).not.toContain("resume");
+  expect(handover[0]!.stdin).toContain("finances/budget");
+  expect(handover[0]!.stdin).toContain("Our grocery budget is 400 a month.");
+  expect(handover[0]!.stdin).toContain("The budget is 400 a month.");
+}, SLOW);
+
+test("[EN12] an approved model its preset no longer offers makes the chat wait and say why; it never falls back to the preset's own model", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set preset = ${presetId({ ...opus })}, model = 'sonnet', engine = 'claude-code' where id = ${chat.id}`;
+  setting(h, { presets: [opus] });
+  const calls = h.t.engines.calls().length;
+  const m = h.discord.say(chat.place, "111", "hello?");
+  expect(await until(h, () => read(h, chat.place).includes("Budget is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats."))).toBe(true);
+  for (let i = 0; i < 3; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
+  expect(h.t.engines.calls().length).toBe(calls);
+  expect((await h.message(m.id)).acked_at).toBeNull();
+}, SLOW);
+
+test("[EN12] the Hub never switches a chat's setup by itself: when the setup now names another engine than the one approved, or the approved preset is gone, the chat waits and says why, once", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  // A chat approved on Claude Code that follows its person's default, which now names Codex.
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set engine = 'claude-code', preset = null where id = ${chat.id}`;
+  // A chat approved on a preset the settings no longer hold, while its person's default is another model on the same engine.
+  const sam = await h.person("Sam Okafor", { discord: "222" });
+  // A Discord chat takes only its own person's messages (CH02).
+  const plans = await talked(h, sam.id, "Plans", 1200, "222");
+  await h.sql`update chats set engine = 'claude-code', preset = ${presetId(opus)} where id = ${plans.id}`;
+  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+  const sonnet = { ...opus, model: "sonnet" };
+  setting(h, { presets: [codex, sonnet], household: presetId(codex as never), people: { [String(sam.id)]: { preset: presetId(sonnet) } } });
+  const calls = h.t.engines.calls().length;
+  const m = h.discord.say(chat.place, "111", "hello?");
+  const said = "Budget is not started: it runs on Claude Code, but its setup now names Codex. Set Budget back to Claude Code on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run.";
+  expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
+  const p = h.discord.say(plans.place, "222", "and the plans?");
+  const gone = "Plans is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.";
+  expect(await until(h, () => read(h, plans.place).includes(gone))).toBe(true);
+  for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
+  expect(read(h, chat.place).filter((l) => l === said).length).toBe(1);
+  expect(read(h, plans.place).filter((l) => l === gone).length).toBe(1);
+  expect(h.t.engines.calls().length).toBe(calls);
+  expect((await h.message(m.id)).acked_at).toBeNull();
+  expect((await h.message(p.id)).acked_at).toBeNull();
+}, SLOW);
+
+test("[CH49][EN25] a compact whose harvest the engine refuses for its effort names the effort and what the engine takes, the first time and when held, and never says a message is kept", async () => {
+  const { h, mara } = await household();
+  const chat = await talked(h, mara.id, "Budget");
+  // The chat's own effort, which Claude Code does not know: its harvest's engine refuses it.
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  await h.sql`update chats set preset = ${presetId(opus)}, model = 'opus', effort = 'turbo' where id = ${chat.id}`;
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
+  await press(h, "compact-first", "Harvest first");
+  const said = "Budget is not compacted: its engine does not take the effort turbo for model opus. It takes low, medium, high, xhigh, max. Its conversation is as it was.";
+  expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
+  expect(await h.sql`select 1 from turns where reason = 'its engine does not take the effort turbo for model opus'`).toHaveLength(1);
+  // Asked again, the gate holds it on that refusal with no engine started, and it says the same.
+  const calls = h.t.engines.calls().length;
+  const lines = read(h, chat.place).length;
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null and state = 'open'`).length > 0)).toBe(true);
+  await press(h, "compact-first", "Harvest first");
+  expect(await until(h, () => read(h, chat.place).slice(lines).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
+  expect(read(h, chat.place).slice(lines).find((l) => l.startsWith("Budget is not compacted"))).toBe(said);
+  expect(h.t.engines.calls()).toHaveLength(calls);
+  expect(read(h, chat.place).join("\n")).not.toContain("Your message is kept");
+}, SLOW);
+
+test("[MS15][CH49] a compact the gate holds after a provider's first failure says its last try failed, the reason the card gives, never another (review r2 low 4)", async () => {
+  const { h, mara } = await household({ harvester: new FakeHarvester() });
+  const chat = await talked(h, mara.id, "Budget");
+  await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
+  const due = new Date(h.t.clock.now().getTime() + 5 * 60_000);
+  // The provider failed once since the chat's answer: one failure, its retry not due yet.
+  await h.sql`update logins set state = 'failing', why = 'overloaded', since = ${h.t.clock.now()}, retry_at = ${due}, failures = 1 where provider = 'claude-code' and login = 'household'`;
+  await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => read(h, chat.place).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
+  const said = read(h, chat.place).find((l) => l.startsWith("Budget is not compacted"))!;
+  expect(said).toContain("the last attempt failed: overloaded");
+  expect(said).not.toContain("background work threshold");
+}, SLOW);

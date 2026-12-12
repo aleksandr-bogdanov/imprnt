@@ -1,0 +1,121 @@
+import type { SQL } from "bun";
+import { esc, t, type Page } from "../board/html.ts";
+import { agentsFromFile, findPreset, modelFor, presetName, presetNamedBy, type Agents, type Changed, type PersonSetup, type Preset, type SeatSetting } from "../engines/presets.ts";
+import { line, type LineKey } from "../text/catalog.ts";
+import { LIVE, seatName, seatState, STAGES, type CouncilRow } from "./councils.ts";
+import type { WorkerRow } from "../workers/workers.ts";
+
+// The Board's part of page 210: each person's Default council, Named councils and Default seats on the Settings page
+// (CO07 CO09 CO11), and on the Workers page each council with its seats inside it, its Stop, and Finish from saved
+// answers for one stuck closing (CO36 CO38 CO39). A seat never shows as a worker of its own, and has no button.
+
+/** A seat as the Board writes it: setup (model) | machine | angle, the parts left out when not set. */
+const seatText = (a: Agents, x: SeatSetting) => {
+  const p = findPreset(a, x.setup);
+  const setup = `${p ? presetName(p) : x.setup}${x.model ? ` (${x.model})` : ""}`;
+  return [setup, x.machine ?? "", x.angle ?? ""].join(" | ").replace(/( \| )+$/, "").replace(/\|  \|/g, "| |");
+};
+
+/** A setup as typed, by its ID, name or model. */
+function setupNamed(a: Agents, words: string): { id: string; preset: Preset } | { refused: string } {
+  const p = findPreset(a, words);
+  return p ? { id: words, preset: p } : presetNamedBy(a, words);
+}
+
+/**
+ * A seat as typed: a setup by its name or model, a model it offers in brackets after it, then optionally a machine and
+ * an angle, which keeps every character after the second bar. What the Board writes reads back as it was, its model
+ * included: no silent fallback to the setup's own model (CO07 X09).
+ */
+function seatOf(a: Agents, text: string): SeatSetting | { refused: string } {
+  const parts = text.split("|");
+  const typed = parts[0]!.trim();
+  const machine = (parts[1] ?? "").trim();
+  const angle = parts.slice(2).join("|").trim();
+  const bracket = typed.match(/^(.*\S)\s*\(([^()]+)\)$/);
+  const inBracket = bracket ? setupNamed(a, bracket[1]!) : null;
+  const model = bracket?.[2]!.trim();
+  const withModel = inBracket && !("refused" in inBracket) && model && modelFor(inBracket.preset, model) ? inBracket : null;
+  const named = withModel ?? setupNamed(a, typed);
+  if ("refused" in named) return { refused: named.refused };
+  const x: SeatSetting = { setup: named.id };
+  if (withModel) x.model = model;
+  if (machine) x.machine = machine;
+  if (angle) x.angle = angle;
+  return x;
+}
+
+/** One person's councils from the Board's form: each line of the default council a seat, each line of the named ones a council. */
+export function setCouncils(a: Agents, person: string, typed: { council: string; councils: string; seats: string }): Changed {
+  const own: PersonSetup = { ...(a.people[person] ?? {}) };
+  const bad = (text: string, reason: string): Changed => ({ refused: line("defaultNotSaved", { reason: line("badCouncilLine", { line: text, reason }) }) });
+  const lines = (v: string) => v.split("\n").map((l) => l.trim()).filter(Boolean);
+  const council: SeatSetting[] = [];
+  for (const l of lines(typed.council)) {
+    const x = seatOf(a, l);
+    if ("refused" in x) return bad(l, x.refused);
+    council.push(x);
+  }
+  const councils: Record<string, SeatSetting[]> = {};
+  for (const l of lines(typed.councils)) {
+    const cut = l.indexOf(":");
+    const name = cut > 0 ? l.slice(0, cut).trim() : "";
+    if (!name) return bad(l, line("badCouncilSeat", { seat: l }));
+    const seats: SeatSetting[] = [];
+    for (const part of l.slice(cut + 1).split(";").map((p) => p.trim()).filter(Boolean)) {
+      const x = seatOf(a, part);
+      if ("refused" in x) return bad(l, x.refused);
+      seats.push(x);
+    }
+    councils[name] = seats;
+  }
+  if (council.length) own.council = council; else delete own.council;
+  if (Object.keys(councils).length) own.councils = councils; else delete own.councils;
+  const n = typed.seats.trim();
+  if (n) own.seats = /^\d+$/.test(n) ? Number(n) : (n as unknown as number); else delete own.seats;
+  const read = agentsFromFile({ presets: a.presets, household: a.household, people: { ...a.people, [person]: own }, logins: a.logins, prices: a.prices });
+  return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : { agents: read.agents, said: line("councilsSaved") };
+}
+
+/** A person's councils form on the Settings page (CO07 CO09). */
+export function councilsForm(page: Page, a: Agents, person: string, hidden: string): string {
+  const s = Object.hasOwn(a.people, person) ? a.people[person]! : {};
+  const council = (s.council ?? []).map((x) => seatText(a, x)).join("\n");
+  const councils = Object.entries(s.councils ?? {}).map(([name, seats]) => `${name}: ${seats.map((x) => seatText(a, x)).join("; ")}`).join("\n");
+  return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
+    `<p><label>${t(page, "personCouncil")}<br><textarea name="council" rows="3">${esc(council)}</textarea></label></p>` +
+    `<p><label>${t(page, "personCouncils")}<br><textarea name="councils" rows="3">${esc(councils)}</textarea></label></p>` +
+    `<p><label>${t(page, "personSeats")} <input name="seats" value="${esc(s.seats ?? "")}"></label></p>` +
+    `<button type="submit">${t(page, "settingsSave")}</button></form>`;
+}
+
+export interface CouncilItem extends CouncilRow { chat_name: string; seats: (WorkerRow & { answered: boolean })[] }
+
+/** The councils the Workers page shows: the live ones and the newest ended, each with its seats (CO36). */
+export async function councilsData(sql: SQL): Promise<CouncilItem[]> {
+  const rows = await sql`select k.*, c.name as chat_name from councils k join chats c on c.id = k.chat
+                         where k.state in ${sql(LIVE)} or k.id in (select id from councils order by id desc limit 20) order by k.id desc` as (CouncilRow & { chat_name: string })[];
+  const out: CouncilItem[] = [];
+  for (const k of rows) {
+    const seats = await sql`select w.*, exists (select 1 from council_answers a where a.seat = w.id and a.round = ${k.round} and a.revision = ${k.revision}) as answered
+                            from workers w where w.council = ${k.id} order by w.seat, w.id` as (WorkerRow & { answered: boolean })[];
+    out.push({ ...k, seats });
+  }
+  return out;
+}
+
+const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit">${t(page, key)}</button></form>`;
+
+/**
+ * The councils on the Workers page: each with its seats inside it, the seats with no button of their own; Stop for a live
+ * one, which needs no agent (CO38); Finish from saved answers for one stuck closing (CO39).
+ */
+export function councilsSection(page: Page, list: CouncilItem[], a: Agents): string {
+  if (!list.length) return "";
+  const items = list.map((k) => {
+    const seats = k.seats.map((w) => `<li>${t(page, "councilStatusSeat", { seat: seatName(a, w), state: line(seatState(w, w.answered)) })}</li>`).join("");
+    return `<li><p>${t(page, "councilItem", { label: k.label, chat: k.chat_name, state: line(STAGES[k.state]) })}</p><ul>${seats}</ul>` +
+      (LIVE.includes(k.state) ? button(page, `/councils/${k.id}/stop`, "chatStop") : "") + (k.state === "stuck" ? button(page, `/councils/${k.id}/finish`, "buttonFinish") : "") + `</li>`;
+  }).join("");
+  return `<h2>${t(page, "councilsHeading")}</h2><ul>${items}</ul>`;
+}

@@ -1,0 +1,7068 @@
+{
+  "X01": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X02": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X03": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X04": {
+    "page": "000-everywhere.md",
+    "heading": "What happens when something waits or fails?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X05": {
+    "page": "000-everywhere.md",
+    "heading": "What happens when something waits or fails?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X06": {
+    "page": "000-everywhere.md",
+    "heading": "What happens when something waits or fails?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X07": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X08": {
+    "page": "000-everywhere.md",
+    "heading": "What does the Hub do by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "X09": {
+    "page": "000-everywhere.md",
+    "heading": "What happens when something waits or fails?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X10": {
+    "page": "000-everywhere.md",
+    "heading": "How does a person say yes?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "X11": {
+    "page": "000-everywhere.md",
+    "heading": "How does a person say yes?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "X12": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X13": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "X14": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "X15": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "X16": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X17": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "X18": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X19": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X20": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X21": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X22": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X23": {
+    "page": "000-everywhere.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "X24": {
+    "page": "000-everywhere.md",
+    "heading": "How does a person say yes?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "X25": {
+    "page": "000-everywhere.md",
+    "heading": "What must not grow without a limit?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "X26": {
+    "page": "000-everywhere.md",
+    "heading": "What are quiet hours?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "X27": {
+    "page": "000-everywhere.md",
+    "heading": "What may a person see?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X28": {
+    "page": "000-everywhere.md",
+    "heading": "Where does it live?",
+    "unit": 1,
+    "test": "manual",
+    "reason": "a rule about how the spec pages are written; no code behaves by it"
+  },
+  "X29": {
+    "page": "000-everywhere.md",
+    "heading": "What happens when something waits or fails?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X30": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "X31": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X32": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "X33": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "X34": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H3",
+    "test": "manual",
+    "reason": "needs the throwaway Discord server and Telegram bot; the orchestrator runs it at the end of each unit that shows on them"
+  },
+  "X35": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "X36": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "X37": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X38": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "X39": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "X40": {
+    "page": "000-everywhere.md",
+    "heading": "What does the Hub do by itself?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "X41": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "X42": {
+    "page": "000-everywhere.md",
+    "heading": "Who is it built for?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "X43": {
+    "page": "000-everywhere.md",
+    "heading": "How do messages and knowledge stay safe?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "SU01": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How do I set up Core?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU02": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How do I set up Core?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU03": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU04": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU05": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU06": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SU07": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU08": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU09": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU10": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How many vaults does a machine hold?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU11": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How many vaults does a machine hold?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU12": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SU13": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How many vaults does a machine hold?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU14": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "SU15": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How is the vault made?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU16": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How many vaults does a machine hold?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU17": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How does a model reach the vault?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU18": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "SU19": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Does Core work without the Hub?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU20": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Does Core work without the Hub?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU21": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Does Core work without the Hub?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU22": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SU23": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SU24": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "What is in a vault?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "SU25": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "How do I set up Core?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "SU26": {
+    "page": "100-set-up-a-vault.md",
+    "heading": "What is in a vault?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "IG01": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "IG02": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG03": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG04": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG05": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG06": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG07": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG08": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG09": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG10": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG11": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG12": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG13": {
+    "page": "101-save-a-note.md",
+    "heading": "How is a note updated?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG14": {
+    "page": "101-save-a-note.md",
+    "heading": "How is a note updated?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG15": {
+    "page": "101-save-a-note.md",
+    "heading": "How is a note updated?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG16": {
+    "page": "101-save-a-note.md",
+    "heading": "What must a note hold?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG17": {
+    "page": "101-save-a-note.md",
+    "heading": "What must a note hold?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG18": {
+    "page": "101-save-a-note.md",
+    "heading": "What must a note hold?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG19": {
+    "page": "101-save-a-note.md",
+    "heading": "What must a note hold?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG20": {
+    "page": "101-save-a-note.md",
+    "heading": "Where is a note put?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG21": {
+    "page": "101-save-a-note.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "IG22": {
+    "page": "101-save-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "IG23": {
+    "page": "101-save-a-note.md",
+    "heading": "How do tags work?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG24": {
+    "page": "101-save-a-note.md",
+    "heading": "How do tags work?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "IG25": {
+    "page": "101-save-a-note.md",
+    "heading": "How do tags work?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "IG26": {
+    "page": "101-save-a-note.md",
+    "heading": "How do links work?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG27": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "IG28": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG29": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "IG30": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "IG31": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG32": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "IG33": {
+    "page": "101-save-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "IG34": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "IG35": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "IG36": {
+    "page": "101-save-a-note.md",
+    "heading": "How does code read a source?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG37": {
+    "page": "101-save-a-note.md",
+    "heading": "How does code read a source?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG38": {
+    "page": "101-save-a-note.md",
+    "heading": "How does code read a source?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "IG39": {
+    "page": "101-save-a-note.md",
+    "heading": "Commits and Undo",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG40": {
+    "page": "101-save-a-note.md",
+    "heading": "Commits and Undo",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG41": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG42": {
+    "page": "101-save-a-note.md",
+    "heading": "What are the raw records?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "IG43": {
+    "page": "101-save-a-note.md",
+    "heading": "Commits and Undo",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG44": {
+    "page": "101-save-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "IG45": {
+    "page": "101-save-a-note.md",
+    "heading": "How is a note updated?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG46": {
+    "page": "101-save-a-note.md",
+    "heading": "Commits and Undo",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG47": {
+    "page": "101-save-a-note.md",
+    "heading": "Is the note already there?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG48": {
+    "page": "101-save-a-note.md",
+    "heading": "How does a note get in?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "IG49": {
+    "page": "101-save-a-note.md",
+    "heading": "Where is a note put?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "IG50": {
+    "page": "101-save-a-note.md",
+    "heading": "Where is a note put?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC01": {
+    "page": "102-find-a-note.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "RC02": {
+    "page": "102-find-a-note.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "RC03": {
+    "page": "102-find-a-note.md",
+    "heading": "What does it search?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC04": {
+    "page": "102-find-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RC05": {
+    "page": "102-find-a-note.md",
+    "heading": "What does it search?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC06": {
+    "page": "102-find-a-note.md",
+    "heading": "What does it search?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC07": {
+    "page": "102-find-a-note.md",
+    "heading": "What does it search?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC08": {
+    "page": "102-find-a-note.md",
+    "heading": "What does it search?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC09": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC10": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC11": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC12": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC13": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC14": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC15": {
+    "page": "102-find-a-note.md",
+    "heading": "How is a note ranked?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC16": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC17": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC18": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC19": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC20": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC21": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "RC22": {
+    "page": "102-find-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RC23": {
+    "page": "102-find-a-note.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RC24": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "RC25": {
+    "page": "102-find-a-note.md",
+    "heading": "What does a search return?",
+    "unit": 3,
+    "test": "auto"
+  },
+  "VC01": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "VC02": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC03": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC04": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "VC05": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC06": {
+    "page": "103-vault-check.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VC07": {
+    "page": "103-vault-check.md",
+    "heading": "When does it run?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "VC08": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC09": {
+    "page": "103-vault-check.md",
+    "heading": "When does it run?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "VC10": {
+    "page": "103-vault-check.md",
+    "heading": "When does it run?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC11": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC12": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC13": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC14": {
+    "page": "103-vault-check.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VC15": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC16": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC17": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC18": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC19": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC20": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC21": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC22": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC23": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "VC24": {
+    "page": "103-vault-check.md",
+    "heading": "What about duplicates?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC25": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC26": {
+    "page": "103-vault-check.md",
+    "heading": "What about duplicates?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VC27": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC28": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC29": {
+    "page": "103-vault-check.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VC30": {
+    "page": "103-vault-check.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VC31": {
+    "page": "103-vault-check.md",
+    "heading": "What does it write?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC32": {
+    "page": "103-vault-check.md",
+    "heading": "What does it write?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC33": {
+    "page": "103-vault-check.md",
+    "heading": "What does it write?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC34": {
+    "page": "103-vault-check.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VC35": {
+    "page": "103-vault-check.md",
+    "heading": "What about duplicates?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC36": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC37": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC38": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC39": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC40": {
+    "page": "103-vault-check.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC41": {
+    "page": "103-vault-check.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VC42": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC43": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "VC44": {
+    "page": "103-vault-check.md",
+    "heading": "What does it find?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "HV01": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV02": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV03": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV04": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV05": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV06": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV07": {
+    "page": "104-harvest.md",
+    "heading": "What does it read?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV08": {
+    "page": "104-harvest.md",
+    "heading": "What does it read?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV09": {
+    "page": "104-harvest.md",
+    "heading": "What does it read?",
+    "unit": 6,
+    "test": "manual",
+    "reason": "about the engine that runs the harvester: core gives the session no tool limits to test"
+  },
+  "HV10": {
+    "page": "104-harvest.md",
+    "heading": "What does it read?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV11": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV12": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV13": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV14": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV15": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV16": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV17": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV18": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV19": {
+    "page": "104-harvest.md",
+    "heading": "What if it fails?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV20": {
+    "page": "104-harvest.md",
+    "heading": "What if it fails?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV21": {
+    "page": "104-harvest.md",
+    "heading": "What if it fails?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV22": {
+    "page": "104-harvest.md",
+    "heading": "What if it fails?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV23": {
+    "page": "104-harvest.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "HV24": {
+    "page": "104-harvest.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "HV25": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV26": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV27": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV28": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV29": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV30": {
+    "page": "104-harvest.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "HV31": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV32": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV33": {
+    "page": "104-harvest.md",
+    "heading": "How does it share the vault?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV34": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV35": {
+    "page": "104-harvest.md",
+    "heading": "How does it share the vault?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV36": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV37": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV38": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "HV39": {
+    "page": "104-harvest.md",
+    "heading": "How does it share the vault and the slots?",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "HV40": {
+    "page": "104-harvest.md",
+    "heading": "What does it save?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "DC01": {
+    "page": "106-documents.md",
+    "heading": "Where does it live?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC02": {
+    "page": "106-documents.md",
+    "heading": "What is a card?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC03": {
+    "page": "106-documents.md",
+    "heading": "Where does it live?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC04": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC05": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC06": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC07": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC08": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC09": {
+    "page": "106-documents.md",
+    "heading": "Where does it live?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC10": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC11": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC12": {
+    "page": "106-documents.md",
+    "heading": "What is kept, and for how long?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC13": {
+    "page": "106-documents.md",
+    "heading": "How do people use them?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC14": {
+    "page": "106-documents.md",
+    "heading": "How do people use them?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC16": {
+    "page": "106-documents.md",
+    "heading": "What is kept, and for how long?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC17": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC18": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC19": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC20": {
+    "page": "106-documents.md",
+    "heading": "How do people use them?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC21": {
+    "page": "106-documents.md",
+    "heading": "What is kept, and for how long?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC22": {
+    "page": "106-documents.md",
+    "heading": "What is kept, and for how long?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "DC23": {
+    "page": "106-documents.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "DC24": {
+    "page": "106-documents.md",
+    "heading": "How do people use them?",
+    "unit": 5,
+    "test": "auto"
+  },
+  "DC25": {
+    "page": "106-documents.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "DC26": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "DC27": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "DC28": {
+    "page": "106-documents.md",
+    "heading": "How does a document get in?",
+    "unit": 1,
+    "test": "auto"
+  },
+  "RL01": {
+    "page": "107-rules.md",
+    "heading": "Where does it live?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL02": {
+    "page": "107-rules.md",
+    "heading": "What does a session read when it starts?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "RL03": {
+    "page": "107-rules.md",
+    "heading": "What does a session read when it starts?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL04": {
+    "page": "107-rules.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RL05": {
+    "page": "107-rules.md",
+    "heading": "How does a model get the Vault Rules?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL06": {
+    "page": "107-rules.md",
+    "heading": "How does a model get the Vault Rules?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "RL07": {
+    "page": "107-rules.md",
+    "heading": "How does a model get the Vault Rules?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "RL08": {
+    "page": "107-rules.md",
+    "heading": "How does a model get the Vault Rules?",
+    "unit": 6,
+    "test": "auto"
+  },
+  "RL09": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL10": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL11": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL12": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL13": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL14": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL15": {
+    "page": "107-rules.md",
+    "heading": "How does Core keep its part current?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL16": {
+    "page": "107-rules.md",
+    "heading": "How do the rules stay small?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL17": {
+    "page": "107-rules.md",
+    "heading": "How do the rules stay small?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL18": {
+    "page": "107-rules.md",
+    "heading": "How do the rules stay small?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL19": {
+    "page": "107-rules.md",
+    "heading": "How do the rules stay small?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL20": {
+    "page": "107-rules.md",
+    "heading": "How do the rules stay small?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "RL22": {
+    "page": "107-rules.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RL23": {
+    "page": "107-rules.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "RL25": {
+    "page": "107-rules.md",
+    "heading": "What does code enforce?",
+    "unit": 2,
+    "test": "manual",
+    "reason": "a statement that rules alone protect nothing; each protection is tested under its own rule ID"
+  },
+  "RL26": {
+    "page": "107-rules.md",
+    "heading": "What does code enforce?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "RL27": {
+    "page": "107-rules.md",
+    "heading": "What does code enforce?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "RL28": {
+    "page": "107-rules.md",
+    "heading": "What may a vault declare?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL29": {
+    "page": "107-rules.md",
+    "heading": "Where does a coding rule go?",
+    "unit": 2,
+    "test": "auto"
+  },
+  "RL30": {
+    "page": "107-rules.md",
+    "heading": "What does code enforce?",
+    "unit": 4,
+    "test": "auto"
+  },
+  "VU01": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Who does what?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU02": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Where does it live?",
+    "unit": 8,
+    "test": "auto"
+  },
+  "VU03": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Who does what?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU04": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Who does what?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU05": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Who does what?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU06": {
+    "page": "109-vault-maintenance.md",
+    "heading": "When does it run?",
+    "unit": 7,
+    "test": "manual",
+    "reason": "about when an agent starts a run and asks the person first; core starts one only when its function is called and has nothing that runs by itself, which no test can observe"
+  },
+  "VU07": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU08": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU09": {
+    "page": "109-vault-maintenance.md",
+    "heading": "When does it run?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU10": {
+    "page": "109-vault-maintenance.md",
+    "heading": "When does it run?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU11": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU12": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU13": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU14": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU15": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU16": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU17": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU18": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU19": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it never do?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU20": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it never do?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU21": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it never do?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU22": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it never do?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU23": {
+    "page": "109-vault-maintenance.md",
+    "heading": "How does a person approve?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU24": {
+    "page": "109-vault-maintenance.md",
+    "heading": "How does a person approve?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU25": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU26": {
+    "page": "109-vault-maintenance.md",
+    "heading": "How does a person approve?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU27": {
+    "page": "109-vault-maintenance.md",
+    "heading": "How does a person approve?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU28": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU29": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Commits and Undo",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU30": {
+    "page": "109-vault-maintenance.md",
+    "heading": "Commits and Undo",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU31": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU32": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU33": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU34": {
+    "page": "109-vault-maintenance.md",
+    "heading": "With the Hub",
+    "unit": "hub",
+    "test": "auto"
+  },
+  "VU35": {
+    "page": "109-vault-maintenance.md",
+    "heading": "How does a person approve?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU36": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it do with raw records and files?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "VU37": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it do with raw records and files?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU38": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it do with raw records and files?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU39": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU40": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU41": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU42": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU43": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU44": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU45": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU46": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU47": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it tidy?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU48": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it do with raw records and files?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "IH01": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH02": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH03": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH04": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH05": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH06": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH07": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH08": {
+    "page": "200-install-hub.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "IH09": {
+    "page": "200-install-hub.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "IH10": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH11": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH12": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH13": {
+    "page": "200-install-hub.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "IH14": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH15": {
+    "page": "200-install-hub.md",
+    "heading": "What does onboarding check?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "IH16": {
+    "page": "200-install-hub.md",
+    "heading": "What does onboarding check?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "IH17": {
+    "page": "200-install-hub.md",
+    "heading": "How do I update the Hub, and what does an update keep?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH18": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH19": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH20": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH21": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH22": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH23": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH24": {
+    "page": "200-install-hub.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH25": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH26": {
+    "page": "200-install-hub.md",
+    "heading": "Who are the household's people?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "IH27": {
+    "page": "200-install-hub.md",
+    "heading": "Who are the household's people?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "IH28": {
+    "page": "200-install-hub.md",
+    "heading": "What does the install do?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "IH29": {
+    "page": "200-install-hub.md",
+    "heading": "How do I update the Hub, and what does an update keep?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH30": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH31": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH32": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH33": {
+    "page": "200-install-hub.md",
+    "heading": "How do I add or retire a machine?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH34": {
+    "page": "200-install-hub.md",
+    "heading": "Where can it run?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "IH35": {
+    "page": "200-install-hub.md",
+    "heading": "How do I update the Hub, and what does an update keep?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH36": {
+    "page": "200-install-hub.md",
+    "heading": "How do I update the Hub, and what does an update keep?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "IH37": {
+    "page": "200-install-hub.md",
+    "heading": "How do I update the Hub, and what does an update keep?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "MS01": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS02": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS03": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS04": {
+    "page": "201-message.md",
+    "heading": "What does the Hub record?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS05": {
+    "page": "201-message.md",
+    "heading": "What does the Hub record?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS06": {
+    "page": "201-message.md",
+    "heading": "What does the Hub record?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS07": {
+    "page": "201-message.md",
+    "heading": "What does the Hub record?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS08": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS09": {
+    "page": "201-message.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MS10": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS11": {
+    "page": "201-message.md",
+    "heading": "What does a fresh session read first?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS12": {
+    "page": "201-message.md",
+    "heading": "What does a fresh session read first?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS13": {
+    "page": "201-message.md",
+    "heading": "What if the answer is slow?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS14": {
+    "page": "201-message.md",
+    "heading": "What if the answer is slow?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS15": {
+    "page": "201-message.md",
+    "heading": "What if the answer is slow?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS16": {
+    "page": "201-message.md",
+    "heading": "What if the answer is slow?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS17": {
+    "page": "201-message.md",
+    "heading": "What if the answer is slow?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS18": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS19": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS20": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS21": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS22": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS23": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS24": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "MS25": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "MS26": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS27": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS28": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS29": {
+    "page": "201-message.md",
+    "heading": "How does a message get in?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS30": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS31": {
+    "page": "201-message.md",
+    "heading": "What does a fresh session read first?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "MS32": {
+    "page": "201-message.md",
+    "heading": "In what order does a chat answer?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC01": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC02": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC03": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC04": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC05": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC06": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC07": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC08": {
+    "page": "202-progress.md",
+    "heading": "What happens when the answer lands?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC09": {
+    "page": "202-progress.md",
+    "heading": "What happens when the answer lands?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC10": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC11": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC12": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC13": {
+    "page": "202-progress.md",
+    "heading": "What happens when the answer lands?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC14": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC15": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC16": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC17": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC18": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC19": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC20": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC21": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC22": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC23": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC24": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC25": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC26": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC27": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC28": {
+    "page": "202-progress.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PC29": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC30": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "VN01": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN02": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN03": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN04": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN05": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN06": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN07": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN08": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN09": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN10": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN11": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN12": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN13": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN15": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN16": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN17": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN18": {
+    "page": "203-voice-photos.md",
+    "heading": "What does the Board show?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN19": {
+    "page": "203-voice-photos.md",
+    "heading": "What does the Board show?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN20": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN21": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN22": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN23": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN24": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN25": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN26": {
+    "page": "203-voice-photos.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN27": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN28": {
+    "page": "203-voice-photos.md",
+    "heading": "Can a chat send me a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN29": {
+    "page": "203-voice-photos.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "VN30": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN31": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN32": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a photo or a file?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN33": {
+    "page": "203-voice-photos.md",
+    "heading": "What happens to a voice note?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN34": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN35": {
+    "page": "203-voice-photos.md",
+    "heading": "What does the Board show?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "VN36": {
+    "page": "203-voice-photos.md",
+    "heading": "What if the recognizer fails?",
+    "unit": "H7",
+    "test": "auto"
+  },
+  "CH01": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH02": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH03": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH04": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH05": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH06": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH07": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH08": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH09": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH10": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH11": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH12": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH13": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH14": {
+    "page": "204-chats.md",
+    "heading": "What if someone changes a chat in Discord?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH15": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH16": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH17": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH18": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH19": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH20": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH21": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH22": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH23": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH24": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH25": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH26": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH27": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH28": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH29": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH30": {
+    "page": "204-chats.md",
+    "heading": "What if someone changes a chat in Discord?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH31": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH32": {
+    "page": "204-chats.md",
+    "heading": "How is a chat archived and reopened?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH34": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH35": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH36": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH37": {
+    "page": "204-chats.md",
+    "heading": "What if someone changes a chat in Discord?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH38": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH39": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH40": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH41": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH42": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH43": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH44": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH45": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH46": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH47": {
+    "page": "204-chats.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CH48": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH49": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH50": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH51": {
+    "page": "204-chats.md",
+    "heading": "How is a chat compacted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH52": {
+    "page": "204-chats.md",
+    "heading": "What if someone changes a chat in Discord?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH53": {
+    "page": "204-chats.md",
+    "heading": "What if someone changes a chat in Discord?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH54": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH55": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH56": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH57": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH58": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH59": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH60": {
+    "page": "204-chats.md",
+    "heading": "How is a chat deleted?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "CH61": {
+    "page": "204-chats.md",
+    "heading": "How is a chat made?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "SL01": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL02": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL03": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL04": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL05": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL06": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL07": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL08": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL09": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL10": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL11": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL12": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL13": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL14": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL15": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL17": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL18": {
+    "page": "205-slots.md",
+    "heading": "Which chats stay running?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "SL19": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL20": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL21": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL22": {
+    "page": "205-slots.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SL23": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL24": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL25": {
+    "page": "205-slots.md",
+    "heading": "What if every slot is taken?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL26": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL27": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "SL28": {
+    "page": "205-slots.md",
+    "heading": "How many chats fit on a machine?",
+    "unit": "H5c",
+    "test": "auto"
+  },
+  "CT01": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What happens first?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT02": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What happens first?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT03": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What happens first?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT04": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it carry on by itself?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT05": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it carry on by itself?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT06": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it carry on by itself?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT07": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT08": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it carry on by itself?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT09": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it ask?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT10": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT11": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it ask?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT12": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it ask?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT13": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it ask?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT14": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT15": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT16": {
+    "page": "206-cut-off-turn.md",
+    "heading": "When does it ask?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT17": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What happens first?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT18": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What do people see?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT19": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT20": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Where does it live, and how do I answer?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "CT21": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT22": {
+    "page": "206-cut-off-turn.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CT23": {
+    "page": "206-cut-off-turn.md",
+    "heading": "What happens first?",
+    "unit": "H6",
+    "test": "auto"
+  },
+  "EN01": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Which engines are there?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN02": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Which engines are there?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN03": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN04": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN05": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN06": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN07": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Who gets which preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN08": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Who gets which preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN09": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Who gets which preset?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "EN10": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN11": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN12": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "EN13": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN14": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "EN15": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "EN16": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "EN17": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Who gets which preset?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "EN18": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Which engines are there?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN19": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What may the model do?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN20": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What if the engine program is missing or new?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "EN21": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What if the engine program is missing or new?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN22": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "EN23": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN24": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN25": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN26": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN27": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN28": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H3",
+    "test": "auto"
+  },
+  "EN29": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN30": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "EN31": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Which engines are there?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN32": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "EN33": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Which engines are there?",
+    "unit": "H5b",
+    "test": "auto"
+  },
+  "LG01": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG02": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG03": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG04": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG05": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG06": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG07": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG08": {
+    "page": "208-logins-and-usage.md",
+    "heading": "When does a login work, and what if it breaks?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG09": {
+    "page": "208-logins-and-usage.md",
+    "heading": "When does a login work, and what if it breaks?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG10": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG11": {
+    "page": "208-logins-and-usage.md",
+    "heading": "When does a login work, and what if it breaks?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG12": {
+    "page": "208-logins-and-usage.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "LG13": {
+    "page": "208-logins-and-usage.md",
+    "heading": "When does a login work, and what if it breaks?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG14": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG15": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG16": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG17": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG18": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG19": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG20": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG21": {
+    "page": "208-logins-and-usage.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "LG22": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG23": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG24": {
+    "page": "208-logins-and-usage.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "LG25": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG26": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a machine log in?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG27": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What happens as a plan fills up?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG28": {
+    "page": "208-logins-and-usage.md",
+    "heading": "When does a login work, and what if it breaks?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG29": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a chat sign in to a tool?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG30": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a chat sign in to a tool?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG31": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a chat sign in to a tool?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG32": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a chat sign in to a tool?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG33": {
+    "page": "208-logins-and-usage.md",
+    "heading": "How does a chat sign in to a tool?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG34": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What if a tool login breaks?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG35": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What if a tool login breaks?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG36": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What if a tool login breaks?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG37": {
+    "page": "208-logins-and-usage.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "LG38": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG39": {
+    "page": "208-logins-and-usage.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "LG40": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What if a key runs out of credit?",
+    "unit": "H8",
+    "test": "auto"
+  },
+  "LG41": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What does the Board show?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "LG42": {
+    "page": "208-logins-and-usage.md",
+    "heading": "What if a tool login breaks?",
+    "unit": "H8b",
+    "test": "auto"
+  },
+  "WK01": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK02": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK03": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK04": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK05": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK06": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK07": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK08": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK09": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK10": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK11": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK12": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK13": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK14": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK15": {
+    "page": "209-workers.md",
+    "heading": "What does the Board show?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK16": {
+    "page": "209-workers.md",
+    "heading": "What does the Board show?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK17": {
+    "page": "209-workers.md",
+    "heading": "What does the Board show?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK18": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK19": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK20": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK21": {
+    "page": "209-workers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WK22": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK23": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK24": {
+    "page": "209-workers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WK25": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK26": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK27": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK28": {
+    "page": "209-workers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WK29": {
+    "page": "209-workers.md",
+    "heading": "How does a worker start?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "WK30": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK31": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK32": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK33": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK34": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK35": {
+    "page": "209-workers.md",
+    "heading": "How does the result come back?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "WK36": {
+    "page": "209-workers.md",
+    "heading": "What does a worker have?",
+    "unit": "H9",
+    "test": "auto"
+  },
+  "CO01": {
+    "page": "210-councils.md",
+    "heading": "How does a council start?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO02": {
+    "page": "210-councils.md",
+    "heading": "How does a council start?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO03": {
+    "page": "210-councils.md",
+    "heading": "How does a council start?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO04": {
+    "page": "210-councils.md",
+    "heading": "How does a council start?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO05": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO06": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO07": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO08": {
+    "page": "210-councils.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CO09": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO10": {
+    "page": "210-councils.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CO11": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO12": {
+    "page": "210-councils.md",
+    "heading": "Who sits on it?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO13": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO14": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO15": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO16": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO17": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO18": {
+    "page": "210-councils.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CO19": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO20": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO21": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO22": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO23": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO24": {
+    "page": "210-councils.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CO25": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO26": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO27": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO28": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO29": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO30": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO31": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO32": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO33": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO34": {
+    "page": "210-councils.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "CO35": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO36": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO37": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO38": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO39": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO40": {
+    "page": "210-councils.md",
+    "heading": "What comes out?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO41": {
+    "page": "210-councils.md",
+    "heading": "How does a council start?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO42": {
+    "page": "210-councils.md",
+    "heading": "How do the rounds go?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO43": {
+    "page": "210-councils.md",
+    "heading": "While it runs",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "CO44": {
+    "page": "210-councils.md",
+    "heading": "What if a seat gives no answer?",
+    "unit": "H10",
+    "test": "auto"
+  },
+  "AM01": {
+    "page": "211-agent-messages.md",
+    "heading": "Who can send, and to whom?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM02": {
+    "page": "211-agent-messages.md",
+    "heading": "Who can send, and to whom?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM03": {
+    "page": "211-agent-messages.md",
+    "heading": "Who can send, and to whom?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM04": {
+    "page": "211-agent-messages.md",
+    "heading": "Who can send, and to whom?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM05": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM06": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM07": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM08": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM09": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM10": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM11": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM12": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a chain stop?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM13": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a chain stop?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM14": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM15": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM16": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM17": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM18": {
+    "page": "211-agent-messages.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AM19": {
+    "page": "211-agent-messages.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AM21": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM22": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM23": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM24": {
+    "page": "211-agent-messages.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AM25": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a chain stop?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM26": {
+    "page": "211-agent-messages.md",
+    "heading": "Who can send, and to whom?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM27": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM28": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM29": {
+    "page": "211-agent-messages.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AM30": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the sender get?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM31": {
+    "page": "211-agent-messages.md",
+    "heading": "What does the target do with it?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AM32": {
+    "page": "211-agent-messages.md",
+    "heading": "When does a message wait?",
+    "unit": "H9b",
+    "test": "auto"
+  },
+  "AP01": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP02": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP03": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP04": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP05": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP06": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP07": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP08": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP09": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP10": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP11": {
+    "page": "212-approve.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "AP12": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP13": {
+    "page": "212-approve.md",
+    "heading": "What waits for a yes?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP14": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP15": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP16": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP17": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP18": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP19": {
+    "page": "212-approve.md",
+    "heading": "How does a person approve?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP20": {
+    "page": "212-approve.md",
+    "heading": "What waits for a yes?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "AP21": {
+    "page": "212-approve.md",
+    "heading": "How does an agent ask?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "SY01": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY02": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY03": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY04": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY05": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY06": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY07": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY08": {
+    "page": "213-vault-sync.md",
+    "heading": "What if it fails?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY09": {
+    "page": "213-vault-sync.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SY10": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY11": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY12": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY13": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY14": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY15": {
+    "page": "213-vault-sync.md",
+    "heading": "What if it fails?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY16": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY17": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY18": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY19": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY20": {
+    "page": "213-vault-sync.md",
+    "heading": "What if it fails?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY21": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY22": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY23": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY24": {
+    "page": "213-vault-sync.md",
+    "heading": "What does a run do?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY25": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY26": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "H11b",
+    "test": "auto"
+  },
+  "SY27": {
+    "page": "213-vault-sync.md",
+    "heading": "Where are the copies?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "BK01": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK02": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK03": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK04": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK05": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK06": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK07": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK08": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK09": {
+    "page": "214-backup.md",
+    "heading": "How is a copy made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK10": {
+    "page": "214-backup.md",
+    "heading": "How is a copy made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK11": {
+    "page": "214-backup.md",
+    "heading": "How is a copy made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK12": {
+    "page": "214-backup.md",
+    "heading": "How many copies are kept?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK13": {
+    "page": "214-backup.md",
+    "heading": "How many copies are kept?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK14": {
+    "page": "214-backup.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BK15": {
+    "page": "214-backup.md",
+    "heading": "How do I get something back?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK16": {
+    "page": "214-backup.md",
+    "heading": "How do I get something back?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK17": {
+    "page": "214-backup.md",
+    "heading": "How do I get something back?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK18": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK19": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK20": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK21": {
+    "page": "214-backup.md",
+    "heading": "What if it fails?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK22": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK23": {
+    "page": "214-backup.md",
+    "heading": "What if it fails?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK24": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK25": {
+    "page": "214-backup.md",
+    "heading": "What if it fails?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK26": {
+    "page": "214-backup.md",
+    "heading": "What if it fails?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK27": {
+    "page": "214-backup.md",
+    "heading": "What if it fails?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK28": {
+    "page": "214-backup.md",
+    "heading": "How is a copy made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK29": {
+    "page": "214-backup.md",
+    "heading": "How many copies are kept?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK30": {
+    "page": "214-backup.md",
+    "heading": "How many copies are kept?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK31": {
+    "page": "214-backup.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BK32": {
+    "page": "214-backup.md",
+    "heading": "How many copies are kept?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK33": {
+    "page": "214-backup.md",
+    "heading": "How do I get something back?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK34": {
+    "page": "214-backup.md",
+    "heading": "How do I get something back?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK35": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK36": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK37": {
+    "page": "214-backup.md",
+    "heading": "What is copied?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK38": {
+    "page": "214-backup.md",
+    "heading": "When are copies made?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK39": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK40": {
+    "page": "214-backup.md",
+    "heading": "How is it configured?",
+    "unit": "H12",
+    "test": "auto"
+  },
+  "BK41": {
+    "page": "214-backup.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BK42": {
+    "page": "214-backup.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR01": {
+    "page": "215-self-repair.md",
+    "heading": "When does it repair?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR02": {
+    "page": "215-self-repair.md",
+    "heading": "When does it repair?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR03": {
+    "page": "215-self-repair.md",
+    "heading": "When does it repair?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR04": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR05": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR06": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR07": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR08": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR09": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR10": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR11": {
+    "page": "215-self-repair.md",
+    "heading": "What if a repair fails?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR12": {
+    "page": "215-self-repair.md",
+    "heading": "What if a repair fails?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR13": {
+    "page": "215-self-repair.md",
+    "heading": "What if a repair fails?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR14": {
+    "page": "215-self-repair.md",
+    "heading": "What if a repair fails?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR15": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR16": {
+    "page": "215-self-repair.md",
+    "heading": "What needs a person?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR17": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR18": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR19": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR20": {
+    "page": "215-self-repair.md",
+    "heading": "What if code is not certain?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR21": {
+    "page": "215-self-repair.md",
+    "heading": "What if code is not certain?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR22": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR23": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR24": {
+    "page": "215-self-repair.md",
+    "heading": "What happens after a restore?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR25": {
+    "page": "215-self-repair.md",
+    "heading": "What happens after a restore?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR26": {
+    "page": "215-self-repair.md",
+    "heading": "What happens after a restore?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR27": {
+    "page": "215-self-repair.md",
+    "heading": "What happens after a restore?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR28": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR29": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR30": {
+    "page": "215-self-repair.md",
+    "heading": "When does it repair?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR31": {
+    "page": "215-self-repair.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SR32": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR33": {
+    "page": "215-self-repair.md",
+    "heading": "What happens after a restore?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR34": {
+    "page": "215-self-repair.md",
+    "heading": "When does it repair?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "SR35": {
+    "page": "215-self-repair.md",
+    "heading": "What does it repair by itself?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "WA01": {
+    "page": "216-watchers.md",
+    "heading": "When does it run?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA02": {
+    "page": "216-watchers.md",
+    "heading": "When does it run?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA03": {
+    "page": "216-watchers.md",
+    "heading": "When does it run?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA04": {
+    "page": "216-watchers.md",
+    "heading": "When does it run?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA05": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA06": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA07": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA08": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA09": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA10": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA11": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA12": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA13": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA14": {
+    "page": "216-watchers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WA15": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA16": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA17": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA18": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA19": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA20": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA21": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA22": {
+    "page": "216-watchers.md",
+    "heading": "What does the Sentry digest say?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA23": {
+    "page": "216-watchers.md",
+    "heading": "What does the Sentry digest say?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA24": {
+    "page": "216-watchers.md",
+    "heading": "What does the Sentry digest say?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA25": {
+    "page": "216-watchers.md",
+    "heading": "What does the Sentry digest say?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA26": {
+    "page": "216-watchers.md",
+    "heading": "What if it fails?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA27": {
+    "page": "216-watchers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WA28": {
+    "page": "216-watchers.md",
+    "heading": "Who can add a source?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA29": {
+    "page": "216-watchers.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA30": {
+    "page": "216-watchers.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "WA31": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA32": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA33": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA34": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA35": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA36": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA37": {
+    "page": "216-watchers.md",
+    "heading": "What if it fails?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA38": {
+    "page": "216-watchers.md",
+    "heading": "What if it fails?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA39": {
+    "page": "216-watchers.md",
+    "heading": "What does the Sentry digest say?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA40": {
+    "page": "216-watchers.md",
+    "heading": "What does a hunt read, and how does code sort it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA41": {
+    "page": "216-watchers.md",
+    "heading": "Who judges a listing, and who is told?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "WA42": {
+    "page": "216-watchers.md",
+    "heading": "What does the audit show?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "GF01": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF02": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF03": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF04": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF05": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF06": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF07": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF08": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF09": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF10": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF11": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF12": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF13": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF14": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF15": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF16": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF17": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF18": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF19": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF20": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF21": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF22": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF23": {
+    "page": "217-grafana.md",
+    "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "BD01": {
+    "page": "218-the-board.md",
+    "heading": "Who can open it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD02": {
+    "page": "218-the-board.md",
+    "heading": "Who can open it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD03": {
+    "page": "218-the-board.md",
+    "heading": "Who can open it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD04": {
+    "page": "218-the-board.md",
+    "heading": "Who can open it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD05": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD06": {
+    "page": "218-the-board.md",
+    "heading": "What is on it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD07": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD08": {
+    "page": "218-the-board.md",
+    "heading": "What is on it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD09": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD10": {
+    "page": "218-the-board.md",
+    "heading": "What is on it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD11": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD12": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD13": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD14": {
+    "page": "218-the-board.md",
+    "heading": "What happens when I save?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD15": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD16": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD17": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD18": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD19": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD20": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD21": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD22": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD23": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD24": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD25": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD26": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD27": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD28": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD29": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD30": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD31": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD32": {
+    "page": "218-the-board.md",
+    "heading": "What is on it?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD33": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD34": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD35": {
+    "page": "218-the-board.md",
+    "heading": "What is on it?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD36": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD37": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD38": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD39": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD40": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD41": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD42": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD43": {
+    "page": "218-the-board.md",
+    "heading": "What happens when I save?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD44": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD45": {
+    "page": "218-the-board.md",
+    "heading": "What does Status show?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD46": {
+    "page": "218-the-board.md",
+    "heading": "What happens when I save?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD47": {
+    "page": "218-the-board.md",
+    "heading": "What happens when I save?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD48": {
+    "page": "218-the-board.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "BD49": {
+    "page": "218-the-board.md",
+    "heading": "What does Settings show?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "BD50": {
+    "page": "218-the-board.md",
+    "heading": "What does Settings show?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "BD51": {
+    "page": "218-the-board.md",
+    "heading": "What does Settings show?",
+    "unit": "H11",
+    "test": "auto"
+  },
+  "BD52": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD53": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD54": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD55": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD56": {
+    "page": "218-the-board.md",
+    "heading": "What happens when I save?",
+    "unit": "H1",
+    "test": "auto"
+  },
+  "BD57": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD58": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "BD59": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
+  "SE01": {
+    "page": "219-secrets.md",
+    "heading": "What is a secret, and where is it held?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE02": {
+    "page": "219-secrets.md",
+    "heading": "What is a secret, and where is it held?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE03": {
+    "page": "219-secrets.md",
+    "heading": "What is a secret, and where is it held?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE04": {
+    "page": "219-secrets.md",
+    "heading": "What is a secret, and where is it held?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE05": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret get in?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE06": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret get in?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE07": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret get in?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE08": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret get in?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE09": {
+    "page": "219-secrets.md",
+    "heading": "Who and what reads a secret?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE10": {
+    "page": "219-secrets.md",
+    "heading": "Who and what reads a secret?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE11": {
+    "page": "219-secrets.md",
+    "heading": "Who and what reads a secret?",
+    "unit": "H15",
+    "test": "manual",
+    "reason": "a principle: what the Hub hands out is not a lock, and nothing hides a machine's files from the household's agents, so no code behaves by it"
+  },
+  "SE12": {
+    "page": "219-secrets.md",
+    "heading": "What does the Board show?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE13": {
+    "page": "219-secrets.md",
+    "heading": "What does the Board show?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE14": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret change or go?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE15": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret change or go?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE16": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret change or go?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE17": {
+    "page": "219-secrets.md",
+    "heading": "What does a backup hold?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE18": {
+    "page": "219-secrets.md",
+    "heading": "What does a backup hold?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE19": {
+    "page": "219-secrets.md",
+    "heading": "What does the check report?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE20": {
+    "page": "219-secrets.md",
+    "heading": "How does a secret change or go?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "SE21": {
+    "page": "219-secrets.md",
+    "heading": "What is a secret, and where is it held?",
+    "unit": "H15",
+    "test": "auto"
+  },
+  "MV01": {
+    "page": "220-move-a-chat.md",
+    "heading": "Where does it live, and how do I start it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV02": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV03": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV04": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV05": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV06": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV07": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV08": {
+    "page": "220-move-a-chat.md",
+    "heading": "Who asks for a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV09": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV10": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV11": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV12": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV13": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV14": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV15": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV16": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV17": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV18": {
+    "page": "220-move-a-chat.md",
+    "heading": "What about the vaults?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV19": {
+    "page": "220-move-a-chat.md",
+    "heading": "What about the vaults?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV20": {
+    "page": "220-move-a-chat.md",
+    "heading": "What waits during a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV21": {
+    "page": "220-move-a-chat.md",
+    "heading": "What waits during a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV22": {
+    "page": "220-move-a-chat.md",
+    "heading": "What waits during a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV23": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV24": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV25": {
+    "page": "220-move-a-chat.md",
+    "heading": "What waits during a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV26": {
+    "page": "220-move-a-chat.md",
+    "heading": "What waits during a move?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV27": {
+    "page": "220-move-a-chat.md",
+    "heading": "What if a machine is down or lacks the engine?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV28": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV29": {
+    "page": "220-move-a-chat.md",
+    "heading": "What if a machine is down or lacks the engine?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV30": {
+    "page": "220-move-a-chat.md",
+    "heading": "What if a machine is down or lacks the engine?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV31": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV32": {
+    "page": "220-move-a-chat.md",
+    "heading": "How does a move fail, and how is it undone?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV33": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV34": {
+    "page": "220-move-a-chat.md",
+    "heading": "How does a move fail, and how is it undone?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV35": {
+    "page": "220-move-a-chat.md",
+    "heading": "How does a move fail, and how is it undone?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV36": {
+    "page": "220-move-a-chat.md",
+    "heading": "How does a move fail, and how is it undone?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV37": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV38": {
+    "page": "220-move-a-chat.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "MV39": {
+    "page": "220-move-a-chat.md",
+    "heading": "What moves, and what stays?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MV40": {
+    "page": "220-move-a-chat.md",
+    "heading": "What if the old machine is gone?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "SZ01": {
+    "page": "221-shared-zone.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SZ02": {
+    "page": "221-shared-zone.md",
+    "heading": "Who is in it?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ03": {
+    "page": "221-shared-zone.md",
+    "heading": "Who is in it?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ04": {
+    "page": "221-shared-zone.md",
+    "heading": "What goes where?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ05": {
+    "page": "221-shared-zone.md",
+    "heading": "What goes where?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ06": {
+    "page": "221-shared-zone.md",
+    "heading": "Where does it live?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ07": {
+    "page": "221-shared-zone.md",
+    "heading": "What goes where?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ08": {
+    "page": "221-shared-zone.md",
+    "heading": "How does a save decide?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ09": {
+    "page": "221-shared-zone.md",
+    "heading": "How does a save decide?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ10": {
+    "page": "221-shared-zone.md",
+    "heading": "Links",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ11": {
+    "page": "221-shared-zone.md",
+    "heading": "Links",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ12": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ13": {
+    "page": "221-shared-zone.md",
+    "heading": "Links",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ14": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ15": {
+    "page": "221-shared-zone.md",
+    "heading": "How does a save decide?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ16": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ17": {
+    "page": "221-shared-zone.md",
+    "heading": "Commits and Undo",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ18": {
+    "page": "221-shared-zone.md",
+    "heading": "Links",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ19": {
+    "page": "221-shared-zone.md",
+    "heading": "Who is in it?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ20": {
+    "page": "221-shared-zone.md",
+    "heading": "Who is in it?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ21": {
+    "page": "221-shared-zone.md",
+    "heading": "Where does it live?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ22": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ23": {
+    "page": "221-shared-zone.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SZ24": {
+    "page": "221-shared-zone.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "SZ25": {
+    "page": "221-shared-zone.md",
+    "heading": "Who is in it?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ26": {
+    "page": "221-shared-zone.md",
+    "heading": "How does a save decide?",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ27": {
+    "page": "221-shared-zone.md",
+    "heading": "People, companies and things",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ30": {
+    "page": "221-shared-zone.md",
+    "heading": "People, companies and things",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ32": {
+    "page": "221-shared-zone.md",
+    "heading": "People, companies and things",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ34": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ35": {
+    "page": "221-shared-zone.md",
+    "heading": "Commits and Undo",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ36": {
+    "page": "221-shared-zone.md",
+    "heading": "Links",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ37": {
+    "page": "221-shared-zone.md",
+    "heading": "People, companies and things",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "SZ38": {
+    "page": "221-shared-zone.md",
+    "heading": "Sharing and moving back",
+    "unit": "H11c",
+    "test": "auto"
+  },
+  "PL01": {
+    "page": "222-hub-plugins.md",
+    "heading": "What is a Hub plugin?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL02": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL03": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL04": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL05": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL06": {
+    "page": "222-hub-plugins.md",
+    "heading": "How does a person switch one on or off?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL07": {
+    "page": "222-hub-plugins.md",
+    "heading": "How does a person switch one on or off?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL08": {
+    "page": "222-hub-plugins.md",
+    "heading": "How does a person switch one on or off?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL09": {
+    "page": "222-hub-plugins.md",
+    "heading": "What does a chat get at its start?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL10": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL11": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL12": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL13": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL14": {
+    "page": "222-hub-plugins.md",
+    "heading": "What may a Hub plugin not do?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL15": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL16": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL17": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL18": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL19": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL20": {
+    "page": "222-hub-plugins.md",
+    "heading": "How does a person switch one on or off?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL21": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL22": {
+    "page": "222-hub-plugins.md",
+    "heading": "How does a person switch one on or off?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL23": {
+    "page": "222-hub-plugins.md",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "PL24": {
+    "page": "222-hub-plugins.md",
+    "heading": "What does a chat get at its start?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL25": {
+    "page": "222-hub-plugins.md",
+    "heading": "What is a Hub plugin?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL26": {
+    "page": "222-hub-plugins.md",
+    "heading": "Where does it live?",
+    "unit": "H14",
+    "test": "auto"
+  },
+  "PL27": {
+    "page": "222-hub-plugins.md",
+    "heading": "What is a Hub plugin?",
+    "unit": "H14",
+    "test": "auto"
+  }
+}

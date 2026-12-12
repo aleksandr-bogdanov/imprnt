@@ -1,0 +1,284 @@
+import { afterEach, expect, test } from "bun:test";
+import { startJob } from "../chat/jobs.ts";
+import { request } from "../chat/lifecycle.ts";
+import { driven, setting } from "../chat/test-chats.ts";
+import { chatNamed, household, read, until } from "../chat/test-lifecycle.ts";
+import { shownProblems } from "../text/catalog.ts";
+import { doneAll } from "../test-home.ts";
+import { testBoard } from "./test-board.ts";
+
+afterEach(doneAll, 60_000);
+const SLOW = 180_000;
+
+test("[BD26][BD31][BD32][BD33][CH20] Chats lists every chat by its own name with its state and what it runs on; archived ones only under Archived with Reopen, which brings it back; a deleted chat never shows", async () => {
+  const { h, mara } = await household();
+  await h.person("Sam Okafor", { discord: "222" });
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const old = await h.chat(mara.id, "discord", "Old plans");
+  await request(h.sql, { chat: recipes.id, kind: "archive", person: mara.id, at: h.t.clock.now() });
+  await request(h.sql, { chat: old.id, kind: "delete", person: mara.id, at: h.t.clock.now() });
+  expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived" && !(await chatNamed(h, "Old plans")))).toBe(true);
+  const b = await testBoard(h.t);
+  const page = await b.get("/chats");
+  expect(page.text).toContain(`General Mara Lind: Mara Lind's, on Discord · Lind household open · runs on Claude Code opus, model opus, effort high, on ${h.t.machine}`);
+  expect(page.text).toContain("General Sam Okafor: Sam Okafor's, on Discord · Lind household open");
+  const [open, archived] = page.text.split(" Archived ");
+  expect(open).not.toContain("Recipes");
+  expect(archived).toContain("Recipes: Mara Lind's, on Discord · Lind household archived");
+  expect(archived).toContain("Reopen");
+  expect(page.text).not.toContain("Old plans");
+  // A chat is called by its name, never an id, and the page shows nothing a person may not be shown.
+  expect(page.text).not.toMatch(new RegExp(`\\b${recipes.id}\\b`));
+  expect(shownProblems(page.text)).toEqual([]);
+  const reopened = await b.post(`/chats/${recipes.id}/reopen`, {});
+  expect(reopened.text).toContain("Asked: Recipes does it now, and says so in the chat.");
+  expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "open")).toBe(true);
+  expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(h.folders!.chats);
+}, SLOW);
+
+test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machine, engine, model, the model its last answer really came from, effort, platform, provider, and the real lists of permissions and tool servers its engine starts with", async () => {
+  const { h, mara } = await household();
+  setting(h, { people: { [String(mara.id)]: { mcp: { notes: { command: "notes-server" } } } } });
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const b = await testBoard(h.t);
+  let page = await b.get(`/chats/${recipes.id}`);
+  expect(page.text).toContain("Model of the last answer not recorded");
+  h.script({ model: "claude-opus-4-5-20251101", steps: [{ text: "ok" }] });
+  const m = h.discord.say(recipes.place, "111", "hi");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  page = await b.get(`/chats/${recipes.id}`);
+  for (const part of [`Machine ${h.t.machine}`, "Agent setup Claude Code", "Model opus", "Model of the last answer claude-opus-4-5-20251101", "Effort high", "Platform Discord", "Provider anthropic"]) expect(page.text).toContain(part);
+  expect(page.text).toContain("allowed: mcp__hub__*");
+  expect(page.text).toContain("allowed: mcp__notes__*");
+  expect(page.text).toContain("Tool servers its engine starts with hub imprnt notes");
+  // The engine was really started with those servers.
+  expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain('"notes":{"command":"notes-server"');
+  // The Chats list shows the model the answer came from; a failed turn and a handover after it never replace it.
+  expect((await b.get("/chats")).text).toContain("Recipes: Mara Lind's, on Discord · Lind household open · runs on Claude Code opus, model claude-opus-4-5-20251101, effort high");
+  h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model refused the request" }] });
+  const failed = h.discord.say(recipes.place, "111", "again");
+  expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
+  await h.sql`insert into turns (at, preset_id, engine, model, reported_model, ended, chat, handover) values (${h.t.clock.now()}, 'p', 'claude-code', 'opus', 'claude-opus-4-9', 'answered', ${recipes.id}, true)`;
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Model of the last answer claude-opus-4-5-20251101");
+  expect((await b.get("/chats")).text).toContain("model claude-opus-4-5-20251101, effort high");
+}, SLOW);
+
+test("[BD38][BD40][BD57] a chat's page pauses and resumes it, and shows its history newest first; Older pages back, ending with when older history moved to the backups", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  for (let i = 1; i <= 25; i++) await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at, outcome) values (${recipes.id}, ${`old-${i}`}, ${mara.id}, 'person', ${`note ${i}`}, ${h.t.clock.now()}, 'failed')`;
+  await h.sql`update chats set history_moved_at = '2026-10-01T00:00:00Z' where id = ${recipes.id}`;
+  const b = await testBoard(h.t);
+  const page = await b.get(`/chats/${recipes.id}`);
+  expect(page.text.indexOf("note 25")).toBeLessThan(page.text.indexOf("note 24"));
+  expect(page.text).not.toContain("note 5 ");
+  const older = page.html.match(/href="(\/chats\/\d+\?before=\d+)"/)![1]!;
+  const next = await b.get(older);
+  expect(next.text).toContain("note 5 ");
+  expect(next.text).toContain("Older history moved to the backups on 1 Oct 2026");
+  // Paused on the Board, a message waits and its card says why; Resume lets it answer.
+  await b.post(`/chats/${recipes.id}/pause`, {});
+  h.script({ steps: [{ text: "Soup." }] });
+  const m = h.discord.say(recipes.place, "111", "dinner?");
+  await h.run(35, ["turn"]);
+  expect((await h.message(m.id)).acked_at).toBeNull();
+  expect((await h.card(m.id))?.text).toContain("this chat is paused on the Board. Press Resume on its page to let it answer.");
+  await b.post(`/chats/${recipes.id}/resume`, {});
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+}, SLOW);
+
+test("[BD41] a chat's page shows its slowest answers, the three slowest, slowest first, each with its times and what the Hub said meanwhile", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  // Four answers, each kept waiting so long more: none, 90, 60 and 30 seconds.
+  for (const [text, seconds] of [["quick soup", 0], ["plan a slow dinner", 90], ["a medium salad", 60], ["a short stew", 30]] as const) {
+    const go = driven(h, [{ tool: "Read", input: { file_path: "menu" } }]);
+    const m = h.discord.say(recipes.place, "111", text);
+    await until(h, async () => !!(await h.message(m.id))?.started_at);
+    if (seconds === 90) await h.sql`insert into posts (chat, kind, text, stored_at, next_try_at) values (${recipes.id}, 'lineFileMissing', '-# the photo has not downloaded yet', ${h.t.clock.now()}, ${h.t.clock.now()})`;
+    await h.run(seconds, ["turn"]);
+    go([{ text: "Done." }]);
+    expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  }
+  const b = await testBoard(h.t);
+  const page = await b.get(`/chats/${recipes.id}`);
+  const slow = page.text.slice(page.text.indexOf("Slowest answers"));
+  const shown = ["plan a slow dinner", "a medium salad", "a short stew"].map((t) => slow.indexOf(t));
+  expect(shown.every((i) => i > 0)).toBe(true);
+  expect([...shown].sort((a, b) => a - b)).toEqual(shown);
+  expect(slow).not.toContain("quick soup");
+  expect(slow).toMatch(/came 30 Nov 2026 at \d\d:\d\d, taken 30 Nov 2026 at \d\d:\d\d, first step .*, answered .*, delivered /);
+  expect(slow).toContain("the photo has not downloaded yet");
+}, SLOW);
+
+test("[BD52][BD53] the Workers page stops a worker and a council with no word from the chat's agent; each stops as if its chat stopped it, and the chat gets one line", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const stopped: string[] = [];
+  await startJob(h.sql, { chat: recipes.id, kind: "worker", label: "the worker Plan meals", machine: h.t.machine, at: h.t.clock.now() }, () => { stopped.push("worker"); });
+  await startJob(h.sql, { chat: recipes.id, kind: "council", label: "the council on soups", machine: h.t.machine, at: h.t.clock.now() }, () => { stopped.push("council"); });
+  const b = await testBoard(h.t);
+  const page = await b.get("/workers");
+  expect(page.text).toContain("the worker Plan meals, of Recipes Stop");
+  expect(page.text).toContain("the council on soups, of Recipes Stop");
+  for (const id of [...page.html.matchAll(/action="(\/jobs\/\d+\/stop)"/g)].map((x) => x[1]!)) await b.post(id, {});
+  expect(await until(h, () => stopped.length === 2)).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes("the worker Plan meals was stopped on the Board. What it already did stays.") && read(h, recipes.place).includes("the council on soups was stopped on the Board. What it already did stays."))).toBe(true);
+  expect((await b.get("/workers")).text).toContain("No workers yet.");
+}, SLOW);
+
+test("[BD54][EN15] a chat's page changes its setup with no word from its agent; the next reply comes from the new setup", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const b = await testBoard(h.t);
+  const page = await b.get(`/chats/${recipes.id}`);
+  const preset = page.html.match(/<select name="preset"><option value="([^"]+)" selected>/)![1]!;
+  const said = await b.post(`/chats/${recipes.id}/setup`, { preset, model: "opus", effort: "max" });
+  expect(said.text).toContain("Asked: setup of Recipes changes to effort max, from its next reply.");
+  expect(await until(h, () => read(h, recipes.place).includes("Setup of Recipes changed: effort max. It applies from the chat's next reply."))).toBe(true);
+  h.script({ steps: [{ text: "ok" }] });
+  const m = h.discord.say(recipes.place, "111", "hi");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain("--effort max");
+  expect(opus.engine).toBe("claude-code");
+}, SLOW);
+
+test("[BD54][EN12] a chat whose approved preset was removed waits, and its page still gives it a setup that is there; the next reply comes from that setup", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  const sonnet = { ...opus, model: "sonnet", description: "Sonnet on the plan" };
+  const { presetId } = await import("../engines/presets.ts");
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  await h.sql`update chats set preset = ${presetId(opus)}, model = 'opus', engine = 'claude-code' where id = ${recipes.id}`;
+  // The household drops the chat's preset; its default is now another one.
+  setting(h, { presets: [sonnet], household: presetId(sonnet) });
+  const m = h.discord.say(recipes.place, "111", "hi");
+  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is not started: the agent setup it was approved on is no longer in the settings")))).toBe(true);
+  expect((await h.message(m.id)).outcome).toBeNull();
+  const b = await testBoard(h.t);
+  const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet), model: "sonnet", effort: "high" });
+  expect(said.text).toContain("Asked: setup of Recipes changes to");
+  h.script({ steps: [{ text: "Hello from sonnet." }] });
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect((await chatNamed(h, "Recipes"))!.preset).toBe(presetId(sonnet));
+  const args = h.t.engines.calls().at(-1)!.args;
+  expect(args[args.indexOf("--model") + 1]).toBe("sonnet");
+}, SLOW);
+
+test("[BD55] a moving chat's page shows the move with Cancel while it can be cancelled; Cancel stops it as a cancel in words does", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  let cancelled = false;
+  const id = await startJob(h.sql, { chat: recipes.id, kind: "move", label: "Moving to studio", machine: h.t.machine, at: h.t.clock.now() }, () => { cancelled = true; });
+  const b = await testBoard(h.t);
+  let page = await b.get(`/chats/${recipes.id}`);
+  expect(page.text).toContain("Moving to studio Cancel");
+  await b.post(`/jobs/${id}/stop`, {});
+  expect(await until(h, () => cancelled)).toBe(true);
+  page = await b.get(`/chats/${recipes.id}`);
+  expect(page.text).not.toContain("Moving to studio");
+  // A move past the point it can be cancelled shows no Cancel.
+  await startJob(h.sql, { chat: recipes.id, kind: "move", label: "Moving to studio", machine: h.t.machine, at: h.t.clock.now(), cancellable: false }, () => {});
+  expect((await b.get(`/chats/${recipes.id}`)).text).not.toContain("Moving to studio Cancel");
+}, SLOW);
+
+test("[BD58][LG17] a chat's page and Status show each chat's cost over the Spend period, with its label, from what its turns recorded: marked at API prices on a plan, no price recorded with none, never 0", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const soups = await h.chat(mara.id, "discord", "Soups");
+  const now = h.t.clock.now();
+  await h.sql`insert into turns (at, preset_id, engine, model, ended, chat, cost, pays) values (${now}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 1.25, 'plan'), (${now}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 0.5, 'plan')`;
+  await h.sql`insert into turns (at, preset_id, engine, model, ended, chat, pays) values (${now}, 'p', 'claude-code', 'opus', 'answered', ${soups.id}, 'plan')`;
+  // A turn 9 days back is outside the 7 days of the Spend period; one 6 days back is inside it.
+  await h.sql`insert into turns (at, preset_id, engine, model, ended, chat, cost, pays) values (${new Date(now.getTime() - 9 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 9, 'plan'),
+              (${new Date(now.getTime() - 6 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 2, 'plan')`;
+  const b = await testBoard(h.t);
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost, 7 days 3.75 dollars at API prices");
+  expect((await b.get(`/chats/${soups.id}`)).text).toContain("Cost, 7 days no price recorded");
+  let status = (await b.get("/")).text;
+  expect(status).toContain("Each chat's cost, 7 days");
+  expect(status).toContain("Recipes: 3.75 dollars at API prices");
+  expect(status).toContain("Soups: no price recorded");
+  // A shorter Spend period leaves the older turn out, on both pages.
+  setting(h, { spendPeriod: 3 });
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost, 3 days 1.75 dollars at API prices");
+  status = (await b.get("/")).text;
+  expect(status).toContain("Each chat's cost, 3 days");
+  expect(status).toContain("Recipes: 1.75 dollars at API prices");
+}, SLOW);
+
+test("[BD59] a chat's page has Stop and Restart: Restart ends the running turn's engine, the cut-off turn does not carry on by itself, and the next message gets an answer", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
+  const m = h.discord.say(recipes.place, "111", "run the long job");
+  expect(await until(h, async () => !!(await h.message(m.id))?.started_at)).toBe(true);
+  const b = await testBoard(h.t);
+  const page = await b.get(`/chats/${recipes.id}`);
+  expect(page.text).toContain("Stop");
+  expect(page.text).toContain("Restart");
+  const r = await b.post(`/chats/${recipes.id}/restart`, {});
+  expect(r.text).toContain("The chat's engine was ended. The next message starts it again, and the stopped work does not carry on by itself.");
+  expect(await until(h, async () => (await h.message(m.id)).outcome === "stopped")).toBe(true);
+  const calls = h.t.engines.calls().length;
+  await h.run(5, ["turn"]);
+  expect(h.t.engines.calls().length).toBe(calls);
+  h.script({ steps: [{ text: "Back." }] });
+  const next = h.discord.say(recipes.place, "111", "hello again");
+  expect(await until(h, async () => !!(await h.message(next.id))?.delivered_at)).toBe(true);
+}, SLOW);
+
+test("[BD59] Stop and Restart reach every running turn of the chat, background work's too, and the page offers Stop exactly while one runs", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const b = await testBoard(h.t);
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("No turn is running now.");
+  const { storeBackground } = await import("../chat/intake.ts");
+  for (const press of ["stop", "restart"]) {
+    driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
+    const id = await storeBackground(h.sql, recipes.id, `The worker found a soup (${press})`, h.t.clock.now());
+    expect(await until(h, async () => !!(await h.sql`select started_at from messages where id = ${id}`)[0].started_at)).toBe(true);
+    expect((await b.get(`/chats/${recipes.id}`)).html).toContain(`action="/chats/${recipes.id}/stop"`);
+    const r = await b.post(`/chats/${recipes.id}/${press}`, {});
+    expect(r.text).not.toContain("No turn is running now.");
+    expect(await until(h, async () => (await h.sql`select outcome from messages where id = ${id}`)[0].outcome === "stopped")).toBe(true);
+    expect(await until(h, async () => !(await h.sql`select 1 from jobs where chat = ${recipes.id} and stopped_at is null`).length)).toBe(true);
+  }
+  expect((await b.get(`/chats/${recipes.id}`)).html).not.toContain(`action="/chats/${recipes.id}/stop"`);
+}, SLOW);
+
+test("[CH53] when a person's General channel is gone too, the Board offers Reconnect for it and for their other gone chats; pressed, General is back and answers", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  h.discord.removeChannel(mara.discord!.place);
+  h.discord.removeChannel(recipes.place);
+  expect(await until(h, async () => !!(await chatNamed(h, "General Mara Lind"))!.gone_at && !!(await chatNamed(h, "Recipes"))!.gone_at, 40)).toBe(true);
+  const b = await testBoard(h.t);
+  const page = await b.get("/chats");
+  expect(page.text).toContain("Channel gone: The channel of General Mara Lind was deleted in Discord. Nothing was erased. Reconnect");
+  expect(page.text).toContain("Channel gone: The channel of Recipes was deleted in Discord. Nothing was erased. Reconnect");
+  await b.post(`/chats/${mara.discord!.id}/reconnect`, {});
+  expect(await until(h, async () => !(await chatNamed(h, "General Mara Lind"))!.gone_at)).toBe(true);
+  const general = (await chatNamed(h, "General Mara Lind"))!;
+  h.script({ steps: [{ text: "Here." }] });
+  const m = h.discord.say(general.place, "111", "are you there?");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  // With General back, it asks about Recipes there.
+  expect(await until(h, () => read(h, general.place).some((l) => l.startsWith("The channel of Recipes was deleted in Discord.")))).toBe(true);
+}, SLOW);
+
+test("[CH41] Compact on a chat's Board page compacts it, offering the harvest first when talk is not in the vault", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  h.script({ steps: [{ text: "Noted." }] });
+  const m = h.discord.say(recipes.place, "111", "remember the soup");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  const b = await testBoard(h.t);
+  await b.post(`/chats/${recipes.id}/compact`, {});
+  expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
+  const { press } = await import("../chat/test-lifecycle.ts");
+  h.script({ steps: [{ text: "Handover: soup." }] });
+  await press(h, "compact-first", "Compact without");
+  expect(await until(h, async () => !!(await chatNamed(h, "Recipes"))!.compacted_at)).toBe(true);
+}, SLOW);

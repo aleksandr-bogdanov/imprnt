@@ -1,0 +1,159 @@
+{
+  "uid": "imprnt-hub-today",
+  "title": "{{t:gfTodayTitle}}",
+  "description": "{{t:gfTodayAbout}}",
+  "style": "light",
+  "tags": [
+    "imprnt-hub"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "__HUB_ZONE__",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "chat",
+        "label": "{{t:gfVarChat}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select distinct chat from hub_v1_answers order by 1",
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "machine",
+        "label": "{{t:gfVarMachine}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select distinct machine from hub_v1_machine_health order by 1",
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "description": "{{t:gfAboutPanel}}",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "{{t:gfTodayAbout}}\n\n{{t:gfNarrowedChatMachine}}"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "{{t:gfTodayMessages}}",
+      "description": "{{t:gfTodayMessagesAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by chat, person order by 3 desc, 1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "{{t:gfTodayTokens}}",
+      "description": "{{t:gfTodayTokensAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", case when count(input_tokens) = count(*) then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(output_tokens) = count(*) then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by chat, person order by 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "{{t:gfTodaySpent}}",
+      "description": "{{t:gfTodaySpentAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select case when count(cost) = count(*) then coalesce(sum(cost), 0) end as \"{{t:gfColSpent}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine))"
+        }
+      ]
+    }
+  ]
+}

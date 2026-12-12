@@ -1,0 +1,117 @@
+import { afterEach, expect, test } from "bun:test";
+import { chatData } from "../board/chats.ts";
+import { readSettings } from "../settings/settings.ts";
+import { doneAll } from "../test-home.ts";
+import { keepCards, openCard, cardEvent } from "./cards.ts";
+import { intake } from "./intake.ts";
+import { postChat } from "./posts.ts";
+import { openApps } from "./runtime.ts";
+import { chatHome, runUntil } from "./test-chats.ts";
+
+afterEach(doneAll, 60_000);
+
+async function waiting() {
+  const h = await chatHome({ telegram: false });
+  const p = await h.person("Mara Lind", { discord: "111" });
+  const c = p.discord!;
+  const m = h.discord.say(c.place, "111", "Plan dinner");
+  const apps = await openApps(h.t.home, h.sql);
+  const deps = { ...h.t, sql: h.sql, apps, settingsFile: h.t.home.settings };
+  await intake(deps, "discord", await apps.discord!.read(c.place, "0"), c.id);
+  return { h, c, m, deps };
+}
+
+test("[MS15][X19] a stored answer clears its card's earlier wait while delivery is pending", async () => {
+  const { h, c, m, deps } = await waiting();
+  await h.sql`update chats set paused = true where id = ${c.id}`;
+  h.t.clock.advance(31_000);
+  await keepCards(deps, c.id);
+  expect((await h.card(m.id))!.text).toContain("paused on the Board");
+  await h.sql`update chats set paused = false where id = ${c.id}`;
+  await h.start({ parts: { read: false, turns: true, post: false } });
+  expect((await runUntil(h, m.id, (r) => r.answer !== null)).answer).not.toBeNull();
+  await keepCards(deps, c.id);
+  expect((await h.card(m.id))!.text).not.toContain("paused on the Board");
+  expect((await h.sql`select reason from cards`)[0].reason).toBeNull();
+  expect((await h.message(m.id)).delivered_at).toBeNull();
+}, 120_000);
+
+test("[BD41] slow-answer history keeps changing slot holders and deduplicates unchanged explanations", async () => {
+  const { h, c, m, deps } = await waiting();
+  const dinner = await h.chat(c.person, "discord", "Dinner");
+  const garden = await h.chat(c.person, "discord", "Garden");
+  const message = (await h.message(m.id)).id;
+  await h.sql`insert into slot_waits (machine, key, chat, message, person, since, why)
+              values (${h.t.machine}, ${`message:${message}`}, ${c.id}, ${message}, true, ${h.t.clock.now()}, 'slots')`;
+  for (const chat of [dinner, garden]) await h.sql`insert into jobs (chat, kind, label, machine, started_at, slot)
+              values (${chat.id}, 'turn', 'answer', ${h.t.machine}, ${h.t.clock.now()}, 'shared')`;
+  await h.sql`update chats set after_answer = 'remove' where id = ${c.id}`;
+  h.t.clock.advance(31_000);
+  await keepCards(deps, c.id);
+  const first = (await h.card(m.id))!.text.split("\n")[0]!.replace(/^-# /, "");
+  expect(first).toContain("Dinner and Garden");
+  await h.sql`update jobs set stopped_at = ${h.t.clock.now()} where chat = ${garden.id}`;
+  h.t.clock.advance(31_000);
+  await keepCards(deps, c.id);
+  const second = (await h.card(m.id))!.text.split("\n")[0]!.replace(/^-# /, "");
+  expect(second).toContain("Dinner");
+  expect(second).not.toContain("Garden");
+  h.t.clock.advance(31_000);
+  await keepCards(deps, c.id);
+  await h.sql`delete from slot_waits where message = ${message}`;
+  await h.sql`update jobs set stopped_at = ${h.t.clock.now()} where chat = ${dinner.id}`;
+  await h.start({ parts: { read: false, turns: true, post: false } });
+  expect((await runUntil(h, m.id, (r) => r.answer !== null)).answer).not.toBeNull();
+  await postChat(deps, c.id);
+  await keepCards(deps, c.id);
+  const data = await chatData(h.sql, c.id, null, readSettings(h.t.home.settings).settings, h.t.clock.now());
+  expect(data!.slowest[0]!.said).toEqual([first, second]);
+  expect((await h.sql`select removed from cards where message = ${message}`)[0].removed).toBe(true);
+}, 120_000);
+
+test("[PC12] Remove posts the done line even when delivery precedes the first card", async () => {
+  const { h, c, m, deps } = await waiting();
+  await h.sql`update chats set after_answer = 'remove' where id = ${c.id}`;
+  await h.start({ parts: { read: false, turns: true, post: false } });
+  expect((await runUntil(h, m.id, (r) => r.answer !== null)).answer).not.toBeNull();
+  await postChat(deps, c.id);
+  await keepCards(deps, c.id);
+  const card = (await h.sql`select * from cards`)[0];
+  expect(card.platform_id).not.toBeNull();
+  expect(card.removed).toBe(true);
+  const sent = h.discord.requests.findIndex((r) => r.method === "POST" && r.body?.content?.includes("done ·"));
+  const removed = h.discord.requests.findIndex((r) => r.method === "DELETE" && r.path.endsWith(`/messages/${card.platform_id}`));
+  expect(sent).toBeGreaterThanOrEqual(0);
+  expect(removed).toBeGreaterThan(sent);
+}, 120_000);
+
+test("[BD41] the slow-answer history retains delivered card explanations after completion and removal", async () => {
+  const { h, c, m, deps } = await waiting();
+  await h.sql`update chats set paused = true, after_answer = 'remove' where id = ${c.id}`;
+  h.t.clock.advance(31_000);
+  await keepCards(deps, c.id);
+  const explanation = (await h.card(m.id))!.text.replace(/^-# /gm, "");
+  await h.sql`update chats set paused = false where id = ${c.id}`;
+  await h.start({ parts: { read: false, turns: true, post: false } });
+  expect((await runUntil(h, m.id, (r) => r.answer !== null)).answer).not.toBeNull();
+  await postChat(deps, c.id);
+  await keepCards(deps, c.id);
+  const data = await chatData(h.sql, c.id, null, readSettings(h.t.home.settings).settings, h.t.clock.now());
+  expect(data!.slowest[0]!.said).toEqual([explanation]);
+  expect((await h.sql`select removed from cards`)[0].removed).toBe(true);
+}, 120_000);
+
+
+test("[PC17][PC19] a long note heading still posts one fitted progress card", async () => {
+  const { h, c, m, deps } = await waiting();
+  const message = (await h.message(m.id)).id;
+  await h.sql`update chats set detail = 'full' where id = ${c.id}`;
+  await h.sql`update messages set acked_at = ${h.t.clock.now()}, started_at = ${h.t.clock.now()} where id = ${message}`;
+  await openCard(h.sql, c.id, message, h.t.clock.now());
+  await cardEvent(h.sql, message, { kind: "tool", name: "mcp__imprnt__search", input: { open: "Recipes ".repeat(400) } }, h.t.clock.now());
+  await keepCards(deps, c.id);
+  const card = await h.card(m.id);
+  expect(card).not.toBeNull();
+  expect(card!.text).toContain("Recipes");
+  expect(card!.text.length).toBeLessThanOrEqual(2000);
+}, 120_000);

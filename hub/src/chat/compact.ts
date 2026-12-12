@@ -1,0 +1,334 @@
+import { HOUSEHOLD_LOGIN } from "../engines/driver.ts";
+import type { SQL } from "bun";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
+import { runTurn } from "../engines/driver.ts";
+import { DRIVERS } from "../engines/engines.ts";
+import { effortCause, refusedEffort } from "../engines/efforts.ts";
+import { presetId, roomOf, type Agents } from "../engines/presets.ts";
+import { personFolder } from "../home.ts";
+import { compactionText, parseCompaction, readSettings, type Compaction } from "../settings/settings.ts";
+import { line, type Line } from "../text/catalog.ts";
+import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, type Talk } from "./harvest.ts";
+import { asJob, betweenTurns } from "./jobs.ts";
+import { leaveLine } from "../slots/slots.ts";
+import { cannotStart, chatOf, done, kindDeps, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
+import type { ChatRow } from "./posts.ts";
+import { ask, registerKind, type QuestionRow } from "./questions.ts";
+import { resolveChange, setupOf, type Asked, type Resolved, type Setup } from "./setup.ts";
+import { freshStart } from "./turns.ts";
+import { freshStep } from "./cutoff.ts";
+import { admit, effectiveSetup, fallbackGone, fallbackOf, gated, holdOf, waitCause, withLogin, type Admitted } from "../logins/state.ts";
+import { moved, moveFailSaid, moveKind } from "../logins/fallback.ts";
+
+// Compacting a chat (CH41 to CH51) and changing its setup (EN15 EN22), on the chat's own machine: one conversation-
+// changing request at a time per chat, a harvest first where the rules ask for one, then a handover the fresh
+// conversation starts from.
+
+/** The compactions and setup changes of this machine's chats, the oldest request of each chat first (CH44). */
+export async function compactions(d: LifeDeps, once: Once): Promise<void> {
+  for (const r of await d.sql`select distinct on (r.chat) r.* from requests r join chats c on c.id = r.chat
+                              where r.state = 'open' and r.kind in ('compact', 'change', 'fresh') and c.machine = ${d.machine} order by r.chat, r.id` as RequestRow[]) {
+    if (r.kind === "fresh") await freshStep({ ...d, settingsFile: d.home.settings }, r, betweenTurns);
+    else await compactStep(d, r, once);
+  }
+  await bySetting(d);
+  await suggest(d);
+}
+
+/** The compaction a chat follows: its own, else the household's (CH49). */
+export function compactionOf(chat: { compaction: string | null }, household: Compaction): Compaction {
+  if (chat.compaction) { const c = parseCompaction(chat.compaction); if ("value" in c) return c.value; }
+  return household;
+}
+
+/** The size a compaction by setting starts at, in tokens: a share of the room, or the size, or the room less a tenth when the room is not larger (CH49). */
+export function compactAt(c: Compaction, room: number): number | null {
+  if (c.mode === "share") return Math.floor(room * c.percent / 100);
+  if (c.mode === "size") return room <= c.tokens ? Math.floor(room * 0.9) : c.tokens;
+  return null;
+}
+
+/** The chats of this machine that may compact by their setting now, never during a turn (CH49 CH51). */
+async function bySetting(d: LifeDeps): Promise<void> {
+  const read = readSettings(d.home.settings);
+  const now = d.clock.now();
+  const chats = await d.sql`select * from chats c where machine = ${d.machine} and state = 'open' and gone_at is null
+                            and not exists (select 1 from requests r where r.chat = c.id and r.state = 'open' and r.kind in ('compact', 'change', 'fresh'))` as ChatRow[];
+  for (const chat of chats) {
+    const c = compactionOf(chat, read.settings.compaction);
+    if (c.mode === "off") continue;
+    const setup = setupOf(read.agents, chat);
+    if (!setup) continue;
+    // One that failed is not tried again until a message comes or the setting changes; a person's ask always runs (CH49).
+    if (chat.compact_failed_at && chat.compact_failed_on === compactionText(c)
+      && !(await d.sql`select 1 from messages where chat = ${chat.id} and (kind = 'person' or kind = any(${d.sql.array(REPORTS, "text")})) and received_at > ${chat.compact_failed_at} and outcome is distinct from 'withdrawn' and reached(kind, id) limit 1`).length) continue;
+    let due = false;
+    if (c.mode === "quiet") {
+      const quiet = chat.last_message_at !== null && now.getTime() - new Date(chat.last_message_at).getTime() >= c.minutes * 60_000;
+      due = quiet && (await d.sql`select 1 from messages where chat = ${chat.id} and (kind = 'person' or kind = any(${d.sql.array(REPORTS, "text")})) and id > ${chat.compacted_to ?? 0} and outcome is distinct from 'withdrawn' and reached(kind, id) limit 1`).length > 0;
+    } else due = (await sizeOf(d.sql, chat)) >= compactAt(c, roomOf(setup.preset))!;
+    if (due) await request(d.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: now });
+  }
+}
+
+/** A chat suggests a compact once, when its conversation passes the suggest share of its model's room (CH48). */
+async function suggest(d: LifeDeps): Promise<void> {
+  const read = readSettings(d.home.settings);
+  for (const chat of await d.sql`select * from chats where machine = ${d.machine} and state = 'open' and not suggested and gone_at is null` as ChatRow[]) {
+    const setup = setupOf(read.agents, chat);
+    if (!setup) continue;
+    if ((await sizeOf(d.sql, chat)) * 100 <= roomOf(setup.preset) * read.settings.suggestShare) continue;
+    await d.sql`update chats set suggested = true where id = ${chat.id}`;
+    await say(d, chat, "lineSuggestCompact", { share: read.settings.suggestShare });
+  }
+}
+
+/**
+ * A compact, or an engine change, which runs the same steps (CH41 to CH46 EN22). Asked by a person with talk the vault
+ * lacks, the chat first offers a harvest (CH43); by the setting it always harvests first (CH49). It waits for a running
+ * turn to end, and a message meanwhile waits for it (CH44). The engines the Hub runs have no documented way to compact
+ * a conversation without a screen, so each goes on in a fresh conversation from a handover that names what the harvest
+ * saved (CH46).
+ */
+async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void> {
+  const at = d.clock.now();
+  const chat = await chatOf(d.sql, r.chat);
+  if (!chat) { await done(d.sql, r, at); return; }
+  // A move to or from the person's fallback is an engine change the Hub makes, not one asked of the chat's own setup;
+  // one the chat no longer needs is done (EN32).
+  const a = readSettings(d.home.settings).agents;
+  const move = r.args.fallback === "on" || r.args.fallback === "off" ? await moveOf(d, a, chat, r.args.fallback, r.args.preset) : null;
+  if (move === "done") { await done(d.sql, r, at); return; }
+  // A change is worked out against the chat's setup as it is now, after every change asked before it (EN15 EN22).
+  const active = effectiveSetup(a, chat);
+  const change = r.kind === "change" && !move ? resolveChange(a, chat, r.args as Asked) : null;
+  if (change && "refused" in change) {
+    await done(d.sql, r, at);
+    await say(d, chat, "lineSetupChangeRefused", { chat: chat.name, reason: change.refused });
+    return;
+  }
+  if (change && !change.engine) {
+    // A model or effort change keeps the conversation and applies from the next reply (EN15): no turn is admitted from
+    // the ask on, and it applies once a running turn has settled. An archived chat runs none, so it applies at once (BD54).
+    const to = change.to;
+    const applied = await betweenTurns(d.sql, chat.id, async (tx) => {
+      // The conversation goes on under the approved setup, replacing any fallback; only an engine change starts a fresh one (EN12 EN15).
+      await tx`update chats set preset = ${to.preset}, model = ${to.model}, effort = ${to.effort}, engine = ${to.engine},
+               fallback = null, session_login = case when session is null then null else ${chat.session_login ?? active?.login ?? HOUSEHOLD_LOGIN} end,
+               session_preset = case when session is null then session_preset else ${to.id} end where id = ${chat.id}`;
+      await done(tx, r, at);
+    });
+    if (applied) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });
+    return;
+  }
+  if (chat.state !== "open") {
+    // An engine change of an archived chat waits for its reopen, which its harvest and handover need (BD54 EN22).
+    if (r.kind !== "change" || (chat.state !== "archived" && chat.state !== "archiving")) await done(d.sql, r, at);
+    return;
+  }
+  // A chat whose channel is gone takes no new work: its compact or engine change waits for the reconnect (CH37).
+  if (chat.gone_at && r.step === null) return;
+  if (r.step === null) {
+    if (r.kind === "compact" && r.args.by !== "setting") {
+      if (await unharvested(d.sql, chat)) {
+        const q = await ask(kindDeps(d), { chat: chat.id, person: r.person ?? chat.person, kind: "compact-first", shows: line("lineCompactFirst"),
+          buttons: [{ label: line("buttonHarvestFirst"), role: "choice" }, { label: line("buttonCompactWithout"), role: "choice" }] }, at);
+        await stepTo(d.sql, r, "asking", { question: q });
+      } else await closeTurns(d.sql, r, "waiting", { harvest: false });
+    } else await closeTurns(d.sql, r, "waiting", { harvest: true });
+    return;
+  }
+  if (r.step === "asking") {
+    const q = (await d.sql`select * from questions where id = ${r.args.question}` as QuestionRow[])[0];
+    if (!q || q.state === "open") return;
+    if (q.state !== "chosen") { await done(d.sql, r, at); return; }
+    await closeTurns(d.sql, r, "waiting", { harvest: q.answer === line("buttonHarvestFirst") });
+    return;
+  }
+  if (r.step === "waiting") {
+    // The compact waits for a running turn, and no turn of the chat is admitted until it is done (CH44).
+    await betweenTurns(d.sql, chat.id, (tx) => stepTo(tx, r, "harvesting"));
+    return;
+  }
+  once(`compact:${chat.id}`, () => compactRun(d, chat, r, change, move));
+}
+
+/**
+ * A move of a chat to or from its person's fallback: the setup it goes to, or "done" when it is no longer one to make.
+ * A queued move is checked again as it runs: to the fallback only while the chat's own plan is held and that is still
+ * its person's fallback, back only once the plan is no longer held and its fallback is still there to leave (EN12 EN32).
+ */
+interface Move { way: "on" | "off"; to: Setup }
+async function moveOf(d: LifeDeps, a: Agents, chat: ChatRow, way: "on" | "off", preset: unknown): Promise<Move | "done"> {
+  const own = setupOf(a, chat);
+  if (!own) return "done";
+  const person = String(chat.person);
+  const held = (await holdOf(d.sql, withLogin(a, own, own, person), d.clock.now())).held;
+  if (way === "on") {
+    const fb = fallbackOf(a, person);
+    return !chat.fallback && held && fb && fb.id === preset ? { way, to: fb } : "done";
+  }
+  return chat.fallback && !fallbackGone(a, chat) && !held ? { way, to: own } : "done";
+}
+
+/** A step after which the chat admits no new turn until the request is done; a turn running then goes on to its end (CH44 EN15). */
+async function closeTurns(sql: SQL, r: RequestRow, step: string, args: Record<string, unknown> = {}): Promise<void> {
+  await sql.begin(async (tx) => {
+    await tx`update chats set changing = true where id = ${r.chat}`;
+    await stepTo(tx, r, step, args);
+  });
+}
+
+/** The last message of a chat's talk before the first one still waiting for its answer, or its last one when none waits (CH43). */
+const answeredTo = async (sql: SQL, chat: number): Promise<number> =>
+  Number((await sql`select coalesce((select min(id) - 1 from messages where chat = ${chat} and (kind in ('person', 'brief') or kind = any(${sql.array(REPORTS, "text")})) and answer is null and outcome is null),
+                                    (select max(id) from messages where chat = ${chat}), 0) as n` as { n: string }[])[0]!.n);
+
+/** The last message a chat holds: with `taken`, the last one its conversation was given (CH43 CH44). */
+const lastMessage = async (sql: SQL, chat: number, taken = false): Promise<number> =>
+  Number((await sql`select coalesce(max(id), 0) as n from messages where chat = ${chat} and (taken or not ${taken})` as { n: string }[])[0]!.n);
+
+async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Resolved | null, move: Move | null): Promise<void> {
+  const { sql, clock } = d;
+  const read = readSettings(d.home.settings);
+  const a = read.agents;
+  // The setup the chat runs on now, its fallback's while it is on that, with the login its turns run on (EN32 LG02).
+  const old = effectiveSetup(a, chat);
+  const own = setupOf(a, chat);
+  const fail = async (reason: Line) => {
+    // A runtime that stops leaves the request as it is, and the next start runs it again.
+    if (d.ending.aborted) return;
+    // A move that failed says until when its plan is held, so it is not asked again before (EN32).
+    if (move) await stepTo(sql, r, "failed", { until: own ? (await holdOf(sql, withLogin(a, own, own, String(chat.person)), clock.now())).until?.toISOString() ?? null : null });
+    await done(sql, r, clock.now());
+    if (r.args.by === "setting") {
+      await sql`update chats set compact_failed_at = ${clock.now()}, compact_failed_on = ${compactionText(compactionOf(chat, read.settings.compaction))} where id = ${chat.id}`;
+    }
+    // A move that failed says why as any engine change does, once until a move of the chat completes (EN22 EN32).
+    if (move && !(await moveFailSaid(sql, chat.id, chat.person, move.way, clock.now()))) return;
+    if (r.kind === "change") await say(d, chat, "lineSetupChangeRefused", { chat: chat.name, reason });
+    else await say(d, chat, "lineNoCompact", { chat: chat.name, reason });
+  };
+  // A full chat must harvest even beyond the background threshold (HV25 HV32). Login and plan holds still apply.
+  const kind = move ? await moveKind(sql, chat.id) : "person";
+  // An engine change whose old setup cannot run now, by the same check a turn makes before its start and by the gate,
+  // harvests and writes its handover on the new one, so a used-up plan, a refused login, a key with no credit, a failing
+  // provider or a missing program never blocks it (EN22 EN32).
+  const next = move ? move.to : change ? setupOf(a, { person: chat.person, preset: change.to.preset, model: change.to.model, effort: change.to.effort }) : null;
+  const gate = { sql, clock, machine: d.machine, home: d.home };
+  const free = !!old && !(await cannotStart(d, a, old, d.machine, chat.person)) && (await admit(gate, old, kind, false));
+  const runOn: Admitted | null = next && !free ? withLogin(a, next, own ?? next, String(chat.person)) : old;
+  if (!runOn) { await fail(line("lineNoPreset")); return; }
+  // Its harvest and its handover each pass the gate every engine run passes: a change waits there for its setup to run,
+  // a compact that cannot run now says why (LG15 LG16 MS25).
+  const held = async () => {
+    // Held by the gate, it does not wait for a slot meanwhile (SL13).
+    await leaveLine(sql, { request: Number(r.id) });
+    if (d.ending.aborted) return;
+    // An effort its engine refused is named with what the engine takes; no message waits on a compact (EN25).
+    if (r.kind !== "change" && await refusedEffort(sql, runOn.preset, runOn.model, d.machine)) return void await fail(await effortCause(sql, runOn.preset, runOn.model, d.machine));
+    const why = await waitCause(sql, read, chat, clock.now(), kind, runOn);
+    const reason = why ? line(why.key, why.slots as never) : line("reasonBackgroundWaits");
+    if (r.kind !== "change") { await fail(reason); return; }
+    // The request stays pending. Its actual running setup supplies the cause, including while moving to a fallback.
+    // A retry countdown is not a new cause; a different refusal or reset is (X04 X35).
+    const cause = `held:${runOn.id}:${JSON.stringify(why ? { ...why, slots: { ...why.slots, seconds: undefined } } : null)}`;
+    await sql.begin(async (tx) => {
+      const claimed = await tx`update requests set told = told || ${tx.array([cause], "text")}
+        where id = ${r.id} and state = 'open' and not (${cause} = any(told)) returning id`;
+      if (claimed.length) await say({ ...d, sql: tx }, chat, "lineSetupChangeHeld", { chat: chat.name, reason });
+    });
+  };
+  // Work that finds no slot waits in line as its request, after every person's message (SL13 SL23).
+  const job = { chat: chat.id, machine: d.machine, engine: runOn.preset.engine, login: runOn.login ?? null,
+                waiter: { request: Number(r.id), person: false, since: new Date(r.asked_at) } };
+  // Waiting for a slot leaves the request as it is, and the next pass asks again (SL13).
+  let full = false;
+  let saved: string[] = Array.isArray(r.args.saved) ? r.args.saved : [];
+  if (r.args.harvest && !Array.isArray(r.args.saved)) {
+    // The harvest covers the talk answered as it starts: up to the first message still waiting, which with one that
+    // comes meanwhile is not in the vault (CH43).
+    const upTo = await answeredTo(sql, chat.id);
+    let talk: Talk[] = [];
+    const stop = new AbortController();
+    const signal = AbortSignal.any([stop.signal, d.ending]);
+    // A harvest a person asked for gives its slot to a person's message that needs it, and runs again later; the one
+    // before a compact by setting never does, since its chat is full (SL17 HV32).
+    let harvestJob: number | null = null;
+    const ran = await gated(gate, runOn, kind, async (pass) => {
+      const got = await asJob(sql, { ...job, kind: "harvest", label: line("jobHarvest"), at: clock.now(), yields: r.args.by !== "setting" }, stop,
+        async (_c, id) => {
+          harvestJob = id;
+          if (!(await pass())) return undefined;
+          talk = await talkOf(sql, chat, upTo);
+          return await d.harvester.run(chat, runOn, signal, talk, id);
+        }, () => clock.now());
+      full = !!got?.full;
+      return got?.done;
+    }, (h) => ({ ended: h.ok ? "answered" : "failed", refused: h.refused ?? null, windows: h.windows ?? [], reason: h.why ?? null, keyRevision: h.keyRevision }));
+    if (full) return;
+    if (!ran) { await held(); return; }
+    if (harvestJob !== null && (await sql`select 1 from jobs where id = ${harvestJob} and stop_by = 'slot'`).length) return;
+    // A refusal holds the request, to be run once the cause is gone (MS25 LG08).
+    if (ran.refused) { if (r.kind === "change") await held(); return; }
+    const h = ran.done;
+    if (!h?.ok || signal.aborted) { await fail(h?.why === "effort" ? await effortCause(sql, runOn.preset, runOn.model, d.machine) : line(h?.why === "noHarvest" ? "reasonNoHarvest" : "reasonHarvestFailed")); return; }
+    saved = h.saved;
+    // Advance only the snapshot Core saved. A question changed meanwhile remains due for the next harvest.
+    await sql.begin(async (tx) => {
+      await tx`update chats set harvested_to = ${upTo} where id = ${chat.id}`;
+      await coveredTalk(tx, talk);
+      // A handover the gate holds is written later from these notes, with no second harvest.
+      await stepTo(tx, r, "harvesting", { saved });
+    });
+  }
+  // The old conversation holds the messages given to it; one that waits meanwhile goes to the fresh one (CH44).
+  const upTo = await lastMessage(sql, chat.id, true);
+  const before = await sizeOf(sql, chat);
+  const session = runOn === old && chat.session_preset === old.id ? chat.session : null;
+  const s = read.settings;
+  // A fresh session has no conversation to write from: it starts as any fresh turn does, from the handover before and
+  // the talk since (CH46 EN22).
+  const recent = session ? [] : await freshStart(d, chat, Number.MAX_SAFE_INTEGER, s.timeZone, s, roomOf(runOn.preset));
+  const prompt = [line("agentWriteHandover", { notes: saved.length ? saved.join(", ") : line("agentNoNotes"), keep: String(r.args.keep ?? "") || line("agentKeepAll") }), ...recent].join("\n");
+  const stop = new AbortController();
+  const ran = await gated(gate, runOn, kind, async (pass) => { const got = await asJob(sql, { ...job, kind: "handover", label: line("jobTurn"), at: clock.now() }, stop, async (_c, id) => {
+    if (!(await pass())) return undefined;
+    let dir: string | null = null;
+    try {
+      return await runTurn(d.turn, {
+        preset: runOn.preset, model: runOn.model, prompt, person: String(chat.person), vault: join(personFolder(d.home, chat.person), "vault"),
+        session, chat: chat.id, signal: AbortSignal.any([stop.signal, d.ending]), handover: true, job: id, ...(runOn.login ? { login: runOn.login } : {}),
+      }, DRIVERS[runOn.preset.engine], undefined, (made) => { dir = made; });
+    } finally {
+      // The handover's own folder goes with it, as an ordinary turn's does, however it ends.
+      if (dir) rmSync(dir, { recursive: true, force: true });
+    }
+  }, () => clock.now());
+    full = !!got?.full;
+    return got?.done;
+  }, (t) => t);
+  if (full) return;
+  if (!ran) { await held(); return; }
+  if (ran.refused) { if (r.kind === "change") await held(); return; }
+  const result = ran.done;
+  const handover = result?.ended === "answered" ? result.text.trim() : "";
+  if (!handover) { await fail(line("reasonHandoverFailed", { reason: String(result?.reason ?? line("turnClosed")) })); return; }
+  const after = tokensOf(handover);
+  const at = clock.now();
+  await sql.begin(async (tx) => {
+    await tx`update chats set handover = ${handover}, session = null, session_login = null, session_preset = null, compacted_at = ${at}, compacted_to = ${upTo}, size = null,
+             compact_failed_at = null, compact_failed_on = null where id = ${chat.id}`;
+    if (move) await moved(tx, chat.id, move.to, move.way);
+    else if (change) await tx`update chats set preset = ${change.to.preset}, model = ${change.to.model}, effort = ${change.to.effort}, engine = ${change.to.engine}, fallback = null where id = ${chat.id}`;
+    await done(tx, r, at);
+  });
+  await say(d, chat, "lineHandover", { chat: chat.name, handover });
+  // A move's own line names every chat that moved, once per person (EN32 X35).
+  if (move) return;
+  if (change) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });
+  else await say(d, chat, "lineCompacted", { chat: chat.name, before: line("sizeTokens", { count: before }), after: line("sizeTokens", { count: after }) });
+}
+
+registerKind("compact-first", { ownTool: true });

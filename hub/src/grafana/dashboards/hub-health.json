@@ -1,0 +1,101 @@
+{
+  "uid": "imprnt-hub-health",
+  "title": "{{t:gfHealthTitle}}",
+  "description": "{{t:gfHealthAbout}}",
+  "style": "light",
+  "tags": [
+    "imprnt-hub"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "__HUB_ZONE__",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "machine",
+        "label": "{{t:gfVarMachine}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select distinct machine from hub_v1_machine_health order by 1",
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "description": "{{t:gfAboutPanel}}",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "{{t:gfHealthAbout}}\n\n{{t:gfNarrowedMachine}}"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "{{t:gfHealthMachines}}",
+      "description": "{{t:gfHealthMachinesAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select machine as \"{{t:gfColMachine}}\", at as \"{{t:gfColReadAt}}\", memory_used_gb as \"{{t:gfColMemoryUsed}}\", memory_free_gb as \"{{t:gfColMemoryFree}}\", memory_total_gb as \"{{t:gfColMemoryTotal}}\", swap_used_gb as \"{{t:gfColSwapUsed}}\", load as \"{{t:gfColLoad}}\", cpu_percent as \"{{t:gfColCpu}}\", temperature as \"{{t:gfColTemperature}}\", disk_free_gb as \"{{t:gfColDiskFree}}\", agents as \"{{t:gfColAgents}}\" from hub_v1_machine_health where ('__all__' in ($machine) or machine in ($machine)) and $__timeFilter(at) order by 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "{{t:gfColTemperature}}"
+            },
+            "properties": [
+              {
+                "id": "noValue",
+                "value": "{{t:gfNotMeasured}}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

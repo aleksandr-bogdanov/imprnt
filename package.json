@@ -1,0 +1,28 @@
+{
+  "name": "imprnt",
+  "version": "0.2.0-beta.0",
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "typescript": "^5.7.2"
+  },
+  "bin": {
+    "imprnt": "dist/cli.js"
+  },
+  "description": "imprnt core: a persistent memory for AI agents, a plain-markdown vault in git reached through an MCP server.",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist"
+  ],
+  "license": "MIT",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit",
+    "build": "bun build src/cli/main.ts --target=node --outfile=dist/cli.js --banner \"#!/usr/bin/env node\" && node -e \"require('node:fs').chmodSync('dist/cli.js', 0o755)\"",
+    "rules:index": "bun tools/rule-index.ts --write",
+    "rules:check": "bun tools/rule-index.ts",
+    "coverage": "bun tools/coverage.ts"
+  },
+  "type": "module"
+}

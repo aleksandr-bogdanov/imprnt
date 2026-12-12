@@ -1,0 +1,199 @@
+# Engines and presets
+
+Implementation status · ✅ implemented with automated coverage · ⚠️ incomplete or manual verification · 🔲 not built · 📐 a principle, no code test
+
+## In one minute
+
+- Every chat runs on an **engine**: Claude Code, Codex or OpenCode, the engines the Hub ships a driver for. The Hub drives each one the same way, with the gap in OpenCode's sandbox named in `EN29`. `EN01`
+- A **preset** is one agent setup: engine, model, provider, effort and **who pays**. Its ID comes from these 5 settings. `EN03` `EN04`
+- Each person has **their own default** preset. Nobody gets another person's setup, and no engine is pushed on anyone. `EN07` `EN08`
+- The Hub **never switches** an engine or a model by itself. A person asks the chat, or changes it on the **chat's Board page**, which works even when the chat cannot answer. The change applies from the **next reply**. `EN12` `EN15`
+- A person may set a **fallback setup**. While their plan is used up, their chats, workers and council seats run on it, and they go back by themselves when the plan resets. **One line** per person each way. `EN32`
+- An **engine change** saves the talk first: a **harvest**, then a **handover** the person sees, then a fresh conversation. `EN22`
+- The engine's **own helpers are off**. Workers and councils come from the Hub, on every engine (see [`WK`](209-workers.md), [`CO`](210-councils.md)). `EN10`
+
+Words on this page:
+- **Engine**: the program that runs the model and its tools. The Hub starts it for each chat.
+- **Model**: the AI model the engine talks to, for example a Claude model or a MiniMax model.
+- **Provider**: the company that serves the model.
+- **Effort**: how hard the model thinks, for example medium or high.
+- **Who pays**: a **plan** (a monthly subscription, with usage limits) or a **key** (paid per token).
+- **Preset**: these settings together. Lines a person sees call it an **agent setup**.
+- **Tools**: what the model may do: files, shell, web, and MCP tools.
+
+```mermaid
+flowchart TD
+  EN09{"`Does the new chat's request **name a preset**?`"} -- yes --> EN06
+  EN09 -- no --> EN07{"`Does the person have **their own default**?`"}
+  EN07 -- yes --> EN06
+  EN07 -- no --> EN08{"`Is there a **household default** for them?`"}
+  EN08 -- yes --> EN06
+  EN08 -- no --> EN08b["`**Refused** in plain words`"]
+  EN06{"`Can the preset **run on that machine**?`"} -- no --> EN17["`**Refused** in plain words, naming **what can run**`"]
+  EN06 -- yes --> EN12{"`Is the setup **still the one approved**?`"}
+  EN12 -- no --> EN12b["`The chat **waits and says why**. Nothing switches`"]
+  EN12 -- yes --> EN05["`The engine starts: **hub tools on**, **own helpers off**. The turn records its **preset ID**`"]
+  EN15["`A person **asks** the chat for another model, effort or engine, or changes it on the chat's **Board page**`"] --> EN22q{"`Does the change switch the **engine**?`"}
+  EN22q -- no --> EN15b["`Applies from the **next reply**`"] --> EN12
+  EN22q -- yes --> EN22h{"`After a **harvest**, is all the talk **in the vault**?`"}
+  EN22h -- no --> EN22n["`**Nothing changes**. The chat says why`"]
+  EN22h -- yes --> EN22b["`A **handover** that names what the harvest saved, shown to the person, and a **fresh conversation** that starts from it`"] --> EN15b
+```
+
+> [!warning] Not true yet
+> - `EN29` OpenCode’s shell does not yet enforce the Hub settings boundary. A person's own tool server runs as its settings name it, so one that Bun runs reads the Bun configuration of the engine's working folder. No test runs a real engine's sandbox: the suite's fake engines stand in for them.
+> - `EN01` `EN02` `EN06` `EN11` `EN12` `EN13` `EN15` `EN19` `EN20` `EN23` `EN25` `EN27`: their clauses marked ⚠️ have tagged tests but are not verified in full.
+> - `EN15` a change held by a refusal blocks every later setup choice for that chat, on the Board or in the chat, an automatic move to the fallback included: the Hub runs only a chat's oldest change, so the chat cannot answer until the held one can run ([`BD54`](218-the-board.md)). A held change whose effort the engine refused stays pending, and its waiting line says a message is kept.
+> - `EN25` when OpenCode refuses an effort while it reopens a conversation, the effort list it gave just before is dropped: the fix names no choices, and later saves are not checked against that list.
+> - `EN25` a refused effort raises one Board warning for each chat it holds, each with the same words, not one for the setup.
+> - `EN25` deleting a chat whose effort was refused leaves its Board warning, which says the message is kept, for good: it has no Seen button, and nothing removes it.
+
+## Where does it live, and how do I start it?
+
+- **The Hub** owns engines and presets: it starts each engine, hands it its tools, and records each turn.
+- **Board:** holds the presets, which a person adds, changes and removes there, and each person's **default agent setup**, model and machine on Settings. A chat's page changes its setup ([`BD54`](218-the-board.md)).
+- **In a chat:** a person asks for another model, effort or engine in plain words. The chat's model reads the request.
+- **MCP:** the Hub's tool `hub_topic`: `create` takes a preset for a new chat, `change` changes a chat's preset, model or effort.
+- Moving a chat to another machine: the page [`MV`](220-move-a-chat.md). A move never switches the chat's engine by itself (`EN12`).
+
+## Which engines are there?
+
+- **3 engines**: Claude Code, Codex and OpenCode. A preset names one. Each runs without a screen, driven by the Hub. ⚠️ `EN01`
+- The Hub **never runs a model loop of its own**. Each engine keeps its own, and its own memory outside the vault ([`VC23`](103-vault-check.md)). 📐 `EN31`
+- **Claude Code** runs Claude models on a Claude plan. **Codex** runs on a ChatGPT plan, or on a per-token key from any provider when its preset names that key. **OpenCode** runs per-token models on a key. Nothing switches to a key by itself. ⚠️ `EN02`
+- OpenCode gets its key **as one setting at start**, and the key is written nowhere else. ✅ `EN18`
+- A **kept-running** chat ([`SL01`](205-slots.md)) has **one engine process of its own** that takes each message without starting again, on every engine. **If** it ends, it starts again at once and resumes the conversation. A requested Stop, including while startup registration waits, never counts as a crash or delays the next start. A per-message chat's engine starts for each message and ends after the answer. Startup has a deadline until the model begins work; setup replies and session-option or command notifications do not count as work. Model reasoning does count, even when it produces no answer text. A kept-running engine serves many turns: each call it makes belongs to **the turn of the engine making the call**, the one it runs now, never to another turn running in the same chat at the same time, such as a **Fix with an agent** ([`X43`](000-everywhere.md)). ✅ `EN33`
+
+## What is a preset?
+
+- A preset is **5 settings**: engine, model, provider, effort, and who pays (plan or key). ✅ `EN03`
+- Its **ID comes from the 5 settings**. Same settings give the same ID. Any change gives a new ID. Nobody types an ID. ✅ `EN04`
+- Every turn records **its preset ID**. Tokens and price are in [`LG`](208-logins-and-usage.md). ✅ `EN05`
+- A model is named **as its engine takes it**: a short name such as "opus" works. ⚠️ `EN06`
+- A preset has a **one-line description**, shown when a chat is set up. ⚠️ `EN23`
+- A chat names a preset **in plain words**: its name, its description or a model's name. Words that fit a plan and a key are **refused, never picked**. ✅ `EN24`
+- The **engine is the only judge** of an effort; the Hub keeps no list of efforts of its own. An engine refuses an effort on a run, and an engine that runs on another effort than its setup names, such as Claude Code with its warning "Unknown --effort value", refuses it too: the run ends there, and the efforts the warning names are the engine's list. A message is then held, **named** with the fix, and kept. A compact or a change whose harvest the engine refuses, from the first refusal on, names the effort and what the engine takes, never that a message is kept. The latest efforts an engine lists for a model, including its current session's accepted effort, replace the previous list. Lists and recorded refusals are kept **per engine version**, and each machine uses those of the version it runs: a **new version** on a machine (`EN21`) judges each effort again on its next run, a kept-running chat its older version refused starts its session again once a check reads the new version, with no message, and an older machine's list or refusal never holds a chat or refuses a save on a machine running a newer version. The list is the **only choices** on a chat's Board page (the version the chat's machine runs), in Add an agent setup (under the engine that listed them, the versions the household's machines run), from the chat's agent, and in the fix. A **chat's setup change** naming an effort the list of its machine's version lacks, or a **new setup** naming one the lists of every version the household's machines run lack, is **refused as it is saved**, in the engine's terms; with no list for the model, any effort name may be typed and the engine judges it on the next run. An effort name is 1 to 32 letters, digits, "-" or "_"; any other is refused as it is saved. Only the engine's own refusal of the run's effort counts: Claude Code's warning at the start of a line, quoting that effort. A **worker** whose effort the engine refuses **ends** and reports the refusal and where to change the effort: the chat's own effort for a worker that runs on its chat's, else the setup's (`WK26`); it never waits for a setup change. A council **seat** gives the engine's refusal as its reason, including a refusal recorded by an earlier run or received while reopening its conversation. Neither is ever told its session was interrupted. ⚠️ `EN25`
+- The efforts an engine lists while it reopens a conversation are **kept also when it then refuses** the effort, so the fix and later saves use them. 🔲 `EN25`
+- One refused effort is **one Board warning** for its machine, engine version, setup and model, naming every chat it holds ([`X35`](000-everywhere.md)). 🔲 `EN25`
+- **Deleting a chat** removes its effort warning, and the Board's history says it went ([`X06`](000-everywhere.md)). 🔲 `EN25`
+- A Claude Code preset may offer **a list of models**. A chat picks one, and the preset ID stays. ✅ `EN26`
+- **If** anything still names a preset, **removing it is refused**: a chat, a person's default, the household's default, or a saved council. The refusal names what uses it. ⚠️ `EN27`
+
+## Who gets which preset?
+
+- Each person has **their own default** agent setup, model and machine, set on the Board's **Settings** page. ✅ `EN07`
+- **If** a person has no default, the household's default for them applies. **Never** another person's setup, and never a random preset. ✅ `EN08`
+- A **new chat** runs the preset its request names, else the person's default, else the household's. With none, it is refused in plain words (see [`CH`](204-chats.md)). ✅ `EN09`
+- **When** the request names a preset its machine cannot run, it is refused in plain words, naming what can run. ✅ `EN17`
+- A worker runs its chat's preset unless the chat names another (see [`WK`](209-workers.md)). A council's seats are in [`CO`](210-councils.md).
+
+## What may the model do?
+
+- The engine's **own helpers and councils are off**, on every engine. A setup that turns one on is refused. ✅ `EN10`
+- Every chat on every engine gets **the same Hub features**: **the Hub's MCP tools** (workers, councils, messages, chats, watchers), **Core's vault tools**, and the person's own MCP servers. **Hub and vault tools are available from the first model step**, on a fresh or resumed session, for both per-message and kept-running chats. The Hub rebuilds its own readiness-plugin directory on every engine start, removing all previous contents so only its generated entrypoint can load. A personal server that is not ready does not hold them up ([`LG35`](208-logins-and-usage.md)). ⚠️ `EN11` ⚠️ `EN13`
+- Files and shell on every engine. Web search on Claude Code. Web pages on Claude Code and OpenCode. ⚠️ `EN19`
+- A chat says its **real engine, model and effort** when asked. ✅ `EN16`
+
+## Can it change?
+
+- A person asks the chat for another **model, effort or engine**. The chat says **which models its preset offers and which efforts its engine listed** for the model, and makes the change **only through the Hub's change**. The **chat's Board page** does the same while the chat's agent cannot run, for example when its plan is used up ([`BD54`](218-the-board.md)). The change applies **from the next reply**, with no restart. ⚠️ `EN15`
+- A new setup choice, on the Board or in the chat, **replaces a change still held** by a refusal, also an automatic move to the fallback. A held change whose effort the engine refused ends with that cause, as a refused harvest does, and its line never says a message is kept. 🔲 `EN15`
+- A model or effort change **keeps the conversation**. An engine change runs **the same steps as a compact with a handover** ([`CH46`](204-chats.md)): a harvest first, then a handover that names what the harvest saved, which the person sees, then a fresh conversation that starts from it. **If** the harvest fails, the engine does not change and the chat says why, as for a compact ([`CH49`](204-chats.md)). **When** the chat's old setup cannot run, such as when its plan ran out, the harvest runs on the **new setup**, never on the setup that cannot run, so a used-up plan never blocks the change. The new setup's session then writes the handover from the harvest's notes and the recent history. A refused harvest or handover keeps the change pending and says why in that chat, using the setup it tried; the same cause is said once while the change waits. ✅ `EN22`
+- The Hub **never switches** an engine or a model by itself, except to the person's own fallback setup (`EN32`), for a chat, a worker or a council seat. **If** a chat's setup no longer matches what was approved, the chat **waits and says why**. ⚠️ `EN12`
+- Each person may set **one fallback setup**, off by default. **While** the plan a chat runs on is used up ([`LG14`](208-logins-and-usage.md)), each of that person's chats on the plan runs on the fallback, and goes **back by itself** when the plan resets. **Each person gets one line** when their chats move to the fallback and **one line** when they move back, each naming the chats ([`X35`](000-everywhere.md)), never one line per chat. The switch keeps the conversation when the engine stays the same, and runs the steps of `EN22` when it changes. Workers and council seats on the used-up plan run on it too ([`WK36`](209-workers.md) [`CO44`](210-councils.md)). The fallback is a setup the household already has, so it is no new charge ([`X08`](000-everywhere.md)). ✅ `EN32`
+- An answer from **another model** than the preset's is refused and never posted. A model named by a short name, such as "opus", covers **every version** of that model, so a new version is no other model: it gets one Board line, as a new engine version does (`EN21`). ✅ `EN28`
+- A chat **never edits the Hub's settings file**, for example to change its own setup. No Bun program of the Hub's own (the launch gate, the Hub's server and a tool's proxy that an engine starts, Core's gate and Core, and an update's lease holder) loads a Bun configuration or environment file from the folder it starts in, and the Hub finds programs through absolute PATH entries only. ⚠️ `EN29`
+
+## What if the engine program is missing or new?
+
+- **If** a chat's engine is missing on its machine, the chat waits, and the Board says which engine is missing. The install offer is in [`IH`](200-install-hub.md). ⚠️ `EN20`
+- **When** a machine has a new engine version, chats **keep running** on it. The Board gets one line, and no chat does. The machine then uses the effort lists and refusals of the new version only, so the new version judges each effort again on its next run, and a kept-running chat the older version refused starts again with no message (`EN25`). ✅ `EN21`
+
+## What do people see?
+
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
+
+| When | The line | ID |
+|---|---|---|
+| A change applied | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `EN15` |
+| Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation that starts from a handover ([`CH46`](204-chats.md)) | `EN22` |
+| An engine change waiting on a refusal | The change to {chat} is waiting: {reason} | `EN22` `EN32` |
+| An engine change, the handover | the "Compacted from a handover" line of [`CH46`](204-chats.md) | `EN22` |
+| Removing a preset refused ✅ | {preset} is not removed: {uses} still use it. Change them first. | `EN27` |
+| A change refused | The change to {chat} was not made: {reason}. Nothing was changed. Ask again. | `EN15` |
+| An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | its engine does not take the effort {effort} for model {model}. It takes {efforts} | `EN25` |
+| Efforts the chat offers, none listed yet | none listed by its engine yet, which judges an effort asked for on the next reply | `EN15` `EN25` |
+| New chat, no default | no default agent preset for new chats is set up | `EN09` |
+| New chat, wrong machine | the agent preset {preset} cannot run on {machine}, because its ChatGPT login is not set up there | `EN17` |
+| Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
+| Fallback on ✅ | Your plan for {provider} is used up. Until {reset}, messages in {chats} run on {fallback}. | `EN32` |
+| Fallback off ✅ | Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again. | `EN32` |
+| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the setup's effort on the Board. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
+| Board, new model version ✅ | Chats on {preset} now run on {model} {version}. They keep running on it. | `EN28` |
+| Board, new version | Chats on {machine} now run on {engine} {version}. The Hub has not been tried on this version yet; the chats keep running on it. | `EN21` |
+
+<details><summary>Why a chat's engine does not start (part of the fixed list)</summary>
+
+Claude Code is not installed on its machine · Codex is not logged in on its machine · its settings turn on the engine's own helpers, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
+
+</details>
+
+## Settings
+
+| Setting | What it does | Default | Where |
+|---|---|---|---|
+| Preset | One agent setup: engine, model, provider, effort, who pays, and the login or key it uses. | the cheap paid OpenRouter model of [`X13`](000-everywhere.md), and any the household adds | Board |
+| Room | How many tokens the preset's model reads at once. A chat's history ([`MS11`](201-message.md)) and its compaction ([`CH49`](204-chats.md)) count from it. It is editable for an existing preset on the Board and is not part of the preset's ID. | 200,000 | each preset, Board |
+| Description | One line that says what a preset is, for example "Opus on your Claude plan". | none: the preset is named by its engine and model | each preset, Board |
+| Models offered | The models a chat on a Claude Code preset may pick. | only the preset's own model | each preset, Board |
+| Default agent setup | The preset this person's new chats and councils use when they name none. | none: the household's default for them | each person, Board Settings |
+| Default model, machine | The model and the machine that go with the default agent setup. | the preset's own model; the household's machine | each person, Board Settings |
+| Fallback setup ✅ | The setup this person's chats, workers and council seats run on while their plan is used up (`EN32`). | none: off | each person, Board Settings |
+| A chat's preset, model, effort | What one chat runs on. | what it was made with | each chat; changed by asking the chat or on its Board page |
+
+## Acceptance tests
+
+The build turns each of these into an automated test.
+
+- Ask a chat "what model and effort do you run on?". The answer matches the chat's page on the Board.
+- Ask a chat to use high effort. Its next reply says the setup changed, and the conversation goes on.
+- Let a chat's plan run out, then open the chat's Board page and change its setup to a key. The chat's next message is answered on the key, with no wait for the plan.
+- In a chat on Claude Code, give a budget, then ask to switch to Codex before any harvest ran. A harvest runs, the handover names the note that holds the budget, and the chat on Codex answers what the budget is.
+- Name a preset in a saved council, then try to remove the preset on the Board. The removal is refused and names the council.
+- Use up a chat's Claude plan, then change it on its Board page to MiniMax on a key while the person's harvest model is on the same plan: the harvest runs on MiniMax, the handover is written, and the chat answers on MiniMax.
+- Set a fallback setup, give the person 3 chats on one plan, and use up the plan: every one of those chats answers on the fallback, and the person gets one line that names all 3. When the plan resets, they go back, with one more line that names them.
+- Let the engine report a newer version of the preset's short-named model: answers are posted, and the Board has one line.
+- On each engine, keep a chat running and send it 3 messages: one engine process answers all 3. Kill it: it starts again at once, and the next answer still knows the conversation. 🔲
+- Set another person's default to a per-token setup. Their new chats and councils use it, never yours.
+
+<details><summary>Retired rules</summary>
+
+- Hard model IDs → names as the engine takes them (16 Sep)
+- Codex only if the ChatGPT plan stays → Codex on each machine's own ChatGPT login (4 Oct)
+- Codex on one machine only → on every machine that holds the login (5 Oct)
+- Chinese models through a Claude Code route → through OpenCode (2 Oct)
+- OpenCode in its own box per chat → no sandbox (6 Oct)
+- One household default for every person → a default per person (7 Oct)
+- Removing a used preset refuses the whole settings file → the removal is refused on the Board, `EN27` (29 Oct)
+- Codex runs on a ChatGPT plan only → also on a key its preset names, `EN02` (7 Nov)
+- A setup change is asked only in the chat → also on the chat's Board page, `EN15` (7 Nov)
+- An engine change starts a new conversation with the recent history → a harvest and a handover first, `EN22` (7 Nov)
+- Removing a preset is refused while a chat uses it → while anything names it, `EN27` (7 Nov)
+- The Board shows each chat's model, version, effort and MCP servers, `EN14` → [`BD29`](218-the-board.md) [`BD35`](218-the-board.md) [`BD37`](218-the-board.md) (29 Nov)
+- A chat asked for a change names what its preset offers, `EN30` → part of `EN15` (29 Nov)
+- The Board line for a fixed Claude Code version → removed (29 Nov)
+- An engine change while the old setup cannot run harvests on the person's harvest model → on the new setup, so a used-up plan never blocks it, `EN22` (29 Nov)
+- An answer from a newer version of the named model counted as another model → a short name covers every version, `EN28` (29 Nov)
+- Every chat on a used-up plan is changed by hand → an optional fallback setup per person, `EN32` (29 Nov)
+- The fallback posts one line in each chat as it moves and as it comes back → one line per person each way, naming the chats, [`X35`](000-everywhere.md) `EN32` (29 Nov)
+- Only chats move to the fallback → workers and council seats on the used-up plan too, `EN12` `EN32` [`WK36`](209-workers.md) [`CO44`](210-councils.md) (29 Nov)
+- A model's room was not set anywhere → the preset's **Room** setting, 200,000 by default, `MS11` `CH49` (30 Nov)
+- The fallback lines said the chats run on the fallback → they say the messages in those chats do, `EN32` (4 Dec)
+- An effort missing from the efforts the engine listed for its model is refused by name, at a message, a setup change and a new setup → refused only when the engine itself refuses it; the listed efforts are the Board's choices, `EN25` (4 Dec)
+- A worker or seat whose effort the engine refused was told its session was interrupted → a worker ends with a report naming the effort setting to change, and a seat names the engine's refusal, `EN25` (5 Dec)
+- The Board and the chat offered a fixed list of efforts per engine, and a listed effort list refused nothing at a save → only the efforts the engine listed are offered, and a save of an effort outside that list is refused in the engine's terms; Claude Code's "Unknown --effort value" warning is its refusal, `EN25` `EN15` (6 Dec)
+- A compact held on a refused effort said a message was kept, and a harvest's first effort refusal said only that it did not save → both name the effort and what the engine takes, `EN25` (6 Dec)
+- A list of efforts stored from an older engine version kept refusing, at a save, an effort a newer version may take → a new engine version on a machine drops the lists stored for that engine's models and ends the hold of the refusals recorded before it, `EN25` `EN21` (6 Dec)
+- A new engine version dropped every household list, and one machine's list or refusal held every machine → lists and refusals are kept per engine version and each machine uses its own version's; a kept-running chat restarts on a new version with no message; an effort name is 1 to 32 letters, digits, "-" or "_"; a worker is sent to where its effort was chosen, `EN25` `EN21` (7 Dec)
+
+</details>

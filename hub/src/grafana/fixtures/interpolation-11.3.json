@@ -1,0 +1,25 @@
+{
+  "uid": "interpolation-contract",
+  "title": "Interpolation contract",
+  "templating": {
+    "list": [
+      { "name": "numbers", "type": "query", "multi": true, "includeAll": true, "query": { "query": "select 'Seven' as __text, 7 as __value union all select 'Eleven', 11", "refId": "VariableQuery" }, "current": { "value": "$__all" } },
+      { "name": "chosen", "type": "query", "query": "select ${numbers:csv} as __value", "current": { "value": 7 } },
+      { "name": "limit", "type": "constant", "query": "10" },
+      { "name": "person", "type": "custom", "query": "First : O'Brien, Second : Ada", "multi": true, "includeAll": true },
+      { "name": "note", "type": "textbox", "query": "not the current value", "current": { "value": "O'Brien" } },
+      { "name": "bucket", "type": "interval", "query": "1m,5m", "current": { "value": "5m" } },
+      { "name": "source", "type": "datasource", "query": "postgres", "current": { "value": "imprnt-hub" }, "options": [{ "value": "imprnt-hub", "text": "Hub" }] }
+    ]
+  },
+  "panels": [
+    { "targets": [{ "rawSql": "select 1 / case when 7 in (${numbers:csv}) and ${chosen} = 7 then 1 else 0 end from hub_v1_zone limit ${limit:raw}" }] },
+    { "targets": [{ "rawSql": "select ${note:sqlstring}, array[${person:sqlstring}], '${source:raw}', '${source:text}' from hub_v1_zone" }] },
+    { "panels": [
+      { "targets": [{ "rawSql": "select $__timeGroupAlias(at, $__interval, 0), count(*) from hub_v1_turns where $__timeFilter(at) group by 1" }] },
+      { "targets": [{ "rawSql": "select $__timeGroup(at, '$bucket', NULL) as bucket from hub_v1_turns" }] },
+      { "targets": [{ "rawSql": "select $__unixEpochGroupAlias(epoch, '5m', previous) from (values (1700000000)) t(epoch) where $__unixEpochFilter(epoch)" }] },
+      { "targets": [{ "rawSql": "select $__unixEpochFrom(), $__unixEpochTo(), $__unixEpochNanoFrom(), $__unixEpochNanoTo() where $__unixEpochNanoFilter(1700000000000000000)" }] }
+    ] }
+  ]
+}

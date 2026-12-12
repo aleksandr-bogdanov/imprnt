@@ -1,0 +1,42 @@
+import { expect, test } from "bun:test";
+import { VAULT_BRIEF } from "../rules/brief.ts";
+import { CORE_RULES } from "../rules/core-rules.ts";
+import { TOOLS } from "./tools.ts";
+
+// What the tool descriptions must tell a model, asserted in the exact text `tools/list` ships.
+const said = (name: string) => TOOLS.find((t) => t.name === name)!.description;
+
+test("[IG01] the Save tool's description says it is the only way a note gets in, and it, core's rules and the Brief say a fact is saved only when save answers status saved", () => {
+  expect(said("save")).toContain("This is the only way a note gets in: never write the vault's files any other way.");
+  for (const text of [said("save"), CORE_RULES, VAULT_BRIEF]) expect(text).toContain("A fact is saved only when save answers status saved.");
+});
+
+test("[RC21] the Search tool's description says to search once more, with other names and in the vault's other languages, when nothing is found or the hits do not answer", () => {
+  const d = said("search");
+  expect(d).toContain("When nothing is found, or the hits do not answer the question, search once more before you say the vault has nothing");
+  expect(d).toContain("with the subject's other names, such as a short name, a synonym or a tag");
+  expect(d).toContain("with the subject's words in the vault's other languages");
+});
+
+test("[DC13][DC09] the Documents tool's description says core builds no bundle, and to make one with your own tools and add it naming its documents", () => {
+  const d = said("documents");
+  expect(d).toContain("Core builds no bundle: when the person asks for one, make the file with your own tools and add it, naming in madeFrom the cards of the documents in it, in their order.");
+  expect((TOOLS.find((t) => t.name === "documents")!.inputSchema as any).properties.action.enum).toEqual(["add", "find", "open", "sent", "remove"]);
+});
+
+test("[DC27] the Documents tool's description carries the rule for evergreen or archive, and add takes the model's word per part", () => {
+  const d = said("documents");
+  expect(d).toContain("Say for each document whether it is evergreen: a current paper someone may ask the person to show, such as an ID, a passport, a residence permit, a registration certificate, a birth or marriage certificate, a diploma, a current contract or insurance policy, or a car's registration.");
+  expect(d).toContain("Everything else is archive: payslips, bills, statements, letters, and any document that was replaced.");
+  expect(d).toContain("When unsure, it is archive.");
+  const part = (TOOLS.find((t) => t.name === "documents")!.inputSchema as any).properties.parts.items.properties;
+  expect(part.evergreen.type).toBe("boolean");
+  expect(part.evergreen.description).toContain("false or left out keeps it in the archive");
+});
+
+test("[VU02] the Maintenance tool's description says to show each proposal to the person and pass their explicit yes or no", () => {
+  expect(TOOLS.map((t) => t.name)).toContain("maintenance");
+  expect(said("maintenance")).toContain("Show each proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them.");
+  // A run left open past its time limit fails, and none of its fixes merges (VU30), so the model is told to end it.
+  expect(said("maintenance")).toContain("only then do its fixes reach the vault: call end once you have judged every question you can");
+});
