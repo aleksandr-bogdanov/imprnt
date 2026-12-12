@@ -594,9 +594,10 @@ test.skipIf(process.getuid?.() === 0)("[VC05] an unreadable control file still s
 
 test("[RL12] Vault Check reports core's part when it is missing, old or edited, and says to run setup again", () => {
   // A prerelease of this core's version is older than it.
-  put(RULES_FILE, read(RULES_FILE).replace(/version (\S+?)\. Core keeps/, "version $1-0. Core keeps"));
+  const current = read(RULES_FILE);
+  put(RULES_FILE, current.replace(/version (\d+\.\d+\.\d+)\S*?\. Core keeps/, "version $1-0. Core keeps"));
   expect(of(run(), "core-rules")).toEqual(["Core's rules in imprnt are old. Run setup again to restore them."]);
-  put(RULES_FILE, read(RULES_FILE).replace("-0. Core keeps", ". Core keeps"));
+  put(RULES_FILE, current);
   put(RULES_FILE, read(RULES_FILE).replace("Search the vault first", "Search when you like"));
   expect(of(run(), "core-rules")).toEqual(["Core's rules in imprnt are edited. Run setup again to restore them."]);
   rmSync(join(vault, RULES_FILE));

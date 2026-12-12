@@ -90,16 +90,18 @@ export function previewRevert(vault: string, sha: string, tip: string): { tree: 
   const changed = git(vault, ["diff", "--no-renames", "--name-only", "-z", tip, tree]).split("\0").filter(Boolean);
   const gone = git(vault, ["diff", "--no-renames", "--name-only", "--diff-filter=D", "-z", tip, tree, "--", "raw"]).split("\0").filter(Boolean);
   // An evergreen file is a binary in git, no text that names a record (DC26).
-  const paths = git(vault, ["ls-tree", "-r", "--name-only", "-z", tree, "--", "wiki", "raw"]).split("\0").filter((p) => p && !isDocumentFile(p));
-  // Shared repositories are unchanged by this revert and are not in the private repository's tree.
-  const other = listWiki(vault, settingsOrDefaults(vault).sharedFolders).notes
-    .filter((n) => !paths.includes(n.path) && !changed.includes(n.path)).map((n) => readFileSync(join(vault, n.path), "utf8"));
-  const texts = [...showEach(vault, tree, paths), ...other];
   const retained = new Set(gone.filter((p) => !fingerprintIn(p.toLowerCase()) ||
     git(vault, ["log", "-1", "--diff-filter=A", "--format=%H", "--", p]).trim() !== sha));
+  // The whole tree's text is read only when the undo would remove a raw record: nothing else can be kept by a mention.
+  const paths = gone.length ? git(vault, ["ls-tree", "-r", "--name-only", "-z", tree, "--", "wiki", "raw"]).split("\0").filter((p) => p && !isDocumentFile(p)) : [];
+  const listed = new Set(paths);
+  // Shared repositories are unchanged by this revert and are not in the private repository's tree.
+  const other = gone.length ? listWiki(vault, settingsOrDefaults(vault).sharedFolders).notes
+    .filter((n) => !listed.has(n.path) && !changed.includes(n.path)).map((n) => readFileSync(join(vault, n.path), "utf8")) : [];
+  const texts = gone.length ? [...showEach(vault, tree, paths), ...other] : [];
   const before = showEach(vault, tip, gone);
   // Records that stay are part of the reference set too. Follow their mentions until the plan stops changing.
-  for (let count = -1; count !== retained.size;) {
+  for (let count = gone.length ? -1 : 0; count !== retained.size;) {
     count = retained.size;
     const held = holdsName([...texts, ...before.filter((_, i) => retained.has(gone[i]!))]);
     for (const p of gone) if (held(basename(p).replace(/\.[^.]*$/, ""))) retained.add(p);

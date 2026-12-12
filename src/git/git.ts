@@ -35,6 +35,12 @@ function spawnGit(dir: string, args: string[], input?: string) {
   });
 }
 
+/** A git command's output as bytes, for output too large to hold as one string. */
+export function gitBytes(dir: string, args: string[]): { ok: boolean; out: Buffer; stderr: string } {
+  const r = spawnGit(dir, args);
+  return { ok: r.status === 0, out: r.stdout ?? Buffer.alloc(0), stderr: (r.stderr?.toString("utf8") ?? "") + (r.error ? String(r.error) : "") };
+}
+
 /** A file's bytes in a commit, exactly as git holds them, for a binary that reading it as text would change (DC26). */
 export const showBytes = (dir: string, rev: string, path: string): Buffer => spawnGit(dir, ["cat-file", "blob", `${rev}:${path}`]).stdout;
 

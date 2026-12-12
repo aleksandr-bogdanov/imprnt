@@ -14,6 +14,7 @@ import { isSystemFile, TOP_NAMES } from "../vault/layout.ts";
 import { fingerprintIn, walk, sha256 } from "../vault/records.ts";
 import type { FileWrite } from "../vault/write.ts";
 import { alikeTags, readTagList, TAGS_FILE } from "./tags.ts";
+import { fileHash, isBinary, recordNames } from "./record-names.ts";
 import { line } from "../text/catalog.ts";
 import { cardFile, cardProblem, isDocumentFile, isEvergreenPlace } from "../documents/cards.ts";
 import { isShared, isZoneRecord, ZONE_FILES, ZONE_RAW, ZONE_TOP_SKIPPED, zoneOf } from "../zone/zone.ts";
@@ -126,7 +127,6 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
 
   const raw = present(walk(vault, "raw", undefined, unreadable), "raw");
   const files = present(walk(vault, "files", undefined, unreadable), "files");
-  const rawText = new Map(raw.map((p) => [p, textOf(p)]));
   const unreadRecords = unreadable.filter((p) => isRecordPath(p) && lstatSync(join(vault, p), { throwIfNoEntry: false })?.isFile());
   const kept = new Map<string, string>();
   for (const p of [...raw, ...files, ...unreadRecords]) { kept.set(p, p); kept.set(stripExt(p), p); }
@@ -220,7 +220,16 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
     if (f && bytes && !sha256(bytes).startsWith(f.short!)) add("file-changed", [f.path], line("fileChanged", { file: basename(f.path), record: nameOf(n.id) }));
   }
   for (const p of docFiles) if (!besideItsCard(p)) add("file-no-card", [p], line("fileNoCard", { file: basename(p) }));
-  seeFiles(vault, notes, raw, files, (p) => rawText.get(p) ?? null, bytesOf, add, unreadable.some((p) => /^(wiki|raw)(\/|$)/.test(p)), (p) => ids.has(p));
+  const names = recordNames(vault, vaultRoots(vault));
+  const namesOf = (p: string): string[] | null => {
+    if (!over.has(p)) { const got = names.namesOf(p); if (got === null) unreadable.push(p); return got; }
+    const b = bytesOf(p);
+    return b === null ? null : names.namesOf(p, b);
+  };
+  const recordText = (p: string): string | null => { const b = bytesOf(p); return b === null || isBinary(b) ? null : b.toString("utf8"); };
+  const hashOf = (p: string): string | null => over.has(p) ? (((b) => (b === null ? null : sha256(b)))(bytesOf(p))) : fileHash(vault, p, () => bytesOf(p), sha256);
+  seeFiles(vault, notes, raw, files, namesOf, recordText, hashOf, add, unreadable.some((p) => /^(wiki|raw)(\/|$)/.test(p)), (p) => ids.has(p));
+  names.save();
   for (const p of new Set(unreadable)) add("unreadable", [p], line("unreadable", { path: p }));
 
   for (const text of unread) add("shape-unread", [RULES_FILE, text], line("shapeUnread", { line: text }));
@@ -249,27 +258,29 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
  * file once held and held no more waits for the sweep and is not reported. A file is held as the sweep reads it, so
  * Vault Check and the sweep agree.
  */
-function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: string[], textOf: (p: string) => string | null, bytesOf: (p: string) => Buffer | null, add: (k: Kind, about: string[], words: string) => void, recordsLeftOut: boolean, isNote: (id: string) => boolean): void {
+function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: string[], namesOf: (p: string) => string[] | null, recordText: (p: string) => string | null, hashOf: (p: string) => string | null, add: (k: Kind, about: string[], words: string) => void, recordsLeftOut: boolean, isNote: (id: string) => boolean): void {
   const mentioned = namesChanged(vault);
   const namedBy = new Map<string, string>();
-  const records: [string, string][] = [
-    ...notes.map((n): [string, string] => [n.title ?? basename(n.id), n.text]),
-    ...raw.flatMap((p): [string, string][] => { const text = textOf(p); return text === null ? [] : [[basename(p), text]]; }),
-  ];
   const roots = vaultRoots(vault);
-  // A link that names a note, one under a folder named `files` included, names no file (SZ10).
-  for (const [record, text] of records) for (const path of filesNamedIn(text, roots)) if (!namedBy.has(path) && !isNote(path)) namedBy.set(path, record);
+  // A link that names a note, one under a folder named `files` included, names no file (SZ10). Notes come first.
+  const named = (record: string, path: string) => { if (!namedBy.has(path) && !isNote(path)) namedBy.set(path, record); };
+  for (const n of notes) for (const path of filesNamedIn(n.text, roots)) named(n.title ?? basename(n.id), path);
+  for (const p of raw) for (const path of namesOf(p) ?? []) named(basename(p), path);
   const present = new Set(files);
   for (const [path, record] of namedBy) if (!present.has(path)) add("file-missing", [path], line("fileMissing", { record, file: basename(path) }));
-  const lower = records.map(([record, text]): [string, string] => [record, text.toLowerCase()]);
+  // The texts are lowered only for a file no record names by path, and a binary record holds no name.
+  let lower: [string, string][] | undefined;
+  const lowered = () => (lower ??= [
+    ...notes.map((n): [string, string] => [n.title ?? basename(n.id), n.text.toLowerCase()]),
+    ...raw.flatMap((p): [string, string][] => { const text = recordText(p); return text === null ? [] : [[basename(p), text.toLowerCase()]]; }),
+  ]);
   for (const path of files) {
-    const bytes = bytesOf(path);
-    if (bytes === null) continue;
+    const sha = hashOf(path);
+    if (sha === null) continue;
     const name = basename(path).toLowerCase();
-    const record = namedBy.get(path) ?? lower.find(([, text]) => text.includes(name))?.[0];
+    const record = namedBy.get(path) ?? lowered().find(([, text]) => text.includes(name))?.[0];
     if (record !== undefined) {
       const short = fingerprintIn(path);
-      const sha = sha256(bytes);
       if (short && !sha.startsWith(short)) add("file-changed", [path], line("fileChanged", { file: basename(path), record }));
     } else if (!recordsLeftOut && !mentioned(basename(path))) {
       // A note in a folder left out may name the file (VC44).

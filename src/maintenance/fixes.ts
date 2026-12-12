@@ -159,8 +159,10 @@ export function archiveFixes(tree: string, seen: Base): Change[] {
  */
 export function sweepFixes(tree: string, seen: Base, now: Date, days: number, pending = walk(tree, "files")): Change[] {
   const named = new Set(seen.notes.map(fileOfCard));
+  const candidates = pending.filter((f) => fingerprintIn(f.toLowerCase()) && !named.has(f));
+  if (!candidates.length) return [];
   const held = holdsName([...seen.notes.map((n) => n.text), ...walk(tree, "raw").map((p) => readFileSync(join(tree, p), "utf8"))]);
-  const files = pending.filter((f) => fingerprintIn(f.toLowerCase()) && !named.has(f) && !held(f) && !held(basename(f)));
+  const files = candidates.filter((f) => !held(f) && !held(basename(f)));
   if (!files.length) return [];
   const changed = cardFileChanges(tree);
   const cutoff = new Date(now.getTime() - days * 86_400_000);

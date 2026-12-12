@@ -166,12 +166,12 @@ test("[RL12] after an Undo of core's update, neither setup again nor the same in
 });
 
 test("[RL12] after an Undo of setup's update of core's part, running setup again writes nothing", () => {
-  putRules(coreBlock(v(`${CORE_VERSION}-0`)));
+  putRules(coreBlock(v(`${CORE_VERSION.replace(/-.*$/, "")}-0`)));
   writeVault(vault, [], "an older core's part");
   expect(setup({ fullName: "Mara Lind" }).lines).toContain(`Core's rules in imprnt are now those of version ${CORE_VERSION}.`);
   undo(vault, head());
   const [at, before] = [head(), rulesFile()];
-  expect(before).toBe(coreBlock(v(`${CORE_VERSION}-0`)));
+  expect(before).toBe(coreBlock(v(`${CORE_VERSION.replace(/-.*$/, "")}-0`)));
   setup({ fullName: "Mara Lind" });
   expect([head(), rulesFile(), coreFinding(vault)]).toEqual([at, before, null]);
 });
