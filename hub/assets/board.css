@@ -283,6 +283,8 @@ pre code { background: none; border: 0; padding: 0; }
 .set-page h3.set-sub { border-top: 1px solid var(--line); font-size: 15px; padding-top: 14px; }
 .set-page h3.set-sub:first-child { border-top: 0; padding-top: 0; }
 .set-page .field .k { font-size: 14px; font-weight: 600; }
+.set-page .field .with-unit > input { flex: 0 1 11rem; min-width: 0; width: 11rem; }
+.set-page .field .with-unit > .unit { white-space: nowrap; }
 .set-page .field .hint.typed { color: var(--ink); font-weight: 600; }
 .set-page .seg { align-self: flex-start; }
 .set-page .seg label { align-items: center; display: inline-flex; min-height: 40px; }
@@ -326,7 +328,8 @@ fieldset.set-checks label input { margin-top: 2px; flex: none; }
   .set-page nav.toc::-webkit-scrollbar { display: none; }
   .set-page nav.toc a { flex: none; min-height: 36px; display: inline-flex; align-items: center; }
   .set-page details.section > .in { padding: 14px; }
-  .savebar { margin: 4px -14px -14px; padding-inline: 14px; }
+  .savebar { flex-wrap: nowrap; margin: 4px -14px -14px; padding-inline: 14px; }
+  .set-page .actions > button { flex: none; }
   .set-page details.section > summary .meta { display: none; }
 }
 @media (min-width: 760px) {

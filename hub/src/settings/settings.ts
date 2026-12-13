@@ -361,10 +361,10 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   },
   logLevel: {
     where: "board", label: "settingLogLevel", about: "settingLogLevelAbout",
-    parse: (text) => {
+    parse: kindOf((text: string): { value: Level } | { reason: Line } => {
       const t = text.trim().toLowerCase();
       return (LEVELS as readonly string[]).includes(t) ? { value: t as Level } : { reason: line("badLevel") };
-    },
+    }, { kind: "choice", choices: LEVELS }),
     text: String,
   },
   fileWait: { where: "board", label: "settingFileWait", about: "settingFileWaitAbout", parse: whole(1, 3600, "badSeconds"), text: String },

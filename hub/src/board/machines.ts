@@ -59,8 +59,8 @@ export async function machineCards(sql: SQL, now: Date, goneAfterDays: number): 
 
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
 /** A press of the machines' part; the address's fragment brings the answer back to the machines. */
-const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string, at = "machines") =>
-  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit" formaction="${action}#${at}">${t(page, label)}</button></form>`;
+const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string, quiet = false) =>
+  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit"${quiet ? ` class="quiet"` : ""} formaction="${action}#machines">${t(page, label)}</button></form>`;
 
 /** How a machine's newest update went, as its card says it (BD50). */
 function updateLine(page: Page, c: MachineCard): string {
@@ -95,7 +95,7 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
     const added = r.kind === "added";
     // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33).
     const retire = added ? confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) +
-      (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine) : button(page, "/machines/gone", "goneSay", r.machine)) : "";
+      (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) : "";
     const id = `machine-${esc(r.machine)}`;
     return `<li class="set-card" id="${id}"><div class="card-head"><h3>${esc(r.name)}</h3><span class="meta">${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</span></div>` +
       `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p><p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })}</p>` +
@@ -106,13 +106,10 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
   return wrap(shownPreview + update + `<ul class="cards set-cards">${list}</ul>`, preview !== undefined);
 }
 
-/** What an account line looks like, as a worked example beside the field. */
-const ACCOUNTS_EXAMPLE = "discord 123456789012345678 987654321098765432";
-
 /** Add a person on Settings (BD49), a section of its own. */
 export function addPersonSection(page: Page): string {
   return section("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
-    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ACCOUNTS_EXAMPLE)}" name="accounts" value=""><p class="hint">${t(page, "personAddExample", { example: ACCOUNTS_EXAMPLE })}</p></div>` +
+    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" name="accounts" value=""></div>` +
     `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
 }
 

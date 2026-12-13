@@ -265,7 +265,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents): 
   if (key === "imageReader") {
     // Any setup's name or ID may be typed (VN20); the setups whose model sees images are offered.
     const readers = a.presets.filter((p) => p.images === true).map((p) => `<option value="${esc(presetName(p))}">`).join("");
-    return { group: false, control: `<input id="${key}" list="${key}-choices" ${typedAttrs} placeholder="${t(page, "imageReaderCheapest")}" name="${key}" value="${esc(value)}"><datalist id="${key}-choices">${readers}</datalist>` };
+    return { group: false, control: `<input id="${key}" list="${key}-choices" ${typedAttrs} name="${key}" value="${esc(value)}"><datalist id="${key}-choices">${readers}</datalist>` };
   }
   if (key === "compaction") {
     const examples = COMPACTIONS.map(([v, l, slots]) => `<option value="${v}">${t(page, l, slots)}</option>`).join("");
@@ -300,10 +300,10 @@ function settingField(page: Page, key: SettingKey, v: SettingsView): { html: str
 function installSection(page: Page, v: SettingsView): string {
   const rows = SETTING_KEYS.filter((key) => SETTINGS[key].where === "file").map((key) => {
     const now = shownValue(key, v.settings);
-    const shown = now ? esc(now) : `<span class="soft">${t(page, key === "address" ? "settingAddressDefault" : "settingsNone")}</span>`;
+    const shown = now ? `<span class="mono">${esc(now)}</span>` : `<span class="soft">${t(page, key === "address" ? "settingAddressDefault" : "settingsNone")}</span>`;
     // The zone's rules have their own page, reached from beside the Zone folder (SZ07).
     const rules = key === "zoneFolder" ? ` <a href="/zone">${t(page, "zoneRulesLink")}</a>` : "";
-    return `<div><dt>${t(page, SETTINGS[key].label)}</dt><dd><span class="mono">${shown}</span>${rules}<p class="hint">${t(page, SETTINGS[key].about)}</p></dd></div>`;
+    return `<div><dt>${t(page, SETTINGS[key].label)}</dt><dd>${shown}${rules}<p class="hint">${t(page, SETTINGS[key].about)}</p></dd></div>`;
   }).join("");
   return section("install", t(page, "settingsGroupInstall"), `<p class="hint">${t(page, "settingsFileOnly")}</p><dl class="kv">${rows}</dl>`);
 }
@@ -328,7 +328,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
     .map((k) => `<input type="hidden" name="${k}" value="${esc(v.typed![k]!)}">`).join("")}${v.presetDraft ? `<input type="hidden" name="draft-action" value="${esc(v.presetDraft.action)}">` + Object.entries(v.presetDraft.fields).map(([k, value]) => `<input type="hidden" name="draft-${esc(k)}" value="${esc(value)}">`).join("") : ""}<button type="submit">${t(page, "settingsShowCurrent")}</button></form>` : "";
   // What a press did shows at the foot of the screen, where the page lands; a line saying it did not happen stays.
   const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)));
-  if (said) toast(page, said, refused || invitation !== undefined);
+  if (said) toast(page, said + showCurrent, refused || invitation !== undefined);
   // The page's own state reads first: a stale page offers the current settings, a shown comparison says what it is.
   const notes = (v.stale ? `<div class="note strong set-note" role="status"><p>${words}</p>${showCurrent}</div>` : "") +
     (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
@@ -495,9 +495,11 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
   const add = `<details class="fold set-add"${v.presetDraft?.action === "/presets/add" ? " open" : ""}><summary>${t(page, "presetAddHeading")}</summary><form method="post" action="/presets/add">${hidden}<div class="fields c2">` +
     formField("engine", t(page, "presetEngine"), `<select id="engine" name="engine">${ENGINES.map((e) => `<option value="${esc(e)}">${t(page, ENGINE_NAMES[e])}</option>`).join("")}</select>`) +
     `<div class="field"><span class="k">${t(page, "presetPays")}</span>${seg("pays", [["plan", pays("plan")], ["key", pays("key")]], "plan", t(page, "presetPays"))}</div>` +
-    formField("model", t(page, "presetModel"), `<input id="model" list="model-choices" ${typedAttrs} name="model" value=""><datalist id="model-choices">${models}</datalist>`) +
-    formField("provider", t(page, "presetProvider"), `<input id="provider" list="provider-choices" ${typedAttrs} name="provider" value=""><datalist id="provider-choices">${providers}</datalist>`) +
+    formField("model", t(page, "presetModel"), `<input id="model" list="model-choices" ${typedAttrs} name="model" value="">`) +
+    formField("provider", t(page, "presetProvider"), `<input id="provider" list="provider-choices" ${typedAttrs} name="provider" value="">`) +
     formField("effort", t(page, "presetEffort"), `<input id="effort" list="effort-choices" ${typedAttrs} name="effort" value=""><datalist id="effort-choices">${efforts}</datalist>`) +
+    // The model and provider suggestions follow the efforts': the efforts are the first list a page offers.
+    `<datalist id="model-choices">${models}</datalist><datalist id="provider-choices">${providers}</datalist>` +
     formField("key", t(page, "presetKey"), plain("key"), t(page, "presetKeyAbout")) +
     formField("description", t(page, "presetDescription"), `<input id="description" name="description" value="">`) +
     formField("models", t(page, "presetModels"), plain("models"), t(page, "presetModelsAbout")) +
@@ -546,7 +548,9 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     const councils = councilsForm(page, a, id, hidden, machines.map((m) => m.name));
     const quiet = `<form method="post" action="/people/quiet"><input type="hidden" name="person" value="${esc(id)}">` +
       formField(`quiet-${id}`, t(page, "personQuietName"), `<input id="quiet-${id}" class="short" ${typedAttrs} placeholder="${esc(QUIET_EXAMPLE)}" name="quiet" value="${esc(person.quiet ?? "")}">`, t(page, "personQuiet", { example: QUIET_EXAMPLE })) +
-      `<fieldset class="set-checks"><legend>${t(page, "personImportant")}</legend><div class="checks">${types}</div></fieldset>` +
+      // The line types are many: folded, with how many reach this person during quiet hours on the fold.
+      `<details class="fold set-types"><summary>${t(page, "personImportantFold", { label: line("personImportant"), count: person.important.length })}</summary>` +
+      `<fieldset class="set-checks"><legend>${t(page, "personImportant")}</legend><div class="checks">${types}</div></fieldset></details>` +
       `<h4>${t(page, "personLimitsName")}</h4><div class="fields c2">` +
       LIMITS.map(([name, label]) => formField(`${name}-${id}`, t(page, label), numberInput(page, `${name}-${id}`, name, (person as unknown as Record<string, number>)[name] ?? "", "unitSeconds", { min: 1, max: 86_400 }))).join("") +
       `</div>${saveRow(page, "/people/quiet", `person-${id}`, "settingsSave", true)}</form>`;

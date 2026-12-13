@@ -57,7 +57,6 @@ export const BOARD_SETTINGS_LINES = {
   recognizerDeepgram: board("Deepgram, with its key"),
   keptPerMessage: board("Per message"),
   keptKept: board("Kept running"),
-  imageReaderCheapest: board("Empty: the cheapest setup whose model sees images"),
   compactionChoiceOff: board("Never by itself"),
   compactionChoiceShare: board("At {percent} percent of the model's room"),
   compactionChoiceSize: board("At {tokens} tokens"),
@@ -71,10 +70,10 @@ export const BOARD_SETTINGS_LINES = {
   personPartSetup: board("Default setup"),
   personPartQuiet: board("Quiet hours and late limits"),
   personQuietNone: board("No quiet hours"),
+  personImportantFold: board("{label}: {count} kinds of line"),
   councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
   loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personAddLabel: board("Chat app account"),
-  personAddExample: board("For example: {example}"),
 
   // A press that removes or retires something asks once, in place.
   confirmRemoveSetup: board("Remove the agent setup {setup}?"),
