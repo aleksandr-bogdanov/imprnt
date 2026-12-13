@@ -569,6 +569,7 @@ ul.chat-said { color: var(--soft); font-size: 13px; margin: 4px 0 0; padding-lef
   ul.chats-t .c.act:empty { display: none; }
   .head:has(.chat-state) { align-items: flex-start; flex-direction: column; }
   .chat-now button { min-width: 6.5rem; }
+  .chat-index nav.toc a { align-items: center; display: inline-flex; min-height: 40px; }
 }
 
 /* end of area: chats */

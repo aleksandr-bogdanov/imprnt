@@ -28,7 +28,7 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
     const id = `tool-${spec.person}-${esc(spec.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;
     const form = `<form method="post" action="/tools/key">${hidden}<div class="sec-set"><label for="${id}">${t(page, "toolKeyLabel")}</label><input id="${id}" type="password" name="key" value="" autocomplete="off"><button type="submit">${t(page, "buttonToolKey")}</button></div></form>`;
     const mark = readKey(home, spec) ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
-    return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said}</p>${full ? form : ""}</div></li>`;
+    return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${full || readKey(home, spec) ? said : `<a href="/tools">${said}</a>`}</p>${full ? form : ""}</div></li>`;
   }
   const login = await toolLogin(sql, spec.person, spec.name);
   const works = usable(login, spec);
