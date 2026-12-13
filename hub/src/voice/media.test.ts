@@ -106,7 +106,7 @@ test("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at most o
   await h.run(2);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   expect((await hubLines(h, "discord", dc!.place)).at(-1)).toBe("-# the photo has arrived now. It goes to the chat with your next message.");
-  expect((await b.get(`/chats/${dc!.id}`)).text).toContain("Nothing is being downloaded for this chat.");
+  expect((await b.get(`/chats/${dc!.id}`)).text).not.toContain("Still downloading:");
 }, SLOW);
 
 test("[VN17] a file over a platform's limit for a bot gets a line at once that names the limit, is never fetched, and holds up nothing; the Hub sets no limit of its own", async () => {

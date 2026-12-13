@@ -42,7 +42,7 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
   if (waiting) said.push(waiting.link ? `${t(page, "toolRowWaiting")} <a href="${esc(waiting.link)}">${t(page, "toolOpenLink")}</a>` : t(page, "toolRowWaiting"));
   const press = waiting ? button("cancel", "buttonToolCancel") : works ? button("change", "buttonToolChange") : button("login", "buttonToolLogIn");
   const mark = waiting ? dot("idle") : login && works ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
-  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? "" : t(page, "toolRowNone"))}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
+  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? "" : `<a href="/tools">${t(page, "toolRowNotSignedIn")}</a>`)}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
 }
 
 /** The Status page's tool logins: every person's tools that sign in or take a key (LG38 LG41). */
@@ -61,14 +61,14 @@ function httpsNotice(page: Page, home: Home, specs: ToolSpec[]): string {
   return specs.some((s) => s.login === "sign-in") && !("origin" in address) ? `<p class="note">${address.why === "permission" ? t(page, "toolHttpsPermission", { account: address.account }) : t(page, address.why === "disabled" ? "toolHttpsDisabled" : "toolHttpsUnavailable")}</p>` : "";
 }
 
-/** A chat's page: the state of its person's tools, which its MCP list names (LG38). */
+/** A chat's page: the state of its person's tools, which its MCP list names (LG38); one not signed in links to the tool logins page, where Log in is. */
 export async function chatToolsSection(sql: SQL, page: Page, read: Read, home: Home, person: number): Promise<string> {
   const specs = toolsOf(read.agents).filter((s) => s.person === person);
   if (!specs.length) return "";
   const name = (await sql`select name from people where id = ${person}` as { name: string }[])[0]?.name ?? "";
   const rows: string[] = [];
   for (const s of specs) rows.push(await rowOf(sql, page, home, s, name, false));
-  return `<h2>${t(page, "toolsHeading")}</h2><ul>${rows.join("")}</ul>`;
+  return `<h2>${t(page, "toolsHeading")}</h2><ul class="rows">${rows.join("")}</ul>`;
 }
 
 /** The outcomes of sign-ins that came back, by the id their clean result page names: none is ever read from the address. */

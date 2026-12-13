@@ -475,8 +475,13 @@ fieldset.set-checks label input { margin-top: 2px; flex: none; }
 .chats-list { display: flex; flex-direction: column; gap: 22px; }
 .chats-group { display: flex; flex-direction: column; gap: 22px; }
 .chats-card { padding: 12px 16px; }
-ul.chats-t > li { align-items: start; display: grid; gap: 4px 16px; grid-template-columns: minmax(0, 24fr) minmax(0, 18fr) minmax(0, 16fr) minmax(0, 25fr) minmax(0, 17fr); padding: 12px 0; }
-ul.chats-t.arch > li { grid-template-columns: minmax(0, 24fr) minmax(0, 18fr) minmax(0, 16fr) minmax(0, 25fr) minmax(0, 17fr) 7.5rem; }
+ul.chats-t > li { align-items: start; display: grid; gap: 4px 16px; grid-template-columns: minmax(0, 24fr) minmax(0, 18fr) minmax(0, 16fr) minmax(0, 25fr) minmax(0, 17fr) 7.5rem; padding: 12px 0; }
+/* A group of one state: its label says the state, so the column's word is kept for a screen reader only and the column stays, so the groups line up. */
+.chats-group.one-state ul.chats-t > li.chats-r > .c:nth-child(3) > *, .chats-group.one-state ul.chats-t > li.chats-h > span:nth-child(3) { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+/* Archived: the same label as the other groups, folded. */
+details.chats-arch > summary { display: flex; min-height: 40px; }
+details.chats-arch > summary .lab { flex: 1; margin: 0; }
+details.chats-arch[open] > .card { margin-top: 12px; }
 ul.chats-t > li.chats-h { color: var(--soft); font-size: 13px; font-weight: 600; }
 ul.chats-t .c { font-size: 14px; min-width: 0; }
 ul.chats-t .c.act { text-align: right; }
@@ -488,15 +493,20 @@ small.sub { color: var(--soft); display: block; font-size: 13px; line-height: 1.
 .st .w::first-letter, .chat-state .w::first-letter, .empty::first-letter { text-transform: uppercase; }
 .chats-held ul.rows > li { font-size: 14px; }
 .chats-gone, .chat-needs { border-color: var(--ink); }
-details.section#archived > .in { padding-top: 4px; }
 
 /* A chat's page: the state beside the name, then history left and everything else right. */
 .chat-state { align-items: center; color: var(--ink); display: inline-flex; font-size: 15px; font-weight: 600; gap: 8px; }
 .chat-state .k { color: var(--soft); font-weight: 400; }
 .chat-asof { color: var(--faint); }
+.chat-asof a { color: var(--soft); }
+/* The page does not read itself again, so the answering word holds still in the accent rather than shimmer. */
+.chat-state .working { animation: none; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: var(--accent-ink); }
 .chat-now { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 14px; }
 .chat-now form + form { margin-left: 4px; }
-.chat-noturn { color: var(--soft); }
+.chat-restart-about { color: var(--soft); flex-basis: 100%; font-size: 13px; max-width: 34rem; }
+.chat-index { margin-bottom: 4px; }
+.chat-needs-top { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.chat-needs-top .card p { margin: 0; }
 .chat-page h2 { margin: 0; }
 .chat-main, .chat-side { display: flex; flex-direction: column; gap: 16px; }
 .chat-side .card { gap: 14px; }
@@ -513,10 +523,15 @@ ol.chat-talk { list-style: none; margin: 0; padding: 0; }
 .chat-talk .text { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
 .chat-talk .text code, .chat-said code, .chat-slow code { font-size: 12.5px; }
 .chat-talk .text pre { margin: 6px 0; }
-.chat-talk .reply { border-left: 2px solid var(--accent-wash); margin: 8px 0 0; padding: 0 0 0 12px; }
+.chat-talk .reply { border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); margin: 8px 0 0; padding: 0 0 0 12px; }
 .chat-talk .reply .meta .who { color: var(--accent-ink); }
 .chat-talk > li.hub .text { color: var(--soft); font-size: 13.5px; }
 .chat-talk > li.hub .meta .who { color: var(--soft); font-weight: 500; }
+.chat-talk > li.cut { border-left: 2px solid var(--ink); padding-left: 10px; }
+.chat-talk .cut-mark { color: var(--ink); font-size: 13px; font-weight: 600; margin: 4px 0 0; }
+details.chat-earlier { border-top: 1px solid var(--line); padding-top: 4px; }
+details.chat-earlier > summary { min-height: 40px; }
+.chat-history .row { gap: 10px; }
 .chat-talk > li:target { background: var(--accent-wash); border-radius: var(--r-ctl); margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
 
 /* Setup facts: the long lists folded, each rule on its own line and wrapping. */
@@ -527,9 +542,9 @@ ul.chat-pills { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; marg
 ul.chat-pills > li { border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-family: var(--mono); font-size: 12.5px; padding: 3px 10px; }
 
 /* The Agent card: the switch as one segmented row of buttons, the current one pressed; the other presses beside each other. */
-.chat-mode { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-seg); display: flex; flex-direction: column; gap: 3px; padding: 3px; }
-.chat-mode button { background: transparent; border-color: transparent; color: var(--soft); justify-content: flex-start; min-height: 40px; padding: 0 12px; }
-.chat-mode button[aria-pressed="true"] { background: var(--surface); border-color: var(--line-strong); color: var(--ink); font-weight: 600; opacity: 1; }
+.chat-mode { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-seg); display: flex; flex-direction: row; flex-wrap: wrap; gap: 3px; padding: 3px; }
+.chat-mode button { background: transparent; border-color: var(--line); color: var(--ink); flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 0 12px; }
+.chat-mode button[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; opacity: 1; }
 .chat-agent form:has(.chat-mode) { display: block; }
 .chat-presses { gap: 10px; }
 
@@ -542,13 +557,16 @@ ul.chat-said { color: var(--soft); font-size: 13px; margin: 4px 0 0; padding-lef
 
 @media (max-width: 759px) {
   .chats-card { padding: 8px 14px 12px; }
-  ul.chats-t > li, ul.chats-t.arch > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  ul.chats-t > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   ul.chats-t > li.chats-h { display: none; }
   ul.chats-t > li.chats-h + li { border-top: 0; padding-top: 4px; }
   ul.chats-t a.name { align-items: center; display: inline-flex; font-size: 16px; min-height: 40px; }
-  ul.chats-t .c[data-k]::before { color: var(--soft); content: attr(data-k) " "; font-size: 13px; }
-  ul.chats-t .c[data-k] .st { margin-left: 4px; }
+  ul.chats-t .c[data-k] { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0 6px; }
+  ul.chats-t .c[data-k]::before { color: var(--soft); content: attr(data-k); font-size: 13px; }
+  ul.chats-t .c[data-k] small.sub { display: inline; margin: 0; }
+  .chats-group.one-state ul.chats-t > li.chats-r > .c:nth-child(3) { display: none; }
   ul.chats-t .c.act { padding-top: 8px; text-align: left; }
+  ul.chats-t .c.act:empty { display: none; }
   .head:has(.chat-state) { align-items: flex-start; flex-direction: column; }
   .chat-now button { min-width: 6.5rem; }
 }

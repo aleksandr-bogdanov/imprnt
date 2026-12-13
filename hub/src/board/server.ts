@@ -27,7 +27,7 @@ import { asset, t, type Page } from "./html.ts";
 import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { heldMessages } from "../messages/messages.ts";
-import { chatButtons, chatData, chatHistory, chatPress as chatAction, chatsData, chatSetupSection, chatsPage, costOf, costWords, spendSince, stopFromBoard, stopTurns } from "./chats.ts";
+import { chatButtons, chatData, chatHeadPresses, chatHistory, chatPress as chatAction, chatsData, chatSetupSection, chatsPage, costOf, costWords, spendSince, stopFromBoard, stopTurns } from "./chats.ts";
 import { workerData, workerPage, workersData, workersPage } from "./workers.ts";
 import { stopWorker } from "../workers/workers.ts";
 import { finishCouncil, stopCouncil } from "../councils/councils.ts";
@@ -389,7 +389,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   };
 
   /** A chat's page, from the store; not found for a chat that is not there. */
-  const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null) => {
+  const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null, typed?: { compaction?: string }) => {
     const r = readSettings(home.settings);
     const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.while_working, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
       .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }));
@@ -398,11 +398,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // The chat's downloads still being tried (VN35).
     const downloads = await read((q) => downloadsOf(q, id));
     const page = pageOf();
-    const d = rows.data;
+    const d = { ...rows.data, ...(typed?.compaction !== undefined ? { compactionTyped: typed.compaction } : {}) };
     // The state of the chat's tools that sign in or take a key, beside its MCP list (LG38).
     const tools = await read((q) => chatToolsSection(q, page, r, home, Number(d.chat.person))) ?? "";
     // Stop is offered for the same running turns it stops (BD59).
-    const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), ...(downloads ? { downloads } : {}) };
+    const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
     const at = up;
     if (at) page.charts = frame(page, at, FRAMED.chat, { chat: d.chat.name });
     return html(chatPage(page, view, r.settings), page);
@@ -669,7 +669,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // Each person's Hub plugins and their switches (PL01 PL06 PL22).
       if (path === "/plugins") { const page = pageOf(); return html(pluginsPage(page, home, await read((q) => pluginPeople(q))), page); }
       if (path === "/chats") {
-        const chats = await read((q) => chatsData(q));
+        const chats = await read((q) => chatsData(q, clock.now()));
         const held = await read((q) => heldMessages(q));
         const page = pageOf();
         const r = readSettings(home.settings);
@@ -901,7 +901,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (said === undefined) return await chatView(Number(act[1]), line("storeUnreadable"));
       if (said === null) return missing();
       log.write("info", "logSettingsSaved", { settings: said });
-      return await chatView(Number(act[1]), said);
+      // A compaction typed is shown again, so a refused one can be corrected rather than typed anew.
+      return await chatView(Number(act[1]), said, null, act[2] === "compaction" ? { compaction: String(form.get("compaction") ?? "") } : undefined);
     }
     const chatPress = path.match(/^\/chats\/(\d+)\/(progress|stop)$/);
     if (chatPress) {

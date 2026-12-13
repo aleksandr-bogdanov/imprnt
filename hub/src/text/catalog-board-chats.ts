@@ -15,13 +15,8 @@ export const BOARD_CHATS_LINES = {
   chatsGroupOpen: board("Open"),
   chatsGroupPaused: board("Paused"),
   chatsGroupChanging: board("Being made, archived or deleted"),
-  chatsRunsOnDetail: board("model {model}, effort {effort}, on {machine}"),
   chatsNoMessages: board("no messages yet"),
-  // A chat's page: its mode as a fact, the Hub's own lines in its history, and what a mention it cannot name reads as.
-  chatViewMode: board("Mode"),
-  chatViewModeKept: board("Kept running"),
-  chatViewModePerMessage: board("Per message"),
-  chatViewModeDefault: board("{mode}, the household default"),
+  // A chat's page: the Hub's own lines in its history, and what a mention it cannot name reads as.
   chatViewPermissions: board("Permissions its engine starts with, {n} rules"),
   chatViewHub: board("the Hub"),
   chatViewOtherChannel: board("#another channel"),
@@ -32,4 +27,47 @@ export const BOARD_CHATS_LINES = {
   chatViewCompactionPick: board("Pick or type a value"),
   chatPausedNotice: board("{chat} is paused. New messages wait until it is resumed."),
   chatResumedNotice: board("{chat} is running again."),
+  // The list: what needs a person besides a gone channel, and what a row says when it has nothing to show.
+  stateCutOff: board("Cut off, waiting for its person"),
+  chatsLastNone: board("none yet"),
+  chatsRunsOnModel: board("model {model}"),
+  chatsRunsOnEffort: board("effort {effort}"),
+  chatsRunsOnMachine: board("on {machine}"),
+  // A chat's page: the index under its name, and its history folded past the newest messages.
+  chatTocSetup: board("Setup"),
+  chatTocHistory: board("History"),
+  chatHistoryMore: board("{n} earlier messages"),
+  chatNewest: board("Back to the newest"),
+  chatReadAgain: board("Read again"),
+  // What needs a person on a chat's page.
+  chatCutOffLead: board("Cut off."),
+  chatCutOff: board("The answer to the message of {time} stopped before it finished. {person} was asked in the chat whether to carry on; nothing happens until they answer there."),
+  chatCutOffNoMessage: board("A turn of this chat stopped before it finished. {person} was asked in the chat whether to carry on; nothing happens until they answer there."),
+  chatCutOffMark: board("Cut off before it was answered"),
+  chatOutOfTouch: board("Its machine, {machine}, has not reported since {time}. Messages wait until it is back."),
+  chatOutOfTouchNever: board("Its machine, {machine}, has not reported yet. Messages wait until it is back."),
+  chatOutOfTouchSee: board("See it on Status"),
+  chatArchivedNote: board("Archived: it answers nothing until it is reopened."),
+  chatChangePending: board("Asked: {parts}, from its next reply."),
+  // Its setup's facts.
+  chatEngineLabel: board("Engine"),
+  chatEffortEngine: board("the engine's own"),
+  // The Agent card: the switch, and what the presses do.
+  chatKeptHeading: board("Between messages"),
+  chatPressesAbout: board("Pause holds new messages until Resume. Compact shortens the chat's memory now, keeping a summary."),
+  chatRestartAbout: board("Restart ends its engine now; work in progress stops and does not carry on by itself."),
+  // While it works and after the answer, each choice in plain words.
+  chatWhileWorkingAbout: board("What the chat shows while it works: a status card that updates, or only a reaction on your message."),
+  chatAfterAnswerAbout: board("What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes."),
+  chatDetailAbout: board("How much of each step the status card shows, from nothing to everything."),
+  // Its own compaction.
+  chatCompactionAbout: board("When the Hub shortens this chat's memory by itself. Empty uses the household's choice ({value}). off never does; share 80 when 80 percent of the model's room is used; size 200000 at that many tokens; quiet 60 after an hour without messages."),
+  chatCompactionNever: board("Never by itself"),
+  chatCompactionShare: board("When 80 percent of the model's room is used"),
+  chatCompactionQuiet: board("After an hour without messages"),
+  chatCompactionSaved: board("Compaction for {chat} saved."),
+  // Slowest answers: the day once, then the times.
+  chatSlowTimesDay: board("{day}: came {received}, picked up {acked}, started work {started}, answered {answered}, sent {delivered}"),
+  // A tool of its person's that is not signed in, and where to sign in.
+  toolRowNotSignedIn: board("Not signed in: sign in on Tool logins"),
 };

@@ -195,7 +195,7 @@ export const CHAT_LINES = {
   chatOlder: board("Older"),
   chatHistoryMoved: board("Older history moved to the backups on {date}."),
   chatSlowHeading: board("Slowest answers"),
-  chatSlowTimes: board("came {received}, taken {acked}, first step {started}, answered {answered}, delivered {delivered}"),
+  chatSlowTimes: board("came {received}, picked up {acked}, started work {started}, answered {answered}, sent {delivered}"),
   chatSlowNothingSaid: board("The Hub said nothing meanwhile."),
   chatRestarted: board("The chat's engine was ended. The next message starts it again, and the stopped work does not carry on by itself."),
   boardAsked: board("Asked: {chat} does it now, and says so in the chat."),

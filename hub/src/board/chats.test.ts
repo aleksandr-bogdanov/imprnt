@@ -20,7 +20,7 @@ test("[BD26][BD31][BD32][BD33][CH20] Chats lists every chat by its own name with
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived" && !(await chatNamed(h, "Old plans")))).toBe(true);
   const b = await testBoard(h.t);
   const page = await b.get("/chats");
-  expect(page.text).toContain(`General Mara Lind Mara Lind Discord · Lind household open Claude Code opus model opus, effort high, on ${h.t.machine}`);
+  expect(page.text).toContain("General Mara Lind Mara Lind Discord · Lind household open Claude Code opus");
   expect(page.text).toContain("General Sam Okafor Sam Okafor Discord · Lind household open");
   const [open, archived] = page.text.split(" Archived ");
   expect(open).not.toContain("Recipes");
@@ -54,13 +54,13 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   // The engine was really started with those servers.
   expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain('"notes":{"command":"notes-server"');
   // The Chats list shows the model the answer came from; a failed turn and a handover after it never replace it.
-  expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord · Lind household open Claude Code opus model claude-opus-4-5-20251101, effort high");
+  expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord · Lind household open Claude Code opus model claude-opus-4-5-20251101");
   h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model refused the request" }] });
   const failed = h.discord.say(recipes.place, "111", "again");
   expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
   await h.sql`insert into turns (at, preset_id, engine, model, reported_model, ended, chat, handover) values (${h.t.clock.now()}, 'p', 'claude-code', 'opus', 'claude-opus-4-9', 'answered', ${recipes.id}, true)`;
   expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Model of the last answer claude-opus-4-5-20251101");
-  expect((await b.get("/chats")).text).toContain("model claude-opus-4-5-20251101, effort high");
+  expect((await b.get("/chats")).text).toContain("model claude-opus-4-5-20251101");
 }, SLOW);
 
 test("[BD38][BD40][BD57] a chat's page pauses and resumes it, and shows its history newest first; Older pages back, ending with when older history moved to the backups", async () => {
@@ -107,7 +107,7 @@ test("[BD41] a chat's page shows its slowest answers, the three slowest, slowest
   expect(shown.every((i) => i > 0)).toBe(true);
   expect([...shown].sort((a, b) => a - b)).toEqual(shown);
   expect(slow).not.toContain("quick soup");
-  expect(slow).toMatch(/came 30 Nov 2026 at \d\d:\d\d, taken 30 Nov 2026 at \d\d:\d\d, first step .*, answered .*, delivered /);
+  expect(slow).toMatch(/30 Nov 2026: came \d\d:\d\d, picked up \d\d:\d\d, started work .*, answered .*, sent /);
   expect(slow).toContain("the photo has not downloaded yet");
 }, SLOW);
 
@@ -233,7 +233,7 @@ test("[BD59] Stop and Restart reach every running turn of the chat, background w
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
-  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("No turn is running now.");
+  expect((await b.get(`/chats/${recipes.id}`)).html).not.toContain(`action="/chats/${recipes.id}/stop"`);
   const { storeBackground } = await import("../chat/intake.ts");
   for (const press of ["stop", "restart"]) {
     driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);

@@ -10,7 +10,7 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
 import { toolSettings } from "../tools/board.ts";
 import { card, esc, field, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
-import { CHAT_ACTIONS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
+import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
 import { said } from "../text/said.ts";
 import { useButton } from "./slots.ts";
 import { councilsForm } from "../councils/board.ts";
@@ -681,7 +681,11 @@ function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRo
 const PRICE_LABELS = { model: "presetModel", input: "priceInput", output: "priceOutput", cached: "priceCached", from: "priceFrom" } as const;
 
 /** One chat as its Board page shows it: its own progress choices (PC20) and Stop for its running turn (PC30). */
-export interface ChatView { id: number; name: string; while_working: string | null; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; before?: string; after?: string; downloads?: Download[] }
+export interface ChatView { id: number; name: string; while_working: string | null; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; before?: string; after?: string; downloads?: Download[];
+  /** The presses beside its name after Stop: Resume, Reopen or Restart, as its state offers them. */ head?: string }
+
+/** What each choice of a chat's own does, in the words of the choices its select shows. */
+const CHAT_CHOICE_ABOUT = { whileWorking: "chatWhileWorkingAbout", afterAnswer: "chatAfterAnswerAbout", detail: "chatDetailAbout" } as const;
 
 /** Each choice's name as a person reads it (PC10 PC12 PC17). */
 const CHOICE_NAMES: Record<string, LineKey> = {
@@ -694,8 +698,8 @@ const CHAT_REFUSALS: LineKey[] = ["settingsBad", "lineSetupChangeRefused", "chat
 const saysLine = (notice: string, key: LineKey) => new RegExp(`^${line(key).replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\w+\}/g, "[\\s\\S]*")}$`).test(notice);
 
 /**
- * A chat's page: beside its name its state, Stop while a turn runs (PC30) and Restart (BD59); then its history on the
- * left and, on the right, its setup, its Agent card, its own choice for While it works, After the answer and Detail, or
+ * A chat's page: beside its name its state, Stop while a turn runs (PC30) and Restart (BD59); then what needs a person,
+ * an index of its cards, its history on the left and, on the right, its setup, its Agent card, its own choice for While it works, After the answer and Detail, or
  * the default (PC20), its setup forms, its tools, slowest answers and downloads. The parts come from chats.ts, marked
  * where each goes.
  */
@@ -704,19 +708,24 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   const select = (key: "whileWorking" | "afterAnswer" | "detail", column: "while_working" | "after_answer" | "detail", choices: readonly string[]) =>
     field(key, t(page, SETTINGS[key].label), `<select id="${key}" name="${key}">` +
       `<option value="">${t(page, "chatFollowDefault", { value: line(CHOICE_NAMES[String(s[key])]!) })}</option>` +
-      choices.map((v) => `<option value="${esc(v)}"${c[column] === v ? " selected" : ""}>${t(page, CHOICE_NAMES[v]!)}</option>`).join("") + `</select>`, t(page, SETTINGS[key].about));
-  const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress">` +
+      choices.map((v) => `<option value="${esc(v)}"${c[column] === v ? " selected" : ""}>${t(page, CHOICE_NAMES[v]!)}</option>`).join("") + `</select>`, t(page, CHAT_CHOICE_ABOUT[key]));
+  const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress#progress">` +
     select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", AFTER_ANSWER) + select("detail", "detail", DETAILS) +
-    `<div class="row"><button type="submit">${t(page, "settingsSave")}</button></div></form>`, "chat-progress");
-  // Stop and Restart are emergency buttons: one press each, beside the state, Restart set apart from Stop (BD59).
-  page.aside = (page.aside ?? "") + `<div class="chat-now">` + (c.running
-    ? `<form method="post" action="/chats/${c.id}/stop"><button type="submit">${t(page, "chatStop")}</button></form>`
-    : `<small class="chat-noturn">${t(page, "chatNoTurn")}</small>`) +
-    `<form method="post" action="/chats/${c.id}/restart"><button type="submit" class="quiet">${t(page, "buttonRestart")}</button></form></div>`;
-  const [setup, rest = ""] = (c.before ?? "").split(CHAT_TOOLS);
+    `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-progress", "progress");
+  // Stop and Restart are emergency buttons: one press each, beside the state, Restart set apart from Stop (BD59). Stop
+  // shows exactly while a turn runs; with none, nothing is said, as the state beside it already says so.
+  const now = (c.running ? `<form method="post" action="/chats/${c.id}/stop"><button type="submit">${t(page, "chatStop")}</button></form>` : "") + (c.head ?? "");
+  page.aside = (page.aside ?? "") + (now ? `<div class="chat-now">${now}</div>` : "");
+  const [needs, beforeTools = ""] = (c.before ?? "").includes(CHAT_NEEDS) ? (c.before ?? "").split(CHAT_NEEDS) : ["", c.before ?? ""];
+  const [setup, rest = ""] = beforeTools.split(CHAT_TOOLS);
   const [tools, agent = ""] = rest.split(CHAT_ACTIONS);
   const [history, slow = ""] = (c.after ?? "").split(CHAT_SLOW);
   const top = setup!.includes(CHAT_SLOT) ? setup!.replace(CHAT_SLOT, () => agent + form) : agent + form + setup;
-  const side = top + (tools!.trim() ? card(tools!, "chat-tools") : "") + slow + (c.downloads ? downloadsSection(page, c.downloads) : "");
-  return layoutNamed(page, c.name, `<div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
+  // Downloads show only while one is still being tried (VN35).
+  const side = top + (tools!.trim() ? card(tools!, "chat-tools") : "") + slow + (c.downloads?.length ? downloadsSection(page, c.downloads) : "");
+  // The page's index: its cards are long, and on a phone they follow the whole history.
+  const index = toc(page, [...(agent.includes(`id="agent"`) ? [["agent", t(page, "chatKeptLabel")] as [string, string]] : []),
+    ["setup", t(page, "chatTocSetup")], ["progress", t(page, "chatViewSettingsHeading")], ["history", t(page, "chatTocHistory")]]);
+  // What needs a person leads the page, above both columns, so a phone shows it before the history.
+  return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }
