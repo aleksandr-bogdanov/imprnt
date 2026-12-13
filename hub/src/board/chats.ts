@@ -85,14 +85,16 @@ export function chatsPage(page: Page, chats: (ChatListRow & { reconnect: boolean
   // A gone channel that only the Board can bring back: the one press it needs, above the list (CH53).
   const gone = chats.filter((c) => c.reconnect).map((c) => card(`<p><strong>${t(page, "boardChannelGoneLead")}</strong> ${t(page, "boardChannelGone", { chat: c.name })}</p>` +
     `<div class="row">${button(page, `/chats/${c.id}/reconnect`, "buttonReconnect")}</div>`, "chats-gone")).join("");
-  const head = (archived: boolean) => `<thead><tr><th>${t(page, "chatsColChat")}</th><th>${t(page, "chatsColPerson")}</th><th>${t(page, "chatsColState")}</th><th>${t(page, "chatsColRunsOn")}</th><th>${t(page, "chatsColLast")}</th>${archived ? "<th></th>" : ""}</tr></thead>`;
-  const row = (c: ChatListRow) => `<tr${c.state === "archived" ? ` class="arch"` : ""}><td class="name"><a class="name" href="/chats/${c.id}">${esc(c.name)}</a></td>` +
-    `<td data-k="${t(page, "chatsColPerson")}">${esc(c.person_name)}<small class="sub">${esc(platformOf(c))}</small></td>` +
-    `<td data-k="${t(page, "chatsColState")}">${listState(page, c)}</td>` +
-    `<td data-k="${t(page, "chatsColRunsOn")}">${runsOn(page, a, c)}</td>` +
-    `<td data-k="${t(page, "chatsColLast")}">${c.last_message_at ? `<time>${esc(time(page, new Date(c.last_message_at)))}</time>` : `<span class="soft">${t(page, "chatsNoMessages")}</span>`}</td>` +
-    (c.state === "archived" ? `<td class="act">${button(page, `/chats/${c.id}/reopen`, "buttonReopen")}</td>` : "") + `</tr>`;
-  const table = (rows: ChatListRow[], archived = false) => `<div class="tw"><table class="resp chats-t${archived ? " arch" : ""}">${head(archived)}<tbody>${rows.map(row).join("")}</tbody></table></div>`;
+  // One list per state, its rows laid out as columns from a tablet up and stacked, each value under its label, on a phone.
+  const head = (archived: boolean) => `<li class="chats-h" aria-hidden="true"><span>${t(page, "chatsColChat")}</span><span>${t(page, "chatsColPerson")}</span><span>${t(page, "chatsColState")}</span>` +
+    `<span>${t(page, "chatsColRunsOn")}</span><span>${t(page, "chatsColLast")}</span>${archived ? "<span></span>" : ""}</li>`;
+  const row = (c: ChatListRow) => `<li class="chats-r${c.state === "archived" ? " arch" : ""}"><div class="c name"><a class="name" href="/chats/${c.id}">${esc(c.name)}</a></div>` +
+    `<div class="c" data-k="${t(page, "chatsColPerson")}">${esc(c.person_name)}<small class="sub">${esc(platformOf(c))}</small></div>` +
+    `<div class="c" data-k="${t(page, "chatsColState")}">${listState(page, c)}</div>` +
+    `<div class="c" data-k="${t(page, "chatsColRunsOn")}">${runsOn(page, a, c)}</div>` +
+    `<div class="c" data-k="${t(page, "chatsColLast")}">${c.last_message_at ? `<time>${esc(time(page, new Date(c.last_message_at)))}</time>` : `<span class="soft">${t(page, "chatsNoMessages")}</span>`}</div>` +
+    (c.state === "archived" ? `<div class="c act">${button(page, `/chats/${c.id}/reopen`, "buttonReopen")}</div>` : "") + `</li>`;
+  const table = (rows: ChatListRow[], archived = false) => `<ul class="rows chats-t${archived ? " arch" : ""}">${head(archived)}${rows.map(row).join("")}</ul>`;
   const live = chats.filter((c) => c.state !== "archived");
   const groups = GROUPS.map(([g, key]) => {
     const rows = live.filter((c) => groupOf(c) === g);
