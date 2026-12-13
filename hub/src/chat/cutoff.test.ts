@@ -693,11 +693,11 @@ test("[CT20][CT02] the Board's Status page lists each chat with a cut-off questi
   expect((await b.get("/")).text).toContain("No cut-off turn waits for an answer.");
   // Send again after, per machine (CT02): 30 s until changed, whole seconds only.
   await h.sql`insert into machine_reports (machine, at, health) values (${h.t.machine}, ${h.t.clock.now()}, ${{ runner: null, memoryUsedGb: 1, memoryFreeGb: 1, memoryTotalGb: 2, chatsLoaded: null, load: 0, diskUsedGb: 1, diskFreeGb: 1, diskTotalGb: 2, temperature: null }}) on conflict do nothing`;
-  expect((await b.get("/")).text).toContain("Send again after 30 s");
+  expect((await b.get("/")).html).toMatch(/name="seconds"[^>]*value="30"/);
   expect((await b.post("/machines/send-again", { machine: h.t.machine, seconds: "soon" })).text).toContain("Send again after");
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(30);
   const saved = await b.post("/machines/send-again", { machine: h.t.machine, seconds: "12" });
-  expect(saved.text).toContain("Send again after 12 s");
+  expect(saved.html).toMatch(/name="seconds"[^>]*value="12"/);
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(12);
 }, SLOW);
 

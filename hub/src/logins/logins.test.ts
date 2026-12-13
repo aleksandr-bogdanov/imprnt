@@ -211,7 +211,7 @@ test("[LG19][LG22][LG17] a resumed Codex turn's tokens and cost are what its run
   expect(turns.map((t) => [t.input, t.output, t.run])).toEqual([[1000, 500, 1000], [2000, 1000, 3000]]);
   expect(turns.map((t) => t.cost)).toEqual([(1000 * 2 + 500 * 8) / 1e6, (2000 * 2 + 1000 * 8) / 1e6]);
   // The Board counts each turn's own: 1500 and 3000 tokens, never the totals added up.
-  expect((await (await testBoard(h.t)).get("/providers/codex")).text).toContain("2026-11-30: 2 turns, 4500 tokens");
+  expect((await (await testBoard(h.t)).get("/providers/codex")).text).toContain("2026-11-30: 2 turns, 4,500 tokens");
 }, SLOW);
 
 test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real reply: each person who uses it gets one line per machine, the message waits and its card says why; once a real reply works, each person told gets one line and the waiting message is answered", async () => {

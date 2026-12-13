@@ -265,6 +265,127 @@ pre code { background: none; border: 0; padding: 0; }
 
 /* ---------- Area: status (only the status builder adds rules in this block) ---------- */
 .area-status { }
+/* A bar's fill is its share, passed as --v, since the page carries no fixed width; past 90 percent it turns to ink. */
+.meter > i { width: var(--v, 0%); }
+.meter.hi > i { background: var(--ink); }
+/* A quiet state dot that is fine: teal, still. */
+.dot.ok { background: var(--accent); }
+
+/* Status's head: the check, then its two presses. */
+.st-when { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; }
+.st-when .working { font-weight: 600; }
+
+.st-failed { align-items: center; display: flex; gap: 10px; }
+
+/* Warnings: what is wrong in ink, what to do under it, its presses in one row, its time and facts small at the foot. */
+ul.st-warns > li > h3 { font-size: 16px; font-weight: 650; line-height: 1.35; }
+ul.st-warns .st-todo { color: var(--soft); font-size: 15px; line-height: 1.45; margin: 0; }
+ul.st-warns .actions { margin-top: 2px; }
+ul.st-warns .st-asof { color: var(--soft); font-size: 13px; }
+ul.st-warns > li > p.st-asof { border-top: 1px solid var(--line); margin-top: auto; padding-top: 10px; }
+details.st-facts { border-top: 1px solid var(--line); margin-top: auto; padding-top: 6px; }
+details.st-facts > summary { align-items: center; display: flex; flex-wrap: wrap; gap: 2px 10px; justify-content: space-between; min-height: 40px; width: 100%; }
+details.st-facts > summary::before { display: none; }
+details.st-facts > summary .st-open { align-items: center; color: var(--accent-ink); display: inline-flex; font-size: 13px; gap: 6px; white-space: nowrap; }
+details.st-facts > summary .st-open::after { border-bottom: 1.5px solid currentColor; border-right: 1.5px solid currentColor; content: ""; height: 5px; transform: rotate(45deg) translate(-1px, -1px); transition: transform .2s var(--ease); width: 5px; }
+details.st-facts[open] > summary .st-open::after { transform: rotate(-135deg) translate(-1px, -1px); }
+details.st-facts > ul { color: var(--soft); font-size: 13px; margin-top: 6px; }
+li.gf-ask > h3 { font-size: 15px; font-weight: 600; line-height: 1.4; }
+li.gf-ask form { gap: 8px; }
+
+/* Cut-off turns: one line per chat and its Open, a button by its look only. */
+ul.st-cut > li { align-items: center; flex-direction: row; flex-wrap: wrap; gap: 10px 14px; justify-content: space-between; }
+ul.st-cut > li > p { flex: 1 1 14rem; font-size: 15px; }
+ul.st-cut > li > a { align-items: center; background: var(--accent); border-radius: var(--r-ctl); color: var(--on-accent); display: inline-flex; font-size: 14px; font-weight: 600; justify-content: center; min-height: 40px; padding: 0 18px; text-decoration: none; }
+
+/* Providers: a card each, side by side; each window a row of words with its bar under them. */
+.st-provs, .st-machs { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+.st-prov > h3 a { color: var(--ink); text-decoration: none; }
+.st-quota { display: flex; flex-direction: column; gap: 10px; }
+.st-quota + .st-quota { border-top: 1px solid var(--line); padding-top: 10px; }
+.st-sep { display: none; }
+.st-who { font-size: 14px; font-weight: 600; margin-bottom: -6px; }
+.st-q { display: flex; flex-direction: column; font-size: 14px; gap: 6px; }
+.st-q > span { font-variant-numeric: tabular-nums; }
+ul.st-logins, ul.st-chats { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0; padding: 0; }
+ul.st-chats { gap: 0; }
+ul.st-logins { border-top: 1px solid var(--line); padding-top: 10px; }
+li.st-lg { font-size: 14px; }
+.st-lg-row { align-items: baseline; display: flex; gap: 8px 10px; }
+.st-lg-row > .dot { position: relative; top: -1px; }
+.st-lg-st { flex: 1 1 auto; min-width: 0; }
+ul.st-chats { font-size: 14px; }
+ul.st-chats a { align-items: center; color: var(--ink); display: flex; min-height: 40px; text-decoration: none; }
+ul.st-chats > li { font-variant-numeric: tabular-nums; }
+.st-prov details.more > summary { font-size: 13px; min-height: 40px; }
+.st-prov details.more > ul.st-chats { margin-top: 4px; }
+.st-more { font-size: 14px; margin-top: auto; }
+.st-more a, .st-history > p a, section.gf-frame .lab a { align-items: center; display: inline-flex; min-height: 40px; }
+
+/* A provider's own page: each machine a row with its press at the right; a login on its way opens under it. */
+ul.st-logins.full { border-top: 0; gap: 0; padding-top: 0; }
+ul.st-logins.full > li { border-top: 1px solid var(--line); padding: 10px 0; }
+ul.st-logins.full > li:first-child { border-top: 0; padding-top: 0; }
+ul.st-logins.full > li:last-child { padding-bottom: 0; }
+ul.st-logins.full .st-lg-row { align-items: center; flex-wrap: wrap; }
+ul.st-logins.full .st-lg-row > .dot { top: 0; }
+ul.st-logins.full .st-lg-st { flex: 1 1 14rem; }
+.st-lg-wait { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 0 18px; }
+.st-lg-code { font-family: var(--mono); font-size: 20px; letter-spacing: .04em; }
+.st-lg-wait input { font-family: var(--mono); }
+ul.st-chats > li > .meter { margin: 0 0 8px; }
+ul.st-days > li { font-size: 14px; font-variant-numeric: tabular-nums; padding: 8px 0; }
+
+/* Tool logins on Status: the part another page draws, labelled and carded here. */
+fieldset.st-tools { border: 0; display: flex; flex-direction: column; gap: 22px; margin: 0; min-width: 0; padding: 0; }
+fieldset.st-tools > h2 { color: var(--soft); font-size: 13px; font-weight: 600; letter-spacing: .02em; margin: 6px 0 -12px; }
+fieldset.st-tools > ul { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); display: flex; flex-direction: column; font-size: 14px; gap: 12px; list-style: none; padding: 16px; }
+fieldset.st-tools > ul > li + li { border-top: 1px solid var(--line); padding-top: 12px; }
+fieldset.st-tools > ul form { align-items: flex-start; margin-top: 8px; }
+fieldset.st-tools > ul form > label { width: min(100%, 24rem); }
+fieldset.st-tools > ul form > label > input { width: 100%; }
+fieldset.st-tools > p { font-size: 14px; }
+
+/* Machines: a card each, facts as label and value, memory and disk with their bars. */
+.st-mach > h3 { align-items: center; display: flex; gap: 8px; }
+.st-mach dl.kv > div { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr); }
+.st-mach dl.kv dd .meter { margin-top: 6px; }
+.st-mach form { border-top: 1px solid var(--line); padding-top: 12px; }
+.st-mach .with-unit input[type="number"] { width: 6.5rem; }
+.st-mach .with-unit button { margin-left: auto; }
+
+/* The cost, folded below the machines. */
+#costs ul.st-costs > li { font-size: 14px; font-variant-numeric: tabular-nums; padding: 8px 0; }
+#costs details.more > ul { margin-top: 4px; }
+
+/* History: each line's time once, small and in fixed figures, then its words. */
+.st-history { gap: 6px; }
+ul.st-hist { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+ul.st-hist > li { border-top: 1px solid var(--line); display: grid; font-size: 14px; gap: 2px 14px; grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
+ul.st-hist > li:first-child { border-top: 0; padding-top: 0; }
+ul.st-hist > li > time { color: var(--soft); font-size: 12.5px; white-space: nowrap; }
+.st-history details.more > ul.st-hist { margin-top: 6px; }
+.st-history details.more > ul.st-hist > li:first-child { border-top: 1px solid var(--line); padding-top: 8px; }
+
+/* Grafana's frames keep their light theme in a dark page, so they sit in a light box of their own. */
+section.gf-frame { display: flex; flex-direction: column; gap: 22px; }
+section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
+.gf-box { background: #fbf9f2; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+.gf-box iframe { border: 0; display: block; }
+
+/* The count of gap lines closes the page, small. */
+.st-gaps { color: var(--faint); font-size: 12.5px; }
+
+@media (max-width: 759px) {
+  .st-when { flex-basis: 100%; }
+  ul.st-logins.full .st-lg-row > form { margin-left: 18px; }
+}
+@media (min-width: 760px) {
+  .st-provs, .st-machs { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+  ul.st-warns { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); }
+  ul.st-hist > li { grid-template-columns: 11.5rem minmax(0, 1fr); }
+  ul.st-hist > li > time { padding-top: 1px; }
+}
 
 /* end of area: status */
 .end-status { }

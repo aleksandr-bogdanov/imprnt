@@ -5,11 +5,12 @@ import { ENGINE_NAMES, ENGINES, linesOf, modelsOf, presetId, presetName, roomOf,
 import { atLeast } from "../log.ts";
 import { imageReader } from "../voice/images.ts";
 import { AFTER_ANSWER, DETAILS, SETTING_KEYS, SETTINGS, WHILE_WORKING, type Level, type SettingKey, type Settings } from "../settings/settings.ts";
-import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Warning } from "../store/store.ts";
+import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
 import { toolSettings } from "../tools/board.ts";
-import { esc, layout, layoutNamed, s, t, time, type Page } from "./html.ts";
+import { esc, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
+import { said } from "../text/said.ts";
 import { useButton } from "./slots.ts";
 import { councilsForm } from "../councils/board.ts";
 
@@ -36,11 +37,15 @@ export interface StatusData {
   logLevel: Level;
   freshMinutes: number;
   gapsBefore?: number;
-  /** Each chat's cost over the Spend period, as words, and that period as its label names it (BD58 LG17). */
-  costs?: { chat: string; words: string }[];
+  /** Each chat's cost over the Spend period: its sum, null when no price is recorded, and as words; and that period as its label names it (BD58 LG17). */
+  costs?: { id: number; chat: string; words: string; sum: number | null }[];
   period?: string;
   /** Every provider with its windows or spend, its logins and its chats, as the Status page shows them (LG17). */
   providers?: string;
+  /** Each person's tool logins, drawn by their own part; empty when no person has a tool that signs in or takes a key (LG38). */
+  tools?: string;
+  /** The questions that wait for a person's Yes or No, such as Grafana's new dashboard versions (GF22). */
+  asks?: string;
   /** Only the top of Status: nothing has been read yet that the rest could show, and a press reads nothing (BD17). */
   topOnly?: boolean;
   /** The chats with a cut-off turn's question waiting for its person (CT20). */
@@ -53,78 +58,150 @@ export interface StatusData {
   settingsVersion?: string;
 }
 
-const value = (page: Page, v: string | null) => v === null ? t(page, "notRecorded") : esc(v);
+const value = (page: Page, v: string | null) => v === null ? `<span class="soft">${t(page, "notRecorded")}</span>` : esc(v);
+
+/** A static state dot: teal for fine, ink for needs a person, grey for nothing known. */
+const stateDot = (state: "ok" | "bad" | "idle") => `<span class="dot${state === "idle" ? "" : ` ${state}`}" aria-hidden="true"></span>`;
+
+/** How many seconds a running check's page waits before it reads itself again: past the toast, short of the check. */
+const CHECK_REFRESH = 8;
+
+/** The newest history lines shown open; the rest of the page's lines fold under them. */
+const HISTORY_OPEN = 10;
+
+/** A repair's own line carries its time, which the history already shows beside it. */
+function historyWords(w: Said): Said {
+  if (w.key === "repairWorked") return { key: "statusRepairWorked", slots: { problem: w.slots?.problem ?? "", repair: w.slots?.repair ?? "" } };
+  if (!w.slots) return w;
+  return { ...w, slots: Object.fromEntries(Object.entries(w.slots).map(([k, v]) => [k, typeof v === "object" ? historyWords(v) : v])) };
+}
+
+/** A press that did what it said fades; one that did not stays until the page is left. */
+const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked")]);
+
+function warningCard(page: Page, d: StatusData, w: Warning): string {
+  // Every warning keeps the time of its own observation (X19 BD45), small, with its facts folded behind it.
+  const asOf = t(page, "checkedAsOf", { machine: w.machine, time: time(page, w.checkedAt) });
+  const foot = w.facts.length
+    ? `<details class="more st-facts"><summary><span class="st-asof">${asOf}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${w.facts.map((f) => `<li>${s(page, f)}</li>`).join("")}</ul></details>`
+    : `<p class="st-asof">${asOf}</p>`;
+  // A machine set above its recommended number has the Use button beside its warning (SL12).
+  const use = w.kind === "slots-above" ? useButton(page, w.machine, Number(w.what.slots?.fits), d.settingsVersion ?? "") : "";
+  // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
+  const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
+  // What code cannot repair for certain offers Fix with an agent (SR20).
+  const fix = FIX_KINDS.has(w.kind) ? `<form method="post" action="/fix"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "buttonFixWithAgent")}</button></form>` : "";
+  const docker = w.kind === "grafana-no-docker" ? installDockerButton(page) : "";
+  const seen = SEEN_KINDS.has(w.kind) ? `<form method="post" action="/seen"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit" class="quiet">${t(page, "seen")}</button></form>` : "";
+  const actions = use + council + fix + docker + seen;
+  return `<li><h3>${s(page, w.what)}</h3><p class="st-todo">${s(page, w.todo)}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`;
+}
+
+function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; health: MachineHealth }): string {
+  const h = r.health;
+  // A reading older than the page's limit says so (X19).
+  const old = d.now.getTime() - r.at.getTime() > d.freshMinutes * 60_000;
+  const share = (used: number, total: number) => total > 0 ? meter(used / total * 100) : "";
+  const rows: [string, string][] = [
+    [t(page, "machineRunner"), value(page, h.runner)],
+    [t(page, "machineMemory"), t(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb }) + share(h.memoryUsedGb, h.memoryTotalGb)],
+    [t(page, "machineChats"), value(page, h.chatsLoaded === null ? null : String(h.chatsLoaded))],
+    [t(page, "machineLoad"), t(page, "machineLoadValue", { load: h.load })],
+    [t(page, "machineDisk"), t(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb }) + share(h.diskUsedGb, h.diskTotalGb)],
+    [t(page, "machineTemperature"), h.temperature === null ? value(page, null) : t(page, "statusTemperatureValue", { degrees: h.temperature })],
+    [t(page, "machineLastReport"), t(page, old ? "asOf" : "atTime", { time: time(page, r.at) })],
+  ];
+  // Each machine's Send again after, changed here, in whole seconds (CT02). While a check runs the page reads itself
+  // again, so the field rests until it ends rather than lose what was typed.
+  const again = d.sendAgain?.[r.machine] ?? 30;
+  const id = `send-again-${esc(r.machine.replace(/[^A-Za-z0-9_-]/g, "-"))}`;
+  const off = d.running ? " disabled" : "";
+  const sendAgain = `<form method="post" action="/machines/send-again"><input type="hidden" name="machine" value="${esc(r.machine)}">` +
+    `<div class="field"><label for="${id}">${t(page, "machineSendAgain")}</label><div class="with-unit">` +
+    `<input id="${id}" type="number" name="seconds" min="1" max="3600" step="1" inputmode="numeric" value="${again}"${off}>` +
+    `<span class="unit">${t(page, "statusUnitSeconds")}</span><button type="submit"${off}>${t(page, "machineSendAgainSave")}</button></div></div></form>`;
+  return `<article class="card st-mach"><h3>${stateDot(old ? "bad" : "ok")}${esc(r.machine)}</h3>${kv(rows)}${sendAgain}</article>`;
+}
+
+function historyList(page: Page, d: StatusData, unread: string): string {
+  if (d.history === undefined) return unread;
+  // Identical lines of the same minute are one row with their count.
+  const rows: { at: string; what: Said; words: string; n: number }[] = [];
+  for (const h of d.history.filter((x) => atLeast(x.level, d.logLevel))) {
+    const what = historyWords(h.what);
+    const at = time(page, h.at);
+    const words = said(what);
+    const last = rows.at(-1);
+    if (last && last.at === at && last.words === words) last.n++;
+    else rows.push({ at, what, words, n: 1 });
+  }
+  if (!rows.length) return `<p class="empty">${t(page, "noHistory")}</p>`;
+  const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.at)}</time> <span>${r.n > 1 ? t(page, "statusHistoryRepeated", { line: said(r.what, page.gaps), n: r.n }) : s(page, r.what)}</span></li>`;
+  const rest = rows.slice(HISTORY_OPEN);
+  const more = rest.length ? fold(t(page, rest.length === 1 ? "statusHistoryMoreOne" : "statusHistoryMore", { n: rest.length }), `<ul class="st-hist">${rest.map(row).join("")}</ul>`) : "";
+  const older = d.historyNext ? `<p><a href="/?history=${esc(encodeURIComponent(d.historyNext))}">${t(page, "historyOlder")}</a></p>` : "";
+  return `<div class="card st-history"><ul class="st-hist">${rows.slice(0, HISTORY_OPEN).map(row).join("")}</ul>${more}${older}</div>`;
+}
+
+function costList(page: Page, d: StatusData, unread: string): string {
+  if (d.costs === undefined) return unread;
+  if (!d.costs.length) return `<p class="empty">${t(page, "noChats")}</p>`;
+  // The chats with a price first, dearest first; the ones with none fold into one line, never shown as 0 (BD58).
+  const priced = d.costs.filter((c) => c.sum !== null).sort((a, b) => b.sum! - a.sum!);
+  const none = d.costs.filter((c) => c.sum === null);
+  const li = (c: (typeof d.costs)[number]) => `<li>${t(page, "costOfChat", { chat: c.chat, cost: c.words })}</li>`;
+  return (priced.length ? `<ul class="rows st-costs">${priced.map(li).join("")}</ul>` : "") +
+    (none.length ? fold(t(page, none.length === 1 ? "statusCostMoreNoneOne" : "statusCostMoreNone", { n: none.length }), `<ul class="rows st-costs">${none.map(li).join("")}</ul>`) : "");
+}
 
 export function statusPage(page: Page, d: StatusData): string {
-  const top = [
-    d.running ? `<p>${t(page, "checkingNow")}</p>` : "",
-    d.pressed ? `<p>${t(page, "checkPressed")}</p>` : "",
-    !d.running && d.failed ? `<p>${t(page, "checkDidNotFinish")}</p>` : "",
-    `<p>${d.lastChecked ? t(page, "checked", { time: time(page, d.lastChecked) }) : t(page, "neverChecked")}</p>`,
-    `<form method="post" action="/check"><button type="submit">${t(page, "checkAgain")}</button></form>`,
-    `<form method="post" action="/sync"><button type="submit">${t(page, "syncNow")}</button></form>`,
-    d.notice === undefined ? "" : `<p>${esc(d.notice)}</p>`,
-  ].join("");
+  // The head: the last check and its two presses beside the title (BD16). While a check runs its words shimmer, and the
+  // page reads itself again at Status's own address, since it may be the answer to a press at the press's (BD17).
+  if (d.running) { page.refresh = CHECK_REFRESH; page.refreshTo ??= "/"; }
+  const checked = d.lastChecked ? t(page, "checked", { time: time(page, d.lastChecked) }) : t(page, "neverChecked");
+  page.aside = `<span class="st-when">${d.running ? `<span class="working">${t(page, "checkingNow")}</span>` : ""}<span>${checked}</span></span>` +
+    `<form method="post" action="/check"><button type="submit">${t(page, "checkAgain")}</button></form>` +
+    `<form method="post" action="/sync"><button type="submit" class="quiet">${t(page, "syncNow")}</button></form>`;
+  if (d.pressed) toast(page, t(page, "checkPressed"));
+  if (d.notice !== undefined) toast(page, esc(d.notice), !DONE_NOTICES.has(d.notice));
+  const failed = !d.running && d.failed ? `<p class="note strong st-failed">${stateDot("bad")}${t(page, "checkDidNotFinish")}</p>` : "";
+  if (d.topOnly) return layout(page, "navStatus", failed);
 
-  if (d.topOnly) return layout(page, "navStatus", top);
-  const unread = `<p>${t(page, "storeUnreadable")}</p>`;
+  const unread = `<p class="empty">${t(page, "storeUnreadable")}</p>`;
   const list = d.warnings ?? [];
-  const warnings = (d.warningsUnread ? unread : "") + (list.length ? `<ul>${list.map((w) => {
-    const facts = w.facts.length ? `<details><summary>${t(page, "details")}</summary><ul>${w.facts.map((f) => `<li>${s(page, f)}</li>`).join("")}</ul></details>` : "";
-    // Every warning keeps the time of its own observation (X19 BD45).
-    const asOf = `<p>${t(page, "checkedAsOf", { machine: w.machine, time: time(page, w.checkedAt) })}</p>`;
-    const seen = SEEN_KINDS.has(w.kind) ? `<form method="post" action="/seen"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "seen")}</button></form>` : "";
-    // A machine set above its recommended number has the Use button beside its warning (SL12).
-    const use = w.kind === "slots-above" ? useButton(page, w.machine, Number(w.what.slots?.fits), d.settingsVersion ?? "") : "";
-    // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
-    const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
-    // What code cannot repair for certain offers Fix with an agent (SR20).
-    const fix = FIX_KINDS.has(w.kind) ? `<form method="post" action="/fix"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "buttonFixWithAgent")}</button></form>` : "";
-    const docker = w.kind === "grafana-no-docker" ? installDockerButton(page) : "";
-    return `<li><p>${s(page, w.what)} ${s(page, w.todo)}</p>${use}${council}${fix}${docker}${asOf}${facts}${seen}</li>`;
-  }).join("")}</ul>` : d.warningsUnread ? "" : `<p>${t(page, "noWarnings")}</p>`);
+  const asks = d.asks ?? "";
+  const warnings = (d.warningsUnread ? unread : "") +
+    (list.length || d.warningsUnread ? "" : `<p class="empty">${t(page, "noWarnings")}</p>`) +
+    (list.length || asks ? `<ul class="cards st-warns">${list.map((w) => warningCard(page, d, w)).join("")}${asks}</ul>` : "");
 
-  const machines = d.reports === undefined ? unread : d.reports.map((r) => {
-    const h = r.health;
-    // A reading older than the page's limit says so (X19).
-    const old = d.now.getTime() - r.at.getTime() > d.freshMinutes * 60_000;
-    const rows: [LineKey, string][] = [
-      ["machineRunner", value(page, h.runner)],
-      ["machineMemory", t(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb })],
-      ["machineChats", value(page, h.chatsLoaded === null ? null : String(h.chatsLoaded))],
-      ["machineLoad", t(page, "machineLoadValue", { load: h.load })],
-      ["machineDisk", t(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb })],
-      ["machineTemperature", value(page, h.temperature === null ? null : String(h.temperature))],
-      ["machineLastReport", t(page, old ? "asOf" : "atTime", { time: time(page, r.at) })],
-    ];
-    // Each machine's Send again after, changed here, in seconds (CT02).
-    const again = d.sendAgain?.[r.machine] ?? 30;
-    const sendAgain = `<form method="post" action="/machines/send-again"><input type="hidden" name="machine" value="${esc(r.machine)}">` +
-      `<label>${t(page, "machineSendAgain")} <input name="seconds" value="${again}"></label> <button type="submit">${t(page, "machineSendAgainSave")}</button></form>`;
-    rows.push(["machineSendAgain", t(page, "machineSendAgainValue", { seconds: again })]);
-    return `<section><h3>${esc(r.machine)}</h3><dl>${rows.map(([k, v]) => `<dt>${t(page, k)}</dt><dd>${v}</dd>`).join("")}</dl>${sendAgain}</section>`;
-  }).join("") || `<p>${t(page, "notRecorded")}</p>`;
-
-  const shown = (d.history ?? []).filter((h) => atLeast(h.level, d.logLevel));
-  const history = d.history === undefined ? unread : shown.length
-    ? `<ul>${shown.map((h) => `<li><time>${esc(time(page, h.at))}</time> ${s(page, h.what)}</li>`).join("")}</ul>`
-    : `<p>${t(page, "noHistory")}</p>`;
-
-  // Each chat's cost over the spend period, from what its turns recorded (BD58).
-  const costs = d.costs === undefined ? unread : d.costs.length ? `<ul>${d.costs.map((c) => `<li>${t(page, "costOfChat", { chat: c.chat, cost: c.words })}</li>`).join("")}</ul>` : `<p>${t(page, "noChats")}</p>`;
   // What needs a person now: each chat whose cut-off turn waits for an answer, with Open (CT20).
   const cut = d.cutOff === undefined ? unread : d.cutOff.length
-    ? `<ul>${d.cutOff.map((c) => `<li>${t(page, "statusCutOffChat", { chat: c.name })} <a href="/chats/${c.id}">${t(page, "buttonOpen")}</a></li>`).join("")}</ul>`
-    : `<p>${t(page, "statusCutOffNone")}</p>`;
-  const body = top +
-    `<h2>${t(page, "warningsHeading")}</h2>${warnings}` +
-    `<h2>${t(page, "statusCutOffHeading")}</h2>${cut}` +
-    `<h2>${t(page, "costHeading", { period: d.period ?? "" })}</h2>${costs}` +
-    `<h2>${t(page, "providersHeading")}</h2>${d.providers ?? unread}` +
-    `<h2>${t(page, "machinesHeading")}</h2>${machines}` +
-    `<h2>${t(page, "historyHeading")}</h2>${history}${d.historyNext ? `<a href="/?history=${esc(encodeURIComponent(d.historyNext))}">${t(page, "historyOlder")}</a>` : ""}`;
-  // The gap count includes the gap lines this very page shows (X03).
-  const gaps = d.gapsBefore === undefined ? `<p>${t(page, "gapCountUnreadable")}</p>` : `<p>${t(page, "gapCount", { n: d.gapsBefore + page.gaps.length })}</p>`;
+    ? `<ul class="cards st-cut">${d.cutOff.map((c) => `<li><p>${t(page, "statusCutOffChat", { chat: c.name })}</p> <a href="/chats/${c.id}">${t(page, "buttonOpen")}</a></li>`).join("")}</ul>`
+    : `<p class="empty">${t(page, "statusCutOffNone")}</p>`;
+
+  const machines = d.reports === undefined ? unread : d.reports.length
+    ? `<div class="st-machs">${d.reports.map((r) => machineCard(page, d, r)).join("")}</div>`
+    : `<p class="empty">${t(page, "notRecorded")}</p>`;
+
+  // The tool logins rest while a check runs too: one of them may hold a key half typed.
+  const tools = d.tools ? `<fieldset class="st-tools"${d.running ? " disabled" : ""}>${d.tools}</fieldset>` : "";
+
+  // Each chat's cost over the spend period, from what its turns recorded (BD58), folded below the machines.
+  const costs = section("costs", t(page, "costHeading", { period: d.period ?? "" }), costList(page, d, unread), { open: d.costs === undefined });
+
+  // Grafana's charts follow everything the page says in words (GF09); the gap count closes the page.
+  const charts = page.charts ?? "";
+  page.charts = undefined;
+  const body = failed +
+    lab(t(page, "warningsHeading"), list.length ? `<b>${list.length}</b>` : "") + warnings +
+    lab(t(page, "statusCutOffHeading")) + cut +
+    lab(t(page, "providersHeading")) + (d.providers ?? unread) + tools +
+    lab(t(page, "machinesHeading")) + machines +
+    costs +
+    lab(t(page, "historyHeading")) + historyList(page, d, unread) +
+    charts;
+  // The gap count includes the gap lines this very page shows (X03), so it is the last line made.
+  const gaps = `<p class="st-gaps">${d.gapsBefore === undefined ? t(page, "gapCountUnreadable") : t(page, "gapCount", { n: d.gapsBefore + page.gaps.length })}</p>`;
   return layout(page, "navStatus", body + gaps);
 }
 

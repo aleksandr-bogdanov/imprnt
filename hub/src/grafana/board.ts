@@ -22,24 +22,34 @@ export async function grafanaUp(sql: SQL, home: Home): Promise<GrafanaAt | null>
 /** The dashboard each page frames, by its file's uid. */
 export const FRAMED = { status: "imprnt-hub-today", chat: "imprnt-hub-answer-speed", provider: "imprnt-hub-spending" } as const;
 
-/** One dashboard framed, narrowed to a chat when one is named, with a link to open it in Grafana itself. */
-export function frame(page: Page, at: GrafanaAt, uid: string, vars: Record<string, string> = {}): string {
+/** A dashboard's own title, from its file's words in the catalog; "Charts" for one the Hub does not ship. */
+const titleOf = (page: Page, uid: string) => {
+  const f = dashboardFiles().find((x) => x.uid === uid);
+  return f ? esc(f.title) : t(page, "grafanaFrameTitle");
+};
+
+/**
+ * One dashboard framed under its own title, narrowed to a chat when one is named. The link to open it in Grafana itself
+ * sits beside the title, unless the page already has one for every frame (Dashboards).
+ */
+export function frame(page: Page, at: GrafanaAt, uid: string, vars: Record<string, string> = {}, link = true): string {
   const narrowed = Object.entries(vars).map(([k, v]) => `&var-${k}=${encodeURIComponent(v)}`).join("");
   const src = `${grafanaUrl(at)}/d/${encodeURIComponent(uid)}?theme=light${narrowed}`;
   const kiosk = src + "&kiosk";
-  return `<section><h2>${t(page, "grafanaFrameTitle")}</h2><iframe src="${esc(kiosk)}" width="100%" height="480" loading="lazy"></iframe>` +
-    `<p><a href="${esc(src)}">${t(page, "grafanaOpen")}</a></p></section>`;
+  const open = link ? `<span><a href="${esc(src)}">${t(page, "grafanaOpen")}</a></span>` : "";
+  return `<section class="gf-frame"><h2 class="lab"><span>${titleOf(page, uid)}</span>${open}</h2>` +
+    `<div class="gf-box"><iframe src="${esc(kiosk)}" width="100%" height="480" loading="lazy"></iframe></div></section>`;
 }
 
-/** The Dashboards page's frames: every one of the Hub's dashboards. */
-export const allFrames = (page: Page, at: GrafanaAt) => dashboardFiles().map((f) => frame(page, at, f.uid)).join("");
+/** The Dashboards page's frames: every one of the Hub's dashboards; the page links Grafana once, above them. */
+export const allFrames = (page: Page, at: GrafanaAt) => dashboardFiles().map((f) => frame(page, at, f.uid, {}, false)).join("");
 
-/** The questions of GF22 on Status: one per dashboard with a new version, each with Yes and No. */
+/** The questions of GF22 on Status, beside the warnings: one per dashboard with a new version, each with Yes and No. */
 export async function newVersionQuestions(sql: SQL, page: Page): Promise<string> {
   const asked = await sql`select uid, name, asked from grafana_dashboards where asked is not null and asked not like 'no:%' and asked not like 'taking:%' order by uid` as { uid: string; name: string; asked: string }[];
   // The form names the version it asks about, so a press on an older question approves nothing (AP07).
-  return asked.map((a) => `<p>${t(page, "grafanaNewVersion", { name: a.name })}</p><form method="post" action="/grafana/new-version"><input type="hidden" name="uid" value="${esc(a.uid)}"><input type="hidden" name="version" value="${esc(a.asked)}">` +
-    `<button type="submit" name="answer" value="yes">${t(page, "buttonYes")}</button> <button type="submit" name="answer" value="no">${t(page, "buttonNo")}</button></form>`).join("");
+  return asked.map((a) => `<li class="gf-ask"><h3>${t(page, "grafanaNewVersion", { name: a.name })}</h3><form method="post" action="/grafana/new-version"><input type="hidden" name="uid" value="${esc(a.uid)}"><input type="hidden" name="version" value="${esc(a.asked)}">` +
+    `<button type="submit" name="answer" value="yes">${t(page, "buttonYes")}</button> <button type="submit" name="answer" value="no" class="quiet">${t(page, "buttonNo")}</button></form></li>`).join("");
 }
 
 /** The Install button beside the warning that Docker is missing (GF01). */

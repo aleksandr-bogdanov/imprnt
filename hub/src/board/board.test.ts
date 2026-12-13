@@ -182,7 +182,7 @@ test("[BD15][BD16] Status shows the last check's time with Check again, then War
   const { html, text } = await b.get("/");
   expect(text).toContain(`Checked 30 Nov 2026`);
   expect(html).toContain(`<form method="post" action="/check"><button type="submit">Check again</button></form>`);
-  const at = (h: string) => html.indexOf(`<h2>${h}</h2>`);
+  const at = (h: string) => html.indexOf(`<h2 class="lab"><span>${h}</span>`);
   expect(at("Warnings")).toBeGreaterThan(html.indexOf("Check again"));
   expect(at("Providers")).toBeGreaterThan(at("Warnings"));
   expect(at("Machines")).toBeGreaterThan(at("Providers"));
@@ -303,7 +303,7 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
     ["The Hub's database listens on *, wider than Tailscale and the machine itself, so the Hub will not start.", "Set it to listen only on the machine's Tailscale address and the machine itself: the Board cannot change that yet."],
   ];
   let page = await b.get("/");
-  const items = () => [...page.html.matchAll(/<li><p>([^<]*)<\/p>/g)].map((m) => m[1]!.replace(/&#39;|&amp;#39;/g, "'").replace(/&amp;/g, "&"));
+  const items = () => [...page.html.matchAll(/<li><h3>([^<]*)<\/h3><p class="st-todo">([^<]*)<\/p>/g)].map((m) => `${m[1]} ${m[2]}`.replace(/&#39;|&amp;#39;/g, "'").replace(/&amp;/g, "&"));
   expect(items().length).toBe(3);
   for (const [what, todo] of want) expect(items()).toContain(`${what} ${todo}`);
   expect(page.text).toContain("Details Why: the settings file does not parse");
