@@ -419,6 +419,9 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   grafanaFrontMemory: "helpGrafanaFrontMemory",
 };
 
+/** The help line Settings shows for a setting: the Board's shorter one, or its own. */
+export const settingHelp = (key: SettingKey): LineKey => BOARD_HELP[key] ?? SETTINGS[key].about;
+
 /** Settings an empty field leaves to their own default, which the empty field says. */
 const EMPTY_DEFAULT = new Set<SettingKey>(["recognizerModel", "imageReader"]);
 
@@ -445,7 +448,7 @@ function settingField(page: Page, key: SettingKey, v: SettingsView, bad?: { key:
   const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
   const plain = PLAIN[key];
   const name = plain ? t(page, plain) : t(page, def.label);
-  const help = BOARD_HELP[key] ?? def.about;
+  const help = settingHelp(key);
   const about = plain ? t(page, "settingNamed", { name: line(def.label), about: line(help) }) : t(page, help);
   const label = built.group ? `<span class="k">${name}</span>` : `<label for="${key}">${name}</label>`;
   return { open: differs || invalid !== "" || refused, html: `<div class="field" id="set-${key}">${label}${control}${why}<p class="hint">${about}</p>${next}${invalid}</div>` };
