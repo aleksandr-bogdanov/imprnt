@@ -101,8 +101,9 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
     }
     const added = r.kind === "added";
     // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33).
-    const retire = added ? confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) +
-      (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) : "";
+    // The gone press comes first: it only marks or previews, while Retire, the final step, asks once beside it.
+    const retire = added ? (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) +
+      confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) : "";
     const id = `machine-${esc(r.machine)}`;
     return `<li class="set-card" id="${id}"><h3>${esc(r.name)}</h3>` +
       `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p>` +
