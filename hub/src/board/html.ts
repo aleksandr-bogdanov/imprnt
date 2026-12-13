@@ -139,3 +139,9 @@ export const pill = (inner: string, kind: "" | "on" | "bad" = "") => `<span clas
 export function toast(page: Page, words: string, stays = false): void {
   page.toast = `<div class="toast${stays ? " stays" : ""}" role="status">${words}</div>`;
 }
+
+/** The words every "Not saved: ..." line starts with, from the catalog. */
+const NOT_SAVED = line("defaultNotSaved", { reason: "\u0001" }).split("\u0001")[0]!;
+
+/** Whether a press's line says the press did not happen: such a toast stays until the page changes. */
+export const refused = (words: string): boolean => words.startsWith(NOT_SAVED);

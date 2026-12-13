@@ -3,7 +3,7 @@ import type { Clock } from "../clock.ts";
 import type { Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { entryChat, storeLine } from "../chat/posts.ts";
-import { esc, layout, t, type Page } from "../board/html.ts";
+import { esc, field, layout, t, toast, type Page } from "../board/html.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { join } from "node:path";
 import { referenceOf, sharedFolder, vaultPath } from "../sync/copies.ts";
@@ -87,20 +87,22 @@ export async function rulesLeft(d: RulesDeps): Promise<void> {
 
 /** The Board's page of the zone's rules: the form, and a preview with Yes after the first press. */
 export function rulesPage(page: Page, r: { text: string; language: string } | null, o?: RulesOutcome): string {
-  if (!r && !o) return layout(page, "zoneRulesHeading", `<p>${t(page, "zoneRulesNone")}</p>`);
+  if (!r && !o) return layout(page, "zoneRulesHeading", `<div class="empty-state"><p>${t(page, "zoneRulesNone")}</p><p>${t(page, "zoneRulesAbout")}</p></div>`);
   const v = o ?? { text: r!.text, language: r!.language };
   const notice: Record<RulesOutcome["shown"], Line | null> = {
     preview: line("zoneRulesPreview"), saved: line("zoneRulesSaved"), pending: line("zoneRulesPending"), same: line("zoneRulesSame"), empty: line("zoneRulesEmpty"), none: line("zoneRulesNone"), failed: line("syncReasonFailed"),
     changed: line("zoneRulesStale"),
   };
   const said = o ? notice[o.shown] : null;
+  // A change made confirms itself at the foot of the screen; anything that asks or explains stays beside the button.
+  if (o?.shown === "saved" && said) toast(page, esc(said));
+  const note = said && o?.shown !== "saved" ? `<p class="note${o?.shown === "preview" || o?.shown === "changed" ? " strong" : ""}">${esc(said)}</p>` : "";
   const yes = o?.shown === "preview" ? `<input type="hidden" name="yes" value="yes"><input type="hidden" name="version" value="${esc(o.version ?? "")}"><button type="submit">${t(page, "zoneRulesYes")}</button>` : `<button type="submit">${t(page, "zoneRulesSave")}</button>`;
   return layout(page, "zoneRulesHeading", [
-    `<p>${t(page, "zoneRulesAbout")}</p>`,
-    said ? `<p class="notice">${esc(said)}</p>` : "",
-    `<form method="post" action="/zone">`,
-    `<label>${t(page, "zoneRulesText")}<br><textarea name="text" rows="18" cols="100">${esc(v.text)}</textarea></label>`,
-    `<label>${t(page, "zoneRulesLanguage")} <input name="language" value="${esc(v.language)}"></label>`,
-    yes, `</form>`,
+    `<p class="soft">${t(page, "zoneRulesAbout")}</p>`,
+    `<div class="card zr-card"><form method="post" action="/zone">`,
+    field("zr-text", t(page, "zoneRulesText"), `<textarea id="zr-text" name="text" rows="18">${esc(v.text)}</textarea>`),
+    field("zr-language", t(page, "zoneRulesLanguage"), `<input id="zr-language" name="language" value="${esc(v.language)}" class="short" autocomplete="off">`),
+    note, `<div class="actions">${yes}</div>`, `</form></div>`,
   ].join("\n"));
 }

@@ -1100,7 +1100,7 @@ test("[CO36] the person never starts, stops or removes a seat: seats never show 
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
   expect(page.text).toContain("No worker runs now.");
-  expect(page.text).toContain(`Councils Council "Which soup for Friday?", of Recipes: the seats are answering • ${w.name}, Claude Code opus: working Stop`);
+  expect(page.text).toContain(`Councils Council "Which soup for Friday?", of Recipes: the seats are answering ${w.name}, Claude Code opus: working Stop`);
   expect(page.html).not.toContain(`/workers/${w.id}`);
   expect((await b.get(`/workers/${w.id}`)).status).toBe(404);
   await b.post(`/workers/${w.id}/stop`, {});

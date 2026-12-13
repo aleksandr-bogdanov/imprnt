@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { esc, layout, t, type Page } from "../board/html.ts";
+import { esc, field, layout, refused, t, toast, type Page } from "../board/html.ts";
 import type { Home } from "../home.ts";
 import { agentsFromFile, type Agents, type PersonSetup } from "../engines/presets.ts";
 import { listed } from "../chat/posts.ts";
@@ -41,31 +41,53 @@ function where(p: Plugin, chats: PersonChats["chats"]): Line {
 export function pluginsPage(page: Page, home: Home, people: PersonChats[] | undefined, notice?: Line): string {
   const r = readSettings(home.settings);
   const version = `<input type="hidden" name="version" value="${esc(r.version)}">`;
+  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing"));
   const kinds = (now?: PluginKind) => PLUGIN_KINDS.map((k) => `<option value="${k}"${k === now ? " selected" : ""}>${t(page, KIND_WORDS[k])}</option>`).join("");
-  const form = (person: number, p?: Plugin) => `<form method="post" action="/plugins/save">${version}<input type="hidden" name="person" value="${person}">` +
-    (p ? `<input type="hidden" name="was" value="${esc(p.name)}">` : "") +
-    `<label>${t(page, "pluginName")} <input name="name" value="${esc(p?.name ?? "")}"></label> ` +
-    `<label>${t(page, "pluginKind")} <select name="kind">${kinds(p?.kind)}</select></label><br>` +
-    `<label>${t(page, "pluginText")}<br><textarea name="text" rows="6" cols="80">${esc(p?.text ?? "")}</textarea></label><br>` +
-    `<button type="submit">${t(page, "pluginSave")}</button></form>`;
-  const toggle = (person: number, p: Plugin, chat: number | null, to: string, label: string) =>
-    `<form method="post" action="/plugins/switch" style="display:inline">${version}<input type="hidden" name="person" value="${person}"><input type="hidden" name="name" value="${esc(p.name)}">` +
-    `<input type="hidden" name="chat" value="${chat ?? ""}"><input type="hidden" name="to" value="${to}"><button type="submit">${label}</button></form>`;
-  const body = people === undefined ? `<p>${t(page, "storeUnreadable")}</p>` : people.map((person) => {
+  // Each plugin's form has fields of its own ids, so each label names its own field.
+  let forms = 0;
+  const form = (person: number, p?: Plugin) => {
+    const id = `pl-${person}-${++forms}`;
+    return `<form method="post" action="/plugins/save">${version}<input type="hidden" name="person" value="${person}">` +
+      (p ? `<input type="hidden" name="was" value="${esc(p.name)}">` : "") +
+      `<div class="fields c2">${field(`${id}-name`, t(page, "pluginName"), `<input id="${id}-name" name="name" value="${esc(p?.name ?? "")}" autocomplete="off">`)}` +
+      field(`${id}-kind`, t(page, "pluginKind"), `<select id="${id}-kind" name="kind">${kinds(p?.kind)}</select>`) + `</div>` +
+      field(`${id}-text`, t(page, "pluginText"), `<textarea id="${id}-text" name="text" rows="8">${esc(p?.text ?? "")}</textarea>`) +
+      `<div class="actions"><button type="submit">${t(page, "pluginSave")}</button></div></form>`;
+  };
+  /**
+   * A switch as one row of buttons, the chosen one pressed and not pressable again: one press sets it, with the same
+   * fields and values /plugins/switch always took (PL06). For all chats it is on or off; a chat may also follow them.
+   */
+  const switches = (person: number, p: Plugin, chat: number | null, now: string, label: string) => {
+    const options: [string, string][] = [["on", t(page, "pluginOn")], ["off", t(page, "pluginOffButton")], ...(chat === null ? [] : [["default", t(page, "pluginChatDefault")] as [string, string]])];
+    return `<form method="post" action="/plugins/switch">${version}<input type="hidden" name="person" value="${person}"><input type="hidden" name="name" value="${esc(p.name)}">` +
+      `<input type="hidden" name="chat" value="${chat ?? ""}"><div class="seg pl-seg" role="group" aria-label="${label}">` +
+      options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
+  };
+  const body = people === undefined ? `<p class="note strong">${t(page, "storeUnreadable")}</p>` : people.map((person) => {
     const list = pluginsOf(r.agents, person.id);
     const over = pluginOverflow(list);
     const old = oldChats(home, r.agents, person);
     const items = list.map((saved) => {
       const p = over ? { ...saved, on: false, chats: {} } : saved;
-      const all = `<p>${t(page, "pluginForAll")}: ${toggle(person.id, p, null, "on", t(page, "pluginOn"))} ${toggle(person.id, p, null, "off", t(page, "pluginOffButton"))}</p>`;
-      const each = person.chats.map((c) => `<p>${t(page, "pluginForChat", { chat: c.name })}: ${toggle(person.id, p, c.id, "on", t(page, "pluginOn"))} ${toggle(person.id, p, c.id, "off", t(page, "pluginOffButton"))} ${toggle(person.id, p, c.id, "default", t(page, "pluginChatDefault"))}</p>`).join("");
-      return `<li><p><strong>${esc(where(p, person.chats))}</strong> (${t(page, KIND_WORDS[p.kind])})</p>${all}${each}<details><summary>${t(page, "pluginText")}</summary>${form(person.id, p)}</details></li>`;
+      const forAll = t(page, "pluginForAll");
+      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, p.on ? "on" : "off", forAll)}</div>`;
+      const apart = person.chats.filter((c) => p.chats?.[String(c.id)] !== undefined).length;
+      const each = person.chats.map((c) => {
+        const own = p.chats?.[String(c.id)];
+        const label = t(page, "pluginForChat", { chat: c.name });
+        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, own === undefined ? "default" : own ? "on" : "off", label)}</li>`;
+      }).join("");
+      return `<li class="pl-card"><p class="pl-where"><strong>${esc(where(p, person.chats))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
+        (each ? `<details class="more"><summary>${t(page, "pluginPerChat", { n: apart })}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
+        `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");
-    return `<h2>${esc(person.name)}</h2>` + (over ? `<p class="warning">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") + (list.length ? `<ul>${items}</ul>` : `<p>${t(page, "pluginsNone")}</p>`) +
-      (old.length ? `<p>${t(page, old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(old) })}</p>` : "") +
-      `<h3>${t(page, "pluginNew")}</h3>${form(person.id)}`;
+    return `<section class="pl-person"><h2>${esc(person.name)}</h2>` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
+      (old.length ? `<p class="note">${t(page, old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(old) })}</p>` : "") +
+      (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "pluginsNone")}</p>`) +
+      `<details class="section"><summary><h3>${t(page, "pluginNew")}</h3></summary><div class="in">${form(person.id)}</div></details></section>`;
   }).join("");
-  return layout(page, "pluginsHeading", `<p>${t(page, "pluginsAbout")}</p>` + (notice ? `<p class="notice">${esc(notice)}</p>` : "") + body);
+  return layout(page, "pluginsHeading", `<p class="soft pl-about">${t(page, "pluginsAbout")}</p>` + body);
 }
 
 type Form = (name: string) => string;

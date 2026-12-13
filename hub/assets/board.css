@@ -286,6 +286,138 @@ pre code { background: none; border: 0; padding: 0; }
 
 /* ---------- Area: pages (only the pages builder adds rules in this block) ---------- */
 .area-pages { }
+/* A state that is fine and finished: teal and still. */
+.dot.ok { background: var(--accent); }
+/* An empty page: what the page is for, then what to do. */
+.empty-state { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r-card); display: flex; flex-direction: column; gap: 6px; padding: 20px 18px; }
+.empty-state > p:first-child { color: var(--ink); font-size: 16px; font-weight: 600; }
+.empty-state > p { color: var(--soft); font-size: 15px; }
+.empty-state > p + p { margin-top: 0; }
+.empty-state .actions, .empty-state p.go { margin-top: 8px; }
+
+/* Workers: each a card, its title the worker and its task, its facts one soft line with the state's dot. */
+.wk-list > li { gap: 8px; }
+.wk-title { color: var(--ink); font-weight: 600; line-height: 1.4; margin: 0; text-decoration: none; }
+a.wk-title { display: block; }
+.wk-title .dot, .wk-facts .dot { margin-right: 8px; vertical-align: .1em; }
+.wk-facts { color: var(--soft); font-size: 14px; }
+.wk-live, .wk-councils { display: flex; flex-direction: column; gap: 10px; }
+.wk-live > .lab, .wk-councils > .lab { margin: 0; }
+.wk-state { color: var(--ink); font-weight: 600; }
+li.wk[data-state="failed"] .wk-state { font-weight: 650; }
+li.wk[data-state="done"] .wk-state, li.wk[data-state="stopped"] .wk-state, li.wk[data-state="waiting"] .wk-state { color: var(--soft); font-weight: 500; }
+.wk-list .actions { margin-top: 2px; }
+.wk-aside { align-items: center; color: var(--soft); display: inline-flex; font-size: 14px; gap: 8px; }
+.wk-finished > details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.wk-finished > details > summary { align-items: center; display: flex; font-size: 16px; font-weight: 650; justify-content: space-between; list-style: none; min-height: 56px; padding: 12px 16px; }
+.wk-finished > details > summary::-webkit-details-marker { display: none; }
+.wk-finished > details > summary::after { border-bottom: 1.5px solid var(--soft); border-right: 1.5px solid var(--soft); content: ""; flex: none; height: 8px; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s var(--ease); width: 8px; }
+.wk-finished > details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.wk-finished > details > ul.rows { border-top: 1px solid var(--line); padding: 14px 16px 16px; }
+.wk-finished li.wk { display: flex; flex-direction: column; gap: 4px; }
+.wk-councils li.council { gap: 12px; }
+.wk-councils ol.trail { font-size: 14px; }
+
+/* A run's commands: each a step on the trail, the tool's name, then its input in mono; a long input folds. */
+ol.trail.cmds > li { padding-bottom: 10px; }
+.tool { font-weight: 600; }
+code.in { background: transparent; border: 0; color: var(--soft); padding: 0; white-space: pre-wrap; word-break: break-word; }
+details.more.cmd > summary { color: var(--ink); display: flex; flex-wrap: wrap; font-size: 16px; gap: 0 8px; min-height: 28px; }
+details.more.cmd > summary::before { align-self: center; }
+details.more.cmd .cut { color: var(--soft); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+details.more.cmd > pre { margin-top: 6px; }
+.wk-page .wk-side { gap: 14px; }
+.wk-page .wk-side .actions > form { flex: 1 1 auto; }
+.wk-main { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.wk-sec { display: flex; flex-direction: column; gap: 10px; }
+.wk-sec > h2 { margin: 0; }
+.wk-sec > h2 + p + h2 { margin-top: 8px; }
+.wk-result { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-ctl); font-size: 15px; line-height: 1.55; padding: 12px 14px; white-space: pre-wrap; }
+details.more > .wk-result { margin-top: 6px; }
+.wk-raw > ol.rows { margin-top: 8px; }
+.wk-raw pre { font-size: 12px; }
+@media (min-width: 760px) {
+  .wk-page .wk-side { order: 2; position: sticky; top: 16px; }
+  .wk-page .wk-main { order: 1; }
+}
+
+/* Hub plugins: a card per plugin, where it is on first; each switch one row of buttons, the chosen one pressed. */
+.pl-about { max-width: 46rem; }
+.pl-person { display: flex; flex-direction: column; gap: 12px; }
+.pl-person > h2 { margin: 6px 0 0; }
+.pl-card { gap: 12px; }
+.pl-where { line-height: 1.4; }
+.pl-row { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 12px; justify-content: space-between; }
+.pl-k { color: var(--soft); font-size: 14px; }
+.pl-chats > li.pl-row { padding: 10px 0; }
+.pl-chats > li.pl-row:first-child { padding-top: 6px; }
+.pl-chats .pl-k { color: var(--ink); }
+.pl-chats > li.pl-row { align-items: flex-start; flex-direction: column; }
+.seg.pl-seg { flex-wrap: nowrap; }
+.seg.pl-seg button { background: transparent; border: 0; border-radius: 7px; color: var(--soft); font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 12px; }
+.seg.pl-seg button[aria-pressed="true"], .seg.pl-seg button[aria-pressed="true"][disabled] { background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); cursor: default; font-weight: 600; transform: none; }
+.pl-card details.more > form, .pl-card details.more > ul { margin-top: 8px; }
+.pl-person details.section > summary h3 { font-size: 16px; }
+@media (hover: hover) { .seg.pl-seg button:not([aria-pressed="true"]):hover { border-color: transparent; color: var(--ink); } }
+
+/* Backup: the state card first (each machine's last good copy, what failed with its Retry), then restore, then setup. */
+.bk-state h2 { margin: 0; }
+.bk-good > li, .bk-fails > li { align-items: baseline; display: flex; gap: 10px; padding: 9px 0; }
+.bk-good > li:first-child { padding-top: 0; }
+.bk-good .dot, .bk-fail .dot { flex: none; transform: translateY(-1px); }
+.bk-good + .bk-fails { border-top: 1px solid var(--line); }
+.bk-fails > li > form { flex: 1; }
+.bk-fail { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.bk-fail > span { flex: 1 1 14rem; }
+.bk-fail > button { margin-left: auto; }
+.bk-recovery textarea { font-family: var(--mono); font-size: 13px; }
+.bk-choices { display: flex; flex-direction: column; gap: 2px; }
+.bk-choices label { border: 1px solid var(--line); border-radius: var(--r-ctl); min-height: 44px; padding: 0 12px; }
+.bk-choices label:has(input:checked) { background: var(--accent-wash); border-color: var(--accent); }
+.bk-pick > form, .bk-pick > p.note { margin-top: 2px; }
+.bk-signin { margin-top: 4px; }
+.bk-ticks { border: 1px solid var(--line); border-radius: var(--r-ctl); display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 8px 14px 10px; }
+.bk-ticks legend { color: var(--soft); font-size: 13px; font-weight: 600; padding: 0 4px; }
+.bk-switch > label { font-weight: 600; }
+.bk-copies > li { padding: 8px 0; }
+.bk-copies a { text-decoration: none; }
+.bk-copies a[aria-current] { color: var(--ink); font-weight: 600; }
+.bk-files > li { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 12px; justify-content: space-between; }
+.bk-file { flex: 1 1 12rem; }
+.field input.short:not([type="checkbox"]):not([type="radio"]) { flex: none; width: 10rem; }
+.field .unit { white-space: nowrap; }
+
+/* Secrets: the secret and where it is held in bold, then when it was set, then what uses it; buttons in one row. */
+.sec-list > li { gap: 10px; }
+/* On these pages a row of buttons shares the width; each form's button fills its share. */
+:is(.sec-list, .tool-list, .wk-list, .bk-state, .sec-confirm) .actions > form > button { width: 100%; }
+.sec-facts { display: flex; flex-direction: column; gap: 2px; }
+.sec-facts .sep { display: none; }
+.sec-name { font-weight: 600; line-height: 1.4; }
+.sec-line { color: var(--soft); font-size: 14px; }
+.sec-line .dot { margin-right: 8px; vertical-align: .1em; }
+.sec-facts.unset .sec-line:first-of-type { color: var(--ink); font-weight: 600; }
+.sec-used > summary { font-size: 14px; min-height: 28px; }
+.sec-used > p { color: var(--soft); font-size: 14px; margin-top: 4px; }
+.sec-set { align-items: end; display: grid; gap: 6px 10px; grid-template-columns: minmax(0, 1fr) auto; }
+.sec-set > label { font-size: 14px; font-weight: 600; grid-column: 1 / -1; }
+.sec-set > input { width: 100%; }
+.sec-change > form { margin-top: 8px; }
+.sec-value code { display: block; font-size: 13px; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; }
+.sec-confirm .actions .btn { min-height: 40px; }
+
+/* Tool logins: a row per tool, its state with a dot, its one button or its key field. */
+.tool-row { display: flex; flex-direction: column; gap: 10px; }
+.tool-state .dot { margin-right: 8px; vertical-align: .1em; }
+.tool-state strong { font-weight: 600; }
+
+/* Shared notes: the rules as one full-width field, never wider than the screen. */
+.zr-card textarea { font-size: 15px; min-height: 18rem; }
+
+/* The dashboards: what they show, and the way into Grafana as a button. */
+.dash-head { gap: 10px; }
+p.go a { align-items: center; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); color: var(--ink); display: inline-flex; font-size: 14px; font-weight: 500; min-height: 40px; padding: 0 16px; text-decoration: none; }
+@media (hover: hover) { p.go a:hover { border-color: var(--soft); } }
 
 /* end of area: pages */
 .end-pages { }
