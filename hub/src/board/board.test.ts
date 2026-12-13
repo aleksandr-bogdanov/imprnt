@@ -148,7 +148,8 @@ test("[BD08] every page and every button works from a phone's browser: a viewpor
     const { html } = await b.get(path);
     expect(html).toContain(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
     expect(html).not.toMatch(/(?<![-\w])width\s*:\s*\d/);
-    expect(html).not.toMatch(/<script|<table|onclick=/i);
+    // A table only as one that stacks into rows on a phone.
+    expect(html).not.toMatch(/<script|<table(?! class="resp[ "])|onclick=/i);
     const buttons = html.match(/<button/g)?.length ?? 0;
     const inForms = [...html.matchAll(/<form method="post" action="[^"]+">[\s\S]*?<\/form>/g)].reduce((n, m) => n + (m[0].match(/<button/g)?.length ?? 0), 0);
     expect(inForms).toBe(buttons);

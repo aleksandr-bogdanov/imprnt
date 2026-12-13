@@ -138,7 +138,7 @@ button.danger, .btn.danger { color: var(--ink); border-color: var(--line-strong)
 button[disabled], .btn[disabled] { color: var(--faint); cursor: default; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea {
   background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); color: var(--ink); font-size: 16px; max-width: 100%; min-height: 42px; padding: 0 12px; transition: border-color .15s, box-shadow .15s; }
-.card input:not([type="checkbox"]):not([type="radio"]), .card select, .card textarea { background: var(--paper); }
+.card input:not([type="checkbox"]):not([type="radio"]), .card select, .card textarea { background-color: var(--paper); }
 textarea { line-height: 1.45; min-height: 7rem; padding: 10px 12px; resize: vertical; width: 100%; }
 select { -webkit-appearance: none; appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(135deg, var(--soft) 50%, transparent 50%); background-position: right 16px center, right 11px center; background-repeat: no-repeat; background-size: 5px 5px; padding-right: 34px; }
 input:focus-visible, select:focus-visible, textarea:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); outline: none; }
@@ -279,6 +279,84 @@ pre code { background: none; border: 0; padding: 0; }
 
 /* ---------- Area: chats (only the chats builder adds rules in this block) ---------- */
 .area-chats { }
+/* The Chats list: a table per state under its label; one column set, so the tables line up. */
+.chats-list { display: flex; flex-direction: column; gap: 22px; }
+.chats-group { display: flex; flex-direction: column; gap: 22px; }
+.chats-card { padding: 4px 16px; }
+.chats-t { table-layout: fixed; }
+.chats-t th:nth-child(1) { width: 24%; } .chats-t th:nth-child(2) { width: 18%; } .chats-t th:nth-child(3) { width: 16%; } .chats-t th:nth-child(5) { width: 17%; }
+.chats-t.arch th:nth-child(6) { width: 7.5rem; }
+.chats-t td { padding-top: 12px; padding-bottom: 12px; }
+.chats-t td.act { text-align: right; }
+.chats-t thead th { padding-top: 12px; }
+small.sub { color: var(--soft); display: block; font-size: 13px; line-height: 1.4; margin-top: 2px; }
+.st { align-items: center; display: inline-flex; gap: 8px; }
+.st .w, .chat-state .w, .chat-talk .empty, .chat-page .empty, .chats-list .empty { display: inline-block; }
+.st .w::first-letter, .chat-state .w::first-letter, .empty::first-letter { text-transform: uppercase; }
+.chats-held ul.rows > li { font-size: 14px; }
+.chats-gone, .chat-needs { border-color: var(--ink); }
+details.section#archived > .in { padding-top: 4px; }
+
+/* A chat's page: the state beside the name, then history left and everything else right. */
+.chat-state { align-items: center; color: var(--ink); display: inline-flex; font-size: 15px; font-weight: 600; gap: 8px; }
+.chat-state .k { color: var(--soft); font-weight: 400; }
+.chat-asof { color: var(--faint); }
+.chat-now { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 14px; }
+.chat-now form + form { margin-left: 4px; }
+.chat-noturn { color: var(--soft); }
+.chat-page h2 { margin: 0; }
+.chat-main, .chat-side { display: flex; flex-direction: column; gap: 16px; }
+.chat-side .card { gap: 14px; }
+.chat-move .spacer { font-size: 14px; }
+
+/* History: a small soft line of time and speaker, then the words; the Hub's own lines quieter; a day heads its messages. */
+ol.chat-talk { list-style: none; margin: 0; padding: 0; }
+.chat-talk > li.day { color: var(--soft); font-size: 13px; font-weight: 600; padding: 14px 0 2px; }
+.chat-talk > li.day:first-child { padding-top: 0; }
+.chat-talk > li.msg { border-top: 1px solid var(--line); padding: 10px 0; scroll-margin-top: 64px; }
+.chat-talk > li.day + li.msg { border-top: 0; }
+.chat-talk .meta { align-items: baseline; color: var(--soft); display: flex; flex-wrap: wrap; font-size: 12.5px; gap: 8px; margin: 0 0 2px; }
+.chat-talk .meta .who { color: var(--ink); font-weight: 600; }
+.chat-talk .text { font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-talk .text code, .chat-said code, .chat-slow code { font-size: 12.5px; }
+.chat-talk .text pre { margin: 6px 0; }
+.chat-talk .reply { border-left: 2px solid var(--accent-wash); margin: 8px 0 0; padding: 0 0 0 12px; }
+.chat-talk .reply .meta .who { color: var(--accent-ink); }
+.chat-talk > li.hub .text { color: var(--soft); font-size: 13.5px; }
+.chat-talk > li.hub .meta .who { color: var(--soft); font-weight: 500; }
+.chat-talk > li:target { background: var(--accent-wash); border-radius: var(--r-ctl); margin: 0 -8px; padding-left: 8px; padding-right: 8px; }
+
+/* Setup facts: the long lists folded, each rule on its own line and wrapping. */
+.chat-lists { display: flex; flex-direction: column; gap: 2px; }
+ul.chat-rules { color: var(--soft); font-family: var(--mono); font-size: 12px; line-height: 1.5; list-style: none; margin: 4px 0 8px; max-height: 22rem; overflow-y: auto; padding: 8px 10px; background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-ctl); }
+ul.chat-rules > li { overflow-wrap: anywhere; padding: 2px 0; }
+ul.chat-pills { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 4px 0 8px; padding: 0; }
+ul.chat-pills > li { border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--ink); font-family: var(--mono); font-size: 12.5px; padding: 3px 10px; }
+
+/* The Agent card: the switch as one segmented row of buttons, the current one pressed; the other presses beside each other. */
+.chat-mode { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-seg); display: flex; flex-direction: column; gap: 3px; padding: 3px; }
+.chat-mode button { background: transparent; border-color: transparent; color: var(--soft); justify-content: flex-start; min-height: 40px; padding: 0 12px; }
+.chat-mode button[aria-pressed="true"] { background: var(--surface); border-color: var(--line-strong); color: var(--ink); font-weight: 600; opacity: 1; }
+.chat-agent form:has(.chat-mode) { display: block; }
+.chat-presses { gap: 10px; }
+
+/* Slowest answers: how long, the message cut to two lines, the times small. */
+.chat-slow-head { display: flex; gap: 10px; align-items: baseline; }
+.chat-slow-head b { flex: none; font-size: 14px; }
+.chat-slow-head .q { -webkit-box-orient: vertical; -webkit-line-clamp: 2; display: -webkit-box; font-size: 14px; overflow: hidden; }
+ul.chat-said { color: var(--soft); font-size: 13px; margin: 4px 0 0; padding-left: 1.1rem; }
+.chat-slow .hint { margin-top: 4px; }
+
+@media (max-width: 759px) {
+  .chats-card { padding: 2px 14px; }
+  .chats-t { table-layout: auto; }
+  .chats-t td.name a { align-items: center; display: inline-flex; font-size: 16px; min-height: 40px; }
+  .chats-t td.act { padding-top: 8px; text-align: left; }
+  .chats-t tr:last-child { border-bottom: 0; }
+  .chats-t td[data-k] .st { margin-left: 4px; }
+  .head:has(.chat-state) { align-items: flex-start; flex-direction: column; }
+  .chat-now button { min-width: 6.5rem; }
+}
 
 /* end of area: chats */
 .end-chats { }
