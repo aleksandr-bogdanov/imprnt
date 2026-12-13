@@ -71,6 +71,7 @@ export const BOARD_SETTINGS_LINES = {
   personPartQuiet: board("Quiet hours and late limits"),
   personQuietNone: board("No quiet hours"),
   personImportantFold: board("{label}: {count} kinds of line"),
+  personImportantFoldOne: board("{label}: 1 kind of line"),
   councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
   loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personAddLabel: board("Chat app account"),

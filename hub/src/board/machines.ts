@@ -14,6 +14,13 @@ import type { Machine } from "../prerequisites.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { confirm, esc, s, section, t, time, type Page } from "./html.ts";
+
+/**
+ * A Settings section whose name is an anchor inside its fold: a browser opens a closed fold to show a fragment that
+ * points inside it, so an index tap or a press that returns to "#name" lands on the section opened.
+ */
+export const part = (id: string, heading: string, inner: string, opts: { meta?: string; open?: boolean } = {}) =>
+  section(`${id}-part`, heading, `<span class="set-at" id="${id}"></span>${inner}`, opts);
 import { slotsPress, type Kept } from "./slots.ts";
 
 // The Board's part for the household's machines and Add a person, on Settings: each machine's card with its version,
@@ -77,7 +84,7 @@ function updateLine(page: Page, c: MachineCard): string {
 
 /** The machines' part of Settings, a section of its own with a card per machine, with a Retire as gone preview when one was asked for. */
 export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
-  const wrap = (inner: string, open = false) => section("machines", t(page, "householdMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
+  const wrap = (inner: string, open = false) => part("machines", t(page, "householdMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
   if (cards === undefined) return wrap(`<p class="note">${t(page, "storeUnreadable")}</p>`);
   const shownPreview = preview ? `<div class="note strong"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</div></div>` : "";
   const available = cards.find((c) => c.available)?.available;
@@ -108,7 +115,7 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
 
 /** Add a person on Settings (BD49), a section of its own. */
 export function addPersonSection(page: Page): string {
-  return section("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
+  return part("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
     `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" name="accounts" value=""></div>` +
     `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
 }

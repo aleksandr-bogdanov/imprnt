@@ -15,7 +15,8 @@ import { councilsForm } from "../councils/board.ts";
 // The Settings page's own parts.
 import { KEY_ENDPOINTS } from "../engines/presets.ts";
 import { valueKind, type WholeBad } from "../settings/settings.ts";
-import { confirm, pill, section, seg, toast, toc } from "./html.ts";
+import { confirm, pill, seg, toast, toc } from "./html.ts";
+import { part } from "./machines.ts";
 
 // The Board's pages. Status answers what needs action now, then how the providers and machines do (BD15). The pages
 // whose things come in later units say there is nothing yet (BD06).
@@ -305,7 +306,7 @@ function installSection(page: Page, v: SettingsView): string {
     const rules = key === "zoneFolder" ? ` <a href="/zone">${t(page, "zoneRulesLink")}</a>` : "";
     return `<div><dt>${t(page, SETTINGS[key].label)}</dt><dd>${shown}${rules}<p class="hint">${t(page, SETTINGS[key].about)}</p></dd></div>`;
   }).join("");
-  return section("install", t(page, "settingsGroupInstall"), `<p class="hint">${t(page, "settingsFileOnly")}</p><dl class="kv">${rows}</dl>`);
+  return part("install", t(page, "settingsGroupInstall"), `<p class="hint">${t(page, "settingsFileOnly")}</p><dl class="kv">${rows}</dl>`);
 }
 
 /** Section ids of the parts drawn outside the household's form, by the press a refused draft came from. */
@@ -347,7 +348,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
     // Every Save of the one form posts every setting; the address's fragment brings the answer back to this group.
     const save = `<div class="actions savebar"><button type="submit" formaction="/settings#${g.id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesAll")}</span></div>`;
     const meta = g.id === "household" ? esc(v.settings.timeZone) : "";
-    return section(g.id, t(page, g.label), (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + parts + save, { open, meta });
+    return part(g.id, t(page, g.label), (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + parts + save, { open, meta });
   });
   const form = `<form method="post" action="/settings"><input type="hidden" name="version" value="${esc(v.version)}">${groups.join("")}</form>`;
 
@@ -355,11 +356,11 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const draftAt = v.presetDraft ? DRAFT_SECTION[v.presetDraft.action] : undefined;
   const open = (id: string) => draftAt === id;
   const people = v.people ?? [];
-  const body = section("setups", t(page, "presetsHeading"), agents.setups, { open: open("setups"), meta: esc(v.agents.presets.map(presetName).join(", ")) }) +
-    section("people", t(page, "settingsGroupPeople"), agents.people, { open: open("people"), meta: esc(people.map((p) => p.name).join(", ")) }) +
+  const body = part("setups", t(page, "presetsHeading"), agents.setups, { open: open("setups"), meta: esc(v.agents.presets.map(presetName).join(", ")) }) +
+    part("people", t(page, "settingsGroupPeople"), agents.people, { open: open("people"), meta: esc(people.map((p) => p.name).join(", ")) }) +
     form +
-    section("logins", t(page, "settingsGroupLogins"), agents.logins, { open: open("logins") }) +
-    section("tools", t(page, "toolSettingsHeading"), agents.tools, { open: open("tools") }) +
+    part("logins", t(page, "settingsGroupLogins"), agents.logins, { open: open("logins") }) +
+    part("tools", t(page, "toolSettingsHeading"), agents.tools, { open: open("tools") }) +
     (v.extra ?? "") + installSection(page, v);
   const { html, lost } = withPresetDraft(page, body, v.presetDraft, v.current);
 
@@ -549,7 +550,7 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     const quiet = `<form method="post" action="/people/quiet"><input type="hidden" name="person" value="${esc(id)}">` +
       formField(`quiet-${id}`, t(page, "personQuietName"), `<input id="quiet-${id}" class="short" ${typedAttrs} placeholder="${esc(QUIET_EXAMPLE)}" name="quiet" value="${esc(person.quiet ?? "")}">`, t(page, "personQuiet", { example: QUIET_EXAMPLE })) +
       // The line types are many: folded, with how many reach this person during quiet hours on the fold.
-      `<details class="fold set-types"><summary>${t(page, "personImportantFold", { label: line("personImportant"), count: person.important.length })}</summary>` +
+      `<details class="fold set-types"><summary>${t(page, person.important.length === 1 ? "personImportantFoldOne" : "personImportantFold", { label: line("personImportant"), count: person.important.length })}</summary>` +
       `<fieldset class="set-checks"><legend>${t(page, "personImportant")}</legend><div class="checks">${types}</div></fieldset></details>` +
       `<h4>${t(page, "personLimitsName")}</h4><div class="fields c2">` +
       LIMITS.map(([name, label]) => formField(`${name}-${id}`, t(page, label), numberInput(page, `${name}-${id}`, name, (person as unknown as Record<string, number>)[name] ?? "", "unitSeconds", { min: 1, max: 86_400 }))).join("") +
@@ -571,7 +572,8 @@ function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRo
     Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join("") + `<button type="submit" formaction="${action}#logins">${t(page, "settingRemove")}</button></form>`);
   const logins = a.logins.map((l) => `<li class="set-row"><span>${t(page, "loginEntry", { engine: t(page, ENGINE_NAMES[l.engine]), person: who(l.person), machines: l.machines?.join(", ") || t(page, "loginEveryMachine") })}</span>` +
     remove("/presets/login", t(page, "confirmRemoveLogin"), { engine: l.engine, person: l.person ?? "", machines: "" }) + `</li>`).join("");
-  const machineNames = machines.map((m) => m.name).join(", ");
+  // A login's machines are matched by the machine's id, so the hint lists ids, which a rename does not change.
+  const machineNames = machines.map((m) => m.machine).join(", ");
   const addLogin = `<form method="post" action="/presets/login">${hidden}<div class="fields c3">` +
     formField("login-engine", t(page, "presetEngine"), `<select id="login-engine" name="engine">${(["claude-code", "codex"] as const).map((e) => `<option value="${e}">${t(page, ENGINE_NAMES[e])}</option>`).join("")}</select>`) +
     formField("login-person", t(page, "loginPerson"), `<select id="login-person" name="person"><option value="">${t(page, "loginEveryone")}</option>${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) +
