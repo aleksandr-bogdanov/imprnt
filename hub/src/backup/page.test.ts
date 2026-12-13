@@ -22,7 +22,7 @@ import { said } from "../text/said.ts";
 afterEach(doneAll);
 
 const SLOW = 180_000;
-const versionOf = (html: string) => html.match(/action="\/backup\/settings"><input type="hidden" name="version" value="([^"]+)"/)![1]!;
+const versionOf = (html: string) => html.match(/action="\/backup\/settings#settings"><input type="hidden" name="version" value="([^"]+)"/)![1]!;
 /** Each request on a connection of its own: a test's long work between two requests outlasts the Board's idle time. */
 const CLOSE = { connection: "close" };
 const tick = (r: BackupRig, deps = r.deps) => backupTick(deps, { lastProbe: 0 });
