@@ -138,7 +138,7 @@ export function resultPage(said: Line): string {
  * adds or changes one, open when a refused add came from it. The sign-in's client ID and scopes, which only some tools
  * that sign in want, fold away inside it.
  */
-export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false): string {
+export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false, signIn = false): string {
   const name = (id: string) => esc(people.find((p) => String(p.id) === id)?.name ?? id);
   const how = (login?: string): LineKey => (login === "sign-in" ? "toolFormSignIn" : login === "key" ? "toolFormKey" : "toolFormNeither");
   const entries = Object.entries(a.people).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
@@ -153,7 +153,7 @@ export function toolSettings(page: Page, a: Agents, hidden: string, people: { id
     field("tool-name", "toolFormName", `<input id="tool-name" ${typed} name="name" value="">`) +
     field("tool-url", "toolFormUrl", `<input id="tool-url" type="url" inputmode="url" ${typed} name="url" value="">`) +
     field("tool-login", "toolFormHow", `<select id="tool-login" name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select>`) +
-    `</div><details class="fold set-signin"><summary>${t(page, "toolSignInDetails")}</summary><div class="fields c2">` +
+    `</div><details class="fold set-signin"${signIn ? " open" : ""}><summary>${t(page, "toolSignInDetails")}</summary><div class="fields c2">` +
     field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
     field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
     `</div></details><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;

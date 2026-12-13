@@ -376,6 +376,49 @@ const PLAIN: Partial<Record<SettingKey, LineKey>> = {
   lookAgainEvery: "plainLookAgainEvery",
 };
 
+/** The Board's shorter help line of a setting whose control shows its unit or its choices beside it. */
+const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
+  checkEvery: "helpCheckEvery",
+  freshCheckAfter: "helpFreshCheckAfter",
+  logLevel: "helpLogLevel",
+  fileWait: "helpFileWait",
+  fastRead: "helpFastRead",
+  recentFor: "helpRecentFor",
+  slowRead: "helpSlowRead",
+  retryStart: "helpRetryStart",
+  retryMost: "helpRetryMost",
+  whileWorking: "helpWhileWorking",
+  afterAnswer: "helpAfterAnswer",
+  detail: "helpDetail",
+  editPace: "helpEditPace",
+  idleTime: "helpIdleTime",
+  pieceLength: "helpPieceLength",
+  retryWait: "helpRetryWait",
+  channelRead: "helpChannelRead",
+  deletePreviewTime: "helpDeletePreviewTime",
+  providerRetry: "helpProviderRetry",
+  loginLinkLife: "helpLoginLinkLife",
+  chatgptReading: "helpChatgptReading",
+  creditRetry: "helpCreditRetry",
+  vaultSync: "helpVaultSync",
+  keptRunning: "helpKeptRunning",
+  overMemoryChats: "helpOverMemoryChats",
+  ownPrograms: "helpOwnPrograms",
+  stuckWork: "helpStuckWork",
+  ownMessages: "helpOwnMessages",
+  installSteps: "helpInstallSteps",
+  oldHistory: "helpOldHistory",
+  voiceNotes: "helpVoiceNotes",
+  backups: "helpBackups",
+  diskNeeded: "helpDiskNeeded",
+  stallTime: "helpStallTime",
+  commandLimit: "helpCommandLimit",
+  connectionWait: "helpConnectionWait",
+  chartHistory: "helpChartHistory",
+  grafanaMemory: "helpGrafanaMemory",
+  grafanaFrontMemory: "helpGrafanaFrontMemory",
+};
+
 /** Settings an empty field leaves to their own default, which the empty field says. */
 const EMPTY_DEFAULT = new Set<SettingKey>(["recognizerModel", "imageReader"]);
 
@@ -402,19 +445,19 @@ function settingField(page: Page, key: SettingKey, v: SettingsView, bad?: { key:
   const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
   const plain = PLAIN[key];
   const name = plain ? t(page, plain) : t(page, def.label);
-  const about = plain ? t(page, "settingNamed", { name: line(def.label), about: line(def.about) }) : t(page, def.about);
+  const help = BOARD_HELP[key] ?? def.about;
+  const about = plain ? t(page, "settingNamed", { name: line(def.label), about: line(help) }) : t(page, help);
   const label = built.group ? `<span class="k">${name}</span>` : `<label for="${key}">${name}</label>`;
   return { open: differs || invalid !== "" || refused, html: `<div class="field" id="set-${key}">${label}${control}${why}<p class="hint">${about}</p>${next}${invalid}</div>` };
 }
 
-/** What a closed group holds, beside its name: the zone, how many permissions are on, the recognizer. */
+/** What a closed group holds, beside its name: the zone, how many permissions are on. */
 function groupMeta(page: Page, g: SettingsGroup, v: SettingsView): string {
   if (g.id === "household") return esc(v.settings.timeZone);
   if (g.id === "permissions") {
     const keys = g.parts.flatMap((p) => p.keys);
     return t(page, "settingsPermissionsOn", { on: keys.filter((k) => shownValue(k, v.settings) === "on").length, total: keys.length });
   }
-  if (g.id === "voice") { const named = choiceLine("recognizer", shownValue("recognizer", v.settings)); return named ? t(page, named) : ""; }
   return "";
 }
 
@@ -463,23 +506,29 @@ function landing(v: SettingsView, bad?: { key: SettingKey }): { section?: string
     const named = GROUPS.find((g) => g.id === p.group)?.id ?? (bad ? settingsGroups().find((g) => g.parts.some((x) => x.keys.includes(bad.key)))?.id : undefined);
     return { section: named, at: named };
   }
-  if (p.action.startsWith("/machines/")) return { section: "machines", at: p.action === "/machines/name" && p.machine ? `machine-${p.machine}` : "machines" };
+  // A press on a machine's own name or working chats comes back to its card; the machines' other presses to the section.
+  if (p.action.startsWith("/machines/")) return { section: "machines", at: ["/machines/name", "/machines/slots", "/machines/slots-use"].includes(p.action) && p.machine ? `machine-${p.machine}` : "machines" };
   const section = DRAFT_SECTION[p.action];
   if (!section) return {};
   return { section, at: PERSON_PART[p.action] && p.person ? `person-${p.person}` : section };
 }
 
 /** The beginnings of the lines that say a press did not happen, so they stay on screen until read. */
-const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore")]
+const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore"), line("retireRefused", { machine: "\u0000", left: "" })]
   .map((l) => l.split("\u0000")[0]!);
 
 /** A section drawn open, with a note placed first inside the element a press lands on, when the page has it. */
 function opened(html: string, section: string | undefined, at: string | undefined, note: string): { html: string; placed: boolean } {
   const out = section ? html.replace(`<details class="section" id="${section}-part">`, () => `<details class="section" id="${section}-part" open>`) : html;
   if (!note || !at) return { html: out, placed: false };
-  const id = esc(at).replace(/[^\w-]/g, "\\$&");
-  const anchor = new RegExp(`<span class="set-at" id="${id}"></span>|<li class="set-card" id="${id}">`);
-  return anchor.test(out) ? { html: out.replace(anchor, (m) => m + note), placed: true } : { html: out, placed: false };
+  // The element the press named, or, when it is gone (a retired machine's card), the top of its section.
+  for (const place of [at, section]) {
+    if (!place) continue;
+    const id = esc(place).replace(/[^\w-]/g, "\\$&");
+    const anchor = new RegExp(`<span class="set-at" id="${id}"></span>|<li class="set-card" id="${id}">`);
+    if (anchor.test(out)) return { html: out.replace(anchor, (m) => m + note), placed: true };
+  }
+  return { html: out, placed: false };
 }
 
 export function settingsPage(page: Page, v: SettingsView): string {
@@ -501,7 +550,11 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const inFlow = refused || warned || invitation !== undefined;
   const changedWords = v.notice === line("settingsSaved") && v.changed ? (v.changed.length ? t(page, "settingsSavedNamed", { settings: v.changed.map((k) => line(SETTINGS[k].label)).join(", ") }) : t(page, "settingsSavedNothing")) : said;
   if (said && !inFlow) toast(page, changedWords);
-  const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${showCurrent}</div>` : "";
+  // A note that lands inside the household's form offers Show current settings as a press of that form, which already
+  // posts every typed value; a form inside a form would end the outer one early.
+  const inForm = settingsGroups().some((g) => g.id === lands.section);
+  const current = v.stale && inForm ? `<div class="actions"><button type="submit" formaction="/settings/current" formnovalidate>${t(page, "settingsShowCurrent")}</button></div>` : showCurrent;
+  const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${current}</div>` : "";
   const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "" } } : undefined);
   // The page's own state reads first: a shown comparison says what it is.
   const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
@@ -790,7 +843,7 @@ function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRo
     `</div>${saveRow(page, "/presets/price", "logins", "presetAdd")}</form>`);
   const logins_ = `<h3 class="set-sub">${t(page, "loginsHeading")}</h3><p class="hint">${t(page, "loginsAbout")}</p>${logins ? `<ul class="rows set-list">${logins}</ul>` : ""}${addLogin}` +
     `<h3 class="set-sub">${t(page, "pricesHeading")}</h3><p class="hint">${t(page, "pricesAbout")}</p>${prices ? `<ul class="rows set-list">${prices}</ul>` : ""}${addPrice}`;
-  return { logins: logins_, tools: toolSettings(page, a, hidden, people, draft?.action === "/presets/tool" && draft.fields.remove !== "yes") };
+  return { logins: logins_, tools: toolSettings(page, a, hidden, people, draft?.action === "/presets/tool" && draft.fields.remove !== "yes", Boolean(draft?.action === "/presets/tool" && (draft.fields.clientId || draft.fields.scopes))) };
 }
 
 const PRICE_LABELS = { model: "presetModel", input: "priceInput", output: "priceOutput", cached: "priceCached", from: "priceFrom" } as const;

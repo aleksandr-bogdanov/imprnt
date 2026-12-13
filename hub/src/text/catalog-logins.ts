@@ -109,7 +109,7 @@ export const LOGIN_LINES = {
   presetBackground: board("Background work threshold, percent used"),
   presetNotice: board("Notice line, percent used"),
   presetHold: board("Hold line, percent used"),
-  presetLinesAbout: board("On a plan only. At the background work threshold, work no person asked for waits; at the notice line each person gets one line; at the hold line everything waits for the reset. Empty is 85 percent, 95 percent and 100 percent of the plan used."),
+  presetLinesAbout: board("On a plan only. Background work is work no person asked for; everyone is told with one line each; everything waits until the plan resets. Empty is 85 percent, 95 percent and 100 percent of the plan used."),
   loginsHeading: board("Plan logins"),
   loginsAbout: board("Each plan's login: for everyone, or one person's own, kept on the machines named, or on every machine when none is named. A plan with none runs on everyone's login."),
   loginEntry: board("{engine}: {person}, on {machines}"),

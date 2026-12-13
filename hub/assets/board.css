@@ -417,10 +417,10 @@ section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
 .set-page .seg label { align-items: center; display: inline-flex; flex: 1 1 auto; justify-content: center; min-height: 40px; }
 .set-page details.fold.set-part { border-top: 1px solid var(--line); padding-top: 4px; }
 .set-page details.fold.set-part > summary { color: var(--ink); font-weight: 600; min-height: 44px; }
-/* A part's fold opens from the right, as the sections around it do. */
-.set-page details.fold.set-part > summary, .set-page details.fold.set-types > summary { display: flex; justify-content: space-between; }
-.set-page details.fold.set-part > summary::before, .set-page details.fold.set-types > summary::before { flex: none; order: 2; transform: rotate(45deg) translate(-2px, -2px); }
-.set-page details.fold.set-part[open] > summary::before, .set-page details.fold.set-types[open] > summary::before { transform: rotate(-135deg) translate(-2px, -2px); }
+/* Every fold on Settings opens from the right, as the sections around it do. */
+.set-page details.fold > summary { display: flex; justify-content: space-between; }
+.set-page details.fold > summary::before { flex: none; order: 2; transform: rotate(45deg) translate(-2px, -2px); }
+.set-page details.fold[open] > summary::before { transform: rotate(-135deg) translate(-2px, -2px); }
 .set-page .field input[name="quiet"] { max-width: 20rem; }
 .set-page details.fold.set-types > summary, .set-page details.fold.set-signin > summary { color: var(--ink); font-weight: 600; }
 .set-page details.fold.set-signin[open] > .fields { margin-top: 6px; }
@@ -452,7 +452,8 @@ ul.set-cards, ul.set-people { margin: 0; }
 .set-page details.confirm > summary.btn { min-height: 40px; }
 /* The last press of a remove or a retire reads as one: it is the only red button. Updating every machine is no loss. */
 .set-page details.confirm > .in button[type="submit"] { background: var(--danger); border-color: var(--danger); color: #fff; }
-@media (prefers-color-scheme: dark) { .set-page details.confirm > .in button[type="submit"] { color: var(--paper); } }
+.set-page .set-gone button[type="submit"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+@media (prefers-color-scheme: dark) { .set-page details.confirm > .in button[type="submit"], .set-page .set-gone button[type="submit"] { color: var(--paper); } }
 .set-page .set-update details.confirm > .in button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .set-page details.set-add > summary { color: var(--accent-ink); font-weight: 600; }
 .set-page details.set-add { border-top: 1px solid var(--line); padding-top: 6px; }
