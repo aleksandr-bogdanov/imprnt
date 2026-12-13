@@ -255,7 +255,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     await read((q) => flushGaps(home, q));
     return respond(body, status);
   };
-  const missing = () => { const page = pageOf(); return html(notFoundPage(page), page, 404); };
+  const missing = (path?: string) => { const page = pageOf(); return html(notFoundPage(page, path), page, 404); };
   const grafanaDepsOf = (q: SQL): GrafanaDeps => ({ home, sql: q, clock, machine, programs: deps.programs, tailscale: deps.tailscale, ...deps.grafana });
 
   /** What Status showed last, which Check again answers with, so the press waits on nothing (BD17). */
@@ -418,7 +418,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const w = await read((q) => workerData(q, id));
     const page = pageOf();
     if (w === undefined) return html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
-    if (w === null) return missing();
+    if (w === null) return missing(`/workers/${id}`);
     return html(workerPage(page, w, readSettings(home.settings).agents, notice), page);
   };
 
@@ -633,7 +633,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (path === "/workers") {
         const rows = await read((q) => workersData(q));
         const page = pageOf();
-        return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents), page);
+        const open = new URL(request.url).searchParams.get("finished") === "1";
+        return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents, undefined, open), page);
       }
       if (path === "/backup") {
         // The Backup page, with the files of the copy picked, if any (BK15).
@@ -645,7 +646,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const worker = path.match(/^\/workers\/(\d+)$/);
       if (worker) return await workerView(Number(worker[1]));
       const empty: Record<string, [LineKey, LineKey]> = {
-        "/watchers": ["navWatchers", "noWatchers"],
+        "/watchers": ["navWatchers", "watchersNotInVersion"],
       };
       if (empty[path]) { const page = pageOf(); return html(emptyPage(page, ...empty[path]!), page); }
       if (path === "/dashboards") {
@@ -654,7 +655,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         if (address === null) return missing();
         const page = pageOf();
         if (at) page.charts = allFrames(page, at);
-        return html(dashboardsPage(page, address), page);
+        // Only the Hub's own Grafana, there and not answering, is said to be down: an address set by hand has no frames of its own.
+        return html(dashboardsPage(page, address, at !== null || grafanaAt(home) === null), page);
       }
       // A chart's link to one message: its chat, or the line that says it moved to the backups (GF12 GF19).
       const linked = path.match(/^\/messages\/(\d+)$/);
@@ -818,7 +820,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (said === null) return missing();
       if (said !== undefined) log.write("info", "logAgentsSaved", { what: said });
       const page = pageOf();
-      return html(pluginsPage(page, home, await read((q) => pluginPeople(q)), said ?? line("settingsNoStore")), page);
+      // A new plugin's refused save comes back with what was typed, in its open form.
+      const typed = path === "/plugins/save" && text("fresh") === "yes" && said !== line("pluginSaved", { name: text("name") })
+        ? { person: text("person"), name: text("name"), kind: text("kind"), text: text("text") } : undefined;
+      return html(pluginsPage(page, home, await read((q) => pluginPeople(q)), said ?? line("settingsNoStore"), typed), page);
     }
     if (path === "/machines/send-again") {
       // A machine's Send again after, whole seconds (CT02).

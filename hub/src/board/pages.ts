@@ -18,6 +18,7 @@ import { councilsForm } from "../councils/board.ts";
 import { KEY_ENDPOINTS } from "../engines/presets.ts";
 import { valueKind, type WholeBad } from "../settings/settings.ts";
 import { confirm, pill, seg, toc } from "./html.ts";
+import { navOf } from "./html.ts";
 import { part } from "./machines.ts";
 
 // The Board's pages. Status answers what needs action now, then how the providers and machines do (BD15). The pages
@@ -214,7 +215,7 @@ export function statusPage(page: Page, d: StatusData): string {
 /** A page whose things come with a later unit: it says there are none yet. */
 /** What an empty page is for, said under its one line, so a person knows what would show there and what to do. */
 const EMPTY_ABOUT: Partial<Record<LineKey, LineKey[]>> = {
-  noWatchers: ["watchersAbout", "watchersNotYet"], noWorkers: ["workersAbout"],
+  watchersNotInVersion: ["watchersAbout"], noWorkers: ["workersAbout"],
   storeUnreadable: ["pageTryAgain"], workersUnreadable: ["pageTryAgain"],
 };
 
@@ -228,12 +229,17 @@ export function emptyPageWith(page: Page, says: Line): string {
 }
 
 /** The dashboards: what they show and the way into Grafana, above the frames the page carries (GF09). */
-export function dashboardsPage(page: Page, address: string): string {
-  return layout(page, "navDashboards", `<div class="card dash-head"><p class="soft">${t(page, "dashboardsAbout")}</p><p class="go"><a href="${esc(address)}">${t(page, "dashboardsOpen")}</a></p></div>`);
+export function dashboardsPage(page: Page, address: string, answering = true): string {
+  // With Grafana not answering no chart is framed, so the page says why the space under it is empty.
+  const down = answering ? "" : `<p class="note">${t(page, "dashboardsDown")}</p>`;
+  return layout(page, "navDashboards", `<div class="card dash-head"><p class="soft">${t(page, "dashboardsAbout")}</p>${down}<p class="go"><a href="${esc(address)}">${t(page, "dashboardsOpen")}</a></p></div>`);
 }
 
-export function notFoundPage(page: Page): string {
-  return layout(page, "notFound", `<div class="empty-state"><p>${t(page, "notFoundAbout")}</p><p class="go"><a href="/">${t(page, "navStatus")}</a></p></div>`);
+/** Nothing at an address; under a page of the Board, such as a worker gone from Workers, the way back to that page too. */
+export function notFoundPage(page: Page, path?: string): string {
+  const under = path ? navOf(true).find((n) => n.path !== "/" && path.startsWith(`${n.path}/`)) : undefined;
+  const back = under ? `<a href="${under.path}">${t(page, under.key)}</a>` : "";
+  return layout(page, "notFound", `<div class="empty-state"><p>${t(page, "notFoundAbout")}</p><p class="go">${back}<a href="/">${t(page, "navStatus")}</a></p></div>`);
 }
 
 /** One of the household's people, as the store lists them, with what is set for them there (IH26 X26). */

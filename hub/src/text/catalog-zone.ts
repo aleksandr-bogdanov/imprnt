@@ -52,7 +52,7 @@ export const ZONE_LINES = {
   zoneRulesJob: board("Changing the rules for shared notes"),
 
   // The zone's rules on the Board (SZ07 SZ15): changed only there, with a yes, and a line to every person.
-  zoneRulesHeading: board("Shared notes"),
+  zoneRulesHeading: board("Rules for shared notes"),
   zoneRulesLink: board("The rules for shared notes"),
   zoneRulesAbout: board("What goes into the household's shared notes and what stays in a person's own notes. Every chat decides a new note by these rules."),
   zoneRulesText: board("Rule text"),
@@ -68,7 +68,7 @@ export const ZONE_LINES = {
   zoneRulesChanged: board("The rules for what is shared changed on the Board: {change}. Every chat uses them from its next save."),
   zoneRulesChangeText: board("the rule text"),
   zoneRulesChangeLanguage: board("the language is now {language}"),
-  zoneRulesNone: board("This household has no shared notes yet: the install makes them with its first person."),
+  zoneRulesNone: board("Shared notes are not set up on this install, so there are no rules to change here yet."),
 
   // Joining the zone, at the install and with Add a person (SZ20).
   installZoneJoined: cli("install: {person}'s vault has the shared notes."),

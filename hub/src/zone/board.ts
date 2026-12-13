@@ -87,7 +87,9 @@ export async function rulesLeft(d: RulesDeps): Promise<void> {
 
 /** The Board's page of the zone's rules: the form, and a preview with Yes after the first press. */
 export function rulesPage(page: Page, r: { text: string; language: string } | null, o?: RulesOutcome): string {
-  if (!r && !o) return layout(page, "zoneRulesHeading", `<div class="empty-state"><p>${t(page, "zoneRulesNone")}</p><p>${t(page, "zoneRulesAbout")}</p></div>`);
+  page.here = "/settings";
+  page.crumb = `<a href="/settings">${t(page, "navSettings")}</a>`;
+  if (!r && !o) return layout(page, "zoneRulesHeading", `<div class="empty-state"><p>${t(page, "zoneRulesNone")}</p><p>${t(page, "zoneRulesLater")}</p></div>`);
   const v = o ?? { text: r!.text, language: r!.language };
   const notice: Record<RulesOutcome["shown"], Line | null> = {
     preview: line("zoneRulesPreview"), saved: line("zoneRulesSaved"), pending: line("zoneRulesPending"), same: line("zoneRulesSame"), empty: line("zoneRulesEmpty"), none: line("zoneRulesNone"), failed: line("syncReasonFailed"),

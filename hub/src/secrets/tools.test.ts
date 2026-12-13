@@ -200,7 +200,7 @@ test("[SE13] a tool sign-in on its way has Show like any listed value, which giv
   await logIn(x);
   const name = `signins/${x.mara}/tasks/${(await signInsHeld(x)).files[0]}`;
   const row = (await x.b.get("/secrets")).html.split("<li>").find((r) => r.includes(`value="${name}"`))!;
-  expect(row.includes('action="/secrets/show"')).toBe(true);
+  expect(row.includes('action="/secrets/show#')).toBe(true);
   const shown = await x.b.post("/secrets/show", { name });
   expect(shown.html.includes(x.auth.secret)).toBe(true);
   expect((await x.b.get("/secrets")).html.includes(x.auth.secret)).toBe(false);

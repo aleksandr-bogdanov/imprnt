@@ -31,16 +31,16 @@ test("[WK15] the Workers page is its own page: each worker with its chat's name 
   await tool(ctx, "hub_worker", { action: "start", task: "Later", machine: "attic" });
   const [long, failing, later] = await workers(h);
   const page = await b.get("/workers");
-  expect(page.text).toContain(`${long.name}, of Recipes: Long soup list Claude Code opus · ${h.t.machine} · Working · no cost recorded Stop`);
-  expect(page.text).toContain(`${later.name}, of Recipes: Later Claude Code opus · attic · Waiting to start · no cost recorded Stop`);
-  expect(page.text).toContain(`${failing.name}, of Recipes: Failing job Claude Code opus · ${h.t.machine} · Failed`);
+  expect(page.text).toContain(`Long soup list Recipes · ${long.name} · Claude Code opus · ${h.t.machine} · Working · no cost recorded Stop`);
+  expect(page.text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · Waiting to start · no cost recorded Stop`);
+  expect(page.text).toContain(`Failing job Recipes · ${failing.name} · Claude Code opus · ${h.t.machine} · Failed`);
   expect(long.name.startsWith("recipes-")).toBe(true);
   // Apart from Chats: the Chats page lists chats only.
   expect((await b.get("/chats")).text).not.toContain(long.name);
   expect(shownProblems(page.text)).toEqual([]);
   // Done and Stopped, as each ends.
   await b.post(`/workers/${later.id}/stop`, {});
-  expect((await b.get("/workers")).text).toContain(`${later.name}, of Recipes: Later Claude Code opus · attic · Stopped`);
+  expect((await b.get("/workers")).text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · Stopped`);
   await h.t.services.stop("database");
   expect((await b.get("/workers")).text).toContain("Workers could not be read from the Hub's database right now.");
   await h.t.services.start("database");
@@ -65,14 +65,18 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   const [live, finished] = page.text.split(" Finished workers ");
   expect(live).toContain(hang.name);
   expect(live).not.toContain(count.name);
-  expect(finished).toContain(`${count.name}, of Recipes: Count notes Codex gpt-5.5 · ${h.t.machine} · Done`);
+  expect(finished).toContain(`Count notes Recipes · ${count.name} · Codex gpt-5.5 · ${h.t.machine} · Done`);
   expect(finished).toContain("10 tokens in, 5 tokens out");
-  expect(finished).toContain('shell {"command":"ls notes"}');
+  expect(finished).toContain("shell ls notes");
   expect(finished).not.toContain(hang.name);
-  expect(page.html).toContain("<details><summary>Finished workers</summary>");
+  expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Finished workers</a></summary>`);
+  // Opened by its own address, the fold stays open, as nothing on that page reads itself again.
+  const opened = await b.get("/workers?finished=1");
+  expect(opened.html).toContain(`<details open><summary><a href="/workers">Finished workers</a></summary>`);
+  expect(opened.html).not.toContain(`http-equiv="refresh"`);
   const own = await b.get(`/workers/${count.id}`);
   expect(own.text).toContain("Result Two notes.");
-  expect(own.text).toContain('Commands shell {"command":"ls notes"}');
+  expect(own.text).toContain("Commands shell ls notes");
   // The command's output, as the engine reported it.
   expect(own.text).toContain('"aggregated_output":"soups.md bread.md"');
   const failed = await b.get(`/workers/${broken.id}`);
@@ -93,7 +97,7 @@ test("[WK33] Stop on the Board ends a worker with no agent, also while its chat'
   const b = await testBoard(h.t);
   expect((await b.post(`/workers/${w.id}/stop`, {})).text).toContain(w.name);
   expect(await until(h, async () => (await workers(h))[0].state === "stopped", 60)).toBe(true);
-  expect((await b.get("/workers")).text).toContain(`${w.name}, of Recipes: Long Claude Code opus · ${h.t.machine} · Stopped`);
+  expect((await b.get("/workers")).text).toContain(`Long Recipes · ${w.name} · Claude Code opus · ${h.t.machine} · Stopped`);
   const report = await reportOf(h, w);
   expect(report.text).toBe(`Worker ${w.name} was stopped on the Board before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed.`);
   expect(report.answer).toBeNull();
@@ -134,7 +138,7 @@ test("[WK30] when its chat is archived the worker stops as if the chat stopped i
   expect(await until(h, async () => (await h.sql`select state from chats where id = ${recipes.id}`)[0].state === "archived", 120)).toBe(true);
   expect((await workers(h))[0].state).toBe("stopped");
   const b = await testBoard(h.t);
-  expect((await b.get("/workers")).text).toContain(`${w.name}, of Recipes: Long Claude Code opus · ${h.t.machine} · Stopped`);
+  expect((await b.get("/workers")).text).toContain(`Long Recipes · ${w.name} · Claude Code opus · ${h.t.machine} · Stopped`);
   expect((await reportOf(h, w)).answer).toBeNull();
   await request(h.sql, { chat: recipes.id, kind: "reopen", person: mara.id, at: h.t.clock.now() });
   expect(await until(h, async () => !!(await reportOf(h, w)).answer, 120)).toBe(true);
@@ -180,8 +184,8 @@ test("[WK15][X03] the Workers page names each worker's setup in words: the one i
   const [ran] = await workers(h);
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
-  expect(page.text).toContain(`${ran.name}, of Recipes: On the chat's effort Claude Code opus · ${h.t.machine} · Done`);
-  expect(page.text).toContain("recipes-gone, of Recipes: Never ran a setup no longer in the settings · attic · Waiting to start");
+  expect(page.text).toContain(`On the chat's effort Recipes · ${ran.name} · Claude Code opus · ${h.t.machine} · Done`);
+  expect(page.text).toContain("Never ran Recipes · recipes-gone · a setup no longer in the settings · attic · Waiting to start");
   expect(page.text).not.toMatch(/[0-9a-f]{16}/);
   expect((await b.get(`/workers/${ran.id}`)).text).not.toMatch(/[0-9a-f]{16}/);
 }, SLOW);

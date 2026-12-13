@@ -1024,7 +1024,7 @@ test("[CO37] when its chat is archived the council stops as the person's stop an
   expect({ state: k.state, stop_by: k.stop_by }).toEqual({ state: "stopped", stop_by: "archive" });
   expect(k.seats_gone_at).not.toBeNull();
   const page = await (await testBoard(h.t)).get("/workers");
-  for (const w of await seats(h)) expect(page.text).toContain(`${w.name}, Claude Code opus: stopped`);
+  for (const w of await seats(h)) expect(page.text).toContain(`Seat ${w.seat}, Claude Code opus: stopped`);
 }, SLOW);
 
 test("[CO38] Stop on the Board stops a council with no agent, also while its chat's machine is asleep: its running seats end, and the chat gets one line that says so", async () => {
@@ -1100,7 +1100,7 @@ test("[CO36] the person never starts, stops or removes a seat: seats never show 
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
   expect(page.text).toContain("No worker runs now.");
-  expect(page.text).toContain(`Councils Council "Which soup for Friday?", of Recipes: the seats are answering ${w.name}, Claude Code opus: working Stop`);
+  expect(page.text).toContain(`Councils Council "Which soup for Friday?", of Recipes: the seats are answering Seat ${w.seat}, Claude Code opus: working Stop`);
   expect(page.html).not.toContain(`/workers/${w.id}`);
   expect((await b.get(`/workers/${w.id}`)).status).toBe(404);
   await b.post(`/workers/${w.id}/stop`, {});

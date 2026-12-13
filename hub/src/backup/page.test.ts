@@ -22,7 +22,7 @@ import { said } from "../text/said.ts";
 afterEach(doneAll);
 
 const SLOW = 180_000;
-const versionOf = (html: string) => html.match(/action="\/backup\/settings"><input type="hidden" name="version" value="([^"]+)"/)![1]!;
+const versionOf = (html: string) => html.match(/action="\/backup\/settings#settings"><input type="hidden" name="version" value="([^"]+)"/)![1]!;
 /** Each request on a connection of its own: a test's long work between two requests outlasts the Board's idle time. */
 const CLOSE = { connection: "close" };
 const tick = (r: BackupRig, deps = r.deps) => backupTick(deps, { lastProbe: 0 });
@@ -271,8 +271,7 @@ test("[BK21] a failed action stays on the page with its Retry until someone pres
   // Each morning: a good copy of every archive of every machine, and the copies kept.
   await checkArchives(r.deps);
   const morning = (await r.board.get("/backup", CLOSE)).text;
-  expect(morning).toContain(`${r.h.t.machine}: the last good notes copy was made 30 Nov 2026 at 09:04.`);
-  expect(morning).toContain(`${r.h.t.machine}: the last good chats copy was made 30 Nov 2026 at 09:04.`);
+  expect(morning).toContain(`${r.h.t.machine}: the last good notes and chats copies were made 30 Nov 2026 at 09:04.`);
   expect(morning).toContain(`Copies kept: ${(await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n} daily and 0 full.`);
 }, SLOW);
 
