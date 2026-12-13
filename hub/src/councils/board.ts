@@ -85,8 +85,8 @@ export function councilsForm(page: Page, a: Agents, person: string, hidden: stri
   const names = a.presets.length ? `<p class="hint">${t(page, "councilsNamesHint", { setups: a.presets.map(presetName).join(", "), machines: machines.join(", ") || line("notRecorded") })}</p>` : "";
   const id = esc(person);
   return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
-    `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea id="council-${id}" rows="3" autocapitalize="off" spellcheck="false" name="council">${esc(council)}</textarea></div>` +
-    `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea id="councils-${id}" rows="3" autocapitalize="off" spellcheck="false" name="councils">${esc(councils)}</textarea></div>` +
+    `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(council)}</textarea></div>` +
+    `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea></div>` +
     names +
     `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" name="seats" value="${esc(s.seats ?? "")}"><span class="unit">${t(page, "unitSeats")}</span></div></div>` +
     `<div class="actions"><button type="submit" formaction="/presets/councils#person-${id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesPart")}</span></div></form>`;

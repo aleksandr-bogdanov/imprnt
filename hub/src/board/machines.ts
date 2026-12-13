@@ -104,11 +104,14 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
     const retire = added ? confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) +
       (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) : "";
     const id = `machine-${esc(r.machine)}`;
-    return `<li class="set-card" id="${id}"><div class="card-head"><h3>${esc(r.name)}</h3><span class="meta">${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</span></div>` +
-      `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p><p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })}</p>` +
+    return `<li class="set-card" id="${id}"><h3>${esc(r.name)}</h3>` +
+      `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p>` +
+      `<p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })} · ${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p>` +
       (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
       `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form>` +
-      (slots?.has(r.machine) ? `<details class="fold set-slots"><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + (retire ? `<div class="actions">${retire}</div>` : "") + `</li>`;
+      // Retire sits right under the name it acts on; the working chats, often long, come last.
+      (retire ? `<div class="actions">${retire}</div>` : "") +
+      (slots?.has(r.machine) ? `<details class="fold set-slots"><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + `</li>`;
   }).join("");
   return wrap(shownPreview + update + `<ul class="cards set-cards">${list}</ul>`, preview !== undefined);
 }
