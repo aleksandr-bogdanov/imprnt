@@ -130,21 +130,28 @@ export function statusPage(page: Page, d: StatusData): string {
 }
 
 /** A page whose things come with a later unit: it says there are none yet. */
+/** What an empty page is for, said under its one line, so a person knows what would show there and what to do. */
+const EMPTY_ABOUT: Partial<Record<LineKey, LineKey[]>> = {
+  noWatchers: ["watchersAbout", "watchersNotYet"], noWorkers: ["workersAbout"],
+  storeUnreadable: ["pageTryAgain"], workersUnreadable: ["pageTryAgain"],
+};
+
 export function emptyPage(page: Page, title: LineKey, says: LineKey): string {
-  return layout(page, title, `<p>${t(page, says)}</p>`);
+  return layout(page, title, `<div class="empty-state"><p>${t(page, says)}</p>${(EMPTY_ABOUT[says] ?? []).map((k) => `<p>${t(page, k)}</p>`).join("")}</div>`);
 }
 
-/** A page that says one line already made from the catalog, such as a moved message's (GF19). */
+/** A page that says one line already made from the catalog, such as a moved message's (GF19), with the way to the backups. */
 export function emptyPageWith(page: Page, says: Line): string {
-  return layout(page, "navDashboards", `<p>${esc(says)}</p>`);
+  return layout(page, "navDashboards", `<div class="empty-state"><p>${esc(says)}</p><p class="go"><a href="/backup">${t(page, "navBackup")}</a></p></div>`);
 }
 
+/** The dashboards: what they show and the way into Grafana, above the frames the page carries (GF09). */
 export function dashboardsPage(page: Page, address: string): string {
-  return layout(page, "navDashboards", `<p><a href="${esc(address)}">${t(page, "dashboardsOpen")}</a></p>`);
+  return layout(page, "navDashboards", `<div class="card dash-head"><p class="soft">${t(page, "dashboardsAbout")}</p><p class="go"><a href="${esc(address)}">${t(page, "dashboardsOpen")}</a></p></div>`);
 }
 
 export function notFoundPage(page: Page): string {
-  return layout(page, "notFound", "");
+  return layout(page, "notFound", `<div class="empty-state"><p>${t(page, "notFoundAbout")}</p><p class="go"><a href="/">${t(page, "navStatus")}</a></p></div>`);
 }
 
 /** One of the household's people, as the store lists them, with what is set for them there (IH26 X26). */

@@ -1,7 +1,7 @@
 import { returnAddress } from "./return-address.ts";
 import type { SQL } from "bun";
 import { statSync } from "node:fs";
-import { esc, layout, t, time, type Page } from "../board/html.ts";
+import { dot, esc, layout, t, time, toast, type Page } from "../board/html.ts";
 import type { Clock } from "../clock.ts";
 import type { Agents } from "../engines/presets.ts";
 import { HubError } from "../errors.ts";
@@ -25,8 +25,10 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
   if (spec.login === "key") {
     // A key typed for another address of the tool is no key for this one (LG29).
     const said = readKey(home, spec) ? t(page, "toolKeySet", { time: time(page, statSync(keyFile(home, spec.person, spec.name)).mtime) }) : t(page, "toolKeyNone");
-    const form = `<form method="post" action="/tools/key">${hidden}<label>${t(page, "toolKeyLabel")} <input type="password" name="key" value="" autocomplete="off"></label><button type="submit">${t(page, "buttonToolKey")}</button></form>`;
-    return `<li>${head}${said}${full ? form : ""}</li>`;
+    const id = `tool-${spec.person}-${esc(spec.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;
+    const form = `<form method="post" action="/tools/key">${hidden}<div class="sec-set"><label for="${id}">${t(page, "toolKeyLabel")}</label><input id="${id}" type="password" name="key" value="" autocomplete="off"><button type="submit">${t(page, "buttonToolKey")}</button></div></form>`;
+    const mark = readKey(home, spec) ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
+    return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said}</p>${full ? form : ""}</div></li>`;
   }
   const login = await toolLogin(sql, spec.person, spec.name);
   const works = usable(login, spec);
@@ -39,7 +41,8 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
   } else if (login?.broken_since) said.push(t(page, "toolRowBroken", { time: time(page, new Date(login.broken_since)) }));
   if (waiting) said.push(waiting.link ? `${t(page, "toolRowWaiting")} <a href="${esc(waiting.link)}">${t(page, "toolOpenLink")}</a>` : t(page, "toolRowWaiting"));
   const press = waiting ? button("cancel", "buttonToolCancel") : works ? button("change", "buttonToolChange") : button("login", "buttonToolLogIn");
-  return `<li>${head}${said.join(" · ") || (full ? "" : t(page, "toolRowNone"))}${full ? press : ""}</li>`;
+  const mark = waiting ? dot("idle") : login && works ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
+  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? "" : t(page, "toolRowNone"))}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
 }
 
 /** The Status page's tool logins: every person's tools that sign in or take a key (LG38 LG41). */
@@ -49,9 +52,13 @@ export async function toolsSection(sql: SQL, page: Page, read: Read, home: Home)
   const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
   const rows: string[] = [];
   for (const s of specs) if (people.has(s.person)) rows.push(await rowOf(sql, page, home, s, people.get(s.person)!));
+  return `<h2>${t(page, "toolsHeading")}</h2>${httpsNotice(page, home, specs)}<ul>${rows.join("")}</ul>`;
+}
+
+/** Why no tool can sign in from this Board, while it has no HTTPS address for the tool to come back to (LG30). */
+function httpsNotice(page: Page, home: Home, specs: ToolSpec[]): string {
   const address = returnAddress(home);
-  const notice = specs.some((s) => s.login === "sign-in") && !("origin" in address) ? `<p>${address.why === "permission" ? t(page, "toolHttpsPermission", { account: address.account }) : t(page, address.why === "disabled" ? "toolHttpsDisabled" : "toolHttpsUnavailable")}</p>` : "";
-  return `<h2>${t(page, "toolsHeading")}</h2>${notice}<ul>${rows.join("")}</ul>`;
+  return specs.some((s) => s.login === "sign-in") && !("origin" in address) ? `<p class="note">${address.why === "permission" ? t(page, "toolHttpsPermission", { account: address.account }) : t(page, address.why === "disabled" ? "toolHttpsDisabled" : "toolHttpsUnavailable")}</p>` : "";
 }
 
 /** A chat's page: the state of its person's tools, which its MCP list names (LG38). */
@@ -70,7 +77,15 @@ const RESULTS = new Map<string, Line>();
 /** The tools page: what a press or a sign-in did, then the tool logins. */
 export async function toolsPage(sql: SQL, page: Page, read: Read, home: Home, notice?: string, done?: string | null): Promise<string> {
   const said = notice ?? (done ? esc(RESULTS.get(done) ?? "") : "");
-  return layout(page, "toolsHeading", (said ? `<p><strong>${said}</strong></p>` : "") + await toolsSection(sql, page, read, home));
+  // A saved key or a cancel only confirms the press; a sign-in's link, or why it failed, stays to be read and pressed.
+  if (said) toast(page, said, said !== esc(line("toolKeySaved")) && said !== esc(line("toolCancelled")));
+  const specs = toolsOf(read.agents);
+  if (!specs.length) return layout(page, "toolsHeading", `<div class="empty-state"><p>${t(page, "toolsNone")}</p><p>${t(page, "toolsAddWhere")}</p><p class="go"><a href="/settings">${t(page, "navSettings")}</a></p></div>`);
+  const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
+  const rows: string[] = [];
+  for (const s of specs) if (people.has(s.person)) rows.push(await rowOf(sql, page, home, s, people.get(s.person)!));
+  // The page is its own heading: no second "Tool logins" under the first.
+  return layout(page, "toolsHeading", `<p class="soft">${t(page, "toolsAbout")}</p>${httpsNotice(page, home, specs)}<ul class="cards wide tool-list">${rows.join("")}</ul>`);
 }
 
 /**

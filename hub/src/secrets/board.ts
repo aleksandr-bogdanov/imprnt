@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { esc, layout, t, time, type Page } from "../board/html.ts";
+import { dot, esc, layout, t, time, toast, type Page } from "../board/html.ts";
 import type { Clock } from "../clock.ts";
 import { HubError } from "../errors.ts";
 import type { Home } from "../home.ts";
@@ -32,17 +32,36 @@ function setWords(page: Page, e: Entry): string {
 
 const hiddenName = (e: Entry) => `<input type="hidden" name="name" value="${esc(e.name)}">`;
 
-/** One secret's row, its buttons, and its value when Show was pressed for it on this page. */
+/** A list of users this long or longer folds under its count, so a row stays a few lines. */
+const FOLD_USERS = 4;
+
+/**
+ * One secret's row, its buttons, and its value when Show was pressed for it on this page. The row is one sentence (SE12)
+ * drawn as lines: the secret and where it is held, when it was set and by whom, and what uses it; the dots between the
+ * parts stay in the sentence and only the line breaks show.
+ */
 function rowOf(page: Page, e: Entry, people: Map<number, string>, users: string[], shown: { name: string; value: string } | null, servers: string | null = null): string {
   const head = t(page, "secretRowHead", { secret: e.what, owner: ownerName(e.name, people), holder: e.holderName });
   const used = t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") });
   const kind = kindOf(e.name) ?? "";
-  const show = showable(e.name) && e.setAt !== null ? `<form method="post" action="/secrets/show">${hiddenName(e)}<button type="submit">${t(page, "buttonShow")}</button></form>` : "";
-  const set = TYPED.has(kind) ? `<form method="post" action="/secrets/set">${hiddenName(e)}<label>${t(page, "secretValueLabel")} <input type="password" name="value" value="" autocomplete="off"></label>` +
-    `<button type="submit">${t(page, e.setAt === null ? "buttonSecretSet" : "buttonSecretChange")}</button></form>` : "";
-  const remove = REMOVABLE.has(kind) && e.setAt !== null ? `<form method="post" action="/secrets/remove">${hiddenName(e)}<button type="submit">${t(page, "buttonSecretRemove")}</button></form>` : "";
-  const value = shown && shown.name === e.name ? `<p><code>${t(page, "secretShownLabel", { secret: e.what, value: shown.value })}</code></p>` : "";
-  return `<li>${head} · ${setWords(page, e)} · ${used}${servers ? `<p><small>${t(page, "discordServerName", { server: servers })}</small></p>` : ""}${value}${show}${set}${remove}</li>`;
+  const sep = `<span class="sep"> · </span>`;
+  const usedLine = users.length >= FOLD_USERS
+    ? `<details class="more sec-used"><summary>${t(page, "secretUsedCount", { n: users.length })}</summary><p>${used}</p></details>`
+    : `<span class="sec-line">${used}</span>`;
+  const isSet = e.setAt !== null;
+  const show = showable(e.name) && isSet ? `<form method="post" action="/secrets/show">${hiddenName(e)}<button type="submit" class="quiet">${t(page, "buttonShow")}</button></form>` : "";
+  const id = `sec-${esc(e.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;
+  const setForm = `<form method="post" action="/secrets/set">${hiddenName(e)}<div class="sec-set">` +
+    `<label for="${id}">${t(page, "secretValueLabel")}</label><input id="${id}" type="password" name="value" value="" autocomplete="off">` +
+    `<button type="submit">${t(page, isSet ? "buttonSecretChange" : "buttonSecretSet")}</button></div></form>`;
+  // Not set: the field is the point of the row. Set: changing it is one fold away.
+  const set = !TYPED.has(kind) ? "" : isSet ? `<details class="more sec-change"><summary>${t(page, "buttonSecretChange")}</summary>${setForm}</details>` : setForm;
+  // Remove asks first, on the page its press returns, naming everything that still uses the secret (SE15).
+  const remove = REMOVABLE.has(kind) && isSet ? `<form method="post" action="/secrets/remove">${hiddenName(e)}<button type="submit" class="quiet">${t(page, "buttonSecretRemove")}</button></form>` : "";
+  const value = shown && shown.name === e.name ? `<p class="sec-value"><code>${t(page, "secretShownLabel", { secret: e.what, value: shown.value })}</code></p>` : "";
+  const buttons = show || remove ? `<div class="actions">${show}${remove}</div>` : "";
+  return `<li><div class="sec-facts${isSet ? "" : " unset"}"><strong class="sec-name">${head}</strong>${sep}<span class="sec-line">${isSet ? "" : dot("bad")}${setWords(page, e)}</span>${sep}${usedLine}</div>` +
+    `${servers ? `<p class="soft small">${t(page, "discordServerName", { server: servers })}</p>` : ""}${value}${set}${buttons}</li>`;
 }
 
 export interface SecretsView { notice?: string; shown?: { name: string; value: string }; confirm?: { name: string; users: string[] } }
@@ -53,15 +72,20 @@ export async function secretsPage(sql: SQL, page: Page, home: Home, read: Read, 
   const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
   const machines = new Map(list.map((e) => [e.holder, e.holderName]));
   const users = await consumers(sql);
-  const notice = v.notice ? `<p><strong>${esc(v.notice)}</strong></p>` : "";
+  if (v.notice) {
+    // A value set or removed only confirms the press and fades; anything else says why it did not happen, and stays.
+    const done = list.some((e) => v.notice === line("secretSaved", { secret: secretName(e.name) }) || v.notice === line("secretRemoved", { secret: secretName(e.name) }));
+    toast(page, esc(v.notice), !done);
+  }
   const confirm = v.confirm
-    ? `<p><strong>${t(page, "secretBeforeRemove", { secret: secretName(v.confirm.name), users: v.confirm.users.length ? listed(v.confirm.users) : line("partNothing") })}</strong></p>` +
-      `<form method="post" action="/secrets/remove"><input type="hidden" name="name" value="${esc(v.confirm.name)}"><input type="hidden" name="yes" value="yes"><button type="submit">${t(page, "buttonSecretRemove")}</button></form>`
+    ? `<div class="card sec-confirm"><p class="note strong">${t(page, "secretBeforeRemove", { secret: secretName(v.confirm.name), users: v.confirm.users.length ? listed(v.confirm.users) : line("partNothing") })}</p>` +
+      `<div class="actions"><form method="post" action="/secrets/remove"><input type="hidden" name="name" value="${esc(v.confirm.name)}"><input type="hidden" name="yes" value="yes"><button type="submit">${t(page, "buttonSecretRemove")}</button></form>` +
+      `<a class="btn quiet" href="/secrets">${t(page, "secretKeep")}</a></div></div>`
     : "";
   const servers = await sql`select distinct s.name from discord_servers s join accounts a on a.platform = 'discord'
     where s.id = a.server order by s.name` as { name: string }[];
   const rows = list.map((e) => rowOf(page, e, people, usersOf(e.name, read, users, machines, e.holder), v.shown ?? null, e.name === "bots/discord" && servers.length ? listed(servers.map(s => s.name)) : null));
-  return layout(page, "secretsHeading", notice + confirm + `<p>${t(page, "secretsAbout")}</p>` + (rows.length ? `<ul>${rows.join("")}</ul>` : `<p>${t(page, "secretsNone")}</p>`));
+  return layout(page, "secretsHeading", confirm + `<p class="soft">${t(page, "secretsAbout")}</p>` + (rows.length ? `<ul class="cards wide sec-list">${rows.join("")}</ul>` : `<div class="empty-state"><p>${t(page, "secretsNone")}</p></div>`));
 }
 
 /** Every user of a secret, on every holder, named once (SE15). */

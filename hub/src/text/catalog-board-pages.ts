@@ -4,5 +4,52 @@ import { board } from "./entry.ts";
 // them into its own (X18).
 
 export const BOARD_PAGES_LINES = {
-  // (none yet)
+  // Workers (WK15 WK16 WK17).
+  workersAbout: board("A worker is a task a chat hands off to run on its own. Its chat gets the result when it is done."),
+  workersRunningOne: board("1 worker running"),
+  workersRunningMany: board("{n} workers running"),
+  workerCommandsOne: board("1 command"),
+  workerCommandsMany: board("{n} commands"),
+  workerNoResultYet: board("No result yet: it is still at work."),
+  workerResultMore: board("Show the whole result"),
+  workerFactTask: board("Task"),
+  workerFactChat: board("Chat"),
+  workerFactSetup: board("Setup"),
+  workerFactMachine: board("Machine"),
+  workerFactCost: board("Cost"),
+  workerFactTokens: board("Tokens"),
+  workerFactStarted: board("Started"),
+  workerFactEnded: board("Ended"),
+  councilSeatRow: board("{seat}: {state}"),
+
+  // Hub plugins (PL01 PL06).
+  pluginPerChat: board("Per chat ({n} set apart)"),
+  pluginEdit: board("Edit"),
+
+  // Backup (BK04 BK06 BK15 BK20).
+  backupNoneAbout: board("A backup copies every machine's notes and chats to one destination each night, so they can be brought back if a machine is lost."),
+  backupNoRemote: board("No destination is ready yet. Connect Yandex Disk to start."),
+  backupNoOtherRemote: board("No other destination is ready. Connect Yandex Disk to add one."),
+  backupSettingsHeading: board("Backup settings"),
+  backupSetupHeading: board("Setup"),
+  backupConfirmRestore: board("Restore {file} from this copy? If the file still exists, the restored one is put beside it with a date."),
+  backupUnitCopies: board("copies"),
+  backupUnitMinutes: board("minutes"),
+  backupUnitDays: board("days"),
+  backupUnitHours: board("hours"),
+
+  // Secrets (SE12 SE15).
+  secretUsedCount: board("Used in {n} places"),
+  secretKeep: board("Keep it"),
+
+  // Tool logins (LG30 LG33 LG38).
+  toolsAbout: board("The tools people's chats use that sign in to an account or take a key. Log in, change the account or save the key here."),
+  toolsAddWhere: board("A tool is added to a person on the Settings page."),
+
+  // Empty pages, the dashboards, not found.
+  watchersAbout: board("A watcher checks one source on a schedule, such as app errors or a market search, and tells a chat what is new."),
+  watchersNotYet: board("Watchers come with a later version of the Hub."),
+  pageTryAgain: board("Open the page again in a minute. If it stays like this, Status says what is wrong."),
+  dashboardsAbout: board("Charts of the Hub over time: today's answers, how fast they came, what they cost and how the machines are. Grafana draws them; open it for the whole view."),
+  notFoundAbout: board("Nothing is at this address. The link may be old or cut short."),
 };

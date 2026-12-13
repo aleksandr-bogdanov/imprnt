@@ -104,18 +104,32 @@ export async function councilsData(sql: SQL): Promise<CouncilItem[]> {
   return out;
 }
 
-const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit">${t(page, key)}</button></form>`;
+const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit" class="quiet">${t(page, key)}</button></form>`;
+
+/** A seat on the trail of its council: answered is done, a working seat runs, one with no answer failed, the rest wait. */
+const seatStep = (w: WorkerRow & { answered: boolean }): string =>
+  w.answered ? "done" : w.left_out ? "pending" : w.state === "working" ? "running" : w.state === "failed" ? "failed" : w.state === "done" ? "done" : "pending";
 
 /**
- * The councils on the Workers page: each with its seats inside it, the seats with no button of their own; Stop for a live
- * one, which needs no agent (CO38); Finish from saved answers for one stuck closing (CO39).
+ * The councils on the Workers page: each a card with its seats inside it as a run's trail, the seats with no button of
+ * their own; Stop for a live one, one press, which needs no agent (CO38 BD53); Finish from saved answers for one stuck
+ * closing (CO39). The live councils come first. `shimmer` hands out the page's one moving label.
  */
-export function councilsSection(page: Page, list: CouncilItem[], a: Agents): string {
+export function councilsSection(page: Page, list: CouncilItem[], a: Agents, shimmer?: () => string): string {
   if (!list.length) return "";
-  const items = list.map((k) => {
-    const seats = k.seats.map((w) => `<li>${t(page, "councilStatusSeat", { seat: seatName(a, w), state: line(seatState(w, w.answered)) })}</li>`).join("");
-    return `<li><p>${t(page, "councilItem", { label: k.label, chat: k.chat_name, state: line(STAGES[k.state]) })}</p><ul>${seats}</ul>` +
-      (LIVE.includes(k.state) ? button(page, `/councils/${k.id}/stop`, "chatStop") : "") + (k.state === "stuck" ? button(page, `/councils/${k.id}/finish`, "buttonFinish") : "") + `</li>`;
+  const ordered = [...list.filter((k) => LIVE.includes(k.state)), ...list.filter((k) => !LIVE.includes(k.state))];
+  const items = ordered.map((k) => {
+    const live = LIVE.includes(k.state);
+    const seats = k.seats.map((w) => {
+      const step = seatStep(w);
+      const moving = step === "running" && live && shimmer ? shimmer() : "";
+      const words = t(page, "councilSeatRow", { seat: seatName(a, w), state: line(seatState(w, w.answered)) });
+      return `<li data-state="${step}">${moving ? `<span class="working">${words}</span>` : words}</li>`;
+    }).join("");
+    const buttons = (live ? button(page, `/councils/${k.id}/stop`, "chatStop") : "") + (k.state === "stuck" ? button(page, `/councils/${k.id}/finish`, "buttonFinish") : "");
+    const mark = live ? `<span class="dot on" aria-hidden="true"></span>` : `<span class="dot${k.state === "done" ? " ok" : ""}" aria-hidden="true"></span>`;
+    return `<li class="council" data-state="${esc(k.state)}"><p class="wk-title">${mark}${t(page, "councilItem", { label: k.label, chat: k.chat_name, state: line(STAGES[k.state]) })}</p>` +
+      (seats ? `<ol class="trail">${seats}</ol>` : "") + (buttons ? `<div class="actions">${buttons}</div>` : "") + `</li>`;
   }).join("");
-  return `<h2>${t(page, "councilsHeading")}</h2><ul>${items}</ul>`;
+  return `<section class="wk-councils"><h2 class="lab"><span>${t(page, "councilsHeading")}</span></h2><ul class="cards wide wk-list">${items}</ul></section>`;
 }

@@ -56,7 +56,7 @@ export const ZONE_LINES = {
   zoneRulesLink: board("The rules for shared notes"),
   zoneRulesAbout: board("What goes into the household's shared notes and what stays in a person's own notes. Every chat decides a new note by these rules."),
   zoneRulesText: board("Rule text"),
-  zoneRulesLanguage: board("Zone language"),
+  zoneRulesLanguage: board("Language of the rules"),
   zoneRulesPreview: board("Change the rules for shared notes to this? Every person's next save uses them."),
   zoneRulesSave: board("Preview"),
   zoneRulesYes: board("Yes, change them"),
