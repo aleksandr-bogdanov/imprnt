@@ -23,7 +23,7 @@ import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
 import type { Tailscale } from "../tailscale.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { t, type Page } from "./html.ts";
+import { asset, t, type Page } from "./html.ts";
 import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { heldMessages } from "../messages/messages.ts";
@@ -479,6 +479,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (!own(request.headers.get("host")) || fromAnotherSite(request)) return missing();
     const networkRequest = request;
     const path = new URL(request.url).pathname;
+    // The stylesheet and the fonts need no store: they answer before anything is read.
+    if (request.method === "GET") { const own = asset(path); if (own) return own; }
     const refusedCaller = () => path === "/join" || path === "/join/status" ? Response.json({ state: "refused" }) : missing();
     // While the database does not answer, no machine is told it was refused or that a thing is not there: it asks again.
     const unavailable = () => new Response(null, { status: 503 });

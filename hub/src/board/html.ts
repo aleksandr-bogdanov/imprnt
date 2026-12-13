@@ -1,14 +1,25 @@
+import { readFileSync } from "node:fs";
 import type { Said } from "../store/store.ts";
 import { line, isGap, type LineKey } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
+import { WORDMARK } from "./brand.ts";
 
 // The Board's markup: server-rendered HTML with plain forms and no script, so every page and button works in a phone's
-// browser (BD08). Every word on a page comes from the catalog through `t` or `s` (X18); `esc` is for values only.
+// browser (BD08); one stylesheet of its own does the look. Every word on a page comes from the catalog through `t` or
+// `s` (X18); `esc` is for values only.
 
 export const esc = (v: string | number) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 /** What one page render gathers: the household's zone, and the gap lines it shows (X03). */
-export interface Page { zone: string; gaps: LineKey[]; dashboards: boolean; /** Grafana's charts framed on this page, when it has any (GF09). */ charts?: string }
+export interface Page {
+  zone: string; gaps: LineKey[]; dashboards: boolean;
+  /** Grafana's charts framed on this page, when it has any (GF09). */ charts?: string;
+  /** The nav entry this page sits under, when its title is not one (a chat's page is under Chats). */ here?: string;
+  /** A trail back to the page above, made from the catalog. */ crumb?: string;
+  /** What sits beside the title: the page's state, its count, its last check. */ aside?: string;
+  /** Seconds after which a page whose facts are still moving reads itself again. */ refresh?: number;
+  /** The notice at the foot of the screen, set by `toast`. */ toast?: string;
+}
 
 export function t(page: Page, key: LineKey, slots: Record<string, string | number> = {}): string {
   if (isGap(key)) page.gaps.push(key);
@@ -37,30 +48,94 @@ const NAV: { key: LineKey; path: string }[] = [
 /** The pages the Board has; Dashboards only with Grafana's address set (BD06). */
 export const navOf = (dashboards: boolean) => NAV.filter((n) => n.path !== "/dashboards" || dashboards);
 
-const STYLE = [
-  "body{font-family:system-ui,sans-serif;margin:0 auto;padding:1rem;max-width:48rem;line-height:1.4}",
-  "nav a{display:inline-block;margin:0 .75rem .5rem 0}",
-  "button,input,select{font-size:1rem;padding:.4rem .6rem}",
-  "input{box-sizing:border-box;max-width:100%}",
-  "li{margin-bottom:.75rem}",
-  "dt{font-weight:600}",
-  "footer{margin-top:2rem;color:#555}",
-].join("");
+/** The stylesheet and its fonts, served by the Board itself: the private network may have no way out to a font host. */
+export const STYLESHEET = readFileSync(new URL("../../assets/board.css", import.meta.url), "utf8");
+/** The stylesheet's address changes with its content, so a browser that kept a day's copy takes the new one at once. */
+export const STYLESHEET_PATH = `/board.css?v=${Bun.hash(STYLESHEET).toString(36)}`;
+const FONTS = new Set([
+  "golos-text-latin-wght-normal.woff2", "golos-text-latin-ext-wght-normal.woff2", "golos-text-cyrillic-wght-normal.woff2", "golos-text-cyrillic-ext-wght-normal.woff2",
+  "jetbrains-mono-latin-wght-normal.woff2", "jetbrains-mono-latin-ext-wght-normal.woff2", "jetbrains-mono-cyrillic-wght-normal.woff2", "jetbrains-mono-cyrillic-ext-wght-normal.woff2",
+]);
+
+/** The Board's own files: the stylesheet and the fonts, each looked up by its exact name and never joined onto a path. */
+export function asset(path: string): Response | null {
+  const cached = { "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" };
+  if (path === "/board.css") return new Response(STYLESHEET, { headers: { "content-type": "text/css; charset=utf-8", ...cached } });
+  const font = path.match(/^\/fonts\/([a-z0-9-]+\.woff2)$/)?.[1];
+  if (font && FONTS.has(font)) return new Response(Bun.file(new URL(`../../assets/fonts/${font}`, import.meta.url)), { headers: { "content-type": "font/woff2", ...cached } });
+  return null;
+}
 
 export function layout(page: Page, title: LineKey, body: string): string {
-  return framed(page, t(page, title), body);
+  return framed(page, t(page, title), body, page.here ?? NAV.find((n) => n.key === title)?.path);
 }
 
 /** A page headed by a name a person gave, such as a chat's. */
 export function layoutNamed(page: Page, name: string, body: string): string {
-  return framed(page, esc(name), body);
+  return framed(page, esc(name), body, page.here);
 }
 
-function framed(page: Page, heading: string, body: string): string {
-  const nav = navOf(page.dashboards).map((n) => `<a href="${n.path}">${t(page, n.key)}</a>`).join("");
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<title>${t(page, "title")}</title><style>${STYLE}</style></head><body>` +
-    `<header><strong>${t(page, "title")}</strong><nav>${nav}</nav></header>` +
-    `<main><h1>${heading}</h1>${body}${page.charts ?? ""}</main>` +
-    `<footer><p>${t(page, "timesAre", { zone: page.zone })}</p></footer></body></html>`;
+function framed(page: Page, heading: string, body: string, here?: string): string {
+  const pages = navOf(page.dashboards);
+  const nav = pages.map((n) => `<a href="${n.path}"${n.path === here ? ` aria-current="page"` : ""}>${t(page, n.key)}</a>`).join("");
+  const site = t(page, "title");
+  // A page whose facts are still moving reads itself again; the pages that set it hold no field to type into.
+  const refresh = page.refresh ? `<meta http-equiv="refresh" content="${Math.max(2, Math.round(page.refresh))}">` : "";
+  const crumb = page.crumb ? `<div class="crumb">${page.crumb}</div>` : "";
+  const aside = page.aside ? `<div class="aside">${page.aside}</div>` : "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` +
+    `<meta name="color-scheme" content="light dark"><title>${heading === site ? site : `${heading} · ${site}`}</title>${refresh}` +
+    `<link rel="preload" href="/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STYLESHEET_PATH}"></head><body><div class="wrap">` +
+    `<header class="top"><a class="brand" href="/" aria-label="${site}">${WORDMARK}<span class="hub">${t(page, "brandHub")}</span></a>` +
+    `<nav class="pages" aria-label="${t(page, "navPagesLabel")}" style="--n:${pages.length}">${nav}</nav></header>` +
+    `<main>${crumb}<div class="head"><h1>${heading}</h1>${aside}</div>${body}${page.charts ?? ""}</main>` +
+    `<footer><p>${t(page, "timesAre", { zone: page.zone })}</p></footer></div>${page.toast ?? ""}</body></html>`;
+}
+
+// The parts pages are built from. Each takes markup already made from the catalog and values already escaped.
+
+/** One object on the page: a surface with a hairline edge. */
+export const card = (inner: string, cls = "", id?: string) => `<div class="card${cls ? ` ${cls}` : ""}"${id ? ` id="${id}"` : ""}>${inner}</div>`;
+
+/** A group's small soft label, with its count or unit at the right. */
+export const lab = (label: string, right = "") => `<h2 class="lab"><span>${label}</span>${right ? `<span>${right}</span>` : ""}</h2>`;
+
+/** Label and value rows. */
+export const kv = (rows: [string, string][]) => `<dl class="kv">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>`;
+
+/** A field: its label above, the control, and the plain words of what it does under it (BD43). */
+export const field = (id: string, label: string, control: string, hint = "") =>
+  `<div class="field"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
+
+/** A closed choice. Options are [value, label already escaped]; the chosen value is selected. */
+export const select = (name: string, options: [string, string][], chosen: string | null | undefined, id = name) =>
+  `<select id="${esc(id)}" name="${esc(name)}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === (chosen ?? "") ? " selected" : ""}>${l}</option>`).join("")}</select>`;
+
+/** Two to five named options, all visible, as radios: it works with no script and posts like a select. */
+export const seg = (name: string, options: [string, string][], chosen: string | null | undefined, label = "") =>
+  `<div class="seg" role="radiogroup"${label ? ` aria-label="${label}"` : ""}>${options.map(([v, l]) => `<label><input type="radio" name="${esc(name)}" value="${esc(v)}"${v === (chosen ?? "") ? " checked" : ""}>${l}</label>`).join("")}</div>`;
+
+/** A fold for detail a person may want once; its summary says what is inside. */
+export const fold = (summary: string, inner: string, open = false, cls = "more") => `<details class="${cls}"${open ? " open" : ""}><summary>${summary}</summary>${inner}</details>`;
+
+/** A section of a long page that folds, with an anchor the page's index links to. */
+export const section = (id: string, heading: string, inner: string, opts: { meta?: string; open?: boolean } = {}) =>
+  `<details class="section" id="${id}"${opts.open ? " open" : ""}><summary><h2>${heading}</h2>${opts.meta ? `<span class="meta">${opts.meta}</span>` : ""}</summary><div class="in">${inner}</div></details>`;
+
+/** A long page's index: pills that jump to its sections. */
+export const toc = (page: Page, items: [string, string][]) => `<nav class="toc" aria-label="${t(page, "tocLabel")}">${items.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>`;
+
+/** A press that interrupts or removes something asks once, in place: the first press opens the sentence and the real button. */
+export const confirm = (button: string, sentence: string, form: string) =>
+  `<details class="confirm"><summary class="btn">${button}</summary><div class="in">${sentence ? `<span>${sentence}</span>` : ""}${form}</div></details>`;
+
+/** A state dot: teal and breathing while something works, ink when it needs a person, grey when quiet. */
+export const dot = (state: "on" | "bad" | "idle") => `<span class="dot${state === "idle" ? "" : ` ${state}`}" aria-hidden="true"></span>`;
+
+/** A small pill holding a value; `on` is teal (working, chosen), `bad` is ink (needs a person). */
+export const pill = (inner: string, kind: "" | "on" | "bad" = "") => `<span class="pill${kind ? ` ${kind}` : ""}">${inner}</span>`;
+
+/** What the last press did, at the foot of the screen: set on the page, drawn by the frame. A refusal stays; anything else fades. */
+export function toast(page: Page, words: string, stays = false): void {
+  page.toast = `<div class="toast${stays ? " stays" : ""}" role="status">${words}</div>`;
 }

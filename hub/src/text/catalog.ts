@@ -22,6 +22,10 @@ import { COUNCIL_LINES } from "./catalog-councils.ts";
 import { REPAIR_LINES } from "./catalog-repair.ts";
 import { GRAFANA_LINES } from "./catalog-grafana.ts";
 import { SECRET_LINES } from "./catalog-secrets.ts";
+import { BOARD_STATUS_LINES } from "./catalog-board-status.ts";
+import { BOARD_SETTINGS_LINES } from "./catalog-board-settings.ts";
+import { BOARD_CHATS_LINES } from "./catalog-board-chats.ts";
+import { BOARD_PAGES_LINES } from "./catalog-board-pages.ts";
 
 const LINES = {
   ...VOICE_LINES,
@@ -157,6 +161,11 @@ const LINES = {
   timesAre: board("Times are {zone}"),
   notFound: board("Not found"),
   notRecorded: board("not recorded"),
+  // The Board's frame: the wordmark's word, the pages' and a long page's own index, and closing a notice.
+  brandHub: board("Hub"),
+  navPagesLabel: board("Pages"),
+  tocLabel: board("On this page"),
+  noticeDismiss: board("Dismiss"),
 
   // Status (BD15 to BD25).
   warningsHeading: board("Warnings"),
@@ -678,6 +687,10 @@ const LINES = {
   ...GRAFANA_LINES,
   // Page 219, the secrets (H15), likewise.
   ...SECRET_LINES,
+  ...BOARD_STATUS_LINES,
+  ...BOARD_SETTINGS_LINES,
+  ...BOARD_CHATS_LINES,
+  ...BOARD_PAGES_LINES,
 } as const satisfies Record<string, Entry>;
 
 export type LineKey = keyof typeof LINES;
