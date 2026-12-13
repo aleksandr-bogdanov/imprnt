@@ -356,8 +356,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // Each machine's working chats on its card (SL10 SL28).
     const slots = await read(async (q) => new Map(await Promise.all((cards ?? []).filter((c) => c.row.state === "joined")
       .map(async (c) => [c.row.machine, await slotsPart(q, page, r, c.row.machine, c.row.name, clock.now(), pressed?.kept)] as [string, string]))));
-    // The secret store has its own page, reached from Settings (SE12).
-    const machines = addPersonSection(page) + machinesSection(page, cards, pressed?.preview, slots) + `<p><a href="/secrets">${t(page, "secretsHeading")}</a></p>`;
+    // The secret store has its own page, reached from the Settings page's index (SE12).
+    const machines = machinesSection(page, cards, pressed?.preview, slots) + addPersonSection(page);
     if (!engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
       engineReading = read(async (sql) => {
         const stop = new AbortController();
@@ -376,7 +376,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       select distinct l.engine, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
       where l.version in (select v.version from v where v.engine = l.engine) or (l.version = '' and not exists (select 1 from v where v.engine = l.engine))
       order by l.engine, effort` as { engine: string; effort: string }[]);
-    return html(settingsPage(page, { efforts, engineOffers: offers, settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, people, extra: machines, ...extra }), page);
+    return html(settingsPage(page, { efforts, engineOffers: offers, settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, people, extra: machines,
+      machines: cards?.filter((c) => c.row.state === "joined").map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra }), page);
   };
   const typedOf = (form: { get(name: string): unknown }) => {
     const typed: Partial<Record<SettingKey, string>> = {};

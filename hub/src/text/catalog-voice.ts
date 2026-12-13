@@ -76,7 +76,7 @@ export const VOICE_LINES = {
   settingRetryWindow: board("Retry window"),
   settingRetryWindowAbout: board("After how many hours the Hub tells the person once that a voice note is still not transcribed or a file still not downloaded. The tries go on after it."),
   settingImageReader: board("Image reader"),
-  settingImageReaderAbout: board("The agent setup that reads photos for a chat whose own model cannot see images; empty takes the first setup whose model sees images."),
+  settingImageReaderAbout: board("The agent setup that reads photos for a chat whose own model cannot see images; empty takes the cheapest setup whose model sees images."),
   settingImageReaderInvalid: board("Not valid: {why}. A photo for a chat whose model cannot see images gets no answer until it is changed."),
   settingDeleteAfter: board("Delete stored audio and files after"),
   settingDeleteAfterAbout: board("After how many days stored voice notes, their words and received files are deleted, counted from when the chat has read them. 0 days keeps them for good."),

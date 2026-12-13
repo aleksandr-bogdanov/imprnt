@@ -77,16 +77,19 @@ export function setCouncils(a: Agents, person: string, typed: { council: string;
   return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : { agents: read.agents, said: line("councilsSaved") };
 }
 
-/** A person's councils form on the Settings page (CO07 CO09). */
-export function councilsForm(page: Page, a: Agents, person: string, hidden: string): string {
+/** A person's councils form on the Settings page (CO07 CO09), with the setups and machines a seat may name listed under it. */
+export function councilsForm(page: Page, a: Agents, person: string, hidden: string, machines: string[] = []): string {
   const s = Object.hasOwn(a.people, person) ? a.people[person]! : {};
   const council = (s.council ?? []).map((x) => seatText(a, x)).join("\n");
   const councils = Object.entries(s.councils ?? {}).map(([name, seats]) => `${name}: ${seats.map((x) => seatText(a, x)).join("; ")}`).join("\n");
+  const names = a.presets.length ? `<p class="hint">${t(page, "councilsNamesHint", { setups: a.presets.map(presetName).join(", "), machines: machines.join(", ") || line("notRecorded") })}</p>` : "";
+  const id = esc(person);
   return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
-    `<p><label>${t(page, "personCouncil")}<br><textarea name="council" rows="3">${esc(council)}</textarea></label></p>` +
-    `<p><label>${t(page, "personCouncils")}<br><textarea name="councils" rows="3">${esc(councils)}</textarea></label></p>` +
-    `<p><label>${t(page, "personSeats")} <input name="seats" value="${esc(s.seats ?? "")}"></label></p>` +
-    `<button type="submit">${t(page, "settingsSave")}</button></form>`;
+    `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(council)}</textarea></div>` +
+    `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea></div>` +
+    names +
+    `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" name="seats" value="${esc(s.seats ?? "")}"><span class="unit">${t(page, "unitSeats")}</span></div></div>` +
+    `<div class="actions"><button type="submit" formaction="/presets/councils#person-${id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesPart")}</span></div></form>`;
 }
 
 export interface CouncilItem extends CouncilRow { chat_name: string; seats: (WorkerRow & { answered: boolean })[] }

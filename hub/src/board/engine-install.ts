@@ -15,15 +15,18 @@ export async function engineOffers(sql: SQL, page: Page, engines: Engine[], conf
   for (const engine of engines) offers[engine] = machines.map(([machine, name]) => {
     const row = rows.find(r => r.machine === machine && r.engine === engine);
     const slots = { program: t(page, ENGINE_NAMES[engine]), machine: name, version: oldestTried(engine) };
-    if (!row) return `<p>${t(page, "engineInstallUnknown", slots)}</p>`;
-    if (row.installing === "asked" || row.installing === "running") return `<p>${t(page, row.installing === "asked" ? "engineInstallWaiting" : "engineInstallRunning", slots)}</p>`;
+    if (!row) return `<p class="hint">${t(page, "engineInstallUnknown", slots)}</p>`;
+    if (row.installing === "asked") return `<p class="note">${t(page, "engineInstallWaiting", slots)}</p>`;
+    if (row.installing === "running") return `<p class="note"><span class="working">${t(page, "engineInstallRunning", slots)}</span></p>`;
     if (!row.problem) return "";
     const hidden = `<input type="hidden" name="machine" value="${esc(machine)}"><input type="hidden" name="engine" value="${engine}">`;
     const preview = confirm?.machine === machine && confirm.engine === engine;
     const message = row.installing === "failed" ? "engineInstallFailed" : row.problem === "engine-missing" ? "engineMissingWhat" : row.problem === "engine-old" ? "engineInstallOld" : "engineUnreadWhat";
-    return `<p>${t(page, message, slots)}</p><form method="post" action="/engine-install">${hidden}` +
-      (preview ? `<p>${t(page, "engineInstallConfirm", slots)}</p><button name="answer" value="yes">${t(page, "engineInstallYes")}</button> <button name="answer" value="no">${t(page, "engineInstallNo")}</button>`
-        : `<button name="answer" value="preview">${t(page, "engineInstallButton")}</button>`) + `</form>`;
+    // The answer comes back to the agent setups, where the press was.
+    const press = (answer: string, key: Parameters<typeof t>[1]) => `<button name="answer" value="${answer}" formaction="/engine-install#setups">${t(page, key)}</button>`;
+    return `<div class="note"><p>${t(page, message, slots)}</p><form method="post" action="/engine-install">${hidden}` +
+      (preview ? `<p>${t(page, "engineInstallConfirm", slots)}</p><div class="actions">${press("yes", "engineInstallYes")}${press("no", "engineInstallNo")}</div>`
+        : `<div class="actions">${press("preview", "engineInstallButton")}</div>`) + `</form></div>`;
   }).join("");
   return offers;
 }

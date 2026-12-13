@@ -128,7 +128,7 @@ export const LOGIN_LINES = {
   keyRefusedTodo: board("Set the key again on the Board."),
   lineKeyRefused: board("{provider}: the key was refused, so messages in {chats} wait. Set the key again on the Board. Nothing is lost."),
   lineKeyWorks: board("{provider}: the key works again. The waiting messages are answered now."),
-  priceFrom: board("From, a date written year-month-day"),
+  priceFrom: board("From"),
   settingRemove: board("Remove"),
   badDays: board("it takes a whole number of days, from {min} to {max} days"),
   whyPlanLine: board("its background work threshold, notice line and hold line are each a whole percentage, at least 1 percent and at most 100 percent, on a plan only"),

@@ -195,7 +195,7 @@ test("[IH33] a person says a machine is gone: its card offers Retire as gone at 
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired. The Hub no longer expects it.");
   // Gone after is a setting on the Board, 7 days unless changed.
   expect(readSettings(x.h.t.home.settings).settings.goneAfter).toBe(7);
-  expect((await x.board.get("/settings")).text).toContain("Gone after How many days an added machine goes unseen before its card offers Retire as gone.");
+  expect((await x.board.get("/settings")).text).toContain("Gone after days How many days an added machine goes unseen before its card offers Retire as gone.");
 }, SLOW);
 
 test("[IH31] the usage pass never recreates a retired machine's broken-login warning", async () => {

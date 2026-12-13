@@ -169,10 +169,22 @@ export const DETAILS = ["off", "actions", "full", "trail", "everything"] as cons
 export type Detail = (typeof DETAILS)[number];
 
 /** One of a fixed list of words, as typed. */
-export const choiceOf = <T extends string>(choices: readonly T[]) => (text: string): { value: T } | { reason: Line } => {
+export const choiceOf = <T extends string>(choices: readonly T[]) => kindOf((text: string): { value: T } | { reason: Line } => {
   const t = text.trim().toLowerCase();
   return (choices as readonly string[]).includes(t) ? { value: t as T } : { reason: line("badChoice", { choices: choices.join(", ") }) };
-};
+}, { kind: "choice", choices });
+
+/** The refusal a whole number names, which also names its unit. */
+export type WholeBad = "badMinutes" | "badPort" | "badSeconds" | "badHours" | "badMessages" | "badPercent" | "badTries" | "badDays" | "badCopies" | "badCharacters" | "badSeats" | "badYears" | "badMegabytes" | "badGigabytes";
+
+/**
+ * What a form needs to know of a setting's values to offer a fitting control: a whole number in a range, one of a closed
+ * list of words, a time zone, or any text. Read from the parser itself, so the control and the check never disagree.
+ */
+export type ValueKind = { kind: "whole"; min: number; max: number; bad: WholeBad } | { kind: "choice"; choices: readonly string[] } | { kind: "zone" } | { kind: "text" };
+const KINDS = new WeakMap<object, ValueKind>();
+function kindOf<F extends object>(parse: F, kind: ValueKind): F { KINDS.set(parse, kind); return parse; }
+export const valueKind = (key: SettingKey): ValueKind => KINDS.get(SETTINGS[key].parse) ?? { kind: "text" };
 
 export type SettingKey = keyof Settings;
 
@@ -291,22 +303,22 @@ export const DEFAULTS = (): Settings => ({
 });
 
 /** A time zone as typed, or why it is not one. */
-function zoneOf(text: string): { value: string } | { reason: Line } {
+const zoneOf = kindOf(function zoneOf(text: string): { value: string } | { reason: Line } {
   const t = text.trim();
   try {
     if (!t) throw new Error("empty");
     return { value: new Intl.DateTimeFormat("en", { timeZone: t }).resolvedOptions().timeZone };
   } catch { return { reason: line("badZone") }; }
-}
+}, { kind: "zone" });
 
 /** A full copy period as typed: a whole number of days, weeks or months, such as 1 month (BK07). */
 export const PERIOD = /^([1-9]\d{0,2}) (day|week|month)s?$/;
 
-const whole = (min: number, max: number, bad: "badMinutes" | "badPort" | "badSeconds" | "badHours" | "badMessages" | "badPercent" | "badTries" | "badDays" | "badCopies" | "badCharacters" | "badSeats" | "badYears" | "badMegabytes" | "badGigabytes") => (text: string): { value: number } | { reason: Line } => {
+const whole = (min: number, max: number, bad: WholeBad) => kindOf((text: string): { value: number } | { reason: Line } => {
   const t = text.trim();
   const n = Number(t);
   return /^\d+$/.test(t) && n >= min && n <= max ? { value: n } : { reason: line(bad, { min, max }) };
-};
+}, { kind: "whole", min, max, bad });
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
 const HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$/i;
@@ -349,10 +361,10 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   },
   logLevel: {
     where: "board", label: "settingLogLevel", about: "settingLogLevelAbout",
-    parse: (text) => {
+    parse: kindOf((text: string): { value: Level } | { reason: Line } => {
       const t = text.trim().toLowerCase();
       return (LEVELS as readonly string[]).includes(t) ? { value: t as Level } : { reason: line("badLevel") };
-    },
+    }, { kind: "choice", choices: LEVELS }),
     text: String,
   },
   fileWait: { where: "board", label: "settingFileWait", about: "settingFileWaitAbout", parse: whole(1, 3600, "badSeconds"), text: String },
