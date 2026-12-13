@@ -524,6 +524,16 @@ test("[VU48][IG35][VU22] a raw record no note names by any link is listed, and r
   expect(again.answeredBefore).toEqual(["remove the raw record 2026-11-02-memo-bbbbbb.md"]);
 });
 
+test("[VU48][VU42] a record in a folder a note links is no record no note names, and the folder's question lists its records", () => {
+  k.put("raw/transcripts/2026-11-01-call/transcript.md", "A call.");
+  k.put("raw/transcripts/2026-11-01-call/page-1.jpeg", "\u0000a page");
+  k.put("wiki/life/attic.md", note({ type: "note", summary: "The attic.", tags: ["home"] }, "Attic", `About ${MARA}. Notes in [[raw/transcripts/2026-11-01-call]].`));
+  const s = k.start();
+  expect(s.proposals.filter((p) => p.what.startsWith("remove the raw record"))).toEqual([]);
+  const q = s.candidates.find((c) => c.kind === "points-to-raw")!;
+  expect(q.texts![0]!.text.split("\n").sort()).toEqual(["raw/transcripts/2026-11-01-call/page-1.jpeg", "raw/transcripts/2026-11-01-call/transcript.md"]);
+});
+
 test("[VU21] a change that would add a problem Vault Check did not report before is refused", () => {
   k.put("wiki/things/boiler.md", note({ type: "thing", kind: "asset", status: "working", summary: "The boiler.", tags: ["home"] }, "Boiler", `About ${MARA}.`));
   const s = k.judge(k.start(), [{ candidate: "note:things/boiler", fields: { owner: "[[people/nobody]]" } }]);

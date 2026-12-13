@@ -12,6 +12,7 @@ export const MAINTENANCE_WORDS = {
   waitingFor: (changes: string[]) => `waiting for an answer to ${list(changes)}; answer the proposal before this small fix`,
   tooLate: (files: string[]) => `${list(files)} changed after this was proposed. Nothing changed. The next Vault Maintenance run checks it again.`,
   binary: (path: string) => `(the file ${path})`,
+  cut: (path: string) => `(cut here: the search tool's open reads the rest of ${path})`,
   keptFolder: (folder: string) => `keep ${folder} as an area folder`,
   noTitle: (id: string) => `${id} has no title, and only its own words can give it one.`,
   statusHistory: () => `its status field holds dated history`,

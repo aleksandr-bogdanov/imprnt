@@ -1,6 +1,6 @@
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join } from "node:path";
-import { sameTitle, type Finding, type WikiNoteRead } from "../check/findings.ts";
+import { isNamed, sameTitle, type Finding, type WikiNoteRead } from "../check/findings.ts";
 import { git, gitRun, history } from "../git/git.ts";
 import { linksIn, valuesOf, wordCount } from "../notes/note.ts";
 import { RULES_FILE } from "../rules/change.ts";
@@ -137,11 +137,11 @@ export function findAll(tree: string, seen: Base, inVault: Finding[], now: Date)
       const [id, target] = [f.about[0]!, f.about[1]!];
       const record = recordAt(tree, target);
       if (!byId.has(id) || !record) continue;
-      ask({ id: `raw:${id}|${target}`, kind: "points-to-raw", question: W.askRaw(titleOf(byId.get(id)!), basename(record)), notes: [show(byId.get(id)!)], texts: [{ path: record, text: readFileSync(join(tree, record), "utf8") }], about: [target] });
+      ask({ id: `raw:${id}|${target}`, kind: "points-to-raw", question: W.askRaw(titleOf(byId.get(id)!), basename(record)), notes: [show(byId.get(id)!)], texts: [recordText(tree, record)], about: [target] });
     }
     if (f.kind === "rules-over") ask({ id: "rules", kind: "rules-over", question: W.askShorter(wordCount(readRules(tree)), settings.rulesLimit), notes: [], texts: [{ path: RULES_FILE, text: readRules(tree) }] });
     // A raw record no note names is listed, and its removal waits for the person's yes (VU48 IG35).
-    if (f.kind === "unused-record" && !linked.has(f.about[0]!)) {
+    if (f.kind === "unused-record" && !isNamed(linked as Set<string>, f.about[0]!)) {
       const record = f.about[0]!;
       out.listed.push({ what: W.unusedRecord(basename(record)), about: [record] });
       out.proposals.push({ key: `unrecord:${record}`, what: W.removeRecord(basename(record)), small: false, writes: [{ path: record, remove: true }], rests: [record], reads: [], loss: {}, letGo: [record] });
@@ -222,6 +222,19 @@ function rankedPairs(tree: string, notes: WikiNoteRead[], longest: number): [str
   }
   return out;
 }
+
+/**
+ * A raw record's text, so the model can judge what the note lacks (VU42): a folder lists its records, a binary is named,
+ * and a long text is cut where the model's question would outgrow what one answer can carry.
+ */
+function recordText(tree: string, record: string): { path: string; text: string } {
+  if (statSync(join(tree, record)).isDirectory()) return { path: record, text: walk(tree, record).join("\n") };
+  const bytes = readFileSync(join(tree, record));
+  if (bytes.subarray(0, 8000).includes(0)) return { path: record, text: W.binary(record) };
+  const text = bytes.toString("utf8");
+  return { path: record, text: text.length > RECORD_TEXT_LIMIT ? `${text.slice(0, RECORD_TEXT_LIMIT)}\n${W.cut(record)}` : text };
+}
+const RECORD_TEXT_LIMIT = 20_000;
 
 /** An item's text, when it is text, so the model can judge it (VU40). */
 function itemText(tree: string, item: string): { path: string; text: string } {

@@ -25,10 +25,15 @@ function notesOf(dir: string, seen: Base): { all: WikiNoteRead[]; own: WikiNoteR
   return { all: seen.notes, own: seen.notes.filter((n) => !shared.some((f) => n.path.startsWith(`${f}/`))) };
 }
 
-/** The raw record a link names, with or without its extension, as Open finds it, or null (VU38 VU42 VU48). */
+/**
+ * The raw record a link names, with or without its extension, as Open finds it, or null (VU38 VU42 VU48). A link to a
+ * folder of raw records names the folder, which stands for every record in it (VC17).
+ */
 export function recordAt(dir: string, target: string): string | null {
   if (!target.startsWith("raw/")) return null;
-  try { return openRecord(dir, target).path; } catch { return null; }
+  try { return openRecord(dir, target).path; } catch { /* a folder, or nothing */ }
+  const folder = target.replace(/\/+$/, "");
+  try { return statSync(join(dir, folder)).isDirectory() ? folder : null; } catch { return null; }
 }
 
 /** The text before a note's body, as written, so a change to the body keeps every other byte. */
