@@ -70,6 +70,11 @@ export interface TestHome {
    * needs sudo is offered and asked about on every platform alike, and the fake runner only records it; returns what it said.
    */
   install(answers?: string[], stage?: string): Promise<{ code: number; said: string[] }>;
+  /**
+   * A plain install as a starting point for a test that is not about installing: the file's first one is real and
+   * kept, and a later one on an untouched home is a copy of it.
+   */
+  installed(): Promise<{ code: number; said: string[] }>;
   done(): Promise<void>;
 }
 
@@ -155,15 +160,19 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
       return p;
     },
     async install(answers = ["main", ""], stage) {
-      const key = JSON.stringify([opts.start ?? "", answers]);
-      const reuse = plain && stage === undefined && shapeOf(root) === fresh;
+      return await realInstall(answers, stage);
+    },
+    async installed() {
+      const answers = ["main", ""];
+      const key = JSON.stringify([opts.start ?? ""]);
+      const reuse = plain && shapeOf(root) === fresh;
       const copy = reuse ? kept.get(key) : undefined;
       if (copy) {
         cloneInto(copy.dir, root);
         await services.start("database");
         return { code: copy.code, said: [...copy.said] };
       }
-      const r = await realInstall(answers, stage);
+      const r = await realInstall(answers);
       if (reuse && r.code === 0) {
         await services.stop("database");
         const dir = `${SAME_ROOT}-kept-${kept.size}`;

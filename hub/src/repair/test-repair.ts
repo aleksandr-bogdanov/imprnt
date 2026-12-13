@@ -62,7 +62,7 @@ export interface RepairRig {
 
 export async function repairRig(opts: { start?: string; listen?: string } = {}): Promise<RepairRig> {
   const t = testHome(opts);
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close({ timeout: 0 }));

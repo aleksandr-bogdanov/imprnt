@@ -1,7 +1,7 @@
 // Test-only: an installed Hub with the fake Discord and the fake Telegram, its people and chats in its store, and its
 // chats running on the pinned clock with the fake engine. Every step is awaited through `settle`, never slept on.
 import type { SQL } from "bun";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import { presetId, type Preset } from "../engines/presets.ts";
@@ -62,7 +62,7 @@ export function fakePlatforms(t: TestHome, discord: FakeDiscord, telegram: FakeT
 
 export async function chatHome(opts: { start?: string; preset?: Preset; telegram?: boolean; pool?: number; listen?: string; inside?: string } = {}): Promise<ChatHome> {
   const t = testHome({ ...(opts.start ? { start: opts.start } : {}), ...(opts.listen ? { listen: opts.listen } : {}), ...(opts.inside ? { inside: opts.inside } : {}) });
-  const r = await t.install();
+  const r = await t.installed();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const preset = opts.preset ?? OPUS;
   writeFileSync(t.home.settings, JSON.stringify({ presets: [preset], household: presetId(preset) }));
@@ -96,7 +96,8 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
     },
     async stop(o = {}) { if (h.chats) { const c = h.chats; h.chats = null; await c.stop(o); } },
     async run(seconds = 1, but: TaskKind[] = []) {
-      const tg = (await sql`select 1 from bots where platform = 'telegram'`).length > 0 && h.chats !== null;
+      // Without its token the Telegram app is stopped (SE14) and never reads, so there is nothing to wait for.
+      const tg = (await sql`select 1 from bots where platform = 'telegram'`).length > 0 && h.chats !== null && existsSync(join(t.home.bots, "telegram"));
       for (let i = 0; i < seconds; i++) {
         await telegramCaughtUp(telegram, tg);
         t.clock.advance(1000);
