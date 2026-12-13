@@ -188,7 +188,7 @@ test("[BD15][BD16] Status shows the last check's time with Check again, then War
   expect(at("Machines")).toBeGreaterThan(at("Providers"));
   expect(text).toContain("No warnings.");
   // The household's default setup pays with OpenRouter's key: its provider shows with its spend (LG17).
-  expect(text).toContain("Providers openrouter key Spent, 7 days: no price recorded");
+  expect(text).toContain("Providers OpenRouter key Spent, 7 days: no price recorded");
   await b.stop();
 }, SLOW);
 
@@ -361,7 +361,7 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   await (await press("/check")).text();
   await board.pending();
   expect(await kinds()).toEqual([]);
-  expect(await page()).toContain("Gone: The Hub's settings cannot be read. Automatic repairs are paused.");
+  expect(await page()).toContain(`<b class="st-kind">Cleared:</b> The Hub's settings cannot be read. Automatic repairs are paused.`);
   // A lost message's warning and a gone machine's, whose causes code can never see go, raised by their own code: the
   // check owns neither, so ordinary checks, the CLI's and the Board's, leave both; each has Seen, and Seen removes it.
   expect(CHECK_KINDS).not.toContain("lost-message");
@@ -380,8 +380,8 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   expect((await press("/seen", { key: await keyOf("machine-gone") })).status).toBe(200);
   expect(await kinds()).toEqual([]);
   const after = await page();
-  expect(after).toContain("Marked seen: No chats yet.");
-  expect(after).toContain("Marked seen: No watchers yet.");
+  expect(after).toContain(`<b class="st-kind">Marked seen:</b> No chats yet.`);
+  expect(after).toContain(`<b class="st-kind">Marked seen:</b> No watchers yet.`);
   await admin.close();
 }, SLOW);
 
@@ -430,7 +430,7 @@ test("[X19] the Board shows only what is true: every value says when it was read
   expect(down).not.toContain("Nothing has happened yet");
   // Warnings, the cut-off turns waiting, each chat's cost, providers, machines and history.
   expect(down.match(/This cannot be read now: the Hub's database does not answer\./g)?.length).toBe(6);
-  expect(down).toContain("How often lines for steps the Board has no button for yet were shown cannot be read now.");
+  expect(down).toContain("How often steps the Board could not do for you were shown cannot be read now.");
   await t.services.start("database");
   await b.stop();
 }, SLOW);
@@ -465,7 +465,7 @@ test("[BD25] Status has a history list: a warning raised and a warning gone are 
   await b.settle();
   const { text } = await b.get("/");
   const history = text.slice(text.indexOf("History"));
-  const gone = history.indexOf(`Gone: Tailscale is not up on ${t.machine}`);
+  const gone = history.indexOf(`Cleared: Tailscale is not up on ${t.machine}`);
   const raised = history.indexOf(`Warning: Tailscale is not up on ${t.machine}`);
   expect(gone).toBeGreaterThan(0);
   expect(raised).toBeGreaterThan(gone);

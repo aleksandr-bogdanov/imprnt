@@ -179,10 +179,10 @@ function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; 
   const slug = esc(r.machine.replace(/[^A-Za-z0-9_-]/g, "-"));
   const id = `send-again-${slug}`;
   const off = d.running ? " disabled" : "";
-  const sendAgain = `<form method="post" action="/machines/send-again#mach-${slug}" novalidate><input type="hidden" name="machine" value="${esc(r.machine)}">` +
+  const sendAgain = `<form method="post" action="/machines/send-again#mach-${slug}"><input type="hidden" name="machine" value="${esc(r.machine)}">` +
     `<div class="field"><label for="${id}">${t(page, "machineSendAgain")}</label><div class="with-unit">` +
     `<input id="${id}" type="number" name="seconds" min="1" max="3600" step="1" inputmode="numeric" value="${again}"${off}>` +
-    `<span class="unit">${t(page, "statusUnitSeconds")}</span><button type="submit"${off}>${t(page, "machineSendAgainSave")}</button></div>` +
+    `<span class="unit">${t(page, "statusUnitSeconds")}</span><button type="submit" formnovalidate${off}>${t(page, "machineSendAgainSave")}</button></div>` +
     `<p class="hint">${t(page, d.running ? "statusRestWhileChecking" : "statusSendAgainHint")}</p></div></form>`;
   const state = old ? "bad" : touch ? "ok" : "idle";
   const offline = touch ? "" : ` ${pill(t(page, "statusOffline"))}`;

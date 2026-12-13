@@ -165,9 +165,9 @@ test("[BD25][X06] after a database outage, the first check that reaches it write
   expect(rows).toEqual([["2026-11-30T09:05:00.000Z", "historyRaised"], ["2026-11-30T09:10:00.000Z", "historyGone"]]);
   await admin.close();
   const history = (await b.get("/")).text.split("History")[1]!;
-  expect(history).toContain("30 Nov 2026 at 09:10 Gone: The Hub's database does not answer, so nothing new is recorded.");
+  expect(history).toContain("30 Nov 2026 at 09:10 Cleared: The Hub's database does not answer, so nothing new is recorded.");
   expect(history).toContain("30 Nov 2026 at 09:05 Warning: The Hub's database does not answer, so nothing new is recorded.");
-  expect(history.indexOf("09:10 Gone")).toBeLessThan(history.indexOf("09:05 Warning"));
+  expect(history.indexOf("09:10 Cleared")).toBeLessThan(history.indexOf("09:05 Warning"));
 }, SLOW);
 
 test("[BD21] imprnt hub check runs the same check and prints the same warnings: what is wrong, what to do, and the facts", async () => {
