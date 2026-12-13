@@ -20,11 +20,11 @@ test("[BD26][BD31][BD32][BD33][CH20] Chats lists every chat by its own name with
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived" && !(await chatNamed(h, "Old plans")))).toBe(true);
   const b = await testBoard(h.t);
   const page = await b.get("/chats");
-  expect(page.text).toContain(`General Mara Lind: Mara Lind's, on Discord · Lind household open · runs on Claude Code opus, model opus, effort high, on ${h.t.machine}`);
-  expect(page.text).toContain("General Sam Okafor: Sam Okafor's, on Discord · Lind household open");
+  expect(page.text).toContain(`General Mara Lind Mara Lind Discord · Lind household open Claude Code opus model opus, effort high, on ${h.t.machine}`);
+  expect(page.text).toContain("General Sam Okafor Sam Okafor Discord · Lind household open");
   const [open, archived] = page.text.split(" Archived ");
   expect(open).not.toContain("Recipes");
-  expect(archived).toContain("Recipes: Mara Lind's, on Discord · Lind household archived");
+  expect(archived).toContain("Recipes Mara Lind Discord · Lind household archived");
   expect(archived).toContain("Reopen");
   expect(page.text).not.toContain("Old plans");
   // A chat is called by its name, never an id, and the page shows nothing a person may not be shown.
@@ -54,7 +54,7 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   // The engine was really started with those servers.
   expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain('"notes":{"command":"notes-server"');
   // The Chats list shows the model the answer came from; a failed turn and a handover after it never replace it.
-  expect((await b.get("/chats")).text).toContain("Recipes: Mara Lind's, on Discord · Lind household open · runs on Claude Code opus, model claude-opus-4-5-20251101, effort high");
+  expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord · Lind household open Claude Code opus model claude-opus-4-5-20251101, effort high");
   h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model refused the request" }] });
   const failed = h.discord.say(recipes.place, "111", "again");
   expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);

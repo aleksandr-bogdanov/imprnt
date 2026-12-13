@@ -15,7 +15,7 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { keptRunning } from "../chat/turns.ts";
 import { chatWaits } from "../slots/slots.ts";
-import { esc, layout, t, time, type Page } from "./html.ts";
+import { card, dot, esc, fold, kv, lab, layout, section, t, time, type Page } from "./html.ts";
 import { when } from "../logins/state.ts";
 import { isAgentMessage, speakerOf } from "../messages/messages.ts";
 import { talkText } from "../chat/harvest.ts";
@@ -29,16 +29,29 @@ import { talkText } from "../chat/harvest.ts";
 export interface Held { from: string; chat: string; until: Date | null; plan: string }
 
 /** `ran_on` is the model the chat's last answer really ran on, as its turn recorded it (BD29). */
-export interface ChatListRow extends ChatRow { person_name: string; server_name?: string | null; ran_on: string | null }
+export interface ChatListRow extends ChatRow { person_name: string; server_name?: string | null; ran_on: string | null; answering?: boolean }
 
 const STATES: Record<string, LineKey> = { open: "stateOpen", making: "stateMaking", archiving: "stateArchiving", archived: "stateArchived", deleting: "stateDeleting" };
 const platformName = (p: string) => line(p === "discord" ? "platformDiscord" : "platformTelegram");
 
-/** What a chat runs on, as a person reads it. */
-function runsOn(page: Page, a: Agents, c: ChatRow): string {
+/** What a chat runs on, as the Chats list shows it: the setup's name, then the model it really ran on (BD29), its effort and machine, small. */
+function runsOn(page: Page, a: Agents, c: ChatListRow): string {
   const s = setupOf(a, c);
-  if (!s) return t(page, "chatRunsOnNothing");
-  return t(page, "chatRunsOn", { setup: presetName(s.base), model: (c as ChatListRow).ran_on ?? s.model, effort: s.preset.effort, machine: c.machine });
+  if (!s) return `<span class="soft">${t(page, "chatRunsOnNothing")}</span>`;
+  return `${esc(presetName(s.base))}<small class="sub">${t(page, "chatsRunsOnDetail", { model: c.ran_on ?? s.model, effort: s.preset.effort, machine: c.machine })}</small>`;
+}
+
+/** A chat's place in the list: what needs a person first, then what answers now, then the quiet ones. */
+type Group = "needs" | "working" | "open" | "paused" | "changing";
+const GROUPS: [Group, LineKey][] = [["needs", "chatsGroupNeeds"], ["working", "chatsGroupWorking"], ["open", "chatsGroupOpen"], ["paused", "chatsGroupPaused"], ["changing", "chatsGroupChanging"]];
+const groupOf = (c: ChatListRow): Group => c.gone_at ? "needs" : c.state !== "open" ? "changing" : c.paused ? "paused" : c.answering ? "working" : "open";
+
+/** A chat's state as one word with its dot: teal and breathing while it answers, ink when it needs a person, grey when quiet. */
+function listState(page: Page, c: ChatListRow): string {
+  const g = groupOf(c);
+  const [kind, cls, key]: ["on" | "bad" | "idle", string, LineKey] = g === "needs" ? ["bad", "st-bad", "stateGone"] : g === "working" ? ["on", "st-work", "stateAnswering"]
+    : g === "paused" ? ["idle", "st-idle", "statePaused"] : ["idle", "st-idle", STATES[c.state] ?? "stateOpen"];
+  return `<span class="st ${cls}">${dot(kind)}<span class="w">${t(page, key)}</span></span>`;
 }
 
 /** Whether the Board offers Reconnect for a gone chat: when the person's General is gone too, so General cannot ask (CH53). */
@@ -51,28 +64,47 @@ async function boardReconnects(sql: SQL, c: ChatRow): Promise<boolean> {
 /** The model of a chat's last answer, as its turn recorded it: a failed turn, a handover or a worker's turn is no answer of the chat's (BD29). */
 const RAN_ON = "(select coalesce(t.reported_model, t.model) from turns t where t.chat = c.id and t.ended = 'answered' and not t.handover and t.worker is null order by t.id desc limit 1)";
 
+/** Whether a turn of the chat runs now, as `turnRuns` reads it, for every row of the list at once. */
+const ANSWERING = "exists (select 1 from jobs j where j.chat = c.id and j.kind in ('turn', 'handover') and j.stopped_at is null)";
+
 export async function chatsData(sql: SQL): Promise<(ChatListRow & { reconnect: boolean })[]> {
-  const rows = await sql.unsafe(`select c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on from chats c join people p on p.id = c.person order by p.id, c.id`) as ChatListRow[];
+  const rows = await sql.unsafe(`select c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on, ${ANSWERING} as answering from chats c join people p on p.id = c.person order by p.id, c.id`) as ChatListRow[];
   return await Promise.all(rows.map(async (r) => ({ ...r, reconnect: await boardReconnects(sql, r) })));
 }
 
-const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit">${t(page, key)}</button></form>`;
+/** A one-button form; `quiet` for a press that is not the page's main one. */
+const button = (page: Page, action: string, key: LineKey, quiet = false) => `<form method="post" action="${action}"><button type="submit"${quiet ? ` class="quiet"` : ""}>${t(page, key)}</button></form>`;
 
-/** The chats, each by its own name (BD32 BD33), its state and what it runs on (BD26); archived ones only under Archived (BD31). */
+const platformOf = (c: ChatListRow) => c.server_name ? line("discordServerName", { server: c.server_name }) : platformName(c.platform);
+
+/** The chats, each by its own name (BD32 BD33), its state and what it runs on (BD26), grouped by state; archived ones only under Archived (BD31). */
 export function chatsPage(page: Page, chats: (ChatListRow & { reconnect: boolean })[], a: Agents, held: Held[] = [], zone = "UTC"): string {
-  if (!chats.length) return layout(page, "navChats", `<p>${t(page, "noChats")}</p>`);
-  // A message between chats that its plan holds shows here, with its chat and reset, until it runs (AM17).
-  const heldList = held.length ? `<h2>${t(page, "boardMessagesHeld")}</h2><ul>${held.map((m) => `<li>${(m.until === null ? t(page, "boardMessageHeldUnknown", { from: m.from, chat: m.chat, plan: m.plan }) : t(page, "boardMessageHeld", { from: m.from, chat: m.chat, plan: m.plan, time: when(m.until, zone) }))}</li>`).join("")}</ul>` : "";
-  const item = (c: ChatListRow & { reconnect: boolean }) => {
-    const link = `<a href="/chats/${c.id}">${t(page, "chatsItem", { chat: c.name, person: c.person_name, platform: c.server_name ? line("discordServerName", { server: c.server_name }) : platformName(c.platform) })}</a>`;
-    const state = c.gone_at ? t(page, "stateGone") : t(page, STATES[c.state] ?? "stateOpen") + (c.paused ? ` · ${t(page, "statePaused")}` : "");
-    const gone = c.reconnect ? `<p><strong>${t(page, "boardChannelGoneLead")}</strong> ${t(page, "boardChannelGone", { chat: c.name })}</p>${button(page, `/chats/${c.id}/reconnect`, "buttonReconnect")}` : "";
-    const reopen = c.state === "archived" ? button(page, `/chats/${c.id}/reopen`, "buttonReopen") : "";
-    return `<li>${link}<p>${state} · ${runsOn(page, a, c)}</p>${gone}${reopen}</li>`;
-  };
-  const open = chats.filter((c) => c.state !== "archived");
+  if (!chats.length) return layout(page, "navChats", `<p class="empty">${t(page, "noChats")}</p>`);
+  // A message between chats that its plan holds shows first, with its chat and reset, until it runs (AM17).
+  const heldList = held.length ? card(`<h2>${t(page, "boardMessagesHeld")}</h2><ul class="rows">${held.map((m) => `<li>${(m.until === null ? t(page, "boardMessageHeldUnknown", { from: m.from, chat: m.chat, plan: m.plan }) : t(page, "boardMessageHeld", { from: m.from, chat: m.chat, plan: m.plan, time: when(m.until, zone) }))}</li>`).join("")}</ul>`, "chats-held") : "";
+  // A gone channel that only the Board can bring back: the one press it needs, above the list (CH53).
+  const gone = chats.filter((c) => c.reconnect).map((c) => card(`<p><strong>${t(page, "boardChannelGoneLead")}</strong> ${t(page, "boardChannelGone", { chat: c.name })}</p>` +
+    `<div class="row">${button(page, `/chats/${c.id}/reconnect`, "buttonReconnect")}</div>`, "chats-gone")).join("");
+  // One list per state, its rows laid out as columns from a tablet up and stacked, each value under its label, on a phone.
+  const head = (archived: boolean) => `<li class="chats-h" aria-hidden="true"><span>${t(page, "chatsColChat")}</span><span>${t(page, "chatsColPerson")}</span><span>${t(page, "chatsColState")}</span>` +
+    `<span>${t(page, "chatsColRunsOn")}</span><span>${t(page, "chatsColLast")}</span>${archived ? "<span></span>" : ""}</li>`;
+  const row = (c: ChatListRow) => `<li class="chats-r${c.state === "archived" ? " arch" : ""}"><div class="c name"><a class="name" href="/chats/${c.id}">${esc(c.name)}</a></div>` +
+    `<div class="c" data-k="${t(page, "chatsColPerson")}">${esc(c.person_name)}<small class="sub">${esc(platformOf(c))}</small></div>` +
+    `<div class="c" data-k="${t(page, "chatsColState")}">${listState(page, c)}</div>` +
+    `<div class="c" data-k="${t(page, "chatsColRunsOn")}">${runsOn(page, a, c)}</div>` +
+    `<div class="c" data-k="${t(page, "chatsColLast")}">${c.last_message_at ? `<time>${esc(time(page, new Date(c.last_message_at)))}</time>` : `<span class="soft">${t(page, "chatsNoMessages")}</span>`}</div>` +
+    (c.state === "archived" ? `<div class="c act">${button(page, `/chats/${c.id}/reopen`, "buttonReopen")}</div>` : "") + `</li>`;
+  const table = (rows: ChatListRow[], archived = false) => `<ul class="rows chats-t${archived ? " arch" : ""}">${head(archived)}${rows.map(row).join("")}</ul>`;
+  const live = chats.filter((c) => c.state !== "archived");
+  const groups = GROUPS.map(([g, key]) => {
+    const rows = live.filter((c) => groupOf(c) === g);
+    return rows.length ? `<section class="chats-group">${lab(t(page, key), `<b>${rows.length}</b>`)}${card(table(rows), "chats-card")}</section>` : "";
+  }).join("");
   const archived = chats.filter((c) => c.state === "archived");
-  return layout(page, "navChats", heldList + `<ul>${open.map(item).join("")}</ul>` + (archived.length ? `<h2>${t(page, "chatsArchived")}</h2><ul>${archived.map(item).join("")}</ul>` : ""));
+  // A list with a chat answering reads itself again, so its state word follows the turn; the list has no field to type into.
+  if (live.some((c) => groupOf(c) === "working")) page.refresh = 20;
+  return layout(page, "navChats", `<div class="area-chats chats-list">` + heldList + gone + groups +
+    (archived.length ? section("archived", t(page, "chatsArchived"), table(archived, true), { meta: `<b>${archived.length}</b>` }) : "") + `</div>`);
 }
 
 /** The lists a chat's engine really starts with (BD37): its MCP servers and permissions, from what its driver starts it with. */
@@ -91,7 +123,8 @@ export interface ChatPageData {
   agent?: { starting?: boolean; running: boolean; fresh: boolean; at: Date | null };
   /** The model the chat's last turn really ran on, as the engine reported it, else as the Hub asked it (BD29). */
   ranOn: string | null;
-  history: { id: number; who: string | null; text: string; answer: string | null; at: Date }[];
+  /** `kind` marks the Hub's own lines and a worker's or council's report, which the page shows quieter. */
+  history: { id: number; who: string | null; text: string; answer: string | null; at: Date; kind?: string }[];
   more: boolean;
   slowest: { text: string; received: Date; acked: Date | null; started: Date | null; answered: Date; delivered: Date | null; said: string[] }[];
   cost: { sum: number | null; plan: boolean; any: boolean };
@@ -105,6 +138,10 @@ export interface ChatPageData {
   overMemory?: boolean;
   /** The efforts each model's engine, on the version the chat's machine runs, listed, by engine, provider and model: the setup form's choices (EN25). */
   listed?: Record<string, string[]>;
+  /** Whether its agent is kept running between messages, by its own switch or the household's (SL01 SL03). */
+  kept?: boolean;
+  /** The names behind the Discord mentions its history holds, by channel and by account: a page never shows an id (BD32). */
+  mentions?: { channels: Record<string, string>; people: Record<string, string> };
 }
 
 /** The start of the Spend period: its days back from now, over which each chat's cost is shown (LG17 BD58). */
@@ -150,7 +187,7 @@ export async function chatData(sql: SQL, id: number, before: number | null, s: S
     (ChatPageData["history"][number] & { kind: string; from_name: string | null; from_person_name: string | null; council_label: string | null; council_question: string | null })[])
     .map(({ kind, from_name, from_person_name, council_label, council_question, ...m }) => {
       const text = talkText({ kind, text: m.text, council_label, council_question });
-      return isAgentMessage(kind) ? { ...m, text, who: speakerOf({ from_name, from_person_name }) } : { ...m, text };
+      return isAgentMessage(kind) ? { ...m, kind, text, who: speakerOf({ from_name, from_person_name }) } : { ...m, kind, text };
     });
   const slow = await sql`select m.id, coalesce(o.kind, m.kind) as kind, m.text, m.received_at, m.acked_at, m.started_at, m.answered_at, m.delivered_at,
                            (select k.label from councils k where k.id = coalesce(o.council, m.council)) as council_label,
@@ -167,12 +204,20 @@ export async function chatData(sql: SQL, id: number, before: number | null, s: S
                     ) meanwhile order by at, text` as { text: string }[]).map((p) => p.text.replace(/^-# /gm, "")),
   })));
   const moves = (await sql`select id, label, cancellable from jobs where chat = ${id} and kind = 'move' and stopped_at is null order by id` as ChatPageData["moves"]);
+  // The mentions the shown words hold, named as the household knows them.
+  const said = [...rows.flatMap((r) => [r.text, r.answer ?? ""]), ...slowest.flatMap((m) => [m.text, ...m.said])].join("\n");
+  const ids = (re: RegExp) => [...new Set([...said.matchAll(re)].map((m) => m[1]!))];
+  const channelIds = ids(/<#(\d+)>/g), accountIds = ids(/<@!?(\d+)>/g);
+  const mentions = {
+    channels: channelIds.length ? Object.fromEntries((await sql`select place, name from chats where platform = 'discord' and place = any(${sql.array(channelIds, "text")})` as { place: string; name: string }[]).map((r) => [r.place, r.name])) : {},
+    people: accountIds.length ? Object.fromEntries((await sql`select a.account, p.name from accounts a join people p on p.id = a.person where a.platform = 'discord' and a.account = any(${sql.array(accountIds, "text")})` as { account: string; name: string }[]).map((r) => [r.account, r.name])) : {},
+  };
   return {
     chat, running, ranOn: chat.ran_on,
     agent: { ...await runnerHealth(sql, chat.machine, now),
       starting: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is null limit 1`).length > 0,
       running: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is not null limit 1`).length > 0 },
-    history: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE, slowest,
+    history: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE, slowest, mentions, kept: keptRunning(chat, s),
     cost: await costOf(sql, id, spendSince(now, s.spendPeriod)), period: line("periodDays", { days: s.spendPeriod }), moves, reconnect: await boardReconnects(sql, chat),
     waits: await chatWaits(sql, id),
     // Stopped for memory until an agent of the chat starts again: other work of it, a file's download, is no agent.
@@ -201,81 +246,161 @@ export async function stopTurns(sql: SQL, chat: number, restart = false): Promis
   return (await sql`update jobs set stop_asked = true, stop_by = coalesce(stop_by, 'page') where chat = ${chat} and (kind in ('turn', 'handover') or (${restart} and kind = 'session')) and stopped_at is null returning id`).length > 0;
 }
 
-/** A chat's own page: its setup as it really runs (BD35 BD36 BD37 BD29), the buttons that need no agent (BD38 BD52 to BD59), its history (BD40 BD57) and slowest answers (BD41). */
+/** The markers `chatPage` arranges a chat's page by: the side's slot for its Agent and status-in-chat cards, where the person's tools start, the Agent card, the slowest answers. */
+export const CHAT_SLOT = "<!--chat:slot-->", CHAT_TOOLS = "<!--chat:tools-->", CHAT_ACTIONS = "<!--chat:actions-->", CHAT_SLOW = "<!--chat:slow-->";
+
+/** Its agent's state as the store shows it: paused, stopped over its own memory limit, waiting for a slot, answering a message, or kept running between messages (SL01 SL18 SL20 SL26). */
+function agentState(d: ChatPageData): LineKey {
+  const c = d.chat;
+  return c.paused ? "stateNotRunningPaused" : d.overMemory ? (d.kept ? "stateOverMemoryKept" : "stateOverMemoryPerMessage")
+    : !d.agent?.fresh ? "stateOutOfTouch" : d.waits ? "stateWaitingMemory" : d.running ? "stateAnswering" : d.agent.running ? "stateRunning" : d.agent.starting ? "stateStarting" : "stateNotRunning";
+}
+
+/** The state beside a chat's name: the chat's own while its channel is gone or it is not open, else its agent's, with when it was read (X19). Only a running turn's word moves. */
+function stateAside(page: Page, d: ChatPageData): string {
+  const c = d.chat;
+  if (c.gone_at) return `<span class="chat-state">${dot("bad")}<span class="w st-bad">${t(page, "stateGone")}</span></span>`;
+  if (c.state !== "open") return `<span class="chat-state">${dot("idle")}<span class="w">${t(page, STATES[c.state] ?? "stateOpen")}</span></span>`;
+  const key = agentState(d);
+  const kind = key === "stateAnswering" || key === "stateStarting" ? "on" : key === "stateOutOfTouch" || key === "stateOverMemoryKept" || key === "stateOverMemoryPerMessage" ? "bad" : "idle";
+  const word = `<span class="w${key === "stateAnswering" ? " working" : kind === "bad" ? " st-bad" : ""}">${t(page, key)}</span>`;
+  return `<span class="chat-state"><span class="k">${t(page, "chatKeptLabel")}</span>${dot(kind)}${word}</span>` +
+    (d.agent?.at ? `<small class="chat-asof">${t(page, "asOf", { time: time(page, d.agent.at) })}</small>` : "");
+}
+
+/**
+ * A chat's own page, its side: what needs a person, its setup as it really runs (BD35 BD36 BD37 BD29), and the forms
+ * that change it (BD54 CH49). It also sets the page's head: the trail back to Chats and the state beside the name.
+ */
 export function chatSetupSection(page: Page, home: Home, programs: Machine, a: Agents, s: Settings, d: ChatPageData): string {
   const c = d.chat;
   const setup = effectiveSetup(a, c);
   const nr = t(page, "notRecorded");
   const lists = startsWith(home, programs, a, c);
-  const rows: [LineKey, string, Record<string, string>?][] = [
-    ["chatMachine", esc(c.machine)],
-    ["chatEngine", setup ? esc(engineName(setup.preset.engine)) : nr],
-    ["chatModel", setup ? esc(setup.model) : nr],
-    ["chatRanOn", d.ranOn ? esc(d.ranOn) : nr],
-    ["chatEffort", setup ? esc(setup.preset.effort) : nr],
-    ["chatPlatform", esc(c.server_name ? line("discordServerName", { server: c.server_name }) : platformName(c.platform))],
-    ["chatProvider", setup ? esc(setup.preset.provider) : nr],
-    ["chatPermissions", lists.permissions.length ? `<ul>${lists.permissions.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : nr],
-    ["chatServers", lists.servers.length ? `<ul>${lists.servers.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>` : nr],
-    ["chatCost", costWords(page, d.cost), { period: d.period }],
+  page.here = "/chats";
+  page.crumb = `<a href="/chats">${t(page, "navChats")}</a>`;
+  page.aside = stateAside(page, d);
+  // A gone channel the Board brings back (CH53), and a move that can still be cancelled (BD55), before anything else.
+  const needs = (d.reconnect ? card(`<p><strong>${t(page, "boardChannelGoneLead")}</strong> ${t(page, "boardChannelGone", { chat: c.name })}</p>` +
+    `<div class="row">${button(page, `/chats/${c.id}/reconnect`, "buttonReconnect")}</div>`, "chat-needs") : "") +
+    d.moves.map((m) => card(`<div class="row"><p class="spacer">${esc(m.label)}</p>${m.cancellable ? button(page, `/jobs/${m.id}/stop`, "buttonCancel", true) : ""}</div>`, "chat-move")).join("");
+  // The model of the last answer shows when nothing recorded it or it differs from the setup's (BD29 BD35).
+  const ranOn: [string, string][] = d.ranOn && setup && d.ranOn === setup.model ? [] : [[t(page, "chatRanOn"), d.ranOn ? esc(d.ranOn) : nr]];
+  const mode = t(page, d.kept ? "chatViewModeKept" : "chatViewModePerMessage");
+  const rows: [string, string][] = [
+    [t(page, "chatMachine"), esc(c.machine)],
+    [t(page, "chatEngine"), setup ? esc(engineName(setup.preset.engine)) : nr],
+    [t(page, "chatModel"), setup ? esc(setup.model) : nr],
+    ...ranOn,
+    [t(page, "chatEffort"), setup ? esc(setup.preset.effort) : nr],
+    [t(page, "chatViewMode"), c.kept === null || c.kept === undefined ? t(page, "chatViewModeDefault", { mode: line(d.kept ? "chatViewModeKept" : "chatViewModePerMessage") }) : mode],
+    [t(page, "chatPlatform"), esc(platformOf(c))],
+    [t(page, "chatProvider"), setup ? esc(setup.preset.provider) : nr],
+    [t(page, "chatCost", { period: d.period }), costWords(page, d.cost)],
+    // The real lists its engine starts with, folded: they are long, and a rule may hold a folder (BD37).
+    ...(lists.permissions.length ? [] : [[t(page, "chatPermissions"), nr] as [string, string]]),
+    ...(lists.servers.length ? [] : [[t(page, "chatServers"), nr] as [string, string]]),
   ];
-  const dl = `<h2>${t(page, "chatSetupHeading")}</h2><dl>${rows.map(([k, v, slots]) => `<dt>${t(page, k, slots)}</dt><dd>${v}</dd>`).join("")}</dl>`;
-  // A change of setup, model or effort, which applies from the chat's next reply (BD54 EN15).
+  const perms = lists.permissions.length ? fold(t(page, "chatViewPermissions", { n: lists.permissions.length }), `<ul class="chat-rules">${lists.permissions.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`) : "";
+  const servers = lists.servers.length ? fold(t(page, "chatServers"), `<ul class="chat-pills">${lists.servers.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`) : "";
+  const facts = card(`<h2>${t(page, "chatSetupHeading")}</h2>` + kv(rows) + (perms || servers ? `<div class="chat-lists">${perms}${servers}</div>` : ""), "chat-facts");
+  // A change of setup, model or effort, which applies from the chat's next reply (BD54 EN15). The effort it runs on
+  // stays as it is when an unchanged form is saved (EN15); the efforts its engine listed for the model are suggestions,
+  // and so are the setup's models: either may be typed for the engine to judge (EN25 EN26). The efforts' list comes
+  // first: it is the list the form's own checks read.
   const presetOptions = a.presets.map((p) => `<option value="${esc(presetId(p))}"${setup && presetId(setup.base) === presetId(p) ? " selected" : ""}>${esc(presetName(p))}</option>`).join("");
-  // The effort it runs on stays as it is when an unchanged form is saved (EN15); the efforts its engine listed for the
-  // model are the only choices, and another name may be typed for the engine to judge (EN25).
   const listed = setup ? d.listed?.[`${setup.preset.engine}/${setup.preset.provider}/${setup.model}`] ?? [] : [];
   const efforts = setup ? [...new Set([...listed, setup.preset.effort])] : [];
-  const change = `<h2>${t(page, "chatChangeHeading")}</h2><form method="post" action="/chats/${c.id}/setup">` +
-    `<p><label>${t(page, "chatEngine")} <select name="preset">${presetOptions}</select></label></p>` +
-    `<p><label>${t(page, "chatModel")} <input name="model" value="${esc(setup?.model ?? "")}"></label></p>` +
-    `<p><label>${t(page, "chatEffort")} <input name="effort" value="${esc(setup?.preset.effort ?? "")}" list="efforts-${c.id}"></label><datalist id="efforts-${c.id}">${efforts.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("")}</datalist></p>` +
-    `<p>${t(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })}</p>` +
-    `<button type="submit">${t(page, "settingsSave")}</button></form>`;
-  // The chat's own compaction, or the household's (CH49).
-  const compaction = `<h2>${t(page, "settingCompaction")}</h2><p>${t(page, "settingCompactionAbout")}</p><form method="post" action="/chats/${c.id}/compaction">` +
-    `<input name="compaction" value="${esc(c.compaction ?? "")}" placeholder="${esc(compactionText(s.compaction))}"><p>${t(page, "chatCompactionDefault", { value: compactionText(s.compaction) })}</p>` +
-    `<button type="submit">${t(page, "settingsSave")}</button></form>`;
-  return dl + change + compaction + keptSection(page, s, c, d);
+  const options = (values: string[]) => values.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
+  const change = card(`<h2>${t(page, "chatChangeHeading")}</h2><form method="post" action="/chats/${c.id}/setup"><datalist id="efforts-${c.id}">${options(efforts)}</datalist>` +
+    `<label class="field"><span class="k">${t(page, "chatEngine")}</span><select name="preset">${presetOptions}</select></label>` +
+    `<label class="field"><span class="k">${t(page, "chatModel")}</span><input name="model" value="${esc(setup?.model ?? "")}" list="models-${c.id}" autocomplete="off" spellcheck="false"></label><datalist id="models-${c.id}">${options(setup ? modelsOf(setup.preset) : [])}</datalist>` +
+    `<label class="field"><span class="k">${t(page, "chatEffort")}</span><input name="effort" value="${esc(setup?.preset.effort ?? "")}" list="efforts-${c.id}" autocomplete="off" spellcheck="false"></label>` +
+    `<p class="hint">${t(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })}</p>` +
+    `<div class="row"><button type="submit">${t(page, "settingsSave")}</button></div></form>`, "chat-change");
+  // The chat's own compaction, or the household's when empty (CH49).
+  const household = compactionText(s.compaction);
+  const compaction = card(`<h2 id="compaction-${c.id}">${t(page, "settingCompaction")}</h2><form method="post" action="/chats/${c.id}/compaction">` +
+    `<div class="field"><input name="compaction" value="${esc(c.compaction ?? "")}" placeholder="${esc(household)}" list="compactions-${c.id}" aria-labelledby="compaction-${c.id}" autocomplete="off" spellcheck="false">` +
+    `<datalist id="compactions-${c.id}">${options([...new Set(["off", household])])}</datalist>` +
+    `<p class="hint">${t(page, "chatCompactionDefault", { value: household })} ${t(page, "settingCompactionAbout")}</p></div>` +
+    `<div class="row"><button type="submit">${t(page, "settingsSave")}</button></div></form>`, "chat-compaction");
+  return needs + facts + CHAT_SLOT + change + compaction + CHAT_TOOLS;
 }
 
-/** A chat's Kept running switch (SL01 SL02 SL03): what it does now, and the choices; unset follows the household default. */
-function keptSection(page: Page, s: Settings, c: ChatRow, d: Pick<ChatPageData, "running" | "waits" | "overMemory" | "agent">): string {
-  const kept = keptRunning(c, s);
-  // Its agent's state as the store shows it: paused, stopped over its own memory limit, waiting for a slot, answering a
-  // message, or kept running between messages (SL01 SL18 SL20 SL26).
-  const state = c.paused ? "stateNotRunningPaused" : d.overMemory ? (kept ? "stateOverMemoryKept" : "stateOverMemoryPerMessage")
-    : !d.agent?.fresh ? "stateOutOfTouch" : d.waits ? "stateWaitingMemory" : d.running ? "stateAnswering" : d.agent.running ? "stateRunning" : d.agent.starting ? "stateStarting" : "stateNotRunning";
-  const choice = (value: string, key: LineKey) => `<form method="post" action="/chats/${c.id}/kept"><input type="hidden" name="kept" value="${value}"><button type="submit">${t(page, key)}</button></form>`;
-  const now = `<p>${t(page, kept ? "chatKeptRunning" : "chatPerMessage")}${c.kept === null || c.kept === undefined ? ` ${t(page, "chatKeptDefault")}` : ""}</p>`;
-  return `<h2>${t(page, "chatKeptLabel")}</h2>${state ? `<p>${t(page, state)}${d.agent?.at ? ` · ${t(page, "asOf", { time: time(page, d.agent.at) })}` : ""}</p>` : ""}${now}` + (kept ? choice("per-message", "buttonPerMessage") : choice("kept", "buttonKeepRunning")) +
-    (c.kept === null || c.kept === undefined ? "" : choice("default", "buttonHouseholdDefault"));
-}
-
+/**
+ * A chat's Agent card: its Kept running switch, the current choice pressed (SL01 SL02 SL03), and the presses that need
+ * no agent: Pause or Resume (BD38), Compact, Reopen. Stop and Restart sit beside its name (BD59).
+ */
 export function chatButtons(page: Page, d: ChatPageData): string {
   const c = d.chat;
-  const out: string[] = [];
-  if (c.state === "archived") out.push(button(page, `/chats/${c.id}/reopen`, "buttonReopen"));
-  if (c.state === "open" && !c.gone_at) out.push(button(page, `/chats/${c.id}/compact`, "buttonCompact"));
-  if (d.reconnect) out.push(`<p><strong>${t(page, "boardChannelGoneLead")}</strong> ${t(page, "boardChannelGone", { chat: c.name })}</p>` + button(page, `/chats/${c.id}/reconnect`, "buttonReconnect"));
-  out.push(button(page, `/chats/${c.id}/${c.paused ? "resume" : "pause"}`, c.paused ? "buttonResume" : "buttonPause"));
-  for (const m of d.moves) if (m.cancellable) out.push(`<p>${esc(m.label)}</p>` + button(page, `/jobs/${m.id}/stop`, "buttonCancel"));
-  out.push(button(page, `/chats/${c.id}/restart`, "buttonRestart"));
-  return `<h2>${t(page, "chatActionsHeading")}</h2>${out.join("")}`;
+  const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
+  const choice = (value: string, key: LineKey) => `<button type="submit" name="kept" value="${value}"${own === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`;
+  const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}${own === "default" ? ` ${t(page, "chatKeptDefault")}` : ""}</p>`;
+  const presses: string[] = [];
+  if (c.state === "archived") presses.push(button(page, `/chats/${c.id}/reopen`, "buttonReopen"));
+  presses.push(c.paused ? button(page, `/chats/${c.id}/resume`, "buttonResume") : button(page, `/chats/${c.id}/pause`, "buttonPause", true));
+  if (c.state === "open" && !c.gone_at) presses.push(button(page, `/chats/${c.id}/compact`, "buttonCompact", true));
+  return CHAT_ACTIONS + card(`<h2>${t(page, "chatKeptLabel")}</h2><form method="post" action="/chats/${c.id}/kept"><div class="chat-mode" role="group" aria-label="${t(page, "chatViewMode")}">` +
+    choice("kept", "buttonKeepRunning") + choice("per-message", "buttonPerMessage") + choice("default", "buttonHouseholdDefault") + `</div></form>${now}` +
+    `<div class="row chat-presses">${presses.join("")}</div>`, "chat-agent");
 }
 
+/** A message's words as a person reads them: the basic Markdown a chat app shows drawn, and a mention by its name, never an id (BD32). */
+function talk(page: Page, text: string, d: ChatPageData): string {
+  const m = d.mentions ?? { channels: {}, people: {} };
+  const blocks: string[] = [];
+  let h = esc(text.replace(/\r\n?/g, "\n").trim())
+    // A fenced block keeps its lines as they are.
+    .replace(/\x60{3}[\w-]*\n?([\s\S]*?)\x60{3}/g, (_, code: string) => `\u0000${blocks.push(`<pre>${code.replace(/\n$/, "")}</pre>`) - 1}\u0000`)
+    .replace(/^-# /gm, "").replace(/^#{1,6} +/gm, "").replace(/^&gt; ?/gm, "")
+    .replace(/&lt;#(\d+)&gt;/g, (_, id: string) => m.channels[id] ? `#${esc(m.channels[id]!)}` : t(page, "chatViewOtherChannel"))
+    .replace(/&lt;@!?(\d+)&gt;/g, (_, id: string) => m.people[id] ? `@${esc(m.people[id]!)}` : t(page, "chatViewSomeone"))
+    .replace(/&lt;@&amp;\d+&gt;/g, () => t(page, "chatViewSomeone"))
+    .replace(/&lt;a?:(\w+):\d+&gt;/g, ":$1:")
+    .replace(/&lt;t:(\d+)(?::\w)?&gt;/g, (_, s: string) => esc(time(page, new Date(Number(s) * 1000))))
+    .replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>")
+    .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
+    .replace(/~~([^~\n]+)~~/g, "<s>$1</s>")
+    .replace(/\|\|([^|\n]+)\|\|/g, "$1")
+    .replace(/\[([^\]\n]+)\]\((?:https?:\/\/|mailto:)[^)\s]+\)/g, "$1")
+    .replace(/\n{3,}/g, "\n\n").replace(/\n/g, "<br>");
+  return h.replace(/\u0000(\d+)\u0000/g, (_, i: string) => blocks[Number(i)]!);
+}
+
+/** The day and the time of a moment, in the household's zone (BD10): the history heads each day once. */
+const dayOf = (page: Page, at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: page.zone, dateStyle: "medium" }).format(at);
+const clockOf = (page: Page, at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: page.zone, timeStyle: "short" }).format(at);
+
+/** The Hub's own lines, and a worker's or council's report: quieter than what people and agents said. */
+const QUIET_KINDS = new Set(["background", "worker", "council"]);
+
+/** A chat's history, newest first, a day heading each day (BD40 BD57), then its slowest answers (BD41). */
 export function chatHistory(page: Page, d: ChatPageData): string {
+  let day = "";
   // Each message its own anchor, which a chart's link to it opens (GF12).
-  const items = d.history.map((m) => `<li id="message-${m.id}"><time>${esc(time(page, new Date(m.at)))}</time> <strong>${esc(m.who ?? line("agentYou"))}</strong> ${esc(m.text)}${m.answer ? `<p>${esc(m.answer)}</p>` : ""}</li>`).join("");
-  const older = d.more ? `<p><a href="/chats/${d.chat.id}?before=${d.history.at(-1)!.id}">${t(page, "chatOlder")}</a></p>`
-    : d.chat.history_moved_at ? `<p>${t(page, "chatHistoryMoved", { date: time(page, new Date(d.chat.history_moved_at)) })} <a href="/backup">${t(page, "backupReadHistory")}</a></p>` : "";
+  const items = d.history.map((m) => {
+    const at = new Date(m.at);
+    const head = dayOf(page, at) === day ? "" : `<li class="day">${esc(day = dayOf(page, at))}</li>`;
+    const hub = m.id < 0 || QUIET_KINDS.has(m.kind ?? "");
+    const who = m.id < 0 ? t(page, "chatViewHub") : esc(m.who ?? line("agentYou"));
+    return head + `<li id="message-${m.id}" class="msg${hub ? " hub" : ""}"><p class="meta"><time>${esc(clockOf(page, at))}</time><span class="who">${who}</span></p><div class="text">${talk(page, m.text, d)}</div>` +
+      (m.answer ? `<div class="reply"><p class="meta"><span class="who">${esc(d.chat.name)}</span></p><div class="text">${talk(page, m.answer, d)}</div></div>` : "") + `</li>`;
+  }).join("");
+  const older = d.more ? `<p class="row"><a class="btn quiet" href="/chats/${d.chat.id}?before=${d.history.at(-1)!.id}">${t(page, "chatOlder")}</a></p>`
+    : d.chat.history_moved_at ? `<p class="hint">${t(page, "chatHistoryMoved", { date: time(page, new Date(d.chat.history_moved_at)) })} <a href="/backup">${t(page, "backupReadHistory")}</a></p>` : "";
+  const history = card(`<h2>${t(page, "chatHistoryHeading")}</h2>` + (items ? `<ol class="chat-talk">${items}</ol>` : `<p class="empty">${t(page, "chatsNoMessages")}</p>`) + older, "chat-history");
   const slow = d.slowest.map((m) => {
     const at = (x: Date | null) => (x ? esc(time(page, new Date(x))) : t(page, "notRecorded"));
-    return `<li><p>${esc(m.text)}</p><p>${t(page, "chatSlowTimes", { received: at(m.received), acked: at(m.acked), started: at(m.started), answered: at(m.answered), delivered: at(m.delivered) })}</p>` +
-      (m.said.length ? `<ul>${m.said.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p>${t(page, "chatSlowNothingSaid")}</p>`) + `</li>`;
+    const secs = Math.round((new Date(m.answered).getTime() - new Date(m.received).getTime()) / 1000);
+    const took = secs < 120 ? t(page, "chatViewTookSeconds", { n: secs }) : t(page, "chatViewTookMinutes", { n: Math.round(secs / 60) });
+    return `<li><p class="chat-slow-head"><b class="num">${took}</b><span class="q">${talk(page, m.text, d)}</span></p>` +
+      `<p class="hint">${t(page, "chatSlowTimes", { received: at(m.received), acked: at(m.acked), started: at(m.started), answered: at(m.answered), delivered: at(m.delivered) })}</p>` +
+      (m.said.length ? `<ul class="chat-said">${m.said.map((x) => `<li>${talk(page, x, d)}</li>`).join("")}</ul>` : `<p class="hint">${t(page, "chatSlowNothingSaid")}</p>`) + `</li>`;
   }).join("");
-  return `<h2>${t(page, "chatHistoryHeading")}</h2><ul>${items}</ul>${older}<h2>${t(page, "chatSlowHeading")}</h2>${slow ? `<ul>${slow}</ul>` : `<p>${t(page, "notRecorded")}</p>`}`;
+  return history + CHAT_SLOW + card(`<h2>${t(page, "chatSlowHeading")}</h2>` + (slow ? `<ul class="rows chat-slow">${slow}</ul>` : `<p class="empty">${t(page, "notRecorded")}</p>`), "chat-slowest");
 }
+
 
 /** A press on a chat's page or the Chats page, carried out with no word from the chat's agent; the line the page then shows. */
 export async function chatPress(sql: SQL, home: Home, id: number, what: string, form: { get(name: string): unknown }, now: Date): Promise<Line | null> {
@@ -298,7 +423,7 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
     case "pause":
     case "resume":
       await sql`update chats set paused = ${what === "pause"} where id = ${chat.id}`;
-      return line("settingsSaved");
+      return line(what === "pause" ? "chatPausedNotice" : "chatResumedNotice", { chat: chat.name });
     case "restart":
       // The running turn's engine ends, as a stall restart ends it; the next message starts the engine again, and the
       // cut-off turn does not carry on by itself (BD59 CT06).

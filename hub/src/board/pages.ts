@@ -9,7 +9,8 @@ import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Warning } from 
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
 import { toolSettings } from "../tools/board.ts";
-import { esc, layout, layoutNamed, s, t, time, type Page } from "./html.ts";
+import { card, esc, field, layout, layoutNamed, s, t, time, toast, type Page } from "./html.ts";
+import { CHAT_ACTIONS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
 import { useButton } from "./slots.ts";
 import { councilsForm } from "../councils/board.ts";
 
@@ -364,18 +365,34 @@ const CHOICE_NAMES: Record<string, LineKey> = {
   off: "choiceOff", actions: "choiceActions", full: "choiceFull", trail: "choiceTrail", everything: "choiceEverything",
 };
 
-/** A chat's page: its own choice for While it works, After the answer and Detail, or the default (PC20), and Stop (PC30). */
+/** The notices of a press on a chat's page that say it did not happen: they stay until the page is read again. */
+const CHAT_REFUSALS: LineKey[] = ["settingsBad", "lineSetupChangeRefused", "chatNotArchived", "chatNotOpen", "chatNotGone", "jobStopNotSent", "storeUnreadable"];
+const saysLine = (notice: string, key: LineKey) => new RegExp(`^${line(key).replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\w+\}/g, "[\\s\\S]*")}$`).test(notice);
+
+/**
+ * A chat's page: beside its name its state, Stop while a turn runs (PC30) and Restart (BD59); then its history on the
+ * left and, on the right, its setup, its Agent card, its own choice for While it works, After the answer and Detail, or
+ * the default (PC20), its setup forms, its tools, slowest answers and downloads. The parts come from chats.ts, marked
+ * where each goes.
+ */
 export function chatPage(page: Page, c: ChatView, s: Settings): string {
-  const notice = c.notice === undefined ? "" : `<p>${esc(c.notice)}</p>`;
+  if (c.notice !== undefined) toast(page, esc(c.notice), CHAT_REFUSALS.some((k) => saysLine(c.notice!, k)));
   const select = (key: "whileWorking" | "afterAnswer" | "detail", column: "while_working" | "after_answer" | "detail", choices: readonly string[]) =>
-    `<div><h3><label for="${key}">${t(page, SETTINGS[key].label)}</label></h3><p>${t(page, SETTINGS[key].about)}</p><select id="${key}" name="${key}">` +
-    `<option value="">${t(page, "chatFollowDefault", { value: line(CHOICE_NAMES[String(s[key])]!) })}</option>` +
-    choices.map((v) => `<option value="${esc(v)}"${c[column] === v ? " selected" : ""}>${t(page, CHOICE_NAMES[v]!)}</option>`).join("") + `</select></div>`;
-  const form = `<h2>${t(page, "chatProgressHeading")}</h2><p>${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress">` +
+    field(key, t(page, SETTINGS[key].label), `<select id="${key}" name="${key}">` +
+      `<option value="">${t(page, "chatFollowDefault", { value: line(CHOICE_NAMES[String(s[key])]!) })}</option>` +
+      choices.map((v) => `<option value="${esc(v)}"${c[column] === v ? " selected" : ""}>${t(page, CHOICE_NAMES[v]!)}</option>`).join("") + `</select>`, t(page, SETTINGS[key].about));
+  const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress">` +
     select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", AFTER_ANSWER) + select("detail", "detail", DETAILS) +
-    `<p><button type="submit">${t(page, "settingsSave")}</button></p></form>`;
-  const stop = `<h2>${t(page, "chatStopHeading")}</h2>` + (c.running
+    `<div class="row"><button type="submit">${t(page, "settingsSave")}</button></div></form>`, "chat-progress");
+  // Stop and Restart are emergency buttons: one press each, beside the state, Restart set apart from Stop (BD59).
+  page.aside = (page.aside ?? "") + `<div class="chat-now">` + (c.running
     ? `<form method="post" action="/chats/${c.id}/stop"><button type="submit">${t(page, "chatStop")}</button></form>`
-    : `<p>${t(page, "chatNoTurn")}</p>`);
-  return layoutNamed(page, c.name, notice + (c.before ?? "") + form + stop + (c.downloads ? downloadsSection(page, c.downloads) : "") + (c.after ?? ""));
+    : `<small class="chat-noturn">${t(page, "chatNoTurn")}</small>`) +
+    `<form method="post" action="/chats/${c.id}/restart"><button type="submit" class="quiet">${t(page, "buttonRestart")}</button></form></div>`;
+  const [setup, rest = ""] = (c.before ?? "").split(CHAT_TOOLS);
+  const [tools, agent = ""] = rest.split(CHAT_ACTIONS);
+  const [history, slow = ""] = (c.after ?? "").split(CHAT_SLOW);
+  const top = setup!.includes(CHAT_SLOT) ? setup!.replace(CHAT_SLOT, () => agent + form) : agent + form + setup;
+  const side = top + (tools!.trim() ? card(tools!, "chat-tools") : "") + slow + (c.downloads ? downloadsSection(page, c.downloads) : "");
+  return layoutNamed(page, c.name, `<div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }
