@@ -49,8 +49,11 @@ export async function workerData(sql: SQL, id: number): Promise<WorkerItem | nul
 
 const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit" class="quiet">${t(page, key)}</button></form>`;
 
-/** Seconds after which a page with something running reads itself again; never after a press, whose address is a POST's. */
-const REFRESH = 5;
+/**
+ * Seconds after which a page with something running reads itself again; never after a press, whose address is a POST's.
+ * A read closes every fold, so it comes seldom enough to read a fold opened in between, as on Chats.
+ */
+const REFRESH = 20;
 
 /** One shimmer per screen (the one label that is live): the first caller that asks gets it. */
 export function shimmerOnce(): () => string {
@@ -71,7 +74,16 @@ function marked(page: Page, key: LineKey, slots: Record<string, string | number>
 const setupWords = (a: Agents, w: WorkerItem) => { const p = w.ran_preset ?? findPreset(a, w.preset); return p ? presetName(p) : line("workerSetupGone"); };
 
 /** Its cost as a person reads it: the slot of a line that escapes it once. */
-const costWords = (w: WorkerItem) => (w.cost === null ? line("workerNoCost") : line("costWeek", { amount: Number(w.cost).toFixed(2) }));
+const costWords = (w: WorkerItem) => (w.cost === null ? line("workerNoCost") : line("workerCostShort", { amount: Number(w.cost).toFixed(2) }));
+
+/** A command's input as a person reads it: one text field is just its text; anything else its redacted JSON (X27). */
+function inputWords(input: Record<string, unknown> | undefined): { line: string; whole: string } | null {
+  if (!input || !Object.keys(input).length) return null;
+  const shown = cleaned(input) as Record<string, unknown>;
+  const only = Object.values(shown);
+  if (only.length === 1 && typeof only[0] === "string") return { line: only[0], whole: only[0] };
+  return { line: JSON.stringify(shown), whole: JSON.stringify(shown, null, 2) };
+}
 
 const isLive = (w: WorkerItem) => w.state === "waiting" || w.state === "working";
 
@@ -89,42 +101,52 @@ function commands(page: Page, w: WorkerItem, shimmer?: () => string): string {
   const live = w.state === "working";
   const steps = tools.map((c, i) => {
     const running = live && i === tools.length - 1;
-    const input = c.input && Object.keys(c.input).length ? JSON.stringify(cleaned(c.input)) : "";
+    const input = inputWords(c.input);
     const name = `<span class="tool${running && shimmer ? shimmer() : ""}">${esc(c.name)}</span>`;
     const body = !input ? name
-      : input.length <= SHORT_INPUT ? `${name} <code class="in">${esc(input)}</code>`
-      : `<details class="more cmd"><summary>${name} <span class="cut mono">${esc(input.slice(0, 60))}</span></summary><pre>${esc(JSON.stringify(cleaned(c.input), null, 2))}</pre></details>`;
+      : input.line.length <= SHORT_INPUT ? `${name} <code class="in">${esc(input.line)}</code>`
+      : `<details class="more cmd"><summary>${name} <span class="cut mono">${esc(input.line.slice(0, 60))}</span></summary><pre>${esc(input.whole)}</pre></details>`;
     return `<li data-state="${running ? "running" : "done"}"${running ? ` aria-current="step"` : ""}>${body}</li>`;
   });
   return `<ol class="trail cmds">${steps.join("")}</ol>`;
 }
 
-/** A worker's two lines: who and what, then its setup, machine, state and cost, the state with its dot. */
+/**
+ * A worker's two lines: its task, then its chat, its name (which its chat's lines call it by), setup, machine, state and
+ * cost, the state with its dot.
+ */
 function row(page: Page, a: Agents, w: WorkerItem, shimmer?: () => string): string {
-  const head = `<a class="wk-title" href="/workers/${w.id}">${t(page, "workerRow", { name: w.name, chat: w.chat_name, task: w.task })}</a>`;
+  const head = `<a class="wk-title" href="/workers/${w.id}">${esc(w.task)}</a>`;
   const live = w.state === "working" && shimmer ? shimmer() : "";
-  const facts = marked(page, "workerFacts", { setup: setupWords(a, w), machine: w.machine, state: line(STATES[w.state]), cost: costWords(w) }, "state", (v) => `<span class="wk-state${live}">${v}</span>`);
+  const facts = marked(page, "workerLine", { chat: w.chat_name, name: w.name, setup: setupWords(a, w), machine: w.machine, state: line(STATES[w.state]), cost: costWords(w) }, "state", (v) => `<span class="wk-state${live}">${v}</span>`);
   return `${head}<p class="wk-facts">${DOTS[w.state]}${facts}</p>`;
 }
 
 /** The count beside a list's label: "1 worker running", "3 workers running". */
 const runningWords = (page: Page, n: number) => (n === 1 ? t(page, "workersRunningOne") : t(page, "workersRunningMany", { n }));
 
-export function workersPage(page: Page, d: WorkersData, a: Agents, notice?: string): string {
+/**
+ * The Workers page. The finished workers and ended councils sit in a fold that opens by its own address, so a page that
+ * reads itself again keeps it shut, and the page opened on it reads itself never: what is finished does not move.
+ */
+export function workersPage(page: Page, d: WorkersData, a: Agents, notice?: string, open = false): string {
   if (notice) toast(page, esc(notice), notice === line("jobStopNotSent") || notice === line("councilFinishNotStarted") || notice === line("workersUnreadable"));
   const shimmer = shimmerOnce();
   const live = [
     ...d.live.map((w) => `<li class="wk" data-state="${w.state}">${row(page, a, w, shimmer)}<div class="actions">${button(page, `/workers/${w.id}/stop`, "chatStop")}</div></li>`),
     ...d.jobs.map((j) => `<li class="wk" data-state="working"><p class="wk-title">${t(page, "workerItem", { job: j.label, chat: j.chat })}</p><div class="actions">${button(page, `/jobs/${j.id}/stop`, "chatStop")}</div></li>`),
   ];
-  const liveCouncils = d.councils.filter((k) => LIVE.includes(k.state)).length;
-  const councils = councilsSection(page, d.councils, a, shimmer);
+  const liveCouncils = d.councils.filter((k) => LIVE.includes(k.state));
+  const councils = councilsSection(page, liveCouncils, a, shimmer);
+  const ended = councilsSection(page, d.councils.filter((k) => !LIVE.includes(k.state)), a);
   // A press's outcome shows even when nothing is left to list (X19).
-  if (!live.length && !d.finished.length && !councils) return layout(page, "navWorkers", `<div class="empty-state"><p>${t(page, "noWorkers")}</p><p>${t(page, "workersAbout")}</p></div>`);
-  const running = d.live.length + d.jobs.length;
-  if (running) page.aside = `<span class="wk-aside">${dot("on")}${runningWords(page, running)}</span>`;
+  if (!live.length && !d.finished.length && !councils && !ended) return layout(page, "navWorkers", `<div class="empty-state"><p>${t(page, "noWorkers")}</p><p>${t(page, "workersAbout")}</p></div>`);
+  const running = d.live.filter((w) => w.state === "working").length + d.jobs.length;
+  const waiting = d.live.length - d.live.filter((w) => w.state === "working").length;
+  const counts = [running ? `${dot("on")}${runningWords(page, running)}` : "", waiting ? `<span>${t(page, "workersWaitingCount", { n: waiting })}</span>` : ""].filter(Boolean);
+  if (counts.length) page.aside = `<span class="wk-aside">${counts.join(`<span aria-hidden="true">·</span>`)}</span>`;
   // The list reads itself again while anything on it runs; it has nothing to type into (BD08).
-  if ((running || liveCouncils) && !notice) page.refresh = REFRESH;
+  if ((d.live.length || d.jobs.length || liveCouncils.length) && !notice && !open) page.refresh = REFRESH;
   const usage = (w: WorkerItem) => t(page, "workerUsage", { input: Math.round(w.input ?? 0).toLocaleString("en-GB"), output: Math.round(w.output ?? 0).toLocaleString("en-GB") });
   const commandsFold = (w: WorkerItem) => {
     const n = (w.events ?? []).filter((e) => e.kind === "tool").length;
@@ -132,10 +154,13 @@ export function workersPage(page: Page, d: WorkersData, a: Agents, notice?: stri
     return `<details class="more"><summary>${n === 1 ? t(page, "workerCommandsOne") : t(page, "workerCommandsMany", { n })}</summary>${commands(page, w)}</details>`;
   };
   const finished = d.finished.map((w) => `<li class="wk" data-state="${w.state}">${row(page, a, w)}<p class="soft small">${usage(w)}</p>${commandsFold(w)}</li>`).join("");
+  // The fold's title is a link: opened, it is the page's own address with the fold open; pressed again, the plain page.
+  const toggle = `<a href="${open ? "/workers" : "/workers?finished=1#finished"}">${t(page, "workersFinished")}</a>`;
   return layout(page, "navWorkers",
     `<section class="wk-live"><h2 class="lab"><span>${t(page, "workersLive")}</span></h2>` +
-    (live.length ? `<ul class="cards wide wk-list">${live.join("")}</ul>` : `<p class="empty">${t(page, "workersNoneLive")}</p>`) + `</section>` +
-    (finished ? `<div class="wk-finished"><details><summary>${t(page, "workersFinished")}</summary><ul class="rows">${finished}</ul></details></div>` : "") + councils);
+    (live.length ? `<ul class="cards wide wk-list">${live.join("")}</ul>` : `<p class="empty">${t(page, "workersNoneLive")}</p>`) + `</section>` + councils +
+    (finished || ended ? `<div class="wk-finished" id="finished"><details${open ? " open" : ""}><summary>${toggle}</summary>` +
+      (finished ? `<ul class="rows">${finished}</ul>` : "") + (ended ? `<div class="wk-ended">${ended}</div>` : "") + `</details></div>` : ""));
 }
 
 /** A result too long to read at a glance is cut where a line or a sentence ends, the rest one press away. */
@@ -165,7 +190,7 @@ export function workerPage(page: Page, w: WorkerItem, a: Agents, notice?: string
   const raw = reported.length ? `<details class="more wk-raw"><summary>${t(page, "workerReportedHeading")}</summary><ol class="rows">${reported.map((e) => `<li><pre>${esc(JSON.stringify(cleaned(e)))}</pre></li>`).join("")}</ol></details>` : "";
   const when = (at: Date | null) => (at ? `<time>${esc(time(page, new Date(at)))}</time>` : `<span class="soft">${t(page, "notRecorded")}</span>`);
   const facts = kv([
-    [t(page, "workerFactTask"), esc(w.task)],
+    [t(page, "workerFactName"), esc(w.name)],
     [t(page, "workerFactChat"), `<a href="/chats/${Number(w.chat)}">${esc(w.chat_name)}</a>`],
     [t(page, "workerFactSetup"), esc(setupWords(a, w))],
     [t(page, "workerFactMachine"), esc(w.machine)],
@@ -176,5 +201,6 @@ export function workerPage(page: Page, w: WorkerItem, a: Agents, notice?: string
   ]);
   const side = `<div class="card wk-side">${facts}${live ? `<div class="actions">${button(page, `/workers/${w.id}/stop`, "chatStop")}</div>` : ""}</div>`;
   const main = `<div class="wk-main">${result}<section class="wk-sec"><h2>${t(page, "workerCommandsHeading")}</h2>${commands(page, w, shimmer)}${raw}</section></div>`;
-  return layoutNamed(page, w.name, `<div class="two wk-page">${side}${main}</div>`);
+  // The result first on a phone; beside the facts on a wide screen.
+  return layoutNamed(page, w.task, `<div class="two wk-page">${main}${side}</div>`);
 }

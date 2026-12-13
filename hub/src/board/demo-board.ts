@@ -278,7 +278,6 @@ async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram: FakeT
                 ${at(ago)}, ${s === "waiting" ? null : at(ago - 5_000)}, ${s === "done" ? at(ago - 10 * MIN) : null}, ${k!.id}, ${i + 1}, ${angle}, 1, 1) returning id` as { id: number }[];
       if (s === "done") await sql`insert into council_answers (council, seat, round, revision, text, at) values (${k!.id}, ${w!.id}, 1, 1, ${`From the ${angle} side: fix for two years, then review.`}, ${at(ago - 10 * MIN)})`;
     }
-    if (state !== "done") await sql`insert into jobs (chat, kind, label, machine, started_at, held_by) values (${c.id}, 'council', ${label}, ${t.machine}, ${at(ago)}, 'chats')`;
   };
   await council(samGeneral, "Mortgage renewal", "Fix the mortgage for two years or five, given the offers in my notes?", "running", 25 * MIN, null);
   await council(samGeneral, "Heat pump", "Is a heat pump worth it for our flat this winter?", "done", 6 * DAY, "Not this winter: the flat's insulation comes first. Revisit in spring.");

@@ -2,7 +2,8 @@ import type { SQL } from "bun";
 import { esc, t, type Page } from "../board/html.ts";
 import { agentsFromFile, findPreset, modelFor, presetName, presetNamedBy, type Agents, type Changed, type PersonSetup, type Preset, type SeatSetting } from "../engines/presets.ts";
 import { line, type LineKey } from "../text/catalog.ts";
-import { LIVE, seatName, seatState, STAGES, type CouncilRow } from "./councils.ts";
+import { LIVE, seatState, STAGES, type CouncilRow } from "./councils.ts";
+import { setupOf } from "../chat/setup.ts";
 import type { WorkerRow } from "../workers/workers.ts";
 
 // The Board's part of page 210: each person's Default council, Named councils and Default seats on the Settings page
@@ -107,6 +108,12 @@ export async function councilsData(sql: SQL): Promise<CouncilItem[]> {
   return out;
 }
 
+/** A seat as the Workers page names it: by its number in its council and its setup, never the name the Hub made for it. */
+const seatLabel = (a: Agents, w: WorkerRow) => {
+  const p = setupOf(a, { person: 0, preset: w.preset, model: w.model });
+  return line("councilSeatNumbered", { position: Number(w.seat), setup: p ? presetName(p.base) : line("workerSetupGone") });
+};
+
 const button = (page: Page, action: string, key: LineKey) => `<form method="post" action="${action}"><button type="submit" class="quiet">${t(page, key)}</button></form>`;
 
 /** A seat on the trail of its council: answered is done, a working seat runs, one with no answer failed, the rest wait. */
@@ -126,7 +133,7 @@ export function councilsSection(page: Page, list: CouncilItem[], a: Agents, shim
     const seats = k.seats.map((w) => {
       const step = seatStep(w);
       const moving = step === "running" && live && shimmer ? shimmer() : "";
-      const words = t(page, "councilSeatRow", { seat: seatName(a, w), state: line(seatState(w, w.answered)) });
+      const words = t(page, "councilSeatRow", { seat: seatLabel(a, w), state: line(seatState(w, w.answered)) });
       return `<li data-state="${step}">${moving ? `<span class="working">${words}</span>` : words}</li>`;
     }).join("");
     const buttons = (live ? button(page, `/councils/${k.id}/stop`, "chatStop") : "") + (k.state === "stuck" ? button(page, `/councils/${k.id}/finish`, "buttonFinish") : "");

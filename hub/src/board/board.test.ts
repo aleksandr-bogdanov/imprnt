@@ -130,7 +130,7 @@ test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboar
   expect((await b.get("/dashboards")).status).toBe(404);
   expect((await b.get("/chats")).text).toContain("No chats yet.");
   expect((await b.get("/workers")).text).toContain("No workers yet.");
-  expect((await b.get("/watchers")).text).toContain("No watchers yet.");
+  expect((await b.get("/watchers")).text).toContain("Watchers are not in this version of the Hub yet.");
   expect((await b.get("/backup")).text).toContain("No backup is set up yet.");
   const page = await b.get("/settings");
   await b.post("/settings", { version: versionOf(page.html), dashboards: "http://grafana.local:3000" });

@@ -42,11 +42,11 @@ export const PLUGIN_LINES = {
   pluginText: board("Text"),
   pluginSave: board("Save"),
   pluginNew: board("A new Hub plugin"),
-  pluginForAll: board("For all your chats"),
+  pluginForAll: board("Every chat"),
   pluginForChat: board("In {chat}"),
   pluginOn: board("On"),
   pluginOffButton: board("Off"),
-  pluginChatDefault: board("As for all chats"),
+  pluginChatDefault: board("Like every chat ({state})"),
   pluginMissing: board("There is no Hub plugin of that name."),
 
   // A turn's write line (X32): the notes it wrote, each with how it changed and where it is, the words a change took

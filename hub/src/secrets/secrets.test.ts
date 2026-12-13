@@ -320,7 +320,7 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   await b.post("/secrets/set", { name: "keys/openrouter", value: key });
   const desk = await h.chat(mara, "discord", "desk");
   const asked = await b.post("/secrets/remove", { name: "keys/openrouter" });
-  expect(asked.text).toContain(`the openrouter key is still used by ${general.name}, General Sam Okafor and ${desk.name}. They stop working until it is set again. Remove`);
+  expect(asked.text).toContain(`the openrouter key is still used by ${general.name}, General Sam Okafor and ${desk.name}. They stop working until it is set again. Keep it Remove`);
   // Nothing is removed until Remove is pressed on that line.
   expect(holds(join(h.t.home.keys, "openrouter"), key)).toBe(true);
   const done = await b.post("/secrets/remove", { name: "keys/openrouter", yes: "yes" });

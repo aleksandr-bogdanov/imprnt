@@ -46,7 +46,7 @@ for (const kind of ["daily", "full"] as const) test(`[X25][BK16][BK35][BD57] sel
   expect(general.destinations).toContain("testdest:imprnt-hub-backup");
   expect(general.config).toContain("[testdest]");
   const page = await r.board.get("/backup", CLOSE);
-  expect(page.html).toContain(`href="/backup?copy=${first.id}"`);
+  expect(page.html).toContain(`href="/backup?copy=${first.id}#restore"`);
   expect(page.text).toContain("at testdest");
   const selected = await r.board.get(`/backup?copy=${first.id}`, CLOSE);
   expect(selected.text).toContain("Show recovery file for this copy");

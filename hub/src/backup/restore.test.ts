@@ -81,7 +81,7 @@ test("[BK15] a file restored from a copy comes back under its own name when it i
 }, SLOW);
 
 /** The Backup page's link to each copy, newest first, and the file forms of the copy picked. */
-const linksOf = (html: string) => [...html.matchAll(/href="\/backup\?copy=(\d+)"/g)].map((m) => Number(m[1]));
+const linksOf = (html: string) => [...html.matchAll(/href="\/backup\?copy=(\d+)#restore"/g)].map((m) => Number(m[1]));
 const escaped = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const CLOSE = { connection: "close" };
 

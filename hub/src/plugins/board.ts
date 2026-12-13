@@ -41,14 +41,17 @@ function where(p: Plugin, chats: PersonChats["chats"]): Line {
 export function pluginsPage(page: Page, home: Home, people: PersonChats[] | undefined, notice?: Line): string {
   const r = readSettings(home.settings);
   const version = `<input type="hidden" name="version" value="${esc(r.version)}">`;
-  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing"));
+  page.here = "/settings";
+  page.crumb = `<a href="/settings">${t(page, "navSettings")}</a>`;
+  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing") || people?.some((p) => pluginsOf(r.agents, p.id).some((x) => notice === line("pluginNameTaken", { name: x.name }))));
   const kinds = (now?: PluginKind) => PLUGIN_KINDS.map((k) => `<option value="${k}"${k === now ? " selected" : ""}>${t(page, KIND_WORDS[k])}</option>`).join("");
   // Each plugin's form has fields of its own ids, so each label names its own field.
   let forms = 0;
+  // A new plugin's form says it is new, so a name already taken is refused rather than written over that plugin.
   const form = (person: number, p?: Plugin) => {
     const id = `pl-${person}-${++forms}`;
     return `<form method="post" action="/plugins/save">${version}<input type="hidden" name="person" value="${person}">` +
-      (p ? `<input type="hidden" name="was" value="${esc(p.name)}">` : "") +
+      (p ? `<input type="hidden" name="was" value="${esc(p.name)}">` : `<input type="hidden" name="fresh" value="yes">`) +
       `<div class="fields c2">${field(`${id}-name`, t(page, "pluginName"), `<input id="${id}-name" name="name" value="${esc(p?.name ?? "")}" autocomplete="off">`)}` +
       field(`${id}-kind`, t(page, "pluginKind"), `<select id="${id}-kind" name="kind">${kinds(p?.kind)}</select>`) + `</div>` +
       field(`${id}-text`, t(page, "pluginText"), `<textarea id="${id}-text" name="text" rows="8">${esc(p?.text ?? "")}</textarea>`) +
@@ -58,9 +61,11 @@ export function pluginsPage(page: Page, home: Home, people: PersonChats[] | unde
    * A switch as one row of buttons, the chosen one pressed and not pressable again: one press sets it, with the same
    * fields and values /plugins/switch always took (PL06). For all chats it is on or off; a chat may also follow them.
    */
-  const switches = (person: number, p: Plugin, chat: number | null, now: string, label: string) => {
-    const options: [string, string][] = [["on", t(page, "pluginOn")], ["off", t(page, "pluginOffButton")], ...(chat === null ? [] : [["default", t(page, "pluginChatDefault")] as [string, string]])];
-    return `<form method="post" action="/plugins/switch">${version}<input type="hidden" name="person" value="${person}"><input type="hidden" name="name" value="${esc(p.name)}">` +
+  const switches = (person: number, p: Plugin, chat: number | null, now: string, label: string, card: string) => {
+    const like = t(page, "pluginChatDefault", { state: line(p.on ? "pluginStateOn" : "pluginStateOff") });
+    const options: [string, string][] = [["on", t(page, "pluginOn")], ["off", t(page, "pluginOffButton")], ...(chat === null ? [] : [["default", like] as [string, string]])];
+    // The page a press returns opens at the plugin's own card.
+    return `<form method="post" action="/plugins/switch#${card}">${version}<input type="hidden" name="person" value="${person}"><input type="hidden" name="name" value="${esc(p.name)}">` +
       `<input type="hidden" name="chat" value="${chat ?? ""}"><div class="seg pl-seg" role="group" aria-label="${label}">` +
       options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
   };
@@ -68,18 +73,20 @@ export function pluginsPage(page: Page, home: Home, people: PersonChats[] | unde
     const list = pluginsOf(r.agents, person.id);
     const over = pluginOverflow(list);
     const old = oldChats(home, r.agents, person);
-    const items = list.map((saved) => {
+    const items = list.map((saved, i) => {
       const p = over ? { ...saved, on: false, chats: {} } : saved;
+      const card = `plugin-${person.id}-${i + 1}`;
       const forAll = t(page, "pluginForAll");
-      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, p.on ? "on" : "off", forAll)}</div>`;
+      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, p.on ? "on" : "off", forAll, card)}</div>`;
       const apart = person.chats.filter((c) => p.chats?.[String(c.id)] !== undefined).length;
       const each = person.chats.map((c) => {
         const own = p.chats?.[String(c.id)];
         const label = t(page, "pluginForChat", { chat: c.name });
-        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, own === undefined ? "default" : own ? "on" : "off", label)}</li>`;
+        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, own === undefined ? "default" : own ? "on" : "off", label, card)}</li>`;
       }).join("");
-      return `<li class="pl-card"><p class="pl-where"><strong>${esc(where(p, person.chats))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
-        (each ? `<details class="more"><summary>${t(page, "pluginPerChat", { n: apart })}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
+      // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
+      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(where(p, person.chats))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
+        (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
         `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");
     return `<section class="pl-person"><h2>${esc(person.name)}</h2>` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
@@ -118,6 +125,7 @@ export async function pressPlugins(sql: SQL, home: Home, path: string, text: For
     if (path === "/plugins/save") {
       const kind = text("kind") as PluginKind;
       const at = list.findIndex((p) => p.name === (text("was") || text("name")));
+      if (at >= 0 && !text("was") && text("fresh") === "yes") return { refused: line("pluginNameTaken", { name: text("name") }) };
       const was = at >= 0 ? list[at]! : undefined;
       const p: Plugin = { name: text("name"), kind, text: text("text"), ...(was?.on !== undefined ? { on: was.on } : {}), ...(was?.chats ? { chats: was.chats } : {}) };
       if (at >= 0) list[at] = p; else list.push(p);

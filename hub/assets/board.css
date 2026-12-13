@@ -580,9 +580,13 @@ a.wk-title { display: block; }
 li.wk[data-state="failed"] .wk-state { font-weight: 650; }
 li.wk[data-state="done"] .wk-state, li.wk[data-state="stopped"] .wk-state, li.wk[data-state="waiting"] .wk-state { color: var(--soft); font-weight: 500; }
 .wk-list .actions { margin-top: 2px; }
-.wk-aside { align-items: center; color: var(--soft); display: inline-flex; font-size: 14px; gap: 8px; }
+.wk-aside { align-items: center; color: var(--soft); display: inline-flex; flex-wrap: wrap; font-size: 14px; gap: 8px; }
 .wk-finished > details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-.wk-finished > details > summary { align-items: center; display: flex; font-size: 16px; font-weight: 650; justify-content: space-between; list-style: none; min-height: 56px; padding: 12px 16px; }
+.wk-finished > details > summary { align-items: center; display: flex; font-size: 16px; font-weight: 650; justify-content: space-between; list-style: none; min-height: 56px; padding: 0 16px 0 0; }
+/* The fold's title is a link that fills it, so a tap anywhere on it goes to the address that holds the fold open or shut. */
+.wk-finished > details > summary > a { align-items: center; align-self: stretch; color: var(--ink); display: flex; flex: 1; padding: 12px 16px; text-decoration: none; }
+.wk-ended { border-top: 1px solid var(--line); padding: 14px 16px 16px; }
+.wk-finished > details > ul.rows + .wk-ended { margin-top: 0; }
 .wk-finished > details > summary::-webkit-details-marker { display: none; }
 .wk-finished > details > summary::after { border-bottom: 1.5px solid var(--soft); border-right: 1.5px solid var(--soft); content: ""; flex: none; height: 8px; transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s var(--ease); width: 8px; }
 .wk-finished > details[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
@@ -626,8 +630,10 @@ details.more > .wk-result { margin-top: 6px; }
 .pl-chats > li.pl-row:first-child { padding-top: 6px; }
 .pl-chats .pl-k { color: var(--ink); }
 .pl-chats > li.pl-row { align-items: flex-start; flex-direction: column; }
+/* With room, each chat's switch sits on its name's line, at the right, as the switch for every chat does. */
+@media (min-width: 700px) { .pl-chats > li.pl-row { align-items: center; flex-direction: row; } }
 .seg.pl-seg { flex-wrap: nowrap; }
-.seg.pl-seg button { background: transparent; border: 0; border-radius: 7px; color: var(--soft); font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 12px; }
+.seg.pl-seg button { background: transparent; border: 0; border-radius: 7px; color: var(--soft); font-size: 14px; font-weight: 500; min-height: 44px; padding: 0 14px; }
 .seg.pl-seg button[aria-pressed="true"], .seg.pl-seg button[aria-pressed="true"][disabled] { background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); cursor: default; font-weight: 600; transform: none; }
 .pl-card details.more > form, .pl-card details.more > ul { margin-top: 8px; }
 .pl-person details.section > summary h3 { font-size: 16px; }
@@ -638,10 +644,11 @@ details.more > .wk-result { margin-top: 6px; }
 .bk-good > li, .bk-fails > li { align-items: baseline; display: flex; gap: 10px; padding: 9px 0; }
 .bk-good > li:first-child { padding-top: 0; }
 .bk-good .dot, .bk-fail .dot { flex: none; transform: translateY(-1px); }
-.bk-good + .bk-fails { border-top: 1px solid var(--line); }
-.bk-fails > li > form { flex: 1; }
-.bk-fail { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 10px; }
-.bk-fail > span { flex: 1 1 14rem; }
+.bk-fails + .bk-good { border-top: 1px solid var(--line); padding-top: 9px; }
+.bk-fails > li:first-child { padding-top: 0; }
+.bk-fails > li > form { flex: 1; min-width: 0; }
+.bk-fail { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 10px; width: 100%; }
+.bk-fail > span { flex: 1 1 16rem; }
 .bk-fail > button { margin-left: auto; }
 .bk-recovery textarea { font-family: var(--mono); font-size: 13px; max-width: 100%; width: 100%; }
 .bk-choices { display: flex; flex-direction: column; gap: 2px; }
@@ -669,14 +676,22 @@ details.more > .wk-result { margin-top: 6px; }
 .sec-name { font-weight: 600; line-height: 1.4; }
 .sec-line { color: var(--soft); font-size: 14px; }
 .sec-line .dot { margin-right: 8px; vertical-align: .1em; }
-.sec-facts.unset .sec-line:first-of-type { color: var(--ink); font-weight: 600; }
+.sec-facts.unset .sec-state { color: var(--ink); font-weight: 600; }
+/* The secret's name reads as a title; the catalog's sentence keeps it lower case mid-sentence. */
+.sec-name::first-letter { text-transform: uppercase; }
+.sec-name { font-size: 16px; }
+.sec-where { margin-bottom: 4px; }
+.sec-aside { align-items: center; color: var(--soft); display: inline-flex; font-size: 14px; gap: 8px; }
+p.sec-go a { font-size: 14px; font-weight: 600; }
 .sec-used > summary { font-size: 14px; min-height: 28px; }
 .sec-used > p { color: var(--soft); font-size: 14px; margin-top: 4px; }
 .sec-set { align-items: end; display: grid; gap: 6px 10px; grid-template-columns: minmax(0, 1fr) auto; }
 .sec-set > label { font-size: 14px; font-weight: 600; grid-column: 1 / -1; }
 .sec-set > input { width: 100%; }
 .sec-change > form { margin-top: 8px; }
-.sec-value code { display: block; font-size: 13px; padding: 8px 10px; white-space: pre-wrap; word-break: break-all; }
+.sec-value { display: flex; flex-direction: column; gap: 4px; }
+.sec-value > span { color: var(--soft); font-size: 14px; }
+.sec-value code { display: block; font-size: 13px; overflow-wrap: anywhere; padding: 8px 10px; white-space: pre-wrap; }
 .sec-confirm .actions .btn { min-height: 40px; }
 
 /* Tool logins: a row per tool, its state with a dot, its one button or its key field. */
@@ -689,6 +704,7 @@ details.more > .wk-result { margin-top: 6px; }
 
 /* The dashboards: what they show, and the way into Grafana as a button. */
 .dash-head { gap: 10px; }
+p.go { display: flex; flex-wrap: wrap; gap: 8px; }
 p.go a { align-items: center; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); color: var(--ink); display: inline-flex; font-size: 14px; font-weight: 500; min-height: 40px; padding: 0 16px; text-decoration: none; }
 @media (hover: hover) { p.go a:hover { border-color: var(--soft); } }
 
