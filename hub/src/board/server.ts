@@ -34,7 +34,8 @@ import { finishCouncil, stopCouncil } from "../councils/councils.ts";
 import { setCouncils } from "../councils/board.ts";
 import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
 import { chatPage, dashboardsPage, emptyPage, emptyPageWith, LIMITS, notFoundPage, settingsPage, statusPage, type ChatView, type PersonRow, type SettingsView, type StatusData } from "./pages.ts";
-import { AFTER_ANSWER, DETAILS, WHILE_WORKING } from "../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
+import { inTouch } from "../chat/cards.ts";
 import { addPersonSection, machineCards, machinePress, machinesSection, personPress, type Pressed } from "./machines.ts";
 import { slotsPart } from "./slots.ts";
 import { askToJoin, expirePendingJoins, joinState } from "../machines/join.ts";
@@ -260,7 +261,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
 
   /** What Status showed last, which Check again answers with, so the press waits on nothing (BD17). */
   let held: Omit<StatusData, "now" | "running" | "failed" | "pressed"> | null = null;
-  const status = async (notice?: Line, cursor?: string | null) => {
+  const status = async (notice?: Line, cursor?: string | null, done = false) => {
     const [stamp, id] = (cursor ?? "").split("~");
     const before = stamp && id && /^\d+$/.test(id) && Number.isSafeInteger(Number(id)) && Number.isFinite(Date.parse(stamp)) ? { at: stamp, id: Number(id) } : null;
     const current = readSettings(home.settings);
@@ -276,13 +277,19 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const since = spendSince(clock.now(), settings.spendPeriod);
       const chats = await q`select id, name from chats order by id` as { id: number; name: string }[];
       const costs = [];
-      for (const c of chats) { const cost = await costOf(q, c.id, since); costs.push({ id: c.id, chat: c.name, words: costWords(page, cost), sum: cost.sum }); }
+      for (const c of chats) { const cost = await costOf(q, c.id, since); costs.push({ id: c.id, chat: c.name, words: costWords(page, cost), sum: cost.sum, plan: cost.plan }); }
       const cutOff = await q`select distinct c.id, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by c.id` as { id: number; name: string }[];
       const sendAgain = Object.fromEntries((await q`select machine, send_again_after from in_touch` as { machine: string; send_again_after: number }[]).map((r) => [r.machine, r.send_again_after]));
       const providers = await providersSection(q, page, readSettings(home.settings), machine, clock.now());
       // Each person's tool logins follow the providers, when any person has a tool that signs in or takes a key (LG38 LG41).
       const tools = toolsOf(readSettings(home.settings).agents).length ? await toolsSection(q, page, readSettings(home.settings), home) : "";
-      return { warnings: await warnings(q), reports: await machineReports(q), history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, sendAgain, providers, tools };
+      // Each failed backup action's Retry, named by the warning it belongs to, as the Backup page names it (BK21).
+      const retries = Object.fromEntries((await q`select machine, work, attempt, case when action = '' then work else work || ':' || action end as subject from backup_work where attempt is not null` as { machine: string; work: string; attempt: string; subject: string }[])
+        .map((r) => [`${r.machine}/backup-failed:${r.subject}`, { machine: r.machine, work: r.work, attempt: r.attempt }]));
+      const reports = await machineReports(q);
+      const touch: Record<string, boolean> = {};
+      for (const r of reports) touch[r.machine] = await inTouch(q, r.machine, machine, clock.now());
+      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, sendAgain, providers, tools, retries, touch };
     });
     // While the database does not answer, the check's findings cannot be stored: Status shows them as the check found
     // them, until the store holds a newer check, run here or anywhere, whose warnings are the current ones (X19).
@@ -296,14 +303,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
-      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, sendAgain: store.sendAgain, providers: store.providers, tools: store.tools } : {}), period: line("periodDays", { days: settings.spendPeriod }),
+      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, sendAgain: store.sendAgain, providers: store.providers, tools: store.tools, retries: store.retries, inTouch: store.touch } : {}),
+      maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
     // Grafana's Today framed, and the new versions of changed dashboards asked once, beside the warnings (GF09 GF22).
     const at = up;
     const asks = at ? (await read((q) => newVersionQuestions(q, page))) ?? "" : "";
     if (at) page.charts = frame(page, at, FRAMED.status);
-    return html(statusPage(page, { ...held, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice } : {}) }), page);
+    return html(statusPage(page, { ...held, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }), page);
   };
   /** Check again: the check starts in the background and the answer is drawn from what the Board holds, reading nothing. */
   const pressed = () => {
@@ -704,7 +712,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // Sync now: one request for every machine the Hub expects (SY23).
     if (path === "/sync") {
       await read((q) => askSyncNow(q));
-      return await status();
+      return await status(line("statusSyncAsked"));
     }
     const form = await request.formData();
     // A provider's Log in, Cancel or pasted code (LG03 LG05 LG06).
@@ -783,7 +791,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (path === "/seen") {
       const key = form.get("key");
       const done = typeof key === "string" && (await read((q) => markSeen(q, key, clock.now())));
-      return done ? await status() : missing();
+      if (done) return await status(line("statusSeenDone"));
+      // A Seen pressed again on a page from before the first: the warning it names is already gone.
+      const gone = typeof key === "string" && (await read(async (q) => !(await q`select 1 from warnings where key = ${key}`).length));
+      return gone ? await status(line("statusSeenAlready")) : missing();
     }
     if (path === "/settings") {
       const typed = typedOf(form);
@@ -824,7 +835,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
                                          on conflict (machine) do update set send_again_after = excluded.send_again_after returning machine`);
       if (saved === undefined) return await status(line("settingsNoStore"));
       log.write("info", "logSettingsSaved", { settings: line("machineSendAgain") });
-      return await status(line("settingsSaved"));
+      return await status(line("statusSendAgainSaved", { machine: String(form.get("machine") ?? ""), seconds: Number(typed) }), undefined, true);
     }
     const machinesAct = path.match(/^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/);
     if (machinesAct) {
@@ -832,6 +843,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (pressed === undefined) return settingsView({ notice: line("settingsNoStore") });
       if (pressed === null) return missing();
       if (pressed.notice) log.write("info", "logSettingsSaved", { settings: pressed.notice });
+      // Use pressed on Status's warning is answered there, once it saved; a refused one goes to Settings with its number kept (SL12 BD46).
+      if (machinesAct[1] === "slots-use" && form.get("from") === "status" && pressed.notice === line("settingsSaved") && !("kept" in pressed && pressed.kept)) {
+        const name = (await read((q) => q`select name from machines where machine = ${String(form.get("machine") ?? "")}`))?.[0]?.name ?? String(form.get("machine") ?? "");
+        return await status(line("statusSlotsUsed", { machine: name, fits: String(form.get("fits") ?? "") }), undefined, true);
+      }
       return settingsView(pressed.notice ? { notice: pressed.notice } : {}, pressed);
     }
     if (path === "/people/add") {

@@ -42,7 +42,7 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
   if (waiting) said.push(waiting.link ? `${t(page, "toolRowWaiting")} <a href="${esc(waiting.link)}">${t(page, "toolOpenLink")}</a>` : t(page, "toolRowWaiting"));
   const press = waiting ? button("cancel", "buttonToolCancel") : works ? button("change", "buttonToolChange") : button("login", "buttonToolLogIn");
   const mark = waiting ? dot("idle") : login && works ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
-  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? "" : t(page, "toolRowNone"))}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
+  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || t(page, full ? "statusToolNever" : "toolRowNone")}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
 }
 
 /** The Status page's tool logins: every person's tools that sign in or take a key (LG38 LG41). */
@@ -77,6 +77,9 @@ const RESULTS = new Map<string, Line>();
 /** The tools page: what a press or a sign-in did, then the tool logins. */
 export async function toolsPage(sql: SQL, page: Page, read: Read, home: Home, notice?: string, done?: string | null): Promise<string> {
   const said = notice ?? (done ? esc(RESULTS.get(done) ?? "") : "");
+  // It sits under Status, where each person's tool logins are listed.
+  page.here = "/";
+  page.crumb = `<a href="/">${t(page, "navStatus")}</a>`;
   // A saved key or a cancel only confirms the press; a sign-in's link, or why it failed, stays to be read and pressed.
   if (said) toast(page, said, said !== esc(line("toolKeySaved")) && said !== esc(line("toolCancelled")));
   const specs = toolsOf(read.agents);
@@ -98,7 +101,9 @@ export async function toolPress(sql: SQL, read: Read, home: Home, machine: strin
   const spec = toolOf(read.agents, Number(text("person")) || 0, text("tool"));
   if (!spec) return null;
   if (action === "key") {
-    if (spec.login !== "key" || !text("key")) return null;
+    if (spec.login !== "key") return null;
+    // An empty field saves nothing, and the page says why.
+    if (!text("key")) return esc(line("defaultNotSaved", { reason: line("statusToolKeyEmpty") }));
     // Listed as typed on the Board, and handed to every machine whose chats may use it (SE12 SE21, decision 2).
     try { await setSecret(sql, home, machine, keyName(spec.person, spec.name), () => saveKey(home, spec, text("key")), "board", clock.now()); } catch (e) { if (e instanceof HubError) return esc(e.message); throw e; }
     return esc(line("toolKeySaved"));

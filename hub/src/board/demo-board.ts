@@ -28,6 +28,7 @@ import "../chat/cutoff-kind.ts";
 import { lostFinding, type MediaRow } from "../voice/media.ts";
 import { setSecret, writeValue } from "../secrets/store.ts";
 import { runName, workFailed } from "../backup/copy.ts";
+import { providerName } from "../logins/state.ts";
 
 if (process.env.IMPRNT_HUB_FAKES !== "1" || !process.env.IMPRNT_HUB_TEST_PORT) {
   throw new Error("set IMPRNT_HUB_FAKES=1 and a lane port of its own in IMPRNT_HUB_TEST_PORT");
@@ -313,7 +314,7 @@ async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram: FakeT
   await raise(t.machine, { kind: "stranger", subject: "telegram:8123", what: { key: "strangerWhat", slots: { platform: { key: "platformTelegram" }, name: D.stranger } }, todo: { key: "strangerTodo" }, facts: [] }, 7 * HOUR);
   await raise(t.machine, { kind: "message-twice", subject: `discord:${recipes.id}:demo`, what: { key: "twiceWhat", slots: { platform: { key: "platformDiscord" }, chat: recipes.name } }, todo: { key: "twiceTodo" }, facts: [] }, 30 * HOUR);
   await raise(t.machine, { kind: "late-message", subject: String(cut!.id), what: { key: "lateWhat", slots: { chat: garden.name, stamp: { key: "stampDelivered" } } }, todo: { key: "lateTodo" }, facts: [] }, 35 * MIN);
-  await raise("mac", { kind: "login-broken", subject: `claude-code/${HOUSEHOLD_LOGIN}/mac`, what: { key: "loginBrokenWhat", slots: { provider: CLAUDE.provider, machine: D.macName, why: D.loginWhy } }, todo: { key: "loginBrokenTodo" }, facts: [] }, 5 * HOUR);
+  await raise("mac", { kind: "login-broken", subject: `claude-code/${HOUSEHOLD_LOGIN}/mac`, what: { key: "loginBrokenWhat", slots: { provider: String(providerName(read.agents, CLAUDE.engine)), machine: D.macName, why: D.loginWhy } }, todo: { key: "loginBrokenTodo" }, facts: [] }, 5 * HOUR);
   await raise("mac", { kind: "engine-missing", subject: "opencode", what: { key: "engineMissingWhat", slots: { program: D.opencode, machine: D.macName } }, todo: { key: "engineMissingTodo", slots: { program: D.opencode, machine: D.macName } }, facts: [] }, 2 * DAY);
 
   // A few older history entries beyond the ones the warnings above wrote.

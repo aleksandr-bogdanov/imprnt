@@ -25,9 +25,12 @@ export interface Kept { machine: string; typed: Typed; version: string; fits?: n
 
 const hidden = (name: string, value: string | number) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
 
-/** The Use button that sets a machine's Max working chats to its recommended number, from a page of the settings' `version` (SL12 SL28). */
-export const useButton = (page: Page, machine: string, fits: number, version: string) =>
-  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}<button type="submit">${t(page, "buttonUseSlots", { fits })}</button></form>`;
+/**
+ * The Use button that sets a machine's Max working chats to its recommended number, from a page of the settings'
+ * `version` (SL12 SL28); `from` names the page that answers a press that saved, when it is not Settings.
+ */
+export const useButton = (page: Page, machine: string, fits: number, version: string, from?: "status") =>
+  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}${from ? hidden("from", from) : ""}<button type="submit">${t(page, "buttonUseSlots", { fits })}</button></form>`;
 
 /** One machine's working chats part of its card. */
 export async function slotsPart(sql: SQL, page: Page, read: Read, machine: string, name: string, now: Date, kept?: Kept): Promise<string> {
