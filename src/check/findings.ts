@@ -70,8 +70,14 @@ export const recordsNamedBy = (n: Note): string[] => [
   ...linksIn(splitArchive(n.body).archive),
 ];
 
-/** Whether a kept record is among the names, written with or without its extension. */
-export const isNamed = (named: Set<string>, path: string) => named.has(path) || named.has(stripExt(path));
+/** The folders a record sits in, below the top folder, such as raw/transcripts for raw/transcripts/call.md. */
+const foldersOf = (path: string) => path.split("/").slice(1, -1).map((_, i, parts) => [path.split("/")[0], ...parts.slice(0, i + 1)].join("/"));
+
+/**
+ * Whether a kept record is among the names, written with or without its extension. A record kept as a folder, such as a
+ * transcript with its page photos, is named by the folder's name, and that names every record in it (VC17).
+ */
+export const isNamed = (named: Set<string>, path: string) => named.has(path) || named.has(stripExt(path)) || foldersOf(path).some((f) => named.has(f));
 
 /**
  * Reads the vault and lists every finding, with code alone: no model, no network, no clock but the one given, and the
@@ -130,6 +136,8 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
   const unreadRecords = unreadable.filter((p) => isRecordPath(p) && lstatSync(join(vault, p), { throwIfNoEntry: false })?.isFile());
   const kept = new Map<string, string>();
   for (const p of [...raw, ...files, ...unreadRecords]) { kept.set(p, p); kept.set(stripExt(p), p); }
+  // A source that names a folder of raw records names a record that is there (VC36).
+  for (const p of raw) for (const f of foldersOf(p)) if (!kept.has(f)) kept.set(f, f);
   for (const top of zone ? [ZONE_RAW, ZONE_FILES] : []) {
     for (const p of present(walk(vault, `${zone!.folder}/${top}`, undefined, unreadable), `${zone!.folder}/${top}`)) {
       const id = p.slice("wiki/".length);

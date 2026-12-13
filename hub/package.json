@@ -1,6 +1,6 @@
 {
   "name": "imprnt-hub",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "description": "imprnt Hub: the household's chats on top of imprnt Core.",
   "license": "MIT",
   "type": "module",

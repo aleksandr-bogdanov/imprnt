@@ -68,8 +68,8 @@ flowchart TD
 - **A note that links no other note**: any note in `wiki/`, whatever its type ([`IG26`](101-save-a-note.md)). A link to a raw record or a file does not count. The vault's own person note ([`SU15`](100-set-up-a-vault.md)) is never reported: every other note can link it. ✅ `VC12`
 - **A note with no tags**: no tag at all, or only tags that hold no letter or digit. Such a note is found only by its words. ✅ `VC15`
 - **Tags that look like one tag**: one is the start of the other and at most **longest tag start** letters longer, or they differ by **letters apart** letters, and either way the shorter has at least **shortest tag compared** letters (Settings). Tags that differ only by a number, such as two years, are not reported. A pair already joined by a synonym is not reported. The check **never merges** tags: a person or Vault Maintenance picks which one stays ([`VU`](109-vault-maintenance.md)). This finding goes to the CLI and the tool, not to the review list. ✅ `VC16`
-- **A raw record that no note names as its source**: something was kept, and no note was made from it. ✅ `VC17`
-- **A note whose source is gone**: its `source` names a raw record or a file that does not exist. ✅ `VC36`
+- **A raw record that no note names as its source**: something was kept, and no note was made from it. A record kept as a folder, such as a transcript with its page photos, is named by the folder: a source that names the folder names every record in it. ✅ `VC17`
+- **A note whose source is gone**: its `source` names a raw record, a folder of raw records or a file that does not exist. ✅ `VC36`
 - **A shared note that links a private note**: the link opens only in this vault and is broken for everyone else ([`SZ10`](221-shared-zone.md)). One finding per note and link, however often the note repeats it. ✅ `VC18`
 - **A shared note made from a private raw record**: its source opens only in this vault ([`SZ12`](221-shared-zone.md)). Both shared-note findings are reported **in the vault of the person who checks**, so a private note's name is never written into a shared folder. ✅ `VC19` `VC20`
 - **A note with clash markers** still in it. ✅ `VC21`

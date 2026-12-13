@@ -93,6 +93,18 @@ test("[VC17] a raw record that no note names as its source is reported", () => {
   expect(of(run(), "unused-record")).toEqual(["2026-11-02-letter-bbbbbb.md was kept, but no note was made from it."]);
 });
 
+test("[VC17][VC36] a record kept as a folder is named by the folder, which names every record in it", () => {
+  put("raw/transcripts/2026-11-01-call/transcript.md", "A call.\n");
+  put("raw/transcripts/2026-11-01-call/page-1.jpeg", "a page");
+  put("raw/transcripts/2026-11-02-visit/notes.md", "A visit.\n");
+  put("wiki/life/a.md", note("Attic", { fm: ['source: "[[raw/transcripts/2026-11-01-call]]"'] }));
+  const seen = run();
+  expect(of(seen, "source-gone")).toEqual([]);
+  expect(of(seen, "unused-record")).toEqual(["notes.md was kept, but no note was made from it."]);
+  rmSync(join(vault, "raw/transcripts/2026-11-01-call"), { recursive: true });
+  expect(of(run(), "source-gone")).toEqual(["Attic was made from 2026-11-01-call, which is gone."]);
+});
+
 test("[VC36] a note whose source is a raw record or file that is gone is reported", () => {
   put("raw/texts/2026-11-01-call-aaaaaa.md", "A call.\n");
   put("wiki/life/a.md", note("Attic", { fm: ['source: "[[raw/texts/2026-11-01-call-aaaaaa]]"'] }));
