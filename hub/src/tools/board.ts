@@ -1,7 +1,7 @@
 import { returnAddress } from "./return-address.ts";
 import type { SQL } from "bun";
 import { statSync } from "node:fs";
-import { esc, layout, t, time, type Page } from "../board/html.ts";
+import { confirm, esc, layout, t, time, type Page } from "../board/html.ts";
 import type { Clock } from "../clock.ts";
 import type { Agents } from "../engines/presets.ts";
 import { HubError } from "../errors.ts";
@@ -118,19 +118,24 @@ export function resultPage(said: Line): string {
   return `/tools?done=${id}`;
 }
 
-/** The Settings page's Tool form (LG30 LG33): each person's tools, each with Remove, and a form that adds or changes one. */
+/** The Settings page's Tool form (LG30 LG33): each person's tools, each with Remove asked once, and a form that adds or changes one. */
 export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[]): string {
   const name = (id: string) => esc(people.find((p) => String(p.id) === id)?.name ?? id);
   const how = (login?: string): LineKey => (login === "sign-in" ? "toolFormSignIn" : login === "key" ? "toolFormKey" : "toolFormNeither");
   const entries = Object.entries(a.people).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
-  const items = entries.map(({ person, tool, server }) => `<li>${t(page, "toolEntry", { person: name(person), tool, url: server.url, how: line(how(server.login)) })}` +
-    `<form method="post" action="/presets/tool">${hidden}<input type="hidden" name="remove" value="yes"><input type="hidden" name="person" value="${esc(person)}"><input type="hidden" name="name" value="${esc(tool)}">` +
-    `<button type="submit">${t(page, "settingRemove")}</button></form></li>`).join("");
-  const form = `<form method="post" action="/presets/tool">${hidden}` +
-    `<label>${t(page, "loginPerson")} <select name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label> ` +
-    `<label>${t(page, "toolFormName")} <input name="name" value=""></label> <label>${t(page, "toolFormUrl")} <input name="url" value=""></label> ` +
-    `<label>${t(page, "toolFormHow")} <select name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select></label> ` +
-    `<label>${t(page, "toolFormClientId")} <input name="clientId" value=""></label> <label>${t(page, "toolFormScopes")} <input name="scopes" value=""></label> ` +
-    `<button type="submit">${t(page, "settingsSave")}</button></form>`;
-  return `<h3>${t(page, "toolSettingsHeading")}</h3><p>${t(page, "toolSettingsAbout")}</p><ul>${items}</ul>${form}`;
+  const items = entries.map(({ person, tool, server }) => `<li class="set-row"><span>${t(page, "toolEntry", { person: name(person), tool, url: server.url, how: line(how(server.login)) })}</span>` +
+    confirm(t(page, "settingRemove"), t(page, "confirmRemoveTool", { tool, person: people.find((p) => String(p.id) === person)?.name ?? person }),
+      `<form method="post" action="/presets/tool">${hidden}<input type="hidden" name="remove" value="yes"><input type="hidden" name="person" value="${esc(person)}"><input type="hidden" name="name" value="${esc(tool)}">` +
+      `<button type="submit" formaction="/presets/tool#tools">${t(page, "settingRemove")}</button></form>`) + `</li>`).join("");
+  const field = (id: string, label: LineKey, control: string) => `<div class="field"><label for="${id}">${t(page, label)}</label>${control}</div>`;
+  const typed = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
+  const form = `<form method="post" action="/presets/tool">${hidden}<div class="fields c2">` +
+    field("tool-person", "loginPerson", `<select id="tool-person" name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) +
+    field("tool-name", "toolFormName", `<input id="tool-name" ${typed} name="name" value="">`) +
+    field("tool-url", "toolFormUrl", `<input id="tool-url" type="url" inputmode="url" ${typed} name="url" value="">`) +
+    field("tool-login", "toolFormHow", `<select id="tool-login" name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select>`) +
+    field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
+    field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
+    `</div><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
+  return `<p class="hint">${t(page, "toolSettingsAbout")}</p>${items ? `<ul class="rows set-list">${items}</ul>` : ""}${form}`;
 }

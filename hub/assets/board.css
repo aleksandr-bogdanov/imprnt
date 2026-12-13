@@ -272,6 +272,68 @@ pre code { background: none; border: 0; padding: 0; }
 
 /* ---------- Area: settings (only the settings builder adds rules in this block) ---------- */
 .area-settings { }
+/* The Settings page: an index that stays in reach, a section per thing a person comes to do, and a Save in each. */
+.set-page { display: flex; flex-direction: column; gap: 14px; }
+.set-page details.section { scroll-margin-top: 64px; }
+.set-page details.section:target { border-color: var(--accent); }
+.set-page details.section > summary .meta { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.set-note { margin: 0; }
+.set-note form { margin-top: 10px; }
+.set-more { align-items: baseline; display: flex; flex-wrap: wrap; font-size: 14px; gap: 6px 14px; }
+.set-page h3.set-sub { border-top: 1px solid var(--line); font-size: 15px; padding-top: 14px; }
+.set-page h3.set-sub:first-child { border-top: 0; padding-top: 0; }
+.set-page .field .k { font-size: 14px; font-weight: 600; }
+.set-page .field .hint.typed { color: var(--ink); font-weight: 600; }
+.set-page .seg { align-self: flex-start; }
+.set-page .seg label { align-items: center; display: inline-flex; min-height: 40px; }
+.set-page details.fold.set-part { border-top: 1px solid var(--line); padding-top: 4px; }
+.set-page details.fold.set-part > summary { color: var(--ink); font-weight: 600; min-height: 44px; }
+.set-page details.fold.set-part[open] > summary { margin-bottom: 8px; }
+.set-page details.fold > summary { min-height: 44px; }
+.set-page details.fold[open] > .stack, .set-page details.fold[open] > form, .set-page details.fold[open] > .fields { margin-top: 6px; }
+/* The Save of a long group stays at the foot of the screen while the group is open. */
+.savebar { background: var(--surface); border-top: 1px solid var(--line); bottom: 0; margin: 4px -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); position: sticky; z-index: 3; border-radius: 0 0 var(--r-card) var(--r-card); }
+.actions .hint { color: var(--soft); font-size: 13px; }
+body:has(.set-page) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+/* Cards: a setup, a person, a machine. */
+ul.set-cards, ul.set-people { margin: 0; }
+.set-page li.set-card { gap: 12px; }
+.set-page li.set-card .card-head h3 { font-size: 16px; }
+.set-page li.set-card .card-head .meta { color: var(--soft); font-size: 13px; }
+.set-page li.set-card > .actions { border-top: 1px solid var(--line); padding-top: 12px; }
+.set-household { gap: 8px; }
+.set-household .row > select { flex: 1 1 14rem; }
+.set-page .row > input.short { flex: 1 1 12rem; width: auto; }
+.set-page details.confirm > .in { max-width: 100%; }
+.set-page details.confirm > .in > span { flex: 1 1 14rem; }
+.set-page details.confirm > summary.btn { min-height: 40px; }
+.set-page details.set-add > summary { color: var(--accent-ink); font-weight: 600; }
+.set-page details.set-add { border-top: 1px solid var(--line); padding-top: 6px; }
+.set-list > li.set-row { align-items: center; display: flex; flex-wrap: wrap; font-size: 14px; gap: 8px 12px; justify-content: space-between; }
+.set-list > li.set-row > span { flex: 1 1 16rem; }
+fieldset.set-checks { border: 1px solid var(--line); border-radius: var(--r-ctl); margin: 0; padding: 8px 12px 10px; }
+fieldset.set-checks legend { font-size: 14px; font-weight: 600; padding: 0 4px; }
+fieldset.set-checks .checks { display: grid; gap: 0 18px; grid-template-columns: minmax(0, 1fr); }
+fieldset.set-checks label { align-items: flex-start; min-height: 40px; padding: 8px 0; }
+fieldset.set-checks label input { margin-top: 2px; flex: none; }
+.set-page h4 { font-size: 14px; }
+.set-slots > .stack > h4:first-child { display: none; }
+.set-update { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: space-between; }
+.fields.c3 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 759px) {
+  /* On a phone the index is one row that scrolls sideways, so it never covers the page. */
+  .set-page nav.toc { flex-wrap: nowrap; margin: -8px -16px; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
+  .set-page nav.toc::-webkit-scrollbar { display: none; }
+  .set-page nav.toc a { flex: none; min-height: 36px; display: inline-flex; align-items: center; }
+  .set-page details.section > .in { padding: 14px; }
+  .savebar { margin: 4px -14px -14px; padding-inline: 14px; }
+  .set-page details.section > summary .meta { display: none; }
+}
+@media (min-width: 760px) {
+  .set-page .fields.set-fields, .set-page .fields.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fields.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  fieldset.set-checks .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 /* end of area: settings */
 .end-settings { }

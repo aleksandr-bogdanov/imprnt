@@ -13,7 +13,7 @@ import type { VaultCopies } from "../machines/vault-copies.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { esc, s, t, time, type Page } from "./html.ts";
+import { confirm, esc, s, section, t, time, type Page } from "./html.ts";
 import { slotsPress, type Kept } from "./slots.ts";
 
 // The Board's part for the household's machines and Add a person, on Settings: each machine's card with its version,
@@ -58,8 +58,9 @@ export async function machineCards(sql: SQL, now: Date, goneAfterDays: number): 
 }
 
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
-const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string) =>
-  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit">${t(page, label)}</button></form>`;
+/** A press of the machines' part; the address's fragment brings the answer back to the machines. */
+const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string, at = "machines") =>
+  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit" formaction="${action}#${at}">${t(page, label)}</button></form>`;
 
 /** How a machine's newest update went, as its card says it (BD50). */
 function updateLine(page: Page, c: MachineCard): string {
@@ -67,42 +68,52 @@ function updateLine(page: Page, c: MachineCard): string {
   if (!u) return "";
   const name = c.row.name;
   const kept = c.row.version ?? line("notRecorded");
-  if (u.state === "done") return `<p>${t(page, "updateLanded", { machine: name, version: u.version ?? kept })}</p>`;
+  if (u.state === "done") return `<p class="hint">${t(page, "updateLanded", { machine: name, version: u.version ?? kept })}</p>`;
   // A failed recovery cannot say which version the machine keeps (IH29).
   const recovered = u.cause?.key !== "updateCauseNotRecovered" && u.cause?.key !== "updateCauseInterrupted";
-  if (u.state === "failed") return `<p>${t(page, recovered ? "updateFailed" : "updateFailedBroken", { machine: name, cause: u.cause ? s(page, u.cause) : "", version: kept })}</p>` + button(page, "/machines/update", "updateRetry", c.row.machine);
-  return `<p>${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</p>`;
+  if (u.state === "failed") return `<div class="note strong"><p>${t(page, recovered ? "updateFailed" : "updateFailedBroken", { machine: name, cause: u.cause ? s(page, u.cause) : "", version: kept })}</p><div class="actions">${button(page, "/machines/update", "updateRetry", c.row.machine)}</div></div>`;
+  return `<p class="note"><span class="working">${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</span></p>`;
 }
 
-/** The machines' part of Settings, with a Retire as gone preview when one was asked for. */
+/** The machines' part of Settings, a section of its own with a card per machine, with a Retire as gone preview when one was asked for. */
 export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
-  const head = `<h2>${t(page, "householdMachines")}</h2>`;
-  if (cards === undefined) return head + `<p>${t(page, "storeUnreadable")}</p>`;
-  const shownPreview = preview ? `<section><p>${esc(preview.text)}</p>${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</section>` : "";
+  const wrap = (inner: string, open = false) => section("machines", t(page, "householdMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
+  if (cards === undefined) return wrap(`<p class="note">${t(page, "storeUnreadable")}</p>`);
+  const shownPreview = preview ? `<div class="note strong"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</div></div>` : "";
   const available = cards.find((c) => c.available)?.available;
-  const update = available ? `<p>${t(page, "updateAvailable", { version: available })}</p>${button(page, "/machines/update", "updateButton", undefined, available)}` : "";
+  // Updating every machine asks once, in place (BD50).
+  const update = available ? `<div class="note set-update"><p>${t(page, "updateAvailable", { version: available })}</p>` +
+    confirm(t(page, "updateButton"), t(page, "confirmUpdate", { version: available }), button(page, "/machines/update", "updateButton", undefined, available)) + `</div>` : "";
   const list = cards.map((c) => {
     const r = c.row;
     if (r.state === "asking") {
-      return `<section><h3>${t(page, "machineWantsToJoin", { machine: r.machine })}</h3><form method="post" action="/machines/yes">${hidden("machine", r.machine)}${hidden("request", r.request_id)}` +
-        `<p><label>${t(page, "machineNameLabel")} <input name="name" value="${esc(r.machine)}"></label></p><button type="submit">${t(page, "machineYes")}</button></form>` +
-        `<form method="post" action="/machines/remove-pending">${hidden("machine", r.machine)}${hidden("request", r.request_id)}<button type="submit">${t(page, "machineRemovePending")}</button></form></section>`;
+      return `<li class="set-card"><div class="card-head"><h3>${t(page, "machineWantsToJoin", { machine: r.machine })}</h3></div><form method="post" action="/machines/yes">${hidden("machine", r.machine)}${hidden("request", r.request_id)}` +
+        `<div class="field"><label for="join-${esc(r.machine)}">${t(page, "machineNameLabel")}</label><div class="row"><input id="join-${esc(r.machine)}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.machine)}"><button type="submit" formaction="/machines/yes#machines">${t(page, "machineYes")}</button></div></div></form>` +
+        `<div class="actions">${confirm(t(page, "machineRemovePending"), t(page, "confirmRemovePending", { machine: r.machine }),
+          `<form method="post" action="/machines/remove-pending">${hidden("machine", r.machine)}${hidden("request", r.request_id)}<button type="submit" formaction="/machines/remove-pending#machines">${t(page, "machineRemovePending")}</button></form>`)}</div></li>`;
     }
     const added = r.kind === "added";
-    const retire = added ? button(page, "/machines/retire", "retireButton", r.machine) + (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine) : button(page, "/machines/gone", "goneSay", r.machine)) : "";
-    return `<section><h3>${esc(r.name)}</h3><p>${t(page, added ? "machineAddedKind" : "machineMainKind")}</p>` +
-      `<p>${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p><p>${t(page, "machineLastSeen", { time: time(page, c.seen) })}</p>` +
-      (c.older ? `<p>${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
-      `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<p><label>${t(page, "machineNameLabel")} <input name="name" value="${esc(r.name)}"></label></p><button type="submit">${t(page, "machineRename")}</button></form>` +
-      retire + (slots?.get(r.machine) ?? "") + `</section>`;
+    // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33).
+    const retire = added ? confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) +
+      (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine) : button(page, "/machines/gone", "goneSay", r.machine)) : "";
+    const id = `machine-${esc(r.machine)}`;
+    return `<li class="set-card" id="${id}"><div class="card-head"><h3>${esc(r.name)}</h3><span class="meta">${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</span></div>` +
+      `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p><p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })}</p>` +
+      (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
+      `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form>` +
+      (slots?.has(r.machine) ? `<details class="fold set-slots"><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + (retire ? `<div class="actions">${retire}</div>` : "") + `</li>`;
   }).join("");
-  return head + shownPreview + update + list;
+  return wrap(shownPreview + update + `<ul class="cards set-cards">${list}</ul>`, preview !== undefined);
 }
 
-/** Add a person on Settings (BD49). */
+/** What an account line looks like, as a worked example beside the field. */
+const ACCOUNTS_EXAMPLE = "discord 123456789012345678 987654321098765432";
+
+/** Add a person on Settings (BD49), a section of its own. */
 export function addPersonSection(page: Page): string {
-  return `<h3>${t(page, "personAddHeading")}</h3><p>${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
-    `<p><input name="accounts" value=""></p><button type="submit">${t(page, "personAddButton")}</button></form>`;
+  return section("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
+    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(ACCOUNTS_EXAMPLE)}" name="accounts" value=""><p class="hint">${t(page, "personAddExample", { example: ACCOUNTS_EXAMPLE })}</p></div>` +
+    `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
 }
 
 export interface MachinePressDeps { home: Home; sql: SQL; clock: Clock; vaultCopies: VaultCopies; /** The main machine, this one. */ machine: string }
