@@ -53,8 +53,8 @@ export const CUTOFF_LINES = {
   settingLookAgainEveryAbout: board("How often the Hub looks again at a turn whose end is not known."),
 
   // The Board's Status page (CT20).
-  statusCutOffHeading: board("Cut-off turns waiting for an answer"),
-  statusCutOffChat: board("{chat}: a cut-off turn waits for its person's answer in the chat."),
-  statusCutOffNone: board("No cut-off turn waits for an answer."),
+  statusCutOffHeading: board("Replies that stopped halfway"),
+  statusCutOffChat: board("{chat}: a reply stopped halfway. Its person decides in the chat whether it carries on."),
+  statusCutOffNone: board("No reply that stopped halfway waits for its person."),
   buttonOpen: board("Open"),
 } as const satisfies Record<string, Entry>;

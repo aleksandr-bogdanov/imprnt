@@ -449,7 +449,7 @@ test("[LG33] a key typed on the Board is never written through a link in the Hub
 test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's own site, and the sign-in comes back to the Board by itself: PKCE and the resource travel, nothing is pasted, the browser is sent on to a clean page, and nothing of the sign-in is kept but the login", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
-  expect((await b.get("/")).text).toContain("Mara Lind, tasks: Log in");
+  expect((await b.get("/")).text).toContain("Mara Lind, tasks: not logged in yet Log in");
   const pressed = await b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
   expect(pressed.text).toContain("Mara Lind, tasks: waiting for your sign-in Open the sign-in page Cancel");
   const link = linkIn(pressed.html);
@@ -538,7 +538,7 @@ test("[LG06] Cancel ends a tool's sign-in on its way and keeps nothing of it: co
   const link = linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html);
   const cancelled = await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" });
   expect(cancelled.text).toContain("The sign-in is cancelled and nothing of it is kept.");
-  expect(cancelled.text).toContain("Mara Lind, tasks: Log in");
+  expect(cancelled.text).toContain("Mara Lind, tasks: not logged in yet Log in");
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
   const back = await x.auth.signIn(link);
   expect(await land(b, back)).toContain("That sign-in is not running any more.");

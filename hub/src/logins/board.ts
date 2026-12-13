@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { esc, fold, lab, layoutNamed, meter, t, time, toast, type Page } from "../board/html.ts";
+import { esc, fold, lab, layoutNamed, meter, pill, t, time, toast, type Page } from "../board/html.ts";
 import { costWords } from "../board/chats.ts";
 import { inTouch } from "../chat/cards.ts";
 import type { Agents } from "../engines/presets.ts";
@@ -23,11 +23,15 @@ import { chatsOnPlans, loginRow, providerName } from "./state.ts";
  */
 export interface Provider { id: string; provider: string; engine: string | null; key: string | null; name: string }
 
+/** A key's provider as its own name is written, where the catalog has it; else its word with a capital. */
+const KEY_PROVIDERS: Partial<Record<string, LineKey>> = { openai: "statusProviderOpenai", openrouter: "statusProviderOpenrouter" };
+const keyProvider = (provider: string) => { const k = KEY_PROVIDERS[provider]; return k ? line(k) : provider.charAt(0).toUpperCase() + provider.slice(1); };
+
 export function providersOf(a: Agents): Provider[] {
   const out = new Map<string, Provider>();
   for (const p of a.presets) {
     if (p.pays === "plan") out.set(p.engine, { id: p.engine, provider: p.engine, engine: p.engine, key: null, name: line("providerPlan", { provider: String(providerName(a, p.engine)) }) });
-    else if (p.key) out.set(`key:${p.key}`, { id: `key-${p.key}`, provider: `key:${p.key}`, engine: null, key: p.key, name: line("providerKey", { provider: p.provider }) });
+    else if (p.key) out.set(`key:${p.key}`, { id: `key-${p.key}`, provider: `key:${p.key}`, engine: null, key: p.key, name: line("providerKey", { provider: keyProvider(p.provider) }) });
   }
   return [...out.values()];
 }
@@ -89,7 +93,8 @@ async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: P
   else said = t(page, "loginRowNone");
   // A login there is shows the account its engine named, and Change starts a new one, for another account (LG41).
   const there = !!row && row.state !== "broken" && row.state !== "missing" && !offline;
-  if (there) said += ` · ${row.account ? t(page, "toolAccount", { account: row.account }) : t(page, "toolAccountUnknown")}`;
+  // Status's card names an account only when one is known; the provider's own page says when none is.
+  if (there && (row.account || full)) said += ` · ${row.account ? t(page, "toolAccount", { account: row.account }) : t(page, "toolAccountUnknown")}`;
   // A machine out of touch is offered Log in too: its login waits for it, and runs once it is back (LG10).
   const press = full ? `<form method="post" action="${action}/login">${hidden}<button type="submit"${there ? ` class="quiet"` : ""}>${t(page, there ? "buttonToolChange" : button)}</button></form>` : "";
   const failure = open?.state === "failed" ? `<p class="note">${t(page, open.cancel ? "loginCancelFailed" : "loginRowFailed", { why: open.why ?? line("loginFailedWhy") })}</p>` : "";
@@ -102,8 +107,9 @@ const personOf = async (sql: SQL, login: string) =>
 /** A count of tokens, turns or chats with its thousands marked. */
 const counted = (n: number) => Math.round(n).toLocaleString("en-GB");
 
-/** One window's words with its bar beside them. */
-const windowRow = (words: string, percent: number | null) => `<div class="st-q"><span>${words}</span>${percent === null ? "" : meter(percent)}</div>`;
+/** One window's words with its bar beside them; a window at nine tenths or more says it is nearly full in words too. */
+const windowRow = (page: Page, words: string, percent: number | null) =>
+  `<div class="st-q"><span>${words}${percent !== null && percent >= 90 ? ` ${pill(t(page, "statusNearlyFull"), "bad")}` : ""}</span>${percent === null ? "" : meter(percent)}</div>`;
 
 /**
  * A plan's windows, or a key's spend over the Spend period, as the quota rows read (LG17 LG18). The 5-hour and week
@@ -114,7 +120,7 @@ async function quota(sql: SQL, page: Page, read: Read, p: Provider, now: Date): 
     const since = new Date(now.getTime() - read.settings.spendPeriod * 86_400_000);
     const r = (await sql`select sum(cost)::float8 as sum from turns where provider = ${p.provider} and at >= ${since}` as { sum: number | null }[])[0];
     const credit = await loginRow(sql, { provider: p.provider, login: "key", machine: "" });
-    const out = `<div class="st-quota">${windowRow(t(page, "quotaSpent", { days: read.settings.spendPeriod, cost: costWords(page, { sum: r?.sum ?? null, plan: false, any: true }) }), null)}</div>`;
+    const out = `<div class="st-quota">${windowRow(page, t(page, "quotaSpent", { days: read.settings.spendPeriod, cost: costWords(page, { sum: r?.sum ?? null, plan: false, any: true }) }), null)}</div>`;
     return out + (credit?.state === "credit" ? `<p class="note strong">${t(page, "boardOutOfCredit", { time: time(page, new Date(credit.since ?? now)) })}</p>` : "");
   }
   const parts: string[] = [];
@@ -126,14 +132,15 @@ async function quota(sql: SQL, page: Page, read: Read, p: Provider, now: Date): 
     const five = rows.find((r) => r.name === "five_hour");
     const weeks = rows.filter((r) => r.name.startsWith("seven_day") && live(r)).map((r) => Number(r.used));
     const said: string[] = [];
-    if (five && live(five)) said.push(windowRow(t(page, "quotaFiveHours", { percent: Math.round(Number(five.used)), when: five.resets_at ? time(page, new Date(five.resets_at)) : t(page, "quotaNoReading") }), Number(five.used)));
-    else said.push(windowRow(t(page, five?.absent ? "quotaNoFiveHours" : "quotaNoReading"), null));
-    if (weeks.length) said.push(windowRow(t(page, "quotaWeek", { percent: Math.round(Math.max(...weeks)) }), Math.max(...weeks)));
-    const who = login === HOUSEHOLD_LOGIN ? "" : `<p class="st-who">${esc(await personOf(sql, login))}: </p>`;
+    if (five && live(five)) said.push(windowRow(page, t(page, "quotaFiveHours", { percent: Math.round(Number(five.used)), when: five.resets_at ? time(page, new Date(five.resets_at)) : t(page, "quotaNoReading") }), Number(five.used)));
+    else said.push(windowRow(page, t(page, five?.absent ? "quotaNoFiveHours" : "quotaNoReading"), null));
+    if (weeks.length) said.push(windowRow(page, t(page, "quotaWeek", { percent: Math.round(Math.max(...weeks)) }), Math.max(...weeks)));
+    const who = login === HOUSEHOLD_LOGIN ? "" : `<p class="st-who">${t(page, "statusQuotaWho", { person: await personOf(sql, login) })}</p>`;
     parts.push(`<div class="st-quota">${who}${said.join(`<span class="st-sep" aria-hidden="true"> · </span>`)}</div>`);
     // The warning holds when a chat on this login is at its own preset's notice line (LG23).
     const noticed = plans.filter((c) => c.engine === p.engine && c.login === login && c.notice).map((c) => c.use!.used);
-    if (noticed.length) parts.push(`<p class="note strong">${t(page, "planNoticeWhat", { provider: String(providerName(read.agents, p.provider)), percent: Math.round(Math.max(...noticed)) })}</p>`);
+    // The card is the provider's already, and its bar shows the share: the note says what that share does.
+    if (noticed.length) parts.push(`<p class="note strong">${t(page, "statusPlanNotice", { percent: Math.round(Math.max(...noticed)) })}</p>`);
   }
   return parts.join("");
 }

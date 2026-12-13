@@ -679,18 +679,18 @@ test("[CT20][CT02] the Board's Status page lists each chat with a cut-off questi
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
-  expect((await b.get("/")).text).toContain("Cut-off turns waiting for an answer No cut-off turn waits for an answer.");
+  expect((await b.get("/")).text).toContain("Replies that stopped halfway No reply that stopped halfway waits for its person.");
   driven(h, [{ tool: "Edit", input: { file_path: "plan.md" } }]);
   const m = h.discord.say(recipes.place, "111", "Edit the plan");
   expect(await until(h, async () => (await actionsOf(h, m.id)).length === 1)).toBe(true);
   await restart(h);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const page = await b.get("/");
-  expect(page.text).toContain("Cut-off turns waiting for an answer Recipes: a cut-off turn waits for its person's answer in the chat. Open");
+  expect(page.text).toContain("Replies that stopped halfway Recipes: a reply stopped halfway. Its person decides in the chat whether it carries on. Open");
   expect(page.html).toContain(`<a href="/chats/${recipes.id}">Open</a>`);
   expect((await b.get(`/chats/${recipes.id}`)).status).toBe(200);
   await press(h, "cut-off", "Leave it");
-  expect((await b.get("/")).text).toContain("No cut-off turn waits for an answer.");
+  expect((await b.get("/")).text).toContain("No reply that stopped halfway waits for its person.");
   // Send again after, per machine (CT02): 30 s until changed, whole seconds only.
   await h.sql`insert into machine_reports (machine, at, health) values (${h.t.machine}, ${h.t.clock.now()}, ${{ runner: null, memoryUsedGb: 1, memoryFreeGb: 1, memoryTotalGb: 2, chatsLoaded: null, load: 0, diskUsedGb: 1, diskFreeGb: 1, diskTotalGb: 2, temperature: null }}) on conflict do nothing`;
   expect((await b.get("/")).html).toMatch(/name="seconds"[^>]*value="30"/);

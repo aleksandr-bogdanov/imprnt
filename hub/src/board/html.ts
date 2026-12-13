@@ -20,6 +20,7 @@ export interface Page {
   /** Seconds after which a page whose facts are still moving reads itself again. */ refresh?: number;
   /** Where that read goes, when the page answers a press at an address a read cannot open. */ refreshTo?: string;
   /** The notice at the foot of the screen, set by `toast`. */ toast?: string;
+  /** A small line of the page's own under the footer's, already made from the catalog. */ foot?: string;
 }
 
 export function t(page: Page, key: LineKey, slots: Record<string, string | number> = {}): string {
@@ -90,7 +91,7 @@ function framed(page: Page, heading: string, body: string, here?: string): strin
     `<header class="top"><a class="brand" href="/" aria-label="${site}">${WORDMARK}<span class="hub">${t(page, "brandHub")}</span></a>` +
     `<nav class="pages" aria-label="${t(page, "navPagesLabel")}" style="--n:${pages.length}">${nav}</nav></header>` +
     `<main>${crumb}<div class="head"><h1>${heading}</h1>${aside}</div>${body}${page.charts ?? ""}</main>` +
-    `<footer><p>${t(page, "timesAre", { zone: page.zone })}</p></footer></div>${page.toast ?? ""}</body></html>`;
+    `<footer><p>${t(page, "timesAre", { zone: page.zone })}</p>${page.foot ? `<p>${page.foot}</p>` : ""}</footer></div>${page.toast ?? ""}</body></html>`;
 }
 
 // The parts pages are built from. Each takes markup already made from the catalog and values already escaped.
@@ -136,9 +137,14 @@ export const dot = (state: "on" | "bad" | "idle") => `<span class="dot${state ==
 /** A small pill holding a value; `on` is teal (working, chosen), `bad` is ink (needs a person). */
 export const pill = (inner: string, kind: "" | "on" | "bad" = "") => `<span class="pill${kind ? ` ${kind}` : ""}">${inner}</span>`;
 
-/** What the last press did, at the foot of the screen: set on the page, drawn by the frame. A refusal stays; anything else fades. */
+/**
+ * What the last press did, at the foot of the screen: set on the page, drawn by the frame. A refusal stays; anything else
+ * fades. One that stays can be put away: its Dismiss is a label for a box outside any form, so it works with no script.
+ */
 export function toast(page: Page, words: string, stays = false): void {
-  page.toast = `<div class="toast${stays ? " stays" : ""}" role="status">${words}</div>`;
+  page.toast = stays
+    ? `<input type="checkbox" id="toast-x" class="toast-x" hidden><div class="toast stays" role="status"><span>${words}</span><label for="toast-x" class="toast-close">${t(page, "noticeDismiss")}</label></div>`
+    : `<div class="toast" role="status">${words}</div>`;
 }
 
 /** The words every "Not saved: ..." line starts with, from the catalog. */

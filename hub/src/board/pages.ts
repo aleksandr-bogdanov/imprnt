@@ -45,7 +45,7 @@ export interface StatusData {
   freshMinutes: number;
   gapsBefore?: number;
   /** Each chat's cost over the Spend period: its sum, null when no price is recorded, and as words; and that period as its label names it (BD58 LG17). */
-  costs?: { id: number; chat: string; words: string; sum: number | null }[];
+  costs?: { id: number; chat: string; words: string; sum: number | null; plan?: boolean }[];
   period?: string;
   /** Every provider with its windows or spend, its logins and its chats, as the Status page shows them (LG17). */
   providers?: string;
@@ -63,6 +63,14 @@ export interface StatusData {
   notice?: Line;
   /** The settings' version as the page read them, which its Use buttons save from (BD46). */
   settingsVersion?: string;
+  /** The press answered with a line that says it was done, so its toast fades like any other done press. */
+  done?: boolean;
+  /** Each failed backup action's Retry, by its warning's key: the failure it names (BK21). */
+  retries?: Record<string, { machine: string; work: string; attempt: string }>;
+  /** Whether each machine is in touch now, as a login row judges it (LG10). */
+  inTouch?: Record<string, boolean>;
+  /** Each machine's Max working chats as the settings hold it now (SL12). */
+  maxWorking?: Record<string, number>;
 }
 
 const value = (page: Page, v: string | null) => v === null ? `<span class="soft">${t(page, "notRecorded")}</span>` : esc(v);
@@ -73,61 +81,113 @@ const stateDot = (state: "ok" | "bad" | "idle") => `<span class="dot${state === 
 /** How many seconds a running check's page waits before it reads itself again: past the toast, short of the check. */
 const CHECK_REFRESH = 8;
 
+/** The history lines about a warning, each led by the word for what happened to it. */
+const HISTORY_KINDS: Partial<Record<LineKey, LineKey>> = { historyRaised: "statusKindWarning", historyGone: "statusKindCleared", historySeen: "statusKindSeen" };
+
 /** The newest history lines shown open; the rest of the page's lines fold under them. */
 const HISTORY_OPEN = 10;
 
-/** A repair's own line carries its time, which the history already shows beside it. */
+/** A repair's own line, and a backup failure's, carry their time, which the history already shows beside them. */
 function historyWords(w: Said): Said {
   if (w.key === "repairWorked") return { key: "statusRepairWorked", slots: { problem: w.slots?.problem ?? "", repair: w.slots?.repair ?? "" } };
+  if (w.key === "backupActionFailed") return { key: Number(w.slots?.n) === 1 ? "statusBackupFailedOnceShort" : "statusBackupFailedShort", slots: w.slots ?? {} };
   if (!w.slots) return w;
   return { ...w, slots: Object.fromEntries(Object.entries(w.slots).map(([k, v]) => [k, typeof v === "object" ? historyWords(v) : v])) };
 }
 
 /** A press that did what it said fades; one that did not stays until the page is left. */
-const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked")]);
+const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked"), line("statusSyncAsked"), line("statusSeenDone"), line("statusSeenAlready")]);
 
-function warningCard(page: Page, d: StatusData, w: Warning): string {
+/** A warning's subject, which the store keeps only inside its key. */
+const subjectOf = (w: Warning) => { const at = w.key.indexOf(`/${w.kind}:`); return at < 0 ? "" : w.key.slice(at + w.kind.length + 2); };
+
+/** Todos whose kind already carries itself out, or only says so: their warnings are for a person's information. */
+const INFO_TODOS = new Set<LineKey>(["repairNoTodo", "lateTodo", "planNoticeTodo", "syncFailedTodo", "syncFilesTodo"]);
+
+/** A backup failure's line as a warning: a first failure says once, not 1 times (BK21's line is the Backup page's). */
+function warningWhat(w: Said): Said {
+  if (w.key === "backupActionFailed" && Number(w.slots?.n) === 1) return { ...w, key: "statusBackupFailedOnce" };
+  return w;
+}
+
+/** What a warning's person does, as Status words it beside the press it offers there. */
+function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
+  if (w.todo.key === "backupRetry") return { key: retry ? "statusBackupRetryTodo" : "statusBackupRetryThere" };
+  if (w.todo.key === "loginBrokenTodo" && login) return { key: "statusLoginTodo", slots: { machine: w.what.slots?.machine ?? w.machine } };
+  if (w.todo.key === "programVersionTodo") return { key: "statusProgramTodo", slots: { machine: w.machine, ...w.todo.slots } };
+  return w.todo;
+}
+
+/** A warning card and whether it asks a person for anything: a press, or a step of their own. */
+function warningCard(page: Page, d: StatusData, w: Warning): { html: string; group: 0 | 1 | 2 } {
   // Every warning keeps the time of its own observation (X19 BD45), small, with its facts folded behind it.
   const asOf = t(page, "checkedAsOf", { machine: w.machine, time: time(page, w.checkedAt) });
   const foot = w.facts.length
     ? `<details class="more st-facts"><summary><span class="st-asof">${asOf}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${w.facts.map((f) => `<li>${s(page, f)}</li>`).join("")}</ul></details>`
     : `<p class="st-asof">${asOf}</p>`;
-  // A machine set above its recommended number has the Use button beside its warning (SL12).
-  const use = w.kind === "slots-above" ? useButton(page, w.machine, Number(w.what.slots?.fits), d.settingsVersion ?? "") : "";
+  const subject = subjectOf(w);
+  // A machine set above its recommended number has the Use button beside its warning (SL12), answered here on Status.
+  const use = w.kind === "slots-above" ? useButton(page, w.machine, Number(w.what.slots?.fits), d.settingsVersion ?? "", "status") : "";
+  // A failed backup action has the Retry the Backup page has, naming the same failure (BK21).
+  const r = w.kind === "backup-failed" ? d.retries?.[w.key] : undefined;
+  const retry = r ? `<form method="post" action="/backup/retry"><input type="hidden" name="machine" value="${esc(r.machine)}"><input type="hidden" name="work" value="${esc(r.work)}"><input type="hidden" name="attempt" value="${esc(r.attempt)}"><button type="submit">${t(page, "backupRetry")}</button></form>`
+    : w.kind === "backup-failed" ? `<a class="btn quiet" href="/backup">${t(page, "buttonOpen")}</a>` : "";
+  // A plan's broken login has its Log in here, for the machine and login it names (LG03 LG11).
+  const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
+  const logIn = provider && !provider.startsWith("key:") && login && on
+    ? `<form method="post" action="/providers/${esc(provider)}/login"><input type="hidden" name="machine" value="${esc(on)}"><input type="hidden" name="login" value="${esc(login)}"><button type="submit">${t(page, "buttonLogIn")}</button></form>` : "";
+  // A place a todo names opens from the card: Secrets for a secret not set, Settings for a setup's program.
+  const there = w.kind === "secret-not-set" ? "/secrets" : w.kind === "engine-missing" ? "/settings#setups" : "";
+  const go = there ? `<a class="btn quiet" href="${there}">${t(page, "buttonOpen")}</a>` : "";
   // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
   const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
   // What code cannot repair for certain offers Fix with an agent (SR20).
   const fix = FIX_KINDS.has(w.kind) ? `<form method="post" action="/fix"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "buttonFixWithAgent")}</button></form>` : "";
   const docker = w.kind === "grafana-no-docker" ? installDockerButton(page) : "";
   const seen = SEEN_KINDS.has(w.kind) ? `<form method="post" action="/seen"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit" class="quiet">${t(page, "seen")}</button></form>` : "";
-  const actions = use + council + fix + docker + seen;
-  return `<li><h3>${s(page, w.what)}</h3><p class="st-todo">${s(page, w.todo)}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`;
+  const actions = use + retry + logIn + council + fix + docker + go + seen;
+  const todo = warningTodo(w, !!logIn, !!r);
+  const said = s(page, todo);
+  const group = actions ? 0 : said && !INFO_TODOS.has(todo.key) ? 1 : 2;
+  return { html: `<li><h3>${s(page, warningWhat(w.what))}</h3><p class="st-todo">${said}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`, group };
 }
+
+/** A share at or past nine tenths is said in words beside its bar, so it never rests on the bar's look alone. */
+const NEARLY_FULL = 90;
+/** A temperature past this many degrees C is said to be hot beside it. */
+const HOT = 80;
 
 function machineCard(page: Page, d: StatusData, r: { machine: string; at: Date; health: MachineHealth }): string {
   const h = r.health;
-  // A reading older than the page's limit says so (X19).
+  // A reading older than the page's limit says so (X19); a machine out of touch is grey, as its login rows say (LG10).
   const old = d.now.getTime() - r.at.getTime() > d.freshMinutes * 60_000;
+  const touch = d.inTouch?.[r.machine] ?? true;
   const share = (used: number, total: number) => total > 0 ? meter(used / total * 100) : "";
+  const full = (used: number, total: number) => total > 0 && used / total * 100 >= NEARLY_FULL ? ` ${pill(t(page, "statusNearlyFull"), "bad")}` : "";
   const rows: [string, string][] = [
     [t(page, "machineRunner"), value(page, h.runner)],
-    [t(page, "machineMemory"), t(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb }) + share(h.memoryUsedGb, h.memoryTotalGb)],
+    [t(page, "machineMemory"), t(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb }) + full(h.memoryUsedGb, h.memoryTotalGb) + share(h.memoryUsedGb, h.memoryTotalGb)],
     [t(page, "machineChats"), value(page, h.chatsLoaded === null ? null : String(h.chatsLoaded))],
-    [t(page, "machineLoad"), t(page, "machineLoadValue", { load: h.load })],
-    [t(page, "machineDisk"), t(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb }) + share(h.diskUsedGb, h.diskTotalGb)],
-    [t(page, "machineTemperature"), h.temperature === null ? value(page, null) : t(page, "statusTemperatureValue", { degrees: h.temperature })],
+    [t(page, "machineLoad"), t(page, "machineLoadValue", { load: h.load }) + `<span class="st-hint">${t(page, "statusLoadHint")}</span>`],
+    [t(page, "machineDisk"), t(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb }) + full(h.diskUsedGb, h.diskTotalGb) + share(h.diskUsedGb, h.diskTotalGb)],
+    [t(page, "machineTemperature"), h.temperature === null ? value(page, null) : t(page, "statusTemperatureValue", { degrees: h.temperature }) + (h.temperature > HOT ? ` ${pill(t(page, "statusHot"), "bad")}` : "")],
     [t(page, "machineLastReport"), t(page, old ? "asOf" : "atTime", { time: time(page, r.at) })],
   ];
-  // Each machine's Send again after, changed here, in whole seconds (CT02). While a check runs the page reads itself
-  // again, so the field rests until it ends rather than lose what was typed.
+  // Each machine's Send again after, changed here, in whole seconds (CT02); the server says why a number is refused, so
+  // the browser does not. While a check runs the page reads itself again, so the field rests until it ends rather than
+  // lose what was typed. The press comes back to this card.
   const again = d.sendAgain?.[r.machine] ?? 30;
-  const id = `send-again-${esc(r.machine.replace(/[^A-Za-z0-9_-]/g, "-"))}`;
+  const slug = esc(r.machine.replace(/[^A-Za-z0-9_-]/g, "-"));
+  const id = `send-again-${slug}`;
   const off = d.running ? " disabled" : "";
-  const sendAgain = `<form method="post" action="/machines/send-again"><input type="hidden" name="machine" value="${esc(r.machine)}">` +
+  const sendAgain = `<form method="post" action="/machines/send-again#mach-${slug}"><input type="hidden" name="machine" value="${esc(r.machine)}">` +
     `<div class="field"><label for="${id}">${t(page, "machineSendAgain")}</label><div class="with-unit">` +
     `<input id="${id}" type="number" name="seconds" min="1" max="3600" step="1" inputmode="numeric" value="${again}"${off}>` +
-    `<span class="unit">${t(page, "statusUnitSeconds")}</span><button type="submit"${off}>${t(page, "machineSendAgainSave")}</button></div></div></form>`;
-  return `<article class="card st-mach"><h3>${stateDot(old ? "bad" : "ok")}${esc(r.machine)}</h3>${kv(rows)}${sendAgain}</article>`;
+    `<span class="unit">${t(page, "statusUnitSeconds")}</span><button type="submit" formnovalidate${off}>${t(page, "machineSendAgainSave")}</button></div>` +
+    `<p class="hint">${t(page, d.running ? "statusRestWhileChecking" : "statusSendAgainHint")}</p></div></form>`;
+  const state = old ? "bad" : touch ? "ok" : "idle";
+  const offline = touch ? "" : ` ${pill(t(page, "statusOffline"))}`;
+  return `<article class="card st-mach" id="mach-${slug}"><h3>${stateDot(state)}<a href="/settings#machine-${esc(r.machine)}">${esc(r.machine)}</a>${offline}</h3>${kv(rows)}${sendAgain}</article>`;
 }
 
 function historyList(page: Page, d: StatusData, unread: string): string {
@@ -143,7 +203,13 @@ function historyList(page: Page, d: StatusData, unread: string): string {
     else rows.push({ at, what, words, n: 1 });
   }
   if (!rows.length) return `<p class="empty">${t(page, "noHistory")}</p>`;
-  const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.at)}</time> <span>${r.n > 1 ? t(page, "statusHistoryRepeated", { line: said(r.what, page.gaps), n: r.n }) : s(page, r.what)}</span></li>`;
+  // What happened to a warning leads its line in a small bold word, so a raised one and a cleared one tell apart at a glance.
+  const words = (w: Said) => {
+    const kind = HISTORY_KINDS[w.key];
+    const inner = w.slots?.what;
+    return kind && typeof inner === "object" ? `<b class="st-kind">${t(page, kind)}</b> ${s(page, inner)}` : s(page, w);
+  };
+  const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.at)}</time> <span>${words(r.what)}${r.n > 1 ? ` ${t(page, "statusHistoryTimes", { n: r.n })}` : ""}</span></li>`;
   const rest = rows.slice(HISTORY_OPEN);
   const more = rest.length ? fold(t(page, rest.length === 1 ? "statusHistoryMoreOne" : "statusHistoryMore", { n: rest.length }), `<ul class="st-hist">${rest.map(row).join("")}</ul>`) : "";
   const older = d.historyNext ? `<p><a href="/?history=${esc(encodeURIComponent(d.historyNext))}">${t(page, "historyOlder")}</a></p>` : "";
@@ -156,9 +222,25 @@ function costList(page: Page, d: StatusData, unread: string): string {
   // The chats with a price first, dearest first; the ones with none fold into one line, never shown as 0 (BD58).
   const priced = d.costs.filter((c) => c.sum !== null).sort((a, b) => b.sum! - a.sum!);
   const none = d.costs.filter((c) => c.sum === null);
-  const li = (c: (typeof d.costs)[number]) => `<li>${t(page, "costOfChat", { chat: c.chat, cost: c.words })}</li>`;
-  return (priced.length ? `<ul class="rows st-costs">${priced.map(li).join("")}</ul>` : "") +
+  // A price that rounds to nothing is said to be under a cent, never 0.00 for a chat that used something.
+  const words = (c: (typeof d.costs)[number]) => c.sum !== null && c.sum > 0 && c.sum < 0.005 ? t(page, c.plan ? "statusCostUnderCentApi" : "statusCostUnderCent") : c.words;
+  const li = (c: (typeof d.costs)[number]) => `<li>${t(page, "costOfChat", { chat: c.chat, cost: words(c) })}</li>`;
+  // What a plan's price means, said once above the list when a chat on a plan is in it.
+  const about = d.costs.some((c) => c.plan) ? `<p class="hint">${t(page, "statusCostAbout")}</p>` : "";
+  return about + (priced.length ? `<ul class="rows st-costs">${priced.map(li).join("")}</ul>` : "") +
     (none.length ? fold(t(page, none.length === 1 ? "statusCostMoreNoneOne" : "statusCostMoreNone", { n: none.length }), `<ul class="rows st-costs">${none.map(li).join("")}</ul>`) : "");
+}
+
+/** The period's whole beside the cost's heading: what keys spent, and what plans' use would cost at API prices. */
+function costTotal(page: Page, d: StatusData): string | undefined {
+  const priced = (d.costs ?? []).filter((c) => c.sum !== null);
+  if (!priced.length) return undefined;
+  const sum = (plan: boolean) => priced.filter((c) => !!c.plan === plan).reduce((a, c) => a + c.sum!, 0);
+  const keys = priced.some((c) => !c.plan);
+  const plans = priced.some((c) => c.plan);
+  const amount = sum(false).toFixed(2);
+  const plan = sum(true).toFixed(2);
+  return t(page, keys && plans ? "statusCostTotal" : keys ? "statusCostTotalKeys" : "statusCostTotalPlans", { amount, plan });
 }
 
 export function statusPage(page: Page, d: StatusData): string {
@@ -167,19 +249,26 @@ export function statusPage(page: Page, d: StatusData): string {
   if (d.running) { page.refresh = CHECK_REFRESH; page.refreshTo ??= "/"; }
   const checked = d.lastChecked ? t(page, "checked", { time: time(page, d.lastChecked) }) : t(page, "neverChecked");
   page.aside = `<span class="st-when">${d.running ? `<span class="working">${t(page, "checkingNow")}</span>` : ""}<span>${checked}</span></span>` +
-    `<form method="post" action="/check"><button type="submit">${t(page, "checkAgain")}</button></form>` +
+    `<form method="post" action="/check"><button type="submit"${d.running ? " disabled" : ""}>${t(page, "checkAgain")}</button></form>` +
     `<form method="post" action="/sync"><button type="submit" class="quiet">${t(page, "syncNow")}</button></form>`;
   if (d.pressed) toast(page, t(page, "checkPressed"));
-  if (d.notice !== undefined) toast(page, esc(d.notice), !DONE_NOTICES.has(d.notice));
+  if (d.notice !== undefined) toast(page, esc(d.notice), !d.done && !DONE_NOTICES.has(d.notice));
   const failed = !d.running && d.failed ? `<p class="note strong st-failed">${stateDot("bad")}${t(page, "checkDidNotFinish")}</p>` : "";
   if (d.topOnly) return layout(page, "navStatus", failed);
 
   const unread = `<p class="empty">${t(page, "storeUnreadable")}</p>`;
-  const list = d.warnings ?? [];
+  // A machine's number already at what fits has nothing left to Use, though its warning waits for the next check (SL12).
+  const list = (d.warnings ?? []).filter((w) => !(w.kind === "slots-above" && d.maxWorking?.[w.machine] !== undefined && d.maxWorking[w.machine]! <= Number(w.what.slots?.fits)));
   const asks = d.asks ?? "";
+  // The warnings with a press first, then those with a step for a person, in their order (a stranger's stays first,
+  // MS02); the ones that only inform fold under them.
+  const cards = list.map((w) => warningCard(page, d, w));
+  const act = cards.filter((c) => c.group < 2).sort((a, b) => a.group - b.group).map((c) => c.html).join("");
+  const info = cards.filter((c) => c.group === 2).map((c) => c.html);
   const warnings = (d.warningsUnread ? unread : "") +
     (list.length || d.warningsUnread ? "" : `<p class="empty">${t(page, "noWarnings")}</p>`) +
-    (list.length || asks ? `<ul class="cards st-warns">${list.map((w) => warningCard(page, d, w)).join("")}${asks}</ul>` : "");
+    (act || asks ? `<ul class="cards st-warns">${act}${asks}</ul>` : "") +
+    (info.length ? fold(t(page, info.length === 1 ? "statusWarningsInfoOne" : "statusWarningsInfo", { n: info.length }), `<ul class="cards st-warns">${info.join("")}</ul>`, !act && !asks, "more st-info") : "");
 
   // What needs a person now: each chat whose cut-off turn waits for an answer, with Open (CT20).
   const cut = d.cutOff === undefined ? unread : d.cutOff.length
@@ -191,16 +280,17 @@ export function statusPage(page: Page, d: StatusData): string {
     : `<p class="empty">${t(page, "notRecorded")}</p>`;
 
   // The tool logins rest while a check runs too: one of them may hold a key half typed.
-  const tools = d.tools ? `<fieldset class="st-tools"${d.running ? " disabled" : ""}>${d.tools}</fieldset>` : "";
+  const tools = d.tools ? `<fieldset class="st-tools"${d.running ? " disabled" : ""}>${d.running ? d.tools.replace("</h2>", `</h2><p class="hint">${t(page, "statusRestWhileChecking")}</p>`) : d.tools}</fieldset>` : "";
 
   // Each chat's cost over the spend period, from what its turns recorded (BD58), folded below the machines.
-  const costs = section("costs", t(page, "costHeading", { period: d.period ?? "" }), costList(page, d, unread), { open: d.costs === undefined });
+  const total = costTotal(page, d);
+  const costs = section("costs", t(page, "costHeading", { period: d.period ?? "" }), costList(page, d, unread), { open: d.costs === undefined, ...(total ? { meta: total } : {}) });
 
-  // Grafana's charts follow everything the page says in words (GF09); the gap count closes the page.
+  // Grafana's charts follow everything the page says in words (GF09); the gap count sits in the footer.
   const charts = page.charts ?? "";
   page.charts = undefined;
   const body = failed +
-    lab(t(page, "warningsHeading"), list.length ? `<b>${list.length}</b>` : "") + warnings +
+    lab(t(page, "warningsHeading"), list.length ? pill(String(list.length), "bad") : "") + warnings +
     lab(t(page, "statusCutOffHeading")) + cut +
     lab(t(page, "providersHeading")) + (d.providers ?? unread) + tools +
     lab(t(page, "machinesHeading")) + machines +
@@ -208,8 +298,8 @@ export function statusPage(page: Page, d: StatusData): string {
     lab(t(page, "historyHeading")) + historyList(page, d, unread) +
     charts;
   // The gap count includes the gap lines this very page shows (X03), so it is the last line made.
-  const gaps = `<p class="st-gaps">${d.gapsBefore === undefined ? t(page, "gapCountUnreadable") : t(page, "gapCount", { n: d.gapsBefore + page.gaps.length })}</p>`;
-  return layout(page, "navStatus", body + gaps);
+  page.foot = d.gapsBefore === undefined ? t(page, "gapCountUnreadable") : t(page, "gapCount", { n: d.gapsBefore + page.gaps.length });
+  return layout(page, "navStatus", body);
 }
 
 /** A page whose things come with a later unit: it says there are none yet. */

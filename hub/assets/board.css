@@ -59,7 +59,7 @@ nav.pages a[aria-current] { background: var(--ink); border-color: var(--ink); co
 /* The page's own head: where you are, the title, what sits beside it. */
 main { display: flex; flex-direction: column; gap: 22px; min-width: 0; view-transition-name: main; }
 .crumb { color: var(--soft); font-size: 14px; margin-bottom: 2px; }
-.crumb a { color: var(--soft); }
+.crumb a { align-items: center; color: var(--soft); display: inline-flex; min-height: 40px; }
 .head { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; }
 .head .aside { align-items: center; color: var(--soft); display: flex; flex-wrap: wrap; font-size: 14px; gap: 8px 12px; }
 h1 { font-size: 28px; font-weight: 650; letter-spacing: -.015em; line-height: 1.15; margin: 0; text-wrap: balance; }
@@ -138,6 +138,9 @@ button:active, .btn:active { transform: translateY(1px); }
 button.quiet, .btn.quiet { background: transparent; }
 button.danger, .btn.danger { color: var(--ink); border-color: var(--line-strong); }
 button[disabled], .btn[disabled] { color: var(--faint); cursor: default; }
+/* A control that rests looks it, whatever role its look says otherwise: faded, flat, and no pointer. */
+button:disabled, input:disabled, select:disabled, textarea:disabled { cursor: not-allowed; opacity: .45; }
+button:disabled, fieldset:disabled button { background: var(--sunk) !important; border-color: var(--line-strong) !important; color: var(--faint) !important; }
 input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea {
   background: var(--paper); border: 1px solid var(--line-strong); border-radius: var(--r-ctl); color: var(--ink); font-size: 16px; max-width: 100%; min-height: 42px; padding: 0 12px; transition: border-color .15s, box-shadow .15s; }
 .card input:not([type="checkbox"]):not([type="radio"]), .card select, .card textarea { background-color: var(--paper); }
@@ -190,7 +193,8 @@ form > p > label > input, form > p > label > select, form > label > input, form 
 /* The live dot: a chat or worker that is working right now breathes; nothing else moves. */
 .dot { background: var(--faint); border-radius: 50%; display: inline-block; flex: none; height: 8px; width: 8px; }
 .dot.on { background: var(--accent); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); animation: breathe 2s var(--ease) infinite; }
-.dot.bad { background: var(--ink); }
+/* Needs a person: a hollow diamond, a shape of its own, so it never reads as a bullet or as a light that is on. */
+.dot.bad { background: transparent; border: 2px solid var(--ink); border-radius: 2px; height: 7px; transform: rotate(45deg); width: 7px; }
 @keyframes breathe { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 50%, transparent); } 70%, 100% { box-shadow: 0 0 0 7px transparent; } }
 
 /* Something running: its words shimmer, softly, until the page is read again. */
@@ -217,7 +221,7 @@ ol.trail small { color: var(--soft); margin-left: 6px; }
 
 /* ---------- Folds ---------- */
 details > summary { cursor: pointer; }
-details.more > summary, details.fold > summary { align-items: center; color: var(--soft); display: inline-flex; font-size: 14px; gap: 6px; list-style: none; min-height: 36px; }
+details.more > summary, details.fold > summary { align-items: center; color: var(--soft); display: inline-flex; font-size: 14px; gap: 6px; list-style: none; min-height: 40px; }
 details.more > summary::-webkit-details-marker, details.fold > summary::-webkit-details-marker { display: none; }
 details.more > summary::before, details.fold > summary::before { border-bottom: 1.5px solid currentColor; border-right: 1.5px solid currentColor; content: ""; height: 6px; transform: rotate(-45deg); transition: transform .2s var(--ease); width: 6px; }
 details.more[open] > summary::before, details.fold[open] > summary::before { transform: rotate(45deg); }
@@ -252,6 +256,9 @@ pre code { background: none; border: 0; padding: 0; }
 .toast:hover, .toast:focus-within { animation-play-state: running, paused; }
 .toast a { color: var(--paper); font-weight: 600; }
 .toast.stays { animation: toast-in .35s var(--ease) both; }
+/* A toast that stays has its Dismiss: a label for a box outside any form, so it closes with no script. */
+.toast-x:checked + .toast { display: none; }
+.toast-close { align-items: center; color: var(--paper); cursor: pointer; display: inline-flex; flex: none; font-weight: 600; margin-left: auto; min-height: 40px; text-decoration: underline; text-underline-offset: .18em; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 @keyframes toast-out { to { opacity: 0; transform: translate(-50%, 8px); visibility: hidden; } }
 /* A line that tells, in place: a refusal, a "not saved", a gap. */
@@ -267,9 +274,10 @@ pre code { background: none; border: 0; padding: 0; }
 
 /* ---------- Area: status (only the status builder adds rules in this block) ---------- */
 .area-status { }
-/* A bar's fill is its share, passed as --v, since the page carries no fixed width; past 90 percent it turns to ink. */
+/* A bar's fill is its share, passed as --v, since the page carries no fixed width; past 90 percent it is hatched in ink,
+   which reads as alarm in both themes, and the words beside it say nearly full. */
 .meter > i { width: var(--v, 0%); }
-.meter.hi > i { background: var(--ink); }
+.meter.hi > i { background: repeating-linear-gradient(-45deg, var(--ink) 0 3px, color-mix(in srgb, var(--ink) 35%, transparent) 3px 6px); }
 /* A quiet state dot that is fine: teal, still. */
 .dot.ok { background: var(--accent); }
 
@@ -279,7 +287,13 @@ pre code { background: none; border: 0; padding: 0; }
 
 .st-failed { align-items: center; display: flex; gap: 10px; }
 
+/* A group's count beside its label, not across the page. */
+h2.lab:has(.pill) { align-items: center; justify-content: flex-start; }
+h2.lab .pill { padding: 3px 8px; }
+
 /* Warnings: what is wrong in ink, what to do under it, its presses in one row, its time and facts small at the foot. */
+ul.st-warns .st-todo:empty { display: none; }
+details.st-info > ul.st-warns { margin-top: 8px; }
 ul.st-warns > li > h3 { font-size: 16px; font-weight: 650; line-height: 1.35; }
 ul.st-warns .st-todo { color: var(--soft); font-size: 15px; line-height: 1.45; margin: 0; }
 ul.st-warns .actions { margin-top: 2px; }
@@ -302,7 +316,7 @@ ul.st-cut > li > a { align-items: center; background: var(--accent); border-radi
 
 /* Providers: a card each, side by side; each window a row of words with its bar under them. */
 .st-provs, .st-machs { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
-.st-prov > h3 a { color: var(--ink); text-decoration: none; }
+.st-prov > h3 a { align-items: center; color: var(--ink); display: inline-flex; min-height: 40px; text-decoration: none; }
 .st-quota { display: flex; flex-direction: column; gap: 10px; }
 .st-quota + .st-quota { border-top: 1px solid var(--line); padding-top: 10px; }
 .st-sep { display: none; }
@@ -317,7 +331,9 @@ li.st-lg { font-size: 14px; }
 .st-lg-row > .dot { position: relative; top: -1px; }
 .st-lg-st { flex: 1 1 auto; min-width: 0; }
 ul.st-chats { font-size: 14px; }
-ul.st-chats a { align-items: center; color: var(--ink); display: flex; min-height: 40px; text-decoration: none; }
+ul.st-chats a { align-items: center; color: var(--ink); display: flex; gap: 10px; min-height: 40px; text-decoration: none; }
+/* Each chat row opens its chat: a small chevron at its end says so. */
+ul.st-chats a::after { border-bottom: 1.5px solid var(--faint); border-right: 1.5px solid var(--faint); content: ""; flex: none; height: 6px; margin-left: auto; margin-right: 4px; transform: rotate(-45deg); width: 6px; }
 ul.st-chats > li { font-variant-numeric: tabular-nums; }
 .st-prov details.more > summary { font-size: 13px; min-height: 40px; }
 .st-prov details.more > ul.st-chats { margin-top: 4px; }
@@ -349,7 +365,11 @@ fieldset.st-tools > ul form > label > input { width: 100%; }
 fieldset.st-tools > p { font-size: 14px; }
 
 /* Machines: a card each, facts as label and value, memory and disk with their bars. */
-.st-mach > h3 { align-items: center; display: flex; gap: 8px; }
+.st-mach > h3 { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.st-mach > h3 a { align-items: center; color: var(--ink); display: inline-flex; min-height: 40px; text-decoration: none; }
+.st-mach > h3 .pill { font-size: 12px; }
+.st-mach dl.kv dd .pill { margin-left: 4px; padding: 3px 8px; }
+.st-mach dl.kv dd .st-hint { color: var(--soft); display: block; font-size: 12.5px; line-height: 1.4; margin-top: 2px; }
 .st-mach dl.kv > div { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr); }
 .st-mach dl.kv dd .meter { margin-top: 6px; }
 .st-mach form { border-top: 1px solid var(--line); padding-top: 12px; }
@@ -360,7 +380,8 @@ fieldset.st-tools > p { font-size: 14px; }
 #costs ul.st-costs > li { font-size: 14px; font-variant-numeric: tabular-nums; padding: 8px 0; }
 #costs details.more > ul { margin-top: 4px; }
 
-/* History: each line's time once, small and in fixed figures, then its words. */
+/* History: each line's time once, small and in fixed figures, then its words, led by what happened to a warning. */
+.st-kind { color: var(--soft); font-weight: 600; }
 .st-history { gap: 6px; }
 ul.st-hist { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
 ul.st-hist > li { border-top: 1px solid var(--line); display: grid; font-size: 14px; gap: 2px 14px; grid-template-columns: minmax(0, 1fr); padding: 8px 0; }
@@ -375,16 +396,14 @@ section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
 .gf-box { background: #fbf9f2; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
 .gf-box iframe { border: 0; display: block; }
 
-/* The count of gap lines closes the page, small. */
-.st-gaps { color: var(--faint); font-size: 12.5px; }
-
 @media (max-width: 759px) {
   .st-when { flex-basis: 100%; }
   ul.st-logins.full .st-lg-row > form { margin-left: 18px; }
 }
 @media (min-width: 760px) {
-  .st-provs, .st-machs { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
-  ul.st-warns { grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); }
+  .st-provs { align-items: start; grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); }
+  .st-machs { align-items: start; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); }
+  ul.st-warns { align-items: start; grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr)); }
   ul.st-hist > li { grid-template-columns: 11.5rem minmax(0, 1fr); }
   ul.st-hist > li > time { padding-top: 1px; }
 }

@@ -24,7 +24,7 @@ test("[X19] a local warning shows its own checked time beside a newer overall ch
   const sql = connect(t.home, ADMIN_LOGIN); onDone(() => sql.close());
   await raiseWarning(sql, t.machine, { kind: "lost-message", subject: "example", what: { key: "causeUnknown" }, todo: { key: "causeUnknown" }, facts: [] }, new Date("2026-11-29T08:13:00Z"));
   const text = (await b.get("/")).text;
-  expect(text.split("Warnings")[1]!.split("Cut-off turns")[0]).toContain("29 Nov 2026");
+  expect(text.split("Warnings")[1]!.split("Replies that stopped halfway")[0]).toContain("29 Nov 2026");
   expect(text).toContain("30 Nov 2026");
 }, 60_000);
 
@@ -95,7 +95,7 @@ test("[X03][X19][BD17] empty and unreadable gap batches are reported once per ch
     // Failure to persist a new showing must also leave the page available.
     chmodSync(folder, 0o500);
     writeFileSync(t.home.settings, "{");
-    expect((await b.get("/")).text).toContain("Board has no button");
+    expect((await b.get("/")).text).toContain("Board could not do for you");
   } finally { chmodSync(folder, 0o700); chmodSync(join(folder, "0001.json"), 0o600); }
 }, 60_000);
 

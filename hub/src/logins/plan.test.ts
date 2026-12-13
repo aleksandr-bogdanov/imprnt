@@ -195,7 +195,7 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   expect(h.t.engines.calls().length).toBe(2);
   const status = (await b.get("/")).text;
   expect(status).toContain("ChatGPT plan 5 hours: 40% used, resets 30 Nov 2026 at 12:00 · Week: 12% used");
-  expect(status).toContain(`openrouter key Spent, 7 days: 0.00 dollars`);
+  expect(status).toContain(`OpenRouter key Spent, 7 days: 0.00 dollars`);
   expect(status).toContain("General Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
   const page = (await b.get("/providers/key-openrouter")).text;

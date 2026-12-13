@@ -280,7 +280,7 @@ test("[LG40] a key whose provider says the account has no credit: the message wa
   const [w] = await h.sql`select * from warnings where kind = 'out-of-credit'`;
   expect<string>(said(w.what)).toBe("openrouter: out of credit since 30 Nov 2026 at 09:00.");
   const b = await testBoard(h.t);
-  expect((await b.get("/")).text).toContain("openrouter key Spent, 7 days");
+  expect((await b.get("/")).text).toContain("OpenRouter key Spent, 7 days");
   // The next try fails another way: the warning stays, and nobody hears the credit is back.
   h.script({ steps: [{ refuse: { opencode: { type: "provider.internal", status: 500, message: "upstream error" } } }] });
   const starts = h.t.engines.calls().length;
