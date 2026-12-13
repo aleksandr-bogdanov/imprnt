@@ -263,6 +263,34 @@ pre code { background: none; border: 0; padding: 0; }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-up { from { opacity: 0; transform: translateY(6px); } }
 
+/* ---------- Area: status (only the status builder adds rules in this block) ---------- */
+.area-status { }
+
+/* end of area: status */
+.end-status { }
+
+
+/* ---------- Area: settings (only the settings builder adds rules in this block) ---------- */
+.area-settings { }
+
+/* end of area: settings */
+.end-settings { }
+
+
+/* ---------- Area: chats (only the chats builder adds rules in this block) ---------- */
+.area-chats { }
+
+/* end of area: chats */
+.end-chats { }
+
+
+/* ---------- Area: pages (only the pages builder adds rules in this block) ---------- */
+.area-pages { }
+
+/* end of area: pages */
+.end-pages { }
+
+
 /* ---------- Hover, only where there is a pointer ---------- */
 @media (hover: hover) {
   button:not([disabled]):hover, .btn:not([disabled]):hover { border-color: var(--soft); }
