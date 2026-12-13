@@ -516,7 +516,7 @@ for (const engine of ["opencode", "codex"] as const) for (const override of [fal
     }
     const page = await b.get(`/chats/${c.id}`);
     expect(page.status).toBe(200);
-    const form = page.html.match(new RegExp(`<form method="post" action="/chats/${c.id}/setup">([\\s\\S]*?)</form>`))![1]!;
+    const form = page.html.match(new RegExp(`<form method="post" action="/chats/${c.id}/setup#change">([\\s\\S]*?)</form>`))![1]!;
     // Submit what a browser selects: the selected option, or the first option when none is selected.
     const fields: Record<string, string> = {};
     for (const select of form.matchAll(/<select name="([^"]+)">([\s\S]*?)<\/select>/g)) {
