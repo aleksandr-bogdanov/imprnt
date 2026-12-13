@@ -267,6 +267,10 @@ export interface SettingsView {
   extra?: string;
   /** The household's joined machines, by the ID a person's default names and the name a person reads; undefined when the store cannot be read. */
   machines?: { machine: string; name: string }[];
+  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts typed into Add a person. */
+  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string };
+  /** The settings a save changed, which its line names. */
+  changed?: SettingKey[];
 }
 
 const shownValue = (key: SettingKey, settings: Settings) => (SETTINGS[key].text as (v: unknown) => string)(settings[key]);
@@ -365,7 +369,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents): 
 const typedName = (page: Page, key: SettingKey, value: string) => choiceLine(key, value) ? t(page, choiceLine(key, value)!) : esc(value);
 
 /** One setting: its name, its control, what it does in plain words (BD43), and what was typed or why it is not valid. Open: it holds a typed value the file does not. */
-function settingField(page: Page, key: SettingKey, v: SettingsView): { html: string; open: boolean } {
+function settingField(page: Page, key: SettingKey, v: SettingsView, bad?: { key: SettingKey; reason: string }): { html: string; open: boolean } {
   const def = SETTINGS[key];
   const now = shownValue(key, v.settings);
   const typed = v.typed?.[key];
@@ -377,9 +381,13 @@ function settingField(page: Page, key: SettingKey, v: SettingsView): { html: str
   // An image reader named that is no setup, or one whose model does not see images, is shown as not valid (VN20).
   const reader = key === "imageReader" ? imageReader(v.agents, v.settings) : null;
   const invalid = typeof reader === "string" ? `<p class="hint typed">${t(page, "settingImageReaderInvalid", { why: reader })}</p>` : "";
-  const { control, group } = settingControl(page, key, inField, v.agents);
-  const label = group ? `<span class="k">${t(page, def.label)}</span>` : `<label for="${key}">${t(page, def.label)}</label>`;
-  return { open: differs || invalid !== "", html: `<div class="field" id="set-${key}">${label}${control}<p class="hint">${t(page, def.about)}</p>${next}${invalid}</div>` };
+  const built = settingControl(page, key, inField, v.agents);
+  // The setting a save refused is marked at its own control, with why under it.
+  const refused = bad?.key === key;
+  const control = refused ? built.control.replace(`id="${key}"`, () => `id="${key}" aria-invalid="true"`) : built.control;
+  const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
+  const label = built.group ? `<span class="k">${t(page, def.label)}</span>` : `<label for="${key}">${t(page, def.label)}</label>`;
+  return { open: differs || invalid !== "" || refused, html: `<div class="field" id="set-${key}">${label}${control}${why}<p class="hint">${t(page, def.about)}</p>${next}${invalid}</div>` };
 }
 
 /** The settings set at the install: shown with what they do, never changed here (X16). */
@@ -397,13 +405,51 @@ function installSection(page: Page, v: SettingsView): string {
 /** Section ids of the parts drawn outside the household's form, by the press a refused draft came from. */
 const DRAFT_SECTION: Record<string, string> = {
   "/presets/add": "setups", "/presets/room": "setups", "/presets/lines": "setups", "/presets/remove": "setups",
-  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people",
-  "/presets/login": "logins", "/presets/price": "logins", "/presets/tool": "tools",
+  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people", "/people/quiet": "people",
+  "/presets/login": "logins", "/presets/price": "logins", "/presets/tool": "tools", "/people/add": "add-person",
 };
+
+/** The presses on a person's own forms, by the part of their card each comes back to. */
+const PERSON_PART: Record<string, "setup" | "councils" | "quiet"> = { "/presets/person": "setup", "/presets/councils": "councils", "/people/quiet": "quiet" };
+
+/** The setting a refused save named: the first typed value that does not parse, as the save reads them, with why. */
+function refusedSetting(v: SettingsView): { key: SettingKey; reason: string } | undefined {
+  if (!v.typed || v.current || v.stale || v.notice === undefined) return undefined;
+  for (const key of SETTING_KEYS) {
+    const typed = v.typed[key];
+    if (typed === undefined) continue;
+    const parsed = SETTINGS[key].parse(typed);
+    if ("reason" in parsed) return { key, reason: parsed.reason };
+  }
+  return undefined;
+}
+
+/** Where a press's answer lands: the element its address's fragment names, and the section that holds it. */
+function landing(v: SettingsView, bad?: { key: SettingKey }): { section?: string; at?: string } {
+  const p = v.press ?? (v.presetDraft ? { action: v.presetDraft.action, person: v.presetDraft.fields.person } : undefined);
+  if (!p) return {};
+  if (p.action === "/settings") {
+    const named = GROUPS.find((g) => g.id === p.group)?.id ?? (bad ? settingsGroups().find((g) => g.parts.some((x) => x.keys.includes(bad.key)))?.id : undefined);
+    return { section: named, at: named };
+  }
+  if (p.action.startsWith("/machines/")) return { section: "machines", at: p.action === "/machines/name" && p.machine ? `machine-${p.machine}` : "machines" };
+  const section = DRAFT_SECTION[p.action];
+  if (!section) return {};
+  return { section, at: PERSON_PART[p.action] && p.person ? `person-${p.person}` : section };
+}
 
 /** The beginnings of the lines that say a press did not happen, so they stay on screen until read. */
 const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore")]
   .map((l) => l.split("\u0000")[0]!);
+
+/** A section drawn open, with a note placed first inside the element a press lands on, when the page has it. */
+function opened(html: string, section: string | undefined, at: string | undefined, note: string): { html: string; placed: boolean } {
+  const out = section ? html.replace(`<details class="section" id="${section}-part">`, () => `<details class="section" id="${section}-part" open>`) : html;
+  if (!note || !at) return { html: out, placed: false };
+  const id = esc(at).replace(/[^\w-]/g, "\\$&");
+  const anchor = new RegExp(`<span class="set-at" id="${id}"></span>|<li class="set-card" id="${id}">`);
+  return anchor.test(out) ? { html: out.replace(anchor, (m) => m + note), placed: true } : { html: out, placed: false };
+}
 
 export function settingsPage(page: Page, v: SettingsView): string {
   // The add-person invite is an ordinary link; only Discord's fixed authorize URL is linked.
@@ -412,18 +458,31 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const said = invitation ? words.replace(esc(invitation), `<a href="${esc(invitation)}">${t(page, "discordInviteLink")}</a>`) : words;
   const showCurrent = v.stale ? `<form method="post" action="/settings/current">${SETTING_KEYS.filter((k) => v.typed?.[k] !== undefined)
     .map((k) => `<input type="hidden" name="${k}" value="${esc(v.typed![k]!)}">`).join("")}${v.presetDraft ? `<input type="hidden" name="draft-action" value="${esc(v.presetDraft.action)}">` + Object.entries(v.presetDraft.fields).map(([k, value]) => `<input type="hidden" name="draft-${esc(k)}" value="${esc(value)}">`).join("") : ""}<button type="submit">${t(page, "settingsShowCurrent")}</button></form>` : "";
-  // What a press did shows at the foot of the screen, where the page lands; a line saying it did not happen stays.
-  const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)));
-  if (said) toast(page, said + showCurrent, refused || invitation !== undefined);
-  // The page's own state reads first: a stale page offers the current settings, a shown comparison says what it is.
-  const notes = (v.stale ? `<div class="note strong set-note" role="status"><p>${words}</p>${showCurrent}</div>` : "") +
-    (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
+  // A person's add that did not add, or added with something still to do, keeps its words and what was typed.
+  const adding = v.press?.action === "/people/add" && v.notice !== undefined;
+  const added = adding && saysLine(v.notice!, "personAddedBoard");
+  const warned = added && saysLine(v.notice!, "personAddedBoardWarned");
+  const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)) || (adding && !added));
+  const bad = refusedSetting(v);
+  const lands = landing(v, bad);
+  // What a press did fades at the foot of the screen; a line saying it did not happen, or one with a step still to take,
+  // stays in the page where the press lands, first in its section, until the person acts.
+  const inFlow = refused || warned || invitation !== undefined;
+  const changedWords = v.notice === line("settingsSaved") && v.changed ? (v.changed.length ? t(page, "settingsSavedNamed", { settings: v.changed.map((k) => line(SETTINGS[k].label)).join(", ") }) : t(page, "settingsSavedNothing")) : said;
+  if (said && !inFlow) toast(page, changedWords);
+  const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${showCurrent}</div>` : "";
+  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "" } } : undefined);
+  // The page's own state reads first: a shown comparison says what it is.
+  const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");
 
-  const groups = settingsGroups().map((g) => {
+  // The Save of each group posts every group of the one form, which its line names by the first and the last.
+  const drawn = settingsGroups();
+  const span = { first: line(drawn[0]!.label), last: line(drawn.at(-1)!.label) };
+  const groups = drawn.map((g) => {
     let open = false;
     const parts = g.parts.map((part) => {
-      const fields = part.keys.map((key) => settingField(page, key, v));
+      const fields = part.keys.map((key) => settingField(page, key, v, bad));
       const here = fields.some((f) => f.open);
       open ||= here;
       const grid = `<div class="fields set-fields">${fields.map((f) => f.html).join("")}</div>`;
@@ -431,7 +490,8 @@ export function settingsPage(page: Page, v: SettingsView): string {
       return g.folds ? `<details class="fold set-part"${here ? " open" : ""}><summary>${t(page, part.label)}</summary>${grid}</details>` : `<h3 class="set-sub">${t(page, part.label)}</h3>${grid}`;
     }).join("");
     // Every Save of the one form posts every setting; the address's fragment brings the answer back to this group.
-    const save = `<div class="actions savebar"><button type="submit" formaction="/settings#${g.id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesAll")}</span></div>`;
+    // Its name and value tell the page which group's Save it was, so the answer opens that group.
+    const save = `<div class="actions savebar"><button type="submit" name="at" value="${g.id}" formaction="/settings#${g.id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesAll", span)}</span></div>`;
     const meta = g.id === "household" ? esc(v.settings.timeZone) : "";
     return part(g.id, t(page, g.label), (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + parts + save, { open, meta });
   });
@@ -439,7 +499,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
 
   const agents = agentsSection(page, v);
   const draftAt = v.presetDraft ? DRAFT_SECTION[v.presetDraft.action] : undefined;
-  const open = (id: string) => draftAt === id;
+  const open = (id: string) => draftAt === id || lands.section === id;
   const people = v.people ?? [];
   const body = part("setups", t(page, "presetsHeading"), agents.setups, { open: open("setups"), meta: esc(v.agents.presets.map(presetName).join(", ")) }) +
     part("people", t(page, "settingsGroupPeople"), agents.people, { open: open("people"), meta: esc(people.map((p) => p.name).join(", ")) }) +
@@ -447,14 +507,19 @@ export function settingsPage(page: Page, v: SettingsView): string {
     part("logins", t(page, "settingsGroupLogins"), agents.logins, { open: open("logins") }) +
     part("tools", t(page, "toolSettingsHeading"), agents.tools, { open: open("tools") }) +
     (v.extra ?? "") + installSection(page, v);
-  const { html, lost } = withPresetDraft(page, body, v.presetDraft, v.current);
+  const restored = withPresetDraft(page, body, draft, v.current);
+  const lost = restored.lost;
+  // A note with no place of its own to land reads first on the page.
+  const landed = opened(restored.html, lands.section, lands.at, flowNote);
+  const html = landed.html;
+  const topNote = landed.placed ? "" : flowNote;
 
   const index = toc(page, [...[["setups", "presetsHeading"], ["people", "settingsGroupPeople"]] as [string, LineKey][], ...settingsGroups().map((g) => [g.id, g.label] as [string, LineKey]),
     ...[["logins", "settingsGroupLogins"], ["tools", "toolSettingsHeading"], ["machines", "settingsGroupMachines"], ["add-person", "personAddHeading"], ["install", "settingsGroupInstall"]] as [string, LineKey][]]
     .map(([id, key]) => [id, t(page, key)]));
   // The settings pages the top nav does not hold, reached from here (BD06 SE12 SZ07).
   const more = `<nav class="set-more" aria-label="${t(page, "settingsOtherPages")}"><span class="soft">${t(page, "settingsOtherPages")}</span><a href="/plugins">${t(page, "pluginsLink")}</a><a href="/zone">${t(page, "zoneRulesHeading")}</a><a href="/secrets">${t(page, "secretsHeading")}</a></nav>`;
-  return layout(page, "navSettings", `<div class="set-page">${notes}${lost ? `<div class="note set-note">${lost}</div>` : ""}${index}${more}${html}</div>`);
+  return layout(page, "navSettings", `<div class="set-page">${topNote}${notes}${lost ? `<div class="note set-note">${lost}</div>` : ""}${index}${more}${html}</div>`);
 }
 
 /** Keep a refused form's controls, or show its typed values beside the current controls (BD46 BD56); `lost` holds the typed values whose form is gone. */
@@ -510,7 +575,12 @@ function withPresetDraft(page: Page, html: string, draft?: PresetDraft, current 
         });
       }
       if (control.startsWith("<textarea")) return control.replace(/>[\s\S]*<\/textarea>$/, () => `>${esc(value)}</textarea>`);
-      if (control.includes('type="checkbox"')) return control.replace(/ checked(?:="[^"]*")?/g, "").replace(/>$/, value ? " checked>" : ">");
+      // Boxes of one name post one value each, kept one per line: each box is ticked when its own value was sent.
+      if (control.includes('type="checkbox"')) {
+        const own = control.match(/value="([^"]*)"/)?.[1];
+        const on = own === undefined ? value !== "" : value.split("\n").some((sent) => esc(sent) === own);
+        return control.replace(/ checked(?:="[^"]*")?/g, "").replace(/>$/, on ? " checked>" : ">");
+      }
       return control.replace(/ value="[^"]*"/g, "").replace(/>$/, () => ` value="${esc(value)}">`);
     });
   });
@@ -604,7 +674,9 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
   };
   const machineName = (id?: string) => id ? esc(machines.find((m) => m.machine === id)?.name ?? id) : `<span class="soft">${t(page, "personMachineMain")}</span>`;
   // The settings hold only what is set for a person, by their id; the list of people is the store's.
-  const draftPerson = v.presetDraft && ["/presets/person", "/presets/councils"].includes(v.presetDraft.action) ? v.presetDraft.fields.person : undefined;
+  // A press on one of a person's forms comes back to that form open, saved or refused.
+  const pressed = v.press ?? (v.presetDraft ? { action: v.presetDraft.action, person: v.presetDraft.fields.person } : undefined);
+  const draftPerson = pressed && PERSON_PART[pressed.action] ? pressed.person : undefined;
   const people = list === undefined ? `<p class="note">${t(page, "storeUnreadable")}</p>` : `<ul class="cards wide set-people">` + list.map((person) => {
     const id = String(person.id);
     const s = Object.hasOwn(a.people, id) ? a.people[id]! : {};
@@ -643,7 +715,7 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     const part = (key: LineKey, inner: string, open = false) => `<details class="fold set-part"${open ? " open" : ""}><summary>${t(page, key)}</summary>${inner}</details>`;
     const mine = draftPerson === id;
     return `<li class="set-card" id="person-${esc(id)}"><div class="card-head"><h3>${esc(person.name)}</h3>${person.server_name ? `<span class="meta">${t(page, "discordServerName", { server: person.server_name })}</span>` : ""}</div>${join}${facts}` +
-      part("personPartSetup", setup, mine && v.presetDraft?.action === "/presets/person") + part("councilsHeading", councils, mine && v.presetDraft?.action === "/presets/councils") + part("personPartQuiet", quiet) + `</li>`;
+      part("personPartSetup", setup, mine && pressed?.action === "/presets/person") + part("councilsHeading", councils, mine && pressed?.action === "/presets/councils") + part("personPartQuiet", quiet, mine && pressed?.action === "/people/quiet") + `</li>`;
   }).join("") + `</ul>`;
   return { setups, people: household + people, ...loginsAndPrices(page, a, hidden, list ?? [], machines) };
 }

@@ -26,8 +26,11 @@ export const BOARD_SETTINGS_LINES = {
   settingsGroupPeople: board("People"),
   settingsGroupLogins: board("Logins and prices"),
   settingsOtherPages: board("More settings pages"),
-  settingsSavesAll: board("Saves every setting in these groups, not only this one."),
+  settingsSavesAll: board("Saves every group from {first} to {last}, not only this one."),
   settingsSavesPart: board("Saves this part only."),
+  settingsSavedNamed: board("Saved. Changed: {settings}."),
+  settingsSavedNothing: board("Saved. Nothing changed."),
+  settingsSectionMachines: board("Machines"),
 
   // Units shown beside a number.
   unitSeconds: board("seconds"),
@@ -75,6 +78,11 @@ export const BOARD_SETTINGS_LINES = {
   councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
   loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personAddLabel: board("Chat app account"),
+  personAddPlaceholder: board("discord account-number server-number"),
+  personAddExample: board("Discord: discord, then the account number and the server number, a space between each. Telegram: telegram, then the account number."),
+  retireChoicesAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. It was lost or broken: its card then offers Retire as gone, which retires it without that sync, so what it had not synced is lost."),
+  presetModelMissing: board("type a model"),
+  priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),
 
   // A press that removes or retires something asks once, in place.
   confirmRemoveSetup: board("Remove the agent setup {setup}?"),

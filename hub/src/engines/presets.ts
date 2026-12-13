@@ -402,6 +402,8 @@ export type Changed = { agents: Agents; said: Line } | { refused: Line };
 
 /** Adds a preset the household made on the Board. */
 export function addPreset(a: Agents, raw: unknown): Changed {
+  // A setup added with no model at all is told the one thing it lacks.
+  if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && (raw as Record<string, unknown>).model === undefined) return { refused: line("presetNotAdded", { reason: line("presetModelMissing") }) };
   const why = presetProblem(raw);
   if (why) return { refused: line("presetNotAdded", { reason: why }) };
   const p = raw as Preset;
@@ -497,6 +499,8 @@ export function setTool(a: Agents, t: { person: string; name: string; url: strin
 /** Records what a model costs per million tokens from a date on, or, with `remove`, takes that price away (LG22). */
 export function setPrice(a: Agents, p: { model: string; input: string; output: string; cached?: string; from: string; remove?: boolean }): Changed {
   const kept = a.prices.filter((x) => !(x.model === p.model && x.from === p.from));
+  // A new price with a part left empty is told what a price needs.
+  if (!p.remove && [p.model, p.from, p.input, p.output].some((v) => !v.trim())) return { refused: line("priceMissing") };
   const num = (v: string) => (/^\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : (v as unknown as number));
   return checked({ ...a, prices: p.remove ? kept : [...kept, { model: p.model, input: num(p.input), output: num(p.output), ...(p.cached?.trim() ? { cached: num(p.cached) } : {}), from: p.from }] });
 }

@@ -17,6 +17,7 @@
   --paper: #f6f4ec; --surface: #fbf9f2; --sunk: #efece2; --line: #ddd7c7; --line-strong: #c9c2ae;
   --ink: #1b1d1a; --soft: #585b51; --faint: #8a8b80;
   --accent: #0f9999; --accent-ink: #0b6f6f; --accent-wash: #e3f1ef; --on-accent: #f6f4ec;
+  --danger: #b3261e;
   --sans: "Golos Text", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
   --r-card: 14px; --r-seg: 10px; --r-ctl: 8px; --r-pill: 999px;
@@ -27,6 +28,7 @@
     --paper: #141310; --surface: #1c1b17; --sunk: #181714; --line: #34322b; --line-strong: #4a473d;
     --ink: #ece9e0; --soft: #a8a597; --faint: #77756a;
     --accent: #60baba; --accent-ink: #7fcaca; --accent-wash: #1f3835; --on-accent: #10201f;
+    --danger: #e5675d;
   }
 }
 
@@ -419,11 +421,14 @@ section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
 /* The Save of a long group stays at the foot of the screen while the group is open. */
 .set-page .savebar { background: var(--surface); border-top: 1px solid var(--line); bottom: 0; margin: 4px -16px -16px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); position: sticky; z-index: 3; border-radius: 0 0 var(--r-card) var(--r-card); }
 .set-page .actions .hint { color: var(--soft); font-size: 13px; }
-body:has(.set-page) .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
-/* A refusal stays until the person acts, so it sits at the top, clear of the section's Save, and the index gives way to it. */
-body:has(.set-page) .toast.stays { bottom: auto; top: calc(8px + env(safe-area-inset-top)); }
-body:has(.toast.stays) .set-page nav.toc { position: static; }
-body:has(.toast.stays) .set-page .set-at { scroll-margin-top: 200px; }
+/* What a save did fades above the sticky Save and its line, never over them. A refusal is a note in the page instead. */
+body:has(.set-page) .toast { bottom: calc(110px + env(safe-area-inset-bottom)); }
+/* A refused setting: its control edged and why under it, in the one warning colour. */
+.set-page [aria-invalid="true"] { border-color: var(--danger) !important; }
+.set-page .field .hint.bad { color: var(--danger); font-weight: 600; }
+.set-page .set-note[role="alert"] { border-color: var(--danger); }
+/* A card a press lands on keeps its top clear of the sticky index. */
+.set-page li.set-card[id] { scroll-margin-top: 72px; }
 /* Cards: a setup, a person, a machine. */
 ul.set-cards, ul.set-people { margin: 0; }
 .set-page li.set-card { gap: 12px; }

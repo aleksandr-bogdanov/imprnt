@@ -357,7 +357,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const slots = await read(async (q) => new Map(await Promise.all((cards ?? []).filter((c) => c.row.state === "joined")
       .map(async (c) => [c.row.machine, await slotsPart(q, page, r, c.row.machine, c.row.name, clock.now(), pressed?.kept)] as [string, string]))));
     // The secret store has its own page, reached from the Settings page's index (SE12).
-    const machines = machinesSection(page, cards, pressed?.preview, slots) + addPersonSection(page);
+    const machines = machinesSection(page, cards, pressed?.preview, slots, extra.press) + addPersonSection(page);
     if (!engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
       engineReading = read(async (sql) => {
         const stop = new AbortController();
@@ -378,6 +378,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       order by l.engine, effort` as { engine: string; effort: string }[]);
     return html(settingsPage(page, { efforts, engineOffers: offers, settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, people, extra: machines,
       machines: cards?.filter((c) => c.row.state === "joined").map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra }), page);
+  };
+  /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
+  const pressOf = (path: string, form: { get(name: string): unknown }) => {
+    const text = (name: string) => { const v = form.get(name); return typeof v === "string" && v ? v : undefined; };
+    return { action: path, person: text("person"), machine: text("machine"), group: text("at") };
   };
   const typedOf = (form: { get(name: string): unknown }) => {
     const typed: Partial<Record<SettingKey, string>> = {};
@@ -787,14 +792,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     if (path === "/settings") {
       const typed = typedOf(form);
+      const press = pressOf(path, form);
       // The one writer, under the settings' lock in the store: with no store to hold it, nothing is saved.
       const saved = await read((q) => underSettingsLock(q, () => saveSettings(home.settings, typed, String(form.get("version") ?? ""))));
-      if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), typed });
+      if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), typed, press });
       if (saved.ok) {
         if (saved.changed.length) log.write("info", "logSettingsSaved", { settings: saved.changed.map((k) => line(SETTINGS[k].label)).join(", ") });
-        return settingsView({ notice: line("settingsSaved") });
+        return settingsView({ notice: line("settingsSaved"), changed: saved.changed, press });
       }
-      return settingsView({ notice: saved.line, typed, stale: saved.why === "stale" });
+      return settingsView({ notice: saved.line, typed, stale: saved.why === "stale", press });
     }
     if (path === "/settings/current") {
       const action = form.get("draft-action");
@@ -829,14 +835,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const machinesAct = path.match(/^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/);
     if (machinesAct) {
       const pressed = await read((q) => machinePress({ home, sql: q, clock, machine, vaultCopies: deps.vaultCopies ?? syncedCopies(home, deps.programs, clock) }, machinesAct[1]!, form));
-      if (pressed === undefined) return settingsView({ notice: line("settingsNoStore") });
+      const press = pressOf(path, form);
+      if (pressed === undefined) return settingsView({ notice: line("settingsNoStore"), press });
       if (pressed === null) return missing();
       if (pressed.notice) log.write("info", "logSettingsSaved", { settings: pressed.notice });
-      return settingsView(pressed.notice ? { notice: pressed.notice } : {}, pressed);
+      return settingsView(pressed.notice ? { notice: pressed.notice, press } : { press }, pressed);
     }
     if (path === "/people/add") {
       const said = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, form));
-      return settingsView({ notice: said ?? line("settingsNoStore") });
+      return settingsView({ notice: said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? "") } });
     }
     if (path === "/people/quiet") {
       // A person's quiet hours and the line types that still reach them meanwhile, kept with the person in the store (X26).
@@ -844,13 +851,17 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const quiet = String(form.get("quiet") ?? "").trim();
       const kinds = new Set(LINE_TYPES.map(([k]) => k as string));
       const important = form.getAll("important").map(String).filter((k) => kinds.has(k));
-      if (quiet && !QUIET.test(quiet)) return settingsView({ notice: line("settingsBad", { setting: line("personQuietName"), reason: line("badQuiet", { example: QUIET_EXAMPLE }) }) });
+      const press = pressOf(path, form);
+      // A refusal keeps every field as typed; the kinds of line are many values of one name, kept one per line.
+      const draft = { action: path, fields: { person: String(form.get("person") ?? ""), quiet: String(form.get("quiet") ?? ""), important: form.getAll("important").map(String).join("\n"),
+        ...Object.fromEntries(LIMITS.map(([name]) => [name, String(form.get(name) ?? "")])) } };
+      if (quiet && !QUIET.test(quiet)) return settingsView({ notice: line("settingsBad", { setting: line("personQuietName"), reason: line("badQuiet", { example: QUIET_EXAMPLE }) }), press, presetDraft: draft });
       // A person's late limits, in seconds, each kept as it is when its field is left empty (MS13 MS07).
       const limits: Record<string, number | null> = {};
       for (const [name] of LIMITS) {
         const typed = String(form.get(name) ?? "").trim();
         if (!typed) { limits[name] = null; continue; }
-        if (!/^\d+$/.test(typed) || Number(typed) < 1 || Number(typed) > 86_400) return settingsView({ notice: line("settingsBad", { setting: line("personLimitsName"), reason: line("badSeconds", { min: 1, max: 86_400 }) }) });
+        if (!/^\d+$/.test(typed) || Number(typed) < 1 || Number(typed) > 86_400) return settingsView({ notice: line("settingsBad", { setting: line("personLimitsName"), reason: line("badSeconds", { min: 1, max: 86_400 }) }), press, presetDraft: draft });
         limits[name] = Number(typed);
       }
       const saved = await read((q) => q`update people set quiet = ${quiet || null}, important = ${q.array(important, "text")},
@@ -858,10 +869,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         step_limit = coalesce(${limits.step_limit}::int, step_limit), delivery_limit = coalesce(${limits.delivery_limit}::int, delivery_limit),
         transcribe_limit = coalesce(${limits.transcribe_limit}::int, transcribe_limit)
         where id = ${person} returning id`);
-      if (saved === undefined) return settingsView({ notice: line("settingsNoStore") });
+      if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), press, presetDraft: draft });
       if (!saved.length) return missing();
       log.write("info", "logSettingsSaved", { settings: line("personQuietName") });
-      return settingsView({ notice: line("settingsSaved") });
+      return settingsView({ notice: line("settingsSaved"), press });
     }
     // A worker's Stop, which needs no agent: it stops as if its chat stopped it, and its report says where (WK33).
     const stopping = path.match(/^\/workers\/(\d+)\/stop$/);
@@ -961,9 +972,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         if (done.ok) await retireUnbound(tx, home, readSettings(home.settings).agents, clock.now());
         return done;
       }));
-      if (saved === undefined) return settingsView({ notice: line("settingsNoStore") });
+      if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), press: pressOf(path, form) });
       if (saved.ok) log.write("info", "logAgentsSaved", { what: saved.said });
-      return settingsView({ notice: saved.ok ? saved.said : saved.line, stale: !saved.ok && saved.why === "stale",
+      return settingsView({ notice: saved.ok ? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
         ...(!saved.ok ? { presetDraft: { action: path, fields: Object.fromEntries([["images", ""], ...[...form.entries()].filter(([k, v]) => k !== "version" && typeof v === "string").map(([k, v]) => [k, String(v)])]) } } : {}) });
     }
     return missing();
