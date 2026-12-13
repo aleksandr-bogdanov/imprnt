@@ -17,7 +17,7 @@ test("[BD49] Add a person on Settings: their account, their General and their ow
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.get("/settings")).text).toContain("Add a person Their one chat app account, Discord or Telegram");
+  expect((await board.get("/settings")).text).toContain("Add a person Their chat app account: Discord with their account number and the server number, or Telegram with their account number.");
   h.discord.person("222", "Sam Okafor");
   // Another Add holds the step: this press checks and makes nothing until it is done.
   const holder = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);

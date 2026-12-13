@@ -133,8 +133,12 @@ export function resultPage(said: Line): string {
   return `/tools?done=${id}`;
 }
 
-/** The Settings page's Tool form (LG30 LG33): each person's tools, each with Remove asked once, and a form that adds or changes one. */
-export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[]): string {
+/**
+ * The Settings page's Tool form (LG30 LG33): each person's tools, each with Remove asked once, and a folded form that
+ * adds or changes one, open when a refused add came from it. The sign-in's client ID and scopes, which only some tools
+ * that sign in want, fold away inside it.
+ */
+export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false): string {
   const name = (id: string) => esc(people.find((p) => String(p.id) === id)?.name ?? id);
   const how = (login?: string): LineKey => (login === "sign-in" ? "toolFormSignIn" : login === "key" ? "toolFormKey" : "toolFormNeither");
   const entries = Object.entries(a.people).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
@@ -144,13 +148,14 @@ export function toolSettings(page: Page, a: Agents, hidden: string, people: { id
       `<button type="submit" formaction="/presets/tool#tools">${t(page, "settingRemove")}</button></form>`) + `</li>`).join("");
   const field = (id: string, label: LineKey, control: string) => `<div class="field"><label for="${id}">${t(page, label)}</label>${control}</div>`;
   const typed = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
-  const form = `<form method="post" action="/presets/tool">${hidden}<div class="fields c2">` +
+  const form = `<details class="fold set-add"${open ? " open" : ""}><summary>${t(page, "settingsAddTool")}</summary><form method="post" action="/presets/tool">${hidden}<div class="fields c2">` +
     field("tool-person", "loginPerson", `<select id="tool-person" name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) +
     field("tool-name", "toolFormName", `<input id="tool-name" ${typed} name="name" value="">`) +
     field("tool-url", "toolFormUrl", `<input id="tool-url" type="url" inputmode="url" ${typed} name="url" value="">`) +
     field("tool-login", "toolFormHow", `<select id="tool-login" name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select>`) +
+    `</div><details class="fold set-signin"><summary>${t(page, "toolSignInDetails")}</summary><div class="fields c2">` +
     field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
     field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
-    `</div><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
+    `</div></details><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;
   return `<p class="hint">${t(page, "toolSettingsAbout")}</p>${items ? `<ul class="rows set-list">${items}</ul>` : ""}${form}`;
 }

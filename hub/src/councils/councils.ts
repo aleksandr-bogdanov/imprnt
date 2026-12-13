@@ -18,6 +18,9 @@ import { thisMachine } from "../machines/joined.ts";
 import { chainStops } from "../messages/messages.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { raiseIn, settleWarnings } from "../store/store.ts";
+
+/** How many seats of a person's own default setup sit when they name no council and set no Default seats (CO07). */
+export const DEFAULT_SEATS = 3;
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { isEffortRefusal } from "../engines/efforts.ts";
 import { chooseSetup, nameFor, SEATS, words, type Chosen, type WorkerRow } from "../workers/workers.ts";
@@ -89,7 +92,7 @@ export async function planCouncil(sql: SQL, a: Agents, s: Settings, chat: ChatRo
   } else if (own?.council?.length) wanted = own.council.map(fromSaved);
   else {
     if (!presetFor(a, person)) return { refused: line("mcpCouncilNoDefault", { person: name }) };
-    wanted = Array.from({ length: own?.seats ?? 3 }, (_, i) => ({ angle: line(ANGLES[i % ANGLES.length]!) }));
+    wanted = Array.from({ length: own?.seats ?? DEFAULT_SEATS }, (_, i) => ({ angle: line(ANGLES[i % ANGLES.length]!) }));
   }
   if (wanted.length > s.mostSeats) return { refused: line("mcpCouncilTooMany", { most: s.mostSeats, count: wanted.length }) };
   const seats: Plan["seats"] = [];

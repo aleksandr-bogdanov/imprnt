@@ -43,7 +43,7 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     out.push(`<p>${t(page, "slotsRecommended", { fits: rec.fits, size: rec.size, engine: rec.engine, free: gigabytes(rec.free), days: rec.days })}</p>`);
     out.push(useButton(page, machine, rec.fits, read.version));
   }
-  out.push(`<p>${t(page, "slotsHolds", { held: await holdsThisWeek(sql, machine, now) })}</p>`);
+  out.push(`<p class="hint">${t(page, "slotsHolds", { held: await holdsThisWeek(sql, machine, now) })}</p>`);
   const typed = kept?.machine === machine ? kept.typed : undefined;
   if (typed && kept!.fits !== undefined) {
     out.push(`<p>${t(page, "slotsAbove", { fits: kept!.fits })}</p><form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", kept!.version)}${hidden("anyway", "1")}` +
@@ -58,7 +58,7 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
       `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div><p class="hint">${t(page, SLOT_ABOUTS[k])}</p></div>`;
   }).join("");
-  out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<button type="submit">${t(page, "settingsSave")}</button></form>`);
+  out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<div class="actions"><button type="submit">${t(page, "settingsSave")}</button></div></form>`);
   return out.join("");
 }
 

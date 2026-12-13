@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import { esc, t, type Page } from "../board/html.ts";
 import { agentsFromFile, findPreset, modelFor, presetName, presetNamedBy, type Agents, type Changed, type PersonSetup, type Preset, type SeatSetting } from "../engines/presets.ts";
 import { line, type LineKey } from "../text/catalog.ts";
-import { LIVE, seatName, seatState, STAGES, type CouncilRow } from "./councils.ts";
+import { DEFAULT_SEATS, LIVE, seatName, seatState, STAGES, type CouncilRow } from "./councils.ts";
 import type { WorkerRow } from "../workers/workers.ts";
 
 // The Board's part of page 210: each person's Default council, Named councils and Default seats on the Settings page
@@ -85,10 +85,10 @@ export function councilsForm(page: Page, a: Agents, person: string, hidden: stri
   const names = a.presets.length ? `<p class="hint">${t(page, "councilsNamesHint", { setups: a.presets.map(presetName).join(", "), machines: machines.join(", ") || line("notRecorded") })}</p>` : "";
   const id = esc(person);
   return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
-    `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(council)}</textarea></div>` +
-    `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="3" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea></div>` +
+    `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(council)}</textarea><p class="hint">${t(page, "personCouncilAbout")}</p></div>` +
+    `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea><p class="hint">${t(page, "personCouncilsAbout")}</p></div>` +
     names +
-    `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" name="seats" value="${esc(s.seats ?? "")}"><span class="unit">${t(page, "unitSeats")}</span></div></div>` +
+    `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${t(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS })}" name="seats" value="${esc(s.seats ?? "")}"><span class="unit">${t(page, "unitSeats")}</span></div><p class="hint">${t(page, "personSeatsAbout")}</p></div>` +
     `<div class="actions"><button type="submit" formaction="/presets/councils#person-${id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesPart")}</span></div></form>`;
 }
 

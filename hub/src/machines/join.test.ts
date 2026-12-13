@@ -39,7 +39,7 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
   }]);
   expect(r.said).toContain("install: the main machine's Tailscale address, with a colon and its Board's port after it when that is not the usual one:");
   expect(r.said).toContain(`install: attic asked to join. Press Yes for it on the Board at 127.0.0.1:${x.board.port}, then press Enter here:`);
-  expect(asked).toContain("attic wants to join Its name Yes");
+  expect(asked).toContain("attic wants to join Name Yes");
   expect(r.code).toBe(0);
   expect(r.said).toContain(`install: attic joined the household at 127.0.0.1:${x.board.port}. It has the settings and 1 vault copies, and runs its own chats.`);
   // Its own login and password file, and its key's hash in the store, never the key itself.

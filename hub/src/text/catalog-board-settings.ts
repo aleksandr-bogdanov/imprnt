@@ -5,7 +5,7 @@ import { board } from "./entry.ts";
 
 export const BOARD_SETTINGS_LINES = {
   // The page's groups, as its index and its sections name them.
-  settingsGroupHousehold: board("Household"),
+  settingsGroupHousehold: board("Time and checks"),
   settingsGroupChats: board("Chats"),
   settingsGroupCard: board("Status card"),
   settingsGroupHistory: board("History and compaction"),
@@ -19,7 +19,7 @@ export const BOARD_SETTINGS_LINES = {
   settingsGroupWorkers: board("Workers and councils"),
   settingsGroupBetweenChats: board("Messages between chats"),
   settingsGroupSync: board("Vault sync"),
-  settingsGroupMachines: board("Machines"),
+  settingsGroupMachines: board("Joining and disk"),
   settingsGroupRepair: board("Self-repair"),
   settingsGroupOther: board("Other"),
   settingsGroupInstall: board("Set at the install"),
@@ -75,6 +75,15 @@ export const BOARD_SETTINGS_LINES = {
   personQuietNone: board("No quiet hours"),
   personImportantFold: board("{label}: {count} kinds of line"),
   personImportantFoldOne: board("{label}: 1 kind of line"),
+  personImportantSummary: board("Also sent in quiet hours: {count} kinds of line"),
+  personImportantSummaryOne: board("Also sent in quiet hours: 1 kind of line"),
+  personQuietPlaceholder: board("For example {example}"),
+  personLimitsAbout: board("How long before the chat's card says why it is late."),
+  personLimitAck: board("Message not taken"),
+  personLimitStart: board("No first step"),
+  personLimitStep: board("No step since"),
+  personLimitDelivery: board("Answer not delivered"),
+  personLimitTranscribe: board("Voice note not written out"),
   councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
   loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personAddLabel: board("Chat app account"),
@@ -91,5 +100,43 @@ export const BOARD_SETTINGS_LINES = {
   confirmRemoveTool: board("Remove {tool} from {person}'s tools?"),
   confirmRetire: board("Retire {machine}? The Hub stops expecting it for good."),
   confirmUpdate: board("Update every machine to {version}?"),
+  // Plain names on the Board for settings whose own names come from the specs; the help line still names them.
+  settingNamed: board("{name}: {about}"),
+  plainFastRead: board("Read an active Discord chat every"),
+  plainSlowRead: board("Read other Discord chats every"),
+  plainRecentFor: board("A Discord chat stays active for"),
+  plainRetryStart: board("First wait after a failed post"),
+  plainRetryMost: board("Longest wait between post tries"),
+  plainHopLimit: board("Messages in a row between chats"),
+  plainChainLimit: board("Messages and workers in one chain"),
+  plainSeatKeep: board("Keep a council's seats for"),
+  plainQuietLine: board("Tell the chat when a worker is silent for"),
+  plainLongAttemptLine: board("Tell the chat when one attempt runs for"),
+  plainLookAgainEvery: board("Look again at an unclear turn every"),
+  settingEmptyDefault: board("Its own default"),
+
+  // A plan setup's three lines, by what each does.
+  planLineBackground: board("Background work stops at"),
+  planLineNotice: board("Everyone is told at"),
+  planLineHold: board("Everything waits at"),
+  unitPlanPercent: board("% of the plan used"),
+
+  // The add forms of Logins and prices and of Tools, each folded under its own name.
+  settingsAddLogin: board("Add a plan login"),
+  settingsAddPrice: board("Add a price"),
+  settingsAddTool: board("Add a tool"),
+  toolSignInDetails: board("Client ID and scopes, for a tool that signs in"),
+
+  // What a closed section holds, beside its name.
+  settingsPermissionsOn: board("{on} of {total} on"),
+  settingsLoginsOne: board("1 login"),
+  settingsLoginsMany: board("{n} logins"),
+  settingsPricesOne: board("1 price"),
+  settingsPricesMany: board("{n} prices"),
+  settingsToolsOne: board("1 tool"),
+  settingsToolsMany: board("{n} tools"),
+  councilSeatsPlaceholder: board("Empty: {n} seats"),
+  presetRoomAboutBoard: board("How many tokens the setup's model reads at once. A chat's history counts from it. Empty: {tokens} tokens."),
+
   confirmRemovePending: board("Remove the join of {machine}? Its name is free again."),
 };

@@ -171,7 +171,7 @@ form > p > label > input, form > p > label > select, form > label > input, form 
 .seg { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-seg); display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; }
 .seg label { border-radius: 7px; color: var(--soft); cursor: pointer; font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 12px; transition: background-color .15s, color .15s; }
 .seg input { height: 1px; opacity: 0; position: absolute; width: 1px; }
-.seg label:has(input:checked) { background: var(--surface); box-shadow: 0 0 0 1px var(--line-strong); color: var(--ink); font-weight: 600; }
+.seg label:has(input:checked) { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); box-shadow: 0 0 0 1px var(--accent); color: var(--ink); font-weight: 600; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* Pills and chips */
@@ -398,7 +398,9 @@ section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
 /* The Settings page: an index that stays in reach, a section per thing a person comes to do, and a Save in each. */
 .set-page { display: flex; flex-direction: column; gap: 14px; }
 /* Each section's name sits just inside its fold, so a fragment opens it; the margin keeps the index and the heading in view. */
-.set-page .set-at { display: block; height: 0; scroll-margin-top: 136px; }
+.set-page .set-at { display: block; height: 0; position: absolute; scroll-margin-top: 136px; }
+/* The anchor takes no place, so the first part of a section has no rule above it. */
+.set-page .set-at + h3.set-sub, .set-page .set-at + details.fold.set-part { border-top: 0; padding-top: 0; }
 .set-page details.section:has(> .in > .set-at:target) { border-color: var(--accent); }
 .set-page details.section > summary .meta { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .set-note { margin: 0; }
@@ -408,13 +410,20 @@ section.gf-frame .lab a { color: var(--accent-ink); font-weight: 500; }
 .set-page h3.set-sub { border-top: 1px solid var(--line); font-size: 15px; padding-top: 14px; }
 .set-page h3.set-sub:first-child { border-top: 0; padding-top: 0; }
 .set-page .field .k { font-size: 14px; font-weight: 600; }
-.set-page .field .with-unit > input { flex: 0 1 11rem; min-width: 0; width: 11rem; }
+.set-page .field .with-unit > input { flex: 0 1 11rem; min-width: 5.5rem; width: 11rem; }
 .set-page .field .with-unit > .unit { white-space: nowrap; }
 .set-page .field .hint.typed { color: var(--ink); font-weight: 600; }
 .set-page .seg { align-self: flex-start; }
-.set-page .seg label { align-items: center; display: inline-flex; min-height: 40px; }
+.set-page .seg label { align-items: center; display: inline-flex; flex: 1 1 auto; justify-content: center; min-height: 40px; }
 .set-page details.fold.set-part { border-top: 1px solid var(--line); padding-top: 4px; }
 .set-page details.fold.set-part > summary { color: var(--ink); font-weight: 600; min-height: 44px; }
+/* A part's fold opens from the right, as the sections around it do. */
+.set-page details.fold.set-part > summary, .set-page details.fold.set-types > summary { display: flex; justify-content: space-between; }
+.set-page details.fold.set-part > summary::before, .set-page details.fold.set-types > summary::before { flex: none; order: 2; transform: rotate(45deg) translate(-2px, -2px); }
+.set-page details.fold.set-part[open] > summary::before, .set-page details.fold.set-types[open] > summary::before { transform: rotate(-135deg) translate(-2px, -2px); }
+.set-page .field input[name="quiet"] { max-width: 20rem; }
+.set-page details.fold.set-types > summary, .set-page details.fold.set-signin > summary { color: var(--ink); font-weight: 600; }
+.set-page details.fold.set-signin[open] > .fields { margin-top: 6px; }
 .set-page details.fold.set-part[open] > summary { margin-bottom: 8px; }
 .set-page details.fold > summary { min-height: 44px; }
 .set-page details.fold[open] > .stack, .set-page details.fold[open] > form, .set-page details.fold[open] > .fields { margin-top: 6px; }
@@ -436,11 +445,14 @@ ul.set-cards, ul.set-people { margin: 0; }
 .set-page li.set-card .card-head .meta { color: var(--soft); font-size: 13px; }
 .set-page li.set-card > .actions { border-top: 1px solid var(--line); padding-top: 12px; }
 .set-household { gap: 8px; }
-.set-household .row > select { flex: 1 1 14rem; }
+.set-household select { max-width: 28rem; }
 .set-page .row > input.short { flex: 1 1 12rem; width: auto; }
 .set-page details.confirm > .in { max-width: 100%; }
 .set-page details.confirm > .in > span { flex: 1 1 14rem; }
 .set-page details.confirm > summary.btn { min-height: 40px; }
+/* The last press of a remove or a retire reads as one: it is the only red button. Updating every machine is no loss. */
+.set-page details.confirm > .in button[type="submit"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+.set-page .set-update details.confirm > .in button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .set-page details.set-add > summary { color: var(--accent-ink); font-weight: 600; }
 .set-page details.set-add { border-top: 1px solid var(--line); padding-top: 6px; }
 .set-list > li.set-row { align-items: center; display: flex; flex-wrap: wrap; font-size: 14px; gap: 8px 12px; justify-content: space-between; }
@@ -454,6 +466,9 @@ fieldset.set-checks label input { margin-top: 2px; flex: none; }
 .set-slots > .stack > h4:first-child { display: none; }
 .set-update { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 14px; justify-content: space-between; }
 .set-page .fields.c3 { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+/* Late limits side by side line up by their controls, whatever their labels' length. */
+.set-page .fields.set-limits { align-items: end; }
+.set-page .field input[placeholder]:placeholder-shown { font-style: italic; }
 @media (max-width: 759px) {
   /* On a phone the index is one row that scrolls sideways, so it never covers the page. */
   .set-page nav.toc { flex-wrap: nowrap; margin: -8px -16px; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
@@ -463,10 +478,15 @@ fieldset.set-checks label input { margin-top: 2px; flex: none; }
   .set-page .savebar { flex-wrap: nowrap; margin: 4px -14px -14px; padding-inline: 14px; }
   .set-page .actions > button { flex: none; }
   .set-page details.section > summary .meta { display: none; }
+  .set-more > .soft { flex-basis: 100%; }
+  /* Five choices and more stack as a list on a phone, each a full row. */
+  .set-page .seg:has(> label:nth-child(5)) { display: grid; width: 100%; }
 }
 @media (min-width: 760px) {
   .set-page .fields.set-fields, .set-page .fields.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .set-page .fields.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* A setup card is narrow: its plan lines stack there, so a number is never crushed. */
+  .set-page li.set-card .fields.c3 { grid-template-columns: minmax(0, 1fr); }
   fieldset.set-checks .checks { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
