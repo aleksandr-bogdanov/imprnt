@@ -25,11 +25,11 @@ export const TOOL_LINES = {
   mcpInlineCredential: board("the MCP server {name} of {person} carries a key or token in its settings; add it as a tool on the Board, which keeps its key or sign-in"),
   // The Settings page's Tool form (LG30 LG33).
   toolSettingsHeading: board("Tools"),
-  toolSettingsAbout: board("A tool a person's chats use through MCP: its address, and whether it signs in or takes a key. A tool that signs in may name a client ID and scopes its sign-in server wants."),
+  toolSettingsAbout: board("A tool a person's chats use: its address, and whether it signs in or takes a key. A tool that signs in may name a client ID and scopes its sign-in server wants."),
   toolEntry: board("{person}, {tool}: {url} · {how}"),
   toolFormName: board("Name"),
   toolFormUrl: board("Address"),
-  toolFormHow: board("Lets in by"),
+  toolFormHow: board("How it signs in"),
   toolFormSignIn: board("signing in"),
   toolFormKey: board("a key"),
   toolFormNeither: board("neither"),

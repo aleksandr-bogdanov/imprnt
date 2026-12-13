@@ -11,6 +11,7 @@ import { boardAddresses, widerParts } from "../listen.ts";
 import { PinnedClock } from "../clock.ts";
 import { bindOnly, startBoard } from "./server.ts";
 import { testBoard, type TestBoard } from "./test-board.ts";
+import { settingHelp } from "./pages.ts";
 
 afterEach(doneAll);
 
@@ -505,7 +506,7 @@ test("[BD43] each setting says in plain words what it does", async () => {
   // The backup's own settings say it on the Backup page (page 214).
   for (const key of SETTING_KEYS.filter((k) => SETTINGS[k].where !== "backup")) {
     expect(text).toContain(line(SETTINGS[key].label));
-    expect(text).toContain(line(SETTINGS[key].about));
+    expect(text).toContain(line(settingHelp(key)));
   }
   await b.stop();
 }, SLOW);

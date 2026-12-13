@@ -31,7 +31,7 @@ export const MACHINE_LINES = {
   machineVersion: board("Hub version: {version}"),
   machineLastSeen: board("Last seen {time}"),
   machineWantsToJoin: board("{machine} wants to join"),
-  machineNameLabel: board("Its name"),
+  machineNameLabel: board("Name"),
   machineRemovePending: board("Remove pending join"),
   machinePendingRemoved: board("The pending join for {machine} is removed. Its name is free again."),
   settingJoinKeyLife: board("Join key life"),
@@ -71,7 +71,7 @@ export const MACHINE_LINES = {
   leftJob: board("{count} job that has not stopped"),
   leftJobs: board("{count} jobs that have not stopped"),
   retired: board("{machine} is retired. The Hub no longer expects it."),
-  goneSay: board("It is gone"),
+  goneSay: board("It was lost or broken"),
   goneSaid: board("{machine} is marked as gone. Its card offers Retire as gone."),
   goneButton: board("Retire as gone"),
   gonePreview: board("{machine} was last seen {time}. Retire it as gone? Its chats are archived with their history, and you can open new ones. Anything it had not synced since {synced} is lost."),
@@ -83,7 +83,7 @@ export const MACHINE_LINES = {
   // Add a person, on Settings (BD49).
   personAddHeading: board("Add a person"),
   personSecondApp: board("{person} already uses {app}. Each person uses one chat app, so this account was not added."),
-  personAddAbout: board("Their one chat app account, Discord or Telegram, as discord and the account and server numbers, or telegram and the account number. They get their General and their own vault."),
+  personAddAbout: board("Their chat app account: Discord with their account number and the server number, or Telegram with their account number. They get their General and their own vault."),
   personAddButton: board("Add"),
   personAddedBoard: board("{person} is added: {accounts}, {chat}, vault {path}"),
   // Added, with what joining the shared notes still has to do (SZ20).

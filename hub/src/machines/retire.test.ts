@@ -186,7 +186,7 @@ test("[IH33] a person says a machine is gone: its card offers Retire as gone at 
   const x = await twoMachines();
   await x.joined();
   await x.run(1);
-  expect(await card(x)).toContain("It is gone");
+  expect(await card(x)).toContain("It was lost or broken");
   expect((await x.board.post("/machines/gone", { machine: "attic" })).text).toContain("Attic is marked as gone. Its card offers Retire as gone.");
   expect(await card(x)).toContain("Retire as gone");
   const preview = await x.board.post("/machines/gone-preview", { machine: "attic" });

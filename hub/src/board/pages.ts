@@ -1,7 +1,7 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { installDockerButton } from "../grafana/board.ts";
 import { LINE_TYPES, QUIET_EXAMPLE } from "../chat/posts.ts";
-import { ENGINE_NAMES, ENGINES, linesOf, modelsOf, presetId, presetName, roomOf, type Agents, type Engine } from "../engines/presets.ts";
+import { DEFAULT_ROOM, ENGINE_NAMES, ENGINES, linesOf, modelsOf, presetId, presetName, roomOf, type Agents, type Engine } from "../engines/presets.ts";
 import { atLeast } from "../log.ts";
 import { imageReader } from "../voice/images.ts";
 import { AFTER_ANSWER, DETAILS, SETTING_KEYS, SETTINGS, WHILE_WORKING, type Level, type SettingKey, type Settings } from "../settings/settings.ts";
@@ -240,7 +240,7 @@ export function notFoundPage(page: Page): string {
 export interface PersonRow { server_name?: string | null; id: number; name: string; quiet: string | null; important: string[]; zone_join?: string | null; ack_limit: number; start_limit: number; step_limit: number; delivery_limit: number; transcribe_limit: number }
 
 /** A person's late limits, by the form field and the store's column (MS13 MS07). */
-export const LIMITS: [string, LineKey][] = [["ack_limit", "personAckLimit"], ["start_limit", "personStartLimit"], ["step_limit", "personStepLimit"], ["delivery_limit", "personDeliveryLimit"], ["transcribe_limit", "personTranscribeLimit"]];
+export const LIMITS: [string, LineKey][] = [["ack_limit", "personLimitAck"], ["start_limit", "personLimitStart"], ["step_limit", "personLimitStep"], ["delivery_limit", "personLimitDelivery"], ["transcribe_limit", "personLimitTranscribe"]];
 
 export interface PresetDraft { action: string; fields: Record<string, string> }
 
@@ -267,6 +267,10 @@ export interface SettingsView {
   extra?: string;
   /** The household's joined machines, by the ID a person's default names and the name a person reads; undefined when the store cannot be read. */
   machines?: { machine: string; name: string }[];
+  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts typed into Add a person. */
+  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string };
+  /** The settings a save changed, which its line names. */
+  changed?: SettingKey[];
 }
 
 const shownValue = (key: SettingKey, settings: Settings) => (SETTINGS[key].text as (v: unknown) => string)(settings[key]);
@@ -348,24 +352,84 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents): 
     const zones = ZONES.includes(value) || !value ? ZONES : [value, ...ZONES];
     return { group: false, control: `<input id="${key}" list="${key}-zones" ${typedAttrs} name="${key}" value="${esc(value)}"><datalist id="${key}-zones">${zones.map((z) => `<option value="${esc(z)}">`).join("")}</datalist>` };
   }
+  const empty = EMPTY_DEFAULT.has(key) ? ` placeholder="${t(page, "settingEmptyDefault")}"` : "";
   if (key === "imageReader") {
     // Any setup's name or ID may be typed (VN20); the setups whose model sees images are offered.
     const readers = a.presets.filter((p) => p.images === true).map((p) => `<option value="${esc(presetName(p))}">`).join("");
-    return { group: false, control: `<input id="${key}" list="${key}-choices" ${typedAttrs} name="${key}" value="${esc(value)}"><datalist id="${key}-choices">${readers}</datalist>` };
+    return { group: false, control: `<input id="${key}" list="${key}-choices" ${typedAttrs}${empty} name="${key}" value="${esc(value)}"><datalist id="${key}-choices">${readers}</datalist>` };
   }
   if (key === "compaction") {
     const examples = COMPACTIONS.map(([v, l, slots]) => `<option value="${v}">${t(page, l, slots)}</option>`).join("");
     return { group: false, control: `<input id="${key}" list="${key}-choices" ${typedAttrs} name="${key}" value="${esc(value)}"><datalist id="${key}-choices">${examples}</datalist>` };
   }
   const type = key === "dashboards" ? `type="url" inputmode="url" ${typedAttrs} ` : key === "grafanaAddress" ? `inputmode="decimal" ${typedAttrs} ` : "";
-  return { group: false, control: `<input id="${key}" ${type}name="${key}" value="${esc(value)}">` };
+  return { group: false, control: `<input id="${key}" ${type}${empty ? `${empty.trim()} ` : ""}name="${key}" value="${esc(value)}">` };
 }
+
+/**
+ * Settings whose own names come from the specs, and a chat's question names them by: the Board labels each with what it
+ * does, and its help line starts with that own name.
+ */
+const PLAIN: Partial<Record<SettingKey, LineKey>> = {
+  fastRead: "plainFastRead", slowRead: "plainSlowRead", recentFor: "plainRecentFor", retryStart: "plainRetryStart", retryMost: "plainRetryMost",
+  hopLimit: "plainHopLimit", chainLimit: "plainChainLimit", seatKeep: "plainSeatKeep", quietLine: "plainQuietLine", longAttemptLine: "plainLongAttemptLine",
+  lookAgainEvery: "plainLookAgainEvery",
+};
+
+/** The Board's shorter help line of a setting whose control shows its unit or its choices beside it. */
+const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
+  checkEvery: "helpCheckEvery",
+  freshCheckAfter: "helpFreshCheckAfter",
+  logLevel: "helpLogLevel",
+  fileWait: "helpFileWait",
+  fastRead: "helpFastRead",
+  recentFor: "helpRecentFor",
+  slowRead: "helpSlowRead",
+  retryStart: "helpRetryStart",
+  retryMost: "helpRetryMost",
+  whileWorking: "helpWhileWorking",
+  afterAnswer: "helpAfterAnswer",
+  detail: "helpDetail",
+  editPace: "helpEditPace",
+  idleTime: "helpIdleTime",
+  pieceLength: "helpPieceLength",
+  retryWait: "helpRetryWait",
+  channelRead: "helpChannelRead",
+  deletePreviewTime: "helpDeletePreviewTime",
+  providerRetry: "helpProviderRetry",
+  loginLinkLife: "helpLoginLinkLife",
+  chatgptReading: "helpChatgptReading",
+  creditRetry: "helpCreditRetry",
+  vaultSync: "helpVaultSync",
+  keptRunning: "helpKeptRunning",
+  overMemoryChats: "helpOverMemoryChats",
+  ownPrograms: "helpOwnPrograms",
+  stuckWork: "helpStuckWork",
+  ownMessages: "helpOwnMessages",
+  installSteps: "helpInstallSteps",
+  oldHistory: "helpOldHistory",
+  voiceNotes: "helpVoiceNotes",
+  backups: "helpBackups",
+  diskNeeded: "helpDiskNeeded",
+  stallTime: "helpStallTime",
+  commandLimit: "helpCommandLimit",
+  connectionWait: "helpConnectionWait",
+  chartHistory: "helpChartHistory",
+  grafanaMemory: "helpGrafanaMemory",
+  grafanaFrontMemory: "helpGrafanaFrontMemory",
+};
+
+/** The help line Settings shows for a setting: the Board's shorter one, or its own. */
+export const settingHelp = (key: SettingKey): LineKey => BOARD_HELP[key] ?? SETTINGS[key].about;
+
+/** Settings an empty field leaves to their own default, which the empty field says. */
+const EMPTY_DEFAULT = new Set<SettingKey>(["recognizerModel", "imageReader"]);
 
 /** A typed value as its control names it: a choice by its name, anything else as typed. */
 const typedName = (page: Page, key: SettingKey, value: string) => choiceLine(key, value) ? t(page, choiceLine(key, value)!) : esc(value);
 
 /** One setting: its name, its control, what it does in plain words (BD43), and what was typed or why it is not valid. Open: it holds a typed value the file does not. */
-function settingField(page: Page, key: SettingKey, v: SettingsView): { html: string; open: boolean } {
+function settingField(page: Page, key: SettingKey, v: SettingsView, bad?: { key: SettingKey; reason: string }): { html: string; open: boolean } {
   const def = SETTINGS[key];
   const now = shownValue(key, v.settings);
   const typed = v.typed?.[key];
@@ -377,10 +441,31 @@ function settingField(page: Page, key: SettingKey, v: SettingsView): { html: str
   // An image reader named that is no setup, or one whose model does not see images, is shown as not valid (VN20).
   const reader = key === "imageReader" ? imageReader(v.agents, v.settings) : null;
   const invalid = typeof reader === "string" ? `<p class="hint typed">${t(page, "settingImageReaderInvalid", { why: reader })}</p>` : "";
-  const { control, group } = settingControl(page, key, inField, v.agents);
-  const label = group ? `<span class="k">${t(page, def.label)}</span>` : `<label for="${key}">${t(page, def.label)}</label>`;
-  return { open: differs || invalid !== "", html: `<div class="field" id="set-${key}">${label}${control}<p class="hint">${t(page, def.about)}</p>${next}${invalid}</div>` };
+  const built = settingControl(page, key, inField, v.agents);
+  // The setting a save refused is marked at its own control, with why under it.
+  const refused = bad?.key === key;
+  const control = refused ? built.control.replace(`id="${key}"`, () => `id="${key}" aria-invalid="true"`) : built.control;
+  const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
+  const plain = PLAIN[key];
+  const name = plain ? t(page, plain) : t(page, def.label);
+  const help = settingHelp(key);
+  const about = plain ? t(page, "settingNamed", { name: line(def.label), about: line(help) }) : t(page, help);
+  const label = built.group ? `<span class="k">${name}</span>` : `<label for="${key}">${name}</label>`;
+  return { open: differs || invalid !== "" || refused, html: `<div class="field" id="set-${key}">${label}${control}${why}<p class="hint">${about}</p>${next}${invalid}</div>` };
 }
+
+/** What a closed group holds, beside its name: the zone, how many permissions are on. */
+function groupMeta(page: Page, g: SettingsGroup, v: SettingsView): string {
+  if (g.id === "household") return esc(v.settings.timeZone);
+  if (g.id === "permissions") {
+    const keys = g.parts.flatMap((p) => p.keys);
+    return t(page, "settingsPermissionsOn", { on: keys.filter((k) => shownValue(k, v.settings) === "on").length, total: keys.length });
+  }
+  return "";
+}
+
+/** A count with its word, one or many. */
+const counted = (page: Page, n: number, one: LineKey, many: LineKey) => n === 1 ? t(page, one) : t(page, many, { n });
 
 /** The settings set at the install: shown with what they do, never changed here (X16). */
 function installSection(page: Page, v: SettingsView): string {
@@ -397,13 +482,57 @@ function installSection(page: Page, v: SettingsView): string {
 /** Section ids of the parts drawn outside the household's form, by the press a refused draft came from. */
 const DRAFT_SECTION: Record<string, string> = {
   "/presets/add": "setups", "/presets/room": "setups", "/presets/lines": "setups", "/presets/remove": "setups",
-  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people",
-  "/presets/login": "logins", "/presets/price": "logins", "/presets/tool": "tools",
+  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people", "/people/quiet": "people",
+  "/presets/login": "logins", "/presets/price": "logins", "/presets/tool": "tools", "/people/add": "add-person",
 };
 
+/** The presses on a person's own forms, by the part of their card each comes back to. */
+const PERSON_PART: Record<string, "setup" | "councils" | "quiet"> = { "/presets/person": "setup", "/presets/councils": "councils", "/people/quiet": "quiet" };
+
+/** The setting a refused save named: the first typed value that does not parse, as the save reads them, with why. */
+function refusedSetting(v: SettingsView): { key: SettingKey; reason: string } | undefined {
+  if (!v.typed || v.current || v.stale || v.notice === undefined) return undefined;
+  for (const key of SETTING_KEYS) {
+    const typed = v.typed[key];
+    if (typed === undefined) continue;
+    const parsed = SETTINGS[key].parse(typed);
+    if ("reason" in parsed) return { key, reason: parsed.reason };
+  }
+  return undefined;
+}
+
+/** Where a press's answer lands: the element its address's fragment names, and the section that holds it. */
+function landing(v: SettingsView, bad?: { key: SettingKey }): { section?: string; at?: string } {
+  const p = v.press ?? (v.presetDraft ? { action: v.presetDraft.action, person: v.presetDraft.fields.person } : undefined);
+  if (!p) return {};
+  if (p.action === "/settings") {
+    const named = GROUPS.find((g) => g.id === p.group)?.id ?? (bad ? settingsGroups().find((g) => g.parts.some((x) => x.keys.includes(bad.key)))?.id : undefined);
+    return { section: named, at: named };
+  }
+  // A press on a machine's own name or working chats comes back to its card; the machines' other presses to the section.
+  if (p.action.startsWith("/machines/")) return { section: "machines", at: ["/machines/name", "/machines/slots", "/machines/slots-use"].includes(p.action) && p.machine ? `machine-${p.machine}` : "machines" };
+  const section = DRAFT_SECTION[p.action];
+  if (!section) return {};
+  return { section, at: PERSON_PART[p.action] && p.person ? `person-${p.person}` : section };
+}
+
 /** The beginnings of the lines that say a press did not happen, so they stay on screen until read. */
-const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore")]
+const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore"), line("retireRefused", { machine: "\u0000", left: "" })]
   .map((l) => l.split("\u0000")[0]!);
+
+/** A section drawn open, with a note placed first inside the element a press lands on, when the page has it. */
+function opened(html: string, section: string | undefined, at: string | undefined, note: string): { html: string; placed: boolean } {
+  const out = section ? html.replace(`<details class="section" id="${section}-part">`, () => `<details class="section" id="${section}-part" open>`) : html;
+  if (!note || !at) return { html: out, placed: false };
+  // The element the press named, or, when it is gone (a retired machine's card), the top of its section.
+  for (const place of [at, section]) {
+    if (!place) continue;
+    const id = esc(place).replace(/[^\w-]/g, "\\$&");
+    const anchor = new RegExp(`<span class="set-at" id="${id}"></span>|<li class="set-card" id="${id}">`);
+    if (anchor.test(out)) return { html: out.replace(anchor, (m) => m + note), placed: true };
+  }
+  return { html: out, placed: false };
+}
 
 export function settingsPage(page: Page, v: SettingsView): string {
   // The add-person invite is an ordinary link; only Discord's fixed authorize URL is linked.
@@ -412,18 +541,35 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const said = invitation ? words.replace(esc(invitation), `<a href="${esc(invitation)}">${t(page, "discordInviteLink")}</a>`) : words;
   const showCurrent = v.stale ? `<form method="post" action="/settings/current">${SETTING_KEYS.filter((k) => v.typed?.[k] !== undefined)
     .map((k) => `<input type="hidden" name="${k}" value="${esc(v.typed![k]!)}">`).join("")}${v.presetDraft ? `<input type="hidden" name="draft-action" value="${esc(v.presetDraft.action)}">` + Object.entries(v.presetDraft.fields).map(([k, value]) => `<input type="hidden" name="draft-${esc(k)}" value="${esc(value)}">`).join("") : ""}<button type="submit">${t(page, "settingsShowCurrent")}</button></form>` : "";
-  // What a press did shows at the foot of the screen, where the page lands; a line saying it did not happen stays.
-  const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)));
-  if (said) toast(page, said + showCurrent, refused || invitation !== undefined);
-  // The page's own state reads first: a stale page offers the current settings, a shown comparison says what it is.
-  const notes = (v.stale ? `<div class="note strong set-note" role="status"><p>${words}</p>${showCurrent}</div>` : "") +
-    (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
+  // A person's add that did not add, or added with something still to do, keeps its words and what was typed.
+  const adding = v.press?.action === "/people/add" && v.notice !== undefined;
+  const added = adding && saysLine(v.notice!, "personAddedBoard");
+  const warned = added && saysLine(v.notice!, "personAddedBoardWarned");
+  const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)) || (adding && !added));
+  const bad = refusedSetting(v);
+  const lands = landing(v, bad);
+  // What a press did fades at the foot of the screen; a line saying it did not happen, or one with a step still to take,
+  // stays in the page where the press lands, first in its section, until the person acts.
+  const inFlow = refused || warned || invitation !== undefined;
+  const changedWords = v.notice === line("settingsSaved") && v.changed ? (v.changed.length ? t(page, "settingsSavedNamed", { settings: v.changed.map((k) => line(SETTINGS[k].label)).join(", ") }) : t(page, "settingsSavedNothing")) : said;
+  if (said && !inFlow) toast(page, changedWords);
+  // A note that lands inside the household's form offers Show current settings as a press of that form, which already
+  // posts every typed value; a form inside a form would end the outer one early.
+  const inForm = settingsGroups().some((g) => g.id === lands.section);
+  const current = v.stale && inForm ? `<div class="actions"><button type="submit" formaction="/settings/current" formnovalidate>${t(page, "settingsShowCurrent")}</button></div>` : showCurrent;
+  const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${current}</div>` : "";
+  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "" } } : undefined);
+  // The page's own state reads first: a shown comparison says what it is.
+  const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");
 
-  const groups = settingsGroups().map((g) => {
+  // The Save of each group posts every group of the one form, which its line names by the first and the last.
+  const drawn = settingsGroups();
+  const span = { first: line(drawn[0]!.label), last: line(drawn.at(-1)!.label) };
+  const groups = drawn.map((g) => {
     let open = false;
     const parts = g.parts.map((part) => {
-      const fields = part.keys.map((key) => settingField(page, key, v));
+      const fields = part.keys.map((key) => settingField(page, key, v, bad));
       const here = fields.some((f) => f.open);
       open ||= here;
       const grid = `<div class="fields set-fields">${fields.map((f) => f.html).join("")}</div>`;
@@ -431,31 +577,40 @@ export function settingsPage(page: Page, v: SettingsView): string {
       return g.folds ? `<details class="fold set-part"${here ? " open" : ""}><summary>${t(page, part.label)}</summary>${grid}</details>` : `<h3 class="set-sub">${t(page, part.label)}</h3>${grid}`;
     }).join("");
     // Every Save of the one form posts every setting; the address's fragment brings the answer back to this group.
-    const save = `<div class="actions savebar"><button type="submit" formaction="/settings#${g.id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesAll")}</span></div>`;
-    const meta = g.id === "household" ? esc(v.settings.timeZone) : "";
+    // Its name and value tell the page which group's Save it was, so the answer opens that group.
+    const save = `<div class="actions savebar"><button type="submit" name="at" value="${g.id}" formaction="/settings#${g.id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesAll", span)}</span></div>`;
+    const meta = groupMeta(page, g, v);
     return part(g.id, t(page, g.label), (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + parts + save, { open, meta });
   });
   const form = `<form method="post" action="/settings"><input type="hidden" name="version" value="${esc(v.version)}">${groups.join("")}</form>`;
 
   const agents = agentsSection(page, v);
   const draftAt = v.presetDraft ? DRAFT_SECTION[v.presetDraft.action] : undefined;
-  const open = (id: string) => draftAt === id;
+  const open = (id: string) => draftAt === id || lands.section === id;
   const people = v.people ?? [];
   const body = part("setups", t(page, "presetsHeading"), agents.setups, { open: open("setups"), meta: esc(v.agents.presets.map(presetName).join(", ")) }) +
     part("people", t(page, "settingsGroupPeople"), agents.people, { open: open("people"), meta: esc(people.map((p) => p.name).join(", ")) }) +
     form +
-    part("logins", t(page, "settingsGroupLogins"), agents.logins, { open: open("logins") }) +
-    part("tools", t(page, "toolSettingsHeading"), agents.tools, { open: open("tools") }) +
+    part("logins", t(page, "settingsGroupLogins"), agents.logins, { open: open("logins"), meta: [counted(page, v.agents.logins.length, "settingsLoginsOne", "settingsLoginsMany"), counted(page, v.agents.prices.length, "settingsPricesOne", "settingsPricesMany")].join(", ") }) +
+    part("tools", t(page, "toolSettingsHeading"), agents.tools, { open: open("tools"), meta: counted(page, toolCount(v.agents), "settingsToolsOne", "settingsToolsMany") }) +
     (v.extra ?? "") + installSection(page, v);
-  const { html, lost } = withPresetDraft(page, body, v.presetDraft, v.current);
+  const restored = withPresetDraft(page, body, draft, v.current);
+  const lost = restored.lost;
+  // A note with no place of its own to land reads first on the page.
+  const landed = opened(restored.html, lands.section, lands.at, flowNote);
+  const html = landed.html;
+  const topNote = landed.placed ? "" : flowNote;
 
   const index = toc(page, [...[["setups", "presetsHeading"], ["people", "settingsGroupPeople"]] as [string, LineKey][], ...settingsGroups().map((g) => [g.id, g.label] as [string, LineKey]),
-    ...[["logins", "settingsGroupLogins"], ["tools", "toolSettingsHeading"], ["machines", "settingsGroupMachines"], ["add-person", "personAddHeading"], ["install", "settingsGroupInstall"]] as [string, LineKey][]]
+    ...[["logins", "settingsGroupLogins"], ["tools", "toolSettingsHeading"], ["machines", "settingsSectionMachines"], ["add-person", "personAddHeading"], ["install", "settingsGroupInstall"]] as [string, LineKey][]]
     .map(([id, key]) => [id, t(page, key)]));
   // The settings pages the top nav does not hold, reached from here (BD06 SE12 SZ07).
   const more = `<nav class="set-more" aria-label="${t(page, "settingsOtherPages")}"><span class="soft">${t(page, "settingsOtherPages")}</span><a href="/plugins">${t(page, "pluginsLink")}</a><a href="/zone">${t(page, "zoneRulesHeading")}</a><a href="/secrets">${t(page, "secretsHeading")}</a></nav>`;
-  return layout(page, "navSettings", `<div class="set-page">${notes}${lost ? `<div class="note set-note">${lost}</div>` : ""}${index}${more}${html}</div>`);
+  return layout(page, "navSettings", `<div class="set-page">${topNote}${notes}${lost ? `<div class="note set-note">${lost}</div>` : ""}${index}${more}${html}</div>`);
 }
+
+/** How many tools the household's people have, each with its address. */
+const toolCount = (a: Agents) => Object.values(a.people).reduce((n, s) => n + Object.values(s.mcp ?? {}).filter((x) => "url" in x).length, 0);
 
 /** Keep a refused form's controls, or show its typed values beside the current controls (BD46 BD56); `lost` holds the typed values whose form is gone. */
 function withPresetDraft(page: Page, html: string, draft?: PresetDraft, current = false): { html: string; lost: string } {
@@ -510,7 +665,12 @@ function withPresetDraft(page: Page, html: string, draft?: PresetDraft, current 
         });
       }
       if (control.startsWith("<textarea")) return control.replace(/>[\s\S]*<\/textarea>$/, () => `>${esc(value)}</textarea>`);
-      if (control.includes('type="checkbox"')) return control.replace(/ checked(?:="[^"]*")?/g, "").replace(/>$/, value ? " checked>" : ">");
+      // Boxes of one name post one value each, kept one per line: each box is ticked when its own value was sent.
+      if (control.includes('type="checkbox"')) {
+        const own = control.match(/value="([^"]*)"/)?.[1];
+        const on = own === undefined ? value !== "" : value.split("\n").some((sent) => esc(sent) === own);
+        return control.replace(/ checked(?:="[^"]*")?/g, "").replace(/>$/, on ? " checked>" : ">");
+      }
       return control.replace(/ value="[^"]*"/g, "").replace(/>$/, () => ` value="${esc(value)}">`);
     });
   });
@@ -518,7 +678,7 @@ function withPresetDraft(page: Page, html: string, draft?: PresetDraft, current 
   const labels: Record<string, LineKey> = {
     preset: "personDefault", fallback: "personFallback", engine: "presetEngine", model: "presetModel", provider: "presetProvider", effort: "presetEffort",
     pays: "presetPays", key: "presetKey", description: "presetDescription", models: "presetModels", room: "presetRoom",
-    images: "presetSeesImages", background: "presetBackground", notice: "presetNotice", hold: "presetHold", machine: "personMachine",
+    images: "presetSeesImages", background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold", machine: "personMachine",
   };
   const lost = Object.entries(draft.fields).filter(([name]) => Object.hasOwn(labels, name) && !shown.has(name))
     .map(([name, value]) => `<p>${t(page, labels[name]!)}: ${t(page, "settingsTyped", { value: shownValue(name, value) })}</p>`).join("");
@@ -551,6 +711,8 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     (list ?? []).map(p => `<input type="hidden" name="person-label-${p.id}" value="${esc(p.name)}">`).join("") +
     a.presets.map(p => `<input type="hidden" name="setup-label-${esc(presetId(p))}" value="${esc(presetName(p))}">`).join("");
   const pays = (p: "plan" | "key") => t(page, p === "plan" ? "payPlan" : "payKey");
+  // The default room in the same figures as the room pills.
+  const roomAbout = t(page, "presetRoomAboutBoard", { tokens: DEFAULT_ROOM.toLocaleString("en-US") });
   const presets = a.presets.map((p, i) => {
     const id = presetId(p);
     const facts = `<dl class="kv">` + ([["presetEngine", t(page, ENGINE_NAMES[p.engine])], ["presetModel", `<span class="mono">${esc(p.model)}</span>`], ["presetProvider", esc(p.provider)],
@@ -559,10 +721,10 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     // A plan preset's three lines, each changed here (LG14).
     const l = linesOf(p);
     const lines = p.pays !== "plan" ? "" : `<form method="post" action="/presets/lines">${hidden}<input type="hidden" name="preset" value="${esc(id)}"><div class="fields c3">` +
-      (["background", "notice", "hold"] as const).map((k) => formField(`${k}-${i}`, t(page, PLAN_LINE_LABELS[k]), numberInput(page, `${k}-${i}`, k, l[k], "unitPercent", { min: 1, max: 100 }))).join("") +
-      `</div><p class="hint">${t(page, "presetLinesAbout")}</p>${saveRow(page, "/presets/lines", "setups")}</form>`;
+      (["background", "notice", "hold"] as const).map((k) => formField(`${k}-${i}`, t(page, PLAN_LINE_LABELS[k]), numberInput(page, `${k}-${i}`, k, l[k], "unitPlanPercent", { min: 1, max: 100 }))).join("") +
+      `</div><p class="hint">${t(page, "presetLinesAbout")}</p>${saveRow(page, "/presets/lines", "setups", "settingsSave", true)}</form>`;
     const room = `<form method="post" action="/presets/room">${hidden}<input type="hidden" name="preset" value="${esc(id)}">` +
-      formField(`room-${i}`, t(page, "presetRoom"), numberInput(page, `room-${i}`, "room", roomOf(p), "unitTokens", { min: 1 }), t(page, "presetRoomAbout")) + saveRow(page, "/presets/room", "setups") + `</form>`;
+      formField(`room-${i}`, t(page, "presetRoom"), numberInput(page, `room-${i}`, "room", roomOf(p), "unitTokens", { min: 1 }), roomAbout) + saveRow(page, "/presets/room", "setups", "settingsSave", true) + `</form>`;
     const remove = confirm(t(page, "presetRemove"), t(page, "confirmRemoveSetup", { setup: presetName(p) }),
       `<form method="post" action="/presets/remove">${hidden}<input type="hidden" name="preset" value="${esc(id)}"><button type="submit" formaction="/presets/remove#setups">${t(page, "presetRemove")}</button></form>`);
     return `<li class="set-card"><div class="card-head"><h3>${esc(presetName(p))}</h3></div>${pills}${facts}${offers[p.engine] ?? ""}` +
@@ -589,14 +751,14 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     formField("key", t(page, "presetKey"), plain("key"), t(page, "presetKeyAbout")) +
     formField("description", t(page, "presetDescription"), `<input id="description" name="description" value="">`) +
     formField("models", t(page, "presetModels"), plain("models"), t(page, "presetModelsAbout")) +
-    formField("room", t(page, "presetRoom"), numberInput(page, "room", "room", "", "unitTokens", { min: 1 }), t(page, "presetRoomAbout")) +
+    formField("room", t(page, "presetRoom"), numberInput(page, "room", "room", "", "unitTokens", { min: 1 }), roomAbout) +
     `<div class="field"><label><input type="checkbox" name="images" value="yes"> ${t(page, "presetSeesImages")}</label></div></div>` +
-    `<div class="fields c3">` + (["background", "notice", "hold"] as const).map((k) => formField(k, t(page, PLAN_LINE_LABELS[k]), numberInput(page, k, k, "", "unitPercent", { min: 1, max: 100 }))).join("") +
+    `<div class="fields c3">` + (["background", "notice", "hold"] as const).map((k) => formField(k, t(page, PLAN_LINE_LABELS[k]), numberInput(page, k, k, "", "unitPlanPercent", { min: 1, max: 100 }))).join("") +
     `</div><p class="hint">${t(page, "presetLinesAbout")}</p>${saveRow(page, "/presets/add", "setups", "presetAdd")}</form></details>`;
   const setups = `<p class="hint">${t(page, "presetsAbout")}</p><ul class="cards set-cards">${presets}</ul>${add}`;
 
   const household = `<div class="card set-household"><h3>${t(page, "householdHeading")}</h3><p class="hint">${t(page, "householdAbout")}</p><form method="post" action="/presets/household">${hidden}` +
-    `<div class="row">${`<select aria-label="${t(page, "householdHeading")}" name="preset">${options(a.household, "noneSet")}</select>`}<button type="submit" formaction="/presets/household#people" formnovalidate>${t(page, "settingsSave")}</button></div></form></div>`;
+    `<select aria-label="${t(page, "householdHeading")}" name="preset">${options(a.household, "noneSet")}</select>${saveRow(page, "/presets/household", "people", "settingsSave", true)}</form></div>`;
   const setupName = (id: string | undefined, none: LineKey) => {
     if (!id) return `<span class="soft">${t(page, none)}</span>`;
     const p = a.presets.find((x) => presetId(x) === id);
@@ -604,7 +766,9 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
   };
   const machineName = (id?: string) => id ? esc(machines.find((m) => m.machine === id)?.name ?? id) : `<span class="soft">${t(page, "personMachineMain")}</span>`;
   // The settings hold only what is set for a person, by their id; the list of people is the store's.
-  const draftPerson = v.presetDraft && ["/presets/person", "/presets/councils"].includes(v.presetDraft.action) ? v.presetDraft.fields.person : undefined;
+  // A press on one of a person's forms comes back to that form open, saved or refused.
+  const pressed = v.press ?? (v.presetDraft ? { action: v.presetDraft.action, person: v.presetDraft.fields.person } : undefined);
+  const draftPerson = pressed && PERSON_PART[pressed.action] ? pressed.person : undefined;
   const people = list === undefined ? `<p class="note">${t(page, "storeUnreadable")}</p>` : `<ul class="cards wide set-people">` + list.map((person) => {
     const id = String(person.id);
     const s = Object.hasOwn(a.people, id) ? a.people[id]! : {};
@@ -633,25 +797,28 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
     // Their default council, named councils and default seats (CO07 CO09).
     const councils = councilsForm(page, a, id, hidden, machines.map((m) => m.name));
     const quiet = `<form method="post" action="/people/quiet"><input type="hidden" name="person" value="${esc(id)}">` +
-      formField(`quiet-${id}`, t(page, "personQuietName"), `<input id="quiet-${id}" class="short" ${typedAttrs} placeholder="${esc(QUIET_EXAMPLE)}" name="quiet" value="${esc(person.quiet ?? "")}">`, t(page, "personQuiet", { example: QUIET_EXAMPLE })) +
-      // The line types are many: folded, with how many reach this person during quiet hours on the fold.
-      `<details class="fold set-types"><summary>${t(page, person.important.length === 1 ? "personImportantFoldOne" : "personImportantFold", { label: line("personImportant"), count: person.important.length })}</summary>` +
-      `<fieldset class="set-checks"><legend>${t(page, "personImportant")}</legend><div class="checks">${types}</div></fieldset></details>` +
-      `<h4>${t(page, "personLimitsName")}</h4><div class="fields c2">` +
+      formField(`quiet-${id}`, t(page, "personQuietName"), `<input id="quiet-${id}" ${typedAttrs} placeholder="${t(page, "personQuietPlaceholder", { example: QUIET_EXAMPLE })}" name="quiet" value="${esc(person.quiet ?? "")}">`, t(page, "personQuiet", { example: QUIET_EXAMPLE })) +
+      // The line types are many: folded, with how many reach this person during quiet hours on the fold, which names them.
+      `<details class="fold set-types"><summary>${t(page, person.important.length === 1 ? "personImportantSummaryOne" : "personImportantSummary", { count: person.important.length })}</summary>` +
+      `<fieldset class="set-checks" aria-label="${t(page, "personImportant")}"><div class="checks">${types}</div></fieldset></details>` +
+      `<h4>${t(page, "personLimitsName")}</h4><p class="hint">${t(page, "personLimitsAbout")}</p><div class="fields c2 set-limits">` +
       LIMITS.map(([name, label]) => formField(`${name}-${id}`, t(page, label), numberInput(page, `${name}-${id}`, name, (person as unknown as Record<string, number>)[name] ?? "", "unitSeconds", { min: 1, max: 86_400 }))).join("") +
       `</div>${saveRow(page, "/people/quiet", `person-${id}`, "settingsSave", true)}</form>`;
     const part = (key: LineKey, inner: string, open = false) => `<details class="fold set-part"${open ? " open" : ""}><summary>${t(page, key)}</summary>${inner}</details>`;
     const mine = draftPerson === id;
     return `<li class="set-card" id="person-${esc(id)}"><div class="card-head"><h3>${esc(person.name)}</h3>${person.server_name ? `<span class="meta">${t(page, "discordServerName", { server: person.server_name })}</span>` : ""}</div>${join}${facts}` +
-      part("personPartSetup", setup, mine && v.presetDraft?.action === "/presets/person") + part("councilsHeading", councils, mine && v.presetDraft?.action === "/presets/councils") + part("personPartQuiet", quiet) + `</li>`;
+      part("personPartSetup", setup, mine && pressed?.action === "/presets/person") + part("councilsHeading", councils, mine && pressed?.action === "/presets/councils") + part("personPartQuiet", quiet, mine && pressed?.action === "/people/quiet") + `</li>`;
   }).join("") + `</ul>`;
-  return { setups, people: household + people, ...loginsAndPrices(page, a, hidden, list ?? [], machines) };
+  return { setups, people: household + people, ...loginsAndPrices(page, a, hidden, list ?? [], machines, v.presetDraft) };
 }
 
-const PLAN_LINE_LABELS = { background: "presetBackground", notice: "presetNotice", hold: "presetHold" } as const;
+const PLAN_LINE_LABELS = { background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold" } as const;
 
 /** Page 208's plan logins and prices, each set here (LG02 LG10 LG22 X16), and the people's tools. */
-function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRow[], machines: { machine: string; name: string }[]): { logins: string; tools: string } {
+function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRow[], machines: { machine: string; name: string }[], draft?: PresetDraft): { logins: string; tools: string } {
+  // An add form a refused add came from is drawn open; a refused remove posts to the same place and leaves it shut.
+  const adding = (action: string) => draft?.action === action && draft.fields.remove !== "yes";
+  const addFold = (summary: LineKey, action: string, form: string) => `<details class="fold set-add"${adding(action) ? " open" : ""}><summary>${t(page, summary)}</summary>${form}</details>`;
   const who = (person?: string) => (person ? esc(people.find((p) => String(p.id) === person)?.name ?? person) : t(page, "loginEveryone"));
   const remove = (action: string, sentence: string, fields: { [field: string]: string }) => confirm(t(page, "settingRemove"), sentence, `<form method="post" action="${action}">${hidden}<input type="hidden" name="remove" value="yes">` +
     Object.entries(fields).map(([k, v]) => `<input type="hidden" name="${k}" value="${esc(v)}">`).join("") + `<button type="submit" formaction="${action}#logins">${t(page, "settingRemove")}</button></form>`);
@@ -659,23 +826,27 @@ function loginsAndPrices(page: Page, a: Agents, hidden: string, people: PersonRo
     remove("/presets/login", t(page, "confirmRemoveLogin"), { engine: l.engine, person: l.person ?? "", machines: "" }) + `</li>`).join("");
   // A login's machines are matched by the machine's id, so the hint lists ids, which a rename does not change.
   const machineNames = machines.map((m) => m.machine).join(", ");
-  const addLogin = `<form method="post" action="/presets/login">${hidden}<div class="fields c3">` +
+  const addLogin = addFold("settingsAddLogin", "/presets/login", `<form method="post" action="/presets/login">${hidden}<div class="fields c3">` +
     formField("login-engine", t(page, "presetEngine"), `<select id="login-engine" name="engine">${(["claude-code", "codex"] as const).map((e) => `<option value="${e}">${t(page, ENGINE_NAMES[e])}</option>`).join("")}</select>`) +
     formField("login-person", t(page, "loginPerson"), `<select id="login-person" name="person"><option value="">${t(page, "loginEveryone")}</option>${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) +
     formField("login-machines", t(page, "loginMachines"), `<input id="login-machines" ${typedAttrs} name="machines" value="">`, machineNames ? t(page, "loginMachinesHint", { machines: machineNames }) : "") +
-    `</div>${saveRow(page, "/presets/login", "logins")}</form>`;
-  const prices = a.prices.map((p) => `<li class="set-row"><span>${t(page, "priceEntry", { model: p.model, input: p.input, output: p.output, from: p.from })}${p.cached === undefined ? "" : ` · ${t(page, "priceCachedEntry", { cached: p.cached })}`}</span>` +
-    remove("/presets/price", t(page, "confirmRemovePrice", { model: p.model, from: p.from }), { model: p.model, from: p.from, input: "", output: "" }) + `</li>`).join("");
+    `</div>${saveRow(page, "/presets/login", "logins", "presetAdd")}</form>`);
+  // A price reads as money and its date as the Board's other dates do; the form still posts the date as stored.
+  const money = (n: number) => Number.isInteger(n) ? String(n) : n.toFixed(Math.max(2, (String(n).split(".")[1] ?? "").length));
+  const day = (from: string) => { const d = new Date(`${from}T00:00:00Z`); return Number.isNaN(d.getTime()) ? from : new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "medium" }).format(d); };
+  const prices = a.prices.map((p) => `<li class="set-row"><span>${p.cached === undefined ? t(page, "priceEntry", { model: p.model, input: money(p.input), output: money(p.output), from: day(p.from) })
+    : t(page, "priceCachedEntry", { model: p.model, input: money(p.input), output: money(p.output), cached: money(p.cached), from: day(p.from) })}</span>` +
+    remove("/presets/price", t(page, "confirmRemovePrice", { model: p.model, from: day(p.from) }), { model: p.model, from: p.from, input: "", output: "" }) + `</li>`).join("");
   const models = [...new Set([...a.presets.flatMap(modelsOf), ...a.prices.map((p) => p.model)])].map((m) => `<option value="${esc(m)}">`).join("");
   const dollars = (k: string) => `<input id="price-${k}" type="number" inputmode="decimal" min="0" step="any" name="${k}" value="">`;
-  const addPrice = `<form method="post" action="/presets/price">${hidden}<div class="fields c2">` +
+  const addPrice = addFold("settingsAddPrice", "/presets/price", `<form method="post" action="/presets/price">${hidden}<div class="fields c2">` +
     formField("price-model", t(page, "presetModel"), `<input id="price-model" list="price-models" ${typedAttrs} name="model" value=""><datalist id="price-models">${models}</datalist>`) +
     formField("price-from", t(page, "priceFrom"), `<input id="price-from" type="date" name="from" value="">`) +
     (["input", "output", "cached"] as const).map((k) => formField(`price-${k}`, t(page, PRICE_LABELS[k]), dollars(k))).join("") +
-    `</div>${saveRow(page, "/presets/price", "logins")}</form>`;
+    `</div>${saveRow(page, "/presets/price", "logins", "presetAdd")}</form>`);
   const logins_ = `<h3 class="set-sub">${t(page, "loginsHeading")}</h3><p class="hint">${t(page, "loginsAbout")}</p>${logins ? `<ul class="rows set-list">${logins}</ul>` : ""}${addLogin}` +
     `<h3 class="set-sub">${t(page, "pricesHeading")}</h3><p class="hint">${t(page, "pricesAbout")}</p>${prices ? `<ul class="rows set-list">${prices}</ul>` : ""}${addPrice}`;
-  return { logins: logins_, tools: toolSettings(page, a, hidden, people) };
+  return { logins: logins_, tools: toolSettings(page, a, hidden, people, draft?.action === "/presets/tool" && draft.fields.remove !== "yes", Boolean(draft?.action === "/presets/tool" && (draft.fields.clientId || draft.fields.scopes))) };
 }
 
 const PRICE_LABELS = { model: "presetModel", input: "priceInput", output: "priceOutput", cached: "priceCached", from: "priceFrom" } as const;

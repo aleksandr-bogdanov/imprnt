@@ -24,10 +24,12 @@ type Typed = Partial<Record<keyof MachineSlots, string>>;
 export interface Kept { machine: string; typed: Typed; version: string; fits?: number }
 
 const hidden = (name: string, value: string | number) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
+/** A machine's card on Settings, which a press on its working chats comes back to. */
+const cardId = (machine: string) => `machine-${esc(machine)}`;
 
 /** The Use button that sets a machine's Max working chats to its recommended number, from a page of the settings' `version` (SL12 SL28). */
 export const useButton = (page: Page, machine: string, fits: number, version: string) =>
-  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}<button type="submit">${t(page, "buttonUseSlots", { fits })}</button></form>`;
+  `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}<button type="submit" formaction="/machines/slots-use#${cardId(machine)}">${t(page, "buttonUseSlots", { fits })}</button></form>`;
 
 /** One machine's working chats part of its card. */
 export async function slotsPart(sql: SQL, page: Page, read: Read, machine: string, name: string, now: Date, kept?: Kept): Promise<string> {
@@ -43,11 +45,11 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     out.push(`<p>${t(page, "slotsRecommended", { fits: rec.fits, size: rec.size, engine: rec.engine, free: gigabytes(rec.free), days: rec.days })}</p>`);
     out.push(useButton(page, machine, rec.fits, read.version));
   }
-  out.push(`<p>${t(page, "slotsHolds", { held: await holdsThisWeek(sql, machine, now) })}</p>`);
+  out.push(`<p class="hint">${t(page, "slotsHolds", { held: await holdsThisWeek(sql, machine, now) })}</p>`);
   const typed = kept?.machine === machine ? kept.typed : undefined;
   if (typed && kept!.fits !== undefined) {
     out.push(`<p>${t(page, "slotsAbove", { fits: kept!.fits })}</p><form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", kept!.version)}${hidden("anyway", "1")}` +
-      KEYS.filter((k) => typed[k] !== undefined).map((k) => hidden(k, typed[k]!)).join("") + `<button type="submit">${t(page, "buttonSaveAnyway")}</button></form>`);
+      KEYS.filter((k) => typed[k] !== undefined).map((k) => hidden(k, typed[k]!)).join("") + `<button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "buttonSaveAnyway")}</button></form>`);
   }
   const fields = KEYS.map((k) => {
     const v = typed?.[k] ?? (set[k] === null ? "" : String(set[k]));
@@ -58,7 +60,7 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
       `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div><p class="hint">${t(page, SLOT_ABOUTS[k])}</p></div>`;
   }).join("");
-  out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<button type="submit">${t(page, "settingsSave")}</button></form>`);
+  out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<div class="actions"><button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "settingsSave")}</button></div></form>`);
   return out.join("");
 }
 

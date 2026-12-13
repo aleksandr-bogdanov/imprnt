@@ -104,7 +104,7 @@ export const WORKER_LINES = {
   mcpWorkerNotHere: board("A worker cannot start workers, councils or messages."),
   // Settings (WK12 WK14 WK35).
   settingFinishedHelpers: board("Finished helpers"),
-  settingFinishedHelpersAbout: board("On: the Hub removes a worker's own folder when it ends. A failed or stopped worker's own folder is kept for the time below first."),
+  settingFinishedHelpersAbout: board("On: the Hub removes a worker's own folder when it ends. A failed or stopped worker's own folder is kept first for the days Failed helper files kept sets."),
   settingFailedHelperDays: board("Failed helper files kept"),
   settingFailedHelperDaysAbout: board("How many days a failed or stopped worker's own folder is kept before it is removed."),
   settingQuietLine: board("Quiet line"),

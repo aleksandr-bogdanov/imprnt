@@ -82,11 +82,15 @@ function updateLine(page: Page, c: MachineCard): string {
   return `<p class="note"><span class="working">${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</span></p>`;
 }
 
-/** The machines' part of Settings, a section of its own with a card per machine, with a Retire as gone preview when one was asked for. */
-export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
-  const wrap = (inner: string, open = false) => part("machines", t(page, "householdMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
+/**
+ * The machines' part of Settings, a section of its own with a card per machine, with a Retire as gone preview when one
+ * was asked for. A press on a machine's working chats comes back to them open.
+ */
+export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>, press?: { action: string; machine?: string }): string {
+  const wrap = (inner: string, open = false) => part("machines", t(page, "settingsSectionMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
+  const slotsOpen = (machine: string) => press?.machine === machine && (press.action === "/machines/slots" || press.action === "/machines/slots-use");
   if (cards === undefined) return wrap(`<p class="note">${t(page, "storeUnreadable")}</p>`);
-  const shownPreview = preview ? `<div class="note strong"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</div></div>` : "";
+  const shownPreview = preview ? `<div class="note strong set-gone"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</div></div>` : "";
   const available = cards.find((c) => c.available)?.available;
   // Updating every machine asks once, in place (BD50).
   const update = available ? `<div class="note set-update"><p>${t(page, "updateAvailable", { version: available })}</p>` +
@@ -111,16 +115,18 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
       (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
       `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form>` +
       // Retire sits right under the name it acts on; the working chats, often long, come last.
-      (retire ? `<div class="actions">${retire}</div>` : "") +
-      (slots?.has(r.machine) ? `<details class="fold set-slots"><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + `</li>`;
+      (retire ? `<div class="actions">${retire}</div><p class="hint">${t(page, c.gone ? "retireGoneAbout" : "retireChoicesAbout")}</p>` : "") +
+      (slots?.has(r.machine) ? `<details class="fold set-slots"${slotsOpen(r.machine) ? " open" : ""}><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + `</li>`;
   }).join("");
   return wrap(shownPreview + update + `<ul class="cards set-cards">${list}</ul>`, preview !== undefined);
 }
 
 /** Add a person on Settings (BD49), a section of its own. */
 export function addPersonSection(page: Page): string {
+  // The account's shape is shown in words: an example of real account numbers would read as an id (X03).
   return part("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
-    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" name="accounts" value=""></div>` +
+    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t(page, "personAddPlaceholder")}" name="accounts" value="">` +
+    `<p class="hint">${t(page, "personAddExample")}</p></div>` +
     `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
 }
 
