@@ -55,7 +55,7 @@ import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
 import { chatToolsSection, resultPage, toolCallback, toolPress, toolsPage, toolsSection } from "../tools/board.ts";
-import { retireUnbound, signInFor, tokenFor } from "../tools/logins.ts";
+import { retireUnbound, signInFor, tokenFor, toolsOf } from "../tools/logins.ts";
 import { changeRules, rulesPage } from "../zone/board.ts";
 import { pluginPeople, pluginsPage, pressPlugins } from "../plugins/board.ts";
 import { currentRules } from "../zone/rules.ts";
@@ -268,18 +268,21 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const { at: checked, stored } = await lastEnded();
     if (!running && olderThan(checked, settings.freshCheckAfter)) startCheck();
     const page = pageOf();
+    // A page of older history reads itself again where it is, not back at the newest (BD17).
+    if (before) page.refreshTo = `/?history=${encodeURIComponent(cursor!)}`;
     // One connection for the whole page: everything it shows from the store, or nothing when the store does not answer.
     const store = await read(async (q) => {
       await flushGaps(home, q);
       const since = spendSince(clock.now(), settings.spendPeriod);
       const chats = await q`select id, name from chats order by id` as { id: number; name: string }[];
       const costs = [];
-      for (const c of chats) costs.push({ chat: c.name, words: costWords(page, await costOf(q, c.id, since)) });
+      for (const c of chats) { const cost = await costOf(q, c.id, since); costs.push({ id: c.id, chat: c.name, words: costWords(page, cost), sum: cost.sum }); }
       const cutOff = await q`select distinct c.id, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by c.id` as { id: number; name: string }[];
       const sendAgain = Object.fromEntries((await q`select machine, send_again_after from in_touch` as { machine: string; send_again_after: number }[]).map((r) => [r.machine, r.send_again_after]));
-      // Each person's tool logins follow the providers (LG38 LG41).
-      const providers = await providersSection(q, page, readSettings(home.settings), machine, clock.now()) + await toolsSection(q, page, readSettings(home.settings), home);
-      return { warnings: await warnings(q), reports: await machineReports(q), history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, sendAgain, providers };
+      const providers = await providersSection(q, page, readSettings(home.settings), machine, clock.now());
+      // Each person's tool logins follow the providers, when any person has a tool that signs in or takes a key (LG38 LG41).
+      const tools = toolsOf(readSettings(home.settings).agents).length ? await toolsSection(q, page, readSettings(home.settings), home) : "";
+      return { warnings: await warnings(q), reports: await machineReports(q), history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, sendAgain, providers, tools };
     });
     // While the database does not answer, the check's findings cannot be stored: Status shows them as the check found
     // them, until the store holds a newer check, run here or anywhere, whose warnings are the current ones (X19).
@@ -293,13 +296,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
-      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, sendAgain: store.sendAgain, providers: store.providers } : {}), period: line("periodDays", { days: settings.spendPeriod }),
+      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, sendAgain: store.sendAgain, providers: store.providers, tools: store.tools } : {}), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
-    // Grafana's Today framed, and the new versions of changed dashboards asked once (GF09 GF22).
+    // Grafana's Today framed, and the new versions of changed dashboards asked once, beside the warnings (GF09 GF22).
     const at = up;
-    if (at) page.charts = ((await read((q) => newVersionQuestions(q, page))) ?? "") + frame(page, at, FRAMED.status);
-    return html(statusPage(page, { ...held, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice } : {}) }), page);
+    const asks = at ? (await read((q) => newVersionQuestions(q, page))) ?? "" : "";
+    if (at) page.charts = frame(page, at, FRAMED.status);
+    return html(statusPage(page, { ...held, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice } : {}) }), page);
   };
   /** Check again: the check starts in the background and the answer is drawn from what the Board holds, reading nothing. */
   const pressed = () => {

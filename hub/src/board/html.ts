@@ -18,6 +18,7 @@ export interface Page {
   /** A trail back to the page above, made from the catalog. */ crumb?: string;
   /** What sits beside the title: the page's state, its count, its last check. */ aside?: string;
   /** Seconds after which a page whose facts are still moving reads itself again. */ refresh?: number;
+  /** Where that read goes, when the page answers a press at an address a read cannot open. */ refreshTo?: string;
   /** The notice at the foot of the screen, set by `toast`. */ toast?: string;
 }
 
@@ -80,7 +81,7 @@ function framed(page: Page, heading: string, body: string, here?: string): strin
   const nav = pages.map((n) => `<a href="${n.path}"${n.path === here ? ` aria-current="page"` : ""}>${t(page, n.key)}</a>`).join("");
   const site = t(page, "title");
   // A page whose facts are still moving reads itself again; the pages that set it hold no field to type into.
-  const refresh = page.refresh ? `<meta http-equiv="refresh" content="${Math.max(2, Math.round(page.refresh))}">` : "";
+  const refresh = page.refresh ? `<meta http-equiv="refresh" content="${Math.max(2, Math.round(page.refresh))}${page.refreshTo ? `; url=${esc(page.refreshTo)}` : ""}">` : "";
   const crumb = page.crumb ? `<div class="crumb">${page.crumb}</div>` : "";
   const aside = page.aside ? `<div class="aside">${page.aside}</div>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
@@ -145,3 +146,9 @@ const NOT_SAVED = line("defaultNotSaved", { reason: "\u0001" }).split("\u0001")[
 
 /** Whether a press's line says the press did not happen: such a toast stays until the page changes. */
 export const refused = (words: string): boolean => words.startsWith(NOT_SAVED);
+
+/** A share of a whole as a thin bar. Its number is always in words beside it, so the bar is hidden from screen readers. */
+export const meter = (percent: number) => {
+  const p = Math.max(0, Math.min(100, Math.round(percent)));
+  return `<div class="meter${p >= 90 ? " hi" : ""}" aria-hidden="true"><i style="--v:${p}%"></i></div>`;
+};

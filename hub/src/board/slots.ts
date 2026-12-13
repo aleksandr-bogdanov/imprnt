@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import { machineSlots, parseSlot, saveMachineSlots, SLOT_ABOUTS, SLOT_LABELS, SLOT_RANGES, underSettingsLock, type MachineSlots, type Read } from "../settings/settings.ts";
 import { gigabytes, holdsThisWeek, recommend } from "../slots/memory.ts";
 import { slotCount } from "../slots/slots.ts";
-import { line, type Line } from "../text/catalog.ts";
+import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { esc, t, type Page } from "./html.ts";
 
 // Each machine's working chats on Settings (SL10 SL11 SL12 SL15 SL26 SL28): its numbers, its recommended number with
@@ -11,6 +11,9 @@ import { esc, t, type Page } from "./html.ts";
 // settings' stale-page rule: a save from a page opened before another change is refused, and what was typed stays (BD46).
 
 const KEYS = Object.keys(SLOT_RANGES) as (keyof MachineSlots)[];
+
+/** What each number counts, shown beside its field. */
+const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "statusUnitChats", spare: "statusUnitChats", fewest: "statusUnitChats", margin: "statusUnitMegabytes", ownLimit: "statusUnitMegabytes" };
 
 type Typed = Partial<Record<keyof MachineSlots, string>>;
 
@@ -48,7 +51,12 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
   }
   const fields = KEYS.map((k) => {
     const v = typed?.[k] ?? (set[k] === null ? "" : String(set[k]));
-    return `<p><label>${t(page, SLOT_LABELS[k])} <input name="${k}" value="${esc(v)}"></label></p><p>${t(page, SLOT_ABOUTS[k])}</p>`;
+    const r = SLOT_RANGES[k];
+    // A whole number in its range, with its unit; a refused value that is no number stays as typed, in a text box (BD46).
+    const kind = /^\d*$/.test(v) ? `type="number" min="${r.min}" max="${r.max}" step="1"` : `type="text"`;
+    const id = `slots-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}-${k}`;
+    return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
+      `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div><p class="hint">${t(page, SLOT_ABOUTS[k])}</p></div>`;
   }).join("");
   out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<button type="submit">${t(page, "settingsSave")}</button></form>`);
   return out.join("");
