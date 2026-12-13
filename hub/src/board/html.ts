@@ -83,7 +83,7 @@ function framed(page: Page, heading: string, body: string, here?: string): strin
   const refresh = page.refresh ? `<meta http-equiv="refresh" content="${Math.max(2, Math.round(page.refresh))}">` : "";
   const crumb = page.crumb ? `<div class="crumb">${page.crumb}</div>` : "";
   const aside = page.aside ? `<div class="aside">${page.aside}</div>` : "";
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">` +
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="color-scheme" content="light dark"><title>${heading === site ? site : `${heading} · ${site}`}</title>${refresh}` +
     `<link rel="preload" href="/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STYLESHEET_PATH}"></head><body><div class="wrap">` +
     `<header class="top"><a class="brand" href="/" aria-label="${site}">${WORDMARK}<span class="hub">${t(page, "brandHub")}</span></a>` +
