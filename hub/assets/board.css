@@ -452,6 +452,7 @@ ul.set-cards, ul.set-people { margin: 0; }
 .set-page details.confirm > summary.btn { min-height: 40px; }
 /* The last press of a remove or a retire reads as one: it is the only red button. Updating every machine is no loss. */
 .set-page details.confirm > .in button[type="submit"] { background: var(--danger); border-color: var(--danger); color: #fff; }
+@media (prefers-color-scheme: dark) { .set-page details.confirm > .in button[type="submit"] { color: var(--paper); } }
 .set-page .set-update details.confirm > .in button[type="submit"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .set-page details.set-add > summary { color: var(--accent-ink); font-weight: 600; }
 .set-page details.set-add { border-top: 1px solid var(--line); padding-top: 6px; }
