@@ -21,7 +21,14 @@ export function withTools(t: TestHome, tools: string[] = ["restic", "rclone", "o
   for (const tool of tools) {
     const real = Bun.which(tool, { PATH: REAL_PATH });
     if (!real) throw new Error(`${tool} is needed by the backup tests`);
-    if (!existsSync(join(t.bin, tool))) symlinkSync(real, join(t.bin, tool));
+    if (existsSync(join(t.bin, tool))) continue;
+    // restic's own init costs seconds of measuring and leaves a key that costs half a second on every later command;
+    // the stand-in makes the same repository in milliseconds with a cheap key (test-restic.ts). Every other command
+    // is the real restic. IMPRNT_HUB_TEST_FRESH=1 keeps the real init.
+    if (tool === "restic" && process.env.IMPRNT_HUB_TEST_FRESH !== "1") {
+      const q = (s: string) => `'${s.replace(/'/g, "'\\''")}'`;
+      writeFileSync(join(t.bin, tool), `#!/bin/sh\nfor last; do :; done\n[ "$last" = init ] && exec ${q(process.execPath)} ${q(join(import.meta.dir, "test-restic.ts"))} ${q(real)} "$@"\nexec ${q(real)} "$@"\n`, { mode: 0o755 });
+    } else symlinkSync(real, join(t.bin, tool));
   }
 }
 

@@ -3,7 +3,7 @@
 // socket only, and `done` stops it through the services seam, and removes the folder only once it has stopped, so a
 // test file leaves no postgres behind.
 import type { Subprocess } from "bun";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { PinnedClock } from "./clock.ts";
 import { ENGINES, type Engine } from "./engines/presets.ts";
@@ -88,7 +88,10 @@ export function onDone(stop: () => Promise<void>): void {
  */
 export function testHome(opts: { start?: string; core?: boolean; engines?: readonly Engine[]; runs?: (command: string[]) => number; listen?: string; machine?: string; inside?: string } = {}): TestHome {
   // A second machine of a household lives inside the first one's folder: one temp root for both.
-  const root = realpathSync(mkdtempSync(opts.inside ? join(opts.inside, "machine-") : "/tmp/imprnt-hub-"));
+  const plain = !opts.inside && !opts.listen && !opts.machine && !opts.engines && opts.core === undefined && !opts.runs &&
+    process.env.IMPRNT_HUB_TEST_FRESH !== "1" && !existsSync(SAME_ROOT);
+  if (plain) mkdirSync(SAME_ROOT);
+  const root = realpathSync(plain ? SAME_ROOT : mkdtempSync(opts.inside ? join(opts.inside, "machine-") : "/tmp/imprnt-hub-"));
   const fakeHome = join(root, "home");
   mkdirSync(fakeHome);
   const bin = join(root, "bin");
@@ -122,6 +125,18 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
   // Bun keeps its own cache of a large source file it compiles in its user's home: Bun's, not the Hub's, so it is off
   // here, where a test reads every file the Hub writes outside its home (IH04).
   const cliEnv = (extra: Record<string, string>) => ({ ...pgEnv(), PATH: bin, HOME: fakeHome, IMPRNT_HUB_FAKES: "1", TMPDIR: root, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...LANE, ...extra });
+  let fresh = "";
+  const realInstall = async (answers: string[], stage?: string) => {
+    const said: Line[] = [];
+    const queue = [...answers];
+    const code = await install({
+      home, tailscale, services, platform: testPlatform(), machine: t.machine,
+      hub: { bun: BUN, cli: CLI }, log: t.log, programs, clock, runner: t.runner, terminal: () => true,
+      say: (...lines: Line[]) => said.push(...lines),
+      ask: async (q: Line) => { said.push(q); return queue.length ? queue.shift()! : null; },
+    }, stage);
+    return { code, said };
+  };
   const t: TestHome = {
     root, home, fakeHome, bin, programs, tailscale, services, clock, runner: new FakeRunner(opts.runs), log: fileLog(home, clock), machine: opts.machine ?? machineName(), work: join(root, "work"),
     engines: { dir: engineDir, script: (s) => writeScript(engineDir, s), calls: () => callsIn(engineDir) },
@@ -140,15 +155,25 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
       return p;
     },
     async install(answers = ["main", ""], stage) {
-      const said: string[] = [];
-      const queue = [...answers];
-      const code = await install({
-        home, tailscale, services, platform: testPlatform(), machine: t.machine,
-        hub: { bun: BUN, cli: CLI }, log: t.log, programs, clock, runner: t.runner, terminal: () => true,
-        say: (...lines: Line[]) => said.push(...lines),
-        ask: async (q: Line) => { said.push(q); return queue.length ? queue.shift()! : null; },
-      }, stage);
-      return { code, said };
+      const key = JSON.stringify([opts.start ?? "", answers]);
+      const reuse = plain && stage === undefined && shapeOf(root) === fresh;
+      const copy = reuse ? kept.get(key) : undefined;
+      if (copy) {
+        cloneInto(copy.dir, root);
+        await services.start("database");
+        return { code: copy.code, said: [...copy.said] };
+      }
+      const r = await realInstall(answers, stage);
+      if (reuse && r.code === 0) {
+        await services.stop("database");
+        const dir = `${SAME_ROOT}-kept-${kept.size}`;
+        rmSync(dir, { recursive: true, force: true });
+        mkdirSync(dir);
+        cloneInto(root, dir);
+        kept.set(key, { dir, code: r.code, said: [...r.said] });
+        await services.start("database");
+      }
+      return r;
     },
     async done() {
       await services.stop("chats");
@@ -163,6 +188,8 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
       rmSync(root, { recursive: true, force: true });
     },
   };
+  // What the home looks like before any test touches it, so an install over a changed home is always a real one.
+  fresh = plain ? shapeOf(root) : "";
   made.push(t);
   return t;
 }
@@ -171,6 +198,47 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
 export async function doneAll(): Promise<void> {
   while (cleanups.length) await cleanups.pop()!().catch(() => {});
   while (made.length) await made.pop()!.done();
+}
+
+// A plain install takes seconds, and most tests need one only as their starting point. So the first plain install of a
+// test file is kept as a copy, and a later test with the same kind of home starts from that copy instead of installing
+// again. The copy is only valid at the same folder, as the database, the services and the fake programs name their own
+// paths, so every plain home of this process lives at one fixed folder while it is free. IMPRNT_HUB_TEST_FRESH=1 makes
+// every install real.
+const SAME_ROOT = `/tmp/imprnt-hub-p${process.pid}`;
+const kept = new Map<string, { dir: string; code: number; said: Line[] }>();
+const dropKept = () => { for (const k of kept.values()) rmSync(k.dir, { recursive: true, force: true }); kept.clear(); };
+process.on("exit", dropKept);
+// Under bun test the process ends without its exit handlers, so each test file drops its copies once it ends.
+if (process.env.NODE_ENV === "test") (await import("bun:test")).afterAll(dropKept);
+// A test process that was killed leaves its copies behind; the next one removes those of processes that are gone.
+for (const name of readdirSync("/tmp")) {
+  const pid = Number(name.match(/^imprnt-hub-p(\d+)-kept-\d+$/)?.[1]);
+  if (!pid) continue;
+  try { process.kill(pid, 0); } catch { rmSync(join("/tmp", name), { recursive: true, force: true }); }
+}
+
+/** The files under a folder with their sizes and times, to tell a home a test changed before its install from a fresh one. */
+function shapeOf(root: string): string {
+  const out: string[] = [];
+  const walk = (d: string) => {
+    for (const name of readdirSync(d).sort()) {
+      const p = join(d, name);
+      const st = lstatSync(p);
+      out.push(`${relative(root, p)} ${st.size} ${st.mtimeMs} ${st.mode}`);
+      if (st.isDirectory()) walk(p);
+    }
+  };
+  walk(root);
+  return out.join("\n");
+}
+
+/** Copies a folder's contents into another as cheap file clones where the disk allows it. */
+function cloneInto(from: string, to: string): void {
+  const r = process.platform === "darwin"
+    ? Bun.spawnSync(["/bin/cp", "-c", "-R", `${from}/.`, `${to}/`], { stdout: "ignore", stderr: "pipe" })
+    : Bun.spawnSync(["cp", "-a", "--reflink=auto", `${from}/.`, `${to}/`], { stdout: "ignore", stderr: "pipe" });
+  if (r.exitCode !== 0) throw new Error(`copying ${from} failed: ${r.stderr.toString()}`);
 }
 
 /** A free port on the machine itself, for a Board under test. */
