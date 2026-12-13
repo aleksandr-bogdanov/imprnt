@@ -650,7 +650,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         if (address === null) return missing();
         const page = pageOf();
         if (at) page.charts = allFrames(page, at);
-        return html(dashboardsPage(page, address, at !== null), page);
+        // Only the Hub's own Grafana, there and not answering, is said to be down: an address set by hand has no frames of its own.
+        return html(dashboardsPage(page, address, at !== null || grafanaAt(home) === null), page);
       }
       // A chart's link to one message: its chat, or the line that says it moved to the backups (GF12 GF19).
       const linked = path.match(/^\/messages\/(\d+)$/);
@@ -813,7 +814,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (said === null) return missing();
       if (said !== undefined) log.write("info", "logAgentsSaved", { what: said });
       const page = pageOf();
-      return html(pluginsPage(page, home, await read((q) => pluginPeople(q)), said ?? line("settingsNoStore")), page);
+      // A new plugin's refused save comes back with what was typed, in its open form.
+      const typed = path === "/plugins/save" && text("fresh") === "yes" && said !== line("pluginSaved", { name: text("name") })
+        ? { person: text("person"), name: text("name"), kind: text("kind"), text: text("text") } : undefined;
+      return html(pluginsPage(page, home, await read((q) => pluginPeople(q)), said ?? line("settingsNoStore"), typed), page);
     }
     if (path === "/machines/send-again") {
       // A machine's Send again after, whole seconds (CT02).

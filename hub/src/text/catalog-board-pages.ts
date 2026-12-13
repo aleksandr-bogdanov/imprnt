@@ -22,6 +22,7 @@ export const BOARD_PAGES_LINES = {
   workerFactEnded: board("Ended"),
   councilSeatRow: board("{seat}: {state}"),
   workersWaitingCount: board("{n} waiting"),
+  workersFinishedAndCouncils: board("Finished workers and councils"),
   workerLine: board("{chat} · {name} · {setup} · {machine} · {state} · {cost}"),
   workerFactName: board("Name"),
   workerCostShort: board("${amount}"),
@@ -47,7 +48,7 @@ export const BOARD_PAGES_LINES = {
   backupBothCopies: board("{machine}: the last good notes and chats copies were made {time}."),
   backupLate: board("{machine}: no good {archive} copy since {time}, longer than {hours} hours."),
   backupRestoreCopyAt: board("{machine}: {archive}, {kind} of {time}, at {destination}"),
-  backupFilesNone: board("The files in this copy could not be listed. Try another copy, or open the page again in a minute."),
+  backupFilesNone: board("No files to restore could be listed for this copy. Try another copy, or open the page again in a minute."),
   backupRecoveryMissing: board("No recovery file was found on this machine."),
 
   // Shared notes' rules (SZ07).

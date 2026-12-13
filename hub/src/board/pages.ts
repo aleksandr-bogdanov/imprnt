@@ -17,7 +17,8 @@ import { councilsForm } from "../councils/board.ts";
 // The Settings page's own parts.
 import { KEY_ENDPOINTS } from "../engines/presets.ts";
 import { valueKind, type WholeBad } from "../settings/settings.ts";
-import { confirm, navOf, pill, seg, toc } from "./html.ts";
+import { confirm, pill, seg, toc } from "./html.ts";
+import { navOf } from "./html.ts";
 import { part } from "./machines.ts";
 
 // The Board's pages. Status answers what needs action now, then how the providers and machines do (BD15). The pages

@@ -155,7 +155,7 @@ export function workersPage(page: Page, d: WorkersData, a: Agents, notice?: stri
   };
   const finished = d.finished.map((w) => `<li class="wk" data-state="${w.state}">${row(page, a, w)}<p class="soft small">${usage(w)}</p>${commandsFold(w)}</li>`).join("");
   // The fold's title is a link: opened, it is the page's own address with the fold open; pressed again, the plain page.
-  const toggle = `<a href="${open ? "/workers" : "/workers?finished=1#finished"}">${t(page, "workersFinished")}</a>`;
+  const toggle = `<a href="${open ? "/workers" : "/workers?finished=1#finished"}">${t(page, ended ? "workersFinishedAndCouncils" : "workersFinished")}</a>`;
   return layout(page, "navWorkers",
     `<section class="wk-live"><h2 class="lab"><span>${t(page, "workersLive")}</span></h2>` +
     (live.length ? `<ul class="cards wide wk-list">${live.join("")}</ul>` : `<p class="empty">${t(page, "workersNoneLive")}</p>`) + `</section>` + councils +
