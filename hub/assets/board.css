@@ -370,7 +370,7 @@ details.more > .wk-result { margin-top: 6px; }
 .bk-fail { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 10px; }
 .bk-fail > span { flex: 1 1 14rem; }
 .bk-fail > button { margin-left: auto; }
-.bk-recovery textarea { font-family: var(--mono); font-size: 13px; }
+.bk-recovery textarea { font-family: var(--mono); font-size: 13px; max-width: 100%; width: 100%; }
 .bk-choices { display: flex; flex-direction: column; gap: 2px; }
 .bk-choices label { border: 1px solid var(--line); border-radius: var(--r-ctl); min-height: 44px; padding: 0 12px; }
 .bk-choices label:has(input:checked) { background: var(--accent-wash); border-color: var(--accent); }

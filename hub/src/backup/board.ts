@@ -68,7 +68,7 @@ export async function backupPage(page: Page, d: BackupDeps, p: Pressed = {}, sig
   if (p.notice) toast(page, esc(p.notice), refused(p.notice) || !FADES().has(p.notice));
   if (p.recovery !== undefined) {
     // The recovery file, shown whole, and where to keep it (BK39 BK40): the answer to the press, so it comes first.
-    parts.push(`<div class="card bk-recovery"><h2>${t(page, "backupRecoveryHeading")}</h2><p class="note strong">${t(page, "backupKeepRecovery")}</p><textarea readonly rows="12">${esc(p.recovery)}</textarea></div>`);
+    parts.push(`<div class="card bk-recovery"><h2>${t(page, "backupRecoveryHeading")}</h2><p class="note strong">${t(page, "backupKeepRecovery")}</p><textarea readonly rows="12" cols="80">${esc(p.recovery)}</textarea></div>`);
   }
   // Each failed action with its Retry, which names that one failure, until it is pressed or the same work succeeds (BK21 BK32).
   const failures: string[] = [];
