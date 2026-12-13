@@ -135,8 +135,8 @@ function warningCard(page: Page, d: StatusData, w: Warning): { html: string; gro
   const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
   const logIn = provider && !provider.startsWith("key:") && login && on
     ? `<form method="post" action="/providers/${esc(provider)}/login"><input type="hidden" name="machine" value="${esc(on)}"><input type="hidden" name="login" value="${esc(login)}"><button type="submit">${t(page, "buttonLogIn")}</button></form>` : "";
-  // A place a todo names opens from the card: Secrets for a secret not set, the chat of a late message, Settings for a setup's program.
-  const there = w.kind === "secret-not-set" ? "/secrets" : w.kind === "late-message" && /^\d+$/.test(subject) ? `/chats/${subject}` : w.kind === "engine-missing" ? "/settings#setups" : "";
+  // A place a todo names opens from the card: Secrets for a secret not set, Settings for a setup's program.
+  const there = w.kind === "secret-not-set" ? "/secrets" : w.kind === "engine-missing" ? "/settings#setups" : "";
   const go = there ? `<a class="btn quiet" href="${there}">${t(page, "buttonOpen")}</a>` : "";
   // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
   const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
@@ -147,7 +147,7 @@ function warningCard(page: Page, d: StatusData, w: Warning): { html: string; gro
   const actions = use + retry + logIn + council + fix + docker + go + seen;
   const todo = warningTodo(w, !!logIn, !!r);
   const said = s(page, todo);
-  const group = actions && w.kind !== "late-message" ? 0 : said && !INFO_TODOS.has(todo.key) ? 1 : 2;
+  const group = actions ? 0 : said && !INFO_TODOS.has(todo.key) ? 1 : 2;
   return { html: `<li><h3>${s(page, warningWhat(w.what))}</h3><p class="st-todo">${said}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`, group };
 }
 
@@ -224,7 +224,7 @@ function costList(page: Page, d: StatusData, unread: string): string {
   // A price that rounds to nothing is said to be under a cent, never 0.00 for a chat that used something.
   const words = (c: (typeof d.costs)[number]) => c.sum !== null && c.sum > 0 && c.sum < 0.005 ? t(page, c.plan ? "statusCostUnderCentApi" : "statusCostUnderCent") : c.words;
   const li = (c: (typeof d.costs)[number]) => `<li>${t(page, "costOfChat", { chat: c.chat, cost: words(c) })}</li>`;
-  // What a plan's price means, said once under the list when a chat on a plan is in it.
+  // What a plan's price means, said once above the list when a chat on a plan is in it.
   const about = d.costs.some((c) => c.plan) ? `<p class="hint">${t(page, "statusCostAbout")}</p>` : "";
   return about + (priced.length ? `<ul class="rows st-costs">${priced.map(li).join("")}</ul>` : "") +
     (none.length ? fold(t(page, none.length === 1 ? "statusCostMoreNoneOne" : "statusCostMoreNone", { n: none.length }), `<ul class="rows st-costs">${none.map(li).join("")}</ul>`) : "");

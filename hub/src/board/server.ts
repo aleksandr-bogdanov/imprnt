@@ -711,8 +711,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (path === "/check") return pressed();
     // Sync now: one request for every machine the Hub expects (SY23).
     if (path === "/sync") {
-      await read((q) => askSyncNow(q));
-      return await status(line("statusSyncAsked"));
+      const asked = await read(async (q) => { await askSyncNow(q); return true; });
+      return await status(line(asked ? "statusSyncAsked" : "storeUnreadable"));
     }
     const form = await request.formData();
     // A provider's Log in, Cancel or pasted code (LG03 LG05 LG06).
