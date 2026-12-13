@@ -378,8 +378,10 @@ function withPresetDraft(page: Page, html: string, draft?: PresetDraft, current 
   const unescape = (text: string) => text.replace(/&(amp|lt|gt|quot);/g, entity => ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' })[entity]!);
   const shownValue = (name: string, value: string, control = "") => {
     // A selection's submitted value can be an ID or an empty default. Show the label the control gives it.
-    const option = [...control.matchAll(/<option\b[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g), ...control.matchAll(/<label><input\b[^>]*value="([^"]*)"[^>]*>([^<]*)<\/label>/g)]
-      .find(m => m[1] === esc(value));
+    const options = [...control.matchAll(/<option\b[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g)];
+    // A segment's radio is named by the words of its label.
+    const radios = [...control.matchAll(/<label><input\b[^>]*value="([^"]*)"[^>]*>([^<]*)<\/label>/g)];
+    const option = [...options, ...radios].find(m => m[1] === esc(value));
     if (option) return unescape(option[2]!);
     if (name === "person") return draft.fields[`person-label-${value}`] ?? line("settingsPreviousPerson");
     if (name === "preset" || name === "fallback") {
