@@ -30,7 +30,7 @@ export const BOARD_PAGES_LINES = {
 
   // Hub plugins (PL01 PL06).
   pluginPerChat: board("Each chat ({n} with their own choice)"),
-  pluginEachChat: board("Each chat"),
+  pluginEachChat: board("Exceptions"),
   pluginNameTaken: board("{name} already exists. Change it under Edit, or pick another name."),
   pluginEdit: board("Edit"),
 
@@ -65,7 +65,7 @@ export const BOARD_PAGES_LINES = {
 
   // Tool logins (LG30 LG33 LG38).
   toolsAbout: board("The tools people's chats use that sign in to an account or take a key. Log in, change the account or save the key here."),
-  toolsAddWhere: board("A tool is added to a person on the Settings page."),
+  toolsAddWhere: board("Add a tool on the person's page, under People"),
 
   // Empty pages, the dashboards, not found.
   watchersAbout: board("A watcher checks one source on a schedule, such as app errors or a market search, and tells a chat what is new."),

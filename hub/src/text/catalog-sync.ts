@@ -45,7 +45,7 @@ export const SYNC_LINES = {
 
   // The line to the person's General after Notice after (SY15).
   lineSyncFailing: board("syncing {vault} on {machine} has failed for {minutes} minutes: {reason} New notes stay on that machine until it works."),
-  typeSyncFailing: board("A vault that does not sync"),
+  typeSyncFailing: board("A vault that is not syncing"),
 
   // A clash an agent merged, with Undo (SY24).
   syncMerged: board("Merged two versions of {note}, changed on {machine} and {other}."),

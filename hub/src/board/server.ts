@@ -382,7 +382,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     });
     const cards = await read((q) => machineCards(q, clock.now(), r.settings.goneAfter));
     const joined = cards?.filter((c) => c.row.state === "joined");
-    if (!engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
+    // The engines are read again only where their state shows: Agents, Machines and the index's rail, never for a person's tool press.
+    const showsEngines = extra.index || extra.tab === undefined || extra.tab === "agents" || extra.tab === "machines";
+    if (showsEngines && !engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
       engineReading = read(async (sql) => {
         const stop = new AbortController();
         const signal = AbortSignal.any([engineStop.signal, stop.signal]);

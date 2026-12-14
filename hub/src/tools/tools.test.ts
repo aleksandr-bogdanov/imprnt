@@ -1024,7 +1024,7 @@ test("[LG33] a tool's fixed key is typed on the Board, kept in a file only the H
   const saved = await b.post("/tools/key", { person: String(x.mara), tool: "tasks", key: "tk-typed-4567" });
   expect(saved.text).toContain("The key is saved. Your chats use it from their next call.");
   expect(saved.html.includes("tk-typed-4567")).toBe(false);
-  expect((await b.get(`/settings/people/${x.mara}`)).html.includes("tk-typed-4567")).toBe(false);
+  for (const path of ["/", `/settings/people/${x.mara}`, "/settings/keys"]) expect((await b.get(path)).html.includes("tk-typed-4567")).toBe(false);
   expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/Mara Lind, tasks: key set \d/);
   expect(statSync(keyFile(x.h.t.home, x.mara, "tasks")).mode & 0o777).toBe(0o600);
   expect(await p.call()).toEqual({ text: "tasks of key: water the plants", error: false });

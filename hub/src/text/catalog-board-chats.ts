@@ -69,5 +69,5 @@ export const BOARD_CHATS_LINES = {
   // Slowest answers: the day once, then the times.
   chatSlowTimesDay: board("{day}: came {received}, picked up {acked}, started work {started}, answered {answered}, sent {delivered}"),
   // A tool of its person's that is not signed in, and where to sign in.
-  toolRowNotSignedIn: board("Not signed in: sign in on Tool logins"),
+  toolRowNotSignedIn: board("Not signed in"),
 };
