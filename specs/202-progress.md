@@ -110,8 +110,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | While it works | Whether a working chat shows the status card or only a ⏳. | Status card | Board: Settings for all chats, a chat's page for one |
 | After the answer | Whether the card stays whole, shrinks to one line, or goes. | Keep the card | Board: Settings for all chats, a chat's page for one |
 | Card detail | How much of each step the card shows. | Latest step | Board: Settings for all chats, a chat's page for one |
-| Edit pace | The least time between two routine edits of a card. | 10 s | Board |
-| Idle time ⚠️ | How long without a step before the card says when the last step came (`PC07`). | 2 minutes | Board |
+| Card update gap | The least time between two routine edits of a card. | 10 s | Board |
+| Idle notice after ⚠️ | How long without a step before the card says when the last step came (`PC07`). | 2 minutes | Board |
 
 ## Acceptance tests
 

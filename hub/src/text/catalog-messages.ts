@@ -52,11 +52,11 @@ export const MESSAGE_LINES = {
   boardMessageHeld: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets at {time}. It has not been read yet."),
   boardMessageHeldUnknown: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets; the plan has not said when. It has not been read yet."),
   // Settings (AM12 AM25 AM26).
-  settingHopLimit: board("Hop limit"),
+  settingHopLimit: board("Messages in a row"),
   settingHopLimitAbout: board("How many messages in a row a chain of messages between chats may hold before the Hub cuts it."),
-  settingChainLimit: board("Chain limit"),
+  settingChainLimit: board("Chain size limit"),
   settingChainLimitAbout: board("How many messages and workers one chain may hold in all, however wide it spreads."),
-  settingMessageLength: board("Message length"),
+  settingMessageLength: board("Longest message"),
   settingMessageLengthAbout: board("The most characters one message between chats may hold."),
   badCharacters: board("needs a whole number, from {min} to {max} characters"),
 };

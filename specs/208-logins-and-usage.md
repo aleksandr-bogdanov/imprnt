@@ -186,11 +186,11 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Hold line | At this plan percentage, everything waits for the reset. | 100% | each plan preset, Board |
 | Prices | What a model costs per million tokens, from a date (`LG22`). | Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no price recorded". | Board |
 | Tool | One MCP tool a person's chats use, and whether it signs in or takes a key. | the tools in the person's own MCP file | Board |
-| Retry | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
+| Provider retry wait | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
 | Failures before telling ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
-| Login link life ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
-| ChatGPT reading ✅ | How often the Hub reads the ChatGPT plan windows (`LG27`). | 1 hour | Board |
-| Credit retry ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
+| Sign-in link life ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
+| ChatGPT plan check ✅ | How often the Hub reads the ChatGPT plan windows (`LG27`). | 1 hour | Board |
+| Out-of-credit retry ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
 | Days of spend shown ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
 
 ## Acceptance tests

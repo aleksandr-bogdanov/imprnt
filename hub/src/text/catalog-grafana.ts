@@ -57,7 +57,7 @@ export const GRAFANA_LINES = {
   settingChartHistoryAbout: board("How long the charts keep their numbers after the chat history they came from moved to the backups, in years."),
   settingGrafanaMemory: board("Grafana memory"),
   settingGrafanaMemoryAbout: board("The most memory Grafana may use, in MB."),
-  settingGrafanaFrontMemory: board("Grafana front memory"),
+  settingGrafanaFrontMemory: board("Grafana web server memory"),
   settingGrafanaFrontMemoryAbout: board("The most memory Grafana's front may use, in MB."),
 
   // The dashboards' words, which replace each {{t:key}} in their files as they are made ready (X18 GF06 GF07).

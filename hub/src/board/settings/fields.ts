@@ -163,17 +163,7 @@ export function composeTyped(form: { get(name: string): unknown }, typed: Partia
   return typed;
 }
 
-/**
- * Settings whose own names come from the specs, and a chat's question names them by: the Board labels each with what it
- * does, and its help line starts with that own name.
- */
-const PLAIN: Partial<Record<SettingKey, LineKey>> = {
-  fastRead: "plainFastRead", slowRead: "plainSlowRead", recentFor: "plainRecentFor", retryStart: "plainRetryStart", retryMost: "plainRetryMost",
-  hopLimit: "plainHopLimit", chainLimit: "plainChainLimit", seatKeep: "plainSeatKeep", quietLine: "plainQuietLine", longAttemptLine: "plainLongAttemptLine",
-  lookAgainEvery: "plainLookAgainEvery",
-};
-
-/** The Board's shorter help line of a setting whose control shows its unit or its choices beside it. */
+/** The Board's shorter help line of a setting, for one whose install description reads too long beside its control. */
 const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   checkEvery: "helpCheckEvery", freshCheckAfter: "helpFreshCheckAfter", logLevel: "helpLogLevel", fileWait: "helpFileWait", fastRead: "helpFastRead",
   recentFor: "helpRecentFor", slowRead: "helpSlowRead", retryStart: "helpRetryStart", retryMost: "helpRetryMost", whileWorking: "helpWhileWorking",
@@ -184,7 +174,8 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps", oldHistory: "helpOldHistory", voiceNotes: "helpVoiceNotes", backups: "helpBackups",
   diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",
   chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",
-  compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", chatHistoryDays: "helpChatHistoryDays", recognizer: "helpRecognizer", imageReader: "helpImageReader", dashboards: "helpDashboards",
+  compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", chatHistoryDays: "helpChatHistoryDays", recognizer: "helpRecognizer",
+  historyHours: "helpHistoryHours", historyMessages: "helpHistoryMessages", historySize: "helpHistorySize", suggestShare: "helpSuggestShare", retryWindow: "helpRetryWindow", recognizerModel: "helpRecognizerModel", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow", lookAgainEvery: "helpLookAgainEvery", failuresBeforeTelling: "helpFailuresBeforeTelling", failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint", seatKeep: "helpSeatKeep", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength", syncInterval: "helpSyncInterval", noticeAfter: "helpNoticeAfter", longestRun: "helpLongestRun", sendTries: "helpSendTries", joinKeyLife: "helpJoinKeyLife", goneAfter: "helpGoneAfter", repairTries: "helpRepairTries", repairWaits: "helpRepairWaits", repairsADay: "helpRepairsADay", grafanaPort: "helpGrafanaPort", imageReader: "helpImageReader", dashboards: "helpDashboards",
 };
 
 /** The help line Settings shows for a setting: the Board's shorter one, or its own. */
@@ -235,9 +226,8 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
   const refused = bad?.key === key;
   const control = refused ? built.control.replace(`id="${key}"`, () => `id="${key}" aria-invalid="true"`) : built.control;
   const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
-  const plain = PLAIN[key];
-  const name = plain ? t(page, plain) : t(page, def.label);
-  const about = plain ? t(page, "settingNamed", { name: line(def.label), about: line(settingHelp(key)) }) : t(page, settingHelp(key));
+  const name = t(page, def.label);
+  const about = t(page, settingHelp(key));
   const label = built.group ? `<span class="srow-l">${name}</span>` : `<label class="srow-l" for="${key}">${name}</label>`;
   const changed = advanced && now !== defaultText(key);
   const meta = advanced ? `<p class="adv-meta"><span class="soft">${t(page, "settingDefaultIs", { value: defaultWords(page, key) })}</span>` +

@@ -137,9 +137,9 @@ the main machine's copy could not be reached. · the changes could not be sent t
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Sync interval ⚠️ | How often each machine's sync runs (`SY10`). | 15 minutes | Board |
-| Notice after ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
-| Longest run on one copy ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
-| Send tries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
+| Sync failure notice ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
+| Longest sync per copy ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
+| Sync send tries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
 | Keep older file versions 🔲 | How long the main machine's reference keeps a version of a file after it stopped being current (`SY27`). | 90 days | Board |
 | Keeping vaults in sync 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
 

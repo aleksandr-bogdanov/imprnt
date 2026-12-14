@@ -139,9 +139,9 @@ A stop is no failure: a worker the chat or the Board stopped gets its own result
 | Agent setup | Which engine, model and effort the worker runs on, and who pays. | the chat's own setup | the chat names it when it starts the worker |
 | Machine | Where the worker runs. | the chat's own machine | the chat names it when it starts the worker |
 | Removing finished workers' folders | Whether the Hub removes a worker's files when it ends ([`X08`](000-everywhere.md)). | on | setup and Board |
-| Failed helper files kept ✅ | How long a failed or stopped worker's own folder is kept before it is removed (`WK35`). | 7 days | Board |
-| Quiet line ✅ | A worker with no output this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 5 minutes | Board |
-| Long attempt line ✅ | A worker on one attempt this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 30 minutes | Board |
+| Failed worker files kept ✅ | How long a failed or stopped worker's own folder is kept before it is removed (`WK35`). | 7 days | Board |
+| Silent worker notice ✅ | A worker with no output this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 5 minutes | Board |
+| Long attempt notice ✅ | A worker on one attempt this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 30 minutes | Board |
 
 ## Acceptance tests
 

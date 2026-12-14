@@ -105,10 +105,10 @@ export const WORKER_LINES = {
   // Settings (WK12 WK14 WK35).
   settingFinishedHelpers: board("Removing finished workers' folders"),
   settingFinishedHelpersAbout: board("On: the Hub removes a worker's own folder when it ends. A failed or stopped worker's folder is kept first for the days Failed worker files kept sets"),
-  settingFailedHelperDays: board("Failed helper files kept"),
+  settingFailedHelperDays: board("Failed worker files kept"),
   settingFailedHelperDaysAbout: board("How many days a failed or stopped worker's own folder is kept before it is removed."),
-  settingQuietLine: board("Quiet line"),
+  settingQuietLine: board("Silent worker notice"),
   settingQuietLineAbout: board("A worker with no output for this many minutes gets one line in its chat. Nothing stops."),
-  settingLongAttemptLine: board("Long attempt line"),
+  settingLongAttemptLine: board("Long attempt notice"),
   settingLongAttemptLineAbout: board("A worker on one attempt for this many minutes gets one line in its chat. Nothing stops."),
 } as const satisfies Record<string, Entry>;

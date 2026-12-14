@@ -14,7 +14,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 Words on this page:
 - **Recognizer**: the program that converts speech to text. It runs on the household's own machines, or as a paid cloud service.
 - **Piece**: one part of a long voice note, sent to the recognizer on its own.
-- **Retry window**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
+- **Voice note retry notice**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
 - **Lost message**: a voice note or file that never reached the agent.
 
 ```mermaid
@@ -130,9 +130,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Voice notes to text | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
-| Piece length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
-| Retry wait | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
-| Retry window | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
+| Voice note piece length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
+| Voice note retry wait | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
+| Voice note retry notice | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
 | Photo reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). | the household's cheapest model that sees images | Board |
 | Stored files ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
 | Transcribe limit | How long a person waits for a voice note's words before the status card says so. | 120 s | each person, Board |

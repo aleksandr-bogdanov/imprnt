@@ -161,7 +161,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 | Default machine | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
 | Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
-| Log level | How much the logs and the Board's history record (`X29`). | info | Board |
+| Log detail | How much the logs and the Board's history record (`X29`). | info | Board |
 | Quiet hours ✅ | When the Hub holds messages that are not answers and not important (`X26`). | none | each person, Board |
 
 ## Acceptance tests

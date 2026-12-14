@@ -103,7 +103,7 @@ the Hub restarted · the Hub or the machine stopped while it worked · the chat 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Send again after | How long the Hub waits before it sends a message again that the engine never received (`CT02`). | 30 s | each machine, Board |
-| Carry on by itself, in a row ⚠️ | How many times in a row a cut-off turn carries on by itself before the chat asks (`CT05`). | 1 | Board |
+| Automatic carry-ons ⚠️ | How many times in a row a cut-off turn carries on by itself before the chat asks (`CT05`). | 1 | Board |
 | Look again every ⚠️ | How often the Hub looks again at a turn whose end is not known (`CT17`). | 5 s | Board |
 
 ## Acceptance tests

@@ -165,7 +165,7 @@ flowchart TD
 
 ## What if someone changes a chat in Discord?
 
-The Hub reads the channel list every **Channel read** (30 s) and follows what it sees.
+The Hub reads the channel list every **Channel list interval** (30 s) and follows what it sees.
 
 - A channel made **by hand** in the chats' category becomes a chat, see `CH09`.
 - A channel moved **into the Archive category** archives the chat. Moved **out**, it reopens, except a channel left with no category because its Archive category was deleted (`CH11`). ✅ `CH14`
@@ -223,10 +223,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setup for new chats | Which setup a person's new chat uses when the request names none. | none: the household's default setup ([`X13`](000-everywhere.md)) | each person, Board |
 | Live history | Age after which finished history moves into a successful chats backup (`X25`). Recent context and unfinished work stay live. | 90 days | Board |
 | Moving old history | Permission to move history automatically ([`X08`](000-everywhere.md)); off keeps history live. | off | Board |
-| Delete preview time | How long a delete preview works before it expires (`CH60`). | 1 hour | Board |
+| Delete preview life | How long a delete preview works before it expires (`CH60`). | 1 hour | Board |
 | Compacting | When the Hub compacts a chat by itself (`CH49`): off, at a share of the context size, at a fixed size, or after a quiet time. | at a fixed size, 200,000 tokens; the room minus 10% when the room is not larger | household on the Board, each chat on its page |
-| Suggest share ✅ | How full the model's room is before a chat suggests a compact once (`CH48`). | half | Board |
-| Channel read | How often the Hub reads the channel list to see archives and deletes done in Discord. | 30 s | Board |
+| Compact suggestion ✅ | How full the model's room is before a chat suggests a compact once (`CH48`). | half | Board |
+| Channel list interval | How often the Hub reads the channel list to see archives and deletes done in Discord. | 30 s | Board |
 
 ## Acceptance tests
 

@@ -157,14 +157,14 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Language 🔲 | The language of this person's Hub lines ([`X22`](000-everywhere.md)). | English | each person, Board |
 | Late limits | How long this person waits for acked and started, and how long a chat may take no step, before the card says why. | 30 s, 60 s, 10 minutes with no step | each person, Board |
 | Delivery limit | How long after the answer a missing delivery shows as "A late message". | 60 s | each person, Board |
-| File wait ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
-| Fast read ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
-| Slow read ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
-| History hours | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
-| History messages 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
-| History size | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
-| Retry start | The wait after the first failed post. | 30 s | Board |
-| Retry most | The longest wait between two tries. | 15 minutes | Board |
+| Wait for files ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
+| Active chat interval ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
+| Quiet chat interval ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
+| Fresh start hours | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
+| Fresh start messages 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
+| Fresh start size | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
+| First post retry | The wait after the first failed post. | 30 s | Board |
+| Longest post retry | The longest wait between two tries. | 15 minutes | Board |
 | Tries before telling | Failed tries before the person gets a line. | 5 | Board |
 
 ## Acceptance tests

@@ -21,7 +21,7 @@ Words on this page:
 - **Angle**: a short brief for one seat, for example "argue against it".
 - **Round**: every seat answers once. **Debate**: further rounds in which seats read and answer each other.
 - **General**: each person's main chat, where everything that needs them shows.
-- **Checkpoint**: the mark the Checkpoint setting sets, 10 minutes into a council by default. After it, another round waits for the person.
+- **Checkpoint**: the mark the Council round check setting sets, 10 minutes into a council by default. After it, another round waits for the person.
 
 ```mermaid
 flowchart TD
@@ -154,11 +154,11 @@ its attempt was interrupted after it started · it is not shown that its process
 |---|---|---|---|
 | Default council | The seats a council gets when the chat names none: one row per seat, with its setup, machine and angle. | none: 3 seats of the person's own default agent setup | each person, Board Settings |
 | Named councils | Saved seat lists a person asks for by name. | none | each person, Board Settings |
-| Checkpoint | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
-| Quiet line | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
-| Long attempt line | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
-| Seat keep | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
-| Most seats ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
+| Council round check | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
+| Silent worker notice | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
+| Long attempt notice | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
+| Seat keep time | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
+| Most seats per council ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
 | Default seats ⚠️ | How many seats of the person's own default agent setup sit when they have no default council (`CO07`). | 3 | each person, Board |
 
 ## Acceptance tests

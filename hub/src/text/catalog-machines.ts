@@ -37,7 +37,7 @@ export const MACHINE_LINES = {
   machineNameLabel: board("Name"),
   machineRemovePending: board("Refuse"),
   machinePendingRemoved: board("Refused {machine}. Its name is free again"),
-  settingJoinKeyLife: board("Join key life"),
+  settingJoinKeyLife: board("Join request life"),
   settingJoinKeyLifeAbout: board("How many minutes a new machine join may wait before its key expires and its name is free again."),
   machineYes: board("Let it join"),
   machineRename: board("Rename"),
@@ -79,8 +79,8 @@ export const MACHINE_LINES = {
   goneButton: board("Retire as lost"),
   gonePreview: board("{machine} was last seen {time}. Retire it as lost? Its chats are archived with their history, and new ones can be opened. Anything it had not synced since {synced} is lost"),
   gonePreviewNeverSynced: board("{machine} was last seen {time}. Retire it as lost? Its chats are archived with their history, and new ones can be opened. It never synced, so anything it had is lost"),
-  settingGoneAfter: board("Gone after"),
-  settingGoneAfterAbout: board("How many days an added machine goes unseen before its card offers Retire as lost."),
+  settingGoneAfter: board("Lost machine after"),
+  settingGoneAfterAbout: board("How many days an added machine goes unseen before its card offers Retire as lost"),
   badDays: board("needs whole days, from {min} to {max} days"),
 
   // Add a person, on Settings (BD49).
