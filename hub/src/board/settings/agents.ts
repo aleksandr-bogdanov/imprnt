@@ -219,12 +219,14 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
   const modelSelect = models.length
     ? `<select id="model" name="model" data-name-part>${models.map((m, i) => `<option value="${esc(m)}" data-words="${modelWords(page, m)}"${i === 0 ? " selected" : ""}>${i === 0 ? t(page, "modelRecommended", { model: "\u0001" }).replace("\u0001", modelWords(page, m)) : modelWords(page, m)}</option>`).join("")}<option value="">${t(page, "modelOther")}</option></select>` : "";
   // Another model is typed; with no script the field is always there, and a typed name wins over the list.
-  const other = `<div class="sub" ${models.length ? `data-when="model="` : ""}><label for="model-other">${t(page, "modelOtherLabel")}</label><input id="model-other" name="model-other" autocomplete="off" autocapitalize="off" spellcheck="false" value="" placeholder="${t(page, "modelOtherPlaceholder", { engine: engineName })}" data-name-part><p class="hint">${t(page, "modelOtherChecked", { engine: engineName })}</p></div>`;
+  const other = `<div class="sub" ${models.length ? `data-when="model="` : ""}><label for="model-other">${t(page, "modelOtherLabel")}</label><input id="model-other" name="${models.length ? "model-other" : "model"}" autocomplete="off" autocapitalize="off" spellcheck="false" value="" placeholder="${t(page, "modelOtherPlaceholder", { engine: engineName })}" data-name-part><p class="hint">${t(page, "modelOtherChecked", { engine: engineName })}</p></div>`;
   const providers = pays === "key" ? [...new Set([...(engine === "opencode" ? ["openrouter"] : Object.keys(KEY_ENDPOINTS)), ...v.agents.presets.filter((p) => p.engine === engine && p.pays === "key").map((p) => p.provider)])] : [];
   const provider = pays === "plan" ? `<input type="hidden" name="provider" value="${esc(PLAN_PROVIDER[engine] ?? "")}">`
     : field("provider", t(page, "presetProvider"), `<select id="provider" name="provider" data-name-part>${providers.map((p) => `<option value="${esc(p)}">${esc(providerWords(p))}</option>`).join("")}</select>`, t(page, "providerHint"));
   // The efforts the engine listed on the household's machines are the only choices (EN25); before any list, the one it starts on.
-  const listed = (v.efforts ?? []).filter((e) => e.engine === engine).map((e) => e.effort);
+  // Shown from least to most, as the engines' own words rise; a word not in that order comes last.
+  const rank = (e: string) => { const i = ["minimal", "low", "medium", "high", "xhigh", "max"].indexOf(e); return i < 0 ? 99 : i; };
+  const listed = (v.efforts ?? []).filter((e) => e.engine === engine).map((e) => e.effort).sort((a, b) => rank(a) - rank(b));
   const efforts = [...new Set([...(engine === "opencode" ? ["default"] : []), ...(listed.length ? listed : [START_EFFORT[engine]])])];
   const start = efforts.includes(START_EFFORT[engine]) ? START_EFFORT[engine] : efforts[0];
   const effort = field("effort", t(page, "presetEffort"), `<select id="effort" name="effort">${efforts.map((e) => `<option value="${esc(e)}"${e === start ? " selected" : ""}>${effortWords(page, e)}</option>`).join("")}</select>`,

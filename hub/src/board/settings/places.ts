@@ -24,7 +24,7 @@ function planLogins(page: Page, v: SettingsView): string {
       `<input type="hidden" name="engine" value="${esc(l.engine)}"><input type="hidden" name="person" value="${esc(l.person ?? "")}"><input type="hidden" name="machines" value=""><button type="submit" formaction="/presets/login#plan-logins">${t(page, "settingRemove")}</button></form>`) + `</li>`).join("");
   const adding = v.presetDraft?.action === "/presets/login" && v.presetDraft.fields.remove !== "yes";
   const boxes = machines.map((m) => `<label><input type="checkbox" name="machines" value="${esc(m.machine)}">${esc(m.name)}</label>`).join("");
-  const add = `<details class="more"${adding ? " open" : ""}><summary>${t(page, "settingsAddLogin")}</summary><form method="post" action="/presets/login" class="form">${hiddenOf(v)}` +
+  const add = `<details class="more"${adding ? " open" : ""}><summary>${t(page, "settingsAddLogin")}</summary><form method="post" action="/presets/login">${hiddenOf(v)}` +
     `<div class="f"><label for="login-engine">${t(page, "presetEngine")}</label><select id="login-engine" name="engine">${(["claude-code", "codex"] as const).map((e) => `<option value="${e}">${t(page, ENGINE_NAMES[e])}</option>`).join("")}</select></div>` +
     `<div class="f"><label for="login-person">${t(page, "loginPerson")}</label><select id="login-person" name="person"><option value="">${t(page, "loginEveryone")}</option>${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>` +
     `<fieldset class="f"><legend>${t(page, "loginMachines")}</legend><div class="checks">${boxes}</div><input type="hidden" name="machines" value=""><p class="hint">${t(page, "loginMachinesNone")}</p></fieldset>` +

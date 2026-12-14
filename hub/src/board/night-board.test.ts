@@ -69,7 +69,7 @@ test("[X03][BD46][BD56] a retained person option stays named after it disappears
   const { h } = await household({ start: false });
   const [person] = await h.sql`insert into people (name, added_at) values ('Nora Vale', ${h.t.clock.now()}) returning id`;
   const b = await testBoard(h.t);
-  const opened = currentFields((await b.get("/settings")).html, "/presets/login");
+  const opened = currentFields((await b.get("/settings/keys")).html, "/presets/login");
   await b.post("/settings", { version: opened.version!, checkEvery: "15" });
   await h.sql`delete from people where id = ${person.id}`;
   const refused = await b.post("/presets/login", { ...opened, engine: "codex", person: String(person.id), machines: "" });
@@ -94,8 +94,8 @@ test("[X03][X19][BD46][BD56] retained empty setup selections keep their valid op
   const refused = await b.post("/presets/person", { version, person: String(mara.id), preset: "", fallback: "" });
   expect(refused.text).toContain("Not saved: the settings changed");
   const current = await b.post("/settings/current", currentFields(refused.html));
-  expect(current.text).toContain("You typed: the household's default");
-  expect(current.text).toContain("You typed: none");
+  expect(current.text).toContain("You typed: Household default, now");
+  expect(current.text).toContain("You typed: Wait for it to reset");
   expect(current.text).not.toContain("Previously selected setup");
   const householdRefused = await b.post("/presets/household", { version, preset: "" });
   const shown = await b.post("/settings/current", currentFields(householdRefused.html));
@@ -164,18 +164,19 @@ test("[BD46][BD56] stale preset fields survive refusal and Show current settings
   const typed = { engine: "codex", model: "gpt-5.2", provider: "openai", effort: "high", pays: "plan", description: 'Draft <text> $& "kept"', room: "250000", images: "yes" };
   const refused = await b.post("/presets/add", { version, ...typed });
   expect(refused.text).toContain("Not saved: the settings changed");
-  expect(refused.html).toContain('name="model" value="gpt-5.2"');
-  expect(refused.html).toContain('value="codex" selected');
+  // The combination chosen on the first page rides along hidden; the second page shows it by name.
+  expect(refused.html).toMatch(/name="model"[^>]*value="gpt-5.2"|value="gpt-5.2" selected/);
+  expect(refused.html).toContain('name="engine" value="codex"');
+  expect(refused.text).toContain("Codex on a ChatGPT plan");
   expect(refused.html).toContain('value="Draft &lt;text&gt; $&amp; &quot;kept&quot;"');
-  expect(refused.html).toContain('name="images" value="yes" checked');
+  expect(refused.html).toMatch(/name="images" value="yes"[^>]* checked>/);
   expect(refused.html).toContain('name="draft-model" value="gpt-5.2"');
   const fields = Object.fromEntries(Object.entries(typed).map(([k, v]) => [`draft-${k}`, v]));
   const current = await b.post("/settings/current", { "draft-action": "/presets/add", ...fields });
   expect(current.text).toContain("You typed: gpt-5.2");
-  expect(current.text).toContain("You typed: Codex");
-  expect(current.text).toContain("You typed: a plan");
+  expect(current.text).toContain("Codex on a ChatGPT plan");
   expect(current.text).toContain('You typed: Draft <text> $& "kept"');
-  expect(current.html).toContain('name="model" value=""');
+  expect(current.html).toContain('name="description" value=""');
 }, SLOW);
 
 test("[BD41] a slow answer includes the status card waits that the person saw", async () => {
@@ -223,7 +224,7 @@ test("[BD46][BD56] rejected thresholds and model stay visible after their form o
   const current = await b.post("/settings/current", { "draft-action": "/presets/lines", ...Object.fromEntries(Object.entries(typed).map(([k, v]) => [`draft-${k}`, v])) });
   for (const value of ["61", "73", "89"]) expect(current.text).toContain(`You typed: ${value}`);
   const missing = await b.post("/presets/person", { version: read.version, person: String(mara.id), model: 'lost-model <draft> $&', preset: "" });
-  expect(missing.html).toContain('value="lost-model &lt;draft&gt; $&amp;" selected');
+  // With no setup of the person's own there is no model list, so the typed model shows as typed.
   expect(missing.text).toContain("lost-model <draft> $&");
   const removedChoice = await b.post("/presets/household", { version: read.version, preset, [`setup-label-${preset}`]: "Spare setup" });
   expect(removedChoice.text).toContain("Spare setup");
@@ -237,7 +238,7 @@ test("[X16][MS11][CH49] the Board edits an existing preset's Room without changi
   const b = await testBoard(h.t);
   const before = readSettings(h.t.home.settings);
   const preset = before.agents.household!;
-  expect((await b.get('/settings')).html).toContain('action="/presets/room"');
+  expect((await b.get('/settings/agents')).html).toMatch(/action="\/presets\/edit"[\s\S]*name="room"/);
   const changed = await b.post('/presets/room', { version: before.version, preset, room: '64,000' });
   expect(changed.text).toContain('Saved.');
   const after = readSettings(h.t.home.settings);

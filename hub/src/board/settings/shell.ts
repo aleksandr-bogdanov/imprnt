@@ -156,7 +156,9 @@ export function settingsPage(page: Page, v: SettingsView): string {
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");
 
   // A clean add returns to the list it added to; anything still to do stays on the add page.
-  const sub = adding && added && !warned && !invitation ? undefined : place.sub;
+  const kept = adding && added && !warned && !invitation ? undefined : place.sub;
+  // A press for a person removed since the page was opened answers on the list.
+  const sub = tab === "people" && kept && /^\d+$/.test(kept) && v.people && !v.people.some((p) => String(p.id) === kept) ? undefined : kept;
   const back = { href: "/settings", label: t(page, "navSettings") };
   let title = tabName(page, tab);
   let body: string;

@@ -430,7 +430,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (body) panes.keys = body.html;
     }
     const person = place.tab === "people" && sub && /^\d+$/.test(sub) ? people?.find((p) => String(p.id) === sub) : undefined;
-    if (place.tab === "people" && sub && sub !== "new" && people && !person) return missing();
+    // A person gone since the page was opened: a press answers on the list, with what was typed kept there; an address is not found.
+    if (place.tab === "people" && sub && sub !== "new" && people && !person && !base.press) return missing();
     if (person) {
       panes.tools = (await read((q) => personTools(q, page, r, home, person.id, person.name))) ?? "";
       const chats = (await read((q) => pluginPeople(q)))?.find((p) => p.id === person.id);
@@ -1071,7 +1072,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), press: pressOf(path, form) });
       if (saved.ok) log.write("info", "logAgentsSaved", { what: saved.said });
       return settingsView({ notice: saved.ok ? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
-        ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); d.fields.images ??= ""; return d; })() } : {}) });
+        ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); if (path === "/presets/add" || path === "/presets/edit") d.fields.images ??= ""; return d; })() } : {}) });
     }
     return missing();
   };

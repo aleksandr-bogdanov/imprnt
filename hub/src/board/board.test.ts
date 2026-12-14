@@ -30,7 +30,13 @@ async function ready(): Promise<{ t: TestHome; b: TestBoard }> {
 }
 
 const versionOf = (html: string) => html.match(/name="version" value="([^"]+)"/)![1]!;
-const fieldOf = (html: string, name: string) => html.match(new RegExp(`name="${name}" value="([^"]*)"`))?.[1];
+const fieldOf = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]* value="([^"]*)"`))?.[1];
+/** The tabs of Settings that hold settings, read as one page. */
+const SETTING_TABS = ["/settings/chats", "/settings/household", "/settings/advanced"];
+const allSettings = async (b: { get(path: string): Promise<{ html: string; text: string }> }) => {
+  const pages = await Promise.all(SETTING_TABS.map((p) => b.get(p)));
+  return { html: pages.map((p) => p.html).join("\n"), text: pages.map((p) => p.text).join("\n") };
+};
 
 /** The addresses this process really listens on at a port, as the system reports them. */
 function bound(port: number): string[] {
@@ -149,9 +155,10 @@ test("[BD08] every page and every button works from a phone's browser: a viewpor
     const { html } = await b.get(path);
     expect(html).toContain(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
     expect(html).not.toMatch(/(?<![-\w])width\s*:\s*\d/);
-    expect(html).not.toMatch(/<script|<table|onclick=/i);
+    // Settings loads one small script that only adds to forms that already work without it.
+    expect(html.replace(/<script src="\/settings\.js\?v=\w+" defer><\/script>/, "")).not.toMatch(/<script|<table|onclick=/i);
     const buttons = html.match(/<button/g)?.length ?? 0;
-    const inForms = [...html.matchAll(/<form method="post" action="[^"]+">[\s\S]*?<\/form>/g)].reduce((n, m) => n + (m[0].match(/<button/g)?.length ?? 0), 0);
+    const inForms = [...html.matchAll(/<form method="post" action="[^"]+"[^>]*>[\s\S]*?<\/form>/g)].reduce((n, m) => n + (m[0].match(/<button/g)?.length ?? 0), 0);
     expect(inForms).toBe(buttons);
   }
   await b.stop();
@@ -502,7 +509,7 @@ test("[X29] the log level setting decides what the logs record and what the Boar
 
 test("[BD43] each setting says in plain words what it does", async () => {
   const { b } = await ready();
-  const { text } = await b.get("/settings");
+  const { text } = await allSettings(b);
   // The backup's own settings say it on the Backup page (page 214).
   for (const key of SETTING_KEYS.filter((k) => SETTINGS[k].where !== "backup")) {
     expect(text).toContain(line(SETTINGS[key].label));
@@ -513,21 +520,21 @@ test("[BD43] each setting says in plain words what it does", async () => {
 
 test("[BD46][BD56] a save from a page opened before another change is refused, what was typed stays, and Show current settings puts it next to the saved settings", async () => {
   const { t, b } = await ready();
-  const phoneA = await b.get("/settings");
-  const phoneB = await b.get("/settings");
-  expect((await b.post("/settings", { version: versionOf(phoneA.html), checkEvery: "15" })).text).toContain("Saved.");
-  const refused = await b.post("/settings", { version: versionOf(phoneB.html), checkEvery: "45", timeZone: "Asia/Tokyo" });
+  const phoneA = await b.get("/settings/advanced");
+  const phoneB = await b.get("/settings/advanced");
+  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain("Saved.");
+  const refused = await b.post("/settings", { version: versionOf(phoneB.html), tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
   expect(refused.text).toContain("Not saved: the settings changed after this page was opened");
   expect(fieldOf(refused.html, "checkEvery")).toBe("45");
-  expect(fieldOf(refused.html, "timeZone")).toBe("Asia/Tokyo");
-  expect(refused.html).toContain(`<button type="submit">Show current settings</button>`);
+  expect(fieldOf(refused.html, "freshCheckAfter")).toBe("12");
+  expect(refused.html).toMatch(/<button type="submit"[^>]*>Show current settings<\/button>/);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(15);
   // Show current settings: the saved values in the fields, what was typed next to them.
-  const shown = await b.post("/settings/current", { checkEvery: "45", timeZone: "Asia/Tokyo" });
+  const shown = await b.post("/settings/current", { tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
   expect(shown.text).toContain("Someone saved these settings after you opened the page. What you typed is next to them: copy what you still want, then save.");
   expect(fieldOf(shown.html, "checkEvery")).toBe("15");
   expect(shown.text).toContain("You typed: 45");
-  expect(shown.text).toContain("You typed: Asia/Tokyo");
+  expect(shown.text).toContain("You typed: 12");
   const again = await b.post("/settings", { version: versionOf(shown.html), checkEvery: "45" });
   expect(again.text).toContain("Saved.");
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(45);
@@ -544,7 +551,7 @@ test("[BD47] a Board on an added machine, whose settings are a copy, shows them 
   const settings = JSON.parse(readFileSync(t.home.settings, "utf8"));
   writeFileSync(t.home.settings, JSON.stringify({ ...settings, copy: true, checkEvery: 20 }));
   const before = readFileSync(t.home.settings, "utf8");
-  const page = await b.get("/settings");
+  const page = await b.get("/settings/advanced");
   expect(page.text).toContain("This machine holds a copy of the settings, which change on the main machine.");
   expect(fieldOf(page.html, "checkEvery")).toBe("20");
   const r = await b.post("/settings", { version: versionOf(page.html), checkEvery: "5" });
@@ -609,9 +616,10 @@ test("[X16][BD10] settings keep defaults in code, save changes and the household
   expect(problem).toBe("the settings file does not parse: The settings include an unknown setting");
   rmSync(t.home.settings);
   const b = await testBoard(t);
-  const page = await b.get("/settings");
+  const page = await allSettings(b);
   for (const key of SETTING_KEYS) {
-    const input = fieldOf(page.html, key) !== undefined;
+    // A setting made of two controls names each after it, so one taken in parts counts as its field.
+    const input = new RegExp(`<(input|select|textarea)[^>]*name="${key}(-[a-z0-9]+)?"`).test(page.html);
     expect([key, input]).toEqual([key, SETTINGS[key].where === "board"]);
   }
   expect(SETTING_KEYS.filter((k) => SETTINGS[k].where === "file")).toEqual(["address", "port", "otherNames", "zoneFolder"]);

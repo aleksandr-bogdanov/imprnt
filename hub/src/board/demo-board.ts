@@ -78,6 +78,10 @@ async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram: FakeT
   await sql`insert into discord_servers (id, name, chats_folder, archive_folder) values (${discord.guild.id}, ${discord.guild.name}, ${chatsFolder.id}, ${archiveFolder.id})`;
 
   // ---- The second machine: a Mac that joined a month ago ----
+  // The efforts Claude Code listed for its models, as a check reads them, so Add a setup offers them all.
+  await sql`insert into model_efforts (engine, provider, model, efforts, version) values
+    ('claude-code', 'anthropic', 'opus', ${["low", "medium", "high", "xhigh", "max"]}::jsonb, ''),
+    ('claude-code', 'anthropic', 'sonnet', ${["low", "medium", "high", "max"]}::jsonb, '')`;
   await sql`insert into machines (machine, name, kind, state, asked_at, joined_at, version) values ('mac', ${D.macName}, 'added', 'joined', ${at(30 * DAY)}, ${at(30 * DAY)}, '0.2.0-beta.3')`;
   await sql`insert into in_touch (machine, at, logins) values (${t.machine}, ${at(0)}, ${sql.array(["claude-code", "codex", "opencode"], "text")}), ('mac', ${at(2 * MIN)}, ${sql.array(["claude-code", "codex"], "text")})
             on conflict (machine) do update set at = excluded.at, logins = excluded.logins`;

@@ -37,7 +37,9 @@ export function withPresetDraft(page: Page, html: string, draft?: PresetDraft, c
     // A segmented choice is radios in one group: restored as one control, its typed value checked.
     return form.replace(/<div class="seg"[^>]*>[\s\S]*?<\/div>|<input\b[^>]*>|<select\b[^>]*>[\s\S]*?<\/select>|<textarea\b[^>]*>[\s\S]*?<\/textarea>/g, control => {
       const name = control.match(/name="([^"]+)"/)?.[1];
-      if (!name || name === "version" || control.includes('type="hidden"') || !Object.hasOwn(draft.fields, name)) return control;
+      if (!name || name === "version" || !Object.hasOwn(draft.fields, name)) return control;
+      // A choice made on an earlier page rides along hidden: the form still holds it, so nothing of it is lost.
+      if (control.includes('type="hidden"')) { if (control.includes(`value="${esc(draft.fields[name]!)}"`)) shown.add(name); return control; }
       shown.add(name);
       const value = draft.fields[name]!;
       if (current) return control + typedLine(name, value, control);
