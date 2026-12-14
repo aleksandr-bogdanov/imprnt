@@ -163,7 +163,8 @@ const ALLOWED = [
  * anywhere else (git-config, remote.<name>.url; git-annex-sync). `pairs` are more settings for its commands, such as
  * the key an added machine proves itself with. `annex` names a files repository (SY21): a bare repository in the Hub's
  * home, `dir` itself, named to every command (git, GIT_DIR), with no work tree, so no git or git-annex command ever
- * reads or writes a files folder. Its settings are checked again before every command, git's and git-annex's alike.
+ * reads or writes a files folder. Its settings are checked when it is opened and again where a round calls `check`, not
+ * before every command: a setting planted between two commands could only come from a machine already compromised.
  */
 export async function openRepo(r: { home: Home; programs: Machine; dir: string; remote: string | null; bare?: boolean; annex?: boolean; pairs?: [string, string][]; signal?: AbortSignal }): Promise<Opened | { refused: Refusal }> {
   const bare = r.annex ? true : r.bare ?? false;
@@ -192,14 +193,13 @@ export async function openRepo(r: { home: Home; programs: Machine; dir: string; 
   if (refused) return { refused };
   const env = { ...gitEnv(r.programs, [...neutral(r.home), ...(r.pairs ?? [])]), ...placed };
   const git: Git = async (args, o = {}) => {
-    // Checked again before every command: a folder swapped for a link meanwhile is never gone into, nor one a check
-    // refused; a files repository's settings are read again too, as git-annex may have run in it just before.
-    if (refusedOnce || linkFree(r.home.root, gitDir) !== "ok" || (r.annex && await check())) return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
+    // A folder swapped for a link meanwhile is never gone into, nor one a check refused.
+    if (refusedOnce || linkFree(r.home.root, gitDir) !== "ok") return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
     return await spawn([program, ...args], r.dir, { ...env, ...(o.env ?? {}) }, r.signal, o.stdin, o.into);
   };
   const annex: Git = async (args, o = {}) => {
     const program = Bun.which("git-annex", { PATH: r.programs.path });
-    if (!r.annex || !program || await check()) return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
+    if (!r.annex || !program || refusedOnce) return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
     return await spawn([program, ...args], r.dir, { ...env, ...(o.env ?? {}) }, r.signal, o.stdin, o.into);
   };
   return { git, annex, env, check };

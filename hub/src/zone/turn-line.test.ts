@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -61,7 +62,7 @@ const saveHeldFile = async (m: Awaited<ReturnType<typeof mara>>, name: string, p
   sh(m.vault, "commit", "-q", "-am", "Earlier changed facts");
 };
 
-for (const finding of ["M2", "L4"]) test(`[IG39][IG43] Undo uses the machine's Core and includes the final vault check (night ${finding})`, async () => {
+for (const finding of ["M2", "L4"]) releaseTest(`[IG39][IG43] Undo uses the machine's Core and includes the final vault check (night ${finding})`, async () => {
   const { h, vault } = await mara();
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: [{ text: note("Bike lock", "For [[household/people/mara-lind]].\n\nCode: 4711"), area: "life", where: "own" }] } } }]);
   const [q] = await lines(h);
@@ -109,7 +110,7 @@ async function turn(h: ChatHome, steps: unknown[]) {
   for (let i = 0; i < 400 && (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length; i++) await Bun.sleep(25);
 }
 
-test("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, then Undone, by whom and when, never Approved; an Undo that could not run says Undo failed with why, and never that something changed", async () => {
+releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, then Undone, by whom and when, never Approved; an Undo that could not run says Undo failed with why, and never that something changed", async () => {
   const m = await mara();
   const { h, vault } = m;
   const [g] = await h.sql`select place from chats where general`;
@@ -139,7 +140,7 @@ test("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, then Und
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32] a turn that saved gets one line from code naming each note new or changed; Show changes, pressed under it, lists each fact with the old value next to the new and leaves Undo there, which takes the turn back", async () => {
+releaseTest("[X32] a turn that saved gets one line from code naming each note new or changed; Show changes, pressed under it, lists each fact with the old value next to the new and leaves Undo there, which takes the turn back", async () => {
   const m = await mara();
   const { h, id, vault } = m;
   await saveHeldFile(m, "med.md", "wiki/things/ramipril.md", `---\ntype: thing\nkind: med\nsummary: A daily medicine.\ntags: [medicine]\nowner: "[[household/people/mara-lind]]"\nstatus: 50 mg daily\n---\n\n# Ramipril\n\nFor [[household/people/mara-lind]].\n\n- Dose: 50 mg daily (said 2026-10-01 by Dr Rossi)\n`, "--where", "own");
@@ -167,7 +168,7 @@ test("[X32] a turn that saved gets one line from code naming each note new or ch
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32][VC08] what a turn wrote around Core's tools, in the vault and in its copy of the zone, is committed when the turn ends and named in its one line with the words a change took out and every problem Vault Check found after the turn and not before; Undo takes it too", async () => {
+releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and in its copy of the zone, is committed when the turn ends and named in its one line with the words a change took out and every problem Vault Check found after the turn and not before; Undo takes it too", async () => {
   const m = await mara();
   const { h, vault } = m;
   await saveFile(m, "boiler.md", note("Boiler", "For [[household/people/mara-lind]].\n\nServiced every spring by the plumber from the corner shop, who brings the spare valve."), "--area", "life", "--where", "own");
@@ -200,7 +201,7 @@ test("[X32][VC08] what a turn wrote around Core's tools, in the vault and in its
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32] what was written around Core's tools before a turn is no write of that turn: a turn that wrote nothing gets no line, and the edit is in a commit of its own that no Undo holds", async () => {
+releaseTest("[X32] what was written around Core's tools before a turn is no write of that turn: a turn that wrote nothing gets no line, and the edit is in a commit of its own that no Undo holds", async () => {
   const m = await mara();
   const { h, vault } = m;
   await saveFile(m, "car.md", note("Car", "For [[household/people/mara-lind]].\n\n- Tyres: summer"), "--area", "life", "--where", "own");
@@ -218,7 +219,7 @@ test("[X32] what was written around Core's tools before a turn is no write of th
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32] a fact changed to a wrong value is no problem Vault Check finds: the line names no problem, and only Show changes shows the old value next to the new", async () => {
+releaseTest("[X32] a fact changed to a wrong value is no problem Vault Check finds: the line names no problem, and only Show changes shows the old value next to the new", async () => {
   const m = await mara();
   const { h } = m;
   await saveHeldFile(m, "car.md", "wiki/life/car.md", note("Car", "For [[household/people/mara-lind]].\n\n- Tyre pressure: 2.2 bar (said 2026-10-01 by Mara Lind)"), "--area", "life", "--where", "own");
@@ -231,7 +232,7 @@ test("[X32] a fact changed to a wrong value is no problem Vault Check finds: the
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32] a turn that changed only raw records gets its line and Undo; a line too long for one message goes whole in posts of its own above a short line with the buttons, and Show changes delivers every fact", async () => {
+releaseTest("[X32] a turn that changed only raw records gets its line and Undo; a line too long for one message goes whole in posts of its own above a short line with the buttons, and Show changes delivers every fact", async () => {
   const m = await mara();
   const { h, vault } = m;
   const gate = join(h.t.root, "gate.json");
@@ -296,7 +297,7 @@ async function pending(m: Awaited<ReturnType<typeof mara>>, owner = "message") {
   return { d, folder, record, chat: Number(chat.id), person: id, job: job! };
 }
 
-test("[IG43][X32] Undo includes the intermediate Vault Check that indexed a turn's writes (review L4)", async () => {
+releaseTest("[IG43][X32] Undo includes the intermediate Vault Check that indexed a turn's writes (review L4)", async () => {
   const m = await mara();
   const { h, vault } = m;
   const p = await pending(m);
@@ -318,7 +319,7 @@ test("[IG43][X32] Undo includes the intermediate Vault Check that indexed a turn
   expect(q!.subject.commits).toContain(checked);
 }, SLOW);
 
-test("[IG43][X32] an intermediate check keeps a later overlapping turn's Core save in Undo (review r2 L4)", async () => {
+releaseTest("[IG43][X32] an intermediate check keeps a later overlapping turn's Core save in Undo (review r2 L4)", async () => {
   const m = await mara();
   const { h, vault } = m;
   const chat = await h.chat(m.id, "discord", "Bikes");
@@ -521,7 +522,7 @@ test("[X32][CH17] a kept turn records its folder without a Core receipt and keep
   expect((await lines(h)).map((r) => r.shows)).toEqual(["Saved: Kept note (new, in your notes)"]);
 }, SLOW);
 
-test.each([false, true])("[X32] a stopped worker finalises with a live signal and retains failed finalisation through cleanup: failed check %s", async (failCheck) => {
+releaseTest.each([false, true])("[X32] a stopped worker finalises with a live signal and retains failed finalisation through cleanup: failed check %s", async (failCheck) => {
   const m = await mara();
   const { h, vault } = m;
   h.script({ cases: [
@@ -561,7 +562,7 @@ test.each([false, true])("[X32] a stopped worker finalises with a live signal an
   await h.stop({ endTurns: true });
 }, SLOW);
 
-test("[X32][CO07] a council seat's writes use the worker finalisation and get one complete line in the council's chat", async () => {
+releaseTest("[X32][CO07] a council seat's writes use the worker finalisation and get one complete line in the council's chat", async () => {
   const m = await mara();
   const { h } = m;
   h.script({ cases: [
@@ -622,7 +623,7 @@ test("[X32] the after-check's result is in the turn's receipts before the store 
   await endJob(h.sql, p.job, h.t.clock.now());
 }, SLOW);
 
-test.each(["the running turn", "the turn that checked"])("[X32] what a before-check commits while another turn of the vault still runs goes to the turn that ends first, here %s, once, and never to a later turn", async (first) => {
+releaseTest.each(["the running turn", "the turn that checked"])("[X32] what a before-check commits while another turn of the vault still runs goes to the turn that ends first, here %s, once, and never to a later turn", async (first) => {
   const m = await mara();
   const { h, vault } = m;
   const a = await pending(m);
@@ -641,7 +642,7 @@ test.each(["the running turn", "the turn that checked"])("[X32] what a before-ch
   for (const x of [a, b, c]) await endJob(h.sql, x.job, h.t.clock.now());
 }, SLOW);
 
-test("[X32] an added machine tells the receipts its own turns left in its home, as admitted work of the chat on that machine", async () => {
+releaseTest("[X32] an added machine tells the receipts its own turns left in its home, as admitted work of the chat on that machine", async () => {
   const m = await mara();
   const { h, vault } = m;
   const p = await pending(m);

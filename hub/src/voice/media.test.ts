@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { testBoard } from "../board/test-board.ts";
@@ -67,7 +68,7 @@ test("[VN32] a received file keeps its original name byte for byte, in a folder 
   expect(files.map((f) => readFileSync(f.path, "utf8"))).toEqual(["first", "second", `bytes of ${name}`]);
 }, SLOW);
 
-test("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at most one retry wait apart; past the retry window the person is told once and the Board shows a lost message, Seen hiding it until the next failed try; the chat's Board page shows the download until it arrives", async () => {
+releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at most one retry wait apart; past the retry window the person is told once and the Board shows a lost message, Seen hiding it until the next failed try; the chat's Board page shows the download until it arrives", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { fileWait: 600, retryWait: 1 });

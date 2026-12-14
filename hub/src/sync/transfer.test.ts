@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { connect as netConnect, createServer, type AddressInfo, type Socket } from "node:net";
@@ -85,7 +86,7 @@ async function cutOff(deps: Parameters<typeof syncRun>[0], line: Awaited<ReturnT
   return run;
 }
 
-test("[SY21][SY17] a file whose upload a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
+releaseTest("[SY21][SY17] a file whose upload a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const line = await slowLine(r.board.port);
   try {
@@ -103,7 +104,7 @@ test("[SY21][SY17] a file whose upload a round cuts off carries on where it stop
   } finally { line.close(); }
 }, SLOW);
 
-test("[SY21][SY17] a file whose download a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
+releaseTest("[SY21][SY17] a file whose download a round cuts off carries on where it stopped in the next round, and arrives whole", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const line = await slowLine(r.board.port);
   try {
@@ -119,7 +120,7 @@ test("[SY21][SY17] a file whose download a round cuts off carries on where it st
   } finally { line.close(); }
 }, SLOW);
 
-test("[SY21][SY17] bytes a cut-off upload left that are not the key's are dropped when the file completes, and the next round sends it whole", async () => {
+releaseTest("[SY21][SY17] bytes a cut-off upload left that are not the key's are dropped when the file completes, and the next round sends it whole", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = [await addedVia(r, "attic", r.board.port)];
   const base = `http://127.0.0.1:${r.board.port}/git/vault/${mara}/annex`;
@@ -142,7 +143,7 @@ test("[SY21][SY17] bytes a cut-off upload left that are not the key's are droppe
   expect([rest.status, await rest.text()]).toEqual([206, doc.slice(4)]);
 }, SLOW);
 
-test("[SY23][SY21] a run reports each file change it sent or took once: a removal and a rename taken count, and a new file sent counts once", async () => {
+releaseTest("[SY23][SY21] a run reports each file change it sent or took once: a removal and a rename taken count, and a new file sent counts once", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const attic = await addedVia(r, "attic", r.board.port);
   const home = join(r.vault(mara), "files"), away = join(vaultPath(attic.t.home, mara), "files");
@@ -160,7 +161,7 @@ test("[SY23][SY21] a run reports each file change it sent or took once: a remova
   expect((await syncRun(r.main)).copies[0]).toMatchObject({ state: "ok", sent: 0, taken: 2 });
 }, SLOW);
 
-test("[SY26][SY21] the main machine keeps the current version of every file for good and an older one for 90 days from when it stopped being current, then drops it", async () => {
+releaseTest("[SY26][SY21] the main machine keeps the current version of every file for good and an older one for 90 days from when it stopped being current, then drops it", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const attic = await addedVia(r, "attic", r.board.port);
   const home = join(r.vault(mara), "files");
@@ -200,7 +201,7 @@ test("[SY26][SY21] the main machine keeps the current version of every file for 
   expect(readFileSync(join(vaultPath(attic.t.home, mara), "files/doc.pdf"), "utf8")).toBe("doc v1");
 }, SLOW);
 
-test("[SY26][SY21] an older version stays at the main machine until every added machine has synced since it stopped being current, so a machine away for longer brings nothing back", async () => {
+releaseTest("[SY26][SY21] an older version stays at the main machine until every added machine has synced since it stopped being current, so a machine away for longer brings nothing back", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const attic = await addedVia(r, "attic", r.board.port);
   const home = join(r.vault(mara), "files"), away = join(vaultPath(attic.t.home, mara), "files");
@@ -227,7 +228,7 @@ test("[SY26][SY21] an older version stays at the main machine until every added 
   expect(await lacking(r, attic.t, mara, ["doc v0", "gone", "doc v1", "trip"].map(keyOf))).toEqual(["doc v0", "gone"].map(keyOf));
 }, SLOW);
 
-test("[SY26][SY17] a part of a transfer that has not grown for 90 days is dropped at the main machine, and a part of a file a machine no longer wants is dropped there", async () => {
+releaseTest("[SY26][SY17] a part of a transfer that has not grown for 90 days is dropped at the main machine, and a part of a file a machine no longer wants is dropped there", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const attic = await addedVia(r, "attic", r.board.port);
   const base = `http://127.0.0.1:${r.board.port}/git/vault/${mara}/annex`, headers = authOf(attic.t);

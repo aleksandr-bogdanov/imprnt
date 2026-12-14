@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { testBoard } from "../board/test-board.ts";
@@ -18,7 +19,7 @@ import { madeUp } from "./test-secrets.ts";
 
 afterEach(doneAll);
 
-test("[SE13][SE17][BD40] a pressed secret stays in that chat's history and both backups with secrets off, even after its value changes and the platform message is lost", async () => {
+releaseTest("[SE13][SE17][BD40] a pressed secret stays in that chat's history and both backups with secrets off, even after its value changes and the platform message is lost", async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242");
   const chat = await r.h.chat(person, "discord", "boiler");

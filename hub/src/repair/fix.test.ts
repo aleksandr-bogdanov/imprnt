@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { testBoard } from "../board/test-board.ts";
 import { decide, follow } from "../chat/questions.ts";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
@@ -191,7 +192,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   expect((await rig.warnings()).filter((w) => w.kind.startsWith("needs-"))).toEqual([]);
 }, SLOW);
 
-test("[SR21][X32] an approved fix is a turn: its record holds Vault Check's before and is its approver's to the tools' gate while it runs, its writes are committed and told in one line with Undo, and its vault is synced", async () => {
+releaseTest("[SR21][X32] an approved fix is a turn: its record holds Vault Check's before and is its approver's to the tools' gate while it runs, its writes are committed and told in one line with Undo, and its vault is synced", async () => {
   const h = await chatHome({ telegram: false });
   symlinkSync(join(resolve(import.meta.dir, "..", "..", ".."), "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   writeFileSync(h.t.home.settings, JSON.stringify({ ...JSON.parse(readFileSync(h.t.home.settings, "utf8")), timeZone: "UTC" }));

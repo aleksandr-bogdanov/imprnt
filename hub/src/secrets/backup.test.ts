@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { backupTick } from "../backup/loop.ts";
 import { fetchHanded } from "./handover.ts";
@@ -33,7 +34,7 @@ async function fresh<T>(r: BackupRig, work: (sql: SQL) => Promise<T>): Promise<T
   try { return await work(sql); } finally { await sql.close({ timeout: 0 }); }
 }
 
-test("[SE18] after a whole restore with Back up secrets off, the machines connect with nothing typed, every secret that did not come back shows as not set, and one warning names them until each is set on the Board", async () => {
+releaseTest("[SE18] after a whole restore with Back up secrets off, the machines connect with nothing typed, every secret that did not come back shows as not set, and one warning names them until each is set on the Board", async () => {
   const r = await backupRig();
   const home = r.h.t.home;
   const at = r.h.t.clock.now();
@@ -139,7 +140,7 @@ test("[SE02][SE16][SE20] the backup's keys and its destination's login are liste
   expect(files.map((f) => existsSync(f))).toEqual([false, false, false]);
 }, SLOW);
 
-test("[SE18][SE03] a plan login that did not come back with a whole restore shows as not set and is named in the restore's warning, until its engine signs in again", async () => {
+releaseTest("[SE18][SE03] a plan login that did not come back with a whole restore shows as not set and is named in the restore's warning, until its engine signs in again", async () => {
   const r = await backupRig();
   const home = r.h.t.home;
   const m = r.h.t.machine;

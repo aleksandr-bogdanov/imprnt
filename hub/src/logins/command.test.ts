@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
@@ -196,7 +197,7 @@ test("[LG06] Cancel stops a login on its way: its process group ends and nothing
   expect((await loginRows(h)).find((r) => r.machine === "attic")!.state).toBe("cancelled");
 }, SLOW);
 
-test("[LG07] a login link and its code work for Login link life, 15 minutes by default: then the login ends and nothing of it is kept", async () => {
+releaseTest("[LG07] a login link and its code work for Login link life, 15 minutes by default: then the login ends and nothing of it is kept", async () => {
   expect(DEFAULTS().loginLinkLife).toBe(15);
   const { h, b } = await setUp(CODEX);
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
@@ -406,7 +407,7 @@ test("[SE16][LG04] a login whose start was claimed while its machine's retire cl
   expect(existsSync(join(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), ".credentials.json"))).toBe(false);
 }, SLOW);
 
-test("[LG10] a press for a machine that is off waits for it, however long: the login's life starts when that machine starts it", async () => {
+releaseTest("[LG10] a press for a machine that is off waits for it, however long: the login's life starts when that machine starts it", async () => {
   const { h, b, general } = await setUp(CODEX);
   setting(h, { logins: [{ engine: "codex", machines: [h.t.machine, "attic"] }] });
   await b.post("/providers/codex/login", { machine: "attic", login: "household" });

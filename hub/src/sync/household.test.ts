@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answer } from "../mcp/server.ts";
@@ -42,7 +43,7 @@ async function turnThatWrites(x: Household, machine: "main" | "attic", write: ()
   expect(await x.until(async () => (await x.h.message(m.id))?.delivered_at != null)).toBe(true);
 }
 
-test("[SY02][SY22][SY01] every machine syncs by itself; a turn that commits to a vault syncs it at once, and the main machine nudges every other machine, so a note reaches it within seconds", async () => {
+releaseTest("[SY02][SY22][SY01] every machine syncs by itself; a turn that commits to a vault syncs it at once, and the main machine nudges every other machine, so a note reaches it within seconds", async () => {
   const x = await twoMachines({ realCopies: true });
   const main = maraVault(x);
   // The main machine's first run makes the zone's reference, which the attic's copies are cloned from.
@@ -73,7 +74,7 @@ test("[SY02][SY22][SY01] every machine syncs by itself; a turn that commits to a
   expect((await x.board.get("/")).text).not.toContain("failed to sync");
 }, SLOW);
 
-test("[IH30] with the sync's own copies, Retire machine counts the added machine's copies fresh on that machine: a change made after its last run that worked, which nothing asked to sync, is counted", async () => {
+releaseTest("[IH30] with the sync's own copies, Retire machine counts the added machine's copies fresh on that machine: a change made after its last run that worked, which nothing asked to sync, is counted", async () => {
   const x = await twoMachines({ realCopies: true });
   maraVault(x);
   await x.joined();
@@ -89,7 +90,7 @@ test("[IH30] with the sync's own copies, Retire machine counts the added machine
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0].state).toBe("joined");
 }, SLOW);
 
-test("[SY23] the Sync tool in a chat on an added machine syncs that machine now and says what it sent and took", async () => {
+releaseTest("[SY23] the Sync tool in a chat on an added machine syncs that machine now and says what it sent and took", async () => {
   const x = await twoMachines({ realCopies: true });
   const main = maraVault(x);
   await x.run(2);

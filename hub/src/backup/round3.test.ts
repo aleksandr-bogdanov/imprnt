@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -31,7 +32,7 @@ async function copyId(r: BackupRig, kind = "daily") {
 const whole = (r: BackupRig) => restoreWhole({ home: r.h.t.home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery: readRecovery(r.h.t.home)!, services: r.h.t.services, address: "127.0.0.1" });
 const attempt = (html: string) => html.match(/name="attempt" value="([^"]+)"/)?.[1] ?? "";
 
-test("[BK26][BK12][BK15] a failed archive check excludes later uploads from the picker and retention until a passing check", async () => {
+releaseTest("[BK26][BK12][BK15] a failed archive check excludes later uploads from the picker and retention until a passing check", async () => {
   const r = await backupRig(); await person(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
   await copyNow(r.deps); await checkArchives(r.deps, true);
@@ -63,7 +64,7 @@ test("[BK16][BK26] whole recovery rejects unreadable daily data and tries the ol
   finally { await sql.close(); }
 }, SLOW);
 
-test("[BK37] collection saves uncommitted zone edits and a refused save fails the copy", async () => {
+releaseTest("[BK37] collection saves uncommitted zone edits and a refused save fails the copy", async () => {
   const r = await backupRig(); const { vault } = await person(r, true);
   setting(r.h, { backupFull: "off" });
   const zone = join(vault, ZONE);
@@ -117,7 +118,7 @@ for (const mode of ["whole machine", "one file"] as const) test(`[BK34] full rec
   } finally { clearTimeout(timer); paused.go(); await reading; }
 }, SLOW);
 
-test("[BK12] retention bounds the online machine while an offline machine keeps its copies", async () => {
+releaseTest("[BK12] retention bounds the online machine while an offline machine keeps its copies", async () => {
   const r = await backupRig(); await person(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
   const attic = await r.addedBackup("attic"); await backupTick(attic.deps, { lastProbe: 0 }); await copyNow(attic.deps);
@@ -158,7 +159,7 @@ test("[BK15] two picker reads have exclusive scratch folders and both finish", a
   for (const result of await all) { expect(result.status).toBe("fulfilled"); if (result.status === "fulfilled") expect(result.value).toContain(note); }
 }, SLOW);
 
-test("[BK13][X25] failed unpublished halves are cleaned on retry without touching published runs", async () => {
+releaseTest("[BK13][X25] failed unpublished halves are cleaned on retry without touching published runs", async () => {
   const r = await backupRig(); await person(r); await copyNow(r.deps);
   setting(r.h, { backupDaily: "off" });
   const marker = join(r.h.t.root, "refuse-cleanup"); writeFileSync(marker, "");
@@ -190,7 +191,7 @@ exec '${real}' "$@"
   expect((await r.h.sql`select due from backup_work where work = 'cleanup'`)[0].due).toBe(false);
 }, SLOW);
 
-test("[BK15][BK20] Board stop cancels and awaits setup, picker reads and local restores", async () => {
+releaseTest("[BK15][BK20] Board stop cancels and awaits setup, picker reads and local restores", async () => {
   for (const operation of ["setup", "picker", "restore", "clock"] as const) {
     const r = await backupRig(); const { note } = await person(r);
     setting(r.h, { backupFull: "off" }); await copyNow(r.deps); const id = await copyId(r);
@@ -217,7 +218,7 @@ test("[BK15][BK20] Board stop cancels and awaits setup, picker reads and local r
   }
 }, SLOW);
 
-test("[BK26] zone repository and git reads, full listing and extraction invalidate only unreadable copies", async () => {
+releaseTest("[BK26] zone repository and git reads, full listing and extraction invalidate only unreadable copies", async () => {
   const r = await backupRig(); const { note } = await person(r, true); await copyNow(r.deps);
   for (const word of ["config", "ls-tree", "show"]) {
     await r.h.sql`update backup_copies set bad = false`;

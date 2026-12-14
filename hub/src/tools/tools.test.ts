@@ -2,6 +2,7 @@ import { X509Certificate } from "node:crypto";
 import { connect as tlsConnect } from "node:tls";
 import { returnAddress } from "./return-address.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, statSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import { mcpFor, type McpEntry } from "../engines/driver.ts";
@@ -513,7 +514,7 @@ test("[LG30] sign-in is used only with metadata that names the tool itself and i
   expect(await press()).toContain("waiting for your sign-in");
 }, SLOW);
 
-test("[LG07] a tool's sign-in link works for Login link life, 15 minutes: after it the sign-in is deleted, and coming back from it signs nothing in", async () => {
+releaseTest("[LG07] a tool's sign-in link works for Login link life, 15 minutes: after it the sign-in is deleted, and coming back from it signs nothing in", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
   const link = linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html);
@@ -653,7 +654,7 @@ const lines = async (h: ChatHome, place: string) => (await h.said("discord", pla
 const BROKEN = /^tasks needs a new login, so your chats work without it for now\. Open (http:\/\/127\.0\.0\.1:\d+\/authorize\?\S+) and sign in\. The link works for 15 minutes\.$/;
 const ASKED = /^tasks needs a new login\. Open (http:\/\/127\.0\.0\.1:\d+\/authorize\?\S+) and sign in\. The link works for 15 minutes\.$/;
 
-test("[LG31] one renewer: the Hub renews a tool login before it runs out, once for the person however many renewers tick, keeps the rotated refresh token, and the next call carries the new token", async () => {
+releaseTest("[LG31] one renewer: the Hub renews a tool login before it runs out, once for the person however many renewers tick, keeps the rotated refresh token, and the next call carries the new token", async () => {
   const x = await toolHome("sign-in");
   x.auth.expiresIn = 600;
   await signIn(x);
@@ -922,7 +923,7 @@ test("[LG34][LG35][LG36][LG42] sign a tool out on its own site and ask a chat to
   expect((await lines(x.h, general.place)).filter((l) => BROKEN.test(l) || l === "tasks is signed in again. Every chat has it.").length).toBe(2);
 }, SLOW);
 
-test("[LG42] an answer's login link works as LG07 says: once it has expired, the person asks again and signs in through the new answer's own link", async () => {
+releaseTest("[LG42] an answer's login link works as LG07 says: once it has expired, the person asks again and signs in through the new answer's own link", async () => {
   const x = await toolHome("sign-in");
   await signIn(x);
   x.auth.signOut();
@@ -1114,7 +1115,7 @@ test("[LG29][LG34] hand-editing a tool address retires its login before renewal"
 }, SLOW);
 
 
-test("[LG30][IH20] tool sign-in returns over verified HTTPS on the main machine's Tailscale name, and a renewed certificate is served", async () => {
+releaseTest("[LG30][IH20] tool sign-in returns over verified HTTPS on the main machine's Tailscale name, and a renewed certificate is served", async () => {
   const x = await toolHome("sign-in");
   const first = await x.b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
   const back = await x.auth.signIn(linkIn(first.html));

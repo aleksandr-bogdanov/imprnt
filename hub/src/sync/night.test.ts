@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
@@ -34,7 +35,7 @@ test("[PC30][CT17] a pre-turn Git lookup ends when its turn is stopped", async (
   expect(h.t.engines.calls()).toEqual([]);
 }, 120_000);
 
-test("[SY21][IH30] files with no proven remote copy prevent a safe sync result and retirement even after every note was sent", async () => {
+releaseTest("[SY21][IH30] files with no proven remote copy prevent a safe sync result and retirement even after every note was sent", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   await syncRun(r.main);
@@ -61,7 +62,7 @@ test("[SY21][IH30] files with no proven remote copy prevent a safe sync result a
 }, 120_000);
 
 
-test("[SY18][SY21] an attachment warning still lets earlier shared copies receive later notes in one round", async () => {
+releaseTest("[SY18][SY21] an attachment warning still lets earlier shared copies receive later notes in one round", async () => {
   const r = await syncRig();
   const first = await r.person("Mara Lind", "111", true);
   const second = await r.person("Ivo Reed", "222", true);

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import { join } from "node:path";
 import { keyOf } from "../machines/joined.ts";
@@ -92,7 +93,7 @@ test("[SY07] a vault's settings file reached through a link is never read: no sh
   expect((await syncRun(attic.deps)).copies.map((c) => c.copy)).toEqual([`vault:${mara}`]);
 }, SLOW);
 
-test("[SY16] the sync never runs a program a vault's own git settings name: a copy holding any setting off the Hub's short list is refused before git does anything more in it", async () => {
+releaseTest("[SY16] the sync never runs a program a vault's own git settings name: a copy holding any setting off the Hub's short list is refused before git does anything more in it", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   const mine = vaultPath(attic.t.home, mara!);
   const real = realpathSync(mine);
@@ -214,7 +215,7 @@ test("[SY04] the main machine refuses a push that rewrites or deletes a line of 
   expect(sh(r.vault(mara!), "rev-parse", "HEAD")).toBe(before);
 }, SLOW);
 
-test("[SY14] a send the main machine refuses because another machine's change landed first, after this one looked, is taken and sent again", async () => {
+releaseTest("[SY14] a send the main machine refuses because another machine's change landed first, after this one looked, is taken and sent again", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   const ref = r.vault(mara!);
   let raced = false;
@@ -251,7 +252,7 @@ function annexAt(attic: Added, log: string, sleep = 0): void {
   writeFileSync(join(attic.t.bin, "git-annex"), `#!/bin/sh\n/usr/bin/env | /usr/bin/grep '^GIT_' | /usr/bin/sort > '${log}'\n${sleep ? `/usr/bin/touch '${log}.started'\n/bin/sleep ${sleep}\n` : ""}exec '${process.execPath}' '${join(import.meta.dir, "test-annex.ts")}' "$@"\n`, { mode: 0o755 });
 }
 
-test("[SY21][SY16][SY17] git-annex runs with git's protected settings and nothing the Hub's process inherited, only in the copy's own git folder in the Hub's home, never in one naming a program, and stops with its copy's time", async () => {
+releaseTest("[SY21][SY16][SY17] git-annex runs with git's protected settings and nothing the Hub's process inherited, only in the copy's own git folder in the Hub's home, never in one naming a program, and stops with its copy's time", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   const files = join(vaultPath(attic.t.home, mara!), "files");
   put(files, "scan.pdf", "scan bytes");
@@ -342,7 +343,7 @@ test("[SY16] the main machine checks its copy again once a request's body is in,
   expect(existsSync(ran)).toBe(false);
 }, SLOW);
 
-test("[SY21][SY16] the files sync names no reference but the main machine's: one written in the files folder is never used, one in the copy's own git folder refuses the copy", async () => {
+releaseTest("[SY21][SY16] the files sync names no reference but the main machine's: one written in the files folder is never used, one in the copy's own git folder refuses the copy", async () => {
   const { attic, ids: [mara] } = await withAttic(["Mara Lind"]);
   const mine = vaultPath(attic.t.home, mara!);
   const files = join(mine, "files");
@@ -455,7 +456,7 @@ test("[BD03][SR16] a fetch's answer older than Longest run is removed by the Boa
   expect(answersHeld(r.h.t.home)).toBe("a fetch's answer".length);
 }, SLOW);
 
-test("[BD03][SY17] a send slower than Longest run arrives whole and byte for byte when the Board's minute removes its answer mid-send: the file was open before the client read a byte", async () => {
+releaseTest("[BD03][SY17] a send slower than Longest run arrives whole and byte for byte when the Board's minute removes its answer mid-send: the file was open before the client read a byte", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   const main = r.vault(mara!);
   // 40 pieces of 1 MiB of random bytes, which no compression shortens: a 40 MiB answer sent at 4 MB/s takes 10 s.
@@ -495,7 +496,7 @@ test("[BD03][SY17] a send slower than Longest run arrives whole and byte for byt
   expect(new Bun.CryptoHasher("sha256").update(body).digest("hex")).toBe(whole);
 }, 300_000);
 
-test("[BD03][SY17] a vault fetch as large as the vault is sent from a file on disk with the Hub's memory bounded, and the file goes once a later git request finds it older than Longest run", async () => {
+releaseTest("[BD03][SY17] a vault fetch as large as the vault is sent from a file on disk with the Hub's memory bounded, and the file goes once a later git request finds it older than Longest run", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   const main = r.vault(mara!);
   // 300 pieces of 1 MiB of random bytes: no compression shortens them, so the pack git answers with is over 300 MiB.

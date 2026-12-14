@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, testHome } from "../test-home.ts";
@@ -33,7 +34,7 @@ async function workerFile(sql: ReturnType<typeof connect>, chat: number, machine
   return (await sql`insert into worker_files (worker, name, placed, at_main) values (${worker}, 'plan.txt', ${path}, ${path}) returning id`)[0].id;
 }
 
-test("[BK16][BK17] whole restore stops every writer before replacing a surviving store and starts only after deletion records apply", async () => {
+releaseTest("[BK16][BK17] whole restore stops every writer before replacing a surviving store and starts only after deletion records apply", async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242");
   const chat = await r.h.chat(person, "discord", "boiler");
@@ -74,7 +75,7 @@ test("[BK16][BK17] whole restore stops every writer before replacing a surviving
 }, 120_000);
 
 // Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK15][BK16][BK17][IH10][WK32] ${kind} recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records`, async () => {
+for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16][BK17][IH10][WK32] ${kind} recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records`, async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242", true);
   await syncRun(r.main);
@@ -169,7 +170,7 @@ for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK15][BK16][BK17][I
 
 
 // Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK16][BK37][IH10][WK32] ${kind} chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies`, async () => {
+for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK16][BK37][IH10][WK32] ${kind} chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies`, async () => {
   const r = await backupRig({ listen: "127.0.0.1" });
   const people = [await r.person("Mara Lind", "4242", true), await r.person("Ivo Reed", "4343", true)];
   await syncRun(r.main);

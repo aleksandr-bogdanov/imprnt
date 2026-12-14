@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decide, follow } from "../chat/questions.ts";
@@ -63,7 +64,7 @@ test("[SY24] code refuses a merge that lost a number written in another script's
   expect(same(nested, nested.replace("    > | brakes | 2027 |\n", "") + "\nBrakes 2027.\n")).toBe(false);
 });
 
-test("[SY24] a vault's own attributes never merge two versions of a note without the agent: only the index, tag list and review list keep both sides' lines by themselves", async () => {
+releaseTest("[SY24] a vault's own attributes never merge two versions of a note without the agent: only the index, tag list and review list keep both sides' lines by themselves", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   commit(r.vault(mara), ".gitattributes", "* -text\n*.md merge=union\n");
@@ -83,7 +84,7 @@ test("[SY24] a vault's own attributes never merge two versions of a note without
   expect(await r.h.sql`select 1 from questions where kind = 'sync-merge'`).toHaveLength(1);
 }, SLOW);
 
-test("[SY12][SY13] a note this machine changed and the other deleted stays, with a file beside it that says so; the sync stays stopped until a person keeps or deletes the note", async () => {
+releaseTest("[SY12][SY13] a note this machine changed and the other deleted stays, with a file beside it that says so; the sync stays stopped until a person keeps or deletes the note", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   commit(r.vault(mara), "wiki/life/car.md", "# Car\n\nPlate KA-123.\n");
@@ -107,7 +108,7 @@ test("[SY12][SY13] a note this machine changed and the other deleted stays, with
   expect(read(r.vault(mara), "wiki/life/car.other-machine.md")).toBeNull();
 }, SLOW);
 
-test("[SY24] an agent's merge is offered for Undo only once it is sent to the main machine, never while another note stops the sync", async () => {
+releaseTest("[SY24] an agent's merge is offered for Undo only once it is sent to the main machine, never while another note stops the sync", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   commit(r.vault(mara), "wiki/life/car.md", "# Car\n\nPlate KA-123.\n");
@@ -133,7 +134,7 @@ test("[SY24] an agent's merge is offered for Undo only once it is sent to the ma
   expect(sh(r.vault(mara), "log", "-1", "--format=%s", asked[0].commit)).toBe("Merged two versions of Car\n");
 }, SLOW);
 
-test("[SY04][SY12] a binary file both copies changed keeps both versions, the other one beside it, stops the sync on that vault and names it; once one is left, the sync carries on", async () => {
+releaseTest("[SY04][SY12] a binary file both copies changed keeps both versions, the other one beside it, stops the sync on that vault and names it; once one is left, the sync carries on", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const bytes = (n: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, n]);
@@ -163,7 +164,7 @@ test("[SY04][SY12] a binary file both copies changed keeps both versions, the ot
   expect([...await Bun.file(join(r.vault(mara), "wiki/life/plan.png")).bytes()]).toEqual([...bytes(3)]);
 }, SLOW);
 
-test("[SY04] the other machine's version of a binary file never takes the place of a file there already: it gets the next free name, and the sync waits on that one", async () => {
+releaseTest("[SY04] the other machine's version of a binary file never takes the place of a file there already: it gets the next free name, and the sync waits on that one", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const bytes = (n: number) => new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, n]);
@@ -219,7 +220,7 @@ test("[SY11] when two copies changed the review list, both sides' lines are kept
   expect(await r.h.sql`select 1 from questions`).toEqual([]);
 }, SLOW);
 
-test("[SY04] the merge runs with the vault to itself: while another writer holds it, nothing is merged or written there, and the next run merges", async () => {
+releaseTest("[SY04] the merge runs with the vault to itself: while another writer holds it, nothing is merged or written there, and the next run merges", async () => {
   const { r, mara, attic, mine } = await clashed();
   const lock = join(mine, ".git", "imprnt.lock");
   writeFileSync(lock, String(process.pid));
@@ -235,7 +236,7 @@ test("[SY04] the merge runs with the vault to itself: while another writer holds
   expect(read(r.vault(mara), "wiki/life/car.md")).toBe("# Car\n\nPlate KA-125, changed from KA-124.\n");
 }, SLOW);
 
-test("[SY24][SY04] the agent's merge is written only with the vault to itself; while another holds it, nothing is written and the next run asks again", async () => {
+releaseTest("[SY24][SY04] the agent's merge is written only with the vault to itself; while another holds it, nothing is written and the next run asks again", async () => {
   const { r, mara, attic, mine } = await clashed();
   const flag = join(attic.t.root, "go");
   attic.t.engines.script({ steps: [{ wait: flag }] });
@@ -257,7 +258,7 @@ test("[SY24][SY04] the agent's merge is written only with the vault to itself; w
   expect(read(r.vault(mara), "wiki/life/car.md")).toBe("# Car\n\nPlate KA-125, changed from KA-124.\n");
 }, SLOW);
 
-test("[SY24][SY04] Undo names the agent's own merge commit, read while the vault is still held, never a commit another writer made after it", async () => {
+releaseTest("[SY24][SY04] Undo names the agent's own merge commit, read while the vault is still held, never a commit another writer made after it", async () => {
   const { attic, mine, r } = await clashed();
   const git = Bun.which("git")!;
   // Another writer that respects the vault's hold commits the moment the hold is gone after the agent's merge.
@@ -276,7 +277,7 @@ test("[SY24][SY04] Undo names the agent's own merge commit, read while the vault
   expect(sh(mine, "log", "-1", "--format=%s", q.commit)).toBe("Merged two versions of Car\n");
 }, SLOW);
 
-test("[SY24][SY04] a note changed while the agent merges it is never overwritten by the merge", async () => {
+releaseTest("[SY24][SY04] a note changed while the agent merges it is never overwritten by the merge", async () => {
   const { r, mara, attic, mine } = await clashed();
   const flag = join(attic.t.root, "go");
   attic.t.engines.script({ steps: [{ wait: flag }] });
@@ -306,7 +307,7 @@ test("[SY12] an answer that is not a merge in the agreed shape is no merge: both
   expect(attic.t.engines.calls().length).toBe(1);
 }, SLOW);
 
-test("[SY24] the merge is a job of the person's General through the gate every engine run passes: a held plan holds it, and the next run asks once the hold is gone", async () => {
+releaseTest("[SY24] the merge is a job of the person's General through the gate every engine run passes: a held plan holds it, and the next run asks once the hold is gone", async () => {
   const { r, mara, attic } = await clashed();
   const resets = new Date(r.h.t.clock.now().getTime() + 60 * 60_000);
   await r.h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 100, ${resets}, ${r.h.t.clock.now()})`;
@@ -321,7 +322,7 @@ test("[SY24] the merge is a job of the person's General through the gate every e
   expect(jobs.map((j: { kind: string; machine: string; person: number; general: boolean; stopped_at: Date | null }) => [j.kind, j.machine, Number(j.person), j.general, j.stopped_at !== null])).toEqual([["merge", "attic", mara, true, true]]);
 }, SLOW);
 
-test("[SY24][SY04] Undo never goes into a copy with a change half done or one whose settings name a program: it says it could not, and leaves it as it is", async () => {
+releaseTest("[SY24][SY04] Undo never goes into a copy with a change half done or one whose settings name a program: it says it could not, and leaves it as it is", async () => {
   const { r, mara, attic } = await clashed();
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Car\n\nPlate KA-125, changed from KA-124.\n" }] });
   expect((await syncRun(attic.deps)).copies[0]).toMatchObject({ state: "ok" });
@@ -350,7 +351,7 @@ test("[SY24][SY04] Undo never goes into a copy with a change half done or one wh
   expect(sh(main, "rev-parse", "HEAD")).toBe(head);
 }, SLOW);
 
-test("[SY24] Undo of a merge of a shared note, asked of every person: a press that could not revert stops no other person's, the first that does reverts it once, and every press after it finds it done", async () => {
+releaseTest("[SY24] Undo of a merge of a shared note, asked of every person: a press that could not revert stops no other person's, the first that does reverts it once, and every press after it finds it done", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   const sam = await r.person("Sam Okafor", "222", true);

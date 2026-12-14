@@ -30,6 +30,14 @@ The install fetches the Hub, checks Tailscale and asks whether this is the main 
 
 The behaviour is written down in [`specs/`](specs/): pages `1xx` are Core, `2xx` the Hub, and [`000-everywhere.md`](specs/000-everywhere.md) holds the rules for both. Each rule has an ID, and the tests carry the IDs they prove. Marks: ✅ built and tested, ⚠️ partly built, 🔲 not built yet.
 
+## Tests
+
+Run the Hub's tests from `hub/` with `bun run test`, never a bare `bun test`. It runs four test files at a time, each on its own database port, with the fake platforms and engines.
+
+- `bun run test src/chat/turns.test.ts src/sync`: only the files or folders a change touches. Use this while working.
+- `bun run test`: every file, the run before a merge.
+- `bun run test --gate`: adds the slow tests marked `releaseTest`, the release gate. Run it before a release that is not a beta.
+
 ## License
 
 MIT

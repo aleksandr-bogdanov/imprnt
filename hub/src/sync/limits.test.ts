@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { decide, follow } from "../chat/questions.ts";
@@ -41,7 +42,7 @@ async function withAttic(names: string[], zone = false): Promise<{ r: Rig; ids: 
 
 const auth = (attic: Added) => ({ authorization: `Basic ${Buffer.from(`attic:${keyOf(attic.t.home)}`).toString("base64")}` });
 
-test("[SY17] one time limit covers a copy of the zone from its first pass to its second: time spent before its second pass counts", async () => {
+releaseTest("[SY17] one time limit covers a copy of the zone from its first pass to its second: time spent before its second pass counts", async () => {
   const { r, ids: [mara, sam] } = await withAttic(["Mara Lind", "Sam Okafor"], true);
   await syncRun(r.main);
   const maraZone = realpathSync(join(r.vault(mara!), ZONE));
@@ -118,7 +119,7 @@ test("[SY17] the main machine's git work for a request ends when the request end
   expect(alive()).toBe(false);
 }, SLOW);
 
-test("[SY03] a git request the main machine answers after more than the Board's idle time still gets its answer", async () => {
+releaseTest("[SY03] a git request the main machine answers after more than the Board's idle time still gets its answer", async () => {
   const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
   loggedGit(r.h.t, join(r.h.t.root, "git.log"), `if [ "$1" = http-backend ]; then /bin/sleep 12; fi`);
   const res = await fetch(`http://127.0.0.1:${r.board.port}/git/vault/${mara}/info/refs?service=git-upload-pack`, { headers: auth(attic) });
@@ -150,7 +151,7 @@ test("[SY07] a copy that is another repository naming the right reference is ref
   expect((await fetch(refs, { headers: auth(attic) })).status).toBe(404);
 }, SLOW);
 
-test("[SY24][SY18] Undo of a shared note's merge counts as done only once its revert reached the zone's reference: until then the question stays and the note is named", async () => {
+releaseTest("[SY24][SY18] Undo of a shared note's merge counts as done only once its revert reached the zone's reference: until then the question stays and the note is named", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   const sam = await r.person("Sam Okafor", "222", true);
@@ -204,7 +205,7 @@ test("[IH30] Retire machine waits for a machine's fresh count no longer than its
   }
 }, SLOW);
 
-test("[SY15] a failure of the shared notes reaches each person's General once, not once for every copy of them that failed", async () => {
+releaseTest("[SY15] a failure of the shared notes reaches each person's General once, not once for every copy of them that failed", async () => {
   const { r, ids: [mara, sam] } = await withAttic(["Mara Lind", "Sam Okafor"], true);
   await syncRun(r.main);
   // The zone's reference holds a setting the Hub does not go in with: both people's copies fail on this machine.

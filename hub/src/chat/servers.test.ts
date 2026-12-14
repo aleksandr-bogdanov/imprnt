@@ -1,5 +1,6 @@
 import { PinnedClock } from "../clock.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { join, resolve } from "node:path";
 import { symlinkSync, writeFileSync, readFileSync, unlinkSync } from "node:fs";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
@@ -38,7 +39,7 @@ function setup() {
   return { t, discord };
 }
 
-test("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][MS02][MS29][BD49] two installed people use separate servers through one bot", async () => {
+releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][MS02][MS29][BD49] two installed people use separate servers through one bot", async () => {
   const { t, discord } = setup();
   const first = discord.guild.id;
   const second = discord.addServer("Cedar room");
@@ -162,7 +163,7 @@ test("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][MS02][M
   expect(discord.channels.has(manualA.id)).toBe(true);
 }, SLOW);
 
-test("[IH26][IH28][BD49] invitation uses application id and checked permission bits; unjoined servers refuse until invited", async () => {
+releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permission bits; unjoined servers refuse until invited", async () => {
   const { t, discord } = setup();
   discord.application.id = "900000000000000099";
   discord.joined.clear();
@@ -200,7 +201,7 @@ test("[IH26][IH28][BD49] invitation uses application id and checked permission b
   expect([...discord.channels.values()].filter(c => c.type === 4)).toHaveLength(2);
 }, SLOW);
 
-test("[IH28][IH26] the install prepares a server's folders once, however many people it adds there", async () => {
+releaseTest("[IH28][IH26] the install prepares a server's folders once, however many people it adds there", async () => {
   const { t, discord } = setup();
   const first = discord.guild.id;
   discord.person("111", "Mara Lind");

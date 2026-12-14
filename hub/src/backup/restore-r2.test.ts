@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -22,7 +23,7 @@ async function until(check: () => boolean): Promise<void> {
   expect(check()).toBe(true);
 }
 
-test("[BK16][BK17] main recovery closes added-machine admission, waits for its stopper and fences old and new connections through deletion cleanup", async () => {
+releaseTest("[BK16][BK17] main recovery closes added-machine admission, waits for its stopper and fences old and new connections through deletion cleanup", async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242", true);
   await syncRun(r.main);

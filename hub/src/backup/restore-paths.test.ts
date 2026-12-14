@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, testHome } from "../test-home.ts";
@@ -14,7 +15,7 @@ import { backupRig, withTools } from "./test-backup.ts";
 afterEach(doneAll);
 
 // Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
-for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK15][BK16] ${kind} recovery identifies the archived home below files, logs and engines ancestors, at the same home and after moving`, async () => {
+for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[BK15][BK16] ${kind} recovery identifies the archived home below files, logs and engines ancestors, at the same home and after moving`, async () => {
   const parent = testHome();
   const inside = join(parent.root, "files/logs/engines");
   mkdirSync(inside, { recursive: true });

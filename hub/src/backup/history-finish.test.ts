@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { doneAll } from "../test-home.ts";
 import { setting } from "../chat/test-chats.ts";
 import { ownTurn, tool } from "../chat/test-lifecycle.ts";
@@ -45,7 +46,7 @@ async function setup() {
   return { r, chat: chat!, person, at, old, covered, copy, moved, qdeps, incoming };
 }
 
-test("[X25][AP16] real terminal question states release history without a claim stamp", async () => {
+releaseTest("[X25][AP16] real terminal question states release history without a claim stamp", async () => {
   const s = await setup();
   const original = await s.old("Finished recipe");
   const ids: number[] = [];
@@ -105,7 +106,7 @@ test("[X25][AP15] an approval survives a failed final edit until the current dec
   expect(await s.r.h.sql`select 1 from questions where id = ${id}`).toHaveLength(0);
 }, SLOW);
 
-test("[X25][MS31] quoted upload references release payloads when their live readers move", async () => {
+releaseTest("[X25][MS31] quoted upload references release payloads when their live readers move", async () => {
   const s = await setup();
   const source = await s.old("Send the recipe file");
   const [u] = await s.r.h.sql`insert into uploads (message, chat, name, photo, bytes, stored_at)
@@ -165,7 +166,7 @@ test("[X25][AM23] repeated agent sends keep their receipt and reject changed wor
   expect(await s.r.h.sql`select id from messages where chat = ${s.chat.id}`).toHaveLength(2);
 }, SLOW);
 
-test("[X25][MS31] moved history reads quoted-only recipe text beside its referring reply", async () => {
+releaseTest("[X25][MS31] moved history reads quoted-only recipe text beside its referring reply", async () => {
   const s = await setup();
   const reply = await s.incoming("How many apples?", "old-recipe", "Use five apples and bake slowly");
   const original = Number((await s.r.h.message("old-recipe")).id);

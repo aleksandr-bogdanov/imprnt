@@ -1,5 +1,6 @@
 import { macHelperName } from "./mac-service-helper.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "./test-gate.ts";
 import { chmodSync, statSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { install, startParts, uninstallServices } from "./install.ts";
@@ -32,7 +33,7 @@ function rig(platform: "darwin" | "linux", t = testHome()) {
   return { t, hub, fake, services };
 }
 
-test("[IH04][IH19] a Mac install rerun from a different shell PATH repairs every registration and reaches the model key", async () => {
+releaseTest("[IH04][IH19] a Mac install rerun from a different shell PATH repairs every registration and reaches the model key", async () => {
   const { t, hub, fake, services } = rig("darwin");
   const run = (current: typeof services, programs: typeof t.programs, key: string) => install({
     ...t, hub, platform: "darwin", services: current, programs, say() {},

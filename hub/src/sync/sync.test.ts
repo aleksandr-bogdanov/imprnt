@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
@@ -24,7 +25,7 @@ async function shown(sql: Parameters<typeof warnings>[0]): Promise<string[]> {
   return (await warnings(sql)).map((w) => `${said(w.what)} ${said(w.todo)}`);
 }
 
-test("[SY01][SY03] every person's vault has a copy on an added machine, the other people's included; a run saves what agents wrote there, takes the main machine's changes and sends its own", async () => {
+releaseTest("[SY01][SY03] every person's vault has a copy on an added machine, the other people's included; a run saves what agents wrote there, takes the main machine's changes and sends its own", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const sam = await r.person("Sam Okafor", "222");
@@ -86,7 +87,7 @@ test("[SY07] a folder at a vault's place that holds another repository is never 
   expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonOther")} The sync tries again by itself, and this warning goes once a sync works.`);
 }, SLOW);
 
-test("[SY16] the sync never runs a program a vault's own git settings name: a vault whose settings name one is refused with that reason, and a hook never runs", async () => {
+releaseTest("[SY16] the sync never runs a program a vault's own git settings name: a vault whose settings name one is refused with that reason, and a hook never runs", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const sam = await r.person("Sam Okafor", "222");
@@ -136,7 +137,7 @@ test("[SY16] the sync never runs a program a vault's own git settings name: a va
   expect(existsSync(ran)).toBe(false);
 }, SLOW);
 
-test("[SY04] the sync never throws away a change: changes on both sides and changes not saved all end up on both copies, and it never resets, cleans or forces", async () => {
+releaseTest("[SY04] the sync never throws away a change: changes on both sides and changes not saved all end up on both copies, and it never resets, cleans or forces", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -163,7 +164,7 @@ test("[SY04] the sync never throws away a change: changes on both sides and chan
   for (const l of ran) expect(l).not.toMatch(/^(reset|clean|rebase|checkout|restore|stash)\b|--force|(^| )-f( |$)|\+HEAD|--hard/);
 }, SLOW);
 
-test("[SY14] when another machine sent first, the run takes that change and sends again, Send tries at most, and neither change is lost", async () => {
+releaseTest("[SY14] when another machine sent first, the run takes that change and sends again, Send tries at most, and neither change is lost", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -211,7 +212,7 @@ test("[SY11] when two copies changed the index, the tag list or the review list,
   expect(await r.h.sql`select 1 from questions`).toEqual([]);
 }, SLOW);
 
-test("[SY24] two versions of one note are merged by an agent on the machine, on the household's default setup; code checks nothing is lost, and the line has Undo, which brings both versions back", async () => {
+releaseTest("[SY24] two versions of one note are merged by an agent on the machine, on the household's default setup; code checks nothing is lost, and the line has Undo, which brings both versions back", async () => {
   const { r, mara, attic, mine } = await clashed();
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Car\n\nPlate KA-125, changed from KA-124.\n" }] });
   const run = await syncRun(attic.deps);
@@ -251,7 +252,7 @@ test("[SY24] two versions of one note are merged by an agent on the machine, on 
   expect(await shown(r.h.sql)).toContain(`Mara Lind's vault: two versions of Car Ask an agent on ${r.h.t.machine} to merge the two versions of Car in Mara Lind's vault. The next sync sends it.`);
 }, SLOW);
 
-test("[SY12][SY13] a merge code refuses stops the sync on that vault, both versions stay in the note and the Board names it; once the note holds one version the next run carries on by itself", async () => {
+releaseTest("[SY12][SY13] a merge code refuses stops the sync on that vault, both versions stay in the note and the Board names it; once the note holds one version the next run carries on by itself", async () => {
   const { r, mara, attic, mine } = await clashed();
   // The agent's merge drops the main machine's plate: refused.
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Car\n\nPlate KA-125.\n" }] });
@@ -315,7 +316,7 @@ test("[SY17] one run keeps one copy Longest run on one copy at most: then its gi
   expect(await warnings(r.h.sql)).toEqual([]);
 }, SLOW);
 
-test("[SY18] the shared zone syncs like a vault, in every person's vault: one run on each machine brings a change to every copy, and the vaults never take it in", async () => {
+releaseTest("[SY18] the shared zone syncs like a vault, in every person's vault: one run on each machine brings a change to every copy, and the vaults never take it in", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   const sam = await r.person("Sam Okafor", "222", true);
@@ -404,7 +405,7 @@ test("[SY01] the main machine's copies go only to a joined machine proving itsel
   expect(existsSync(vaultPath(attic.t.home, mara))).toBe(false);
 }, SLOW);
 
-test("[SY03] vaults with many changes on both sides sync: every change of each side reaches the other", async () => {
+releaseTest("[SY03] vaults with many changes on both sides sync: every change of each side reaches the other", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -421,7 +422,7 @@ test("[SY03] vaults with many changes on both sides sync: every change of each s
   }
 }, SLOW);
 
-test("[SY04] a send the main machine refuses, while its copy holds changes it has not saved, loses nothing: it asks the main machine to save them, and the next run sends", async () => {
+releaseTest("[SY04] a send the main machine refuses, while its copy holds changes it has not saved, loses nothing: it asks the main machine to save them, and the next run sends", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -445,7 +446,7 @@ function deadPid(): number {
   return Bun.spawnSync(["true"]).pid;
 }
 
-test("[SY04][X31] a vault lock left by a killed process is taken over at the next run, on an added machine's copy and in the main machine's vault; one held by a running process stays busy", async () => {
+releaseTest("[SY04][X31] a vault lock left by a killed process is taken over at the next run, on an added machine's copy and in the main machine's vault; one held by a running process stays busy", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const sam = await r.person("Sam Okafor", "222");

@@ -1,6 +1,7 @@
 import "../chat/harvester.ts";
 import "../workers/workers.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, realpathSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { onStart, openRecord, orphans, recordLeft } from "../chat/cutoff.ts";
@@ -909,7 +910,7 @@ for (const config of ["preload", "broken"] as const) test(`[EN29][X03] the launc
   expect(await sql`select marker from engine_processes`).toEqual([]);
 }, 60_000);
 
-test("[EN29] the Bun servers a kept session starts in its folder ignore a Bun configuration and environment file planted there", async () => {
+releaseTest("[EN29] the Bun servers a kept session starts in its folder ignore a Bun configuration and environment file planted there", async () => {
   const { t, sql, chat, deps } = await machine();
   const sessions = new Sessions(deps, sessionJobs(sql, t.machine, t.clock));
   onDone(() => sessions.endAll());

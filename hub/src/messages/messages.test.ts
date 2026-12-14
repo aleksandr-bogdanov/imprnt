@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { answer, type McpContext } from "../mcp/server.ts";
 import { FakeHarvester, household, ownTurn, press, questionPost, read, realVault, startLife, tool, until } from "../chat/test-lifecycle.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -526,7 +527,7 @@ test("[AM28] the target archived after the send tells the sending chat the messa
   expect((await agentRows(h)).filter((m) => Number(m.chat) === Number(garden.id)).map((m) => m.outcome)).toEqual([null, null]);
 }, SLOW);
 
-test("[AM32] during the receiving person's quiet hours the receiving chat's turn runs and replies at once; the message and its answer show in that chat when the quiet hours end", async () => {
+releaseTest("[AM32] during the receiving person's quiet hours the receiving chat's turn runs and replies at once; the message and its answer show in that chat when the quiet hours end", async () => {
   const { h, ben, recipes, garden } = await two();
   await h.sql`update people set quiet = '08:00-09:10' where id = ${ben.id}`;
   h.script({

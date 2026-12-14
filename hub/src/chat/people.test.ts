@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
@@ -45,7 +46,7 @@ function household(): { t: TestHome; discord: FakeDiscord; telegram: FakeTelegra
   return { t, discord, telegram };
 }
 
-test("[IH26][IH27][IH28] install with 2 people: the one running it first, then another until the answer is no; each gets their account, General and own vault, and Discord gets its Chats and Archive folders", async () => {
+releaseTest("[IH26][IH27][IH28] install with 2 people: the one running it first, then another until the answer is no; each gets their account, General and own vault, and Discord gets its Chats and Archive folders", async () => {
   const { t, discord, telegram } = household();
   // An Archive the server had already, where a role of the household's may write.
   const helpers = discord.role("helpers", 0n);
@@ -134,7 +135,7 @@ test("[IH28] a Chats or Archive category that already exists is used, never made
   expect([...discord.channels.values()].find((c) => c.name.startsWith("General "))!.parent_id).toBe(chats.id);
 }, SLOW);
 
-test("[IH26] two people with the same name each get their own vault and their own General, never one the other's", async () => {
+releaseTest("[IH26] two people with the same name each get their own vault and their own General, never one the other's", async () => {
   const { t, discord, telegram } = household();
   telegram.person(503, "Mara", "Lind");
   const r = await t.install(["main", "", "both", discord.token, telegram.token, `discord 111 ${discord.guild.id}`, "y", "telegram 503", "n"]);
@@ -151,7 +152,7 @@ test("[IH26] two people with the same name each get their own vault and their ow
   expect(chats).toEqual([{ person: people[0]!.id, platform: "discord" }, { person: people[1]!.id, platform: "telegram" }]);
 }, SLOW);
 
-test("[IH26][CH58][CH59] the install refuses a second app; one General per person, and repeated names take the next free number", async () => {
+releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General per person, and repeated names take the next free number", async () => {
   const { t, discord, telegram } = household();
   telegram.person(501, "Mara", "Lind");
   telegram.person(503, "Mara", "Lind");
@@ -208,7 +209,7 @@ test("[CH52] a General keeps the channel name Discord gave it as it is made, so 
   expect(name).toBe(`🏠-${general.channel_name}`);
 }, SLOW);
 
-test("[IH26] an account named twice, or one another person has, is refused before anything is made for the person, and the install asks again", async () => {
+releaseTest("[IH26] an account named twice, or one another person has, is refused before anything is made for the person, and the install asks again", async () => {
   const { t, discord } = household();
   discord.person("222", "Kit Moss");
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}, discord 111 ${discord.guild.id}`, `discord 111 ${discord.guild.id}`, "y", `discord 111 ${discord.guild.id}`, `discord 222 ${discord.guild.id}`, "n"]);
@@ -247,7 +248,7 @@ test("[IH15] after the install the Hub tests the bot's rights: with one missing 
   expect(discord.requests.filter((q) => q.method === "GET" && q.path.endsWith(`/channels/${general.id}/messages`))).toEqual([]);
 }, SLOW);
 
-test("[IH05][IH28] rerunning install waits out a Discord channel-list 429 without duplicating anything", async () => {
+releaseTest("[IH05][IH28] rerunning install waits out a Discord channel-list 429 without duplicating anything", async () => {
   const { t, discord } = household();
   expect((await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "n"])).code).toBe(0);
   const before = [...discord.channels.values()];

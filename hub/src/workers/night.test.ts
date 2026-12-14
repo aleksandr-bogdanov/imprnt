@@ -1,5 +1,6 @@
 import { FileChannel, fileSockets } from "./transfer.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
@@ -9,7 +10,7 @@ import { pulls } from "./files.ts";
 
 afterEach(doneAll, 60_000);
 
-test("[WK32][WK35][X25] a progressing worker file streams to disk beyond one minute and releases its report", async () => {
+releaseTest("[WK32][WK35][X25] a progressing worker file streams to disk beyond one minute and releases its report", async () => {
   const x = await twoMachines();
   await x.joined();
   // Stop the in-process services, not the underlying fake service flags: otherwise advancing

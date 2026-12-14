@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone, testHome } from "../test-home.ts";
@@ -62,7 +63,7 @@ test("[IH10][IH19][IH37] added-machine refresh keeps only chats and repair servi
   expect(existsSync(x.a.home.data)).toBe(false);
 }, 120_000);
 
-test("[IH37][GF22] requested refresh installs untouched dashboards and asks once about personal edits with automatic install steps off", async () => {
+releaseTest("[IH37][GF22] requested refresh installs untouched dashboards and asks once about personal edits with automatic install steps off", async () => {
   const t = testHome();
   expect((await t.install()).code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine));
@@ -271,7 +272,7 @@ const grafanaStates = {
   "API error": { platform: "linux", said: WAITS, kind: "repairGrafanaDashboards" },
   "no API connection": { platform: "linux", said: WAITS, kind: "repairGrafanaGone" },
 } as const;
-for (const [state, c] of Object.entries(grafanaStates)) test(`[IH29][IH37][GF23] Update completes on the new version when Grafana is ${state}`, async () => {
+for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37][GF23] Update completes on the new version when Grafana is ${state}`, async () => {
   const t = testHome();
   expect((await t.install()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);
@@ -327,7 +328,7 @@ for (const [state, c] of Object.entries(grafanaStates)) test(`[IH29][IH37][GF23]
 // Update's own deadline reaches the refresh, as the updater hands it.
 // Each hang ends on its own command's time and is said once by its cause, never followed by the waits line (X35).
 const hungCause: Record<string, string> = { run: "Docker could not start Grafana's containers", ps: "Docker did not answer when the install listed its containers" };
-for (const hangs of [["network create", "rm", "run"], ["ps"]]) test(`[IH29][IH37][GF23][X35] an Update finishes when Docker answers but hangs on ${hangs.join(", ")}: Grafana waits, within its own time`, async () => {
+for (const hangs of [["network create", "rm", "run"], ["ps"]]) releaseTest(`[IH29][IH37][GF23][X35] an Update finishes when Docker answers but hangs on ${hangs.join(", ")}: Grafana waits, within its own time`, async () => {
   const t = testHome();
   expect((await t.install()).code).toBe(0);
   const { fake, docker } = await refreshGrafana(t);

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { decide, follow } from "../chat/questions.ts";
@@ -95,7 +96,7 @@ function gitView(dir: string) {
   };
 }
 
-test("[SR35] a copy with a commit the others lack and a merge left half done: snapshotted, its clash merged by the merge agent with nothing lost, published as one commit whose Undo brings back the other copies as they were before it", async () => {
+releaseTest("[SR35] a copy with a commit the others lack and a merge left half done: snapshotted, its clash merged by the merge agent with nothing lost, published as one commit whose Undo brings back the other copies as they were before it", async () => {
   const { r, mara, attic, mine } = await brokenMerge();
   const main = r.vault(mara);
   const mainBefore = sh(main, "rev-parse", "HEAD").trim();
@@ -133,7 +134,7 @@ test("[SR35] a copy with a commit the others lack and a merge left half done: sn
   expect(read(main, "wiki/life/garden.md")).toBeNull();
 }, SLOW);
 
-test("[SR35] a step that fails once the operation is ended, the agent's merge or the send, leaves the copy exactly as it was, and the warning stays", async () => {
+releaseTest("[SR35] a step that fails once the operation is ended, the agent's merge or the send, leaves the copy exactly as it was, and the warning stays", async () => {
   const { r, mara, attic, mine } = await brokenMerge();
   const main = r.vault(mara);
   const was = gitView(mine);
@@ -174,7 +175,7 @@ test("[SR35] a clash a person already began to settle, its markers still there a
   expect((await rig.warnings()).filter((w) => w.kind === "repair-failed").length).toBe(1);
 }, SLOW);
 
-test("[SR35] with no clash left, the repair's own line with Undo; Undo takes back the repaired copy's side on the others", async () => {
+releaseTest("[SR35] with no clash left, the repair's own line with Undo; Undo takes back the repaired copy's side on the others", async () => {
   const r = await copiesRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -204,7 +205,7 @@ test("[SR35] with no clash left, the repair's own line with Undo; Undo takes bac
   expect(read(r.vault(mara), "wiki/life/car.md")).toBe("# Car\n\nPlate KA-123.\n");
 }, SLOW);
 
-test("[SR35] a pick stopped on a clash goes to the merge agent from the pick's own two sides; while another writer holds the vault, the copy is left exactly as it is and the warning stays", async () => {
+releaseTest("[SR35] a pick stopped on a clash goes to the merge agent from the pick's own two sides; while another writer holds the vault, the copy is left exactly as it is and the warning stays", async () => {
   const r = await copiesRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -288,7 +289,7 @@ async function household() {
   return { h, mara: ids[0]!, sam: ids[1]!, zoneOf };
 }
 
-test("[SR08] the main machine's vault and the zone's reference both missing: the reference is made first, and the vault made again joins the zone in the same pass", async () => {
+releaseTest("[SR08] the main machine's vault and the zone's reference both missing: the reference is made first, and the vault made again joins the zone in the same pass", async () => {
   const { h, mara, sam, zoneOf } = await household();
   const shared = readdirSync(zoneOf(sam)!);
   rmSync(vaultPath(h.t.home, mara), { recursive: true });
@@ -305,7 +306,7 @@ test("[SR08] the main machine's vault and the zone's reference both missing: the
   expect((await h.sql`select zone_join from people where id = ${mara}`)[0].zone_join).toBeNull();
 }, SLOW);
 
-test("[SR08] a vault made again whose join to the zone did not finish is joined on its own at a later pass", async () => {
+releaseTest("[SR08] a vault made again whose join to the zone did not finish is joined on its own at a later pass", async () => {
   const { h, mara, zoneOf } = await household();
   // Made again by its install step, as a repair whose join failed leaves it: a vault with no copy of the zone.
   rmSync(vaultPath(h.t.home, mara), { recursive: true });

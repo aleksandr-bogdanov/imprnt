@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { join } from "node:path";
 import { writeValue } from "../secrets/store.ts";
 import { testBoard } from "../board/test-board.ts";
@@ -215,7 +216,7 @@ test("[AP14][AP07] a corrected request edits the same message, never a second on
   expect(retryStart(h)).toBe(90);
 }, SLOW);
 
-test("[AP17] with the Hub offline a press on Discord fails where the person sees it and the buttons stay; a press on Telegram reaches the Hub when it is back, and one the Hub could not decide comes again", async () => {
+releaseTest("[AP17] with the Hub offline a press on Discord fails where the person sees it and the buttons stay; a press on Telegram reaches the Hub when it is back, and one the Hub could not decide comes again", async () => {
   const { h, mara } = await household();
   const dq = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   const tq = await ask(kinds(h), settingQuestion(mara.telegram!.id, mara.id, "retryMost", "20"), h.t.clock.now());

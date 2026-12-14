@@ -2,6 +2,7 @@ import { usageLines } from "./lines.ts";
 import { connect } from "../store/postgres.ts";
 import { ADMIN_LOGIN } from "../home.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
@@ -336,7 +337,7 @@ for (const key of [false, true]) test(`[LG08][LG40][MS25] an acknowledged ${key 
   expect((await h.sql`select state from logins`)[0].state).toBe("works");
 }, SLOW);
 
-test("[MS15][LG28] a provider that fails is told only on its second failure, on the Board; the card says why from the first failure; it is tried again every Retry, and the message is answered once it works", async () => {
+releaseTest("[MS15][LG28] a provider that fails is told only on its second failure, on the Board; the card says why from the first failure; it is tried again every Retry, and the message is answered once it works", async () => {
   expect(DEFAULTS().providerRetry).toBe(5);
   expect(DEFAULTS().failuresBeforeTelling).toBe(2);
   const h = await chatHome({ preset: KEYED });
@@ -412,7 +413,7 @@ test("[LG01][LG02] each machine keeps its own login: a login refused on one mach
   expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new login"))).toEqual([]);
 }, SLOW);
 
-test("[LG08][LG13][LG28] each engine's own refused-login words, as its pinned source writes them, hold the message and reach each person, and a real reply that works ends it: Claude Code's `authentication_failed`, Codex's refresh refused for good on its error stream; Codex's failed connection is the provider failing", async () => {
+releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pinned source writes them, hold the message and reach each person, and a real reply that works ends it: Claude Code's `authentication_failed`, Codex's refresh refused for good on its error stream; Codex's failed connection is the provider failing", async () => {
   const h = await chatHome({ preset: OPUS });
   setting(h, { presets: [OPUS, CODEX] });
   const { id, discord: md } = await h.person("Mara Lind", { discord: "111" });
@@ -649,7 +650,7 @@ test("[LG28] a throttle is the provider failing, never out of credit: OpenAI's 4
   for (const y of [m, x]) expect((await runUntil(h, y.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
 }, SLOW);
 
-test("[LG28] OpenCode invalid provider output is held and told on its second failure; a working reply ends it", async () => {
+releaseTest("[LG28] OpenCode invalid provider output is held and told on its second failure; a working reply ends it", async () => {
   const h = await chatHome({ preset: KEYED });
   writeFileSync(join(h.t.home.keys, "openrouter"), "sk-or-v1-test-0123456789abcdef\n");
   const { discord: md } = await h.person("Mara Lind", { discord: "111" });

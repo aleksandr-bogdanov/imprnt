@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readdirSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -50,7 +51,7 @@ test("[CH56][X35] a channel made by hand whose rename was refused becomes a chat
   expect(read(h, mara.discord!.place).filter(s => s === text)).toHaveLength(1);
 }, SLOW);
 
-test("[CH02][IH28][BD49] a Chats 2 deleted by hand is dropped from the Hub's list once found, so the next Add makes its General in one request", async () => {
+releaseTest("[CH02][IH28][BD49] a Chats 2 deleted by hand is dropped from the Hub's list once found, so the next Add makes its General in one request", async () => {
   const { h } = await household({ start: false });
   const add = board(h);
   h.discord.person("222", "Sam Okafor");

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { mkdirSync, readFileSync, writeFileSync, ftruncateSync, openSync, closeSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { deliver, pulls } from "./files.ts";
@@ -42,7 +43,7 @@ test("[WK22][WK33][BD52] a late job Stop reaches a worker back in Waiting and a 
   expect((await h.sql`select text from messages where platform_id = ${`worker-${running.id}`}`)[0].text).toContain("stopped on the Board");
 }, 120_000);
 
-test.each([16 * 1024 ** 2, 4 * 1024 ** 3 + 1])("[WK32][WK35][VN17] deliver and pulls bound bytes held behind a slow disk for %s bytes", async size => {
+releaseTest.each([16 * 1024 ** 2, 4 * 1024 ** 3 + 1])("[WK32][WK35][VN17] deliver and pulls bound bytes held behind a slow disk for %s bytes", async size => {
   const x = await twoMachines(); await x.joined();
   await x.services.stop("chats"); await x.atticServices.stop("chats");
   const chat = await x.h.chat(x.mara.id, "discord", "Plants");

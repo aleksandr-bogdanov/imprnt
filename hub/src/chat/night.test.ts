@@ -3,6 +3,7 @@ import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
 import { onDone } from "../test-home.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { doneAll } from "../test-home.ts";
 import { household, ownTurn as openOwnTurn, press, tool, until } from "./test-lifecycle.ts";
 import type { ChatHome } from "./test-chats.ts";
@@ -360,7 +361,7 @@ test("[EN28][EN05] rejected OpenCode model records the asked model, never its co
   expect(row.input_tokens).toBeNull();
 }, SLOW);
 
-for (const kept of [false, true]) test(`[EN25][MS25] unknown effort refusal sticks across retries, chats and restarts; a change back to an effort outside the engine's list is refused as it is asked kept=${kept} (L1)`, async () => {
+for (const kept of [false, true]) releaseTest(`[EN25][MS25] unknown effort refusal sticks across retries, chats and restarts; a change back to an effort outside the engine's list is refused as it is asked kept=${kept} (L1)`, async () => {
   const { testBoard } = await import("../board/test-board.ts");
   const { readSettings } = await import("../settings/settings.ts");
   const preset = { ...OPEN_REVIEW, effort: "high" };

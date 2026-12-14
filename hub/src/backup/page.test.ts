@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
@@ -120,7 +121,7 @@ test("[BK18][X42] an rclone config that is a link is never used: the person's re
   expect((await r.board.get("/backup", CLOSE)).html).not.toContain("personal");
 }, SLOW);
 
-test("[BK20][BK39][BK40] one press installs the tools it needs before anything else, makes the keys and archives and ends by showing the recovery file, which Show recovery file shows again; an added machine installs its own", async () => {
+releaseTest("[BK20][BK39][BK40] one press installs the tools it needs before anything else, makes the keys and archives and ends by showing the recovery file, which Show recovery file shows again; an added machine installs its own", async () => {
   const r = await backupRig({ setUp: false });
   await r.person("Mara Lind", "4242");
   rmSync(join(r.h.t.bin, "restic"));
@@ -235,7 +236,7 @@ test("[BK06][BK12][BK08] the page says the counts it keeps and when both copies 
   expect((await r.h.sql`select machine from backup_requests order by machine`).map((q: { machine: string }) => q.machine)).toEqual(["attic", r.h.t.machine].sort());
 }, SLOW);
 
-test("[BK21] a failed action stays on the page with its Retry until someone presses it or the same work succeeds", async () => {
+releaseTest("[BK21] a failed action stays on the page with its Retry until someone presses it or the same work succeeds", async () => {
   const r = await backupRig();
   await r.person("Mara Lind", "4242");
   setting(r.h, { backupFull: "off" });
@@ -275,7 +276,7 @@ test("[BK21] a failed action stays on the page with its Retry until someone pres
   expect(morning).toContain(`Copies kept: ${(await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n} daily and 0 full.`);
 }, SLOW);
 
-test("[BK22][BK35] a new destination runs beside the old one until it has a good copy of every archive from every machine, then the old one stops and keeps its copies; one that does not answer keeps the switch waiting", async () => {
+releaseTest("[BK22][BK35] a new destination runs beside the old one until it has a good copy of every archive from every machine, then the old one stops and keeps its copies; one that does not answer keeps the switch waiting", async () => {
   const r = await backupRig();
   await r.person("Mara Lind", "4242");
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -337,7 +338,7 @@ test("[BK39] the recovery file holds every rclone section its destinations lean 
   expect([back.main, back.board, back.keys.notes === "N" && back.keys.chats === "C"]).toEqual(["kitchen", "100.64.0.1:1337", true]);
 });
 
-test("[BK21] a failed restore of a file, on this machine or another, and a failed Yandex sign-in stay on the page through a refresh with their Retry, which does the same work again", async () => {
+releaseTest("[BK21] a failed restore of a file, on this machine or another, and a failed Yandex sign-in stay on the page through a refresh with their Retry, which does the same work again", async () => {
   const r = await backupRig();
   const v = r.vault(await r.person("Mara Lind", "4242"));
   setting(r.h, { backupFull: "off" });
@@ -396,7 +397,7 @@ test("[BK21] a failed restore of a file, on this machine or another, and a faile
   expect(done.text).not.toContain(denied);
 }, SLOW);
 
-test("[BK22] the switch waits for one whole run of every machine: a notes copy of one run and a chats copy of another never stop the old destination", async () => {
+releaseTest("[BK22] the switch waits for one whole run of every machine: a notes copy of one run and a chats copy of another never stop the old destination", async () => {
   const r = await backupRig();
   await r.person("Mara Lind", "4242");
   setting(r.h, { backupFull: "off" });

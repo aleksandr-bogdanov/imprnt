@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -44,7 +45,7 @@ function privateTo(h: ChatHome, channel: string, owner: string, archived = false
 }
 
 for (const strict of [false, true]) {
-  test(`[IH26][CH02][CH09][CH11][CH20][CH53][CH61] two people share a server with private General and chats (${strict ? "all" : "new"} overwrite bits)`, async () => {
+  releaseTest(`[IH26][CH02][CH09][CH11][CH20][CH53][CH61] two people share a server with private General and chats (${strict ? "all" : "new"} overwrite bits)`, async () => {
     const { h, people } = await twoPeople(strict);
     for (const p of people) privateTo(h, p.chat.place, p.account);
     await startLife(h);
@@ -102,7 +103,7 @@ for (const strict of [false, true]) {
     for (const id of [role, "111"]) expect(BigInt(manual.permission_overwrites.find(o => o.id === id)!.allow) & MENTION).toBe(MENTION);
   }, SLOW);
 
-  test(`[MS02][MS31] another household person's Discord messages and quotations never enter a private chat (${strict ? "all" : "new"} overwrite bits)`, async () => {
+  releaseTest(`[MS02][MS31] another household person's Discord messages and quotations never enter a private chat (${strict ? "all" : "new"} overwrite bits)`, async () => {
     const { h, people } = await twoPeople(strict);
     await h.start({ parts: { read: true, turns: false, post: false } });
     for (const p of people) {

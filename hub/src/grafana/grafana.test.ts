@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { testBoard } from "../board/test-board.ts";
@@ -419,7 +420,7 @@ test("[GF20] Grafana reads the household's data only through fixed views, which 
   }
 }, SLOW);
 
-test("[GF21] after an update each dashboard's queries run once, as Grafana runs them: every variable and macro expanded, nested panels too, as Grafana's read-only login; one that fails is one warning with Fix with an agent, which clears once fixed", async () => {
+releaseTest("[GF21] after an update each dashboard's queries run once, as Grafana runs them: every variable and macro expanded, nested panels too, as Grafana's read-only login; one that fails is one warning with Fix with an agent, which clears once fixed", async () => {
   const r = await rig();
   let version = "0.4.0";
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api!, version: () => version } });
@@ -646,7 +647,7 @@ test("[X08][GF04][SR08] with Install steps off, a dashboard deleted from Grafana
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("Saved meanwhile");
 }, SLOW);
 
-test("[GF01][GF09][SR08] Grafana that does not answer, or whose database connection was not provisioned, is a repair that makes it again; meanwhile the Board shows no frame", async () => {
+releaseTest("[GF01][GF09][SR08] Grafana that does not answer, or whose database connection was not provisioned, is a repair that makes it again; meanwhile the Board shows no frame", async () => {
   const r = await rig();
   await installed(r);
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api! } });
@@ -705,7 +706,7 @@ test("[GF16][GF04] Grafana's API is the Hub's only while its own containers run 
   expect(await apiOf(r.g, at)).toBeNull();
 }, SLOW);
 
-test("[GF21][GF22] accepting new dashboard SQL after the update check runs its queries at the next check", async () => {
+releaseTest("[GF21][GF22] accepting new dashboard SQL after the update check runs its queries at the next check", async () => {
   const r = await rig();
   let files = dashboardFiles();
   let version = "0.4.0";

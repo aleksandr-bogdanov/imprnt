@@ -1,5 +1,6 @@
 import { machineHeaders } from "../machines/request.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -27,7 +28,7 @@ import { backupRig, failingOn, filesUnder, type BackupRig } from "./test-backup.
 afterEach(doneAll);
 const SLOW = 240_000;
 
-for (const state of ["configured", "absent"] as const) test(`[BK34][X09] late space refusal restores ${state} backup settings before restarting writers`, async () => {
+for (const state of ["configured", "absent"] as const) releaseTest(`[BK34][X09] late space refusal restores ${state} backup settings before restarting writers`, async () => {
   const { r, person, running, stops } = await rig({ job: false });
   const home = r.h.t.home;
   const dest = join(r.h.t.root, "recovery-destination");
@@ -80,7 +81,7 @@ for (const state of ["configured", "absent"] as const) test(`[BK34][X09] late sp
   } else expect(existsSync(join(home.data, "PG_VERSION"))).toBe(false);
 }, SLOW);
 
-for (const kind of ["daily", "full"] as const) test(`[BK16][BK34] preflight uses the recovery destination's ${kind} copy when the live remote name points elsewhere`, async () => {
+for (const kind of ["daily", "full"] as const) releaseTest(`[BK16][BK34] preflight uses the recovery destination's ${kind} copy when the live remote name points elsewhere`, async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242");
   setting(r.h, { backupDaily: kind === "daily" ? "on" : "off", backupFull: kind === "full" ? "on" : "off" });
@@ -115,7 +116,7 @@ for (const kind of ["daily", "full"] as const) test(`[BK16][BK34] preflight uses
   expect(readdirSync(join(r.h.t.home.root, "backup/tmp"))).toEqual([]);
 }, SLOW);
 
-test("[BK17][CH26][BK34] a space-refused retry preserves an incomplete restore's fence until deletion records apply", async () => {
+releaseTest("[BK17][CH26][BK34] a space-refused retry preserves an incomplete restore's fence until deletion records apply", async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242", true);
   await syncRun(r.main);

@@ -1,5 +1,6 @@
 import { sessionTurns } from "../engines/test-engine.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answer } from "../mcp/server.ts";
@@ -858,7 +859,7 @@ for (const preset of [
   expect(h.t.engines.calls()).toHaveLength(1);
 }, SLOW);
 
-test("[MS20] a failed post is tried again with no end: the first wait is 30 s, and each wait doubles, to at most Retry most", async () => {
+releaseTest("[MS20] a failed post is tried again with no end: the first wait is 30 s, and each wait doubles, to at most Retry most", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { retryMost: 2 });
@@ -881,7 +882,7 @@ test("[MS20] a failed post is tried again with no end: the first wait is 30 s, a
   expect((await h.said("discord", dc!.place))[0]).toBe("answered on opus");
 }, SLOW);
 
-test("[MS21] after 5 failed tries one line tells the person in their entry chat, and the tries go on; a post that may have landed says so", async () => {
+releaseTest("[MS21] after 5 failed tries one line tells the person in their entry chat, and the tries go on; a post that may have landed says so", async () => {
   const h = await chatHome();
   const { id: mara, discord: general } = await h.person("Mara Lind", { discord: "111" });
   const recipes = await h.chat(mara, "discord", "recipes");
@@ -936,7 +937,7 @@ test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold le
   expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** someone who is not one of the household's people");
 }, SLOW);
 
-test("[X14] a message is on disk before the Hub takes it in, and only Hub code posts, from the store, what an agent handed it", async () => {
+releaseTest("[X14] a message is on disk before the Hub takes it in, and only Hub code posts, from the store, what an agent handed it", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   h.script({ steps: [{ text: "Stored first." }] });
@@ -1000,7 +1001,7 @@ test("[X26] quiet hours and important line types are set per person on the Board
   ]);
 }, SLOW);
 
-test("[X35] one cause, one line: when Discord fails for several of a person's chats, they are told once, in a line that names every chat, and a chat the same cause reaches later adds no second line", async () => {
+releaseTest("[X35] one cause, one line: when Discord fails for several of a person's chats, they are told once, in a line that names every chat, and a chat the same cause reaches later adds no second line", async () => {
   const h = await chatHome();
   const { id: mara } = await h.person("Mara Lind", { telegram: 501 });
   const chats = [await h.chat(mara, "discord", "recipes"), await h.chat(mara, "discord", "garden"), await h.chat(mara, "discord", "taxes")];

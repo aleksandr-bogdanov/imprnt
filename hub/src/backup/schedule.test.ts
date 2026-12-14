@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { join } from "node:path";
 import { readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { doneAll } from "../test-home.ts";
@@ -25,7 +26,7 @@ async function mara(r: BackupRig): Promise<void> { await r.person("Mara Lind", "
 
 const requests = async (r: BackupRig) => (await r.h.sql`select machine, done_at is not null as done from backup_requests order by id`).map((q: { machine: string; done: boolean }) => `${q.machine}:${q.done}`);
 
-test("[BK05][BK36] when the daily time passes in the Backup page's zone, the main machine asks every machine for its copy, and each makes it", async () => {
+releaseTest("[BK05][BK36] when the daily time passes in the Backup page's zone, the main machine asks every machine for its copy, and each makes it", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupFull: "off", backupZone: "Asia/Tokyo" });

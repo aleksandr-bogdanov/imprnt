@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -38,7 +39,7 @@ async function message(r: BackupRig, chat: number, person: number, text: string,
 const textOf = async (r: BackupRig, id: number) => (await r.h.sql`select text from messages where id = ${id}`)[0]?.text;
 const copyOf = async (r: BackupRig, kind = "daily") => Number((await r.h.sql`select id from backup_copies where archive = 'chats' and kind = ${kind} order by id desc limit 1`)[0].id);
 
-test("[X25][BK03][BK16][BD57][GF18] old history leaves the live database after its next chats copy, remains readable on the Board and restores with its records", async () => {
+releaseTest("[X25][BK03][BK16][BD57][GF18] old history leaves the live database after its next chats copy, remains readable on the Board and restores with its records", async () => {
   const { r, chat, person } = await setup();
   expect(readSettings(r.h.t.home.settings).settings).toMatchObject({ chatHistoryDays: 90 });
   const old = await message(r, chat, person, "old <recipe>");
@@ -98,7 +99,7 @@ test("[X25][BK03][BK16][BD57][GF18] old history leaves the live database after i
   } finally { await sql.close(); }
 }, SLOW);
 
-test("[X25][X08] permission, failed backup, open cards, fresh context and edits after the snapshot protect live history", async () => {
+releaseTest("[X25][X08] permission, failed backup, open cards, fresh context and edits after the snapshot protect live history", async () => {
   const { r, chat, person } = await setup();
   const old = await message(r, chat, person, "old history");
   const open = await message(r, chat, person, "open card");

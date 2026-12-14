@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readdirSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { testBoard } from "../board/test-board.ts";
@@ -12,7 +13,7 @@ afterEach(doneAll);
 const SLOW = 180_000;
 const REPO = resolve(import.meta.dir, "..", "..", "..");
 
-test("[BD49] Add a person on Settings: their account, their General and their own vault, by the install's own step; their first message in General gets an answer", async () => {
+releaseTest("[BD49] Add a person on Settings: their account, their General and their own vault, by the install's own step; their first message in General gets an answer", async () => {
   const { h } = await household();
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));

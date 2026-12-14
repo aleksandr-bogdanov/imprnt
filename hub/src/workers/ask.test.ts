@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { household, ownTurn, press, questionPost, read, realVault, tool, until } from "../chat/test-lifecycle.ts";
 import { setting, type ChatHome } from "../chat/test-chats.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -47,7 +48,7 @@ test("[WK07] a worker the chat proposes by itself starts only on a press of Appr
   expect((await workers(h)).map((w) => w.task)).toEqual(["Find a soup", "Asked"]);
 }, SLOW);
 
-test("[WK34][WK25] a worker that needs the person's answer asks with buttons in its chat's channel and the press comes back to it; a note's removal runs only after Approve, checked by the Hub: Withdraw leaves the note, Approve deletes it and the worker goes on; waiting is never silence", async () => {
+releaseTest("[WK34][WK25] a worker that needs the person's answer asks with buttons in its chat's channel and the press comes back to it; a note's removal runs only after Approve, checked by the Hub: Withdraw leaves the note, Approve deletes it and the worker goes on; waiting is never silence", async () => {
   const { h, mara } = await household();
   setting(h, { quietLine: 1 });
   const vault = realVault(h, mara.id);
@@ -213,7 +214,7 @@ test("[WK34] every question a worker asks opens with its name, an action it asks
   expect(readSettings(h.t.home.settings).settings.retryStart).toBe(90);
 }, SLOW);
 
-test("[WK12] a worker with no output for the Quiet line, or on one attempt for the Long attempt line, gets one line each in its chat pointing to Stop on the Board, and nothing stops", async () => {
+releaseTest("[WK12] a worker with no output for the Quiet line, or on one attempt for the Long attempt line, gets one line each in its chat pointing to Stop on the Board, and nothing stops", async () => {
   const { h, mara } = await household();
   // The Quiet line as it comes, 5 minutes; a shorter Long attempt line than its 30 minutes, so the test runs in minutes.
   setting(h, { longAttemptLine: 7 });

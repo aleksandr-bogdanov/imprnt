@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { testBoard } from "../board/test-board.ts";
@@ -151,7 +152,7 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   expect(await h.said("discord", mara.discord!.place)).toContain("The garden is ready.");
 }, SLOW);
 
-test("[IH16] native installers on macOS and Linux are private, check the required versions, and never replace a good copy on failure", async () => {
+releaseTest("[IH16] native installers on macOS and Linux are private, check the required versions, and never replace a good copy on failure", async () => {
   for (const platform of ["darwin", "linux"] as const) for (const engine of ENGINES) {
     const t = testHome({ engines: [] });
     await t.install();

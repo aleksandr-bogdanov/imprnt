@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { doneAll } from "../test-home.ts";
 import { chatHome, setting } from "../chat/test-chats.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -173,7 +174,7 @@ test("[X25] a slow chat is logged once and skipped while the next chat moves tha
   expect(log).toContain("220 entries remain");
 }, 180_000);
 
-test("[X25][MS04] one night moves forty thousand messages whose agents sent files", async () => {
+releaseTest("[X25][MS04] one night moves forty thousand messages whose agents sent files", async () => {
   const h = await chatHome();
   const { id: person, discord: chat } = await h.person("Mara Lind", { discord: "4242" });
   setting(h, { oldHistory: "on", historyMessages: 30 });
@@ -268,7 +269,7 @@ test("[X25] the smallest batch, still too slow once, waits and is tried once mor
   expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).not.toContain("stays live until a later backup");
 }, 180_000);
 
-test("[X25] a slowed machine with passing stalls moves a twenty-thousand-message General in about full batches", async () => {
+releaseTest("[X25] a slowed machine with passing stalls moves a twenty-thousand-message General in about full batches", async () => {
   const { h, settings } = await setup(20_000);
   const rows = await oldMessages(h.sql, settings, h.t.clock.now());
   expect(rows).toHaveLength(19_970);
@@ -297,7 +298,7 @@ test("[X25] a slowed machine with passing stalls moves a twenty-thousand-message
   expect((await h.sql`select count(distinct tx)::int as n from move_batches`)[0].n).toBeLessThan(Math.ceil(rows.length / HISTORY_BATCH) * 1.5);
 }, 300_000);
 
-test("[X25] on a machine slow for every row the batch settles at a size that fits and does not keep failing its double", async () => {
+releaseTest("[X25] on a machine slow for every row the batch settles at a size that fits and does not keep failing its double", async () => {
   // Machines of several speeds, each slow for every row: somewhere in this range a dozen rows fit the deadline easily
   // while two dozen do not.
   for (const perRow of [0.0045, 0.005, 0.0055, 0.006, 0.0065, 0.007]) {

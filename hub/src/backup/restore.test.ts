@@ -1,5 +1,6 @@
 import { machineHeaders } from "../machines/request.ts";
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
@@ -55,7 +56,7 @@ async function fresh<T>(r: BackupRig, work: (sql: SQL) => Promise<T>): Promise<T
   try { return await work(sql); } finally { await sql.close({ timeout: 0 }); }
 }
 
-test("[BK15] a file restored from a copy comes back under its own name when it is gone, dated beside it when it is there, never over it and never through a link", async () => {
+releaseTest("[BK15] a file restored from a copy comes back under its own name when it is gone, dated beside it when it is there, never over it and never through a link", async () => {
   const r = await backupRig();
   const { v } = await mara(r);
   const note = join(v, "wiki/people/mara-lind.md");
@@ -85,7 +86,7 @@ const linksOf = (html: string) => [...html.matchAll(/href="\/backup\?copy=(\d+)#
 const escaped = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const CLOSE = { connection: "close" };
 
-test("[BK15] on the Backup page a person picks a daily or a full copy of any machine and a file in it, a shared note among them; another machine's file is restored by that machine", async () => {
+releaseTest("[BK15] on the Backup page a person picks a daily or a full copy of any machine and a file in it, a shared note among them; another machine's file is restored by that machine", async () => {
   const r = await backupRig();
   const { v } = await mara(r, true);
   await syncRun(r.main);
@@ -163,7 +164,7 @@ test("[BK34][BK26] a restore checks the free space for what it writes and refuse
   expect((await r.h.sql`select bad from backup_copies where id = ${daily}`)[0].bad).toBe(true);
 }, SLOW);
 
-test("[BK33] while a restore reads an archive, its listing on the Backup page or the file it writes, removal waits", async () => {
+releaseTest("[BK33] while a restore reads an archive, its listing on the Backup page or the file it writes, removal waits", async () => {
   const r = await backupRig();
   const { v } = await mara(r);
   setting(r.h, { backupDailyKeep: 1, backupFull: "off" });
@@ -241,7 +242,7 @@ async function accessLinesOnly(r: BackupRig): Promise<void> {
   try { await admin`select pg_reload_conf()`; } finally { await admin.close(); }
 }
 
-test("[BK16][BK17][SR27][SR33] both machines lose everything, the cluster, its logins, their passwords and who they are: each comes back from the recovery file alone, its own chats to it, deleted chats staying deleted, and Grafana's saved dashboards marked to come back once it answers", async () => {
+releaseTest("[BK16][BK17][SR27][SR33] both machines lose everything, the cluster, its logins, their passwords and who they are: each comes back from the recovery file alone, its own chats to it, deleted chats staying deleted, and Grafana's saved dashboards marked to come back once it answers", async () => {
   const r = await backupRig({ listen: "127.0.0.1" });
   const { id, v, chat } = await mara(r);
   setting(r.h, { backupFull: "off" });
@@ -321,7 +322,7 @@ test("[BK16][BK17][SR27][SR33] both machines lose everything, the cluster, its l
   expect(existsSync(join(r.h.t.home.files, String(kept.id)))).toBe(false);
 }, SLOW);
 
-test("[BK16][BK10][BK39] the newest run that reads back comes back, whatever its format: a newer full one before an older daily one, and from full copies alone with both daily archives gone; a run not whole never", async () => {
+releaseTest("[BK16][BK10][BK39] the newest run that reads back comes back, whatever its format: a newer full one before an older daily one, and from full copies alone with both daily archives gone; a run not whole never", async () => {
   const r = await backupRig();
   const { id, v, chat } = await mara(r);
   const note = join(v, "wiki/people/mara-lind.md");
@@ -371,7 +372,7 @@ test("[BK16][BK10][BK39] the newest run that reads back comes back, whatever its
   expect(await fresh(r, async (sql) => (await sql`select text from messages`).map((m: { text: string }) => m.text))).toEqual(["the boiler code is 4711"]);
 }, SLOW);
 
-test("[BK16][BK39] a recovery file saved before a switch still brings the machine back: every destination it names is read, and the newest run of all comes back", async () => {
+releaseTest("[BK16][BK39] a recovery file saved before a switch still brings the machine back: every destination it names is read, and the newest run of all comes back", async () => {
   const r = await backupRig();
   const { v } = await mara(r);
   setting(r.h, { backupFull: "off" });
@@ -412,7 +413,7 @@ test("[BK16] the restore command takes the machine from the recovery file, an ad
   expect(r.h.t.cli(["restore", "--recovery", file]).err.trim()).toBe(`restore: ${file} is not a recovery file.`);
 }, SLOW);
 
-for (const holder of ["board", "repair"] as const) test(`[BK16][SR03] a ${holder === "board" ? "Board" : "self-repair"} job left open by a crash ends with the whole restore that stopped its program, the copy's open one at the next restore too`, async () => {
+for (const holder of ["board", "repair"] as const) releaseTest(`[BK16][SR03] a ${holder === "board" ? "Board" : "self-repair"} job left open by a crash ends with the whole restore that stopped its program, the copy's open one at the next restore too`, async () => {
   const r = await backupRig();
   setting(r.h, { backupFull: "off" });
   const crashed = () => r.h.sql`insert into jobs (chat, kind, label, machine, started_at, cancellable, held_by)
@@ -482,7 +483,7 @@ test("[BK17] a store that survived keeps its newer deletion records through the 
   expect([existsSync(gone.files), existsSync(voice), existsSync(gone.session), existsSync(worker)]).toEqual([false, false, false, false]);
 }, SLOW);
 
-test("[BK37][BK16] the shared changes a machine had not sent come back into its zone copy with a whole restore", async () => {
+releaseTest("[BK37][BK16] the shared changes a machine had not sent come back into its zone copy with a whole restore", async () => {
   const r = await backupRig();
   const { v } = await mara(r, true);
   await syncRun(r.main);
@@ -499,7 +500,7 @@ test("[BK37][BK16] the shared changes a machine had not sent come back into its 
   expect(readFileSync(join(zone, "house", "boiler.md"), "utf8")).toBe("# Boiler\n\nA change not sent yet.\n");
 }, SLOW);
 
-test("[BK37][BK16] the shared changes a copy had not sent come back into it as the sync takes changes in: an edit not saved there is kept, and nothing is parked aside", async () => {
+releaseTest("[BK37][BK16] the shared changes a copy had not sent come back into it as the sync takes changes in: an edit not saved there is kept, and nothing is parked aside", async () => {
   const r = await backupRig();
   const { v } = await mara(r, true);
   const zone = join(v, ZONE);
@@ -524,7 +525,7 @@ test("[BK37][BK16] the shared changes a copy had not sent come back into it as t
   expect(sh(zoneReference(r.h.t.home), "show", "HEAD:house/boiler.md")).toBe("# Boiler\n\nA change not sent yet.\n");
 }, SLOW);
 
-test("[BK16][BK37] failed added-machine vault recovery retains its bundles across another copy until import succeeds", async () => {
+releaseTest("[BK16][BK37] failed added-machine vault recovery retains its bundles across another copy until import succeeds", async () => {
   const r = await backupRig({ listen: "127.0.0.1" });
   const { id } = await mara(r, true); await syncRun(r.main);
   setting(r.h, { backupFull: "off" });

@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -57,7 +58,7 @@ async function household(r: BackupRig) {
   return { mara, chat, v };
 }
 
-test("[BK01][BK02][BK03][X42] two archives, notes and chats, each machine's copies tagged with it: notes holds the vaults with history and files, the zone once with its files, the settings and the database without chat text; chats holds the attachments, sessions, logs and the chat text; nothing else", async () => {
+releaseTest("[BK01][BK02][BK03][X42] two archives, notes and chats, each machine's copies tagged with it: notes holds the vaults with history and files, the zone once with its files, the settings and the database without chat text; chats holds the attachments, sessions, logs and the chat text; nothing else", async () => {
   const r = await backupRig();
   const { chat, v, mara } = await household(r);
   const council = (await r.h.sql`insert into councils (chat, label, question, started_at, checkpoint_at) values (${chat}, 'Boiler', 'Which spare part?', ${r.h.t.clock.now()}, ${r.h.t.clock.now()}) returning id`)[0].id;
@@ -108,7 +109,7 @@ test("[BK01][BK02][BK03][X42] two archives, notes and chats, each machine's copi
   expect(["a person's own file", "not the Hub's"].map((x) => (bytesUnder(n) + bytesUnder(c)).includes(x))).toEqual([false, false]);
 }, SLOW);
 
-test("[BK09] a daily copy stores only what changed, and each copy restores the whole archive alone", async () => {
+releaseTest("[BK09] a daily copy stores only what changed, and each copy restores the whole archive alone", async () => {
   const r = await backupRig();
   const { v } = await household(r);
   await copyNow(r.deps);
@@ -126,7 +127,7 @@ test("[BK09] a daily copy stores only what changed, and each copy restores the w
   expect(readFileSync(join(back, v.slice(1), "wiki/people/mara-lind.md"), "utf8")).toBe("# Mara Lind\n");
 }, SLOW);
 
-test("[BK10][BK11][BK37] a full copy is one sealed file per archive, each of which opens with openssl and tar alone and the password from the recovery file, with no daily copy; the zone's files are in it once", async () => {
+releaseTest("[BK10][BK11][BK37] a full copy is one sealed file per archive, each of which opens with openssl and tar alone and the password from the recovery file, with no daily copy; the zone's files are in it once", async () => {
   const r = await backupRig();
   const { v, chat } = await household(r);
   expect(await copyNow(r.deps)).toMatchObject({ daily: "ok", full: "ok" });
@@ -157,7 +158,7 @@ test("[BK10][BK11][BK37] a full copy is one sealed file per archive, each of whi
   expect(readFileSync(join(chatsOut, r.h.t.home.root.slice(1), "backup/stage/chats-database.sql"), "utf8")).toContain("the boiler code is 4711");
 }, SLOW);
 
-test("[BK19][BK04] the two keys are made on the main machine and reach an added machine by themselves; each machine copies what its ticks say, an added machine its chats", async () => {
+releaseTest("[BK19][BK04] the two keys are made on the main machine and reach an added machine by themselves; each machine copies what its ticks say, an added machine its chats", async () => {
   const r = await backupRig();
   await household(r);
   const attic = await r.addedBackup("attic");
@@ -184,7 +185,7 @@ test("[BK19][BK04] the two keys are made on the main machine and reach an added 
   expect(snapshotsAt(r.deps, r.dest, "notes", r.h.t.machine).length).toBe(1);
 }, SLOW);
 
-test("[BK24][SE17] the secret store's values go into the notes archive only with Back up secrets on; the two backup keys and the plan logins are never in any archive", async () => {
+releaseTest("[BK24][SE17] the secret store's values go into the notes archive only with Back up secrets on; the two backup keys and the plan logins are never in any archive", async () => {
   const r = await backupRig();
   await household(r);
   // A tool login's tokens, held in the store as every value is (SE04), and a plan login the engine keeps in its home.
@@ -215,7 +216,7 @@ test("[BK24][SE17] the secret store's values go into the notes archive only with
   expect(await look()).toEqual({ keys: false, planLogin: false, value: true, store: true, passwords: true });
 }, SLOW);
 
-test("[BK28] both parts of the database come from one snapshot: a write between the two dumps is in neither", async () => {
+releaseTest("[BK28] both parts of the database come from one snapshot: a write between the two dumps is in neither", async () => {
   const r = await backupRig();
   const { chat, mara } = await household(r);
   r.deps.between = async () => {
@@ -229,7 +230,7 @@ test("[BK28] both parts of the database come from one snapshot: a write between 
   expect(db).not.toContain("written between the dumps");
 }, SLOW);
 
-test("[BK37] the zone is copied once, from its reference; a machine that copies only chats keeps its unsent shared changes in the notes archive", async () => {
+releaseTest("[BK37] the zone is copied once, from its reference; a machine that copies only chats keeps its unsent shared changes in the notes archive", async () => {
   const r = await backupRig();
   await household(r);
   const attic = await r.addedBackup("attic");
@@ -252,7 +253,7 @@ test("[BK37] the zone is copied once, from its reference; a machine that copies 
   expect(main.filter((f) => f.endsWith("house/boiler.md"))).toEqual([]);
 }, SLOW);
 
-test("[BK24] a login file under a folder whose name holds pattern characters stays out of both kinds of copy", async () => {
+releaseTest("[BK24] a login file under a folder whose name holds pattern characters stays out of both kinds of copy", async () => {
   const r = await backupRig();
   await household(r);
   // restic's and tar's exclusions are patterns: a folder named like one must still be matched as itself alone.
@@ -320,7 +321,7 @@ test("[BK10] a pipeline's programs are owned from their start: one that cannot s
   expect(() => process.kill(left, 0)).toThrow();
 }, SLOW);
 
-test("[BK10][BK26] a destination that keeps no SHA-256 of its own, as Yandex Disk keeps only MD5, takes full copies: each is read back whole to be compared, as sent and at each check", async () => {
+releaseTest("[BK10][BK26] a destination that keeps no SHA-256 of its own, as Yandex Disk keeps only MD5, takes full copies: each is read back whole to be compared, as sent and at each check", async () => {
   const r = await backupRig({ setUp: false });
   await household(r);
   // rclone's crypt backend keeps no hash of any kind (rclone docs, "crypt"): asked for a SHA-256 it has none to give.

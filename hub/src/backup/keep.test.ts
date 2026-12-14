@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
@@ -28,7 +29,7 @@ async function days(r: BackupRig, deps: BackupRig["deps"], n: number): Promise<v
 
 const runsOf = (r: BackupRig, archive: "notes" | "chats", machine: string) => snapshotsAt(r.deps, r.dest, archive, machine).map((s) => s.tags.find((t) => t.startsWith("run="))).sort();
 
-test("[BK12][X25] the main machine keeps each machine's newest daily copies up to the daily count and removes the rest, never by age; a busy machine never removes another's copies", async () => {
+releaseTest("[BK12][X25] the main machine keeps each machine's newest daily copies up to the daily count and removes the rest, never by age; a busy machine never removes another's copies", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 2 });
@@ -72,7 +73,7 @@ function flip(file: string, at?: number): void {
   writeFileSync(file, b);
 }
 
-test("[BK29][BK12] a notes copy and the chats copy made with it are removed together; a run with one of them only counts for nothing, and never takes the last copy of an archive", async () => {
+releaseTest("[BK29][BK12] a notes copy and the chats copy made with it are removed together; a run with one of them only counts for nothing, and never takes the last copy of an archive", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -95,7 +96,7 @@ test("[BK29][BK12] a notes copy and the chats copy made with it are removed toge
   expect([runsOf(r, "notes", r.h.t.machine), runsOf(r, "chats", r.h.t.machine)]).toEqual([[third], [third]]);
 }, SLOW);
 
-test("[BK29][BK13] full copies made together are removed together, and a full copy whose upload failed never counts", async () => {
+releaseTest("[BK29][BK13] full copies made together are removed together, and a full copy whose upload failed never counts", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupDaily: "off", backupFullPeriod: "1 day", backupFullKeep: 1 });
@@ -140,7 +141,7 @@ test("[BK12][BK29] a copy restic could not read whole is not kept as a copy, and
   expect(await goodRuns(r.h.sql, (await r.active()).id, r.h.t.machine, { checked: false })).toEqual([]);
 }, SLOW);
 
-test("[BK12][BK26] a newer run a check found bad never pushes out the last good one; once a newer good one stands, the bad one goes", async () => {
+releaseTest("[BK12][BK26] a newer run a check found bad never pushes out the last good one; once a newer good one stands, the bad one goes", async () => {
   const r = await backupRig();
   const v = await mara(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -168,7 +169,7 @@ test("[BK12][BK26] a newer run a check found bad never pushes out the last good 
   expect(runsOf(r, "notes", r.h.t.machine)).toEqual([both.find((x) => x !== good[0])]);
 }, SLOW);
 
-test("[BK30] removing a daily copy deletes only the data no kept copy uses", async () => {
+releaseTest("[BK30] removing a daily copy deletes only the data no kept copy uses", async () => {
   const r = await backupRig();
   const v = await mara(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -188,7 +189,7 @@ test("[BK30] removing a daily copy deletes only the data no kept copy uses", asy
   expect(filesUnder(back)).toContain(join(v, "wiki/people/mara-lind.md").slice(1));
 }, SLOW);
 
-test("[BK32][BK21] a removed copy still at the destination is a failed removal: the Backup page says why until a removal works", async () => {
+releaseTest("[BK32][BK21] a removed copy still at the destination is a failed removal: the Backup page says why until a removal works", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupDaily: "off", backupFullPeriod: "1 day", backupFullKeep: 1, timeZone: "UTC" });
@@ -213,7 +214,7 @@ test("[BK32][BK21] a removed copy still at the destination is a failed removal: 
   expect((await workOf(r.h.sql, r.h.t.machine, "remove"))!.reason).toEqual({ key: "backupReasonUnreachable" });
 }, SLOW);
 
-test("[BK32][BK30] a forget or prune that fails is a failed removal, and the prune runs again with the next one", async () => {
+releaseTest("[BK32][BK30] a forget or prune that fails is a failed removal, and the prune runs again with the next one", async () => {
   const r = await backupRig();
   const v = await mara(r);
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -269,7 +270,7 @@ test("[BK26] each archive is checked with its first copy and every check period 
   expect((await workOf(r.h.sql, r.h.t.machine, "check"))?.due).toBe(true);
 }, SLOW);
 
-test("[BK07] a machine makes a full copy with its next copy once the full copy period has passed since its last", async () => {
+releaseTest("[BK07] a machine makes a full copy with its next copy once the full copy period has passed since its last", async () => {
   const r = await backupRig();
   await mara(r);
   setting(r.h, { backupFullPeriod: "2 days" });
@@ -281,7 +282,7 @@ test("[BK07] a machine makes a full copy with its next copy once the full copy p
   expect(readdirSync(join(r.dest, "imprnt-hub-backup", "full", r.h.t.machine, "notes")).length).toBe(2);
 }, SLOW);
 
-test("[BK27] a full copy that fails leaves the daily copy standing, and is due again the next day", async () => {
+releaseTest("[BK27] a full copy that fails leaves the daily copy standing, and is due again the next day", async () => {
   const r = await backupRig();
   await mara(r);
   const full = join(r.dest, "imprnt-hub-backup", "full");

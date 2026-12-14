@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
@@ -12,7 +13,7 @@ import { backupRig, openSealedFile, restoreInto, snapshotsAt } from "./test-back
 
 afterEach(doneAll);
 
-test("[BK02][BK37] every person's shared binaries survive daily and full copies, including a chats-only machine with no unsent note commits", async () => {
+releaseTest("[BK02][BK37] every person's shared binaries survive daily and full copies, including a chats-only machine with no unsent note commits", async () => {
   const r = await backupRig();
   const people = [await r.person("Mara Lind", "4242", true), await r.person("Ivo Reed", "4343", true)];
   await syncRun(r.main);

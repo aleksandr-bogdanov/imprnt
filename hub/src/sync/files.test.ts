@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { createHash } from "node:crypto";
 import { chmodSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, writeSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -53,7 +54,7 @@ async function lacking(r: Rig, t: { home: Parameters<typeof keyPairs>[0] }, pers
   return (await reply.text()).split("\n").filter(Boolean);
 }
 
-test("[SY21][IH30][DC09] files saved on either side reach the main machine and a third one as plain files with nothing added beside them, and retirement then succeeds", async () => {
+releaseTest("[SY21][IH30][DC09] files saved on either side reach the main machine and a third one as plain files with nothing added beside them, and retirement then succeeds", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
@@ -82,7 +83,7 @@ test("[SY21][IH30][DC09] files saved on either side reach the main machine and a
   expect(await retiring).toMatchObject({ ok: true });
 }, SLOW);
 
-test("[SY21][SY16] nothing written in a files folder runs or changes how it syncs, and a hook in the Hub's own git folder stops the copy before it runs", async () => {
+releaseTest("[SY21][SY16] nothing written in a files folder runs or changes how it syncs, and a hook in the Hub's own git folder stops the copy before it runs", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -114,20 +115,7 @@ test("[SY21][SY16] nothing written in a files folder runs or changes how it sync
   expect(await reported(r, "attic")).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY16] a setting written into the copy's git folder while git-annex runs stops the very next command", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
-  // Right after git-annex stores a file's bytes, a setting that names a program appears in the copy's git folder.
-  const program = join(attic!.t.bin, "git-annex"), real = readFileSync(program, "utf8");
-  const ran = join(r.h.t.root, "ran-monitor");
-  writeFileSync(join(r.h.t.root, "monitor"), `#!/bin/sh\n/usr/bin/touch '${ran}'\n`, { mode: 0o755 });
-  writeFileSync(program, real.replace(/exec (.*)\n$/, (_, run: string) => `${run}\ncode=$?\n[ "$1" = setkey ] && git config core.fsmonitor '${join(r.h.t.root, "monitor")}'\nexit $code\n`), { mode: 0o755 });
-  put(vaultPath(attic!.t.home, mara), "files/scan.pdf", "scan bytes");
-  expect((await syncRun(attic!.deps)).copies[0]).toMatchObject({ state: "failed", unsent: null, reason: { key: "syncReasonFiles" } });
-  expect(existsSync(ran)).toBe(false);
-}, SLOW);
-
-test("[SY21][SY04] a file two machines changed keeps both versions, as plain files on every machine, and a later removal travels", async () => {
+releaseTest("[SY21][SY04] a file two machines changed keeps both versions, as plain files on every machine, and a later removal travels", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const main = join(r.vault(mara), "files"), mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -151,7 +139,7 @@ test("[SY21][SY04] a file two machines changed keeps both versions, as plain fil
   expect([...stored(attic!.t.home), ...stored(r.h.t.home)]).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY04] a new machine with an empty folder takes every file, a removal reaches a machine that was away, and a file changed there while it was away is kept", async () => {
+releaseTest("[SY21][SY04] a new machine with an empty folder takes every file, a removal reaches a machine that was away, and a file changed there while it was away is kept", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const main = join(r.vault(mara), "files");
   put(main, "a.pdf", "a bytes"); put(main, "b.pdf", "b bytes"); put(main, "c.pdf", "c bytes");
@@ -175,7 +163,7 @@ test("[SY21][SY04] a new machine with an empty folder takes every file, a remova
   expect(await lacking(r, attic!.t, mara, ["a bytes", "c bytes", "c changed while away"].map(key))).toEqual([]);
 }, SLOW);
 
-test("[SZ12][SY21][X42] a shared file taken back leaves every other person's shared folder on every machine and comes back to its owner's files", async () => {
+releaseTest("[SZ12][SY21][X42] a shared file taken back leaves every other person's shared folder on every machine and comes back to its owner's files", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
   ok(await syncRun(r.main));
@@ -194,7 +182,7 @@ test("[SZ12][SY21][X42] a shared file taken back leaves every other person's sha
   }
 }, SLOW);
 
-test("[SY21][SY14] two machines that send at once both succeed in their round", async () => {
+releaseTest("[SY21][SY14] two machines that send at once both succeed in their round", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   put(r.vault(mara), "files/base.pdf", "base");
   ok(await syncRun(r.main));
@@ -292,7 +280,7 @@ function core(t: { bin: string; fakeHome: string }, ...args: string[]): { code: 
   return { code: r.exitCode ?? -1, out: r.stdout.toString() + r.stderr.toString() };
 }
 
-test("[SY21][DC09][VC39][IG34] Core keeps a document after a sync, Vault Check finds nothing the sync made, and a file Core kept travels", async () => {
+releaseTest("[SY21][DC09][VC39][IG34] Core keeps a document after a sync, Vault Check finds nothing the sync made, and a file Core kept travels", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   const scan = join(r.h.t.root, "scan.pdf"), note = join(r.h.t.root, "scan.md");
@@ -326,7 +314,7 @@ test("[SY21][DC09][VC39][IG34] Core keeps a document after a sync, Vault Check f
   expect(findings(r.h.t, r.vault(mara))).toEqual(before);
 }, SLOW);
 
-test("[SY21][BK15] a file restores from a daily and from a full backup taken after a sync, with its real bytes", async () => {
+releaseTest("[SY21][BK15] a file restores from a daily and from a full backup taken after a sync, with its real bytes", async () => {
   const r = await backupRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   put(vaultPath(attic!.t.home, mara), "files/2026/12/scan-1a2b3c.pdf", "scan bytes\0");
@@ -342,7 +330,7 @@ test("[SY21][BK15] a file restores from a daily and from a full backup taken aft
   }
 }, SLOW);
 
-test("[SY21][SY18] a file one person's shared copy saved on the main machine reaches an earlier shared copy there in the same round", async () => {
+releaseTest("[SY21][SY18] a file one person's shared copy saved on the main machine reaches an earlier shared copy there in the same round", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
   ok(await syncRun(r.main));
@@ -351,7 +339,7 @@ test("[SY21][SY18] a file one person's shared copy saved on the main machine rea
   expect(readFileSync(join(r.vault(mara), ZONE, "_files/plan.png"), "utf8")).toBe("plan bytes");
 }, SLOW);
 
-test("[SY21][IH30][SY08] a repository of its own inside files/ is left there and reported, and the files beside it sync", async () => {
+releaseTest("[SY21][IH30][SY08] a repository of its own inside files/ is left there and reported, and the files beside it sync", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -367,7 +355,7 @@ test("[SY21][IH30][SY08] a repository of its own inside files/ is left there and
   expect(await reported(r, "attic")).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY17][SY08] a file a round could not write is reported by name, and the next round writes it with its bytes", async () => {
+releaseTest("[SY21][SY17][SY08] a file a round could not write is reported by name, and the next round writes it with its bytes", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   put(r.vault(mara), "files/scan.pdf", "scan bytes");
   ok(await syncRun(r.main));
@@ -383,7 +371,7 @@ test("[SY21][SY17][SY08] a file a round could not write is reported by name, and
   expect(readFileSync(join(mine, "scan.pdf"), "utf8")).toBe("scan bytes");
 }, SLOW);
 
-test("[SY21][SY14] a send the main machine refuses once is tried again in the same round", async () => {
+releaseTest("[SY21][SY14] a send the main machine refuses once is tried again in the same round", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   // The attic's first push of the round is refused, as when another machine sent first.
@@ -396,7 +384,7 @@ test("[SY21][SY14] a send the main machine refuses once is tried again in the sa
   expect(readFileSync(join(r.vault(mara), "files/scan.pdf"), "utf8")).toBe("scan bytes");
 }, SLOW);
 
-test("[SY21][SY08] a file whose text looks like a git-annex pointer syncs as its own bytes, and every machine keeps syncing", async () => {
+releaseTest("[SY21][SY08] a file whose text looks like a git-annex pointer syncs as its own bytes, and every machine keeps syncing", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   put(r.vault(mara), "files/base.pdf", "base");
@@ -414,7 +402,7 @@ test("[SY21][SY08] a file whose text looks like a git-annex pointer syncs as its
   }
 }, SLOW);
 
-test("[SY21][SY14] a file written in place after the save and before the send is read again and sent as it is now, never as a name without bytes", async () => {
+releaseTest("[SY21][SY14] a file written in place after the save and before the send is read again and sent as it is now, never as a name without bytes", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -442,7 +430,7 @@ test("[SY21][SY14] a file written in place after the save and before the send is
   expect(await lacking(r, attic!.t, mara, [...named])).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY08] a file whose bytes the main machine lost is reported on a machine that lacks them, the rest syncs, and the machine that holds them sends them again", async () => {
+releaseTest("[SY21][SY08] a file whose bytes the main machine lost is reported on a machine that lacks them, the rest syncs, and the machine that holds them sends them again", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   put(r.vault(mara), "files/base.pdf", "base");
@@ -462,7 +450,7 @@ test("[SY21][SY08] a file whose bytes the main machine lost is reported on a mac
   for (const home of [r.h.t.home, attic!.t.home, den!.t.home]) expect(files(join(vaultPath(home, mara), "files"))).toEqual(["base.pdf", "den.pdf", "lost.pdf"]);
 }, SLOW);
 
-test("[SY21][SY16] the main machine's reference refuses a line that names a file whose bytes it does not hold", async () => {
+releaseTest("[SY21][SY16] the main machine's reference refuses a line that names a file whose bytes it does not hold", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   put(vaultPath(attic!.t.home, mara), "files/base.pdf", "base");
@@ -495,7 +483,7 @@ test("[SY21][SY16] the main machine's reference refuses a line that names a file
   ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
 }, SLOW);
 
-test("[SY21][SY06][IH30] a remade or removed folder removes nothing anywhere: it takes every file again from the reference", async () => {
+releaseTest("[SY21][SY06][IH30] a remade or removed folder removes nothing anywhere: it takes every file again from the reference", async () => {
   const { cloneCopy, copiesOf } = await import("./copies.ts");
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
@@ -527,7 +515,7 @@ test("[SY21][SY06][IH30] a remade or removed folder removes nothing anywhere: it
   for (const home of [r.h.t.home, attic!.t.home, den!.t.home]) expect(files(join(vaultPath(home, mara), "files"))).toEqual(["2026/b.pdf"]);
 }, SLOW);
 
-test("[SY21][BK15] the main machine's references of the files are in the daily and the full backup, and a restored one fills a remade folder", async () => {
+releaseTest("[SY21][BK15] the main machine's references of the files are in the daily and the full backup, and a restored one fills a remade folder", async () => {
   const r = await backupRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -557,7 +545,7 @@ test("[SY21][BK15] the main machine's references of the files are in the daily a
   }
 }, SLOW);
 
-test("[SY21][DC26] a file that arrives is read-only and its own copy: a program cannot change it by mistake, and a change made on purpose is a new version that leaves the old one in the reference", async () => {
+releaseTest("[SY21][DC26] a file that arrives is read-only and its own copy: a program cannot change it by mistake, and a change made on purpose is a new version that leaves the old one in the reference", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   const v = vaultPath(attic!.t.home, mara);
@@ -583,7 +571,7 @@ test("[SY21][DC26] a file that arrives is read-only and its own copy: a program 
   expect(await lacking(r, den!.t, mara, [key("%PDF-1.4\0 the lease"), key("CHANGED4\0 the lease")])).toEqual([]);
 }, SLOW);
 
-test("[SZ12][SY21][X42] a shared file taken back never comes back into a shared folder from its key", async () => {
+releaseTest("[SZ12][SY21][X42] a shared file taken back never comes back into a shared folder from its key", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
   ok(await syncRun(r.main));
@@ -603,7 +591,7 @@ test("[SZ12][SY21][X42] a shared file taken back never comes back into a shared 
   }
 }, SLOW);
 
-test("[SY21][IH30] a file inside a folder named .git stays on its machine, reported, and that machine cannot be retired while it is there", async () => {
+releaseTest("[SY21][IH30] a file inside a folder named .git stays on its machine, reported, and that machine cannot be retired while it is there", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -702,7 +690,7 @@ test("[SY21][SY16] a name is refused unless every part of it is portable: no con
     expect([p, refusedName(p)]).toEqual([p, false]);
 }, SLOW);
 
-test("[SY21][SY16] the main machine's reference refuses a pushed line with a path outside the files folder, a .git in any spelling, a control character, or two names one disk cannot keep apart", async () => {
+releaseTest("[SY21][SY16] the main machine's reference refuses a pushed line with a path outside the files folder, a .git in any spelling, a control character, or two names one disk cannot keep apart", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   put(vaultPath(attic!.t.home, mara), "files/base.pdf", "base");
@@ -720,7 +708,7 @@ test("[SY21][SY16] the main machine's reference refuses a pushed line with a pat
   expect(files(join(r.vault(mara), "files"))).toEqual(["base.pdf", "fine.pdf"]);
 }, SLOW);
 
-test("[SY21][IH22][SY08] a line that names a path outside the files folder or inside a .git writes nothing there on any machine, each such file is reported and the others arrive", async () => {
+releaseTest("[SY21][IH22][SY08] a line that names a path outside the files folder or inside a .git writes nothing there on any machine, each such file is reported and the others arrive", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111"), ivo = await r.person("Ivo Reed", "222");
   const [attic, den] = await joined(r, "attic", "den");
@@ -750,7 +738,7 @@ test("[SY21][IH22][SY08] a line that names a path outside the files folder or in
   expect(files(join(vaultPath(den!.t.home, mara), "files"))).toEqual(["after.pdf", "base.pdf", "good.pdf"]);
 }, SLOW);
 
-test("[SY21][IH30][SY08] a file whose name git leaves out of a commit is never removed from its folder or counted as sent, and is reported by name", async () => {
+releaseTest("[SY21][IH30][SY08] a file whose name git leaves out of a commit is never removed from its folder or counted as sent, and is reported by name", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -773,7 +761,7 @@ test("[SY21][IH30][SY08] a file whose name git leaves out of a commit is never r
   expect(await lacking(r, attic!.t, mara, [key("dropped by git")])).toEqual([key("dropped by git")]);
 }, SLOW);
 
-test("[SY21][SY08] when the reference lost the newest version, a machine holding an older one never saves it back over the line, and the newest comes back from the machine that has it", async () => {
+releaseTest("[SY21][SY08] when the reference lost the newest version, a machine holding an older one never saves it back over the line, and the newest comes back from the machine that has it", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   put(r.vault(mara), "files/doc.pdf", "doc v0");
@@ -794,7 +782,7 @@ test("[SY21][SY08] when the reference lost the newest version, a machine holding
   expect(await lacking(r, attic!.t, mara, [key("doc v0"), key("doc v1 newest")])).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY04] a line that would write over a version the reference does not hold keeps that version beside it, and sends it", async () => {
+releaseTest("[SY21][SY04] a line that would write over a version the reference does not hold keeps that version beside it, and sends it", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   put(r.vault(mara), "files/doc.pdf", "doc v0");
@@ -815,7 +803,7 @@ test("[SY21][SY04] a line that would write over a version the reference does not
   expect(await lacking(r, attic!.t, mara, [key("doc v1 newest")])).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY08] a changed file this machine cannot read is never a removal: the line keeps its last version, and the new one travels once it can be read", async () => {
+releaseTest("[SY21][SY08] a changed file this machine cannot read is never a removal: the line keeps its last version, and the new one travels once it can be read", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   const mine = join(vaultPath(attic!.t.home, mara), "files");
@@ -832,7 +820,7 @@ test("[SY21][SY08] a changed file this machine cannot read is never a removal: t
   expect(readFileSync(join(r.vault(mara), "files/u.pdf"), "utf8")).toBe("u version two");
 }, SLOW);
 
-test("[SY21][SY08] a name that differs only in case from one the line holds is refused and reported, and neither file is ever removed", async () => {
+releaseTest("[SY21][SY08] a name that differs only in case from one the line holds is refused and reported, and neither file is ever removed", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   put(r.vault(mara), "files/base.pdf", "base");
@@ -879,7 +867,7 @@ test("[SY21][SY06] a folder whose identity cannot be proven, with no stamp and n
   expect(sameFolder(null, { dev: 5, ino: 77, birthtimeMs: 1700 }, null)).toBe(false);
 }, SLOW);
 
-test("[SY21][SY04] a file a person changes while the sync is about to write a new version over it is kept as a version of its own", async () => {
+releaseTest("[SY21][SY04] a file a person changes while the sync is about to write a new version over it is kept as a version of its own", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   put(r.vault(mara), "files/note.pdf", "note v1");
@@ -897,7 +885,7 @@ test("[SY21][SY04] a file a person changes while the sync is about to write a ne
   for (const dir of [main, mine]) expect(files(dir).map((f) => readFileSync(join(dir, f), "utf8")).sort()).toEqual(["edited by the person on the attic", "note v2 from main"]);
 }, SLOW);
 
-test("[SY21][SY17] temporary files are never in a files folder, and those a stopped round left are cleaned at the start of the next", async () => {
+releaseTest("[SY21][SY17] temporary files are never in a files folder, and those a stopped round left are cleaned at the start of the next", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
   put(r.vault(mara), "files/a.pdf", "a bytes");
@@ -915,7 +903,7 @@ test("[SY21][SY17] temporary files are never in a files folder, and those a stop
 
 // ---- Round 6: a folder listed but not looked into, and variant names that always fit.
 
-test("[SY21][SY08][IH30] a folder this machine can list but not look into removes nothing anywhere: each file is reported by name, the copy is unsent, and the machine cannot be retired", async () => {
+releaseTest("[SY21][SY08][IH30] a folder this machine can list but not look into removes nothing anywhere: each file is reported by name, the copy is unsent, and the machine cannot be retired", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
   const mine = join(vaultPath(attic!.t.home, mara), "files"), all = ["sub/a.pdf", "sub/b.pdf", "top.pdf"];

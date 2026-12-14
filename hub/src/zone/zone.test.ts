@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
@@ -111,7 +112,7 @@ const posts = async (x: House, who: string) => (await x.h.sql`select p.text from
 const questions = async (x: House, kind: string) => await x.h.sql`select id, person, shows, buttons, state, done_at from questions where kind = ${kind} order by id` as { id: number; person: number; shows: string; buttons: { label: string }[]; state: string; done_at: Date | null }[];
 const share = async (x: House, who: string, proposal: Record<string, unknown>) => ask(deps(x), { chat: await general(x, who), person: x.ids[who]!, kind: "zone-share", proposal }, x.h.t.clock.now());
 
-test("[SZ20][SZ02][SZ03][SZ25][SZ27][SU14] Add a person joins their vault to the household's one zone with their own card in it, and they see every shared note there is", async () => {
+releaseTest("[SZ20][SZ02][SZ03][SZ25][SZ27][SU14] Add a person joins their vault to the household's one zone with their own card in it, and they see every shared note there is", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   // Every vault holds the zone at the Zone folder, declared as its one shared folder, its own person named.
   for (const n of ["Mara Lind", "Sam Okafor"]) {
@@ -145,7 +146,7 @@ test("[SZ20][SZ02][SZ03][SZ25][SZ27][SU14] Add a person joins their vault to the
   expect(JSON.parse(readFileSync(join(fresh, "v", ".imprnt/settings.json"), "utf8")).sharedFolders).toBeUndefined();
 }, SLOW);
 
-test("[SZ20] a join that fails stays as work with its warning: the person is added, the Board says so, and a later try joins them", async () => {
+releaseTest("[SZ20] a join that fails stays as work with its warning: the person is added, the Board says so, and a later try joins them", async () => {
   const x = await house(["Mara Lind"]);
   const ref = zoneReference(x.h.t.home);
   chmodSync(ref, 0o000);
@@ -160,7 +161,7 @@ test("[SZ20] a join that fails stays as work with its warning: the person is add
   expect(existsSync(join(vaultPath(x.h.t.home, sam), ZONE, "people/sam-okafor.md"))).toBe(true);
 }, SLOW);
 
-test("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it changes only on the Board, after a preview and a yes, whole, one change at a time; every copy holds it and every person gets a line", async () => {
+releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it changes only on the Board, after a preview and a yes, whole, one change at a time; every copy holds it and every person gets a line", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   expect(readRulesFile(readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8")).text).toBe(PAGE_221);
   const rules = readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8");
@@ -197,7 +198,7 @@ test("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it changes o
   expect(rulesFile({ people: ["A"], text, language: "German" })).toContain(text);
 }, SLOW);
 
-test("[SZ14][SZ12][SZ17] the Share button runs Core's move as a job of the chat after the press, through the protected way into both repositories; the line says who sees it, with Undo", async () => {
+releaseTest("[SZ14][SZ12][SZ17] the Share button runs Core's move as a job of the chat after the press, through the protected way into both repositories; the line says who sees it, with Undo", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   await heating(x);
   // The car's note keeps the letter it was made from, which moves with it.
@@ -224,7 +225,7 @@ test("[SZ14][SZ12][SZ17] the Share button runs Core's move as a job of the chat 
   expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car was not moved: the move did not run.");
 }, SLOW);
 
-test("[SZ34][SZ30][AP19] a Share question carries the model's excerpt and halves to Core, and a note or input changed since the question runs nothing", async () => {
+releaseTest("[SZ34][SZ30][AP19] a Share question carries the model's excerpt and halves to Core, and a note or input changed since the question runs nothing", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   writeFileSync(join(x.h.t.root, "garage.md"), note("Garage", "Door replaced by the [[household/life/heating]] man."));
@@ -320,7 +321,7 @@ test("[SZ30][SZ14][X35] a move Core refuses for its own reason says that reason,
   expect(existsSync(join(x.zone("Mara Lind"), "life/garage.md"))).toBe(false);
 }, SLOW);
 
-test("[SZ17] an approved Share is durable work: a run a restart cut off is settled from its mark with its line and Undo, and one never run is run", async () => {
+releaseTest("[SZ17] an approved Share is durable work: a run a restart cut off is settled from its mark with its line and Undo, and one never run is run", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   for (const t of ["Car", "Bike"]) {
@@ -342,7 +343,7 @@ test("[SZ17] an approved Share is durable work: a run a restart cut off is settl
   expect((await questions(x, "zone-undo")).length).toBe(2);
 }, SLOW);
 
-test("[SZ16][X36] a shared note moves back into a person's own notes after the press; every other person is told, and nothing in their own notes changes", async () => {
+releaseTest("[SZ16][X36] a shared note moves back into a person's own notes after the press; every other person is told, and nothing in their own notes changes", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   await heating(x);
   expect((await save(x, "Mara Lind", ["Car", "Warmed by [[household/life/heating]].", "shared"])).code).toBe(0);
@@ -363,7 +364,7 @@ test("[SZ16][X36] a shared note moves back into a person's own notes after the p
   expect([sh(x.vault("Sam Okafor"), "rev-parse", "HEAD"), readFileSync(join(x.vault("Sam Okafor"), "wiki/life/sam-s-car.md"), "utf8")]).toEqual([samHead, samNote]);
 }, SLOW);
 
-test("[SZ09][HV11][CH49] production harvesting offers Share too without moving a private note before approval", async () => {
+releaseTest("[SZ09][HV11][CH49] production harvesting offers Share too without moving a private note before approval", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   expect((await save(x, "Mara Lind", ["Plumber", "Fixed the [[household/life/heating]].", "own"])).code).toBe(0);
@@ -422,7 +423,7 @@ async function turnWith(x: House, calls: { tool: string; arguments: Record<strin
   for (let i = 0; i < 400 && (await x.h.sql`select 1 from jobs where kind = 'turn'`).length; i++) await Bun.sleep(25);
 }
 
-test("[SZ17][SZ08][SZ13][SZ37][SZ05] a real turn's saves through Core's MCP server carry where, names and told; its line names that turn's own changes once, shared and in your notes, with Undo of both", async () => {
+releaseTest("[SZ17][SZ08][SZ13][SZ37][SZ05] a real turn's saves through Core's MCP server carry where, names and told; its line names that turn's own changes once, shared and in your notes, with Undo of both", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   await heating(x);
   expect((await save(x, "Mara Lind", ["Teeth", `Of [[${card(x, "Mara Lind")}]].`, "own"])).code).toBe(0);
@@ -442,7 +443,7 @@ test("[SZ17][SZ08][SZ13][SZ37][SZ05] a real turn's saves through Core's MCP serv
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover's one line names the removal and the note the save mended, with Undo; every other person gets the removal plain", async () => {
+releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover's one line names the removal and the note the save mended, with Undo; every other person gets the removal plain", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   await heating(x);
   expect((await save(x, "Mara Lind", ["Rent", "Paid with the [[household/life/heating]].", "shared"])).code).toBe(0);
@@ -460,7 +461,7 @@ test("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover's one 
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ17] Undo is refused naming who changed the note since, and nothing is undone", async () => {
+releaseTest("[SZ17] Undo is refused naming who changed the note since, and nothing is undone", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   await heating(x);
   await turnWith(x, [{ tool: "save", arguments: { notes: [{ text: note("Rent", "Paid for the flat with the [[household/life/heating]]."), area: "life", where: "shared" }] } }]);
@@ -477,7 +478,7 @@ test("[SZ17] Undo is refused naming who changed the note since, and nothing is u
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ17] a turn's receipts its end could not take into the home stay in its folder, through the cleanup of its record too, and their line comes once the home takes them", async () => {
+releaseTest("[SZ17] a turn's receipts its end could not take into the home stay in its folder, through the cleanup of its record too, and their line comes once the home takes them", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   // A file where the home keeps waiting receipts: no receipt can be written there.
@@ -496,7 +497,7 @@ test("[SZ17] a turn's receipts its end could not take into the home stay in its 
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ17] a kept-running session closed while its receipts cannot go into the home keeps its folder, and their line comes once the home takes them", async () => {
+releaseTest("[SZ17] a kept-running session closed while its receipts cannot go into the home keeps its folder, and their line comes once the home takes them", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   const waiting = join(x.h.t.home.root, "zone-receipts");
@@ -513,7 +514,7 @@ test("[SZ17] a kept-running session closed while its receipts cannot go into the
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ17] a worker's save into the shared notes gets its line with Undo in its chat, as a turn's does", async () => {
+releaseTest("[SZ17] a worker's save into the shared notes gets its line with Undo in its chat, as a turn's does", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   x.h.t.engines.script({
@@ -562,7 +563,7 @@ test("[SZ17] a turn's receipts wait in the home until their line is stored: a st
   expect(readdirSync(join(x.h.t.home.root, "zone-receipts"))).toEqual([]);
 }, SLOW);
 
-test("[SZ17] a kept-running turn whose engine died after a shared save still gets its line with Undo: its folder is read as the turn runs", async () => {
+releaseTest("[SZ17] a kept-running turn whose engine died after a shared save still gets its line with Undo: its folder is read as the turn runs", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   x.h.t.engines.script({ steps: [
@@ -579,7 +580,7 @@ test("[SZ17] a kept-running turn whose engine died after a shared save still get
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ07] a change of the rules a busy copy did not take is carried on as a job: nobody is told until every copy has it, then everyone once", async () => {
+releaseTest("[SZ07] a change of the rules a busy copy did not take is carried on as a job: nobody is told until every copy has it, then everyone once", async () => {
   const x = await house(["Mara Lind", "Sam Okafor"]);
   const board = await testBoard(x.h.t);
   const text = `${PAGE_221}\n\n7. Pets: household.`;
@@ -625,7 +626,7 @@ test("[SZ20] a join cut short anywhere is finished by a later try, as a job of t
   expect((await x.h.sql`select kind from jobs where chat = ${await general(x, "Mara Lind")} and kind = 'zone'`).length).toBe(1);
 }, SLOW);
 
-test("[SZ20] a reference a restart left before its clone's remote was removed is finished by the next join, so the zone syncs; a clone that fails says why in the catalog's words, never git's", async () => {
+releaseTest("[SZ20] a reference a restart left before its clone's remote was removed is finished by the next join, so the zone syncs; a clone that fails says why in the catalog's words, never git's", async () => {
   const x = await house(["Mara Lind"]);
   const ref = zoneReference(x.h.t.home);
   // As the first join left it when it stopped right after cloning the reference.
@@ -723,7 +724,7 @@ test("[SZ17] a Share whose Core was killed between its two commits is not taken 
   expect((await questions(x, "zone-undo")).at(-1)!.shows).toContain("Car");
 }, SLOW);
 
-test("[SZ08] Core's server in a turn saves shared notes as Core's CLI does for the zone: with the Hub's protected git settings, so no hook the repository holds runs", async () => {
+releaseTest("[SZ08] Core's server in a turn saves shared notes as Core's CLI does for the zone: with the Hub's protected git settings, so no hook the repository holds runs", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   const ran = join(x.h.t.root, "hook-ran");
@@ -842,7 +843,7 @@ test("[SZ14][AP21] a Share carried out already runs nothing when the row read be
   expect([await jobs(), sh(x.vault("Mara Lind"), "rev-parse", "HEAD"), sh(x.zone("Mara Lind"), "rev-parse", "HEAD")]).toEqual([1, ...heads]);
 }, SLOW);
 
-test("[SZ08][SZ21] a copy of the zone the Hub does not go into is closed to Core's server in a turn: the turn is answered, and no shared note is written there", async () => {
+releaseTest("[SZ08][SZ21] a copy of the zone the Hub does not go into is closed to Core's server in a turn: the turn is answered, and no shared note is written there", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   // A setting that runs a program the repository names: the Hub goes into no such copy.
@@ -852,7 +853,7 @@ test("[SZ08][SZ21] a copy of the zone the Hub does not go into is closed to Core
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-test("[SZ14][SZ17][X32] an added copy's unsynced Share, Show changes and Undo run only on that copy", async () => {
+releaseTest("[SZ14][SZ17][X32] an added copy's unsynced Share, Show changes and Undo run only on that copy", async () => {
   const { testHome } = await import("../test-home.ts");
   const { keyOf, writeJoined } = await import("../machines/joined.ts");
   const { keyHash } = await import("../machines/machines.ts");

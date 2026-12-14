@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { setting } from "../chat/test-chats.ts";
@@ -55,7 +56,7 @@ async function setup() {
   return { r, chat: chat!, person, at, old, talk, covered, voice, incoming, copy, moved };
 }
 
-test("[X25][HV07][HV36] backups preserve unharvested messages, attached and standalone Hub results and the exact question version", async () => {
+releaseTest("[X25][HV07][HV36] backups preserve unharvested messages, attached and standalone Hub results and the exact question version", async () => {
   const s = await setup();
   const attached = await s.old("Already harvested request");
   await s.covered();
@@ -90,7 +91,7 @@ test("[X25][HV07][HV36] backups preserve unharvested messages, attached and stan
   expect(await s.r.h.sql`select id from questions where id = ${q}`).toHaveLength(0);
 }, SLOW);
 
-test("[X25][HV07][VN34][CT03] deferred voice words stay until the receiving recovered turn is harvested and archived", async () => {
+releaseTest("[X25][HV07][VN34][CT03] deferred voice words stay until the receiving recovered turn is harvested and archived", async () => {
   const s = await setup();
   const original = await s.old("Voice that arrived late");
   const file = await s.voice(original);
@@ -136,7 +137,7 @@ test("[X25][MS31] quoted-only originals move after their last reply is harvested
   expect((await s.r.h.message("quoted-original")).text).toBe("");
 }, SLOW);
 
-test("[X25][MS31][VN02] replying to an archived voice reloads its retained words and releases them again after the reply", async () => {
+releaseTest("[X25][MS31][VN02] replying to an archived voice reloads its retained words and releases them again after the reply", async () => {
   const s = await setup();
   const original = await s.old("");
   const file = await s.voice(original);

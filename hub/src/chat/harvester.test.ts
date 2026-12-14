@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_PRESET, presetId, type Preset } from "../engines/presets.ts";
@@ -23,7 +24,7 @@ const start = core("harvest", { action: "start" });
 const save = core("save", { harvest: "{{harvest}}", notes: [{ area: "life", text: "---\ntype: note\nsummary: Our grocery budget.\ntags: [home]\n---\n# Grocery budget\n\nFor [[people/unknown]]: 400 a month.\n" }] });
 const finish = core("harvest", { action: "finish", harvest: "{{harvest}}" });
 
-test("[HV07][CH49][EN22][VN34][CT03] production harvest reads voice words, including late words and recovered turns", async () => {
+releaseTest("[HV07][CH49][EN22][VN34][CT03] production harvest reads voice words, including late words and recovered turns", async () => {
   for (const mode of ["ready", "late", "carry"]) {
     const late = mode === "late";
     const { h, rec, start: startChats } = await voiceHome();
@@ -129,7 +130,7 @@ test("[CH49][HV20][HV22] model claims never replace Core's result, and an unfini
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))?.compacted_at, 250)).toBe(true);
 }, 180_000);
 
-test("[EN22][EN32] a held old plan harvests through the new engine before an engine change or fallback handover", async () => {
+releaseTest("[EN22][EN32] a held old plan harvests through the new engine before an engine change or fallback handover", async () => {
   for (const fallback of [false, true]) {
     const next = fallback ? DEFAULT_PRESET : CODEX;
     const { h, chat, mara } = await home();

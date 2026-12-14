@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { setting } from "../chat/test-chats.ts";
@@ -87,7 +88,7 @@ test("[X25][MS31] a reply after archival quotes the original supplied by the pla
   expect((await s.r.h.message("How many apples?")).answer).toContain("Answered safely.");
 }, SLOW);
 
-test("[X25][VN34][MS30] completed voice words and downloaded files stay live until deferred delivery", async () => {
+releaseTest("[X25][VN34][MS30] completed voice words and downloaded files stay live until deferred delivery", async () => {
   const s = await setup();
   const voice = await s.old("old voice message");
   const photo = await s.old("old photo message");

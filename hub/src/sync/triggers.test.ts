@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { releaseTest } from "../test-gate.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { runCheck } from "../check.ts";
@@ -20,7 +21,7 @@ function settings(file: string, changes: Record<string, unknown>): void {
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), ...changes }));
 }
 
-test("[SY19] the Vault sync permission is on by default, a setting on the Board; off, no run happens and the Board warns, until it is on again", async () => {
+releaseTest("[SY19] the Vault sync permission is on by default, a setting on the Board; off, no run happens and the Board warns, until it is on again", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -43,7 +44,7 @@ test("[SY19] the Vault sync permission is on by default, a setting on the Board;
   expect(await warnings(r.h.sql)).toEqual([]);
 }, SLOW);
 
-test("[SY10] every Sync interval each machine runs by itself, so a change reaches it with no nudge; a tick before that runs nothing", async () => {
+releaseTest("[SY10] every Sync interval each machine runs by itself, so a change reaches it with no nudge; a tick before that runs nothing", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -80,7 +81,7 @@ test("[SY23] Sync now on the Board asks every machine to sync now", async () => 
   expect((await r.h.sql`select count(*)::int as n from sync_requests where done_at is null`)[0].n).toBe(0);
 }, SLOW);
 
-test("[SY21][X08] a vault's files and the zone's files sync with git-annex on every machine, and nothing else on the machine is synced; a machine without git-annex is warned of", async () => {
+releaseTest("[SY21][X08] a vault's files and the zone's files sync with git-annex on every machine, and nothing else on the machine is synced; a machine without git-annex is warned of", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   await syncRun(r.main);
@@ -119,7 +120,7 @@ test("[SY21][X08] a vault's files and the zone's files sync with git-annex on ev
   expect(checked.findings.map((f) => f.kind)).toContain("annex-missing");
 }, SLOW);
 
-test("[SY05] the sync never waits for a harvest: it runs while the harvest writes its own branch, and the next run after Core merges it sends the harvest's changes", async () => {
+releaseTest("[SY05] the sync never waits for a harvest: it runs while the harvest writes its own branch, and the next run after Core merges it sends the harvest's changes", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -142,7 +143,7 @@ test("[SY05] the sync never waits for a harvest: it runs while the harvest write
   expect(sh(vaultPath(attic.t.home, mara), "branch", "--list", "harvest/*")).toBe("");
 }, SLOW);
 
-test("[SY20] while the chat's person's copy of the zone fails to sync on a machine, an answer that used shared notes says they may be out of date, with when that copy last synced; not for another person's copy, and not once it works again", async () => {
+releaseTest("[SY20] while the chat's person's copy of the zone fails to sync on a machine, an answer that used shared notes says they may be out of date, with when that copy last synced; not for another person's copy, and not once it works again", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   const sam = await r.person("Sam Okafor", "222", true);
