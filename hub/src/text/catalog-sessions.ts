@@ -4,7 +4,7 @@ import { board, type Entry } from "./entry.ts";
 // its own (X18), in a file of their own so no catalog file grows past the size Bun caches in a person's home.
 
 export const SESSION_LINES = {
-  settingKeptRunning: board("Kept running, household default"),
+  settingKeptRunning: board("Between messages"),
   settingKeptRunningAbout: board("Whether a chat's agent stays running between messages, for every chat without its own choice: kept or per-message. Each person's General is kept running."),
   // A chat's Board page: its switch, and what each choice does (SL01 SL06).
   chatKeptLabel: board("Agent"),

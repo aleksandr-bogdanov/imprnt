@@ -38,7 +38,7 @@ flowchart TD
 
 - **The Hub on each machine** starts and ends its chats' agents and counts its slots. The **main machine** keeps the settings. The engine plays no part, so every engine gets the same rules ([`X12`](000-everywhere.md)).
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
-- **The Board, Settings:** the household default, **Kept running** or **Per message**, and one card per machine with **Max working chats**, its **recommended number** and a **Use {n}** button.
+- **The Board, Settings:** the household default, **Keep running** or **Start per message**, and one card per machine with **Chats at once**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
 - No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after a yes on a button ([`X08`](000-everywhere.md)), see [`EN`](207-engines-and-presets.md).
 
@@ -104,7 +104,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Kept running, household default ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Per message | Board Settings |
+| Between messages ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Start per message | Board Settings |
 | Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household default. Each person's General: kept running | each chat, Board |
 | Max working chats | How many agents one machine runs at the same time. At least 1 per kept-running chat plus the spare slots, and at least the fewest slots. | 5 | each machine, Board Settings |
 | Margin ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |

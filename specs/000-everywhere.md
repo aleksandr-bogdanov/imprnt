@@ -95,7 +95,7 @@ Words on this page:
 | Over-memory chats | Stop a chat that is over its memory limit | on |
 | Finished helpers | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
 | Moved chats 🔲 | Remove a moved chat's engine files from the old machine after its first answer on the new one ([`MV36`](220-move-a-chat.md)) | on |
-| Old chat history | Move finished history older than Chat history kept live (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
+| Moving old history | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
 | Vault sync | Keep the vault the same on every machine | on |
 | Compaction | Compact a chat when its compaction setting says so ([`CH49`](204-chats.md)) | on |
 
@@ -141,7 +141,7 @@ Words on this page:
 
 - These never grow without a limit, and each one's page sets it: ⚠️ `X25`
   - a chat's conversation ([`CH`](204-chats.md), compaction)
-  - the chat history the Hub keeps in its database: **Chat history kept live** ([`CH`](204-chats.md)) is **90 days** by default when **Old chat history** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
+  - the chat history the Hub keeps in its database: **Live history** ([`CH`](204-chats.md)) is **90 days** by default when **Moving old history** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
   - the logs on every machine
   - backup copies ([`BK12`](214-backup.md))
   - the instructions every chat reads when it starts

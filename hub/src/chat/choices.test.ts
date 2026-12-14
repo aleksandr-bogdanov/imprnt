@@ -35,7 +35,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   // The global default: Full, set on the Settings page.
   expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain("Saved");
   // General follows the default; the garden chat has its own choice, Off.
-  expect((await b.get(garden)).text).toContain("Follow the default: Full");
+  expect((await b.get(garden)).text).toContain("Follow the default: Latest step in full");
   expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain("Saved");
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
@@ -75,7 +75,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   await h.run(2);
   expect((await h.card(g.id))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   // Back to the default for the garden chat.
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Follow the default: Actions");
+  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Follow the default: Latest step");
   expect((await h.sql`select while_working, after_answer, detail from chats where name = 'garden'`)[0]).toEqual({ while_working: null, after_answer: null, detail: null });
 }, SLOW);
 
@@ -83,7 +83,7 @@ test("[PC24] every choice and every detail level works in every chat, whoever's 
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   const { telegram: tg } = await h.person("Sam Okafor", { telegram: 502 });
-  // Mara's chat shows Full, Sam's Trail.
+  // Mara's chat shows Latest step in full, Sam's Every step.
   await h.sql`update chats set detail = 'full' where id = ${dc!.id}`;
   await h.sql`update chats set detail = 'trail' where id = ${tg!.id}`;
   setting(h, { editPace: 1 });

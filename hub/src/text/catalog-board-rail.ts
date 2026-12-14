@@ -85,6 +85,8 @@ export const BOARD_RAIL_LINES = {
   imageReaderNone: board("No setup sees images, so photos reach chats without a description"),
   zoneUseBrowser: board("Use this browser's zone"),
   helpCompaction: board("Makes a chat's history shorter so it stays quick. Percent is of the setup's context size"),
+  helpChatHistoryDays: board("Older finished history moves to the backups. Works only while Moving old history is on, under Household"),
+  helpRecognizer: board("Parakeet is free and stays on the main machine. Deepgram is a paid online service"),
   helpDeleteAfter: board("Voice notes, their text and received files, counted from when the chat read them"),
   helpImageReader: board("When a chat's own model cannot see images, this setup reads its photos"),
   helpDashboards: board("Charts of spend and chats"),

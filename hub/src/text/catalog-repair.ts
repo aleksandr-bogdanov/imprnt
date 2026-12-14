@@ -155,7 +155,7 @@ export const REPAIR_LINES = {
   settingDiskNeeded: board("Disk space needed"),
   settingDiskNeededAbout: board("The free disk space below which a machine's disk is full for the Hub, in GB."),
   badGigabytes: board("needs a whole number, from {min} to {max} GB"),
-  settingOldHistory: board("Old chat history"),
+  settingOldHistory: board("Moving old history"),
   settingOldHistoryAbout: board("Move old chat history out of the live database into the backups: on or off."),
 
   // Page 215's settings.

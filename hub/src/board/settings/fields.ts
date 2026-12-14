@@ -184,7 +184,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps", oldHistory: "helpOldHistory", voiceNotes: "helpVoiceNotes", backups: "helpBackups",
   diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",
   chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",
-  compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", imageReader: "helpImageReader", dashboards: "helpDashboards",
+  compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", chatHistoryDays: "helpChatHistoryDays", recognizer: "helpRecognizer", imageReader: "helpImageReader", dashboards: "helpDashboards",
 };
 
 /** The help line Settings shows for a setting: the Board's shorter one, or its own. */
