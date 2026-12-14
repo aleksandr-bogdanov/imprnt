@@ -33,7 +33,7 @@ export const BOARD_STATUS_LINES = {
   statusBackupFailedOnce: board("{machine} · {action}: {line} (failed once, at {time})"),
   statusBackupFailedOnceShort: board("{machine} · {action}: {line} (failed once)"),
   statusBackupFailedShort: board("{machine} · {action}: {line} (failed {n} times)"),
-  statusLoginTodo: board("Press Log in to sign in again on {machine}."),
+  statusLoginTodo: board("Press Sign in to sign in again on {machine}."),
   statusProgramTodo: board("Install {program} {minimum} or newer on {machine}, then press Check again."),
   statusRestWhileChecking: board("These wait until the check ends."),
   // Machines: what a value means beside it.

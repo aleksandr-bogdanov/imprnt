@@ -37,7 +37,6 @@ export const TOOL_LINES = {
   toolFormScopes: board("Scopes"),
   // The Board's rows (LG38 LG41 LG33).
   toolsHeading: board("Tool logins"),
-  toolsNone: board("No person has a tool that signs in or takes a key."),
   toolRowHead: board("{tool}: "),
   toolRowWorks: board("Signed in, renewed {time}"),
   toolRowBroken: board("Needs a sign-in since {time}"),
@@ -58,7 +57,7 @@ export const TOOL_LINES = {
   toolSignInFailed: board("The sign-in could not start: {why}"),
   // The page the browser comes back to (LG30).
   toolSignedIn: board("{tool} is signed in. You can close this page."),
-  toolLinkExpired: board("This sign-in link has expired. Ask a chat to use {tool}, or press Log in on the Board, for a new one."),
+  toolLinkExpired: board("This sign-in link has expired. Ask a chat to use {tool}, or press Sign in on the Board, for a new one."),
   toolSignInRefused: board("{tool} refused the sign-in: {why}"),
   // Why a sign-in or a renewal did not work.
   toolWhyNoMetadata: board("the tool does not say where it signs in"),

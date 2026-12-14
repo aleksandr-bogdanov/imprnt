@@ -39,7 +39,7 @@ async function keyed(): Promise<{ x: Household; key: string }> {
   // A setup that pays with OpenRouter's key, which the Board then asks for.
   setting(x.h, { presets: [OPUS, DEFAULT_PRESET], household: presetId(OPUS) });
   const key = madeUp("sk-or-v1-");
-  expect((await x.board.post("/secrets/set", { name: "keys/openrouter", value: key })).text).toContain("the openrouter key is set.");
+  expect((await x.board.post("/secrets/set", { name: "keys/openrouter", value: key })).text).toContain("Saved the openrouter key");
   expect(await x.until(() => holds(join(x.a.home.keys, "openrouter"), key))).toBe(true);
   return { x, key };
 }
@@ -58,14 +58,14 @@ async function atticPlan(x: Household): Promise<string> {
 test("[SE05] what the Hub can make, it makes: each machine's database password and its key for the vault copies are listed as set by the install or the join, with no form to type one", async () => {
   const x = await twoMachines();
   await x.joined();
-  const main = await rowOf(x, "the database password · household · on " + x.h.t.machine);
+  const main = await rowOf(x, "the database password · Household · on " + x.h.t.machine);
   expect(main!.text).toContain("by the install");
-  const attic = await rowOf(x, "the database password · household · on Attic");
-  expect(attic!.text).toMatch(/· set .+ by the join · used by the Hub's programs on Attic/);
-  const key = await rowOf(x, "the key for the vault copies · household · on Attic");
-  expect(key!.text).toMatch(/· set .+ by the join ·/);
+  const attic = await rowOf(x, "the database password · Household · on Attic");
+  expect(attic!.text).toMatch(/· Set .+ by the machine's join · Used by the Hub's programs on Attic/);
+  const key = await rowOf(x, "the vault copies key · Household · on Attic");
+  expect(key!.text).toMatch(/· Set .+ by the machine's join ·/);
   // The attic's password stays on the attic: the main machine keeps no copy of it and lists none there (SE03 SR24).
-  expect(await rowOf(x, `the database password of Attic · household · on ${x.h.t.machine}`)).toBeNull();
+  expect(await rowOf(x, `Attic's database password · Household · on ${x.h.t.machine}`)).toBeNull();
   expect(existsSync(join(x.h.t.home.passwords, "hub_attic"))).toBe(false);
   // Nobody types or copies one: their rows offer no field for a value, and the attic made its own key itself.
   for (const r of [main!, attic!, key!]) expect(r.html).not.toContain('name="value"');
@@ -107,7 +107,7 @@ test("[SE16] retiring an added machine while it runs removes every secret listed
   const { x } = await keyed();
   const plan = await atticPlan(x);
   const r = await x.board.post("/machines/retire", { machine: "attic" });
-  expect(r.text).toContain("Attic is retired, and its secrets are removed. Only the provider can end these, which it held: the openrouter key and the Codex login.");
+  expect(r.text).toContain("Attic is retired, and its secrets are removed. Only the provider can end these, which it held: the openrouter key and the Codex plan login.");
   // On the main machine: nothing listed on it or for it, its login, its key and its password gone (IH31).
   expect((await x.h.sql`select count(*)::int as n from secrets where holder = 'attic' or name = 'passwords/hub_attic'`)[0].n).toBe(0);
   expect((await x.h.sql`select 1 from pg_roles where rolname = 'hub_attic'`).length).toBe(0);
@@ -160,8 +160,8 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
   await x.board.post("/machines/gone", { machine: "attic" });
   const r = await x.board.post("/machines/retire-gone", { machine: "attic" });
   expect(r.text).toContain("Attic is retired");
-  const line = "Attic was retired as gone and held the key for the vault copies, the openrouter key, the database password and the Codex login. " +
-    "Whoever has it may use them: the Hub already ended the key for the vault copies and the database password, replace the openrouter key at its provider and sign the Codex login out at its provider.";
+  const line = "Attic was retired as gone and held the vault copies key, the openrouter key, the database password and the Codex plan login. " +
+    "Whoever has it may use them: the Hub already ended the vault copies key and the database password, replace the openrouter key at its provider and sign the Codex plan login out at its provider.";
   const shown = (await warnings(x.h.sql)).filter((w) => w.kind === "secrets-gone");
   expect(shown.map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([line]);
   expect((await x.board.get("/")).text).toContain(line);

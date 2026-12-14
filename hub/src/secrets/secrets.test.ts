@@ -65,7 +65,7 @@ test("[SE12][SE02][SE04][SE06] a bot token typed at install: the Board lists it 
   expect([row.holder, row.set_by]).toEqual([t.machine, "install"]);
   const b = await testBoard(t);
   const page = await b.get("/secrets");
-  expect(page.text).toContain(`the Telegram bot token · household · on ${t.machine} · set ${shown(new Date(row.set_at))} by the install · used by the Telegram chats`);
+  expect(page.text).toContain(`the Telegram bot token · Household · on ${t.machine} · Set ${shown(new Date(row.set_at))} by the install · Used by the Telegram chats`);
   expect(page.html.includes(token)).toBe(false);
   // No copy anywhere else: the settings, every log, the vaults, the fake HOME, the engines' records, the database (SE04).
   expect(await copiesOf(t.root, [t.home], sql, token, [file])).toEqual([]);
@@ -124,7 +124,7 @@ test("[SE09][SE06] a key typed on the Board: an OpenCode chat on it answers with
   const { h, b, mara, general } = await keyHome();
   const key = madeUp("sk-or-v1-");
   const set = await b.post("/secrets/set", { name: "keys/openrouter", value: key });
-  expect(set.text).toContain("the openrouter key is set.");
+  expect(set.text).toContain("Saved the openrouter key");
   expect(set.html.includes(key)).toBe(false);
   await h.start();
   const opencode = await ask(h, general, "111", "hello");
@@ -171,11 +171,11 @@ test("[SE13] Show on the Board reveals the value on the page that press returns,
   expect(shownPage.text.includes(`the openrouter key: ${key}`)).toBe(true);
   expect((await b.get("/secrets")).html.includes(key)).toBe(false);
   // A plan login is listed, by the account its sign-in used, with no Show: the Hub never reads it (SE03).
-  const plan = list.html.split("<li>").find((r) => r.includes("the Claude Code login"))!;
-  expect(textOf(plan)).toContain(`the Claude Code login · everyone · on ${h.t.machine} · set`);
+  const plan = list.html.split("<li>").find((r) => r.includes("the Claude Code plan login"))!;
+  expect(textOf(plan)).toContain(`the Claude Code plan login · Everyone · on ${h.t.machine} · Set`);
   expect(textOf(plan)).toContain("by mara@example.test");
   expect(plan).not.toContain("/secrets/show");
-  expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code login has no value the Hub can show.");
+  expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code plan login has no value the Hub can show.");
 }, SLOW);
 
 test("[SE13][SE08][SE09] asked in a chat, a value gets a Show button and no refusal or warning; a press shows it there; a reply to that line on Discord and on Telegram brings its value to no agent", async () => {
@@ -251,7 +251,7 @@ test("[SE14] a value that cannot be put in place leaves no copy of it beside: a 
   mkdirSync(join(outbox, "keys~openrouter"), { recursive: true });
   const value = madeUp("sk-or-v1-");
   const set = await b.post("/secrets/set", { name: "keys/openrouter", value });
-  expect([set.text.includes("is set."), set.text.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
+  expect([set.text.includes("Saved the"), set.text.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
   expect(readdirSync(outbox)).toEqual(["keys~openrouter"]);
   // A folder stands where the value itself goes.
   rmSync(outbox, { recursive: true });
@@ -260,7 +260,7 @@ test("[SE14] a value that cannot be put in place leaves no copy of it beside: a 
   mkdirSync(join(h.t.home.keys, "openrouter"));
   const again = madeUp("sk-or-v1-");
   const second = (await b.post("/secrets/set", { name: "keys/openrouter", value: again })).text;
-  expect([second.includes("is set."), second.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
+  expect([second.includes("Saved the"), second.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
   expect(readdirSync(h.t.home.keys)).toEqual(["openrouter"]);
   // A file it cannot replace, such as one the system locked (macOS), fails after the new file is written: that goes too.
   rmSync(join(h.t.home.keys, "openrouter"), { recursive: true });
@@ -298,7 +298,7 @@ test("[SE14] Change while a chat runs replaces the one value in its one place, k
   h.t.clock.advance(60_000);
   const when = h.t.clock.now().getTime();
   const changed = await b.post("/secrets/set", { name: "keys/openrouter", value: second });
-  expect(changed.text).toContain("the openrouter key is set.");
+  expect(changed.text).toContain("Saved the openrouter key");
   expect(new Date((await h.sql`select set_at from secrets where name = 'keys/openrouter'`)[0].set_at).getTime()).toBe(when);
   // One file, the new value, and nothing of the old anywhere in the test's folder or the database.
   expect(readdirSync(h.t.home.keys)).toEqual(["openrouter"]);
@@ -324,10 +324,10 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   // Nothing is removed until Remove is pressed on that line.
   expect(holds(join(h.t.home.keys, "openrouter"), key)).toBe(true);
   const done = await b.post("/secrets/remove", { name: "keys/openrouter", yes: "yes" });
-  expect(done.text).toContain("the openrouter key is removed.");
+  expect(done.text).toContain("Removed the openrouter key");
   expect(existsSync(join(h.t.home.keys, "openrouter"))).toBe(false);
   expect((await h.sql`select set_at, set_by from secrets where name = 'keys/openrouter'`)[0]).toEqual({ set_at: null, set_by: null });
-  expect((await b.get("/secrets")).text).toContain(`the openrouter key · household · on ${h.t.machine} · not set`);
+  expect((await b.get("/secrets")).text).toContain(`the openrouter key · Household · on ${h.t.machine} · Not set`);
   await h.start();
   const before = h.t.engines.calls().length;
   const row = await ask(h, general, "111", "hello");
@@ -384,7 +384,7 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
   expect((await b.get("/")).text).toContain("Telegram needs the Telegram bot token, which is not set. Set it on the Board.");
   // The apps open without the unreadable one, and the Secrets page still lists every secret.
   expect(Object.keys(await openApps(h.t.home, h.sql))).toEqual([]);
-  expect((await b.get("/secrets")).text).toContain(`the Discord bot token · household · on ${h.t.machine}`);
+  expect((await b.get("/secrets")).text).toContain(`the Discord bot token · Household · on ${h.t.machine}`);
   chmodSync(join(h.t.home.bots, "discord"), 0o600);
   await b.post("/secrets/set", { name: "bots/telegram", value: h.telegram.token });
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
@@ -412,7 +412,7 @@ test("[SE12][SE15][SE19] what uses a key counts every consumer by its own setup:
   expect(await check()).toContain(`${users} needs the openrouter key, which is not set.`);
   // Set: the Board says what uses it, and Remove names them first.
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
-  expect((await b.get("/secrets")).text).toContain(`used by ${users}`);
+  expect((await b.get("/secrets")).text).toContain(`Used by ${users}`);
   expect((await b.post("/secrets/remove", { name: "keys/openrouter" })).text).toContain(`the openrouter key is still used by ${users}. They stop working until it is set again.`);
 }, SLOW);
 
@@ -434,10 +434,10 @@ test("[SE12][SE15][SE19] what uses a key is what runs on it now: a chat and a wo
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
   for (const p of [mara, sam]) await b.post("/secrets/set", { name: `tool-keys/${p}/tasks`, value: madeUp("tk-") });
   const row = async (starts: string) => textOf((await b.get("/secrets")).html.split("<li>").find((r) => textOf(r).startsWith(starts))!);
-  expect(await row("the openrouter key")).toContain(`used by General · Mara Lind and the worker Fallback runner`);
+  expect(await row("the openrouter key")).toContain(`Used by General · Mara Lind and the worker Fallback runner`);
   // A worker's proxy acts for its chat's person: Sam's worker in Mara's chat uses neither's key, Sam's own in his chat his.
-  expect(await row("the tasks key · Mara Lind")).toContain(`used by General · Mara Lind and the worker Asked by Mara`);
-  expect(await row("the tasks key · Sam Okafor")).toContain("used by General · Sam Okafor and the worker Fallback runner");
+  expect(await row("the tasks key · Mara Lind")).toContain(`Used by General · Mara Lind and the worker Asked by Mara`);
+  expect(await row("the tasks key · Sam Okafor")).toContain("Used by General · Sam Okafor and the worker Fallback runner");
 }, SLOW);
 
 test("[SE12][SE19] a tool's fixed key counts as set only while the tool's own reader takes it: once the tool's address changes, the Board shows it not set and the check warns", async () => {
@@ -445,13 +445,13 @@ test("[SE12][SE19] a tool's fixed key counts as set only while the tool's own re
   setting(h, { people: { [String(mara)]: { mcp: { tasks: { url: "https://tasks.example.test/mcp", login: "key" } } } } });
   await b.post("/secrets/set", { name: `tool-keys/${mara}/tasks`, value: madeUp("tk-") });
   const row = async () => (await b.get("/secrets")).text.split(/(?=the \w+ (?:key|login|bot token|database))/).find((r) => r.startsWith("the tasks key"))!;
-  expect(await row()).toContain("· set");
+  expect(await row()).toContain("· Set");
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "secret-not-set").map((f) => String(said_(f.what)));
   expect((await check()).filter((w) => w.includes("tasks key"))).toEqual([]);
   // The tool moves: the key, typed for the old address, is still in its file, and no longer the tool's.
   setting(h, { people: { [String(mara)]: { mcp: { tasks: { url: "https://tasks.example.test/v2", login: "key" } } } } });
-  expect(await row()).toContain("· not set");
+  expect(await row()).toContain("· Not set");
   expect((await check()).filter((w) => w.includes("tasks key"))).toEqual(["General · Mara Lind needs the tasks key, which is not set."]);
 }, SLOW);
 
@@ -464,13 +464,13 @@ test("[SE01][SE02][SE03] the list names every secret the Hub uses, each with wha
   const text = (await b.get("/secrets")).text;
   const m = h.t.machine;
   for (const row of [
-    `the Discord bot token · household · on ${m} · set`,
-    `the openrouter key · household · on ${m} · set`,
-    `the tasks key · Mara Lind · on ${m} · set`,
-    `the Codex login · everyone · on ${m} · set`,
-    `the database password · household · on ${m} · set`,
+    `the Discord bot token · Household · on ${m} · Set`,
+    `the openrouter key · Household · on ${m} · Set`,
+    `the tasks key · Mara Lind · on ${m} · Set`,
+    `the Codex plan login · Everyone · on ${m} · Set`,
+    `the database password · Household · on ${m} · Set`,
   ]) expect(text).toContain(row);
-  expect(text).toContain("used by General · Mara Lind");
+  expect(text).toContain("Used by General · Mara Lind");
   // A plan login is listed but held by its engine, never by the store: no file of it, no row of a value (SE03).
   expect(readdirSync(h.t.home.secrets)).not.toContain("plan");
   expect((await h.sql`select count(*)::int as n from secrets where name like 'plan/%'`)[0].n).toBe(0);

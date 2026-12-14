@@ -23,7 +23,6 @@ export const BOARD_SETTINGS_LINES = {
   settingsGroupOther: board("Other"),
   settingsGroupInstall: board("Set at the install"),
   settingsGroupPeople: board("People"),
-  settingsGroupLogins: board("Logins and prices"),
   settingsSavedNamed: board("Saved: {settings}"),
   settingsSavedNothing: board("Nothing changed"),
   settingsSectionMachines: board("Machines"),
@@ -68,12 +67,11 @@ export const BOARD_SETTINGS_LINES = {
   personLimitDelivery: board("Answer not delivered"),
   personLimitTranscribe: board("Voice note not written out"),
   councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
-  loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personVaultLabel: board("Vault they already have"),
   personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
   retireChoicesAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. It was lost or broken: its card then offers Retire as lost, without that sync. What it had not synced is lost"),
   presetModelMissing: board("choose a model"),
-  priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),
+  priceMissing: board("Not saved: a price needs a model, a start date, and input and output prices"),
 
   // A press that removes or retires something asks once, in place.
   confirmRemoveSetup: board("Remove {setup}?"),
@@ -153,10 +151,6 @@ export const BOARD_SETTINGS_LINES = {
 
   // What a closed section holds, beside its name.
   settingsPermissionsOn: board("{on} of {total} on"),
-  settingsLoginsOne: board("1 login"),
-  settingsLoginsMany: board("{n} logins"),
-  settingsPricesOne: board("1 price"),
-  settingsPricesMany: board("{n} prices"),
   councilSeatsPlaceholder: board("Empty: {n} seats"),
   personCouncilAbout: board("One seat per line: setup | machine | angle. The machine and the angle may be left out."),
   personCouncilsAbout: board("One council per line: its name, a colon, then its seats as setup | machine | angle, separated by semicolons."),

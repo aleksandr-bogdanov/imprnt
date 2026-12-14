@@ -11,7 +11,7 @@ export const REPAIR_LINES = {
   repairRecord: board("Tried: {repair} at {times}. Next try: {time}."),
   repairStopsEachStart: board("{Part} stops after each start. Its last error: {line}."),
   repairPermissionOff: board("{Problem}. The Hub may not {repair} by itself, so it left it."),
-  repairEngineLogin: board("The {engine} login on {machine} has expired. Press Log in."),
+  repairEngineLogin: board("The {engine} login on {machine} has expired. Press Sign in."),
   repairKeychain: board("The keychain on {machine} is locked. Unlock that Mac."),
   repairAdmin: board("{Machine} needs {program}, which needs the admin password."),
   repairDockerFailed: board("{Machine} could not install Docker: {cause}."),

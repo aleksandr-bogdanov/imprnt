@@ -26,7 +26,7 @@ Words on this page:
 ```mermaid
 flowchart TD
   LG08{"`Did a **real reply or start** fail on a login?`"} -- yes --> LG11["`**One line in General** for each person who uses it`"]
-  LG11 --> LG03["`A person presses **Log in** on the Board`"]
+  LG11 --> LG03["`A person presses **Sign in** on the Board`"]
   LG03 --> LG04["`The machine runs the **engine's own login**. Link and code in General and on the Board`"]
   LG04 --> LG05{"`Did the person sign in within **15 minutes**?`"}
   LG05 -- no --> LG05b["`The code **expires**. Press again`"]
@@ -54,7 +54,7 @@ flowchart TD
 ## Where does it live, and how do I start it?
 
 - **The Hub** owns logins and usage. It runs each engine's own login on the right machine and notices broken logins. It reads plan windows and records each turn's tokens, price and cost.
-- **Board:** the **Log in**, **Log in again**, **Renew** and **Change** buttons, on the Status page and on each provider's page. The Status page shows every provider, and every person's tool logins. 🔲
+- **Board:** the **Sign in**, **Sign in again**, **Renew** and **Change** buttons, on the Status page and on each provider's page. The Status page shows every provider, and every person's tool logins. 🔲
 - **General:** gets the warning lines and the login link.
 - **The Board** holds each login, key, price and plan line.
 - **MCP and CLI:** none. A chat never starts, holds or sees a tool login. It only gets the tool's answers.
@@ -69,7 +69,7 @@ flowchart TD
 - **When** a person presses **Cancel**, the login stops, a plan's or a tool's, and nothing of it is kept. ✅ `LG06`
 - A login link and its code, for a plan or a tool, work for **15 minutes**. ✅ `LG07`
 - The Hub shows a login link **only if it points to the provider's own site**. ⚠️ `LG26`
-- A provider's page lists **every machine that can hold its login**, from the settings. A machine without one offers **Log in**. ✅ `LG10`
+- A provider's page lists **every machine that can hold its login**, from the settings. A machine without one offers **Sign in**. ✅ `LG10`
 
 ## How does a chat sign in to a tool?
 
@@ -79,7 +79,7 @@ flowchart TD
   LG34b --> LG30["`The person taps the link and signs in on the **tool's own site**`"]
   LG30 --> LG30r["`The browser returns over **HTTPS** to the main machine's **Tailscale ts.net name**, inside Tailscale`"]
   LG30r --> LG07{"`Did the person sign in within **15 minutes**?`"}
-  LG07 -- no --> LG07b["`The link **expires**. Ask a chat to use the tool, or press **Log in**`"]
+  LG07 -- no --> LG07b["`The link **expires**. Ask a chat to use the tool, or press **Sign in**`"]
   LG07 -- yes --> LG32["`**Every chat** of the person has the tool, no restart`"]
   LG32 --> LG31["`The hub **renews it** before it runs out, **once**`"]
   LG31 --> LG31q{"`Was the **renewal refused**?`"}
@@ -88,7 +88,7 @@ flowchart TD
 ```
 
 - A tool login is **one person's sign-in to one tool**. Every chat of that person, on **every machine and every engine**, uses the same one. The **Hub keeps it**, and a chat never sees it. It acts **only in that person's own turns**: a turn another person started, in that chat or through a message from another person's chat, runs without it ([`X43`](000-everywhere.md)). Each call's turn is **the turn of the engine making the call**, never another turn running in the same chat at the same time, such as a **Fix with an agent**. ✅ `LG29`
-- A person signs a tool in **from the phone**: tap the link in General, or press **Log in** on the Board, then sign in on the tool's own site. The sign-in **comes back to the main machine by HTTPS**, at its **Tailscale ts.net name**, using **Tailscale's certificate** ([`IH25`](200-install-hub.md)). The return address is reachable **only inside Tailscale**; the phone must be connected to it. Once setup is complete, sign-in needs no code to paste or command to run. Setup grants the Hub account Tailscale operator access. The HTTPS listener has its own reserved port, separate from the Board’s configurable port. When the tailnet has not enabled HTTPS Certificates, the Board says how to enable it and starts no sign-in. When certificate access is refused, it instead names the exact `sudo tailscale set --operator=<account>` repair command for the main machine and starts no sign-in. ✅ `LG30`
+- A person signs a tool in **from the phone**: tap the link in General, or press **Sign in** on the Board, then sign in on the tool's own site. The sign-in **comes back to the main machine by HTTPS**, at its **Tailscale ts.net name**, using **Tailscale's certificate** ([`IH25`](200-install-hub.md)). The return address is reachable **only inside Tailscale**; the phone must be connected to it. Once setup is complete, sign-in needs no code to paste or command to run. Setup grants the Hub account Tailscale operator access. The HTTPS listener has its own reserved port, separate from the Board’s configurable port. When the tailnet has not enabled HTTPS Certificates, the Board says how to enable it and starts no sign-in. When certificate access is refused, it instead names the exact `sudo tailscale set --operator=<account>` repair command for the main machine and starts no sign-in. ✅ `LG30`
 - **One renewer.** The Hub renews a tool login **before it runs out**, once for the person, never once per chat. ✅ `LG31`
 - A new or renewed login reaches **every chat of the person immediately**, with no restart. A chat in the middle of an answer keeps going. ✅ `LG32`
 - A tool that takes a **fixed key** instead of a sign-in needs no tool login. ⚠️ `LG33`
@@ -161,15 +161,15 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Key works again | {provider}: the key works again. The waiting messages are answered now. | `LG13` |
 | Board, key refused | {provider}: the key was refused. Under it: Set the key again on the Board. | `LG11` |
 | Board, a provider failing | {provider}: {count} failed tries in a row. Last cause: {cause}. · after 1: {provider}: 1 failed try. Last cause: {cause}. Under it: The Hub tries again every {minutes} min. | `LG28` |
-| Board, login rows | Log in · login on its way · waiting for your sign-in · login not working, {why}; since {time} · not verified (machine offline) · logged in, checked {time} · not verified yet | `LG09` |
+| Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Not working since {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |
 | Tool login broken ✅ | {tool} needs a new login, so your chats work without it for now. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
 | No tool login yet ✅ | {tool} has no login yet. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
 | Tool works again ✅ | {tool} is signed in again. Every chat has it. | `LG36` |
 | A chat asked to use a broken tool ✅ | {tool} needs a new login. Open {link} and sign in. The link works for 15 minutes. | `LG42` |
-| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access; on the main machine run sudo tailscale set --operator={account}. The Board has no button for it. | `LG30` |
-| Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS; enable HTTPS Certificates on the DNS page of the Tailscale admin console. The Board has no button for it. | `LG30` |
-| Board, tool login rows ✅ | signed in, renewed {time} · needs a login since {time} · waiting for your sign-in · Log in · Cancel | `LG38` |
-| Board, login account ✅ | signed in as {account} · button **Change** | `LG41` |
+| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access. On the main machine, run sudo tailscale set --operator={account}. The Board has no button for it | `LG30` |
+| Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. The Board has no button for it | `LG30` |
+| Board, tool login rows ✅ | Signed in, renewed {time} · Needs a sign-in since {time} · Waiting for your sign-in · Sign in · Cancel | `LG38` |
+| Board, login account ✅ | Signed in as {account} · Account unknown · button **Change account** on a tool, **Change** on a plan login | `LG41` |
 | Board, quota | 5 hours: {n}% used, resets {when} · Week: {n}% used · no reading yet · Spent, 7 days · no price recorded | `LG17` |
 | Board, a chat's cost ✅ | Cost, {period}: {cost} · {cost} at API prices · no price recorded | `LG17` `LG19` [`BD58`](218-the-board.md) |
 
@@ -198,7 +198,7 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 The build turns each of these into an automated test.
 
 - Open the Status page: each provider shows its windows or its spend, and every percentage says "used".
-- On a provider's page, press **Log in** on a machine without a login: the link reaches General and the Board.
+- On a provider's page, press **Sign in** on a machine without a login: the link reaches General and the Board.
 - Let a plan reach its background work threshold: chats still answer you, a watcher's triage waits while its price alerts still arrive, and the 3:00 harvest is skipped.
 - Sign a tool out on its own site, then ask a chat to use it: one line with a link reaches General. Sign in, and the next message in any chat uses the tool, with no restart. 🔲
 - Use a key whose account has no credit, and write in its chat: the chat and the Board say "out of credit" with what to do. Add credit: within 30 minutes the waiting message is answered, with no new message. 🔲

@@ -57,15 +57,12 @@ export const BOARD_PAGES_LINES = {
   // Secrets (SE12 SE15).
   secretUsedCount: board("Used in {n} places"),
   secretKeep: board("Keep it"),
-  secretsUnsetCount: board("{n} not set"),
   buttonHide: board("Hide"),
   secretLoginWhere: board("Sign in on {person}'s page"),
   secretLoginChange: board("Change the login on {person}'s page"),
   secretDiscordServer: board("Discord server: {server}"),
 
   // Tool logins (LG30 LG33 LG38).
-  toolsAbout: board("The tools people's chats use that sign in to an account or take a key. Log in, change the account or save the key here."),
-  toolsAddWhere: board("A tool is added to a person on the Settings page."),
 
   // Empty pages, the dashboards, not found.
   watchersAbout: board("A watcher checks one source on a schedule, such as app errors or a market search, and tells a chat what is new."),

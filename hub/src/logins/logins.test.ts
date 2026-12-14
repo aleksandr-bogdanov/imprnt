@@ -230,7 +230,7 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   const n = h.discord.say(md!.place, "111", "and tomorrow?");
   await h.run(6);
   // One line in General for each person who uses the login on this machine, never one per chat (X35).
-  const broken = `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Log in again.`;
+  const broken = `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`;
   expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new login"))).toEqual([broken]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new login"))).toEqual([broken]);
   // No message is dropped: they wait, none failed, and the card says why.
@@ -409,7 +409,7 @@ test("[LG01][LG02] each machine keeps its own login: a login refused on one mach
   expect((await runUntil(h, sam.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new login"))).toEqual([`Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Log in again.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new login"))).toEqual([`Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new login"))).toEqual([]);
 }, SLOW);
 
@@ -435,8 +435,8 @@ releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pi
   expect((await h.message(x.id)).held).toBe("login");
   expect((await h.message(x.id)).outcome).toBeNull();
   const said = (await lines(h, md!.place)).filter((l) => l.includes("needs a new login"));
-  expect(said.sort()).toEqual([`ChatGPT on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Log in again.`,
-    `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Log in again.`]);
+  expect(said.sort()).toEqual([`ChatGPT on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`,
+    `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
   // Both logged in again: the retry is a real reply, and each works again.
   h.script({});
   await h.run(5 * 60);
@@ -461,12 +461,12 @@ test("[LG09] a login reads logged in only once a real reply proved it: a first r
   await h.run(4);
   expect((await h.message(m.id)).held).toBe("provider");
   const page = (await b.get("/providers/codex")).text;
-  expect(page).toContain(`${h.t.machine}: not verified yet`);
-  expect(page).not.toContain("logged in, checked");
+  expect(page).toContain(`${h.t.machine}: Not checked yet`);
+  expect(page).not.toContain("Signed in, checked");
   h.script({});
   await h.run(5 * 60);
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: logged in, checked 30 Nov 2026 at 09:0`);
+  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Signed in, checked 30 Nov 2026 at 09:0`);
 }, SLOW);
 
 test("[LG02] a person's own login counts where a setup is checked: a person with only their own login can run the plan on a machine and nobody else can, and the machine's published logins follow a login that finishes", async () => {
@@ -539,7 +539,7 @@ test("[X26] the lines of logins and plans are types a person marks important: du
   await h.start();
   h.discord.say(md!.place, "111", "hello");
   await h.run(6);
-  const missing = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:1337 and press Log in.`;
+  const missing = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:1337 and press Sign in.`;
   expect((await lines(h, md!.place)).filter((l) => l.includes("has no login"))).toEqual([missing]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("has no login"))).toEqual([]);
   const b = await testBoard(h.t);

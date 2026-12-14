@@ -57,7 +57,7 @@ releaseTest("[SE18] after a whole restore with Back up secrets off, the machines
   // The tool login whose tokens did not come back is missing, as its person is told, never working with none.
   expect(await fresh(r, async (sql) => (await sql`select state, version, renewable from tool_logins`).map((x: any) => `${x.state} ${x.version} ${x.renewable}`))).toEqual(["missing 2 false"]);
   expect(rows.filter((x) => x.startsWith("passwords/")).every((x) => x.endsWith(" install"))).toBe(true);
-  expect((await r.board.get("/secrets")).text).toContain(`the Telegram bot token · household · on ${r.h.t.machine} · not set`);
+  expect((await r.board.get("/secrets")).text).toContain(`the Telegram bot token · Household · on ${r.h.t.machine} · Not set`);
   const restored = async () => {
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: r.h.t.machine, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what, todo from warnings where kind = 'secrets-restored'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`));
@@ -128,7 +128,7 @@ test("[SE02][SE16][SE20] the backup's keys and its destination's login are liste
   const listed = async (m: string) => (await r.h.sql`select name from secrets where holder = ${m} and name like 'backup%' and set_at is not null order by name`).map((x: any) => x.name);
   expect(await listed(r.h.t.machine)).toEqual(["backup-keys/chats", "backup-keys/notes", "backup/rclone", "backup/recovery"]);
   expect(await listed("attic")).toEqual(["backup-keys/chats", "backup-keys/notes", "backup/rclone"]);
-  expect((await r.board.get("/secrets")).text).toContain("the notes backup key · household · on Attic · set");
+  expect((await r.board.get("/secrets")).text).toContain("the notes backup key · Household · on Attic · Set");
   await r.board.post("/machines/gone", { machine: "attic" });
   expect((await r.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired");
   const gone = (await r.h.sql`select what, todo from warnings where kind = 'secrets-gone'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`);
@@ -146,25 +146,25 @@ releaseTest("[SE18][SE03] a plan login that did not come back with a whole resto
   const m = r.h.t.machine;
   fakeLogin(engineHome(home, "codex", "household"), "codex");
   await r.h.sql`insert into logins (provider, login, machine, state, worked, account, since) values ('codex', 'household', ${m}, 'works', true, 'sam@example.test', ${r.h.t.clock.now()})`;
-  expect((await r.board.get("/secrets")).text).toContain(`the Codex login · everyone · on ${m} · set`);
+  expect((await r.board.get("/secrets")).text).toContain(`the Codex plan login · Everyone · on ${m} · Set`);
   await copyNow(r.deps);
   const recovery = readRecovery(home)!;
   await r.h.t.services.stop("database");
   for (const p of [home.database, home.passwords, home.secrets, home.engines, join(home.root, "backup")]) rmSync(p, { recursive: true, force: true });
   expect(await restoreWhole({ home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" })).toMatchObject({ ok: true });
-  expect((await r.board.get("/secrets")).text).toContain(`the Codex login · everyone · on ${m} · not set`);
+  expect((await r.board.get("/secrets")).text).toContain(`the Codex plan login · Everyone · on ${m} · Not set`);
   const restored = async () => {
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: m, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what from warnings where kind = 'secrets-restored'`).map((w: any) => String(said(w.what))));
   };
-  expect(await restored()).toEqual(["1 secrets are not set after the restore: the Codex login."]);
+  expect(await restored()).toEqual(["1 secrets are not set after the restore: the Codex plan login."]);
   // Its engine signs in again on this machine: held once more, and the warning goes.
   await fresh(r, async (sql) => {
     const [row] = await sql`insert into plan_logins (engine, login, machine, state, asked_at, started_at) values ('codex', 'household', ${m}, 'running', ${r.h.t.clock.now()}, ${r.h.t.clock.now()}) returning id, engine, login, machine`;
     fakeLogin(engineHome(home, "codex", "household"), "codex");
     await loginEnded({ sql, clock: r.h.t.clock, machine: m, home, programs: r.h.t.programs }, row, 0);
   });
-  expect((await r.board.get("/secrets")).text).toContain(`the Codex login · everyone · on ${m} · set`);
+  expect((await r.board.get("/secrets")).text).toContain(`the Codex plan login · Everyone · on ${m} · Set`);
   expect(await restored()).toEqual([]);
 }, SLOW);
 

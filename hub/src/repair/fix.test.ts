@@ -155,7 +155,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   expect(shown.join(" ")).not.toMatch(/sudo|apt-get|docker.io/);
   expect(shown).toEqual([
     `${h.t.machine} needs the Docker program, which needs the admin password.`,
-    `The Claude login on ${h.t.machine} has expired. Press Log in.`,
+    `The Claude login on ${h.t.machine} has expired. Press Sign in.`,
     `The disk of ${h.t.machine} is full: 2 GB free, and the Hub needs 5 GB. Free some space on ${h.t.machine}.`,
     `The keychain on ${h.t.machine} is locked. Unlock that Mac.`,
   ]);

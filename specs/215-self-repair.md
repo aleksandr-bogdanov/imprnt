@@ -86,7 +86,7 @@ Each repair names its permission in the list of [`X08`](000-everywhere.md).
 
 ## What needs a person?
 
-- **If** only a person can fix a problem, the warning says what to do there: press **Log in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Disk space needed** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
+- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Disk space needed** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
 
 ## What if code is not certain?
 
@@ -113,7 +113,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Record ✅ | Tried: {repair} at {times}. Next try: {time}. | `SR11` |
 | A part stops after each start ✅ | {Part} stops after each start. Its last error: {line}. | `SR13` |
 | A permission is off ✅ | {Problem}. The Hub may not {repair} by itself, so it left it. | [`X08`](000-everywhere.md) |
-| Engine login ✅ | The {engine} login on {machine} has expired. Press **Log in**. | `SR16` |
+| Engine login ✅ | The {engine} login on {machine} has expired. Press **Sign in**. | `SR16` |
 | Mac keychain ✅ | The keychain on {machine} is locked. Unlock that Mac. | `SR16` |
 | Admin install ✅ | {Machine} needs {program}, which needs the admin password. | `SR16` |
 | Code not certain ✅ | {Problem}. Button: **Fix with an agent** | `SR20` |
