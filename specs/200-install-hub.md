@@ -187,22 +187,22 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | CLI, a vault refused at a join ⚠️ | install: {path} was not used as {person}'s vault: {reason}. {person}'s copy is made in the Hub's home. | `IH22` |
 | Board, a second chat app refused ✅ | {person} already uses {app}. Each person uses one chat app, so this account was not added. | `IH26` |
 | CLI, categories Discord did not get ready ⚠️ | install: Discord did not get the Chats and Archive categories ready in that server ({said}), so nothing was added. Check the bot's rights in that Discord server, then finish with Add a person on the Board. | `IH26` |
-| Board, categories Discord did not get ready ✅ | Discord did not get the Chats and Archive categories ready in that server ({said}), so nothing was added. Check the bot's rights in that Discord server, then press Add again. | `IH26` [`BD49`](218-the-board.md) |
+| Board, categories Discord did not get ready ✅ | Discord did not make the Chats and Archive categories in that server ({said}), so nothing was added. Check the bot's permissions there, then press Add person again | `IH26` [`BD49`](218-the-board.md) |
 | CLI, a General Discord did not make ⚠️ | install: Discord did not make the General for {person} ({said}), so nothing was added. Check the bot's rights in that Discord server, then finish with Add a person on the Board. | `IH26` |
-| Board, a General Discord did not make ✅ | Discord did not make the General for {person} ({said}), so nothing was added. Check the bot's rights in that Discord server, then press Add again. | `IH26` [`BD49`](218-the-board.md) |
+| Board, a General Discord did not make ✅ | Discord did not make the General for {person} ({said}), so nothing was added. Check the bot's permissions there, then press Add person again | `IH26` [`BD49`](218-the-board.md) |
 | CLI, categories Discord did not answer for ⚠️ | install: Discord did not answer while the Chats and Archive categories were made ready in that server, so nothing was added. Finish with Add a person on the Board. | `IH26` |
-| Board, categories Discord did not answer for ✅ | Discord did not answer while the Chats and Archive categories were made ready in that server, so nothing was added. Press Add again. | `IH26` [`BD49`](218-the-board.md) |
+| Board, categories Discord did not answer for ✅ | Discord did not answer while making the Chats and Archive categories, so nothing was added. Press Add person again | `IH26` [`BD49`](218-the-board.md) |
 | CLI, a General Discord did not answer for ⚠️ | install: Discord did not answer when asked to make the General for {person}, so nothing was added. Finish with Add a person on the Board. | `IH26` |
-| Board, a General Discord did not answer for ✅ | Discord did not answer when asked to make the General for {person}, so nothing was added. Press Add again. | `IH26` [`BD49`](218-the-board.md) |
+| Board, a General Discord did not answer for ✅ | Discord did not answer when asked to make the General for {person}, so nothing was added. Press Add person again | `IH26` [`BD49`](218-the-board.md) |
 | CLI, a server another person has ✅ | install: that Discord server is {person}'s already. Each person has their own server, so this account was not added. | `IH26` |
 | Board, a server another person has ✅ | That Discord server is {person}'s already. Each person has their own server, so this account was not added. | `IH26` [`BD49`](218-the-board.md) |
 | CLI, a general channel already in the server ✅ | install: that Discord server has a channel named general already. Use it as {person}'s General? Answer y to use it, or n to rename it general-old and make a new General: | `IH26` [`CH58`](204-chats.md) |
-| Board, a general channel already in the server ✅ | That Discord server has a channel named general already, so nothing was added. Write use after the server number to make it the General, or rename to rename it general-old and make a new General, then press Add again. | `IH26` [`BD49`](218-the-board.md) [`CH58`](204-chats.md) |
+| Board, a general channel already in the server ✅ | That Discord server already has a channel named general, so nothing was added. Choose below: use it as {person}'s General, or rename it general-old and make a new General | `IH26` [`BD49`](218-the-board.md) [`CH58`](204-chats.md) |
 | CLI, bot left a server in use ✅ | install: the bot is no longer in {server}. Restore it with this invite link: {url}. | `IH26` |
 | Board, bot left a server in use ✅ | The bot is not in {place}, so the Hub does not work there. | `IH15` |
 | CLI, Discord folders ✅ | install: Discord folders {chats} and {archive} are ready. Only the bot can write in archived chats. | `IH28` |
 | CLI, the bot not in the server yet ✅ | install: the bot is not in that Discord server yet. Invite it with this link: {url}. Then finish with Add a person on the Board, with the same account and server. | `IH26` |
-| Board, the bot not in the server yet ✅ | The bot is not in that Discord server yet. Invite it with this link: {url}. Then press Add again. | `IH26` [`BD49`](218-the-board.md) |
+| Board, the bot not in the server yet ✅ | The bot is not in that Discord server yet. Invite it with this link: {url}. Then press Add person again | `IH26` [`BD49`](218-the-board.md) |
 | CLI, database ready | install: postgres schema ready; existing store settings unchanged. | `IH05` |
 | CLI, new passwords ⚠️ | install: {logins} had no password. Each has one now, in its own file in {folder}. | `IH18` |
 | CLI, a vault not made ⚠️ | install: the vault {id} at {path} was not made ({cause}): {found}. | `IH06` |

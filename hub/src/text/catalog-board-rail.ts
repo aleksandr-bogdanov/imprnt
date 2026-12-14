@@ -189,7 +189,7 @@ export const BOARD_RAIL_LINES = {
   personRunsOn: board("Runs on"),
   personHouseholdNow: board("Household default, now {setup}"),
   personHouseholdNone: board("Household default, none set"),
-  personMachineMainNamed: board("The main machine, {machine}"),
+  personMachineMainNamed: board("{machine} (main machine)"),
   personMachineOnly: board("Runs on {machine}, the only machine"),
   personFallbackFor: board("When {person}'s plan is used up"),
   fallbackWait: board("Wait for it to reset"),

@@ -81,10 +81,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | The plugin list on a person's page ✅ | On for all of {person}'s chats · On in {chats} · Off | `PL06` |
-| The list, after a change ✅ | {name} is {on or off}. {chats} still run with the old instructions. Each gets the change when it next starts a fresh session. | `PL22` |
-| The list, after a change, one chat ✅ | {name} is {on or off}. {chats} still runs with the old instructions. It gets the change when it next starts a fresh session. | `PL22` |
+| The list, after a change ✅ | {name} is {on or off}. {chats} pick it up when each next starts fresh | `PL22` |
+| The list, after a change, one chat ✅ | {name} is {on or off}. {chats} picks it up when it next starts fresh | `PL22` |
 | The list, after a change, no chat ✅ | {name} is {on or off}. | `PL22` |
-| The list, chats on old instructions ✅ | {chats} still run with the old instructions. Each gets the change when it next starts a fresh session. · one chat: {chats} still runs with the old instructions. It gets the change when it next starts a fresh session. | `PL22` |
+| The list, chats on old instructions ✅ | {chats} pick up the change when each next starts fresh · one chat: {chats} picks up the change when it next starts fresh | `PL22` |
 
 ## Settings
 

@@ -93,13 +93,13 @@ export function personPlugins(page: Page, home: Home, person: PersonChats, notic
         (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
         `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");
-    return `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
+    return `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { person: person.name, over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
       (old.length ? `<p class="note">${t(page, old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(old) })}</p>` : "") +
       (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "pluginsNone")}</p>`) +
       (() => { const mine = draft && draft.person === String(person.id) ? draft : undefined;
         return `<details class="section" id="plugin-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "pluginNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></div>`; })();
   }).join("");
-  return `<p class="hint pl-about">${t(page, "pluginsAbout")}</p>` + body;
+  return `<p class="hint pl-about">${t(page, "pluginsAbout", { person: person.name })}</p>` + body;
 }
 
 type Form = (name: string) => string;

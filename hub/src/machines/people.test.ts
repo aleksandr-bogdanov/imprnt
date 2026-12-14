@@ -18,7 +18,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.get("/settings/people/new")).text).toContain("Add a person Their chat app account: Discord with their account number and the server number, or Telegram with their account number.");
+  expect((await board.get("/settings/people/new")).text).toContain("Add a person Each person uses one chat app. They get their own General chat and their own vault");
   // Sam has a server of his own, as each Discord person does (IH26).
   const server = h.discord.addServer("Okafor home");
   h.discord.person("222", "Sam Okafor", [], server);
@@ -36,7 +36,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   const added = await pressing;
   const sam = (await h.sql`select id, name from people where name = 'Sam Okafor'`)[0];
   const vault = join(personFolder(h.t.home, sam.id), "vault");
-  expect(added.text).toContain(`Sam Okafor is added: Discord 222, General (Discord), vault ${vault}`);
+  expect(added.text).toContain(`Added Sam Okafor. General chat: General (Discord). Vault: ${vault}`);
   expect(existsSync(join(vault, ".git"))).toBe(true);
   const general = (await h.sql`select place, general, machine from chats where person = ${sam.id}`)[0];
   expect(general).toMatchObject({ general: true, machine: h.t.machine });

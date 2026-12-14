@@ -152,7 +152,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A page opened before a change ✅ | button **Show current values** | `BD56` |
 | Show current values pressed ✅ | Someone saved these settings after you opened the page. What you typed is shown beside each one: copy what you still want, then save | `BD56` |
 | A Board with a copy only | Not saved: settings are changed on the main machine's Board | `BD47` |
-| A person added ✅ | {Person} is added: {accounts}, General {chat}, vault {path} | `BD49` |
+| A person added ✅ | Added {person}. General chat: {chat}. Vault: {path} | `BD49` |
 | A named vault refused ✅ | {path} was not used as the person's vault: {reason}. Nothing was added. | `BD49` [`IH26`](200-install-hub.md) |
 | A person renamed ✅ | {Old} is now called {new}. Changed: {what changed}. | `BD60` |
 | A rename not finished ✅ | {Old} is now called {new}. Changed: {what changed}. Not changed yet: {part} ({why}; {what to do}). | `BD60` |

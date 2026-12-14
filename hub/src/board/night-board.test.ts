@@ -106,7 +106,7 @@ test("[X03][X19][BD46][BD56] retained empty setup selections keep their valid op
   const draft = await b.post("/presets/person", { version, person: String(departed.id), preset: "", fallback: "" });
   await h.sql`delete from people where id = ${departed.id}`;
   const missing = await b.post("/settings/current", currentFields(draft.html));
-  expect(missing.text).toContain("You typed: the household's default");
+  expect(missing.text).toContain("You typed: Household default");
   expect(missing.text).toContain("You typed: None");
   expect(missing.text).not.toContain("A setup that was removed");
 }, SLOW);

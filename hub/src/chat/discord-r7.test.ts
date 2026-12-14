@@ -59,7 +59,7 @@ releaseTest("[CH02][IH28][BD49] a Chats 2 deleted by hand is dropped from the Hu
   const second = h.discord.channel("Chats 2", 4);
   await h.sql`update discord_servers set chats_overflow = array[${second.id}]`;
   h.discord.removeChannel(second.id);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
   expect((await h.sql`select chats_overflow from discord_servers`)[0].chats_overflow).toEqual([]);
   const [general] = await h.sql`select c.place from chats c join accounts a on a.person = c.person where c.general and a.account = '222'`;
   expect(h.discord.channels.get(general.place)!.parent_id).toBe(h.folders!.chats);
@@ -112,10 +112,10 @@ test("[IH26][BD49][X19] a General whose making Discord never answered says so tr
   const undo = losing((method, path) => method === "POST" && path.endsWith(`/guilds/${h.discord.guild.id}/channels`) && lost++ === 0);
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add again.");
+  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
   expect(generals(h).map(c => c.id)).toEqual([(await generalPlace(h, "222"))!]);
 }, SLOW);
 
@@ -125,7 +125,7 @@ test("[IH26][CH61][BD49] a General Discord made with its answer lost is found an
   h.discord.person("222", "Sam Okafor");
   // Discord makes the channel, then answers with a server error.
   h.discord.failingChannels = { status: 0, times: 1 };
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
   const made = generals(h);
   expect(made).toHaveLength(1);
   expect(await generalPlace(h, "222")).toBe(made[0]!.id);
@@ -151,13 +151,13 @@ test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord 
   });
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add again.");
+  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(generals(h)).toHaveLength(1);
   const posts = channelPosts(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("That Discord server has a channel named general already");
-  expect(await add(`discord 222 ${h.discord.guild.id} use`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("That Discord server already has a channel named general");
+  expect(await add(`discord 222 ${h.discord.guild.id} use`)).toContain("Added Sam Okafor.");
   expect(channelPosts(h)).toBe(posts);
   const found = generals(h);
   expect(found).toHaveLength(1);
@@ -171,7 +171,7 @@ test("[IH26][BD49][X19] a server error while the server's categories are made re
   const people = await peopleCount(h);
   const before = personFolders(h);
   h.discord.failingLists = 1;
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not answer while the Chats and Archive categories were made ready in that server, so nothing was added. Press Add again.");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not answer while making the Chats and Archive categories, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);

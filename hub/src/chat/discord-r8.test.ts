@@ -46,7 +46,7 @@ test("[IH26][CH58][BD49] a General is #general in the person's own server, calle
   const { h } = await household({ start: false });
   const add = board(h);
   const server = samServer(h);
-  expect(await add(`discord 222 ${server}`)).toStartWith("Sam Okafor is added: Discord 222, General (Discord), vault ");
+  expect(await add(`discord 222 ${server}`)).toStartWith("Added Sam Okafor. General chat: General (Discord). Vault: ");
   const general = (await generalOf(h, "222"))!;
   expect(general.name).toBe("General");
   const channel = h.discord.channels.get(general.place)!;
@@ -65,9 +65,9 @@ test("[IH26][CH58][BD49] a channel named general already in the server stops Add
   const old = h.discord.channel("general", 0, topics.id, undefined, server);
   const earlier = [h.discord.say(old.id, "222", "Earlier talk"), h.discord.say(old.id, "999", "Earlier visitor")];
   const posts = channelPosts(h, server);
-  expect(await add(`discord 222 ${server}`)).toBe("Not added: That Discord server has a channel named general already, so nothing was added. Write use after the server number to make it the General, or rename to rename it general-old and make a new General, then press Add again.");
+  expect(await add(`discord 222 ${server}`)).toBe("Not added: That Discord server already has a channel named general, so nothing was added. Choose below: use it as Sam Okafor's General, or rename it general-old and make a new General");
   expect((await h.sql`select 1 from people where name = 'Sam Okafor'`).length).toBe(0);
-  expect(await add(`discord 222 ${server} use`)).toStartWith("Sam Okafor is added: Discord 222, General (Discord), vault ");
+  expect(await add(`discord 222 ${server} use`)).toStartWith("Added Sam Okafor. General chat: General (Discord). Vault: ");
   const general = (await generalOf(h, "222"))!;
   expect(general.place).toBe(old.id);
   expect(general.chats_in).toBeNull();
@@ -95,13 +95,13 @@ test("[BD49][IH26] Add a person takes the name typed, else the app's own; a stop
   };
   // Stopped by the channel named general: the form comes back with the name the app shows.
   const stopped = await press(`discord 222 ${server}`, "");
-  expect(stopped.said).toStartWith("Not added: That Discord server has a channel named general already");
+  expect(stopped.said).toStartWith("Not added: That Discord server already has a channel named general");
   expect(stopped.name).toBe("Sam Okafor");
   const long = "S".repeat(101);
   const refused = await press(`discord 222 ${server} use`, long);
   expect([String(refused.said), refused.name]).toEqual(["Not added: a name is one line of at most 100 characters, and does not start with a dash.", long]);
   expect(await h.sql`select 1 from people where id <> (select min(id) from people)`).toHaveLength(0);
-  expect((await press(`discord 222 ${server} use`, " Sam O. ")).said).toStartWith("Sam O. is added: Discord 222, General (Discord), vault ");
+  expect((await press(`discord 222 ${server} use`, " Sam O. ")).said).toStartWith("Added Sam O.. General chat: General (Discord). Vault: ");
   expect((await h.sql`select p.name from people p join accounts a on a.person = p.id where a.account = '222'`)[0].name).toBe("Sam O.");
 }, SLOW);
 
@@ -110,7 +110,7 @@ test("[IH26][CH58][BD49] rename moves a channel named general out of the way to 
   const add = board(h);
   const server = samServer(h);
   const old = h.discord.channel("general", 0, null, undefined, server);
-  expect(await add(`discord 222 ${server} rename`)).toStartWith("Sam Okafor is added: Discord 222, General (Discord), vault ");
+  expect(await add(`discord 222 ${server} rename`)).toStartWith("Added Sam Okafor. General chat: General (Discord). Vault: ");
   expect(h.discord.channels.get(old.id)!.name).toBe("general-old");
   const general = (await generalOf(h, "222"))!;
   expect(general.place).not.toBe(old.id);
@@ -125,7 +125,7 @@ test("[IH26][CH61][BD49][CH25] a channel named general a deleted chat left behin
   const left = h.discord.channel("general", 0, null, undefined, server);
   // A deleted chat whose channel Discord refused to delete.
   await h.sql`insert into tombstones (chat, at, erased) values (9001, ${h.t.clock.now()}, ${{ channel: left.id }})`;
-  expect(await add(`discord 222 ${server}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${server}`)).toContain("Added Sam Okafor.");
   expect((await generalOf(h, "222"))!.place).not.toBe(left.id);
   expect(changes(h, left.id)).toEqual([]);
 }, SLOW);
@@ -150,7 +150,7 @@ test("[IH26][CH61][CH02][BD49] a General made in a Chats 2 its own put made, wit
   let said: string;
   try { said = await add(`discord 222 ${server}`); } finally { globalThis.fetch = real; }
   expect(lost).toBe(1);
-  expect(said).toContain("Sam Okafor is added");
+  expect(said).toContain("Added Sam Okafor.");
   const second = (await h.sql`select chats_overflow from discord_servers where id = ${server}`)[0].chats_overflow as string[];
   expect(second).toHaveLength(1);
   const generals = [...h.discord.channels.values()].filter(c => c.type === 0 && c.name === "general" && c.guild_id === server);
@@ -182,7 +182,7 @@ test("[CH02][CH20][IH26] a chat the Hub makes, a chat it reopens and a General i
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.state === "open")).toBe(true);
   expect(await kept(recipes.id)).toBe(chats);
   // Added by the Hub.
-  expect(await add(`discord 222 ${server}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${server}`)).toContain("Added Sam Okafor.");
   const sam = (await generalOf(h, "222"))!.place;
   const samChats = (await h.sql`select chats_folder from discord_servers where id = ${server}`)[0].chats_folder as string;
   expect((await h.sql`select chats_in from chats where place = ${sam}`)[0].chats_in).toBe(samChats);
@@ -261,7 +261,7 @@ test("[CH52][CH58] a General renamed back to general takes that name again with 
   setting(h, { channelRead: 5 });
   const add = board(h);
   const server = samServer(h);
-  expect(await add(`discord 222 ${server}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${server}`)).toContain("Added Sam Okafor.");
   // Mara's General, as every Discord General is: #general, called General.
   h.discord.channels.get(mara.discord!.place)!.name = "general";
   await h.sql`update chats set name = 'General', name_key = 'general', channel_name = 'general' where id = ${mara.discord!.id}`;

@@ -291,7 +291,7 @@ test("[CO07] with no seats named the person's default council sits; without one,
   // Their Default seats, set on the Board, and then their default council.
   const b = await testBoard(h.t);
   let page = await b.settings();
-  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "", seats: "2" })).text).toContain("Councils saved.");
+  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "", seats: "2" })).text).toContain("Saved");
   await tool(ctx, "hub_council", { action: "start", question: "Q2" });
   expect((await seats(h)).slice(3).map((w) => w.preset)).toEqual([presetId(OPUS), presetId(OPUS)]);
   await tool(ctx, "hub_council", { action: "stop" });
@@ -1520,7 +1520,7 @@ test("[CO07] the Board's council settings keep each seat's model: saving them un
   const form = page.html.slice(page.html.indexOf(`name="person" value="${mara.id}"`));
   const area = (name: string) => form.match(new RegExp(`<textarea name="${name}"[^>]*>([^<]*)</textarea>`))![1]!.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   expect(area("council")).toBe("Claude Code opus (sonnet) | | Argue | both ways.\nClaude Code opus");
-  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: area("council"), councils: area("councils"), seats: "" })).text).toContain("Councils saved.");
+  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: area("council"), councils: area("councils"), seats: "" })).text).toContain("Saved");
   const own = readSettings(h.t.home.settings).agents.people[String(mara.id)]!;
   expect([own.council, own.councils]).toEqual([council, named]);
   await tool(await ownTurn(h, recipes.id, mara.id), "hub_council", { action: "start", question: "Q" });

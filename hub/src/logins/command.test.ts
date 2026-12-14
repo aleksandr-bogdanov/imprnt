@@ -119,7 +119,7 @@ test("[LG41] a plan login shows the account its engine's status names, with Chan
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=abc", then: "finish" }, account: "mara@example.test" });
   await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[0]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · signed in as mara@example.test Change`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · Signed in as mara@example.test Change`);
   // The status the Hub read is the engine's own, in the login's own engine home.
   const status = h.t.engines.calls().find((c) => c.args.join(" ") === "auth status");
   expect(status?.env.CLAUDE_CONFIG_DIR).toBe(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN));
@@ -127,7 +127,7 @@ test("[LG41] a plan login shows the account its engine's status names, with Chan
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=def", then: "finish" }, account: "mara.work@example.test" });
   expect((await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" })).text).toContain("login on its way");
   expect(await until(h, async () => (await loginRows(h))[1]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · signed in as mara.work@example.test Change`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · Signed in as mara.work@example.test Change`);
 }, SLOW);
 
 test("[LG41][LG04] a Claude login's account is the email of its status object, read while the login is still this machine's: a slow status still ends the login as done, and an email-shaped folder the status names is no account", async () => {
@@ -137,12 +137,12 @@ test("[LG41][LG04] a Claude login's account is the email of its status object, r
   await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => ["done", "failed", "cancelled", "expired"].includes((await loginRows(h))[0]?.state), 400)).toBe(true);
   expect((await loginRows(h))[0].state).toBe("done");
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · signed in as mara@example.test Change`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · Signed in as mara@example.test Change`);
   // A status whose email is null names no account, whatever its folders are called.
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=def", then: "finish" }, projectsDirectory: "/srv/sam@example.test/projects" });
   await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[1]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · account not known Change`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: not verified yet · Account unknown Change`);
 }, SLOW);
 
 test("[LG06] Cancel pressed while a finished login's account is read ends that status too: nothing of it keeps running and nothing is kept", async () => {
@@ -171,7 +171,7 @@ test("[LG41] Codex's login status names no account: its plan login reads account
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "finish" }, account: "mara@example.test" });
   await b.post("/providers/codex/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[0]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: not verified yet · account not known Change`);
+  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: not verified yet · Account unknown Change`);
 }, SLOW);
 
 test("[LG06] Cancel stops a login on its way: its process group ends and nothing of it is kept", async () => {

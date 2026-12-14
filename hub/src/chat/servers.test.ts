@@ -70,8 +70,8 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   expect(readFileSync(t.home.settings, "utf8")).not.toContain("server");
   const board = await testBoard(t);
   const settings = await board.settings();
-  expect(settings.text).toContain("Discord · Cedar room");
-  expect(settings.text).toContain("Discord · Lind household");
+  expect(settings.text).toContain("Discord, Cedar room");
+  expect(settings.text).toContain("Discord, Lind household");
   expect((await board.get("/secrets")).text).toContain("Cedar room");
   const runtime = startChats({ home: t.home, sql, clock: t.clock, machine: t.machine, log: t.log, apps: await openApps(t.home, sql),
     turn: { home: t.home, programs: t.programs, sql, clock: t.clock, hub: { bun: process.execPath, cli: CLI }, work: t.work } });
@@ -187,7 +187,7 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   const invited = await board.post("/people/add", { accounts: `discord 111 ${first}` });
   expect(invited.html).toContain(`href="${invitation!.replaceAll("&", "&amp;")}"`);
   expect(invited.text).toContain("The bot is not in that Discord server yet. Invite it with this link:");
-  expect(invited.text).toContain(". Then press Add again.");
+  expect(invited.text).toContain(". Then press Add person again");
   expect(invited.text).not.toContain("finish with Add a person");
   // The form comes back with what was typed, its name field filled with the name the app shows (BD49).
   expect(invited.html).toContain(`name="account" value="111"`);

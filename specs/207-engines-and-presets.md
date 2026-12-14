@@ -151,8 +151,8 @@ Claude Code is not installed on its machine · Codex is not logged in on its mac
 | Description | One line that says what a preset is, for example "Claude Opus on the Claude plan". The Board calls it the name. | added on the Board: a name made from the choices, which the person may change; otherwise none: the preset is named by its engine and model | each preset, Board |
 | Models offered | The models a chat on a Claude Code preset may pick. | added on the Board: every Claude Code short name in the text catalogue; otherwise only the preset's own model | each preset, Board |
 | Sees images | Whether the preset's model sees images, so a chat on it gets a photo as a file ([`VN20`](203-voice-photos.md)). Not part of the preset's ID. | added on the Board: yes on Claude Code, else no; otherwise no | each preset, Board |
-| Default agent setup | The preset this person's new chats and councils use when they name none. | none: the household's default for them | each person, Board Settings |
-| Default model, machine | The model and the machine that go with the default agent setup. | the preset's own model; the household's machine | each person, Board Settings |
+| Setup for new chats | The preset this person's new chats and councils use when they name none. | none: the household's default for them | each person, Board Settings |
+| Model, machine | The model and the machine that go with the setup for new chats. | the preset's own model; the household's machine | each person, Board Settings |
 | Fallback setup ✅ | The setup this person's chats, workers and council seats run on while their plan is used up (`EN32`). | none: off | each person, Board Settings |
 | A chat's preset, model, effort | What one chat runs on. | what it was made with | each chat; changed by asking the chat or on its Board page |
 

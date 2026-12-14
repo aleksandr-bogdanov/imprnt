@@ -24,7 +24,7 @@ export const BOARD_STATUS_LINES = {
   statusSeenAlready: board("That warning was already cleared."),
   statusSlotsUsed: board("{machine} now runs at most {fits} chats at once."),
   statusSendAgainSaved: board("{machine}: a message its agent never received is sent again after {seconds} seconds."),
-  statusToolKeyEmpty: board("the key field is empty"),
+  statusToolKeyEmpty: board("paste the key first"),
   // Warnings: their order, their presses and their todos as Status words them.
   statusWarningsInfo: board("{n} more warnings for your information, nothing to do"),
   statusWarningsInfoOne: board("1 more warning for your information, nothing to do"),
@@ -58,5 +58,5 @@ export const BOARD_STATUS_LINES = {
   statusPlanNotice: board("{percent}% used: proactive work is paused, and people's messages still go first."),
   statusProviderOpenai: board("OpenAI"),
   statusProviderOpenrouter: board("OpenRouter"),
-  statusToolNever: board("not logged in yet"),
+  statusToolNever: board("Not signed in yet"),
 };

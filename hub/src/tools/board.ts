@@ -151,5 +151,5 @@ export function toolSettings(page: Page, a: Agents, hidden: string, people: { id
     field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
     field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
     `</div></details><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;
-  return `<p class="hint">${t(page, "toolSettingsAbout")}</p>${items ? `<ul class="lines">${items}</ul>` : ""}${form}`;
+  return `<p class="hint">${t(page, "toolSettingsAbout", { person: people.find((p) => p.id === only)?.name ?? people[0]?.name ?? "" })}</p>${items ? `<ul class="lines">${items}</ul>` : ""}${form}`;
 }

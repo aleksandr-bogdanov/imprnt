@@ -219,8 +219,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Default machine | Where a person's new chat runs when the request names no machine. | none: the household's default machine, chosen at install | each person, Board |
-| Default agent setup | Which agent setup a person's new chat uses when the request names none. | none: the household's default setup ([`X13`](000-everywhere.md)) | each person, Board |
+| Machine | Where a person's new chat runs when the request names no machine. | none: the household's default machine, chosen at install | each person, Board |
+| Setup for new chats | Which setup a person's new chat uses when the request names none. | none: the household's default setup ([`X13`](000-everywhere.md)) | each person, Board |
 | Chat history kept live | Age after which finished history moves into a successful chats backup (`X25`). Recent context and unfinished work stay live. | 90 days | Board |
 | Old chat history | Permission to move history automatically ([`X08`](000-everywhere.md)); off keeps history live. | off | Board |
 | Delete preview time | How long a delete preview works before it expires (`CH60`). | 1 hour | Board |

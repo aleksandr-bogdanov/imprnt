@@ -141,7 +141,7 @@ test("[PL14] a plugin holds only behaviour: one that names an imprnt command in 
   expect(readSettings(h.t.home.settings).agents.people[String(mara)]?.plugins).toBeUndefined();
   // Naming Core's tools, and the product in a sentence, is what a plugin does instead.
   const text = "Search the vault with the search tool before you answer; imprnt keeps the notes.";
-  expect((await press(b, h, "/plugins/save", { person: String(mara), name: "Shortcut", kind: "instructions", text })).text).toContain("Shortcut is saved.");
+  expect((await press(b, h, "/plugins/save", { person: String(mara), name: "Shortcut", kind: "instructions", text })).text).toContain("Saved Shortcut");
   await press(b, h, "/plugins/switch", { person: String(mara), name: "Shortcut", chat: "", to: "on" });
   // The engine is handed the same servers with the plugin on as with it off: a plugin brings no tool.
   h.script({ steps: [{ text: "Fine." }] });
@@ -170,7 +170,7 @@ test("[PL27] the docs' persona templates are copy-paste text: each saves as a pe
   h.script({ steps: [{ text: "Fine." }] });
   await h.start();
   for (const [i, tpl] of templates.entries()) {
-    expect((await press(b, h, "/plugins/save", { person: String(mara), name: tpl.name, kind: "persona", text: tpl.text })).text).toContain(`${tpl.name} is saved.`);
+    expect((await press(b, h, "/plugins/save", { person: String(mara), name: tpl.name, kind: "persona", text: tpl.text })).text).toContain(`Saved ${tpl.name}`);
     for (const t of templates.slice(0, i)) await press(b, h, "/plugins/switch", { person: String(mara), name: t.name, chat: "", to: "off" });
     await press(b, h, "/plugins/switch", { person: String(mara), name: tpl.name, chat: "", to: "on" });
     await h.sql`update chats set session = null, session_preset = null where person = ${mara}`;

@@ -36,7 +36,7 @@ test("[CH02][IH26][BD49] a person added after Chats 2 was deleted by hand gets t
   h.discord.removeChannel(second.id);
   const before = personFolders(h).length;
   const said = await add(`discord 222 ${h.discord.guild.id}`);
-  expect(said).toContain("Sam Okafor is added");
+  expect(said).toContain("Added Sam Okafor.");
   const [general] = await h.sql`select c.place from chats c join accounts a on a.person = c.person where c.general and a.account = '222'`;
   expect(h.discord.channels.get(general.place)!.parent_id).toBe(h.folders!.chats);
   expect(personFolders(h)).toHaveLength(before + 1);
@@ -51,12 +51,12 @@ test("[IH26][BD49][X19] a General Discord refuses to make is said as Discord's r
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
   const refused = await add(`discord 222 ${h.discord.guild.id}`);
-  expect(refused).toBe("Not added: Discord did not make the General for Sam Okafor (Missing Permissions), so nothing was added. Check the bot's rights in that Discord server, then press Add again.");
+  expect(refused).toBe("Not added: Discord did not make the General for Sam Okafor (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
   expect(refused).not.toContain("database");
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
   for (const [id, permissions] of roles) h.discord.roles.get(id)!.permissions = permissions;
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
   expect(personFolders(h)).toHaveLength(before.length + 1);
 }, SLOW);
 
@@ -68,7 +68,7 @@ test("[IH26][BD49][X19] a Discord refusal while the server's categories are made
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~MANAGE_CHANNELS);
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not get the Chats and Archive categories ready in that server (Missing Permissions), so nothing was added. Check the bot's rights in that Discord server, then press Add again.");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not make the Chats and Archive categories in that server (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);

@@ -27,7 +27,7 @@ export const SECRET_LINES = {
   secretGoneWhat: board("{machine} was retired as gone and held {secrets}."),
   secretGoneTodo: board("Whoever has it may use them: {todo}."),
   lineSecretsGone: board("{machine} was retired as gone and held {secrets}. Whoever has it may use them: {todo}."),
-  typeSecretsGone: board("A machine retired as gone held secrets"),
+  typeSecretsGone: board("A lost machine held keys or logins"),
   // The warning's two halves on the Board after a whole restore, which read as the one line (SE18).
   secretRestoredWhat: board("{n} secrets are not set after the restore: {secrets}."),
   secretRestoredTodo: board("Set them on the Board."),

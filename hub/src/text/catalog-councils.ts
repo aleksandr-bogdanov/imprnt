@@ -156,7 +156,7 @@ export const COUNCIL_LINES = {
   personCouncil: board("Default council"),
   personCouncils: board("Named councils"),
   personSeats: board("Default seats"),
-  councilsSaved: board("Councils saved."),
+  councilsSaved: board("Saved"),
   badCouncilLine: board("{line} is not a council the Hub reads: {reason}"),
   badCouncilSeat: board("{seat} names no setup"),
   usesDefaultCouncil: board("{person}'s default council"),

@@ -10,7 +10,7 @@ export const SLOT_LINES = {
   slotsOtherPrograms: board("other programs on it"),
   // General, once, when the kept-running chats take every slot (SL21).
   lineSlotsKeptFull: board("A machine is short of memory, so some chats are waiting for room."),
-  typeSlotsKeptFull: board("Chats waiting for room"),
+  typeSlotsKeptFull: board("Chats waiting for memory"),
   // The Board's chat state (SL20 SL26).
   stateWaitingMemory: board("Waiting for memory"),
   stateOverMemoryKept: board("Stopped · Exceeded its own memory limit; starting again."),
