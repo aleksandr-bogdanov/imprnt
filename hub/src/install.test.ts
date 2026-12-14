@@ -236,11 +236,11 @@ test("[IH07] every setting has a default, which the install shows and a person m
   const r = t.cli(["install"], "main\nCheck every\n15\nLog level\nloud\n\n");
   expect(r.code).toBe(0);
   expect(r.out).toContain("install: every setting has a value already. Change any of them now, or later on the Board:");
-  for (const row of ["  Port: 1337. The port the Board answers on.", "  Check every: 60. ", "  Fresh check after: 10. ", "  Log level: info. ", "  Dashboards: none. ", "  Other names: none. ", "  Address: the machine's Tailscale address, 127.0.0.1. "]) {
+  for (const row of ["  Port: 1337. The port the Board answers on.", "  Check every: 60. ", "  Fresh check after: 10. ", "  Log level: info. ", "  Dashboards: not set. ", "  Other names: not set. ", "  Address: the machine's Tailscale address, 127.0.0.1. "]) {
     expect(r.out).toContain(row);
   }
   expect(r.out).toContain("install: Check every is now 15.");
-  expect(r.out).toContain("install: Log level was not changed: Not saved: Log level: it takes debug, info, warning or error");
+  expect(r.out).toContain("install: Log level was not changed: Not saved: Log level: needs debug, info, warning or error");
   // The file holds only what the person changed; everything else is its default in code.
   expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String) });
   expect(readSettings(t.home.settings).settings).toMatchObject({ checkEvery: 15, freshCheckAfter: 10, port: 1337, logLevel: "info" });

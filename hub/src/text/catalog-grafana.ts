@@ -133,5 +133,5 @@ export const GRAFANA_LINES = {
   gfColTemperature: board("Temperature (\u00b0C)"),
   gfColDiskFree: board("Free disk (GB)"),
   gfColAgents: board("Running agents"),
-  badYears: board("it takes a whole number of years, from {min} to {max} years"),
+  badYears: board("needs whole years, from {min} to {max} years"),
 } as const;

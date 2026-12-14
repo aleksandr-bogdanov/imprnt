@@ -377,7 +377,7 @@ test("[LG29] a login is bound to the address it was made for: once the tool's ad
   const other = new FakeTool(x.auth);
   onDone(async () => other.stop());
   const saved = await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), name: "tasks", url: other.url, login: "sign-in", clientId: "", scopes: "" });
-  expect(saved.text).toContain("Saved.");
+  expect(saved.text).toContain("Saved");
   // Retired by the settings' own change, before any chat asked for the tool.
   expect(shape(await loginNow(x))).toMatchObject({ state: "missing", access: false, refresh: false });
   await turnBy(x, x.mara);
@@ -1038,14 +1038,14 @@ test("[LG30][LG33] the Board's Tool form adds, changes and removes a person's to
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("Tools");
   const press = async (form: Record<string, string>) => (await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), url: "", login: "", clientId: "", scopes: "", ...form })).text;
   const mcp = () => readSettings(x.h.t.home.settings).agents.people[String(x.mara)]?.mcp ?? {};
-  expect(await press({ name: "notes", url: "https://notes.example.test/mcp", login: "key" })).toContain("Saved.");
+  expect(await press({ name: "notes", url: "https://notes.example.test/mcp", login: "key" })).toContain("Saved");
   expect(mcp().notes).toEqual({ url: "https://notes.example.test/mcp", login: "key" });
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("Mara Lind, notes: no key yet");
-  expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: "notes.read notes.write" })).toContain("Saved.");
+  expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: "notes.read notes.write" })).toContain("Saved");
   expect(mcp().notes).toEqual({ url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: ["notes.read", "notes.write"] });
   // A client ID only a sign-in asks with: a key tool with one is refused as the settings file would be.
   expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "key", clientId: "hub-public" })).toContain("Not saved");
-  expect(await press({ name: "notes", remove: "yes" })).toContain("Saved.");
+  expect(await press({ name: "notes", remove: "yes" })).toContain("Saved");
   expect(Object.keys(mcp())).toEqual(["tasks"]);
   // Only one of the household's people.
   expect((await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: "999", name: "x", url: "https://x.example.test" })).status).toBe(404);

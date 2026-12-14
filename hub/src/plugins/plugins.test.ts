@@ -63,7 +63,7 @@ test("[PL08][PL01] a new household's plugin list has nothing on; a person makes 
   expect(mail.text).toContain("Not saved:");
   expect(JSON.parse(readFileSync(h.t.home.settings, "utf8")).people[String(mara.id)].plugins).toHaveLength(3);
   // Another setting saved later keeps the plugins: the settings file's one writer writes them back.
-  expect((await b.post("/settings", { checkEvery: "30", version: readSettings(h.t.home.settings).version })).text).toContain("Saved.");
+  expect((await b.post("/settings", { checkEvery: "30", version: readSettings(h.t.home.settings).version })).text).toContain("Saved");
   expect(JSON.parse(readFileSync(h.t.home.settings, "utf8")).people[String(mara.id)].plugins).toHaveLength(3);
 }, SLOW);
 

@@ -152,7 +152,7 @@ export const COUNCIL_LINES = {
   settingSeatKeepAbout: board("Hours a council's seats stay after it completes, for a follow-up."),
   settingMostSeats: board("Most seats"),
   settingMostSeatsAbout: board("The most seats one council may have."),
-  badSeats: board("it takes a whole number of seats, from {min} to {max} seats"),
+  badSeats: board("needs a whole number, from {min} to {max} seats"),
   personCouncil: board("Default council"),
   personCouncils: board("Named councils"),
   personSeats: board("Default seats"),

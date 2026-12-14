@@ -177,7 +177,7 @@ test("[BD21] imprnt hub check runs the same check and prints the same warnings: 
   writeFileSync(t.home.settings, "{ not json");
   const broken = t.cli(["check"]);
   expect(broken.code).toBe(1);
-  expect(broken.out).toStartWith("check: The Hub's settings cannot be read. Automatic repairs are paused. Fix the settings file on the main machine: the Board cannot open it yet.\n  Why: the settings file does not parse: ");
+  expect(broken.out).toStartWith("check: The Hub's settings cannot be read. Automatic repairs are paused. Fix the settings file on the main machine: the Board cannot open it yet.\n  Why: the settings file cannot be read: ");
   writeFileSync(t.home.settings, "{}");
   await t.services.stop("database");
   const silent = t.cli(["check"]);
@@ -194,9 +194,9 @@ test("[BD21] imprnt hub check runs the same check and prints the same warnings: 
   writeFileSync(t.home.settings, JSON.stringify({ timeZone: { toString: 1 } }));
   const kind = t.cli(["check"]);
   expect([kind.code, kind.err]).toEqual([1, ""]);
-  expect(kind.out).toContain("  Why: the settings file does not parse: Time zone: its value is neither a word nor a number\n");
+  expect(kind.out).toContain("  Why: the settings file cannot be read: Time zone: its value is neither a word nor a number\n");
   writeFileSync(t.home.settings, JSON.stringify({ otherNames: [{ toString: 1 }] }));
-  expect(t.cli(["check"]).out).toContain("  Why: the settings file does not parse: Other names: its value is neither a word nor a number\n");
+  expect(t.cli(["check"]).out).toContain("  Why: the settings file cannot be read: Other names: its value is neither a word nor a number\n");
   // The warnings the CLI printed are the ones the Board shows once the database answers again.
   writeFileSync(t.home.settings, "{ not json");
   expect(t.cli(["check"]).code).toBe(1);

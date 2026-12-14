@@ -58,5 +58,5 @@ export const MESSAGE_LINES = {
   settingChainLimitAbout: board("How many messages and workers one chain may hold in all, however wide it spreads."),
   settingMessageLength: board("Message length"),
   settingMessageLengthAbout: board("The most characters one message between chats may hold."),
-  badCharacters: board("it takes a whole number of characters, from {min} to {max} characters"),
+  badCharacters: board("needs a whole number, from {min} to {max} characters"),
 };

@@ -34,7 +34,7 @@ flowchart TD
   BD23 -- yes --> BD23c["`The warning **goes**, and the Board's history says so`"]
   BD01 --> BD46{"`A save: did the settings **change since the page opened**?`"}
   BD46 -- yes --> BD46b["`**Not saved**. What was typed stays`"]
-  BD46b -- "Show current settings" --> BD56["`The **current settings** show, with what was typed **next to them** to copy`"]
+  BD46b -- "Show current values" --> BD56["`The **current settings** show, with what was typed **next to them** to copy`"]
   BD46 -- no --> BD12["`**Saved**`"]
 ```
 
@@ -69,7 +69,7 @@ flowchart TD
 ## What happens when I save?
 
 - A save from a page opened **before another change** is refused, and what was typed stays. ✅ `BD46`
-- **After** a save is refused that way, a **Show current settings** button shows the settings as someone else saved them, with what the person typed **next to them**. The person copies over what they still want and saves again. ✅ `BD56`
+- **After** a save is refused that way, a **Show current values** button shows the settings as someone else saved them, with what the person typed **next to them**. The person copies over what they still want and saves again. ✅ `BD56`
 - A Board on an added machine, which holds **only a copy** of the settings, shows them and saves nothing. ✅ `BD47`
 - A saved setting works **from the next message**, with no restart. ⚠️ `BD14`
 - Each setting says in **plain words** what it does. ⚠️ `BD43`
@@ -148,10 +148,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A lost message | button **Seen** | `BD23` |
 | A value nothing records | not recorded | `BD35` |
 | An added machine's warning | Checked: as of {machine}'s last check, {time} | `BD45` |
-| A page opened before a change | Not saved: the settings changed after this page was opened | `BD46` |
-| A page opened before a change ✅ | button **Show current settings** | `BD56` |
-| Show current settings pressed ✅ | Someone saved these settings after you opened the page. What you typed is next to them: copy what you still want, then save. | `BD56` |
-| A Board with a copy only | Not saved: settings cannot be changed from this machine | `BD47` |
+| A page opened before a change | Not saved: someone changed these settings after you opened the page | `BD46` |
+| A page opened before a change ✅ | button **Show current values** | `BD56` |
+| Show current values pressed ✅ | Someone saved these settings after you opened the page. What you typed is shown beside each one: copy what you still want, then save | `BD56` |
+| A Board with a copy only | Not saved: settings are changed on the main machine's Board | `BD47` |
 | A person added ✅ | {Person} is added: {accounts}, General {chat}, vault {path} | `BD49` |
 | A named vault refused ✅ | {path} was not used as the person's vault: {reason}. Nothing was added. | `BD49` [`IH26`](200-install-hub.md) |
 | A person renamed ✅ | {Old} is now called {new}. Changed: {what changed}. | `BD60` |
@@ -198,7 +198,7 @@ The build turns each of these into an automated test.
 - Use up a chat's plan, then pick another preset on its page: the next message gets an answer from the new setup, and the chat's agent was never asked.
 - Change a chat's engine on its page: the chat writes a handover that names what the harvest saved, and the next reply comes from a fresh conversation on the new engine.
 - Start a move whose vault sync is on hold, and press **Cancel** on the move: the chat stays on its old machine and answers the messages that waited.
-- Open Settings on two phones, save on one, then save on the other: it is refused and offers **Show current settings**. Press it: the saved settings show, and the text typed on the second phone is next to them.
+- Open Settings on two phones, save on one, then save on the other: it is refused and offers **Show current values**. Press it: the saved settings show, and the text typed on the second phone is next to them.
 - Let older history move to the backups, then press **Older** until it ends: the last line names the date history moved to the backups.
 - Make 2 Discord people's Generals on one machine: the Chats table shows General for each, with its person beside it, and no machine is added to the name.
 - Write in a chat on a plan: its page and Status show its cost this week, marked at API prices.

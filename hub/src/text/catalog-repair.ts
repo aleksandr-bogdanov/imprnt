@@ -154,7 +154,7 @@ export const REPAIR_LINES = {
   settingBackupsAbout: board("Run a failed backup again: on or off."),
   settingDiskNeeded: board("Disk space needed"),
   settingDiskNeededAbout: board("The free disk space below which a machine's disk is full for the Hub, in GB."),
-  badGigabytes: board("it takes a whole number of gigabytes, from {min} to {max} gigabytes"),
+  badGigabytes: board("needs a whole number, from {min} to {max} GB"),
   settingOldHistory: board("Old chat history"),
   settingOldHistoryAbout: board("Move old chat history out of the live database into the backups: on or off."),
 
@@ -171,5 +171,5 @@ export const REPAIR_LINES = {
   settingRepairsADayAbout: board("How many times one repair on one part may work in a day before the Board warns."),
   settingConnectionWait: board("Connection wait"),
   settingConnectionWaitAbout: board("How long a chat connection may be down or silent before the Hub repairs it, in minutes."),
-  badWaits: board("it takes whole minutes, separated by commas"),
+  badWaits: board("needs whole minutes, separated by commas"),
 } as const;

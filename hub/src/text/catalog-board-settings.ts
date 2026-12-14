@@ -25,11 +25,8 @@ export const BOARD_SETTINGS_LINES = {
   settingsGroupInstall: board("Set at the install"),
   settingsGroupPeople: board("People"),
   settingsGroupLogins: board("Logins and prices"),
-  settingsOtherPages: board("More settings pages"),
-  settingsSavesAll: board("Saves every group from {first} to {last}, not only this one."),
-  settingsSavesPart: board("Saves this part only."),
-  settingsSavedNamed: board("Saved. Changed: {settings}."),
-  settingsSavedNothing: board("Saved. Nothing changed."),
+  settingsSavedNamed: board("Saved: {settings}"),
+  settingsSavedNothing: board("Nothing changed"),
   settingsSectionMachines: board("Machines"),
 
   // Units shown beside a number.
@@ -163,7 +160,7 @@ export const BOARD_SETTINGS_LINES = {
   planLineBackground: board("Pause background work at"),
   planLineNotice: board("Tell everyone at"),
   planLineHold: board("Hold all messages at"),
-  unitPlanPercent: board("% of the plan used"),
+  unitPlanPercent: board("percent used"),
 
   // The add forms of Logins and prices and of Tools, each folded under its own name.
   settingsAddLogin: board("Add a plan login"),

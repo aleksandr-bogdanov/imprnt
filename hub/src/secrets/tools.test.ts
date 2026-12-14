@@ -183,7 +183,7 @@ test("[SE12][SE15] a tool login retired by a change of its tool's address while 
   const moved = new FakeTool(x.auth);
   onDone(async () => moved.stop());
   const saved = await x.b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), name: "tasks", url: moved.url, login: "sign-in", clientId: "", scopes: "" });
-  expect(saved.text).toContain("Saved.");
+  expect(saved.text).toContain("Saved");
   await renewal;
   expect(x.auth.refreshes.length).toBe(1);
   expect(readTokens(x.h.t.home, x.mara, "tasks") === null).toBe(true);

@@ -33,10 +33,10 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   const garden = link("garden")!;
   expect([general, garden].every(Boolean)).toBe(true);
   // The global default: Full, set on the Settings page.
-  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain("Saved.");
+  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain("Saved");
   // General follows the default; the garden chat has its own choice, Off.
   expect((await b.get(garden)).text).toContain("Follow the default: Full");
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain("Saved.");
+  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain("Saved");
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "How big?");
@@ -44,18 +44,18 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   const first = (await h.card(m.id))!.id;
   const reactions = () => h.discord.messages.find((x) => x.id === m.id)!.reactions;
   // Mid-turn, General's own page picks Reaction only: at the next update the card goes and ⏳ comes.
-  expect((await b.post(`${general}/progress`, { whileWorking: "reaction", afterAnswer: "", detail: "" })).text).toContain("Saved.");
+  expect((await b.post(`${general}/progress`, { whileWorking: "reaction", afterAnswer: "", detail: "" })).text).toContain("Saved");
   for (let i = 0; i < 10 && (await h.card(m.id)); i++) await h.run(1, ["turn"]);
   expect(await h.card(m.id)).toBeNull();
   expect(h.discord.messages.some((x) => x.id === first)).toBe(false);
   expect(reactions()).toEqual(["⏳"]);
   // And back to the card: at the next update ⏳ goes and a card shows again.
-  expect((await b.post(`${general}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Saved.");
+  expect((await b.post(`${general}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Saved");
   expect(await cardUntil(h, m.id, (t) => t.includes("↳"), 10)).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
   expect(reactions()).toEqual([]);
   // Mid-turn, the Settings page goes back to Actions, and Remove after the answer: the next edit shows it, and the
   // answer leaves what is chosen when it lands.
-  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain("Saved.");
+  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain("Saved");
   expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running shell command · \d+s$/);
   go([{ text: "4 GB." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);

@@ -975,8 +975,8 @@ test("[X26] quiet hours and important line types are set per person on the Board
   const page = (await b.settings()).text;
   expect(page).toContain("Mara Lind");
   expect(page).toContain("Sam Okafor");
-  expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved.");
-  expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain("Saved.");
+  expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved");
+  expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain("Saved");
   expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours are two times of day");
   h.script({ steps: [{ text: "Yes, at ten." }] });
   await h.start();

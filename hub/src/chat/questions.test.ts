@@ -303,7 +303,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   // Nothing is written while the lock is held.
   expect(readSettings(h.t.home.settings).settings).toMatchObject({ fileWait: 60, retryStart: 30 });
   await lock.release();
-  expect((await board).text).toContain("Saved.");
+  expect((await board).text).toContain("Saved");
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings).toMatchObject({ fileWait: 90, retryStart: 60 });
   expect(await stateOf(h, first)).toBe("approved");
@@ -317,7 +317,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   expect(await h.discord.press(r.id, "111", r.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
   await lock.waiting(2);
   await lock.release();
-  expect((await save).text).toContain("Saved.");
+  expect((await save).text).toContain("Saved");
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");

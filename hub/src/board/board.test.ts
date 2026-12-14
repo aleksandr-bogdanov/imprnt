@@ -67,7 +67,7 @@ test("[BD01][X30] the Board listens only on the machine's Tailscale address and 
   // Anyone on the network changes a setting, with no sign-in.
   const page = await b.settings();
   const saved = await b.post("/settings", { version: versionOf(page.html), checkEvery: "30" });
-  expect(saved.text).toContain("Saved.");
+  expect(saved.text).toContain("Saved");
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(30);
   await b.stop();
 }, SLOW);
@@ -115,7 +115,7 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   let page = await b.settings();
   const r = await b.post("/settings", { version: versionOf(page.html), freshCheckAfter: "20" });
   expect(r.status).toBe(200);
-  expect(r.text).toContain("Saved.");
+  expect(r.text).toContain("Saved");
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(20);
   // A name the settings list works like the address, page and press alike.
   const read = readSettings(t.home.settings);
@@ -124,7 +124,7 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   expect((await b.get("/", { host })).status).toBe(200);
   page = await b.get("/settings", { host });
   const pressed = await b.post("/settings", { version: versionOf(page.html), freshCheckAfter: "25" }, { host, origin: `http://${host}` });
-  expect(pressed.text).toContain("Saved.");
+  expect(pressed.text).toContain("Saved");
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(25);
   await b.stop();
 }, SLOW);
@@ -314,7 +314,7 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
   const items = () => [...page.html.matchAll(/<li><h3>([^<]*)<\/h3><p class="st-todo">([^<]*)<\/p>/g)].map((m) => `${m[1]} ${m[2]}`.replace(/&#39;|&amp;#39;/g, "'").replace(/&amp;/g, "&"));
   expect(items().length).toBe(3);
   for (const [what, todo] of want) expect(items()).toContain(`${what} ${todo}`);
-  expect(page.text).toContain("Details Why: the settings file does not parse");
+  expect(page.text).toContain("Details Why: the settings file cannot be read");
   expect(page.text).toContain("Listens on: *");
   // While the database does not answer, Status still says what is wrong and what to do.
   writeFileSync(t.home.settings, JSON.stringify({ port: b.port }));
@@ -437,7 +437,7 @@ test("[X19] the Board shows only what is true: every value says when it was read
   expect(down).not.toContain("No warnings.");
   expect(down).not.toContain("Nothing has happened yet");
   // Warnings, the cut-off turns waiting, each chat's cost, providers, machines and history.
-  expect(down.match(/This cannot be read now: the Hub's database does not answer\./g)?.length).toBe(6);
+  expect(down.match(/Cannot show this now: the Hub's database is not answering/g)?.length).toBe(6);
   expect(down).toContain("How often steps the Board could not do for you were shown cannot be read now.");
   await t.services.start("database");
   await b.stop();
@@ -518,30 +518,30 @@ test("[BD43] each setting says in plain words what it does", async () => {
   await b.stop();
 }, SLOW);
 
-test("[BD46][BD56] a save from a page opened before another change is refused, what was typed stays, and Show current settings puts it next to the saved settings", async () => {
+test("[BD46][BD56] a save from a page opened before another change is refused, what was typed stays, and Show current values puts it next to the saved settings", async () => {
   const { t, b } = await ready();
   const phoneA = await b.get("/settings/advanced");
   const phoneB = await b.get("/settings/advanced");
-  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain("Saved.");
+  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain("Saved");
   const refused = await b.post("/settings", { version: versionOf(phoneB.html), tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
-  expect(refused.text).toContain("Not saved: the settings changed after this page was opened");
+  expect(refused.text).toContain("Not saved: someone changed these settings after you opened the page");
   expect(fieldOf(refused.html, "checkEvery")).toBe("45");
   expect(fieldOf(refused.html, "freshCheckAfter")).toBe("12");
-  expect(refused.html).toMatch(/<button type="submit"[^>]*>Show current settings<\/button>/);
+  expect(refused.html).toMatch(/<button type="submit"[^>]*>Show current values<\/button>/);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(15);
-  // Show current settings: the saved values in the fields, what was typed next to them.
+  // Show current values: the saved values in the fields, what was typed next to them.
   const shown = await b.post("/settings/current", { tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
-  expect(shown.text).toContain("Someone saved these settings after you opened the page. What you typed is next to them: copy what you still want, then save.");
+  expect(shown.text).toContain("Someone saved these settings after you opened the page. What you typed is shown beside each one: copy what you still want, then save");
   expect(fieldOf(shown.html, "checkEvery")).toBe("15");
   expect(shown.text).toContain("You typed: 45");
   expect(shown.text).toContain("You typed: 12");
   const again = await b.post("/settings", { version: versionOf(shown.html), checkEvery: "45" });
-  expect(again.text).toContain("Saved.");
+  expect(again.text).toContain("Saved");
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(45);
   // A save over a settings file that does not parse is refused too, rather than writing the defaults over it.
   writeFileSync(t.home.settings, "{ not json");
   const unread = await b.post("/settings", { version: versionOf((await b.settings()).html), checkEvery: "50" });
-  expect(unread.text).toContain("Not saved: the settings cannot be read, and saving now would replace everything set in them.");
+  expect(unread.text).toContain("Not saved: the settings file cannot be read, and saving now would overwrite everything in it");
   expect(readFileSync(t.home.settings, "utf8")).toBe("{ not json");
   await b.stop();
 }, SLOW);
@@ -552,10 +552,10 @@ test("[BD47] a Board on an added machine, whose settings are a copy, shows them 
   writeFileSync(t.home.settings, JSON.stringify({ ...settings, copy: true, checkEvery: 20 }));
   const before = readFileSync(t.home.settings, "utf8");
   const page = await b.get("/settings/advanced");
-  expect(page.text).toContain("This machine holds a copy of the settings, which change on the main machine.");
+  expect(page.text).toContain("This is a copy. Settings are changed on the main machine's Board");
   expect(fieldOf(page.html, "checkEvery")).toBe("20");
   const r = await b.post("/settings", { version: versionOf(page.html), checkEvery: "5" });
-  expect(r.text).toContain("Not saved: settings cannot be changed from this machine");
+  expect(r.text).toContain("Not saved: settings are changed on the main machine's Board");
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   expect(saveSettings(t.home.settings, { checkEvery: "5" }, readSettings(t.home.settings).version)).toMatchObject({ ok: false, why: "copy" });
   await b.stop();
@@ -613,7 +613,7 @@ test("[X16][BD10] settings keep defaults in code, save changes and the household
   writeFileSync(t.home.settings, JSON.stringify({ constructor: 1 }));
   let problem = "";
   expect(() => { problem = String(readSettings(t.home.settings).problem); }).not.toThrow();
-  expect(problem).toBe("the settings file does not parse: The settings include an unknown setting");
+  expect(problem).toBe("the settings file cannot be read: The settings include an unknown setting");
   rmSync(t.home.settings);
   const b = await testBoard(t);
   const page = await allSettings(b);

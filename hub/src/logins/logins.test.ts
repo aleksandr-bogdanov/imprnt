@@ -557,7 +557,7 @@ test("[LG04] a login's person is one plain word: a setting that names a path is 
   for (const bad of ["person-../../x", "..", "", "a/b", "."]) expect(() => engineHome(h.t.home, "codex", bad)).toThrow("[login-name]");
   await b.post("/check", {});
   await b.settle();
-  expect((await b.get("/")).text).toContain("Why: the settings file does not parse: the plan logins are not set up the way the Hub reads them");
+  expect((await b.get("/")).text).toContain("Why: the settings file cannot be read: the plan logins are not set up the way the Hub reads them");
 }, SLOW);
 
 test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's three lines, a plan's login with its person and machines, and a model's price from a date, each saved through the settings and refused when out of range", async () => {

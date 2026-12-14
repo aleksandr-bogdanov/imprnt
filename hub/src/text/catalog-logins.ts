@@ -130,7 +130,7 @@ export const LOGIN_LINES = {
   lineKeyWorks: board("{provider}: the key works again. The waiting messages are answered now."),
   priceFrom: board("From"),
   settingRemove: board("Remove"),
-  badDays: board("it takes a whole number of days, from {min} to {max} days"),
+  badDays: board("needs whole days, from {min} to {max} days"),
   whyPlanLine: board("its background work threshold, notice line and hold line are each a whole percentage, at least 1 percent and at most 100 percent, on a plan only"),
   badLogins: board("the plan logins are not set up the way the Hub reads them"),
   badPrices: board("the prices are not set up the way the Hub reads them"),

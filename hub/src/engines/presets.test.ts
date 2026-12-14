@@ -120,8 +120,8 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   expect((await press("/presets/add", { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" })).text).toContain("Added Codex gpt-5.5.");
   expect((await press("/presets/add", OPUS_FORM)).text).toContain("Added Opus on your Claude plan.");
   // Mara (you) on Opus; Dr Rossi on the per-token Codex setup, with a machine.
-  expect((await press("/presets/person", { person: mara, preset: presetId(OPUS), model: "", machine: "" })).text).toContain("Saved.");
-  expect((await press("/presets/person", { person: rossi, preset: presetId(CODEX_KEY), model: "", machine: "studio" })).text).toContain("Saved.");
+  expect((await press("/presets/person", { person: mara, preset: presetId(OPUS), model: "", machine: "" })).text).toContain("Saved");
+  expect((await press("/presets/person", { person: rossi, preset: presetId(CODEX_KEY), model: "", machine: "studio" })).text).toContain("Saved");
   // Kept by the person's id: the settings hold only what is set for them.
   const a = readSettings(t.home.settings).agents;
   expect(Object.keys(a.people).sort()).toEqual([mara, rossi].sort());
@@ -131,10 +131,10 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   expect(presetFor(a, "999")?.id).toBe(presetId(DEFAULT_PRESET));
   // Only one of the household's people has a default of their own.
   expect((await press("/presets/person", { person: "999", preset: presetId(OPUS), model: "", machine: "" })).status).toBe(404);
-  expect((await press("/presets/person", { person: mara, preset: "", model: "", machine: "" })).text).toContain("Saved.");
+  expect((await press("/presets/person", { person: mara, preset: "", model: "", machine: "" })).text).toContain("Saved");
   expect(presetFor(readSettings(t.home.settings).agents, mara)?.id).toBe(presetId(DEFAULT_PRESET));
   // With no household default either, a person with none of their own gets nothing, while Dr Rossi keeps his.
-  expect((await press("/presets/household", { preset: "" })).text).toContain("Saved.");
+  expect((await press("/presets/household", { preset: "" })).text).toContain("Saved");
   const none = readSettings(t.home.settings).agents;
   expect(presetFor(none, mara)).toBeNull();
   expect(presetFor(none, rossi)?.id).toBe(presetId(CODEX_KEY));

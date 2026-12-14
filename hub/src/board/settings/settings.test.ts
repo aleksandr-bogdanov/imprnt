@@ -62,7 +62,7 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   const row = page.html.slice(page.html.indexOf(`id="setup-${id}"`));
   expect(row.slice(0, row.indexOf("</li>"))).not.toContain(`action="/presets/remove"`);
   const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000", images: "no" });
-  expect(edited.text).toContain("Saved.");
+  expect(edited.text).toContain("Saved");
   const after = readSettings(h.t.home.settings);
   expect(after.agents.household).toBe(id);
   const p = after.agents.presets.find((x) => presetId(x) === id)!;

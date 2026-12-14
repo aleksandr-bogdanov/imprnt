@@ -82,7 +82,7 @@ export const MACHINE_LINES = {
   gonePreviewNeverSynced: board("{machine} was last seen {time}. Retire it as gone? Its chats are archived with their history, and you can open new ones. It never synced, so anything it had is lost."),
   settingGoneAfter: board("Gone after"),
   settingGoneAfterAbout: board("How many days an added machine goes unseen before its card offers Retire as gone."),
-  badDays: board("it takes a whole number of days, from {min} to {max} days"),
+  badDays: board("needs whole days, from {min} to {max} days"),
 
   // Add a person, on Settings (BD49).
   personAddHeading: board("Add a person"),
