@@ -6288,6 +6288,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "BD60": {
+    "page": "218-the-board.md",
+    "heading": "What does Settings show?",
+    "unit": "H11",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",

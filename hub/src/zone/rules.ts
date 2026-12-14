@@ -97,6 +97,20 @@ export async function writeRules(home: Home, sql: SQL, programs: Machine, machin
   return ok;
 }
 
+/**
+ * The household's people as the store names them now, written above the rule text in every copy, under the same hold
+ * as a change on the Board, so neither writes over the other (SZ04 SZ07). Returns whether every copy took them.
+ */
+export async function namePeople(home: Home, sql: SQL, programs: Machine, machine: string, signal?: AbortSignal): Promise<boolean> {
+  return await sql.begin(async (tx) => {
+    await tx`select pg_advisory_xact_lock(hashtext('zone-rules'))`;
+    // A change said yes to on the Board and not in every copy yet is the rules every copy is to have (SZ07).
+    const pending = (await tx`select text, language from zone_rules_pending` as { text: string; language: string }[])[0];
+    const now = pending ?? await currentRules(home, tx) ?? { text: RULE_TEXT, language: LANGUAGE };
+    return await writeRules(home, tx, programs, machine, { people: (await people(tx)).map((p) => p.name), ...now }, [], signal);
+  });
+}
+
 /** Writes files into a copy of the zone and commits them as the Hub, through the one way into a repository, to its end or `signal`. */
 export async function commitIn(home: Home, programs: Machine, dir: string, remote: string | null, files: Record<string, string>, message: string, signal?: AbortSignal): Promise<boolean> {
   const opened = await openRepo({ home, programs, dir, remote, signal });

@@ -63,7 +63,7 @@ flowchart TD
 - Setup **locks the vault folder** so only its owner can open it. ✅ `SU07`
 - The vault folder is **a git repository** from its first minute, with an ignore file that leaves out `files/` and the system's own folder files such as `.DS_Store`, and a first commit. ✅ `SU08`
 - A model **cannot make a vault**. There is no tool for it. The server making `~/imprnt` on its first start (`SU16`) is the server starting, not a tool a model calls. ✅ `SU09`
-- The vault's person is **the machine account's full name**. One CLI command changes it: the person note's heading becomes the new name, the old name moves to its `aliases`, and its file name stays, because a file name is a note's permanent ID. Core needs it to know whose own notes a vault holds ([`X36`](000-everywhere.md)). **Setup writes the vault's own person note** from that name, in `wiki/people/`, so a first note can link it ([`IG26`](101-save-a-note.md)). ✅ `SU15`
+- The vault's person is **the machine account's full name**. One CLI command changes it: the person note's heading becomes the new name, the old name moves to its `aliases`, the summary setup wrote follows the name while it still reads as setup wrote it, and its file name stays, because a file name is a note's permanent ID. The person note is found in `wiki/people/`, or in the shared zone's `people/` once it moved there ([`SZ27`](221-shared-zone.md)), where the change is written as any shared note's is. Core needs it to know whose own notes a vault holds ([`X36`](000-everywhere.md)). **Setup writes the vault's own person note** from that name, in `wiki/people/`, so a first note can link it ([`IG26`](101-save-a-note.md)). ✅ `SU15`
 
 ## What is in a vault?
 

@@ -3,6 +3,7 @@ import { releaseTest } from "../test-gate.ts";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { SQL } from "bun";
+import { renamePress } from "../board/machines.ts";
 import { addOnePerson, makeVault } from "../chat/people.ts";
 import { fakePlatforms } from "../chat/test-chats.ts";
 import { FakeDiscord } from "../chat/test-discord.ts";
@@ -112,7 +113,7 @@ test("[X33][IH26] an engine may write neither the Hub's home nor a vault a perso
   expect(names).toContain(notes);
 });
 
-test("[BD49][IH26][SY07][SY01] Add a person with a vault they have: it is used where it is and joined to the shared notes there, nothing is made in the Hub's home, and its own first commit is the one the sync records; a folder refused adds nobody", async () => {
+test("[BD49][IH26][SY07][SY01][BD60] Add a person with a vault they have: it is used where it is and joined to the shared notes there, nothing is made in the Hub's home, and its own first commit is the one the sync records; a folder refused adds nobody; Rename reaches it where it is", async () => {
   const r = await syncRig();
   const h = r.h;
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
@@ -122,7 +123,7 @@ test("[BD49][IH26][SY07][SY01] Add a person with a vault they have: it is used w
     const server = h.discord.addServer(`${name} home`);
     h.discord.person(discord, name, [], server);
     const one = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    return await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${server}`, vault).finally(() => one.close());
+    return await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${server}`, "", vault).finally(() => one.close());
   };
   const plain = join(h.t.fakeHome, "plain");
   mkdirSync(plain);
@@ -157,6 +158,13 @@ test("[BD49][IH26][SY07][SY01] Add a person with a vault they have: it is used w
   expect((await syncRun(attic.deps)).copies.filter((c) => c.state !== "ok")).toEqual([]);
   await syncRun(r.main);
   expect(read(notes, "wiki/life/shed.md")).toBe("# Shed\n");
+  // Rename reaches the named vault where it is: Core sets its person and renames its card, here the one its own setup
+  // made in the vault, as the vault kept its person when it was named (BD60).
+  const press = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
+  const renamed = await renamePress({ ...h.t, sql: press }, { get: (k: string) => (k === "person" ? String(id) : k === "name" ? "Mara Vale" : null) }).finally(() => press.close());
+  expect(String(renamed)).toBe("Mara Lind is now called Mara Vale. Changed: the people list, their vault's person, their card in their vault and the shared notes' list of people.");
+  expect(JSON.parse(read(notes, ".imprnt/settings.json")!).person).toBe("Mara Vale");
+  expect(sh(notes, "grep", "-l", "^# Mara Vale$", "--", "wiki/people").trim()).not.toBe("");
 }, SLOW);
 
 test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its copy where it is: holding the household vault's first commit, on its line, the household's copy its remote; the sync takes and sends from there. One with other notes is refused", async () => {
@@ -209,7 +217,7 @@ releaseTest("[IH26] the install offers the vault Core keeps on the machine: a fo
   writeFileSync(t.home.settings, JSON.stringify({ timeZone: "UTC" }));
   const notes = coreSetup(t, join(t.fakeHome, "notes"));
   const nowhere = join(t.fakeHome, "nowhere");
-  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, nowhere, "", "n"]);
+  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", nowhere, "", "n"]);
   expect(r.code).toBe(0);
   const asked = line("installVaultHad", { person: "Mara Lind", path: notes });
   expect(r.said.filter((l) => l === asked).length).toBe(2);

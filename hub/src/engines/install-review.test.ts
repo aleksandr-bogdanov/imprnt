@@ -88,7 +88,7 @@ const note = (s: string) => appendFileSync(${JSON.stringify(effects)}, s + "\\n"
 process.exit(await install({ home, programs, machine: ${JSON.stringify(t.machine)}, clock: systemClock, platform: process.platform,
   log: fileLog(home, systemClock), runner: realRunner, tailscale: s.tailscale, hub: { bun: process.execPath, cli: ${JSON.stringify(CLI)} },
   services: { ...services, start: async p => { note("start:" + p); return services.start(p); } },
-  say: (...lines) => lines.forEach(note), ask: async q => q.includes("main machine of a new household") ? "main" : q.includes("who runs this install") ? ${JSON.stringify(`discord 9001 ${h.discord.guild.id}`)} : null,
+  say: (...lines) => lines.forEach(note), ask: async q => q.includes("main machine of a new household") ? "main" : q.includes("who runs this install") ? ${JSON.stringify(`discord 9001 ${h.discord.guild.id}`)} : q.includes("what name should the Hub use") ? "" : null,
 }, ${JSON.stringify((stage.startsWith("person-") || stage === "prerequisites") ? undefined : stage)}));`);
   const parent = Bun.spawn([process.execPath, entry], { cwd: t.root,
     env: { HOME: t.fakeHome, PATH: t.bin, TMPDIR: t.root, IMPRNT_HUB_FAKES: "1", IMPRNT_HUB_TEST_PORT: process.env.IMPRNT_HUB_TEST_PORT! },

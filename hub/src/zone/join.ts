@@ -12,7 +12,7 @@ import { line, type Line } from "../text/catalog.ts";
 import { entryChat } from "../chat/posts.ts";
 import { runProgram } from "../runner.ts";
 import { CORE_MS, runCore, zoneJob } from "./core.ts";
-import { commitIn, LANGUAGE, people, RULE_TEXT, RULES_FILE, rulesFile, writeRules, currentRules } from "./rules.ts";
+import { commitIn, LANGUAGE, namePeople, people, RULE_TEXT, RULES_FILE, rulesFile } from "./rules.ts";
 
 // Joining the zone (SZ20 SZ02 SZ03 SZ25 SZ27): the Hub's install and Add a person fetch the household's one zone into
 // each vault at the Zone folder, declare it in the vault's Shared folders setting and give the person their one note
@@ -99,16 +99,7 @@ async function join1(d: JoinDeps, person: { id: number; name: string }, signal?:
     const declared = await core(["settings", "sharedFolders", folder]);
     if (declared.code !== 0) return fail(line("syncReasonFailed"));
   }
-  // Every person who joined is named in the rules above the rule text, in every copy, under the same hold as a change
-  // on the Board, so neither writes over the other (SZ04 SZ07).
-  const named = await d.sql.begin(async (tx) => {
-    await tx`select pg_advisory_xact_lock(hashtext('zone-rules'))`;
-    // A change said yes to on the Board and not in every copy yet is the rules every copy is to have (SZ07).
-    const pending = (await tx`select text, language from zone_rules_pending` as { text: string; language: string }[])[0];
-    const now = pending ?? await currentRules(d.home, tx) ?? { text: RULE_TEXT, language: LANGUAGE };
-    return await writeRules(d.home, tx, d.programs, d.machine, { people: (await people(tx)).map((p) => p.name), ...now }, [], signal);
-  });
-  if (!named) return fail(line("syncReasonFailed"));
+  if (!(await namePeople(d.home, d.sql, d.programs, d.machine, signal))) return fail(line("syncReasonFailed"));
   // The person's one note is in the zone, the writer's included: their own card moves there; one another member made
   // for them there already stays the shared one (SZ27).
   const card = ownCard(d.home, vault, person.name);
@@ -124,11 +115,16 @@ async function join1(d: JoinDeps, person: { id: number; name: string }, signal?:
 
 /** The person's own card in their vault's `people/`, by its title, as Core's setup made it; null when it is not there. */
 function ownCard(home: Home, vault: string, name: string): string | null {
-  const dir = join(vault, "wiki", "people");
+  const file = cardIn(home, join(vault, "wiki", "people"), name);
+  return file && `people/${file.slice(0, -3)}`;
+}
+
+/** The file in a `people/` folder whose title is the name, by its file name; null when there is none. */
+export function cardIn(home: Home, dir: string, name: string): string | null {
   if (inHome(home, dir) !== "ok") return null;
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
     if (inHome(home, join(dir, f), "file") !== "ok") continue;
-    if (readFileSync(join(dir, f), "utf8").match(/^# (.+)$/m)?.[1]?.trim() === name) return `people/${f.slice(0, -3)}`;
+    if (readFileSync(join(dir, f), "utf8").match(/^# (.+)$/m)?.[1]?.trim() === name) return f;
   }
   return null;
 }

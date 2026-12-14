@@ -17,7 +17,7 @@ function board(h: ChatHome) {
   symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
   return async (accounts: string): Promise<string> => {
     const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    try { return String(await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })); } finally { await sql.close(); }
+    try { return (await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said; } finally { await sql.close(); }
   };
 }
 const channelPosts = (h: ChatHome, server: string) => h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith(`/guilds/${server}/channels`)).length;
@@ -82,6 +82,27 @@ test("[IH26][CH58][BD49] a channel named general already in the server stops Add
   for (const m of earlier) expect(await h.message(m.id)).toBeUndefined();
   expect(await h.sql`select 1 from strangers`).toHaveLength(0);
   expect(h.discord.channels.get(old.id)!.parent_id).toBe(topics.id);
+}, SLOW);
+
+test("[BD49][IH26] Add a person takes the name typed, else the app's own; a stop comes back with the app's name, and a name that is not one is refused before anything is made", async () => {
+  const { h } = await household({ start: false });
+  board(h); // Core's CLI, which makes the vault
+  const server = samServer(h);
+  h.discord.channel("general", 0, null, undefined, server);
+  const press = async (accounts: string, name: string) => {
+    const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
+    try { return await personPress({ ...h.t, sql }, { get: (k: string) => (k === "accounts" ? accounts : k === "name" ? name : null) }); } finally { await sql.close(); }
+  };
+  // Stopped by the channel named general: the form comes back with the name the app shows.
+  const stopped = await press(`discord 222 ${server}`, "");
+  expect(stopped.said).toStartWith("Not added: That Discord server has a channel named general already");
+  expect(stopped.name).toBe("Sam Okafor");
+  const long = "S".repeat(101);
+  const refused = await press(`discord 222 ${server} use`, long);
+  expect([String(refused.said), refused.name]).toEqual(["Not added: a name is one line of at most 100 characters, and does not start with a dash.", long]);
+  expect(await h.sql`select 1 from people where id <> (select min(id) from people)`).toHaveLength(0);
+  expect((await press(`discord 222 ${server} use`, " Sam O. ")).said).toStartWith("Sam O. is added: Discord 222, General (Discord), vault ");
+  expect((await h.sql`select p.name from people p join accounts a on a.person = p.id where a.account = '222'`)[0].name).toBe("Sam O.");
 }, SLOW);
 
 test("[IH26][CH58][BD49] rename moves a channel named general out of the way to general-old and makes a new #general", async () => {

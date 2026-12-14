@@ -23,6 +23,7 @@ import { usedServers, serverFolders } from "./servers.ts";
 import { intoRoom } from "./rooms.ts";
 import { forGood, PlatformError } from "./app.ts";
 import { setSecret, writeValue } from "../secrets/store.ts";
+import { personName } from "./rename.ts";
 
 // The install's household step (IH26 IH27 IH28): the bot of each chat app the household uses, the Discord folders, and
 // the household's people, starting with the person who runs the install, each with their accounts, their General chat
@@ -197,20 +198,33 @@ async function loneGenerals(sql: SQL, channels: DiscordChannel[]): Promise<Disco
  * The Board's Add a person (BD49): the install's step for one person, through the same functions, so the person can
  * write to the bot as soon as it ends (IH26). What it refused with is said in the Board's own lines.
  */
-export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: SQL, answer: string, vault = ""): Promise<{ added: Record<string, string>; warning: Line[] } | { refused: Line[]; notice?: Line }> {
+export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: SQL, answer: string, typed = "", vault = ""): Promise<{ added: Record<string, string>; warning: Line[] } | { refused: Line[]; notice?: Line; name?: string }> {
   const said: Line[] = [];
   const d: PersonDeps = { ...deps, words: BOARD_WORDS, say: (...lines: Line[]) => { said.push(...lines); }, ask: undefined };
+  // The name to use, or the app's own when none is typed (IH26).
+  const named = typed.trim() ? personName(typed) : null;
+  if (typed.trim() && !named) return { refused: [line("personNameBad")], name: typed };
   // One Add at a time, on the caller's own connection, from before its accounts are checked until the person is in
   // the store: two presses never both pass the checks and make a vault and a channel each (BD49).
   await sql`select pg_advisory_lock(hashtext('add-person'))`;
   try {
     const apps = await openApps(deps.home, sql);
     const accounts = await parseAccounts(sql, apps, answer, d.say, BOARD_WORDS);
-    if (accounts && !Array.isArray(accounts)) return { refused: [accounts.refused], notice: accounts.refused };
-    const added = accounts ? await addPerson(d, sql, apps, accounts, vault.trim()) : null;
+    if (accounts && !Array.isArray(accounts)) return { refused: [accounts.refused], notice: accounts.refused, ...(named ? { name: named } : {}) };
+    if (!accounts) return { refused: said, ...(named ? { name: named } : {}) };
+    // The app's name is known from here, so a form that comes back after a stop shows it (BD49).
+    const name = named ?? await appName(apps, accounts);
+    const added = await addPerson(d, sql, apps, accounts, name ?? accounts[0]!.account, vault.trim());
     // An added person whose vault could not join the shared notes yet is added with that said (SZ20).
-    return added ? { added, warning: said } : { refused: said };
+    return added ? { added, warning: said } : { refused: said, ...(name ? { name } : {}) };
   } finally { await sql`select pg_advisory_unlock(hashtext('add-person'))`; }
+}
+
+/** The name the person's chat app shows for their account, or null when it shows none (IH26). */
+async function appName(apps: Apps, accounts: Accounts): Promise<string | null> {
+  let name: string | null = null;
+  for (const a of accounts) name ??= (await apps[a.platform]!.profileName(a.account))?.trim() || null;
+  return name;
 }
 
 /**
@@ -248,9 +262,9 @@ async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallD
 /**
  * Adds one person: their id first, given once by the store, which names their folder, so two people with the same name
  * never share a vault; then their vault, their account and their General chat (IH26). `folder` is a vault the Board's
- * Add a person names.
+ * Add a person names, used where it is.
  */
-async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accounts, folder = ""): Promise<Record<string, string> | null> {
+async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accounts, named?: string, folder = ""): Promise<Record<string, string> | null> {
   const words = deps.words ?? INSTALL_WORDS;
   // Each server's channels as its folder pass left them, where a channel named general already there is looked for (IH26).
   const lists = new Map<string, DiscordChannel[]>();
@@ -266,10 +280,15 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
       return null;
     }
   }
-  let name: string | null = null;
-  for (const a of accounts) name ??= await apps[a.platform]!.profileName(a.account);
-  name = (name ?? accounts[0]!.account).trim();
-  const personName = name;
+  // The install asks for the name to use, the app's own as the default, which Enter takes (IH26 IH27).
+  let name = named;
+  const offered = name === undefined ? (await appName(apps, accounts)) ?? accounts[0]!.account : name;
+  while (name === undefined) {
+    const answer = await deps.ask!(line("installPersonName", { name: offered }));
+    if (answer === null || deps.signal?.aborted) return null;
+    name = answer.trim() ? personName(answer) ?? undefined : offered;
+    if (name === undefined) deps.say(line("installPersonNameBad"));
+  }
   // A channel named general already in the server is used as the General or renamed out of the way, as the person
   // says, before anything is made for them: the General never takes another name (IH26 CH58). The Board asks by its
   // refusal line, answered with use or rename after the server.
@@ -278,9 +297,9 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     const there = await loneGenerals(sql, lists.get(a.server!) ?? []);
     lone.set(a.server!, there);
     if (!there.length || a.general) continue;
-    if (!deps.ask) { deps.say(line(words.generalThere, { person: personName })); return null; }
+    if (!deps.ask) { deps.say(line(words.generalThere, { person: name })); return null; }
     for (;;) {
-      const answer = (await deps.ask(line(words.generalThere, { person: personName })))?.trim().toLowerCase();
+      const answer = (await deps.ask(line(words.generalThere, { person: name })))?.trim().toLowerCase();
       if (answer === undefined || deps.signal?.aborted) return null;
       if (answer === "y" || answer === "yes") { a.general = "use"; break; }
       if (answer === "n" || answer === "no") { a.general = "rename"; break; }
@@ -288,10 +307,10 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   }
   const id = (await sql`select nextval(pg_get_serial_sequence('people', 'id'))::int as id` as { id: number }[])[0]!.id;
   if (deps.signal?.aborted) return null;
-  const named = await chosenVault(deps, sql, { id, name }, folder);
-  if (named === undefined || deps.signal?.aborted) return null;
-  const bin = named ? coreBin(deps) : null;
-  const vault: { path: string } | { path: string; reason: string } = named ? (bin ? { path: named, reason: bin.reason } : { path: named }) : await makeVault(deps, id, name, false, deps.signal);
+  const own = await chosenVault(deps, sql, { id, name }, folder);
+  if (own === undefined || deps.signal?.aborted) return null;
+  const bin = own ? coreBin(deps) : null;
+  const vault: { path: string } | { path: string; reason: string } = own ? (bin ? { path: own, reason: bin.reason } : { path: own }) : await makeVault(deps, id, name, false, deps.signal);
   if (deps.signal?.aborted) return null;
   if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: vault.reason })); return null; }
   const generals: string[] = [];
@@ -328,7 +347,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
         // The Chats category it is put in is kept from here, so a Chats deleted before the next channel read still
         // brings it back (CH02).
         rows.push({ platform: "discord", place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: channel.parent_id ?? null });
-      } else rows.push({ platform: "telegram", place: a.account, name: await freeName(sql, generalName(personName)), channel: null, chatsIn: null });
+      } else rows.push({ platform: "telegram", place: a.account, name: await freeName(sql, generalName(name)), channel: null, chatsIn: null });
     }
   } catch (e) {
     if (e instanceof SQL.SQLError) throw e;
@@ -341,7 +360,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   }
   // Its place is kept only now that the person is made, and the person's id is new, so no sync has recorded a first
   // commit for it yet: the named vault's own is the household's (SY07).
-  if (named) nameVault(deps.home, id, named);
+  if (own) nameVault(deps.home, id, own);
   await sql.begin(async (tx) => {
     const at = deps.clock.now();
     // The join to the shared notes is work to do from the moment the person is there, so a restart leaves it to do (SZ20).

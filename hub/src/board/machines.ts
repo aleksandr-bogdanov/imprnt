@@ -2,6 +2,7 @@ import { serviceBun } from "../service-bun.ts";
 import { availableRelease, newer, releaseVersion } from "../machines/releases.ts";
 import type { SQL } from "bun";
 import { addOnePerson } from "../chat/people.ts";
+import { renamePerson } from "../chat/rename.ts";
 import type { Clock } from "../clock.ts";
 import type { Home } from "../home.ts";
 import { expirePendingJoins, removePendingJoin, rename, sayYes } from "../machines/join.ts";
@@ -127,6 +128,8 @@ export function addPersonSection(page: Page): string {
   return part("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
     `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t(page, "personAddPlaceholder")}" name="accounts" value="">` +
     `<p class="hint">${t(page, "personAddExample")}</p></div>` +
+    `<div class="field"><label for="person-name">${t(page, "personAddNameLabel")}</label><input id="person-name" autocomplete="off" spellcheck="false" name="name" value="">` +
+    `<p class="hint">${t(page, "personAddNameHint")}</p></div>` +
     // A vault the person already has on this machine, used where it is; empty for a new one (IH26).
     `<div class="field"><label for="vault">${t(page, "personVaultLabel")}</label><input id="vault" autocomplete="off" autocapitalize="off" spellcheck="false" name="vault" value="">` +
     `<p class="hint">${t(page, "personVaultAbout")}</p></div>` +
@@ -183,13 +186,25 @@ export async function machinePress(d: MachinePressDeps, action: string, form: { 
   return null;
 }
 
-/** Add a person pressed: the install's step for one person, on this machine, with a vault they have if named (BD49 IH26). */
-export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<Line> {
-  const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""), String(form.get("vault") ?? ""));
+/**
+ * Add a person pressed: the install's step for one person, on this machine, with a vault they have if named (BD49
+ * IH26). What the page says, and the name its form comes back with when Add stopped: the one typed, or the app's own
+ * once it is known.
+ */
+export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<{ said: Line; name?: string }> {
+  const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""), String(form.get("name") ?? ""), String(form.get("vault") ?? ""));
   if ("added" in r) {
     const added = line("personAddedBoard", r.added);
-    return r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added;
+    return { said: r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added };
   }
-  if (r.notice) return r.notice;
-  return line("personNotAdded", { reason: r.refused.join(" ") || line("personBadAccount", { answer: String(form.get("accounts") ?? "") }) });
+  const name = r.name ?? String(form.get("name") ?? "");
+  if (r.notice) return { said: r.notice, name };
+  return { said: line("personNotAdded", { reason: r.refused.join(" ") || line("personBadAccount", { answer: String(form.get("accounts") ?? "") }) }), name };
+}
+
+/** Rename pressed on a person's card (BD60): what the page says, or null for no such person. */
+export async function renamePress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<Line | null> {
+  const person = Number(form.get("person"));
+  if (!Number.isSafeInteger(person)) return null;
+  return await renamePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, person, String(form.get("name") ?? ""));
 }

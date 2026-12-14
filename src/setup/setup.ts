@@ -12,6 +12,8 @@ import { SYSTEM_FILES } from "../vault/layout.ts";
 import { lockFolder } from "../vault/permissions.ts";
 import { locked } from "../vault/lock.ts";
 import { writeVault, type FileWrite } from "../vault/write.ts";
+import { holdingBoth, writePair } from "../zone/write.ts";
+import { zoneOf, type Zone } from "../zone/zone.ts";
 import { commitAround, type Around } from "../save/around.ts";
 import { accountFullName } from "./account.ts";
 import { installCoreRules } from "../rules/rules.ts";
@@ -96,28 +98,37 @@ export function setup(opts: SetupOptions = {}): SetupResult {
 
 /**
  * Changes whose own notes the vault holds (SU15). The person note keeps its file name, its permanent ID: its heading
- * becomes the new name and the old name joins its aliases.
+ * becomes the new name and the old name joins its aliases. A person note the Hub moved into the shared zone (SZ27) is
+ * written there as any shared note is, in the same change.
  */
 export function setPerson(folder: string, name: string): string | null {
   const vault = openVault(folder);
   const to = name.trim();
   if (!to) throw new CoreError("BAD_SETTINGS", "the vault's person needs a name.");
-  return locked(vault, () => {
+  const settings = readSettings(vault);
+  const zone = zoneOf(vault, settings);
+  return holdingBoth(vault, zone, () => {
     const from = readSettings(vault).person;
     if (from === to) return null;
     const writes: FileWrite[] = [{ path: SETTINGS_FILE, bytes: settingsWith(vault, { person: to }) }];
-    const note = from === undefined ? undefined : personNoteOf(vault, from);
+    const note = from === undefined ? undefined : personNoteOf(vault, from, zone);
     if (note) writes.push({ path: note, bytes: renamed(readFileSync(join(vault, note), "utf8"), from!, to) });
-    return writeVault(vault, writes, `The vault's person is now ${to}`).commit;
+    return writePair(vault, zone, writes, `The vault's person is now ${to}`, to).commit;
   });
 }
 
-/** The person note: the note in `wiki/people/` whose heading is the person's name, whatever its file is called. */
-function personNoteOf(vault: string, person: string): string | undefined {
-  const dir = join(vault, "wiki", "people");
-  if (!existsSync(dir)) return undefined;
-  const file = readdirSync(dir).sort().find((f) => f.endsWith(".md") && parseNote(readFileSync(join(dir, f), "utf8")).title === person);
-  return file && `wiki/people/${file}`;
+/**
+ * The person note: the note in `wiki/people/` whose heading is the person's name, whatever its file is called, or else
+ * the one in the zone's `people/`, where the Hub moves it (SZ27), when Core writes the zone (SZ21).
+ */
+function personNoteOf(vault: string, person: string, zone: Zone | null): string | undefined {
+  for (const folder of ["wiki/people", ...(zone?.rules ? [`${zone.folder}/people`] : [])]) {
+    const dir = join(vault, folder);
+    if (!existsSync(dir)) continue;
+    const file = readdirSync(dir).sort().find((f) => f.endsWith(".md") && parseNote(readFileSync(join(dir, f), "utf8")).title === person);
+    if (file) return `${folder}/${file}`;
+  }
+  return undefined;
 }
 
 /**
@@ -145,6 +156,9 @@ function renamed(note: string, from: string, to: string): string {
   }
   lines.splice(key < 0 ? close : key, key < 0 ? 0 : span, line);
   close += key < 0 ? 1 : 1 - span;
+  // The summary setup wrote names the person too; one written by hand stays as it is.
+  const summary = lines.findIndex((l, i) => i > 0 && i < close && /^summary:/.test(l));
+  if (summary >= 0 && valuesOf(parsed.fields.summary)[0] === ownSummary(from)) lines[summary] = `summary: ${JSON.stringify(ownSummary(to))}${eol(lines[summary]!)}`;
   const at = markdownLines(lines.slice(close + 1).join("\n")).findIndex((l) => l.heading?.level === 1);
   if (at >= 0) lines[close + 1 + at] = `# ${to}${eol(lines[close + 1 + at]!)}`;
   const out = lines.join("\n");
@@ -162,6 +176,9 @@ function missing(vault: string, path: string): boolean {
   throw new CoreError("NAME_TAKEN", line("nameTaken", { file: path, what: st.isDirectory() ? "a folder" : "a link" }));
 }
 
+/** The summary setup writes into the vault's own person note. */
+const ownSummary = (name: string) => `${name}, the person whose vault this is.`;
+
 function personNote(name: string): string {
-  return `---\ntype: person\nsummary: ${JSON.stringify(`${name}, the person whose vault this is.`)}\ntags: [person]\nrole: the vault's own person\n---\n\n# ${name}\n\nThe person whose notes this vault holds.\n`;
+  return `---\ntype: person\nsummary: ${JSON.stringify(ownSummary(name))}\ntags: [person]\nrole: the vault's own person\n---\n\n# ${name}\n\nThe person whose notes this vault holds.\n`;
 }

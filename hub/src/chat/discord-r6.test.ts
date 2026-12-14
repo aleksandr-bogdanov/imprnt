@@ -19,7 +19,7 @@ const personFolders = (h: ChatHome) => existsSync(h.t.home.people) ? readdirSync
 /** Add a person pressed on the Board, with Core's CLI there to make the vault. */
 function board(h: ChatHome) {
   symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
-  return async (accounts: string): Promise<string> => String(await personPress({ ...h.t, sql: h.sql }, { get: (name: string) => name === "accounts" ? accounts : null }));
+  return async (accounts: string): Promise<string> => (await personPress({ ...h.t, sql: h.sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said;
 }
 
 /** The categories named Chats on the server, as Discord has them. */

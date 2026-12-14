@@ -120,6 +120,9 @@ const LINES = {
   installBadAccount: cli("install: {answer} is not an account. For Discord write discord, the account number, then the server number; for Telegram write telegram and the account number."),
   installTakenAccount: cli("install: {answer} is {person}'s already."),
   installRepeatedAccount: cli("install: {answer} is named twice. Name each account once."),
+  // The name a person is called by, the app's own as the default (IH26 IH27).
+  installPersonName: cli("install: what name should the Hub use for this person? Press Enter for {name}:"),
+  installPersonNameBad: cli("install: a name is one line of at most 100 characters, and does not start with a dash."),
   installPersonAdded: cli("install: {person} added: {accounts}, {chat}, vault {path}. Add another person? (y/n)"),
   installPeopleThere: cli("install: the household's people are added already: {people}."),
   installFolderThere: cli("its folder is there already, and no person's vault is ever taken over"),

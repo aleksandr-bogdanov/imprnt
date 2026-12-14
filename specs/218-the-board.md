@@ -9,7 +9,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - **Status** answers 2 questions: what needs action **now** (warnings), and how the **providers and machines** do over time. `BD15`
 - A **warning** stays until its cause is gone. Nothing clears itself. `BD23`
 - **Chats** lists every chat. Each chat has its **own page** with its setup, history and **cost**. `BD26` `BD35` `BD58`
-- **Settings** adds a **person**, **updates** the Hub on every machine, and **retires** an added machine. `BD49` `BD50` `BD51`
+- **Settings** adds a **person**, **renames** one, **updates** the Hub on every machine, and **retires** an added machine. `BD49` `BD60` `BD50` `BD51`
 - This page says what the Board **does**. How it looks is left to the design, and is not a rule. 📐
 
 Words on this page:
@@ -102,9 +102,11 @@ flowchart TD
 
 ## What does Settings show?
 
-- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A second field takes the folder of a vault the person already has on the main machine, used where it is; left empty, the person gets a new vault ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and asks for **use** or **rename** after the server number ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
+- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A **vault** field takes the folder of a vault the person already has on the main machine, used where it is; left empty, the person gets a new vault ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and asks for **use** or **rename** after the server number ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
+- Add a person also has a **name** field, the name to use for the person. Left empty, it is the name their chat app shows, as at the install ([`IH26`](200-install-hub.md)); a name that is not one, as for Rename (`BD60`), is refused before anything is made. When Add stops part way and the app's name is known, the form comes back with its name field filled with that name, or with the name typed. ✅ `BD49`
 - Wherever the Board shows the Discord bot or a person's Discord account, it shows the person's server name in a small line. Add a person accepts the Discord account and its server, and shows the bot's invite link when it has not joined yet ([`IH26`](200-install-hub.md)). ✅ `BD49`
 - An **Update** button updates the Hub on every machine to the **new version** the daily check found, which the Board shows beside it ([`IH35`](200-install-hub.md)). New releases install only after the press; joining installs the household's version as part of the approved join ([`IH36`](200-install-hub.md)). Each machine shows its **progress**, then the **new version** or why it failed, with **Retry** ([`IH29`](200-install-hub.md)). ✅ `BD50`
+- Each person's card has their **name** with a **Rename** button. Rename changes the name everywhere the Hub wrote it, in one press: the people list the Board and the lines read, the list of people in the shared notes' rules ([`SZ04`](221-shared-zone.md)), the person's card in the shared notes and their vault's person, the card keeping its file and the old name joining its other names ([`SU15`](100-set-up-a-vault.md)), and their Telegram General while it still has the name the Hub gave it ([`CH58`](204-chats.md)). A chat renamed by hand keeps its name. A Discord General keeps the name its channel gives it ([`CH52`](204-chats.md)), General, and the lists that show it with its person show the new name. The person's id, folder, vault, accounts and chats stay the same, and lines already said and messages already sent keep the name they had. The rename of the vault runs as a job of the person's General, as other work on a vault outside a turn does ([`CH17`](204-chats.md)). The line after it names what changed. A part that could not be changed is named with why and what to do: pressing Rename again finishes the vault and the list of people; a card imprnt Core left with the old name is renamed by hand. A name that is empty, more than one line, longer than 100 characters or starting with a dash is refused, and nothing changes. ✅ `BD60`
 - Each **added machine** has a **Retire machine** button ([`IH30`](200-install-hub.md)). An added machine that has not been seen for a while shows **Retire as gone** ([`IH33`](200-install-hub.md)). The main machine has none. ✅ `BD51`
 
 ## What works without the chat's agent?
@@ -152,6 +154,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A Board with a copy only | Not saved: settings cannot be changed from this machine | `BD47` |
 | A person added ✅ | {Person} is added: {accounts}, General {chat}, vault {path} | `BD49` |
 | A named vault refused ✅ | {path} was not used as the person's vault: {reason}. Nothing was added. | `BD49` [`IH26`](200-install-hub.md) |
+| A person renamed ✅ | {Old} is now called {new}. Changed: {what changed}. | `BD60` |
+| A rename not finished ✅ | {Old} is now called {new}. Changed: {what changed}. Not changed yet: {part} ({why}; {what to do}). | `BD60` |
+| A rename refused ✅ | Not renamed: {why} | `BD60` |
 | A new version ✅ | Version {version} available. Button **Update** | `BD50` [`IH35`](200-install-hub.md) |
 | An update runs ✅ | {Machine}: updating, {step} | `BD50` |
 | An update landed ✅ | {Machine}: updated to {version} | `BD50` |
@@ -186,6 +191,7 @@ The build turns each of these into an automated test.
 - Open the Board on your phone: every page and button works, and Check again answers immediately.
 - Look at Status: every warning says what is wrong and what to do.
 - Add a person on Settings: their first message to the bot gets an answer in their General.
+- Rename a Telegram person on Settings: their General, the shared notes' list of people, their card there and their vault's person all carry the new name, and the line names each of them.
 - Press **Update**: each machine shows its progress, then a version or a reason with Retry.
 - Start a long worker from a chat, put the chat's machine to sleep, and press **Stop** on the worker: the worker stops, and the chat has one line about it when its machine wakes.
 - Start a council, use up the chat's plan, and press **Stop** on the council: no seat runs any more, and the answers so far are kept.
