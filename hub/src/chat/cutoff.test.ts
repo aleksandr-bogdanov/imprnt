@@ -675,7 +675,7 @@ test("[CT23] a machine switched off for good mid-turn and retired as gone: an an
   expect(call.stdin).toContain("Soup tonight.");
 }, SLOW);
 
-test("[CT20][CT02] the Board's Status page lists each chat with a cut-off question waiting, with Open, until it is answered; each machine's Send again after is set there, in seconds", async () => {
+test("[CT20][CT02] the Board's Status page lists each chat with a cut-off question waiting, with Open, until it is answered; each machine's Send again after is set on Settings, Machines, in seconds", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
@@ -693,11 +693,14 @@ test("[CT20][CT02] the Board's Status page lists each chat with a cut-off questi
   expect((await b.get("/")).text).toContain("No reply that stopped halfway waits for its person.");
   // Send again after, per machine (CT02): 30 s until changed, whole seconds only.
   await h.sql`insert into machine_reports (machine, at, health) values (${h.t.machine}, ${h.t.clock.now()}, ${{ runner: null, memoryUsedGb: 1, memoryFreeGb: 1, memoryTotalGb: 2, chatsLoaded: null, load: 0, diskUsedGb: 1, diskFreeGb: 1, diskTotalGb: 2, temperature: null }}) on conflict do nothing`;
-  expect((await b.get("/")).html).toMatch(/name="seconds"[^>]*value="30"/);
-  expect((await b.post("/machines/send-again", { machine: h.t.machine, seconds: "soon" })).text).toContain("Send again after");
+  const machines = await b.get("/settings/machines");
+  expect(machines.html).toMatch(/name="sendAgain"[^>]*value="30"/);
+  const version = machines.html.match(/action="\/machines\/slots"[\s\S]*?name="version" value="([^"]+)"/)![1]!;
+  const slots = { machine: h.t.machine, version, maxWorking: "5", spare: "1", fewest: "2", margin: "1024", ownLimit: "" };
+  expect((await b.post("/machines/slots", { ...slots, sendAgain: "soon" })).text).toContain("Send again after");
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(30);
-  const saved = await b.post("/machines/send-again", { machine: h.t.machine, seconds: "12" });
-  expect(saved.html).toMatch(/name="seconds"[^>]*value="12"/);
+  const saved = await b.post("/machines/slots", { ...slots, sendAgain: "12" });
+  expect(saved.html).toMatch(/name="sendAgain"[^>]*value="12"/);
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(12);
 }, SLOW);
 
