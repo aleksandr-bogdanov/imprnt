@@ -191,7 +191,7 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Login link life ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
 | ChatGPT reading ✅ | How often the Hub reads the ChatGPT plan windows (`LG27`). | 1 hour | Board |
 | Credit retry ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
-| Spend period ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
+| Days of spend shown ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
 
 ## Acceptance tests
 

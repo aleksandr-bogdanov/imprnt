@@ -196,7 +196,7 @@ test("[BD21] imprnt hub check runs the same check and prints the same warnings: 
   expect([kind.code, kind.err]).toEqual([1, ""]);
   expect(kind.out).toContain("  Why: the settings file cannot be read: Time zone: its value is neither a word nor a number\n");
   writeFileSync(t.home.settings, JSON.stringify({ otherNames: [{ toString: 1 }] }));
-  expect(t.cli(["check"]).out).toContain("  Why: the settings file cannot be read: Other names: its value is neither a word nor a number\n");
+  expect(t.cli(["check"]).out).toContain("  Why: the settings file cannot be read: Other Board names: its value is neither a word nor a number\n");
   // The warnings the CLI printed are the ones the Board shows once the database answers again.
   writeFileSync(t.home.settings, "{ not json");
   expect(t.cli(["check"]).code).toBe(1);

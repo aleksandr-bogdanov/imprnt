@@ -152,8 +152,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Zone folder | The folder the zone has in every vault. | `wiki/household` | the Hub's install |
-| Rule text ✅ | What goes to the zone and what stays in own notes (`SZ04`). | the text above | Board |
+| Shared notes folder | The folder the zone has in every vault. | `wiki/household` | the Hub's install |
+| Rules ✅ | What goes to the zone and what stays in own notes (`SZ04`). | the text above | Board |
 | Zone language ✅ | The language shared notes are written in (`SZ15`). | English | Board |
 
 ## Acceptance tests

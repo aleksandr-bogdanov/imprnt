@@ -67,7 +67,7 @@ export const SYNC_LINES = {
 
   // Vault sync off (SY19), the Board's Sync now (SY23) and the Sync tool (SY23).
   syncOffWhat: board("Vaults are not synced on {machine}."),
-  syncOffTodo: board("The Vault sync setting is off. Switch it on in Settings to sync them."),
+  syncOffTodo: board("The Keeping vaults in sync setting is off. Switch it on in Settings to sync them."),
   syncNow: board("Sync now"),
   mcpSyncAbout: board("Syncs every vault and the shared notes on this machine now, and says what was sent and taken."),
   syncToolDone: board("The sync ran: {sent} changes sent, {taken} changes taken."),
@@ -93,6 +93,6 @@ export const SYNC_LINES = {
   settingLongestRunAbout: board("How many minutes one sync may work on one copy before it stops and the next one carries on."),
   settingSendTries: board("Send tries"),
   settingSendTriesAbout: board("How many times a sync takes another machine's change and sends again."),
-  settingVaultSync: board("Vault sync"),
+  settingVaultSync: board("Keeping vaults in sync"),
   settingVaultSyncAbout: board("Whether the Hub keeps the vaults the same on every machine: on or off."),
 } as const;

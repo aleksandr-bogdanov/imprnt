@@ -86,17 +86,17 @@ Words on this page:
 
 | Permission | What the Hub does | Default |
 |---|---|---|
-| Its own programs | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
-| Stuck work | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
-| Its own messages | Edit or remove its own status lines and reactions, to keep them current | on |
-| Voice notes | Fetch a voice note again when the first fetch failed | on |
-| Install steps | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
-| Backups | Run a failed backup again | on |
-| Over-memory chats | Stop a chat that is over its memory limit | on |
-| Finished helpers | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
+| Fixing the Hub's programs | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
+| Restarting stuck work | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
+| Tidying status lines | Edit or remove its own status lines and reactions, to keep them current | on |
+| Retrying voice notes | Fetch a voice note again when the first fetch failed | on |
+| Redoing install steps | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
+| Retrying failed backups | Run a failed backup again | on |
+| Stopping chats over memory | Stop a chat that is over its memory limit | on |
+| Removing finished workers' folders | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
 | Moved chats 🔲 | Remove a moved chat's engine files from the old machine after its first answer on the new one ([`MV36`](220-move-a-chat.md)) | on |
 | Moving old history | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
-| Vault sync | Keep the vault the same on every machine | on |
+| Keeping vaults in sync | Keep the vault the same on every machine | on |
 | Compaction | Compact a chat when its compaction setting says so ([`CH49`](204-chats.md)) | on |
 
 - **These need a person's yes on a button, every time:** sending anything to someone outside the household, deleting a person's message, note or chat, changing a setting or a chat's setup, and spending money. With that yes, the Hub may do any of them. ⚠️ `X08`

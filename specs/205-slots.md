@@ -66,7 +66,7 @@ flowchart TD
 - A chat that uses more than its **own memory limit** is stopped. A kept-running chat starts again immediately, a per-message chat with its next message. ✅ `SL26`
 - A short helper process a chat's engine starts, such as a session export, **never takes the place of the chat's own process** in the memory count. 🔲 `SL26`
 - **If** the kept-running chats alone use more memory than the machine has left after everything else at its highest point, the Board shows a warning. ✅ `SL24`
-- Stopping a chat over its memory limit is a **Hub permission**, **Over-memory chats**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
+- Stopping a chat over its memory limit is a **Hub permission**, **Stopping chats over memory**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
 - Per-message chats, workers, council seats and harvests **share the slots** that kept-running chats do not hold. See [`WK`](209-workers.md), [`CO`](210-councils.md), [`HV`](104-harvest.md). **When** a person's message needs a slot and a running harvest holds the only slot left, the harvest **stops and runs again later** ([`HV39`](104-harvest.md)). The harvest before a compact by setting **never stops**: its chat is full, so a message waits for it ([`HV32`](104-harvest.md) [`CH49`](204-chats.md)). ✅ `SL17`
 
 ## What if every slot is taken?

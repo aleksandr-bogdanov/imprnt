@@ -26,7 +26,7 @@ export const CHATS_GROUPS: SettingsGroup[] = [
 
 export const HOUSEHOLD_GROUPS: SettingsGroup[] = [
   { id: "time", label: "householdGroupTime", keys: ["timeZone", "spendPeriod"] },
-  { id: "permissions", label: "householdGroupRepairs", about: "settingsGroupPermissionsAbout", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups"] },
+  { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups"] },
   { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
   { id: "dashboards", label: "navDashboards", keys: ["grafanaAddress"] },
 ];

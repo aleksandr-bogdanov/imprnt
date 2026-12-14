@@ -117,7 +117,7 @@ flowchart TD
 - Seat answers stay **out of the chat's history and its harvest**. The council's answer goes in both. ✅ `CO30`
 - **When** the person asks a follow-up **while the seats are kept** (`CO32`), it goes to **the same seats**, in their same conversations, and a new checkpoint period starts. ✅ `CO31`
 - **When** a follow-up comes after the seats were removed (`CO32`), the chat says the **seats expired** and offers a **fresh council** that starts from the saved question and answers. The person's yes starts it ([`X10`](000-everywhere.md)). ✅ `CO40`
-- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Finished helpers** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
+- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Removing finished workers' folders** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
 - The person **never starts, stops or removes a seat**. Seats never show among chats or warnings on the Board. Where they show on the Workers page is [`WK15`](209-workers.md). ⚠️ `CO36`
 
 ## What do people see?

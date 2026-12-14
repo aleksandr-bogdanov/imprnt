@@ -180,10 +180,10 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
   // A yes on a preview of rules that changed since runs nothing.
   const other = await board.post("/zone", { text: `${PAGE_221}\n8. Plants: household.`, language: "English" });
   await board.post("/zone", { text: `${PAGE_221}\n8. Plants: household.`, language: "English", yes: "yes", version: other.html.match(/name="version" value="([0-9a-f]+)"/)![1]! });
-  expect((await board.post("/zone", { text, language: "German", yes: "yes", version })).text).toContain("changed since this preview");
+  expect((await board.post("/zone", { text, language: "German", yes: "yes", version })).text).toContain("changed the rules since this preview");
   const again = await board.post("/zone", { text, language: "German" });
   const yes = await board.post("/zone", { text, language: "German", yes: "yes", version: again.html.match(/name="version" value="([0-9a-f]+)"/)![1]! });
-  expect(yes.text).toContain("The rules for shared notes are changed.");
+  expect(yes.text).toContain("Rules changed");
   for (const n of ["Mara Lind", "Sam Okafor"]) {
     const now = readFileSync(join(x.zone(n), "_rules.md"), "utf8");
     expect(readRulesFile(now)).toEqual({ text, language: "German" });
@@ -589,11 +589,11 @@ releaseTest("[SZ07] a change of the rules a busy copy did not take is carried on
   const version = (await board.post("/zone", { text, language: "English" })).html.match(/name="version" value="([0-9a-f]+)"/)![1]!;
   const lock = join(x.zone("Sam Okafor"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
-  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy took them yet");
+  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy has them yet");
   const said = "The rules for what is shared changed on the Board: the rule text. Every chat uses them from its next save.";
   expect(await posts(x, "Mara Lind")).not.toContain(said);
   // Not "as they were" while a copy still lacks them.
-  expect((await board.post("/zone", { text, language: "English" })).text).toContain("not every copy took them yet");
+  expect((await board.post("/zone", { text, language: "English" })).text).toContain("not every copy has them yet");
   rmSync(lock);
   const d = { home: x.h.t.home, sql: x.h.sql, programs: x.h.t.programs, machine: x.h.t.machine, clock: x.h.t.clock };
   // Carried on in the background as a job of the first member's General; once done, nothing more runs.
@@ -809,7 +809,7 @@ test("[SZ07][SZ20] a person who joins while a rules change waits for a busy copy
   const lock = join(x.zone("Mara Lind"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
   try {
-    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy took them yet");
+    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy has them yet");
     const sam = await add(x.h, "Sam Okafor", "222");
     expect(readRulesFile(readFileSync(join(vaultPath(x.h.t.home, sam), ZONE, "_rules.md"), "utf8")).text).toBe(text);
   } finally { rmSync(lock, { force: true }); }

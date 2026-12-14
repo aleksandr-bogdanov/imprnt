@@ -52,7 +52,6 @@ export const BOARD_PAGES_LINES = {
   backupRecoveryMissing: board("No recovery file was found on this machine."),
 
   // Shared notes' rules (SZ07).
-  zoneRulesLater: board("Once they are, this page holds the rules for what goes into the household's shared notes."),
 
   // Secrets (SE12 SE15).
   secretUsedCount: board("Used in {n} places"),

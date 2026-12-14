@@ -104,7 +104,7 @@ export const LOGIN_LINES = {
   settingChatgptReadingAbout: board("How often, in minutes, the Hub reads the ChatGPT plan windows."),
   settingCreditRetry: board("Credit retry"),
   settingCreditRetryAbout: board("How often, in minutes, the Hub tries a key that is out of credit again."),
-  settingSpendPeriod: board("Spend period"),
+  settingSpendPeriod: board("Days of spend shown"),
   settingSpendPeriodAbout: board("How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show."),
   presetLinesAbout: board("Background work is work nobody asked for. Held messages wait until the plan resets"),
   loginsAbout: board("A Claude or ChatGPT plan login, for everyone or for one person, kept on the machines that run it"),

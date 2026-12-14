@@ -49,8 +49,8 @@ export const GRAFANA_LINES = {
   grafanaUpdateAsked: board("Asked once: the choice is on Status."),
 
   // Page 217's settings.
-  settingGrafanaAddress: board("Grafana address"),
-  settingGrafanaAddressAbout: board("The Tailscale address people open Grafana at. Empty: the main machine's Tailscale address."),
+  settingGrafanaAddress: board("Grafana address for people"),
+  settingGrafanaAddressAbout: board("Where people open Grafana. Empty: the main machine's Tailscale address"),
   settingGrafanaPort: board("Grafana port"),
   settingGrafanaPortAbout: board("The port Grafana answers on. Taken by another program, the next free one."),
   settingChartHistory: board("Chart history"),

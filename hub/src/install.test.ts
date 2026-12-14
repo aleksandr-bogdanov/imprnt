@@ -236,7 +236,7 @@ test("[IH07] every setting has a default, which the install shows and a person m
   const r = t.cli(["install"], "main\nCheck every\n15\nLog level\nloud\n\n");
   expect(r.code).toBe(0);
   expect(r.out).toContain("install: every setting has a value already. Change any of them now, or later on the Board:");
-  for (const row of ["  Port: 1337. The port the Board answers on.", "  Check every: 60. ", "  Fresh check after: 10. ", "  Log level: info. ", "  Dashboards: not set. ", "  Other names: not set. ", "  Address: the machine's Tailscale address, 127.0.0.1. "]) {
+  for (const row of ["  Board port: 1337. The port the Board answers on.", "  Check every: 60. ", "  Fresh check after: 10. ", "  Log level: info. ", "  Dashboards page link: not set. ", "  Other Board names: not set. ", "  Board address: the main machine's Tailscale address, 127.0.0.1. "]) {
     expect(r.out).toContain(row);
   }
   expect(r.out).toContain("install: Check every is now 15.");

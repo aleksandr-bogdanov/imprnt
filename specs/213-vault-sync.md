@@ -82,7 +82,7 @@ flowchart TD
 - **If** a vault has no copy on a machine yet, the sync skips it **with no failure**. The install puts it there, and self-repair ([`SR08`](215-self-repair.md)) repairs it. ✅ `SY06`
 - **If** the folder at a vault's place holds another repository, the sync **never changes or sends it**. ✅ `SY07`
 - The **shared zone** syncs like a vault, in every person's vault. Its syncs on one machine run as **one round**, so a change reaches every copy in 1 round. **When** 2 people change the same lines of a shared note, it is merged or stops as for a note (`SY24`). ✅ `SY18`
-- Keeping the vaults the same on every machine is the Hub's **Vault sync** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
+- Keeping the vaults the same on every machine is the Hub's **Keeping vaults in sync** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
 
 ## What does a run do?
 
@@ -122,7 +122,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Its Undo could not revert | **Undo failed:** the change could not be taken back as it is now. Nothing was changed. ([`AP15`](212-approve.md)) | `SY24` |
 | Board, two versions of a note the agent could not merge | {Vault}: two versions of {notes} | `SY12` |
 | Board, under it | Ask an agent on {machine} to merge the two versions of {notes} in {vault}. The next sync sends it. | `SY13` |
-| Board, no sync on a machine ⚠️ | Vaults are not synced on {machine}. Under it: The Vault sync setting is off. Turn it on under Settings, Household to sync them. | `SY02` |
+| Board, no sync on a machine ⚠️ | Vaults are not synced on {machine}. Under it: The Keeping vaults in sync setting is off. Turn it on under Settings, Household to sync them. | `SY02` |
 | A chat's answer that uses shared notes, while they are out of date ✅ | The shared notes on {machine} last synced {time}, so they may be out of date. | `SY20` |
 | Board, no copy yet ✅ | Self-repair's lines for {vault} is missing on {machine}: a history line once repaired, a warning while it is not ([`SR08`](215-self-repair.md) [`SR11`](215-self-repair.md) [`SR14`](215-self-repair.md)) | `SY06` |
 
@@ -141,7 +141,7 @@ the main machine's copy could not be reached. · the changes could not be sent t
 | Longest run on one copy ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
 | Send tries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
 | Keep older file versions 🔲 | How long the main machine's reference keeps a version of a file after it stopped being current (`SY27`). | 90 days | Board |
-| Vault sync 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
+| Keeping vaults in sync 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
 
 ## Acceptance tests
 

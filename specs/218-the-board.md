@@ -176,13 +176,13 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Address ⚠️ | The Tailscale address the Board answers on ([`IH20`](200-install-hub.md)). | the machine's Tailscale address | Hub settings file |
-| Port ✅ | The port the Board answers on; 8443 is reserved for HTTPS tool sign-ins. | 1337 | Hub settings file |
-| Other names | More host names the Board answers to, for example the machine's short name. | none: only the address works | Hub settings file |
+| Board address ⚠️ | The Tailscale address the Board answers on ([`IH20`](200-install-hub.md)). | the main machine's Tailscale address | Hub settings file |
+| Board port ✅ | The port the Board answers on; 8443 is reserved for HTTPS tool sign-ins. | 1337 | Hub settings file |
+| Other Board names | More names the Board answers to, such as the machine's short name. | none: only the address works | Hub settings file |
 | Time zone | The zone every page shows its times in. One setting for the whole household, see Everywhere. | the main machine's time zone | Board |
 | Check every | How often the check runs by itself and refreshes the warnings. | 60 minutes | Board |
 | Fresh check after ✅ | How old the last check may be before opening Status starts a new one (`BD44`). | 10 minutes | Board |
-| Dashboards | Another Grafana address for the Dashboards page, instead of the Hub's own. | none: the Hub's own Grafana on the main machine | Board |
+| Dashboards page link | Another Grafana address for the Dashboards page, instead of the Hub's own. | none: the Hub's own Grafana on the main machine | Board |
 
 ## Acceptance tests
 
