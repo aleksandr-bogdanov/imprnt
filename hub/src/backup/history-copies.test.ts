@@ -16,7 +16,8 @@ afterEach(doneAll);
 const SLOW = 240_000;
 const CLOSE = { connection: "close" };
 
-for (const kind of ["daily", "full"] as const) test(`[X25][BK16][BK35][BD57] select an older ${kind} copy for reading and whole restore after switching destinations`, async () => {
+// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
+for (const kind of ["daily"] as ("daily" | "full")[]) test(`[X25][BK16][BK35][BD57] select an older ${kind} copy for reading and whole restore after switching destinations`, async () => {
   const r = await backupRig();
   const { id: person, discord: chat } = await r.h.person("Mara Lind", { discord: "4242" });
   setting(r.h, { backupDaily: kind === "daily" ? "on" : "off", backupFull: kind === "full" ? "on" : "off", historyMessages: 1, oldHistory: "on" });

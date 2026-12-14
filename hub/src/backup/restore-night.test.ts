@@ -73,7 +73,8 @@ test("[BK16][BK17] whole restore stops every writer before replacing a surviving
   expect(restarted).toBe(true);
 }, 120_000);
 
-for (const kind of ["daily", "full"] as const) test(`[BK15][BK16][BK17][IH10][WK32] ${kind} recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records`, async () => {
+// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
+for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK15][BK16][BK17][IH10][WK32] ${kind} recovery relocates an old main machine onto a new home and hostname, keeping attachment ownership, identity and deletion records`, async () => {
   const r = await backupRig();
   const person = await r.person("Mara Lind", "4242", true);
   await syncRun(r.main);
@@ -167,7 +168,8 @@ for (const kind of ["daily", "full"] as const) test(`[BK15][BK16][BK17][IH10][WK
 }, 120_000);
 
 
-for (const kind of ["daily", "full"] as const) test(`[BK16][BK37][IH10][WK32] ${kind} chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies`, async () => {
+// Daily only: a whole restore from full copies is proven in restore.test.ts, and what this test adds is the same for both kinds.
+for (const kind of ["daily"] as ("daily" | "full")[]) test(`[BK16][BK37][IH10][WK32] ${kind} chats-only added recovery rebuilds vaults around shared binaries and relocates its attachment copies`, async () => {
   const r = await backupRig({ listen: "127.0.0.1" });
   const people = [await r.person("Mara Lind", "4242", true), await r.person("Ivo Reed", "4343", true)];
   await syncRun(r.main);

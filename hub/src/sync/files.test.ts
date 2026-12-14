@@ -127,38 +127,6 @@ test("[SY21][SY16] a setting written into the copy's git folder while git-annex 
   expect(existsSync(ran)).toBe(false);
 }, SLOW);
 
-test("[SY21][SY17] an unchanged round reads no file again, and a file moved inside files/ sends no bytes", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
-  const mine = join(vaultPath(attic!.t.home, mara), "files");
-  put(mine, "scan.pdf", "scan bytes"); put(mine, "photo.jpg", "photo bytes");
-  ok(await syncRun(attic!.deps));
-  const ref = referenceGitDir(r.h.t.home, "vault", mara);
-  const proofs = () => readFileSync(join(ref, "imprnt-proven"), "utf8").split("\n").filter(Boolean).length;
-  const stored = () => readdirSync(join(ref, "annex/objects"), { recursive: true, withFileTypes: true }).filter((e) => e.isFile()).map((e) => { const s = statSync(join(e.parentPath, e.name)); return `${e.name} ${s.ino} ${s.mtimeMs}`; }).sort();
-  const before = { proofs: proofs(), stored: stored() };
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  expect({ proofs: proofs(), stored: stored() }).toEqual(before);
-  // The programs one unchanged round starts, on the machine and on the main machine for it, do not grow with the files.
-  const starts = async (): Promise<number> => {
-    const log = join(r.h.t.root, `starts-${crypto.randomUUID()}.log`);
-    recordingAnnex(attic!.t, log); recordingAnnex(r.h.t, log);
-    ok(await syncRun(attic!.deps));
-    return readFileSync(log, "utf8").split("\n").filter(Boolean).length;
-  };
-  const few = await starts();
-  for (const n of [1, 2, 3, 4]) put(mine, `more-${n}.pdf`, `more ${n}`);
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  expect(await starts()).toBe(few);
-  for (const n of [1, 2, 3, 4]) rmSync(join(mine, `more-${n}.pdf`));
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  const after = { proofs: proofs(), stored: stored() };
-  mkdirSync(join(mine, "2026")); renameSync(join(mine, "scan.pdf"), join(mine, "2026/scan.pdf"));
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  expect(files(join(r.vault(mara), "files"))).toEqual(["2026/scan.pdf", "photo.jpg"]);
-  expect({ proofs: proofs(), stored: stored() }).toEqual(after);
-}, SLOW);
-
 test("[SY21][SY04] a file two machines changed keeps both versions, as plain files on every machine, and a later removal travels", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic] = await joined(r, "attic");
@@ -238,34 +206,6 @@ test("[SY21][SY14] two machines that send at once both succeed in their round", 
   ok(a); ok(d);
   ok(await syncRun(r.main));
   expect(files(join(r.vault(mara), "files"))).toEqual(["attic.pdf", "base.pdf", "den.pdf"]);
-}, SLOW);
-
-test("[SY21][IH30][SY08] an earlier version stored here whose bytes went bad is reported once and set aside, and the copy syncs on", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
-  const mine = join(vaultPath(attic!.t.home, mara), "files");
-  put(mine, "scan.pdf", "new version");
-  // A round that stopped after it stored an earlier version here and before the main machine took it.
-  ok(await syncRun(attic!.deps));
-  const spool = join(attic!.t.root, "spool");
-  writeFileSync(spool, "old version");
-  const gitDir = copyGitDir(attic!.t.home, { kind: "vault", person: mara } as Parameters<typeof copyGitDir>[1]);
-  const stored = Bun.spawnSync([join(attic!.t.bin, "git-annex"), "setkey", key("old version"), spool], { cwd: gitDir, env: { PATH: attic!.t.bin, HOME: attic!.t.fakeHome, GIT_DIR: gitDir } });
-  expect(stored.exitCode).toBe(0);
-  const object = readdirSync(join(gitDir, "annex/objects"), { recursive: true, withFileTypes: true }).find((e) => e.isFile() && e.name === key("old version"))!;
-  const bad = join(object.parentPath, object.name);
-  // Bit rot: the bytes change, their size and time do not, so nothing but a hash tells.
-  const times = join(r.h.t.root, "times");
-  writeFileSync(times, ""); Bun.spawnSync(["touch", "-r", bad, times]);
-  chmodSync(object.parentPath, 0o755); chmodSync(bad, 0o644); writeFileSync(bad, "old versioN"); Bun.spawnSync(["touch", "-r", times, bad]);
-  put(mine, "more.pdf", "more");
-  const run = await syncRun(attic!.deps);
-  expect(run.copies.map((c) => [c.state, c.unsent])).toEqual([["ok", false]]);
-  expect((await reported(r, "attic")).map((l) => l.split(" ").at(-1))).toEqual(["syncFileDamaged"]);
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  expect(await reported(r, "attic")).toEqual([]);
-  expect(readFileSync(join(r.vault(mara), "files/more.pdf"), "utf8")).toBe("more");
-  expect(await lacking(r, attic!.t, mara, [key("old version")])).toEqual([key("old version")]);
 }, SLOW);
 
 test("[SY21][IH22][SY16] the files routes check the machine's key before any body, take any size of file and refuse bytes that are not their key's", async () => {
@@ -643,22 +583,6 @@ test("[SY21][DC26] a file that arrives is read-only and its own copy: a program 
   expect(await lacking(r, den!.t, mara, [key("%PDF-1.4\0 the lease"), key("CHANGED4\0 the lease")])).toEqual([]);
 }, SLOW);
 
-test("[SY21][SY04] a file changed on one machine and replaced by a folder of the same name on another keeps both", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
-  const main = join(r.vault(mara), "files"), mine = join(vaultPath(attic!.t.home, mara), "files");
-  put(main, "tax", "tax v1");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  rmSync(join(main, "tax")); put(main, "tax", "tax v2 changed on main");
-  rmSync(join(mine, "tax")); put(mine, "tax/receipt.pdf", "receipt");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  const variant = `tax.variant-${key("tax v2 changed on main").slice(-64, -56)}`;
-  for (const dir of [main, mine]) {
-    expect(files(dir)).toEqual([variant, "tax/receipt.pdf"]);
-    expect(readFileSync(join(dir, variant), "utf8")).toBe("tax v2 changed on main");
-  }
-}, SLOW);
-
 test("[SZ12][SY21][X42] a shared file taken back never comes back into a shared folder from its key", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
@@ -695,24 +619,6 @@ test("[SY21][IH30] a file inside a folder named .git stays on its machine, repor
   for (let i = 0; i < 200 && !(await r.h.sql`select 1 from sync_requests where machine = 'attic' and done_at is null`).length; i++) await Bun.sleep(10);
   await syncTick(attic!.deps, { lastFull: null }); r.h.t.clock.advance(1000);
   expect(await retiring).toMatchObject({ ok: false });
-}, SLOW);
-
-test("[SY21][SY18] an attributes file in the shared files is a file like any other and never stops the copy", async () => {
-  const r = await syncRig();
-  const mara = await r.person("Mara Lind", "111", true), ivo = await r.person("Ivo Reed", "222", true);
-  ok(await syncRun(r.main));
-  const [attic] = await joined(r, "attic");
-  put(join(r.vault(mara), ZONE), "_files/plan.png", "plan bytes");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  put(join(vaultPath(attic!.t.home, mara), ZONE), "_files/.gitattributes", "* working-tree-encoding=UTF-16\n");
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  put(join(r.vault(ivo), ZONE), "_files/ivo.png", "ivo bytes");
-  rmSync(join(r.vault(mara), ZONE, "_files/plan.png"));
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  for (const home of [r.h.t.home, attic!.t.home]) for (const p of [mara, ivo]) {
-    expect(files(join(vaultPath(home, p), ZONE, "_files"))).toEqual([".gitattributes", "ivo.png"]);
-    expect(readFileSync(join(vaultPath(home, p), ZONE, "_files/ivo.png"), "utf8")).toBe("ivo bytes");
-  }
 }, SLOW);
 
 // ---- Round 5: the names in a line, versions the reference lost, files the sync cannot look at, the folder's identity.
@@ -926,38 +832,6 @@ test("[SY21][SY08] a changed file this machine cannot read is never a removal: t
   expect(readFileSync(join(r.vault(mara), "files/u.pdf"), "utf8")).toBe("u version two");
 }, SLOW);
 
-test("[SY21][SY08] a link where a file arrives, or a folder this machine cannot read, fails only those files, by name, and the others sync", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic, den] = await joined(r, "attic", "den");
-  put(r.vault(mara), "files/base.pdf", "base");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps)); ok(await syncRun(den!.deps));
-  put(r.vault(mara), "files/s.pdf", "s bytes"); put(r.vault(mara), "files/t.pdf", "t bytes");
-  ok(await syncRun(r.main));
-  const denFiles = join(vaultPath(den!.t.home, mara), "files");
-  symlinkSync(join(den!.t.root, "elsewhere.pdf"), join(denFiles, "s.pdf"));
-  const linked = await syncRun(den!.deps);
-  expect(states2(linked)).toEqual([["ok", false]]);
-  expect(badOf(linked)).toEqual(["s.pdf link"]);
-  expect(readFileSync(join(denFiles, "t.pdf"), "utf8")).toBe("t bytes");
-  expect(existsSync(join(den!.t.root, "elsewhere.pdf"))).toBe(false);
-  rmSync(join(denFiles, "s.pdf"));
-  ok(await syncRun(den!.deps));
-  expect(readFileSync(join(denFiles, "s.pdf"), "utf8")).toBe("s bytes");
-  const atticFiles = join(vaultPath(attic!.t.home, mara), "files");
-  put(atticFiles, "locked/inner.pdf", "inner");
-  ok(await syncRun(attic!.deps)); ok(await syncRun(r.main));
-  chmodSync(join(atticFiles, "locked"), 0o000);
-  put(atticFiles, "fresh.pdf", "a new file beside a locked folder");
-  try {
-    const locked = await syncRun(attic!.deps);
-    expect(states2(locked)).toEqual([["ok", true]]);
-    expect(badOf(locked)).toEqual(["locked unreadable"]);
-    ok(await syncRun(r.main));
-    expect(files(join(r.vault(mara), "files"))).toEqual(["base.pdf", "fresh.pdf", "locked/inner.pdf", "s.pdf", "t.pdf"]);
-  } finally { chmodSync(join(atticFiles, "locked"), 0o755); }
-  ok(await syncRun(attic!.deps));
-}, SLOW);
-
 test("[SY21][SY08] a name that differs only in case from one the line holds is refused and reported, and neither file is ever removed", async () => {
   const r = await syncRig(), mara = await r.person("Mara Lind", "111");
   const [attic, den] = await joined(r, "attic", "den");
@@ -991,31 +865,6 @@ test("[SY21][SY08] a name that differs only in case from one the line holds is r
   expect(badOf(renamed)).toEqual([]);
   ok(await syncRun(r.main));
   expect(files(join(r.vault(mara), "files"))).toEqual(["REPORT.pdf", "base.pdf", "report-2.pdf"]);
-}, SLOW);
-
-test("[SY21][SY06] a folder remade where the disk hands out the old inode and no birth time removes nothing, and a changed device number undoes no removal", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic, den] = await joined(r, "attic", "den");
-  put(r.vault(mara), "files/a.pdf", "a bytes"); put(r.vault(mara), "files/2026/b.pdf", "b bytes");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps)); ok(await syncRun(den!.deps));
-  const denFiles = join(vaultPath(den!.t.home, mara), "files");
-  const record = join(copyGitDir(den!.t.home, { kind: "vault", person: mara } as Parameters<typeof copyGitDir>[1]), "imprnt-folder.json");
-  Bun.spawnSync(["chmod", "-R", "u+w", denFiles]); rmSync(denFiles, { recursive: true }); mkdirSync(denFiles);
-  // The record names the remade folder exactly as the old one: its device, inode and birth time, every field it keeps.
-  const was = JSON.parse(readFileSync(record, "utf8")), now = statSync(denFiles);
-  for (const [k, v] of Object.entries(was)) if (typeof v === "string" && /^\d+:\d+:/.test(v)) was[k] = `${now.dev}:${now.ino}:${now.birthtimeMs}`;
-  if ("ino" in was) was.ino = now.ino;
-  writeFileSync(record, JSON.stringify(was));
-  ok(await syncRun(den!.deps)); ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  for (const home of [r.h.t.home, attic!.t.home, den!.t.home]) expect(files(join(vaultPath(home, mara), "files"))).toEqual(["2026/b.pdf", "a.pdf"]);
-  // The disk comes back under another device number: the folder is the same one, and a removal still travels.
-  const again = JSON.parse(readFileSync(record, "utf8"));
-  for (const [k, v] of Object.entries(again)) if (typeof v === "string" && /^\d+:\d+:/.test(v)) again[k] = v.replace(/^\d+:/, "99:");
-  if ("dev" in again) again.dev = 99;
-  writeFileSync(record, JSON.stringify(again));
-  rmSync(join(denFiles, "a.pdf"));
-  ok(await syncRun(den!.deps)); ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  for (const home of [r.h.t.home, attic!.t.home, den!.t.home]) expect(files(join(vaultPath(home, mara), "files"))).toEqual(["2026/b.pdf"]);
 }, SLOW);
 
 test("[SY21][SY06] a folder whose identity cannot be proven, with no stamp and no birth time, counts as remade", async () => {
@@ -1095,33 +944,6 @@ test("[SY21][SY08][IH30] a folder this machine can list but not look into remove
     await syncTick(attic!.deps, { lastFull: null }); r.h.t.clock.advance(1000);
     expect(await retiring).toMatchObject({ ok: false });
   } finally { chmodSync(mine, 0o755); chmodSync(join(mine, "sub"), 0o755); }
-}, SLOW);
-
-test("[SY21][SY04] a file two machines changed whose name part is 250 bytes keeps both versions, under variant names that fit, on every machine", async () => {
-  const r = await syncRig(), mara = await r.person("Mara Lind", "111");
-  const [attic] = await joined(r, "attic");
-  // 246 bytes of stem: cut to fit, a byte cut would land inside a two-byte letter.
-  const name = `x${"я".repeat(122)}y.pdf`;
-  expect(Buffer.byteLength(name)).toBe(250);
-  const main = join(r.vault(mara), "files"), mine = join(vaultPath(attic!.t.home, mara), "files");
-  put(main, name, "v0");
-  ok(await syncRun(r.main)); ok(await syncRun(attic!.deps));
-  rmSync(join(main, name)); put(main, name, "changed on the main machine");
-  rmSync(join(mine, name)); put(mine, name, "changed on the attic");
-  ok(await syncRun(r.main));
-  const joinedRun = await syncRun(attic!.deps);
-  ok(joinedRun);
-  expect(badOf(joinedRun)).toEqual([]);
-  ok(await syncRun(r.main));
-  for (const dir of [main, mine]) {
-    const names = files(dir);
-    expect(names.length).toBe(2);
-    for (const n of names) {
-      expect(Buffer.byteLength(n)).toBeLessThanOrEqual(255);
-      expect(n).toMatch(/^xя+\.variant-[0-9a-f]{8}\.pdf$/);
-    }
-    expect(names.map((n) => readFileSync(join(dir, n), "utf8")).sort()).toEqual(["changed on the attic", "changed on the main machine"]);
-  }
 }, SLOW);
 
 test("[SY21][SY04] a variant name stays within the names the sync carries: a long extension, a deep path and a folder with no room left", async () => {

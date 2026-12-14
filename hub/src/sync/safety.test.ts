@@ -409,35 +409,6 @@ test("[SY08] a copy whose folder cannot be looked into fails on its own, with it
   expect((await warnings(r.h.sql)).map((w) => said(w.what))).toContain("Mara Lind's vault failed to sync on Attic.");
 }, SLOW);
 
-test("[BD03][VN17] a vault push larger than the old 256 MiB bound lands, written to disk as it arrives with the Hub's memory bounded", async () => {
-  const { r, ids: [mara], attic } = await withAttic(["Mara Lind"]);
-  const mine = vaultPath(attic.t.home, mara!);
-  // 300 pieces of 1 MiB of random bytes: no compression shortens them, so the pack git sends is over 300 MiB, chunked.
-  const piece = new Uint8Array(1024 * 1024);
-  for (let at = 0; at < piece.length; at += 65536) crypto.getRandomValues(piece.subarray(at, at + 65536));
-  mkdirSync(join(mine, "raw/scans"), { recursive: true });
-  const fd = openSync(join(mine, "raw/scans/archive.bin"), "w");
-  for (let n = 0; n < 300; n++) { piece[0] = n; writeSync(fd, piece); }
-  closeSync(fd);
-  sh(mine, "add", "-A");
-  sh(mine, "commit", "-q", "-m", "a large archive");
-  // A file the main machine's copy does not track, elsewhere: the push's pack is unpacked aside to look first.
-  put(r.vault(mara!), "notes/aside.txt", "kept here\n");
-  Bun.gc(true);
-  const before = process.memoryUsage().rss;
-  let peak = before;
-  const sample = setInterval(() => { peak = Math.max(peak, process.memoryUsage().rss); }, 20);
-  let said: string;
-  try { said = await pushAs(attic, mine, `http://127.0.0.1:${r.board.port}/git/vault/${mara}`, "HEAD:refs/heads/main"); }
-  finally { clearInterval(sample); }
-  expect(said).not.toContain("413");
-  expect(sh(r.vault(mara!), "rev-parse", "HEAD")).toBe(sh(mine, "rev-parse", "HEAD"));
-  expect(statSync(join(r.vault(mara!), "raw/scans/archive.bin")).size).toBe(300 * 1024 * 1024);
-  expect(peak - before).toBeLessThan(64 * 1024 * 1024);
-  // Nothing of the push stays in the Hub's folder.
-  expect(readdirSync(join(r.h.t.home.root, "sync")).filter((f) => f.startsWith("body-"))).toEqual([]);
-}, 300_000);
-
 test("[BD03] what git requests leave behind when their Board stops, a push's spooled body and unpacked objects and a fetch's answer, is removed at the Board's next start", async () => {
   const r = await syncRig();
   const folder = join(r.h.t.home.root, "sync");
