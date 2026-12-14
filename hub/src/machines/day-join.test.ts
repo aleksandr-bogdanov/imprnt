@@ -78,6 +78,19 @@ for (const failure of ["packages", "refresh"]) {
 }
 
 
+test("[IH36] a machine on the household's pre-release joins it", async () => {
+  const x = await twoMachines();
+  const beta = "1.2.0-beta.4";
+  x.installed[x.h.t.machine]!.version = beta;
+  x.installed.attic!.version = beta;
+  await x.h.sql`update machines set version = ${beta} where kind = 'main'`;
+  const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }]);
+  expect(r.code).toBe(0);
+  expect(r.said.join(" ")).not.toContain("the household's version is not known");
+  expect(x.ran.attic).toEqual([]);
+  expect(await x.atticServices.running("chats")).toBe(true);
+}, 120_000);
+
 test("[IH36] joining refuses an unknown household version or a package install that did not install it", async () => {
   const x = await twoMachines();
   await x.h.sql`update machines set version = null where kind = 'main'`;

@@ -6,6 +6,11 @@ import { line } from "../text/catalog.ts";
 /** Core and Hub share a release number (IH24 IH36). Only the latest stable channel is offered. */
 export interface Registry { latest(signal: AbortSignal): Promise<string | null> }
 export const releaseVersion = (v: unknown): v is string => typeof v === "string" && /^\d+\.\d+\.\d+$/.test(v);
+/**
+ * A version a household may run: a release, or a pre-release such as 1.2.0-beta.4 from the beta tag. Core and the Hub
+ * number their pre-releases apart, so an update offers and installs only releases.
+ */
+export const installableVersion = (v: unknown): v is string => typeof v === "string" && /^\d+\.\d+\.\d+(-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*)?$/.test(v);
 export function newer(a: string, b: string): boolean {
   if (!releaseVersion(a) || !releaseVersion(b)) return false;
   const left = a.split(".").map(Number), right = b.split(".").map(Number);

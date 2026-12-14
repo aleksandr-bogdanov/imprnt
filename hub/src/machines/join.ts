@@ -16,7 +16,7 @@ import { readSettings } from "../settings/settings.ts";
 import { fetchSettings, publishSettings } from "./settings-copy.ts";
 import { syncedCopies } from "../sync/copies.ts";
 import { handToJoined, listSet } from "../secrets/store.ts";
-import { releaseVersion } from "./releases.ts";
+import { installableVersion } from "./releases.ts";
 import { askUpdate, lastUpdates, runUpdate } from "./update.ts";
 
 // Adding a machine (IH22): the added machine's install sends a join request with its name and a key it has just made to
@@ -236,7 +236,7 @@ export async function joinHousehold(deps: InstallDeps): Promise<boolean> {
     }
     // The updater records completion and the installed version together; a daily offer never selects a join.
     const target = household?.version;
-    if (!releaseVersion(target)) { say(line("installJoinNoVersion", { machine })); return false; }
+    if (!installableVersion(target)) { say(line("installJoinNoVersion", { machine })); return false; }
     const version = deps.version ?? hubVersion;
     const previous = (await lastUpdates(sql)).get(machine);
     if (version() !== target || (previous && previous.state !== "done")) {
