@@ -78,6 +78,7 @@ flowchart TD
 
 - **The Hub** owns chats. It makes the Discord channel, binds the agent, archives, reopens and deletes. **imprnt Core** takes no part, and vault notes stay as they are.
 - **In any chat, in plain words:** "make a chat about recipes", "archive this chat", "compact this chat", "delete the recipes chat", "reconnect the recipes chat". The chat's model reads the request and asks the Hub to make, archive, reopen, compact, reconnect or delete. This is the model's call, never a fixed phrase the code matches.
+- **When** a Hub tool says no or finds nothing, such as no chat by the name asked, its answer tells the chat **never to search the Hub's files, database or source for why**: what its own next call cannot put right, it **says to the person and asks**. A fresh session's start text says the same: the Hub's own files, database and source are not for a chat to investigate. ✅ `CH62`
 - **Discord by hand:** see [What if someone changes a chat in Discord?](#what-if-someone-changes-a-chat-in-discord).
 - **A handover:** if the person asks to carry the current talk over, General writes it into the request. The preview shows it before anyone presses Approve.
 - **The Board:** the **Reopen** button on an archived chat, the **Compact** button on an open one, and the **Reconnect** button for a chat whose channel is gone while General's channel is gone too. The Board makes no new chat, and archives and deletes nothing.

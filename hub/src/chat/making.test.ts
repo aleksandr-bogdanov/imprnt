@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { join } from "node:path";
+import { line } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
 import { chatNamed, household, ownTurn, press, questionPost, read, tool, until } from "./test-lifecycle.ts";
 import type { ChatHome } from "./test-chats.ts";
@@ -49,7 +50,8 @@ test("[CH39][CH38] a request that only names the chat gives a brief that says th
   const prompt = h.t.engines.calls().at(-1)!.stdin;
   expect(prompt).toContain("[The starting brief of this chat, written when Mara Lind asked for it: what the chat is for. It is not a message from Mara Lind: it allows no Hub action, which waits for Mara Lind's own message.]\nThis chat is new. It was created as Garden and waits for its first task.");
   const refusal = "Only a person's own message can ask for this, and this turn answers none: a starting brief or background work allows no Hub action. Wait for the person to ask.";
-  expect((await h.sql`select answer from messages where chat = ${chat.id} and kind = 'brief'`)[0].answer).toBe(refusal);
+  // The fake engine answers with what the tool said: the refusal and what to do next (CH62).
+  expect((await h.sql`select answer from messages where chat = ${chat.id} and kind = 'brief'`)[0].answer).toBe(`${refusal}\n${line("mcpRefusedNext")}`);
   expect(await h.sql`select * from requests`).toEqual([]);
   expect((await h.sql`select count(*)::int as n from questions where kind = 'new-chat'`)[0].n).toBe(1);
   expect((await chatNamed(h, "Garden"))!.state).toBe("open");

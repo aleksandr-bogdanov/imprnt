@@ -102,7 +102,10 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
   if (!("id" in m)) return null;
   const id = m.id ?? null;
   const params = (m.params && typeof m.params === "object" ? m.params : {}) as Record<string, unknown>;
-  const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result });
+  // Every Hub tool's refusal to a chat carries what to do next, in this one place, so the chat tells the person rather
+  // than searching the Hub's home, database and source for why (CH62). A worker or a harvest has no person to tell.
+  const toPerson = ctx?.worker == null && !ctx?.harvest;
+  const ok = (result: unknown) => ({ jsonrpc: "2.0", id, result: toPerson ? refusedNext(result) : result });
   switch (m.method) {
     case "initialize": {
       const asked = params.protocolVersion;
@@ -155,6 +158,13 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
     }
     default: return { jsonrpc: "2.0", id, error: { code: -32601, message: line("mcpUnknownTool", { tool: String(m.method ?? "") }) } };
   }
+}
+
+/** A refusal with the line that says what to do next added after the tool's own words (CH62). */
+function refusedNext(result: unknown): unknown {
+  const r = result as { isError?: unknown; content?: unknown } | null;
+  if (!r || r.isError !== true || !Array.isArray(r.content)) return result;
+  return { ...r, content: [...r.content, { type: "text", text: line("mcpRefusedNext") }] };
 }
 
 /** What the agent is told of the press: words for it, and the question's id with the press for a program (AP21). */

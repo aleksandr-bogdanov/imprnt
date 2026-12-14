@@ -2,6 +2,7 @@ import { sessionTurns, type Call } from "../engines/test-engine.ts";
 import { afterEach, expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { answer } from "../mcp/server.ts";
+import { line } from "../text/catalog.ts";
 import { household, otherMachine, ownTurn, press, read, tool, until } from "../chat/test-lifecycle.ts";
 import { request } from "../chat/lifecycle.ts";
 import { unharvested } from "../chat/harvest.ts";
@@ -221,7 +222,8 @@ test("[WK10][WK13] the chat is told a report is not the person's words, allows n
   expect(promptOf(h, turn)).not.toContain("[The new message");
   // The report's words asked for an archive: the chat's tool refuses, as for any message that is not the person's own.
   const answered = (await h.sql`select answer from messages where kind = 'worker'`)[0].answer;
-  expect(answered).toBe((await tool({ home: h.t.home, chat: recipes.id, clock: h.t.clock }, "chat_archive")).text);
+  // The fake engine answers with what the tool said: the refusal and what to do next (CH62).
+  expect(answered).toBe(`${(await tool({ home: h.t.home, chat: recipes.id, clock: h.t.clock }, "chat_archive")).text}\n${line("mcpRefusedNext")}`);
   expect((await h.sql`select state from chats where id = ${recipes.id}`)[0].state).toBe("open");
 }, SLOW);
 

@@ -561,6 +561,8 @@ const LINES = {
   mcpAskChoices: board("A button for each choice, when the question has more than a yes."),
   mcpAskAction: board("An action that needs a yes, which the Hub shows exactly and runs once the person approves it, instead of a question of your own: its kind and that kind's fields. Kinds: machine-setting, with name (maxWorking), to (the new whole number) and optional machine (its shown name; this chat’s machine when omitted); setting, with name (the setting) and to (its new value); zone-share, to share a note into the household's shared notes or move a shared note back, with note (its ID), to (shared or own), name (its title), and when needed excerpts (each record's path and the part the shared note needs, word for word) and split (its shared and its own half, each a whole note, which between them keep every identifier, number and field value of the note, and told, the shared half's lines that tell a fact about another member, which the Hub marks with who said it and when, so never write that mark yourself); in a harvest, a move it would need, with links (the title of the note that links it)."),
   mcpNoChat: board("This tool works only in a chat."),
+  // Goes with every refusal of a Hub tool to a chat, so the chat reports a no instead of digging for why (CH62).
+  mcpRefusedNext: board("Do not search the Hub's files, database, logs or source for why. If your own next call cannot put this right, tell the person what the Hub said and ask how to go on."),
   mcpAskNothing: board("Give the question to ask, or the action to ask for. Nothing was asked."),
   mcpAskBadChoices: board("Give 2 to 5 choices, each a word or more, or none for a yes. Nothing was asked."),
   mcpAskFailed: board("The question could not be asked or its answer read: the Hub's database did not answer. Nothing was approved."),
@@ -606,6 +608,7 @@ const LINES = {
 
   // What the agent reads with a message: lines for the model, never shown to a person (MS11 MS12 MS30 MS31 EN16).
   agentSetup: board("[You run on {engine}, model {model}, effort {effort}.]"),
+  agentHubNotYours: board("[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]"),
   agentHistory: board("[The chat's recent history, oldest first:]"),
   agentHistoryMessage: board("[{sender}, {time}] {text}"),
   agentHistoryUnanswered: board("[{sender}, {time}, got no answer] {text}"),
