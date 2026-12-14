@@ -93,8 +93,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, per-message chat over its own limit | Stopped after exceeding its own memory limit; starts with the next message. | `SL26` |
 | Board, chat page, Kept running ✅ | Kept running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time | `SL01` |
 | Board, chat page, Per message ✅ | Per message: its agent starts for each message and ends after the answer, holding no memory in between | `SL06` |
-| Board, machine card ✅ | Recommended {n}: about {size} MB per chat on {engine}, {free} left after everything else at its highest, measured over {days} days · button **Use {n}** | `SL28` |
-| Board, machine card, first days ✅ | Recommended {n} (first estimate, from {days} days) · button **Use {n}** | `SL28` |
+| Board, machine card ✅ | Recommended: {n}. About {size} MB per chat on {engine}, {free} free at the busiest, measured over {days} days · button **Use {n}** | `SL28` |
+| Board, machine card, first days ✅ | Recommended: {n}, a first estimate from {days} days · button **Use {n}** | `SL28` |
 | Board, holds for memory ✅ | Held answers for memory {k} times this week | `SL15` |
 | Board, too many set | Above the recommended {n} · button **Save anyway** | `SL12` |
 | Board, Status warning ✅ | {machine} is set to {N} chats; {n} fit by this week's measurements · button **Use {n}** | `SL12` |
@@ -106,11 +106,11 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|---|
 | Between messages ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Start per message | Board Settings |
 | Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household default. Each person's General: kept running | each chat, Board |
-| Max working chats | How many agents one machine runs at the same time. At least 1 per kept-running chat plus the spare slots, and at least the fewest slots. | 5 | each machine, Board Settings |
-| Margin ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
-| Spare slots ⚠️ | Slots a machine keeps beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |
-| Fewest slots ⚠️ | The fewest slots a machine runs (`SL09` `SL11`). | 2 | each machine, Board Settings |
-| Own memory limit | A chat that uses more memory than this is stopped. | none: no chat is stopped for its own size | each machine, Board |
+| Chats at once | How many agents one machine runs at the same time. At least 1 per kept-running chat plus the spare places, and never below the fewest. | 5 | each machine, Board Settings |
+| Memory left free ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
+| Spare places ⚠️ | Places a machine keeps free beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |
+| Fewest chats at once ⚠️ | The fewest chats a machine runs at once (`SL09` `SL11`). | 2 | each machine, Board Settings |
+| Memory limit per chat | A chat that uses more memory than this is stopped. | none: no limit | each machine, Board |
 
 ## Acceptance tests
 

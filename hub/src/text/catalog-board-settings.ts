@@ -71,7 +71,7 @@ export const BOARD_SETTINGS_LINES = {
   loginMachinesHint: board("Machines: {machines}. Empty for every machine."),
   personVaultLabel: board("Vault they already have"),
   personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
-  retireChoicesAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. It was lost or broken: its card then offers Retire as gone, which retires it without that sync, so what it had not synced is lost."),
+  retireChoicesAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. It was lost or broken: its card then offers Retire as lost, without that sync. What it had not synced is lost"),
   presetModelMissing: board("choose a model"),
   priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),
 
@@ -161,8 +161,8 @@ export const BOARD_SETTINGS_LINES = {
   personCouncilAbout: board("One seat per line: setup | machine | angle. The machine and the angle may be left out."),
   personCouncilsAbout: board("One council per line: its name, a colon, then its seats as setup | machine | angle, separated by semicolons."),
   personSeatsAbout: board("How many seats of their own default setup sit when they have no default council."),
-  retireGoneAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. Retire as gone: for a machine that was lost or broken, without that sync, so what it had not synced is lost."),
+  retireGoneAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. Retire as lost: for a lost or broken machine. What it had not synced is lost"),
   presetRoomAboutBoard: board("How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"),
 
-  confirmRemovePending: board("Remove the join of {machine}? Its name is free again."),
+  confirmRemovePending: board("Refuse {machine}? Its name becomes free again"),
 };

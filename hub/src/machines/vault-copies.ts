@@ -1,5 +1,5 @@
 // The seam to the vault copies on each machine, which the vault sync owns (page 213): a joined machine fetches a copy
-// of every vault (IH06), Retire machine waits until a machine's copies have synced (IH30), and Retire as gone names the
+// of every vault (IH06), Retire machine waits until a machine's copies have synced (IH30), and Retire as lost names the
 // time of its last sync (IH33). The real one is the sync's (`syncedCopies`, page 213).
 
 export interface Fetched {

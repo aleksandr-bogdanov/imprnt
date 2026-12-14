@@ -13,7 +13,7 @@ import { goneWarning, heldOn } from "../secrets/retire.ts";
 import { dropOutbox } from "../secrets/store.ts";
 import { listed } from "../chat/posts.ts";
 
-// Retiring an added machine (IH30 IH31 IH33): Retire machine waits until its vault copies have synced; Retire as gone
+// Retiring an added machine (IH30 IH31 IH33): Retire machine waits until its vault copies have synced; Retire as lost
 // is offered once it has not been seen for Gone after, or a person said it is gone, and loses what it had not synced.
 // Either way the Hub stops expecting it: its login, its access line and its key go, no warning names it, and its mark
 // in the store has its chats archived with their history (CT23). The main machine is never retired (IH32).
@@ -35,7 +35,7 @@ export async function lastSeen(sql: SQL, row: MachineRow): Promise<Date> {
   return new Date(r?.at ?? row.joined_at ?? row.asked_at);
 }
 
-/** Whether an added machine's card offers Retire as gone: a person said it is gone, or it was not seen for Gone after days. */
+/** Whether an added machine's card offers Retire as lost: a person said it is gone, or it was not seen for Gone after days. */
 export function goneOffered(row: MachineRow, seen: Date, now: Date, goneAfterDays: number): boolean {
   return row.kind === "added" && row.state === "joined" && (row.gone_said || now.getTime() - seen.getTime() >= goneAfterDays * DAY_MS);
 }
@@ -49,7 +49,7 @@ export type Retired = { ok: true; line: Line } | { ok: false; line: Line };
 
 /**
  * Retires a joined added machine; null when there is none of that name to retire this way. `as` is "retired" for Retire
- * machine, refused while its vault copies have unsynced changes, and "gone" for Retire as gone, which needs its offer.
+ * machine, refused while its vault copies have unsynced changes, and "gone" for Retire as lost, which needs its offer.
  */
 export async function retire(d: RetireDeps, machine: string, as: "retired" | "gone", at: Date): Promise<Retired | null> {
   // One retire of a machine at a time, its refusal and reopening included, on the caller's own connection: a second

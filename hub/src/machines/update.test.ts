@@ -48,7 +48,7 @@ test("[IH29][BD50] press Update with 2 machines: each card shows its progress, t
   const installFails = (c: string[]) => c.join(" ") === UPDATE_COMMAND.join(" ");
   x.runners.attic = { run: async (c) => installFails(c) ? 1 : await playAttic.run(c) };
   const pressed = await x.board.post("/machines/update", { version: "1.1.0" });
-  expect(pressed.text).toContain("The update is asked of every machine. Each card shows how it goes.");
+  expect(pressed.text).toContain("Every machine is asked to update. Each card shows how it goes");
   expect(pressed.text).toContain(`${main}: updating, waiting for the machine to start it`);
   expect(pressed.text).toContain("Attic: updating, waiting for the machine to start it");
   // Pressed again while they wait, it asks nothing more: the store holds one waiting or running update per machine.
@@ -65,7 +65,7 @@ test("[IH29][BD50] press Update with 2 machines: each card shows its progress, t
   await x.run(3);
   page = (await x.board.settings()).text;
   expect(page).toContain(`${main}: updated to 1.1.0`);
-  expect(page).toContain("Attic: not updated: the new version did not install. It keeps 1.0.0. Retry");
+  expect(page).toContain("Attic not updated: the new version did not install. It keeps 1.0.0 Try again");
   expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.0.0");
   // Each machine ran the release channel's command through its runner, as its plan and its log show it.
   expect(x.ran[main]).toEqual([UPDATE_COMMAND, installCommand(x.h.t.home)]);
@@ -76,11 +76,11 @@ test("[IH29][BD50] press Update with 2 machines: each card shows its progress, t
   x.runners.attic = { run: async (c) => { if (installFails(c)) throw new Error("no such program"); return await playAttic.run(c); } };
   await x.board.post("/machines/update", { machine: "attic" });
   await x.run(3);
-  expect((await x.board.settings()).text).toContain("Attic: not updated: the new version did not install. It keeps 1.0.0. Retry");
+  expect((await x.board.settings()).text).toContain("Attic not updated: the new version did not install. It keeps 1.0.0 Try again");
   // Retry asks it of the attic alone, and this time it lands.
   x.runners.attic = { run: async () => { x.installed.attic = { version: "1.1.0", runs: true }; return 0; } };
   const retried = await x.board.post("/machines/update", { machine: "attic" });
-  expect(retried.text).toContain("The update is asked of Attic again.");
+  expect(retried.text).toContain("Attic is asked to update again");
   await x.run(3);
   page = (await x.board.settings()).text;
   expect(page).toContain("Attic: updated to 1.1.0");
@@ -157,8 +157,8 @@ test("[IH29] the new version installs but its programs do not run, or one does n
   await x.board.post("/machines/update", { version: "1.1.0" });
   await x.run(4);
   const page = (await x.board.settings()).text;
-  expect(page).toContain("Attic: not updated: The chats did not run again after the update. It keeps 1.0.0. Retry");
-  expect(page).toContain(`${main}: not updated: The Board did not stop for the update. It keeps 1.0.0. Retry`);
+  expect(page).toContain("Attic not updated: The chats did not run again after the update. It keeps 1.0.0 Try again");
+  expect(page).toContain(`${main} not updated: The Board did not stop for the update. It keeps 1.0.0 Try again`);
   // The version from before is installed again, and what ran before runs on it.
   expect(x.ran.attic).toEqual([UPDATE_COMMAND, installCommand(x.a.home), restoreCommand("1.0.0")]);
   expect(x.ran[main]).toEqual([UPDATE_COMMAND, installCommand(x.h.t.home), restoreCommand("1.0.0")]);
@@ -200,7 +200,7 @@ test("[IH29] an install that fails goes through the same recovery: the older ver
   x.runners.attic = { run: async (c) => { if (!update(c)) return await playAttic.run(c); x.installed.attic = { version: "1.1.0", runs: false }; return 1; } };
   await x.board.post("/machines/update", { machine: "attic" });
   await x.run(4);
-  expect((await x.board.settings()).text).toContain("Attic: not updated: the new version did not install. It keeps 1.0.0. Retry");
+  expect((await x.board.settings()).text).toContain("Attic not updated: the new version did not install. It keeps 1.0.0 Try again");
   expect(x.ran.attic).toEqual([UPDATE_COMMAND, restoreCommand("1.0.0")]);
   expect(x.installed.attic).toEqual({ version: "1.0.0", runs: true });
   expect(await x.atticServices.running("chats")).toBe(true);
@@ -211,7 +211,7 @@ test("[IH29] an install that fails goes through the same recovery: the older ver
   await x.board.post("/machines/update", { machine: "attic" });
   await x.run(4);
   const page = (await x.board.settings()).text;
-  expect(page).toContain("Attic: not updated: The chats did not run again after the update, and putting the older version back failed too: 1.0.0 did not install again. Retry");
+  expect(page).toContain("Attic not updated: The chats did not run again after the update, and putting the older version back failed too: 1.0.0 did not install again Try again");
   expect(page).not.toContain("It keeps 1.0.0");
   expect(x.ran.attic).toEqual([UPDATE_COMMAND, installCommand(x.a.home), restoreCommand("1.0.0")]);
   // A start that throws is a failed start, though the program then runs.
@@ -229,7 +229,7 @@ test("[IH29] an install that fails goes through the same recovery: the older ver
   };
   await x.board.post("/machines/update", { machine: "attic" });
   await x.run(4);
-  expect((await x.board.settings()).text).toContain("Attic: not updated: The chats did not run again after the update. It keeps 1.0.0. Retry");
+  expect((await x.board.settings()).text).toContain("Attic not updated: The chats did not run again after the update. It keeps 1.0.0 Try again");
   expect(x.ran.attic).toEqual([UPDATE_COMMAND, installCommand(x.a.home), restoreCommand("1.0.0")]);
 }, SLOW);
 

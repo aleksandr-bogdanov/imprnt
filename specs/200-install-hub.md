@@ -55,11 +55,11 @@ flowchart TD
   IH29s["`A person presses **Update** on the Board`"] --> IH29["`Every machine **updates**. Its card shows the **progress**`"]
   IH29 --> IH29q{"`Did the machine **update**?`"}
   IH29q -- yes --> IH29y["`Its card shows the **new version**`"]
-  IH29q -- no --> IH29n["`Its card says **why**, with **Retry**. It keeps the older version`"]
+  IH29q -- no --> IH29n["`Its card says **why**, with **Try again**. It keeps the older version`"]
   IH30s["`A person presses **Retire machine** on an added machine's card`"] --> IH30q{"`Have its **vault copies synced**?`"}
   IH30q -- no --> IH30n["`**Not retired**. The Board says what is left`"]
   IH30q -- yes --> IH30y["`**Retired**. Its chats are **archived with their history**. The hub stops expecting it`"]
-  IH33s["`A person presses **Retire as gone** on the card of a machine that **was not seen** for a while or **is gone**`"] --> IH33q{"`Did the person say **yes** to the preview?`"}
+  IH33s["`A person presses **Retire as lost** on the card of a machine that **was not seen** for a while or **is gone**`"] --> IH33q{"`Did the person say **yes** to the preview?`"}
   IH33q -- no --> IH33n["`**Nothing changes**`"]
   IH33q -- yes --> IH33y["`**Retired**. Its chats are **archived with their history**. What it had **not synced** is lost`"]
   IH35["`**Once a day** the main machine checks for a **newer version**`"] --> IH35q{"`Is a **newer version** out?`"}
@@ -148,7 +148,7 @@ Tailscale setup and certificate renewal follow [Enabling HTTPS](https://tailscal
 - **When** a machine joins, the Board **asks for its name**, which can be changed there later. ✅ `IH14`
 - **Retire machine** on an added machine's card on the Board removes the machine once **its vault copies have synced** ([`SY`](213-vault-sync.md)). Until then the press is refused, and the Board says what is left. Until moves ship ([`MV`](220-move-a-chat.md)), the chats it runs are **archived with their history**, as for a machine retired as gone ([`CT23`](206-cut-off-turn.md)). It no longer waits for moves. ⚠️ `IH30`
 - After a retire, the Hub **stops expecting** the machine: no warning names it, and no backup request or settings copy goes to it. Its database login and its key for the vault copies are removed. ✅ `IH31`
-- **Retire machine works for a machine that is gone.** **When** an added machine has not been seen for the **Gone after** time (7 days), or a person says it is gone, its card offers **Retire as gone**. Its preview says that what the machine had not synced is lost, with the time of its last sync. After the yes, its cut-off turns count as over and its chats are **archived with their history** ([`CT23`](206-cut-off-turn.md)), so a person can open a new chat. `IH31` applies. ✅ `IH33`
+- **Retire machine works for a machine that is gone.** **When** an added machine has not been seen for the **Gone after** time (7 days), or a person says it is gone, its card offers **Retire as lost**. Its preview says that what the machine had not synced is lost, with the time of its last sync. After the yes, its cut-off turns count as over and its chats are **archived with their history** ([`CT23`](206-cut-off-turn.md)), so a person can open a new chat. `IH31` applies. ✅ `IH33`
 - The **main machine** cannot be retired this way. Its card has no Retire machine button. ✅ `IH32`
 
 ## What does onboarding check?
@@ -161,7 +161,7 @@ Tailscale setup and certificate renewal follow [Enabling HTTPS](https://tailscal
 
 ## How do I update the Hub, and what does an update keep?
 
-- **Update** on the Board updates the Hub on **every machine**, and the Board shows how each one went ([`BD50`](218-the-board.md)). A machine that failed keeps its older version. Grafana and Docker never make a machine's update fail (`IH37`). An installer retains its update lease until its entire process group has ended, including descendants that ignore TERM; rollback and recovery wait for that lease. Interrupting a joining machine’s update still attempts one restore of its previous version, with a separate ten-minute deadline; another interrupt stops that restore too. The install waits for the command to end before exiting. Package installation, refresh and recovery commands each have a ten-minute deadline; a stalled command ends its group before failure and Retry are reported. Recovery always ends in failure with Retry, even when the installed package version is unreadable; an unreadable version is recorded as unknown. Recovery records the actual installed version together with its result, so joining machines use the restored version immediately. ✅ `IH29`
+- **Update all machines** on the Board updates the Hub on **every machine**, and the Board shows how each one went ([`BD50`](218-the-board.md)). A machine that failed keeps its older version. Grafana and Docker never make a machine's update fail (`IH37`). An installer retains its update lease until its entire process group has ended, including descendants that ignore TERM; rollback and recovery wait for that lease. Interrupting a joining machine’s update still attempts one restore of its previous version, with a separate ten-minute deadline; another interrupt stops that restore too. The install waits for the command to end before exiting. Package installation, refresh and recovery commands each have a ten-minute deadline; a stalled command ends its group before failure and Retry are reported. Recovery always ends in failure with Retry, even when the installed package version is unreadable; an unreadable version is recorded as unknown. Recovery records the actual installed version together with its result, so joining machines use the restored version immediately. ✅ `IH29`
 - Stopping the chats for an update **ends the vault sync's running transfer**, so a long transfer never makes an update fail. 🔲 `IH29`
 - An update keeps **every chat, message and setting**. Every service that ran before **runs after**. ⚠️ `IH17`
 - **Once a day** the main machine checks whether a **newer Hub** is out. When one is, the Board shows it beside **Update** ([`BD50`](218-the-board.md)). The Hub **never installs a new release by itself**: it waits for a person's press. Stopping one check leaves later daily checks available. Joining installs the household's version as part of the approved join (`IH36`). ✅ `IH35`
@@ -218,7 +218,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, a folder hidden from the bot ✅ | The bot lacks {rights} in {place}, so it cannot see that category or make or move channels in it. Existing chats still work. | `IH15` |
 | Board, thread rights missing ✅ | The bot lacks {rights} needed to protect Archive in {place}. Existing chats still work. | `IH15` |
 | A person's General, after Retire machine ✅ | {machine} was retired. Archived with history: {chats}. You can open a new chat or reopen one. | `IH30` [`CT23`](206-cut-off-turn.md) |
-| Board, Retire as gone preview ✅ | {machine} was last seen {time}. Retire it as gone? Its chats are archived with their history, and you can open new ones. Anything it had not synced since {time} is lost. Button **Retire as gone** | `IH33` |
+| Board, Retire as lost preview ✅ | {machine} was last seen {time}. Retire it as lost? Its chats are archived with their history, and new ones can be opened. Anything it had not synced since {time} is lost. Button **Retire as lost** | `IH33` |
 | Board, an engine program | {Program} is not installed on {machine}, so its chats cannot start. Button: **Install** | `IH16` |
 | Board, engine install confirmation | Install {Program} {version} or newer on {machine}? Only the Hub uses it. Buttons: **Yes, install**, **Cancel** | `IH16` |
 
@@ -231,7 +231,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Person name | What the Board and the chats call a person. | none: their Discord or Telegram profile name | Board, Settings |
 | A new person's vault ✅ | The vault an added person gets (`IH26`). | a new vault that holds only what Core's setup writes, or the vault Core keeps on the machine when the install offers it | install, Board |
 | Join key life ✅ | How long a new pending machine join reserves its name (`IH22`). Existing requests keep the lifetime they started with. | 15 minutes | Board |
-| Gone after ✅ | How long an added machine is not seen before its card offers Retire as gone (`IH33`). | 7 days | Board |
+| Gone after ✅ | How long an added machine is not seen before its card offers Retire as lost (`IH33`). | 7 days | Board |
 
 ## Acceptance tests
 
@@ -251,10 +251,10 @@ The build turns each of these into an automated test.
 - **Install with 2 people**: the second person's first message in their General gets an answer, not an alarm.
 - A message from an account **not added** raises the alarm of `MS02`.
 - Install two Discord people on two fresh servers with one bot. In each General, ask for a new chat: it appears in the Chats folder. Each chat is in its own server. Archive it: another member cannot write there. Remove a right in one server: only that server stops. Invite the bot to a third server using the link shown by Add a person, then add them. Omit the person's server: no folder or permission changes. Selecting another server leaves unselected servers untouched.
-- Press **Update** with 2 machines: each machine's card shows a version or a reason with Retry, and a chat on each machine answers afterwards.
+- Press **Update all machines** with 2 machines: each machine's card shows a version or a reason with Try again, and a chat on each machine answers afterwards.
 - Press **Retire machine** on an added machine with a vault copy not synced: nothing changes, and the Board names the copy. Let it sync and press again: the machine is gone from the Board, its chat is archived with its history, and no warning names it.
 - The main machine's card has **no Retire machine** button.
-- Switch an added machine that runs a chat off for good and wait the Gone after time: its card offers **Retire as gone**, and the preview names the time of its last sync. Say yes: the machine is gone from the Board, and its chat is archived with its history.
+- Switch an added machine that runs a chat off for good and wait the Gone after time: its card offers **Retire as lost**, and the preview names the time of its last sync. Say yes: the machine is gone from the Board, and its chat is archived with its history.
 - On a machine with only Core, run another `imprnt hub` command: it says the Hub is not installed and that `imprnt hub install` gets it. Run `imprnt hub install`: the Hub is fetched and installed.
 - Publish a newer version and let a day pass: the Board shows it beside **Update**, and no machine has updated. Press **Update** with 2 machines: both run exactly that version, and Core too where it needed a newer one.
 - Change a setting, then update to a version with a new default for it and for a setting nobody changed: yours keeps your value, and the other takes the new default.

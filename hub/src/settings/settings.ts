@@ -61,7 +61,7 @@ export interface Settings {
   /** Page 206's (CT05 CT17): how many times in a row a cut-off turn carries on by itself, and how often a turn whose end is not known is looked at again, in seconds. */
   carryOnInARow: number;
   lookAgainEvery: number;
-  /** Page 200's: how many days an added machine goes unseen before its card offers Retire as gone (IH33). */
+  /** Page 200's: how many days an added machine goes unseen before its card offers Retire as lost (IH33). */
   goneAfter: number;
   joinKeyLife: number;
   /** Page 208's (LG28 LG07 LG27 LG40 LG17): Retry, Failures before telling, Login link life, ChatGPT reading and Credit retry in minutes or counts, Spend period in days. */
@@ -750,9 +750,9 @@ export function saveMachineSlots(file: string, version: string, machine: string,
   return { ok: true, changed: [], version: writeOut(file, now, now.settings, now.agents, { ...now.machines, [machine]: own }) };
 }
 
-/** What each machine setting does, as the Board says it. */
-export const SLOT_ABOUTS: Record<keyof MachineSlots, LineKey> = {
-  maxWorking: "settingMaxWorkingAbout", spare: "settingSpareSlotsAbout", fewest: "settingFewestSlotsAbout", margin: "settingMarginAbout", ownLimit: "settingOwnLimitAbout",
+/** What a machine setting does, as the Board says it; a name that says it all has none. */
+export const SLOT_ABOUTS: Partial<Record<keyof MachineSlots, LineKey>> = {
+  maxWorking: "settingMaxWorkingAbout", spare: "settingSpareSlotsAbout", margin: "settingMarginAbout", ownLimit: "settingOwnLimitAbout",
 };
 
 /** Each machine setting's name, as the Board shows it. */

@@ -147,7 +147,7 @@ test("[IH32][BD51] the main machine's card has no Retire machine button, and a r
   await x.joined();
   const page = await x.board.settings();
   const main = page.html.slice(page.html.indexOf(`<h3>${x.h.t.machine}</h3>`), page.html.indexOf("<h3>Attic</h3>"));
-  expect(main).toContain("The main machine: it holds the database and runs the chat connections and the Board. It cannot be retired.");
+  expect(main).toContain("Main machine: holds the database, the chat connections and the Board");
   expect(main).not.toContain("/machines/retire");
   expect(main).not.toContain("/machines/gone");
   expect(await card(x)).toContain("Retire machine");
@@ -157,7 +157,7 @@ test("[IH32][BD51] the main machine's card has no Retire machine button, and a r
   expect((await x.h.sql`select state from machines where machine = ${x.h.t.machine}`)[0].state).toBe("joined");
 }, SLOW);
 
-test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers Retire as gone; its preview names its last sync; no changes nothing, yes retires it", async () => {
+test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers Retire as lost; its preview names its last sync; no changes nothing, yes retires it", async () => {
   const x = await twoMachines();
   await x.joined();
   await x.run(1);
@@ -165,7 +165,7 @@ test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers
   await x.atticServices.stop("chats");
   const now = x.h.t.clock.now().getTime();
   await x.h.sql`update in_touch set at = ${new Date(now - 6 * DAY)} where machine = 'attic'`;
-  expect(await card(x)).not.toContain("Retire as gone");
+  expect(await card(x)).not.toContain("Retire as lost");
   expect((await x.board.post("/machines/gone-preview", { machine: "attic" })).status).toBe(404);
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).status).toBe(404);
   // Gone after (7 days) has passed.
@@ -173,9 +173,9 @@ test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers
   await x.h.sql`update in_touch set at = ${seen} where machine = 'attic'`;
   x.copies.synced.set("attic", new Date(now - 9 * DAY));
   x.copies.left.set("attic", 3);
-  expect(await card(x)).toContain("Retire as gone");
+  expect(await card(x)).toContain("Retire as lost");
   const preview = await x.board.post("/machines/gone-preview", { machine: "attic" });
-  expect(preview.text).toContain("Attic was last seen 22 Nov 2026 at 09:00. Retire it as gone? Its chats are archived with their history, and you can open new ones. Anything it had not synced since 21 Nov 2026 at 09:00 is lost. Retire as gone");
+  expect(preview.text).toContain("Attic was last seen 22 Nov 2026 at 09:00. Retire it as lost? Its chats are archived with their history, and new ones can be opened. Anything it had not synced since 21 Nov 2026 at 09:00 is lost Retire as lost");
   // The preview alone changes nothing.
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0].state).toBe("joined");
   // Yes, though copies were not synced: what it had not synced is lost.
@@ -185,20 +185,20 @@ test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers
   await gone(x);
 }, SLOW);
 
-test("[IH33] a person says a machine is gone: its card offers Retire as gone at once; Gone after is a setting of the Board, 7 days unless changed", async () => {
+test("[IH33] a person says a machine is gone: its card offers Retire as lost at once; Gone after is a setting of the Board, 7 days unless changed", async () => {
   const x = await twoMachines();
   await x.joined();
   await x.run(1);
   expect(await card(x)).toContain("It was lost or broken");
-  expect((await x.board.post("/machines/gone", { machine: "attic" })).text).toContain("Attic is marked as gone. Its card offers Retire as gone.");
-  expect(await card(x)).toContain("Retire as gone");
+  expect((await x.board.post("/machines/gone", { machine: "attic" })).text).toContain("Attic is marked as lost. Its card offers Retire as lost");
+  expect(await card(x)).toContain("Retire as lost");
   const preview = await x.board.post("/machines/gone-preview", { machine: "attic" });
   // It never synced: the preview says so, and names no time it did.
-  expect(preview.text).toContain("Attic was last seen 30 Nov 2026 at 09:00. Retire it as gone? Its chats are archived with their history, and you can open new ones. It never synced, so anything it had is lost. Retire as gone");
+  expect(preview.text).toContain("Attic was last seen 30 Nov 2026 at 09:00. Retire it as lost? Its chats are archived with their history, and new ones can be opened. It never synced, so anything it had is lost Retire as lost");
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired. The Hub no longer expects it.");
   // Gone after is a setting on the Board, 7 days unless changed.
   expect(readSettings(x.h.t.home.settings).settings.goneAfter).toBe(7);
-  expect((await x.board.settings()).text).toContain("Gone after How many days an added machine goes unseen before its card offers Retire as gone. Default 7 days");
+  expect((await x.board.settings()).text).toContain("Gone after How many days an added machine goes unseen before its card offers Retire as lost. Default 7 days");
 }, SLOW);
 
 test("[IH31] the usage pass never recreates a retired machine's broken-login warning", async () => {

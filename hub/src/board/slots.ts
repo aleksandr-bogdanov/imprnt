@@ -61,7 +61,7 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     const kind = /^\d*$/.test(v) ? `type="number" min="${r.min}" max="${r.max}" step="1"` : `type="text"`;
     const id = `slots-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}-${k}`;
     return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
-      `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div><p class="hint">${t(page, SLOT_ABOUTS[k])}</p></div>`;
+      `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div>${SLOT_ABOUTS[k] ? `<p class="hint">${t(page, SLOT_ABOUTS[k])}</p>` : ""}</div>`;
   };
   // How long the main machine waits before it sends a message to this machine again, kept with the machine (CT02).
   const again = typed?.sendAgain ?? String((await sql`select send_again_after from in_touch where machine = ${machine}` as { send_again_after: number }[])[0]?.send_again_after ?? 30);

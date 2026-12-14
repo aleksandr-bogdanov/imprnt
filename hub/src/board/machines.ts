@@ -18,7 +18,7 @@ import { confirm, esc, s, t, time, type Page } from "./html.ts";
 import { slotsPress, type Kept } from "./slots.ts";
 
 // Settings, Machines: each machine's card with its version, its update and its settings copy, its name, its working
-// chats, and for an added machine Remove this machine with Retire and Retire as gone, never on the main machine's; join
+// chats, and for an added machine Remove this machine with Retire and Retire as lost, never on the main machine's; join
 // requests with Yes and a name; Update for every machine (IH14 IH21 IH22 IH29 IH30 IH32 IH33 BD50 BD51). Add a person
 // (BD49) is answered here too, for People.
 
@@ -29,7 +29,7 @@ export interface MachineCard {
   /** It runs an older copy of the settings than the main machine's newest (IH21). */
   older: boolean;
   available?: string;
-  /** Its card offers Retire as gone (IH33). */
+  /** Its card offers Retire as lost (IH33). */
   gone: boolean;
 }
 
@@ -76,7 +76,7 @@ function updateLine(page: Page, c: MachineCard): string {
   return `<p class="note"><span class="working">${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</span></p>`;
 }
 
-/** Machines: the update note, a card per machine, then join requests; a Retire as gone preview when one was asked for. */
+/** Machines: the update note, a card per machine, then join requests; a Retire as lost preview when one was asked for. */
 export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
   if (cards === undefined) return `<p class="note">${t(page, "storeUnreadable")}</p>`;
   const available = cards.find((c) => c.available)?.available;
@@ -97,7 +97,7 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
     const added = r.kind === "added";
     const id = `machine-${esc(r.machine)}`;
     const shown = preview?.machine === r.machine ? `<div class="note strong"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", r.machine)}</div></div>` : "";
-    // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33). Both
+    // Retiring is for good, so it asks once in place; Retire as lost keeps its own preview of what is lost (IH33). Both
     // sit in one fold, away from the everyday parts of the card.
     const retire = added ? `<details class="more"${shown ? " open" : ""}><summary>${t(page, "machineRemoveFold")}</summary><div class="more-body"><p class="hint">${t(page, c.gone ? "retireGoneAbout" : "retireChoicesAbout")}</p>${shown}<div class="actions">` +
       (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) +

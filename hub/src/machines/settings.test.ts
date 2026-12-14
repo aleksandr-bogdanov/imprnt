@@ -9,7 +9,7 @@ afterEach(doneAll);
 
 const SLOW = 180_000;
 
-const older = "Attic runs an older copy of the setup";
+const older = "Attic has an older copy of the settings";
 
 test("[IH12] change a setting on the Board: it reaches the added machine by itself, and within a minute no machine shows an older copy", async () => {
   const x = await twoMachines();
@@ -22,7 +22,7 @@ test("[IH12] change a setting on the Board: it reaches the added machine by itse
   expect(await x.until(async () => { seconds++; return readSettings(x.a.home.settings).settings.checkEvery === 30; }, 60)).toBe(true);
   expect(seconds).toBeLessThanOrEqual(60);
   await x.run(1);
-  expect((await x.board.settings()).text).not.toContain("runs an older copy of the setup");
+  expect((await x.board.settings()).text).not.toContain("has an older copy of the settings");
   // Nobody copied the file: the attic's is a copy of its own, which nothing there saves over.
   const copy = readSettings(x.a.home.settings);
   expect(copy.copy).toBe(true);
