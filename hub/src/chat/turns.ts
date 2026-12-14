@@ -561,6 +561,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   // A photo for a model that cannot see images is read by the image reader (VN20).
   const r: Reading = { deps, chat, message: message.id, reader: preset.images ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
   const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
+  // The Hub's own files are not the chat's to investigate (CH62).
+  if (fresh) out.push(line("agentHubNotYours"));
   // The person's plugins on here and skills, after the Vault Brief (PL09 PL25).
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);

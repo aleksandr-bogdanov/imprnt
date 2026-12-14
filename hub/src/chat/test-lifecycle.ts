@@ -2,6 +2,7 @@
 // page 204 as a person would: a message the chat's turn is answering, the chat's agent calling a Hub tool for it, and
 // a press on a question's button. Every wait moves the pinned clock and awaits the chats, never sleeps on time alone.
 import { answer } from "../mcp/server.ts";
+import { line } from "../text/catalog.ts";
 import { CLI } from "../test-home.ts";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
@@ -60,10 +61,13 @@ export async function ownTurn(h: ChatHome, chat: number, person: number, text = 
   return { home: h.t.home, chat, person, clock: h.t.clock, folder };
 }
 
-/** The agent calls one of the Hub's tools: its answer's text, and whether the tool refused. */
+/**
+ * The agent calls one of the Hub's tools: its answer's text, and whether the tool refused. The line every refusal
+ * carries on what to do next is left out, so a test reads the tool's own words; `CH62` reads it whole.
+ */
 export async function tool(ctx: McpContext, name: string, args: Record<string, unknown> = {}): Promise<{ text: string; refused: boolean }> {
   const r = await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ctx) as any;
-  return { text: r.result.content.map((c: any) => c.text).join("\n"), refused: !!r.result.isError };
+  return { text: r.result.content.map((c: any) => c.text).filter((t: string) => t !== line("mcpRefusedNext")).join("\n"), refused: !!r.result.isError };
 }
 
 /** Moves the clock a second at a time until `ok` holds. */

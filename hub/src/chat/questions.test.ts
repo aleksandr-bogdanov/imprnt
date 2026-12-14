@@ -1,4 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
+import { line } from "../text/catalog.ts";
 import { releaseTest } from "../test-gate.ts";
 import { join } from "node:path";
 import { writeValue } from "../secrets/store.ts";
@@ -361,17 +362,17 @@ test("[AP15][AP21] a question that could not be shown with its result line, or a
   // Through the Ask tool: a choice of 81 characters cannot be a Discord button.
   const ctx = { home: h.t.home, chat: mara.discord!.id, person: mara.id, clock: h.t.clock };
   const refused = await answer({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "ask", arguments: { question: "Which one?", choices: ["y".repeat(81), "Friday"] } } }, ctx);
-  expect(refused).toEqual({ jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "This question is too long to show with its buttons: at most 2000 characters with its result line, and 80 per button on Discord. Nothing was asked." }], isError: true } });
+  expect(refused).toEqual({ jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "This question is too long to show with its buttons: at most 2000 characters with its result line, and 80 per button on Discord. Nothing was asked." }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
   // An action the agent asks for is its flow's to check: a setting that is none, or a kind that acts on nothing, is refused.
   const call = (action: unknown) => answer({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ask", arguments: { action } } }, ctx);
-  expect(await call({ kind: "setting", name: "noSuchSetting", to: "60" })).toMatchObject({ result: { content: [{ text: "There is no setting noSuchSetting that can be set to 60, so nothing was asked." }], isError: true } });
-  expect(await call({ kind: "setting", name: "retryStart", to: "forever" })).toMatchObject({ result: { content: [{ text: "There is no setting retryStart that can be set to forever, so nothing was asked." }], isError: true } });
-  expect(await call({ kind: "setting", name: "port", to: "8080" })).toMatchObject({ result: { content: [{ text: "There is no setting port that can be set to 8080, so nothing was asked." }], isError: true } });
+  expect(await call({ kind: "setting", name: "noSuchSetting", to: "60" })).toMatchObject({ result: { content: [{ text: "There is no setting noSuchSetting that can be set to 60, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await call({ kind: "setting", name: "retryStart", to: "forever" })).toMatchObject({ result: { content: [{ text: "There is no setting retryStart that can be set to forever, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await call({ kind: "setting", name: "port", to: "8080" })).toMatchObject({ result: { content: [{ text: "There is no setting port that can be set to 8080, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
   expect(await call({ kind: "ask", what: "anything" })).toMatchObject({ result: { isError: true } });
   // Choices the agent got wrong are refused as they are, never cut down, filtered or swapped for Approve.
   for (const choices of [["Monday"], ["a", "b", "c", "d", "e", "f"], ["Monday", 3], ["Monday", " "]]) {
     expect(await answer({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "ask", arguments: { question: "Which day?", choices } } }, ctx))
-      .toEqual({ jsonrpc: "2.0", id: 10, result: { content: [{ type: "text", text: "Give 2 to 5 choices, each a word or more, or none for a yes. Nothing was asked." }], isError: true } });
+      .toEqual({ jsonrpc: "2.0", id: 10, result: { content: [{ type: "text", text: "Give 2 to 5 choices, each a word or more, or none for a yes. Nothing was asked." }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
   }
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(2);
   // A store that does not answer: the call gets the protocol's internal error with a catalog line, never silence.
@@ -441,7 +442,7 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   expect(HUB_TOOLS.map((t) => t.name)).toEqual(["ask", "sync", "send_file"]);
   expect((HUB_TOOLS[0]!.inputSchema as any).additionalProperties).toBe(false);
   expect(Object.keys((HUB_TOOLS[0]!.inputSchema as any).properties)).toEqual(["question", "details", "choices", "action"]);
-  expect(await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask", arguments: { question: "Approve yourself?" } } })).toMatchObject({ result: { content: [{ text: "This tool works only in a chat." }], isError: true } });
+  expect(await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask", arguments: { question: "Approve yourself?" } } })).toMatchObject({ result: { content: [{ text: "This tool works only in a chat." }, { text: line("mcpRefusedNext") }], isError: true } });
 }, SLOW);
 
 test("[AP21][AP12][AP19] an action asked for with the Ask tool runs only through its own flow, on its own approved question: a free question's yes authorises nothing, a stale one runs nothing, the matching one runs once, also under two claims at once", async () => {

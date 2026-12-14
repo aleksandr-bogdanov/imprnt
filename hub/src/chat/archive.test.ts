@@ -1,4 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
+import { answer } from "../mcp/server.ts";
+import { sessionTurns } from "../engines/test-engine.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { storeBackground } from "./intake.ts";
 import { closeChat, startJob } from "./jobs.ts";
@@ -178,6 +180,30 @@ test("[CH10][CH16] a person asks a chat in words to archive itself: the turn ans
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived", 120)).toBe(true);
   expect((await h.sql`select kind, person from requests`)).toEqual([{ kind: "archive", person: mara.id }]);
   expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(h.folders!.archive);
+}, SLOW);
+
+test("[CH62] a Hub tool that says no tells the chat to say so to the person and ask, never to search the Hub's files; a fresh session's start text says the same", async () => {
+  const { h, mara } = await household();
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  const ctx = await ownTurn(h, recipes.id, mara.id, "archive the old recipes chat");
+  const said = async (name: string, args: Record<string, unknown> = {}) => {
+    const r = (await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ctx) as any).result;
+    return { refused: r.isError, lines: r.content.map((c: { text: string }) => c.text) };
+  };
+  const next = "Do not search the Hub's files, database, logs or source for why. If your own next call cannot put this right, tell the person what the Hub said and ask how to go on.";
+  expect(await said("chat_archive", { chat: "Old Recipes" })).toEqual({ refused: true, lines: ["None of your chats is called Old Recipes.", next] });
+  // The same line goes with another tool's no, from the one place every Hub tool answers through.
+  expect(await said("hub_worker", { action: "stop", worker: "Soup finder" })).toEqual({ refused: true, lines: ["This chat has no worker called Soup finder.", next] });
+  // A tool that does what was asked carries no such line.
+  expect(await said("chat_archive")).toEqual({ refused: false, lines: ["Done: Recipes"] });
+  // A fresh session's start text, before the person's message.
+  h.script({ steps: [{ text: "Hello." }] });
+  h.discord.say(mara.discord!.place, "111", "hello");
+  const prompt = () => h.t.engines.calls().map((c) => c.session ? sessionTurns(h.t.engines.dir, c.pid)[0] ?? "" : c.stdin).find((p) => p.includes("hello")) ?? "";
+  expect(await until(h, () => prompt() !== "", 120)).toBe(true);
+  const hub = "[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]";
+  expect(prompt()).toContain(hub);
+  expect(prompt().indexOf(hub)).toBeLessThan(prompt().indexOf("[The new message, from Mara Lind:]"));
 }, SLOW);
 
 for (const strict of [false, true]) test(`[CH20] ${strict ? "strict" : "changed"} overwrite bits: a reopen puts back only the bits the archive changed, against each overwrite as it is now, and a channel of no folder goes back to none; one the person moved into Archive reopens into Chats`, async () => {
