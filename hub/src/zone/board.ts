@@ -3,7 +3,7 @@ import type { Clock } from "../clock.ts";
 import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { entryChat, storeLine } from "../chat/posts.ts";
-import { esc, field, layout, t, toast, type Page } from "../board/html.ts";
+import { esc, field, t, toast, type Page } from "../board/html.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { join } from "node:path";
 import { referenceOf, sharedFolder } from "../sync/copies.ts";
@@ -85,11 +85,9 @@ export async function rulesLeft(d: RulesDeps): Promise<void> {
   if (chat) await zoneJob(d, Number(chat.id), line("zoneRulesJob"), (signal) => settleRules(d, signal));
 }
 
-/** The Board's page of the zone's rules: the form, and a preview with Yes after the first press. */
-export function rulesPage(page: Page, r: { text: string; language: string } | null, o?: RulesOutcome): string {
-  page.here = "/settings";
-  page.crumb = `<a href="/settings">${t(page, "navSettings")}</a>`;
-  if (!r && !o) return layout(page, "zoneRulesHeading", `<div class="empty-state"><p>${t(page, "zoneRulesNone")}</p><p>${t(page, "zoneRulesLater")}</p></div>`);
+/** The zone's rules on their sub-page of Settings, Household: the form, and a preview with Yes after the first press. */
+export function rulesBody(page: Page, r: { text: string; language: string } | null, o?: RulesOutcome): string {
+  if (!r && !o) return `<div class="empty-state"><p>${t(page, "zoneRulesNone")}</p><p>${t(page, "zoneRulesLater")}</p></div>`;
   const v = o ?? { text: r!.text, language: r!.language };
   const notice: Record<RulesOutcome["shown"], Line | null> = {
     preview: line("zoneRulesPreview"), saved: line("zoneRulesSaved"), pending: line("zoneRulesPending"), same: line("zoneRulesSame"), empty: line("zoneRulesEmpty"), none: line("zoneRulesNone"), failed: line("syncReasonFailed"),
@@ -100,11 +98,10 @@ export function rulesPage(page: Page, r: { text: string; language: string } | nu
   if (o?.shown === "saved" && said) toast(page, esc(said));
   const note = said && o?.shown !== "saved" ? `<p class="note${o?.shown === "preview" || o?.shown === "changed" ? " strong" : ""}">${esc(said)}</p>` : "";
   const yes = o?.shown === "preview" ? `<input type="hidden" name="yes" value="yes"><input type="hidden" name="version" value="${esc(o.version ?? "")}"><button type="submit">${t(page, "zoneRulesYes")}</button>` : `<button type="submit">${t(page, "zoneRulesSave")}</button>`;
-  return layout(page, "zoneRulesHeading", [
-    `<p class="soft">${t(page, "zoneRulesAbout")}</p>`,
-    `<div class="card zr-card"><form method="post" action="/zone">`,
+  return [
+    `<form method="post" action="/zone" class="form zr-form">`,
     field("zr-text", t(page, "zoneRulesText"), `<textarea id="zr-text" name="text" rows="18">${esc(v.text)}</textarea>`),
     field("zr-language", t(page, "zoneRulesLanguage"), `<input id="zr-language" name="language" value="${esc(v.language)}" class="short" autocomplete="off">`),
-    note, `<div class="actions">${yes}</div>`, `</form></div>`,
-  ].join("\n"));
+    note, `<div class="actions">${yes}</div>`, `</form>`,
+  ].join("\n");
 }

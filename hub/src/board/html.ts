@@ -4,8 +4,8 @@ import { line, isGap, type LineKey } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import { WORDMARK } from "./brand.ts";
 
-// The Board's markup: server-rendered HTML with plain forms and no script, so every page and button works in a phone's
-// browser (BD08); one stylesheet of its own does the look. Every word on a page comes from the catalog through `t` or
+// The Board's markup: server-rendered HTML with plain forms, so every page and button works in a phone's browser with
+// no script (BD08); one stylesheet of its own does the look, and Settings adds one small script that only helps. Every word on a page comes from the catalog through `t` or
 // `s` (X18); `esc` is for values only.
 
 export const esc = (v: string | number) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -21,6 +21,9 @@ export interface Page {
   /** Where that read goes, when the page answers a press at an address a read cannot open. */ refreshTo?: string;
   /** The notice at the foot of the screen, set by `toast`. */ toast?: string;
   /** A small line of the page's own under the footer's, already made from the catalog. */ foot?: string;
+  /** A page that draws its own heading inside its body, as Settings does beside its rail. */ headless?: boolean;
+  /** Classes on the body, which a page's own layout keys on. */ bodyClass?: string;
+  /** Load Settings' small script, which shows save bars and warns before unsaved changes are left. */ script?: boolean;
 }
 
 export function t(page: Page, key: LineKey, slots: Record<string, string | number> = {}): string {
@@ -54,6 +57,9 @@ export const navOf = (dashboards: boolean) => NAV.filter((n) => n.path !== "/das
 export const STYLESHEET = readFileSync(new URL("../../assets/board.css", import.meta.url), "utf8");
 /** The stylesheet's address changes with its content, so a browser that kept a day's copy takes the new one at once. */
 export const STYLESHEET_PATH = `/board.css?v=${Bun.hash(STYLESHEET).toString(36)}`;
+/** Settings' script, served the same way: every page works without it. */
+const SCRIPT = readFileSync(new URL("../../assets/settings.js", import.meta.url), "utf8");
+const SCRIPT_PATH = `/settings.js?v=${Bun.hash(SCRIPT).toString(36)}`;
 const FONTS = new Set([
   "golos-text-latin-wght-normal.woff2", "golos-text-latin-ext-wght-normal.woff2", "golos-text-cyrillic-wght-normal.woff2", "golos-text-cyrillic-ext-wght-normal.woff2",
   "jetbrains-mono-latin-wght-normal.woff2", "jetbrains-mono-latin-ext-wght-normal.woff2", "jetbrains-mono-cyrillic-wght-normal.woff2", "jetbrains-mono-cyrillic-ext-wght-normal.woff2",
@@ -63,6 +69,7 @@ const FONTS = new Set([
 export function asset(path: string): Response | null {
   const cached = { "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff" };
   if (path === "/board.css") return new Response(STYLESHEET, { headers: { "content-type": "text/css; charset=utf-8", ...cached } });
+  if (path === "/settings.js") return new Response(SCRIPT, { headers: { "content-type": "text/javascript; charset=utf-8", ...cached } });
   const font = path.match(/^\/fonts\/([a-z0-9-]+\.woff2)$/)?.[1];
   if (font && FONTS.has(font)) return new Response(Bun.file(new URL(`../../assets/fonts/${font}`, import.meta.url)), { headers: { "content-type": "font/woff2", ...cached } });
   return null;
@@ -77,20 +84,30 @@ export function layoutNamed(page: Page, name: string, body: string): string {
   return framed(page, esc(name), body, page.here);
 }
 
+/** A small chevron for the page menu's button; drawn, so it needs no font. */
+const CHEVRON = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>`;
+
 function framed(page: Page, heading: string, body: string, here?: string): string {
   const pages = navOf(page.dashboards);
-  const nav = pages.map((n) => `<a href="${n.path}"${n.path === here ? ` aria-current="page"` : ""}>${t(page, n.key)}</a>`).join("");
+  const links = pages.map((n) => `<a href="${n.path}"${n.path === here ? ` aria-current="page"` : ""}>${t(page, n.key)}</a>`).join("");
   const site = t(page, "title");
+  const current = pages.find((n) => n.path === here);
   // A page whose facts are still moving reads itself again; the pages that set it hold no field to type into.
   const refresh = page.refresh ? `<meta http-equiv="refresh" content="${Math.max(2, Math.round(page.refresh))}${page.refreshTo ? `; url=${esc(page.refreshTo)}` : ""}">` : "";
   const crumb = page.crumb ? `<div class="crumb">${page.crumb}</div>` : "";
   const aside = page.aside ? `<div class="aside">${page.aside}</div>` : "";
+  // The pages are a row of links on a wide screen and one menu button on a phone: the menu is a disclosure, so it opens
+  // with no script.
+  const menu = `<details class="menu"><summary class="btn menu-btn">${current ? t(page, current.key) : t(page, "navPagesLabel")}${CHEVRON}</summary>` +
+    `<nav class="menu-pages" aria-label="${t(page, "navPagesLabel")}">${links}</nav></details>`;
+  const head = page.headless ? "" : `<div class="head"><h1>${heading}</h1>${aside}</div>`;
+  const script = page.script ? `<script src="${SCRIPT_PATH}" defer></script>` : "";
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
     `<meta name="color-scheme" content="light dark"><title>${heading === site ? site : `${heading} · ${site}`}</title>${refresh}` +
-    `<link rel="preload" href="/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STYLESHEET_PATH}"></head><body><div class="wrap">` +
-    `<header class="top"><a class="brand" href="/" aria-label="${site}">${WORDMARK}<span class="hub">${t(page, "brandHub")}</span></a>` +
-    `<nav class="pages" aria-label="${t(page, "navPagesLabel")}" style="--n:${pages.length}">${nav}</nav></header>` +
-    `<main>${crumb}<div class="head"><h1>${heading}</h1>${aside}</div>${body}${page.charts ?? ""}</main>` +
+    `<link rel="preload" href="/fonts/golos-text-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="${STYLESHEET_PATH}">${script}</head>` +
+    `<body${page.bodyClass ? ` class="${page.bodyClass}"` : ""}><header class="top"><a class="brand" href="/" aria-label="${site}">${WORDMARK}<span class="hub">${t(page, "brandHub")}</span></a>` +
+    `<nav class="pages" aria-label="${t(page, "navPagesLabel")}">${links}</nav>${menu}</header><div class="wrap">` +
+    `<main>${crumb}${head}${body}${page.charts ?? ""}</main>` +
     `<footer><p>${t(page, "timesAre", { zone: page.zone })}</p>${page.foot ? `<p>${page.foot}</p>` : ""}</footer></div>${page.toast ?? ""}</body></html>`;
 }
 

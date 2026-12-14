@@ -22,8 +22,8 @@ export async function engineOffers(sql: SQL, page: Page, engines: Engine[], conf
     const hidden = `<input type="hidden" name="machine" value="${esc(machine)}"><input type="hidden" name="engine" value="${engine}">`;
     const preview = confirm?.machine === machine && confirm.engine === engine;
     const message = row.installing === "failed" ? "engineInstallFailed" : row.problem === "engine-missing" ? "engineMissingWhat" : row.problem === "engine-old" ? "engineInstallOld" : "engineUnreadWhat";
-    // The answer comes back to the agent setups, where the press was.
-    const press = (answer: string, key: Parameters<typeof t>[1]) => `<button name="answer" value="${answer}" formaction="/engine-install#setups">${t(page, key)}</button>`;
+    // The answer comes back to the setup the press was on, in Agents.
+    const press = (answer: string, key: Parameters<typeof t>[1]) => `<button name="answer" value="${answer}" formaction="/engine-install#engine-${engine}">${t(page, key)}</button>`;
     return `<div class="note"><p>${t(page, message, slots)}</p><form method="post" action="/engine-install">${hidden}` +
       (preview ? `<p>${t(page, "engineInstallConfirm", slots)}</p><div class="actions">${press("yes", "engineInstallYes")}${press("no", "engineInstallNo")}</div>`
         : `<div class="actions">${press("preview", "engineInstallButton")}</div>`) + `</form></div>`;

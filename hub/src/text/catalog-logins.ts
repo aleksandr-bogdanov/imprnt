@@ -116,7 +116,7 @@ export const LOGIN_LINES = {
   loginEveryone: board("everyone"),
   loginEveryMachine: board("every machine"),
   loginPerson: board("For"),
-  loginMachines: board("Machines, separated by commas"),
+  loginMachines: board("Machines"),
   pricesHeading: board("Prices"),
   pricesAbout: board("What a model costs per million tokens, in dollars, from a date on. A turn on any engine but Claude Code costs its tokens times the price in force on its day."),
   priceEntry: board("{model}: ${input} in, ${output} out per million tokens, from {from}"),

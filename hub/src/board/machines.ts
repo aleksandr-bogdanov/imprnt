@@ -14,20 +14,13 @@ import type { VaultCopies } from "../machines/vault-copies.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { confirm, esc, s, section, t, time, type Page } from "./html.ts";
-
-/**
- * A Settings section whose name is an anchor inside its fold: a browser opens a closed fold to show a fragment that
- * points inside it, so an index tap or a press that returns to "#name" lands on the section opened.
- */
-export const part = (id: string, heading: string, inner: string, opts: { meta?: string; open?: boolean } = {}) =>
-  section(`${id}-part`, heading, `<span class="set-at" id="${id}"></span>${inner}`, opts);
+import { confirm, esc, s, t, time, type Page } from "./html.ts";
 import { slotsPress, type Kept } from "./slots.ts";
 
-// The Board's part for the household's machines and Add a person, on Settings: each machine's card with its version,
-// its update and its settings copy, a join request with Yes and a name, Update for every machine, Retire machine on an
-// added machine's card and Retire as gone once it is offered, never on the main machine's (IH14 IH21 IH22 IH29 IH30
-// IH32 IH33 BD49 BD50 BD51).
+// Settings, Machines: each machine's card with its version, its update and its settings copy, its name, its working
+// chats, and for an added machine Remove this machine with Retire and Retire as gone, never on the main machine's; join
+// requests with Yes and a name; Update for every machine (IH14 IH21 IH22 IH29 IH30 IH32 IH33 BD50 BD51). Add a person
+// (BD49) is answered here too, for People.
 
 export interface MachineCard {
   row: MachineRow;
@@ -68,7 +61,7 @@ export async function machineCards(sql: SQL, now: Date, goneAfterDays: number): 
 const hidden = (name: string, value: string) => `<input type="hidden" name="${name}" value="${esc(value)}">`;
 /** A press of the machines' part; the address's fragment brings the answer back to the machines. */
 const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string, quiet = false) =>
-  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit"${quiet ? ` class="quiet"` : ""} formaction="${action}#machines">${t(page, label)}</button></form>`;
+  `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit"${quiet ? ` class="quiet"` : ""} formaction="${action}#${machine === undefined ? "machines" : `machine-${esc(machine)}`}">${t(page, label)}</button></form>`;
 
 /** How a machine's newest update went, as its card says it (BD50). */
 function updateLine(page: Page, c: MachineCard): string {
@@ -83,57 +76,39 @@ function updateLine(page: Page, c: MachineCard): string {
   return `<p class="note"><span class="working">${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</span></p>`;
 }
 
-/**
- * The machines' part of Settings, a section of its own with a card per machine, with a Retire as gone preview when one
- * was asked for. A press on a machine's working chats comes back to them open.
- */
-export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>, press?: { action: string; machine?: string }): string {
-  const wrap = (inner: string, open = false) => part("machines", t(page, "settingsSectionMachines"), inner, { open, meta: esc((cards ?? []).filter((c) => c.row.state !== "asking").map((c) => c.row.name).join(", ")) });
-  const slotsOpen = (machine: string) => press?.machine === machine && (press.action === "/machines/slots" || press.action === "/machines/slots-use");
-  if (cards === undefined) return wrap(`<p class="note">${t(page, "storeUnreadable")}</p>`);
-  const shownPreview = preview ? `<div class="note strong set-gone"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", preview.machine)}</div></div>` : "";
+/** Machines: the update note, a card per machine, then join requests; a Retire as gone preview when one was asked for. */
+export function machinesSection(page: Page, cards: MachineCard[] | undefined, preview?: { machine: string; text: Line }, slots?: Map<string, string>): string {
+  if (cards === undefined) return `<p class="note">${t(page, "storeUnreadable")}</p>`;
   const available = cards.find((c) => c.available)?.available;
   // Updating every machine asks once, in place (BD50).
-  const update = available ? `<div class="note set-update"><p>${t(page, "updateAvailable", { version: available })}</p>` +
+  const update = available ? `<div class="note"><p>${t(page, "updateAvailable", { version: available })}</p>` +
     confirm(t(page, "updateButton"), t(page, "confirmUpdate", { version: available }), button(page, "/machines/update", "updateButton", undefined, available)) + `</div>` : "";
-  const list = cards.map((c) => {
+  const asking = cards.filter((c) => c.row.state === "asking").map((c) => {
     const r = c.row;
-    if (r.state === "asking") {
-      return `<li class="set-card"><div class="card-head"><h3>${t(page, "machineWantsToJoin", { machine: r.machine })}</h3></div><form method="post" action="/machines/yes">${hidden("machine", r.machine)}${hidden("request", r.request_id)}` +
-        `<div class="field"><label for="join-${esc(r.machine)}">${t(page, "machineNameLabel")}</label><div class="row"><input id="join-${esc(r.machine)}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.machine)}"><button type="submit" formaction="/machines/yes#machines">${t(page, "machineYes")}</button></div></div></form>` +
-        `<div class="actions">${confirm(t(page, "machineRemovePending"), t(page, "confirmRemovePending", { machine: r.machine }),
-          `<form method="post" action="/machines/remove-pending">${hidden("machine", r.machine)}${hidden("request", r.request_id)}<button type="submit" formaction="/machines/remove-pending#machines">${t(page, "machineRemovePending")}</button></form>`)}</div></li>`;
-    }
-    const added = r.kind === "added";
-    // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33).
-    // The gone press comes first: it only marks or previews, while Retire, the final step, asks once beside it.
-    const retire = added ? (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) +
-      confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) : "";
-    const id = `machine-${esc(r.machine)}`;
-    return `<li class="set-card" id="${id}"><h3>${esc(r.name)}</h3>` +
-      `<p class="hint">${t(page, added ? "machineAddedKind" : "machineMainKind")}</p>` +
-      `<p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })} · ${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p>` +
-      (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
-      `<form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form>` +
-      // Retire sits right under the name it acts on; the working chats, often long, come last.
-      (retire ? `<div class="actions">${retire}</div><p class="hint">${t(page, c.gone ? "retireGoneAbout" : "retireChoicesAbout")}</p>` : "") +
-      (slots?.has(r.machine) ? `<details class="fold set-slots"${slotsOpen(r.machine) ? " open" : ""}><summary>${t(page, "slotsHeading")}</summary><div class="stack">${slots.get(r.machine)}</div></details>` : "") + `</li>`;
+    return `<li class="mach-row"><h3>${t(page, "machineWantsToJoin", { machine: r.machine })}</h3><form method="post" action="/machines/yes">${hidden("machine", r.machine)}${hidden("request", r.request_id)}` +
+      `<div class="field"><label for="join-${esc(r.machine)}">${t(page, "machineNameLabel")}</label><div class="row"><input id="join-${esc(r.machine)}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.machine)}"><button type="submit" formaction="/machines/yes#joins">${t(page, "machineYes")}</button></div></div></form>` +
+      `<div class="actions">${confirm(t(page, "machineRemovePending"), t(page, "confirmRemovePending", { machine: r.machine }),
+        `<form method="post" action="/machines/remove-pending">${hidden("machine", r.machine)}${hidden("request", r.request_id)}<button type="submit" formaction="/machines/remove-pending#joins">${t(page, "machineRemovePending")}</button></form>`)}</div></li>`;
   }).join("");
-  return wrap(shownPreview + update + `<ul class="cards set-cards">${list}</ul>`, preview !== undefined);
-}
-
-/** Add a person on Settings (BD49), a section of its own. */
-export function addPersonSection(page: Page): string {
-  // The account's shape is shown in words: an example of real account numbers would read as an id (X03).
-  return part("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
-    `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t(page, "personAddPlaceholder")}" name="accounts" value="">` +
-    `<p class="hint">${t(page, "personAddExample")}</p></div>` +
-    `<div class="field"><label for="person-name">${t(page, "personAddNameLabel")}</label><input id="person-name" autocomplete="off" spellcheck="false" name="name" value="">` +
-    `<p class="hint">${t(page, "personAddNameHint")}</p></div>` +
-    // A vault the person already has on this machine, used where it is; empty for a new one (IH26).
-    `<div class="field"><label for="vault">${t(page, "personVaultLabel")}</label><input id="vault" autocomplete="off" autocapitalize="off" spellcheck="false" name="vault" value="">` +
-    `<p class="hint">${t(page, "personVaultAbout")}</p></div>` +
-    `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
+  const joins = `<section class="sgrp" id="joins-group"><h2 class="sgrp-h">${t(page, "machineJoinRequests")}</h2><span class="set-at" id="joins"></span>` +
+    (asking ? `<ul class="machines">${asking}</ul>` : `<p class="hint">${t(page, "machineJoinNone")}</p>`) + `</section>`;
+  const list = cards.filter((c) => c.row.state !== "asking").map((c) => {
+    const r = c.row;
+    const added = r.kind === "added";
+    const id = `machine-${esc(r.machine)}`;
+    const shown = preview?.machine === r.machine ? `<div class="note strong"><p>${esc(preview.text)}</p><div class="actions">${button(page, "/machines/retire-gone", "goneButton", r.machine)}</div></div>` : "";
+    // Retiring is for good, so it asks once in place; Retire as gone keeps its own preview of what is lost (IH33). Both
+    // sit in one fold, away from the everyday parts of the card.
+    const retire = added ? `<details class="more"${shown ? " open" : ""}><summary>${t(page, "machineRemoveFold")}</summary><div class="more-body"><p class="hint">${t(page, c.gone ? "retireGoneAbout" : "retireChoicesAbout")}</p>${shown}<div class="actions">` +
+      (c.gone ? button(page, "/machines/gone-preview", "goneButton", r.machine, undefined, true) : button(page, "/machines/gone", "goneSay", r.machine, undefined, true)) +
+      confirm(t(page, "retireButton"), t(page, "confirmRetire", { machine: r.name }), button(page, "/machines/retire", "retireButton", r.machine)) + `</div></div></details>` : "";
+    const name = `<details class="more"><summary>${t(page, "machineEditName")}</summary><form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form></details>`;
+    return `<li class="mach-row" id="${id}" data-land="${id}"><div class="sr-head"><h3>${esc(r.name)}</h3><span class="soft">${t(page, added ? "machineAddedKind" : "machineMainKind")}</span></div>` +
+      `<p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })}. ${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p>` +
+      (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
+      (slots?.get(r.machine) ?? "") + name + retire + `</li>`;
+  }).join("");
+  return `<span class="set-at" id="machines"></span>${update}<ul class="machines">${list}</ul>${joins}`;
 }
 
 export interface MachinePressDeps { home: Home; sql: SQL; clock: Clock; vaultCopies: VaultCopies; /** The main machine, this one. */ machine: string }

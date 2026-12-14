@@ -68,7 +68,7 @@ export const BOARD_SETTINGS_LINES = {
   // Agent setups and people.
   presetChange: board("Change room and lines"),
   presetChangeRoom: board("Change room"),
-  personModelSetup: board("The setup's own model"),
+  personModelSetup: board("The setup's own model, {model}"),
   personMachineMain: board("The main machine"),
   personPartSetup: board("Default setup"),
   personPartQuiet: board("Quiet hours and late limits"),
@@ -92,7 +92,7 @@ export const BOARD_SETTINGS_LINES = {
   personVaultLabel: board("Vault they already have"),
   personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
   retireChoicesAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. It was lost or broken: its card then offers Retire as gone, which retires it without that sync, so what it had not synced is lost."),
-  presetModelMissing: board("type a model"),
+  presetModelMissing: board("choose a model"),
   priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),
 
   // A press that removes or retires something asks once, in place.
@@ -160,9 +160,9 @@ export const BOARD_SETTINGS_LINES = {
   helpGrafanaFrontMemory: board("The most memory Grafana's front may use."),
 
   // A plan setup's three lines, by what each does.
-  planLineBackground: board("Background work stops at"),
-  planLineNotice: board("Everyone is told at"),
-  planLineHold: board("Everything waits at"),
+  planLineBackground: board("Pause background work at"),
+  planLineNotice: board("Tell everyone at"),
+  planLineHold: board("Hold all messages at"),
   unitPlanPercent: board("% of the plan used"),
 
   // The add forms of Logins and prices and of Tools, each folded under its own name.
@@ -184,7 +184,7 @@ export const BOARD_SETTINGS_LINES = {
   personCouncilsAbout: board("One council per line: its name, a colon, then its seats as setup | machine | angle, separated by semicolons."),
   personSeatsAbout: board("How many seats of their own default setup sit when they have no default council."),
   retireGoneAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. Retire as gone: for a machine that was lost or broken, without that sync, so what it had not synced is lost."),
-  presetRoomAboutBoard: board("How many tokens the setup's model reads at once. A chat's history counts from it. Empty: {tokens} tokens."),
+  presetRoomAboutBoard: board("How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more. Empty: {tokens} tokens"),
 
   confirmRemovePending: board("Remove the join of {machine}? Its name is free again."),
 };

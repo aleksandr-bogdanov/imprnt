@@ -90,7 +90,7 @@ export function councilsForm(page: Page, a: Agents, person: string, hidden: stri
     `<div class="field"><label for="councils-${id}">${t(page, "personCouncils")}</label><textarea name="councils" id="councils-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(councils)}</textarea><p class="hint">${t(page, "personCouncilsAbout")}</p></div>` +
     names +
     `<div class="field"><label for="seats-${id}">${t(page, "personSeats")}</label><div class="with-unit"><input id="seats-${id}" type="number" inputmode="numeric" min="1" max="100" step="1" placeholder="${t(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS })}" name="seats" value="${esc(s.seats ?? "")}"><span class="unit">${t(page, "unitSeats")}</span></div><p class="hint">${t(page, "personSeatsAbout")}</p></div>` +
-    `<div class="actions"><button type="submit" formaction="/presets/councils#person-${id}" formnovalidate>${t(page, "settingsSave")}</button><span class="hint">${t(page, "settingsSavesPart")}</span></div></form>`;
+    `<div class="actions"><button type="submit" formaction="/presets/councils#councils" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
 export interface CouncilItem extends CouncilRow { chat_name: string; seats: (WorkerRow & { answered: boolean })[] }

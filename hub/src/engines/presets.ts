@@ -32,7 +32,7 @@ export const KEY_ENDPOINTS: Partial<Record<string, string>> = {
 };
 
 /** The provider a plan is with: a Claude plan serves Anthropic's models, a ChatGPT plan OpenAI's. */
-const PLAN_PROVIDER: Partial<Record<Engine, string>> = { "claude-code": "anthropic", codex: "openai" };
+export const PLAN_PROVIDER: Partial<Record<Engine, string>> = { "claude-code": "anthropic", codex: "openai" };
 
 export interface Preset {
   engine: Engine;
@@ -466,6 +466,34 @@ export function setLines(a: Agents, id: string, typed: Partial<Record<"backgroun
     const v = typed[k]?.trim();
     if (v) next[k] = /^\d+$/.test(v) ? Number(v) : (v as unknown as number); else delete next[k];
   }
+  return checked({ ...a, presets: a.presets.map((x) => (presetId(x) === id ? next : x)) });
+}
+
+/**
+ * Changes what a setup has beyond its ID in one press (EN04): its name, its key, the models a chat may pick, whether its
+ * model sees images, its room and, on a plan, its three lines. An empty name, room or line goes back to its default.
+ */
+export function editPreset(a: Agents, id: string, typed: { description: string; key?: string; models?: string[]; images: boolean; room: string; background?: string; notice?: string; hold?: string }): Changed {
+  const p = findPreset(a, id);
+  if (!p) return { refused: line("presetGone") };
+  const next: Preset = { ...p };
+  const name = typed.description.trim();
+  if (name) next.description = name; else delete next.description;
+  if (p.pays === "key" && typed.key?.trim()) next.key = typed.key.trim();
+  if (typed.models !== undefined) {
+    // The setup's own model is always offered; it is not repeated in the list.
+    const others = typed.models.filter((m) => m && m !== p.model);
+    if (others.length) next.models = [p.model, ...others]; else delete next.models;
+  }
+  if (typed.images) next.images = true; else delete next.images;
+  const room = typed.room.replace(/[\s,_]/g, "");
+  if (room) next.room = /^\d+$/.test(room) ? Number(room) : NaN; else delete next.room;
+  for (const k of ["background", "notice", "hold"] as const) {
+    const v = typed[k]?.trim();
+    if (p.pays === "plan" && v) next[k] = /^\d+$/.test(v) ? Number(v) : (v as unknown as number); else if (p.pays === "plan") delete next[k];
+  }
+  const why = presetProblem(next);
+  if (why) return { refused: line("defaultNotSaved", { reason: why }) };
   return checked({ ...a, presets: a.presets.map((x) => (presetId(x) === id ? next : x)) });
 }
 

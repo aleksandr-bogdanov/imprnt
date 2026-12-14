@@ -11,7 +11,7 @@ import { boardAddresses, widerParts } from "../listen.ts";
 import { PinnedClock } from "../clock.ts";
 import { bindOnly, startBoard } from "./server.ts";
 import { testBoard, type TestBoard } from "./test-board.ts";
-import { settingHelp } from "./pages.ts";
+import { settingHelp } from "./settings/fields.ts";
 
 afterEach(doneAll);
 

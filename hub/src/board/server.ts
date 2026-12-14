@@ -17,14 +17,14 @@ import { linkFree, machineLogin, type Home } from "../home.ts";
 import { listening, widerParts, type Listening } from "../listen.ts";
 import type { Log } from "../log.ts";
 import type { Machine } from "../prerequisites.ts";
-import { addPreset, setRoom, modelsOf, presetProblem, removePreset, setHousehold, setLines, setLogin, setPerson, setPrice, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
+import { addPreset, editPreset, setRoom, modelsOf, presetProblem, removePreset, setHousehold, setLines, setLogin, setPerson, setPrice, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
 import { readSettings, saveAgents, saveSettings, SETTING_KEYS, SETTINGS, underSettingsLock, type SettingKey } from "../settings/settings.ts";
 import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
 import type { Tailscale } from "../tailscale.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { asset, t, type Page } from "./html.ts";
+import { asset, esc, t, type Page } from "./html.ts";
 import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { heldMessages } from "../messages/messages.ts";
@@ -34,10 +34,15 @@ import { stopWorker } from "../workers/workers.ts";
 import { finishCouncil, stopCouncil } from "../councils/councils.ts";
 import { setCouncils } from "../councils/board.ts";
 import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
-import { chatPage, dashboardsPage, emptyPage, emptyPageWith, LIMITS, notFoundPage, settingsPage, statusPage, type ChatView, type PersonRow, type SettingsView, type StatusData } from "./pages.ts";
+import { chatPage, dashboardsPage, emptyPage, emptyPageWith, notFoundPage, statusPage, type ChatView, type StatusData } from "./pages.ts";
+import { placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
+import { composeTyped } from "./settings/fields.ts";
+import { generatedName, COMBOS } from "./settings/agents.ts";
+import { URGENT } from "./settings/people.ts";
+import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
 import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
-import { addPersonSection, machineCards, machinePress, machinesSection, personPress, renamePress, type Pressed } from "./machines.ts";
+import { machineCards, machinePress, machinesSection, personPress, renamePress, type Pressed } from "./machines.ts";
 import { slotsPart } from "./slots.ts";
 import { askToJoin, expirePendingJoins, joinState } from "../machines/join.ts";
 import { keyHash } from "../machines/machines.ts";
@@ -56,10 +61,10 @@ import { backupPage, backupPress, type BackupBoard } from "../backup/board.ts";
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
-import { chatToolsSection, resultPage, toolCallback, toolPress, toolsPage, toolsSection } from "../tools/board.ts";
-import { retireUnbound, signInFor, tokenFor, toolsOf } from "../tools/logins.ts";
-import { changeRules, rulesPage } from "../zone/board.ts";
-import { pluginPeople, pluginsPage, pressPlugins } from "../plugins/board.ts";
+import { chatToolsSection, personTools, resultPage, toolCallback, toolPress, toolResult } from "../tools/board.ts";
+import { retireUnbound, signInFor, tokenFor } from "../tools/logins.ts";
+import { changeRules, rulesBody, type RulesOutcome } from "../zone/board.ts";
+import { personPlugins, pluginPeople, pressPlugins, type PluginDraft } from "../plugins/board.ts";
 import { currentRules } from "../zone/rules.ts";
 import { pressFix } from "../repair/fix.ts";
 import { allFrames, frame, FRAMED, grafanaUp, messageLink, newVersionQuestions } from "../grafana/board.ts";
@@ -68,7 +73,9 @@ import { dockerStartup } from "../grafana/startup.ts";
 import { DOCKER_INSTALL, DOCKER_NAME, DOCKER_START } from "../grafana/docker.ts";
 import { installCommandRefusal } from "../install-command.ts";
 import { shownTime } from "../chat/turns.ts";
-import { secretPress, secretsPage, type SecretsView } from "../secrets/board.ts";
+import { secretPress, secretsBody, type SecretsView } from "../secrets/board.ts";
+import { entries } from "../secrets/list.ts";
+import { kindOf } from "../secrets/store.ts";
 import { handOut } from "../secrets/handover.ts";
 
 // The Board: the Hub's web page, served with Bun.serve on the machine's Tailscale address and the machine itself only
@@ -142,18 +149,23 @@ export function bindOnly<T>(hostname: string | undefined, allowed: string[], ope
 }
 
 /** A preset as the Board's add form gives it: only the parts typed, so an empty field is no part. */
-function presetOfForm(text: (name: string) => string): Partial<Preset> {
+function presetOfForm(text: (name: string) => string, all: (name: string) => string[] = () => []): Partial<Preset> {
   const p: Record<string, unknown> = {};
   for (const k of ["engine", "model", "provider", "effort", "pays", "key", "description"]) if (text(k)) p[k] = text(k);
+  // Another model typed beside the list wins over the list (EN06).
+  if (text("model-other")) p.model = text("model-other");
+  // A name left empty is made from the choices, as Add a setup shows it (EN23).
+  if (!p.description && text("from-add") && p.engine && p.pays && p.model) p.description = generatedName({ engine: String(p.engine), pays: String(p.pays), model: String(p.model), provider: String(p.provider ?? "") });
   // A plan preset's three lines (LG14), kept as typed when they are no whole number, and refused as such.
   for (const k of ["background", "notice", "hold"]) if (text(k)) p[k] = /^\d+$/.test(text(k)) ? Number(text(k)) : text(k);
-  const models = text("models").split(",").map((m) => m.trim()).filter(Boolean);
-  if (models.length) p.models = models;
+  // Boxes of models post one value each, after an empty marker; an older form typed them with commas.
+  const models = [...all("models"), ...text("models").split(",")].map((m) => m.trim()).filter(Boolean);
+  if (models.length) p.models = [...new Set(models)];
   // Room is a number of tokens; what is typed that is no whole number is kept as typed, and refused as no room.
   const room = text("room").replace(/[\s,_]/g, "");
   if (room) p.room = /^\d+$/.test(room) ? Number(room) : (room as unknown as number);
-  // Whether its model sees images (VN20).
-  if (text("images")) p.images = true;
+  // Whether its model sees images (VN20): a ticked box posts yes before its off marker.
+  if (text("images") === "yes") p.images = true;
   return p as Partial<Preset>;
 }
 
@@ -280,17 +292,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const costs = [];
       for (const c of chats) { const cost = await costOf(q, c.id, since); costs.push({ id: c.id, chat: c.name, words: costWords(page, cost), sum: cost.sum, plan: cost.plan }); }
       const cutOff = await q`select distinct c.id, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by c.id` as { id: number; name: string }[];
-      const sendAgain = Object.fromEntries((await q`select machine, send_again_after from in_touch` as { machine: string; send_again_after: number }[]).map((r) => [r.machine, r.send_again_after]));
       const providers = await providersSection(q, page, readSettings(home.settings), machine, clock.now());
-      // Each person's tool logins follow the providers, when any person has a tool that signs in or takes a key (LG38 LG41).
-      const tools = toolsOf(readSettings(home.settings).agents).length ? await toolsSection(q, page, readSettings(home.settings), home) : "";
       // Each failed backup action's Retry, named by the warning it belongs to, as the Backup page names it (BK21).
       const retries = Object.fromEntries((await q`select machine, work, attempt, case when action = '' then work else work || ':' || action end as subject from backup_work where attempt is not null` as { machine: string; work: string; attempt: string; subject: string }[])
         .map((r) => [`${r.machine}/backup-failed:${r.subject}`, { machine: r.machine, work: r.work, attempt: r.attempt }]));
       const reports = await machineReports(q);
       const touch: Record<string, boolean> = {};
       for (const r of reports) touch[r.machine] = await inTouch(q, r.machine, machine, clock.now());
-      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, sendAgain, providers, tools, retries, touch };
+      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch };
     });
     // While the database does not answer, the check's findings cannot be stored: Status shows them as the check found
     // them, until the store holds a newer check, run here or anywhere, whose warnings are the current ones (X19).
@@ -304,7 +313,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
-      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, sendAgain: store.sendAgain, providers: store.providers, tools: store.tools, retries: store.retries, inTouch: store.touch } : {}),
+      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
@@ -353,20 +362,26 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const engineStop = new AbortController();
   let engineReading: Promise<unknown> | null = null;
   let engineSettings = "";
-  const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation) => {
+  /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
+  interface PartPress { secrets?: SecretsView; toolNote?: string; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
+  const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
     const r = readSettings(home.settings);
     const page = pageOf();
-    const people = await read((q) => q`select id, name, quiet, important, zone_join, ack_limit, start_limit, step_limit, delivery_limit, transcribe_limit from people order by id` as Promise<PersonRow[]>);
-    if (people) for (const person of people) {
-      const server = await read(q => personServer(q, person.id));
-      if (server) person.server_name = (await read(q => q`select name from discord_servers where id = ${server}`))?.[0]?.name ?? null;
-    }
+    // The people, each with the app they write from, their Discord server and the setups their open chats run on.
+    const people = await read(async (q) => {
+      const rows = await q`select p.id, p.name, p.quiet, p.important, p.zone_join, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit, p.transcribe_limit,
+        (select a.platform from accounts a where a.person = p.id order by a.platform limit 1) as app from people p order by p.id` as PersonRow[];
+      const chats = await q`select person, preset from chats where state in ('open', 'making')` as { person: number; preset: string | null }[];
+      for (const person of rows) {
+        const own = r.agents.people[String(person.id)]?.preset;
+        person.chats = chats.filter((c) => Number(c.person) === Number(person.id)).map((c) => ({ preset: c.preset ?? own ?? r.agents.household ?? null }));
+        const server = await personServer(q, person.id);
+        if (server) person.server_name = (await q`select name from discord_servers where id = ${server}` as { name: string }[])[0]?.name ?? null;
+      }
+      return rows;
+    });
     const cards = await read((q) => machineCards(q, clock.now(), r.settings.goneAfter));
-    // Each machine's working chats on its card (SL10 SL28).
-    const slots = await read(async (q) => new Map(await Promise.all((cards ?? []).filter((c) => c.row.state === "joined")
-      .map(async (c) => [c.row.machine, await slotsPart(q, page, r, c.row.machine, c.row.name, clock.now(), pressed?.kept)] as [string, string]))));
-    // The secret store has its own page, reached from the Settings page's index (SE12).
-    const machines = machinesSection(page, cards, pressed?.preview, slots, extra.press) + addPersonSection(page);
+    const joined = cards?.filter((c) => c.row.state === "joined");
     if (!engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
       engineReading = read(async (sql) => {
         const stop = new AbortController();
@@ -377,29 +392,76 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         }, () => clock.now());
       }).finally(() => { engineReading = null; });
     }
-    const offers = await read(sql => engineOffers(sql, page, [...new Set(r.agents.presets.map(p => p.engine))], confirm));
-    // A household setup may run on any machine: the lists of the engine versions its machines run, never another's, as
-    // `householdVersions` reads them (EN25).
-    const efforts = await read(async sql => await sql`with v as (select e.engine, e.version from machines m join engine_programs e on e.machine = m.machine
+    // The keys the household holds and how many secrets wait for a value, which the rail and the add form need on every tab.
+    const keys = await read(async (q) => {
+      const list = await entries(q, home, r, machine);
+      const set: Record<string, Date | null> = {};
+      for (const e of list) if (kindOf(e.name) === "key") set[e.name.slice("keys/".length)] = e.setAt;
+      return { unset: list.filter((e) => e.setAt === null).length, set };
+    });
+    const engineProblems = await read(async (q) => Object.fromEntries((await q`select e.engine, count(*)::int as n from machines m join engine_programs e on e.machine = m.machine
+      where m.state = 'joined' and (e.problem is not null or e.installing = 'failed') group by e.engine` as { engine: string; n: number }[]).map((x) => [x.engine, x.n])));
+    const base: SettingsView = { settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, people,
+      machines: joined?.map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra };
+    const place = placeOf(base);
+    const sub = base.press ? place.sub : extra.sub;
+    // Each tab reads only what it draws.
+    const panes: NonNullable<SettingsView["panes"]> = { keysUnset: keys?.unset, keysSet: keys?.set, ...(engineProblems ? { engineProblems } : {}),
+      slots: Object.fromEntries((joined ?? []).map((c) => [c.row.machine, machineSlots(r, c.row.machine).maxWorking])),
+      machinesNeed: cards?.some((c) => c.row.state === "asking" || c.available !== undefined || c.update?.state === "failed") ?? false };
+    if (place.tab === "agents") {
+      base.engineOffers = await read(sql => engineOffers(sql, page, [...new Set(r.agents.presets.map(p => p.engine))], confirm));
+      // A household setup may run on any machine: the lists of the engine versions its machines run, never another's, as
+      // `householdVersions` reads them (EN25).
+      base.efforts = await read(async sql => await sql`with v as (select e.engine, e.version from machines m join engine_programs e on e.machine = m.machine
                                                                  where m.state = 'joined' and e.version is not null)
-      select distinct l.engine, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
-      where l.version in (select v.version from v where v.engine = l.engine) or (l.version = '' and not exists (select 1 from v where v.engine = l.engine))
-      order by l.engine, effort` as { engine: string; effort: string }[]);
-    return html(settingsPage(page, { efforts, engineOffers: offers, settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, people, extra: machines,
-      machines: cards?.filter((c) => c.row.state === "joined").map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra }), page);
+        select distinct l.engine, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
+        where l.version in (select v.version from v where v.engine = l.engine) or (l.version = '' and not exists (select 1 from v where v.engine = l.engine))
+        order by l.engine, effort` as { engine: string; effort: string }[]);
+    }
+    if (place.tab === "machines") {
+      // Each machine's working chats on its card (SL10 SL28).
+      const slots = await read(async (q) => new Map(await Promise.all((joined ?? [])
+        .map(async (c) => [c.row.machine, await slotsPart(q, page, r, c.row.machine, c.row.name, clock.now(), pressed?.kept)] as [string, string]))));
+      panes.machines = machinesSection(page, cards, pressed?.preview, slots);
+    }
+    if (place.tab === "keys") {
+      const body = await read((q) => secretsBody(q, page, home, r, machine, part.secrets ?? {}));
+      if (body) panes.keys = body.html;
+    }
+    const person = place.tab === "people" && sub && /^\d+$/.test(sub) ? people?.find((p) => String(p.id) === sub) : undefined;
+    if (place.tab === "people" && sub && sub !== "new" && people && !person) return missing();
+    if (person) {
+      panes.tools = (await read((q) => personTools(q, page, r, home, person.id, person.name))) ?? "";
+      const chats = (await read((q) => pluginPeople(q)))?.find((p) => p.id === person.id);
+      if (chats) panes.plugins = personPlugins(page, home, chats, part.plugins?.notice, part.plugins?.draft);
+      if (part.toolNote) panes.tools = `<div class="note" role="status"><p>${part.toolNote}</p></div>` + panes.tools;
+    }
+    if (place.tab === "household" && sub === "shared-notes") {
+      const rules = part.rules ? null : await read((q) => currentRules(home, q));
+      if (rules !== undefined) panes.rules = rulesBody(page, rules ?? null, part.rules);
+    }
+    return html(settingsPage(page, { ...base, ...(sub !== undefined ? { sub } : {}), panes }), page);
   };
   /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
   const pressOf = (path: string, form: { get(name: string): unknown }) => {
     const text = (name: string) => { const v = form.get(name); return typeof v === "string" && v ? v : undefined; };
-    return { action: path, person: text("person"), machine: text("machine"), group: text("at") };
+    return { action: path, person: text("person"), machine: text("machine"), group: text("at") ?? text("engine"), ...(text("from") ? { from: text("from") } : {}) };
   };
+  /** The settings a form posted, its composite controls joined into the text each setting parses. */
   const typedOf = (form: { get(name: string): unknown }) => {
     const typed: Partial<Record<SettingKey, string>> = {};
     for (const key of SETTING_KEYS) {
       const v = form.get(key);
       if (typeof v === "string" && SETTINGS[key].where === "board") typed[key] = v;
     }
-    return typed;
+    return composeTyped(form, typed);
+  };
+  /** Every field of a refused form, a name posted more than once (boxes) kept one value per line, so it shows again as typed. */
+  const draftOf = (path: string, form: { entries(): IterableIterator<[string, unknown]> }) => {
+    const fields: Record<string, string> = {};
+    for (const [k, v] of form.entries()) if (k !== "version" && typeof v === "string") fields[k] = k in fields ? `${fields[k]}\n${v}` : v;
+    return { action: path, fields };
   };
 
   /** A chat's page, from the store; not found for a chat that is not there. */
@@ -430,13 +492,6 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (w === undefined) return html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
     if (w === null) return missing(`/workers/${id}`);
     return html(workerPage(page, w, readSettings(home.settings).agents, notice), page);
-  };
-
-  /** The Secrets page, from the store (SE12). */
-  const secretsView = async (v: SecretsView = {}) => {
-    const page = pageOf();
-    const body = await read((q) => secretsPage(q, page, home, readSettings(home.settings), machine, v));
-    return html(body ?? emptyPage(page, "secretsHeading", "storeUnreadable"), page);
   };
 
   /** A provider's page, from the store; not found for a provider the settings do not set up (LG10 LG20). */
@@ -678,13 +733,23 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         const page = pageOf();
         return html(emptyPageWith(page, to.moved), page);
       }
-      if (path === "/settings") return settingsView();
-      // The secret store's list (SE12).
-      if (path === "/secrets") return await secretsView();
-      // The zone's rules, changed only here (SZ07).
-      if (path === "/zone") { const page = pageOf(); return html(rulesPage(page, (await read((q) => currentRules(home, q))) ?? null), page); }
-      // Each person's Hub plugins and their switches (PL01 PL06 PL22).
-      if (path === "/plugins") { const page = pageOf(); return html(pluginsPage(page, home, await read((q) => pluginPeople(q))), page); }
+      if (path === "/settings") return settingsView({ index: true, tab: "agents" });
+      // Each tab at its own address, and the pages under a tab: add a setup, a person, add a person, the shared notes' rules.
+      const tab = path.match(/^\/settings\/([a-z]+)(?:\/(.+))?$/);
+      if (tab && (TABS as readonly string[]).includes(tab[1]!)) {
+        const sub = tab[2];
+        const known = sub === undefined || (tab[1] === "agents" && (sub === "new" || COMBOS.some((c) => `new/${c.id}` === sub))) || (tab[1] === "people" && (sub === "new" || /^\d+$/.test(sub))) || (tab[1] === "household" && sub === "shared-notes");
+        if (!known) return missing();
+        // A tool sign-in that came back opens on its person's page, with what it did (LG30).
+        const done = toolResult(new URL(request.url).searchParams.get("done"));
+        return settingsView({ tab: tab[1] as Tab, ...(sub ? { sub } : {}) }, null, undefined, done ? { toolNote: done } : {});
+      }
+      // The pages Settings took in answer at their new homes.
+      const moved: Record<string, string> = { "/secrets": "/settings/keys", "/plugins": "/settings/people", "/zone": "/settings/household/shared-notes", "/tools": "/settings/people" };
+      if (moved[path]) {
+        const done = path === "/tools" ? new URL(request.url).searchParams.get("done") : null;
+        return new Response(null, { status: 303, headers: { location: done ? `${moved[path]}?done=${encodeURIComponent(done)}` : moved[path]! } });
+      }
       if (path === "/chats") {
         const chats = await read((q) => chatsData(q, clock.now()));
         const held = await read((q) => heldMessages(q));
@@ -697,13 +762,6 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         // A callback the store could not handle is sent on all the same, so its code and state never stay in the address.
         const to = await read((q) => toolCallback(q, home, readSettings(home.settings), clock, new URL(request.url)));
         return new Response(null, { status: 303, headers: { location: to ?? resultPage(line("storeUnreadable")), "x-frame-options": "DENY" } });
-      }
-      if (path === "/tools") {
-        // The tool logins, with what a sign-in that came back did (LG30 LG38).
-        const page = pageOf();
-        const r = readSettings(home.settings);
-        const body = await read((q) => toolsPage(q, page, r, home, undefined, new URL(request.url).searchParams.get("done")));
-        return html(body ?? emptyPage(page, "toolsHeading", "storeUnreadable"), page);
       }
       const provider = path.match(/^\/providers\/([a-z0-9._-]+)$/i);
       if (provider) return await providerView(provider[1]!);
@@ -736,20 +794,20 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const secret = path.match(/^\/secrets\/(set|show|remove)$/);
     if (secret) {
       const v = await read((q) => secretPress(q, home, readSettings(home.settings), machine, clock, secret[1]!, form));
-      if (v === undefined) return await secretsView({ notice: line("storeUnreadable") });
+      if (v === undefined) return await settingsView({ tab: "keys" }, null, undefined, { secrets: { notice: line("storeUnreadable") } });
       if (v === null) return missing();
       if (v.notice && secret[1] !== "show") log.write("info", "logSettingsSaved", { settings: v.notice });
-      return await secretsView(v);
+      return await settingsView({ tab: "keys" }, null, undefined, { secrets: v });
     }
     // A tool's Log in, Change, Cancel or key (LG30 LG41 LG06 LG33).
     const tool = path.match(/^\/tools\/(login|change|cancel|key)$/);
     if (tool) {
-      const page = pageOf();
       const r = readSettings(home.settings);
       const said = await read((q) => toolPress(q, r, home, machine, clock, tool[1]!, form));
       if (said === null) return missing();
-      const body = await read((q) => toolsPage(q, page, r, home, said ?? undefined));
-      return html(body ?? emptyPage(page, "toolsHeading", "storeUnreadable"), page);
+      // The answer is the person's page, at their tools: a saved key or a cancel fades, a sign-in's link stays to be pressed.
+      const person = String(form.get("person") ?? "");
+      return await settingsView({ tab: "people", sub: person }, null, undefined, { toolNote: said === undefined ? esc(line("storeUnreadable")) : said });
     }
     const backup = path.match(/^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/);
     if (backup) {
@@ -808,47 +866,36 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (path === "/settings") {
       const typed = typedOf(form);
       const press = pressOf(path, form);
+      const tab = tabOfForm(form, typed);
       // The one writer, under the settings' lock in the store: with no store to hold it, nothing is saved.
       const saved = await read((q) => underSettingsLock(q, () => saveSettings(home.settings, typed, String(form.get("version") ?? ""))));
-      if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), typed, press });
+      if (saved === undefined) return settingsView({ tab, notice: line("settingsNoStore"), typed, press });
       if (saved.ok) {
         if (saved.changed.length) log.write("info", "logSettingsSaved", { settings: saved.changed.map((k) => line(SETTINGS[k].label)).join(", ") });
-        return settingsView({ notice: line("settingsSaved"), changed: saved.changed, press });
+        return settingsView({ tab, notice: line("settingsSaved"), changed: saved.changed, press });
       }
-      return settingsView({ notice: saved.line, typed, stale: saved.why === "stale", press });
+      return settingsView({ tab, notice: saved.line, typed, stale: saved.why === "stale", press });
     }
     if (path === "/settings/current") {
       const action = form.get("draft-action");
       const fields = Object.fromEntries([...form.entries()].filter(([k, v]) => k.startsWith("draft-") && k !== "draft-action" && typeof v === "string").map(([k, v]) => [k.slice(6), String(v)]));
-      return settingsView({ typed: typedOf(form), current: true, ...(typeof action === "string" && action.startsWith("/presets/") ? { presetDraft: { action, fields } } : {}) });
+      const typed = typedOf(form);
+      const draft = typeof action === "string" && (action.startsWith("/presets/") || action.startsWith("/people/")) ? { presetDraft: { action, fields } } : {};
+      return settingsView({ tab: tabOfForm(form, typed), typed, current: true, ...draft, ...("presetDraft" in draft ? { press: { action: String(action), person: fields.person } } : {}) });
     }
     if (path === "/zone") {
-      const page = pageOf();
       const o = await read((q) => changeRules({ home, sql: q, programs: deps.programs, machine, clock }, { text: String(form.get("text") ?? ""), language: String(form.get("language") ?? ""), yes: form.get("yes") === "yes", version: String(form.get("version") ?? "") }));
-      return o === undefined ? html(emptyPage(page, "zoneRulesHeading", "storeUnreadable"), page) : html(rulesPage(page, null, o), page);
+      return settingsView({ tab: "household", sub: "shared-notes" }, null, undefined, o === undefined ? {} : { rules: o });
     }
     if (path === "/plugins/save" || path === "/plugins/switch") {
       const text = (name: string) => { const v = form.get(name); return typeof v === "string" ? (name === "text" ? v.replace(/\r\n/g, "\n").trim() : v.trim()) : ""; };
       const said = await read((q) => pressPlugins(q, home, path, text));
       if (said === null) return missing();
       if (said !== undefined) log.write("info", "logAgentsSaved", { what: said });
-      const page = pageOf();
-      // A new plugin's refused save comes back with what was typed, in its open form.
+      // A new plugin's refused save comes back with what was typed, in its open form, on the person's page.
       const typed = path === "/plugins/save" && text("fresh") === "yes" && said !== line("pluginSaved", { name: text("name") })
         ? { person: text("person"), name: text("name"), kind: text("kind"), text: text("text") } : undefined;
-      return html(pluginsPage(page, home, await read((q) => pluginPeople(q)), said ?? line("settingsNoStore"), typed), page);
-    }
-    if (path === "/machines/send-again") {
-      // A machine's Send again after, whole seconds (CT02).
-      const typed = String(form.get("seconds") ?? "").trim();
-      const bad = line("settingsBad", { setting: line("machineSendAgain"), reason: line("badSeconds", { min: 1, max: 3600 }) });
-      if (!/^\d+$/.test(typed) || Number(typed) < 1 || Number(typed) > 3600) return await status(bad);
-      // A machine not heard from yet is kept as not in touch: its time is none of its own.
-      const saved = await read((q) => q`insert into in_touch (machine, at, send_again_after) values (${String(form.get("machine") ?? "")}, to_timestamp(0), ${Number(typed)})
-                                         on conflict (machine) do update set send_again_after = excluded.send_again_after returning machine`);
-      if (saved === undefined) return await status(line("settingsNoStore"));
-      log.write("info", "logSettingsSaved", { settings: line("machineSendAgain") });
-      return await status(line("statusSendAgainSaved", { machine: String(form.get("machine") ?? ""), seconds: Number(typed) }), undefined, true);
+      return settingsView({ tab: "people", sub: text("person") }, null, undefined, { plugins: { notice: said ?? line("settingsNoStore"), ...(typed ? { draft: typed } : {}) } });
     }
     const machinesAct = path.match(/^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/);
     if (machinesAct) {
@@ -865,8 +912,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       return settingsView(pressed.notice ? { notice: pressed.notice, press } : { press }, pressed);
     }
     if (path === "/people/add") {
-      const r = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, form));
-      return settingsView({ notice: r?.said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? ""), name: r?.name ?? String(form.get("name") ?? ""), vault: String(form.get("vault") ?? "") } });
+      // The app, its account ID and the server ID, each in a field of its own, make the account line Add a person reads;
+      // a form that posts that line as typed keeps it (BD49).
+      const text = (name: string) => String(form.get(name) ?? "").trim();
+      const accounts = text("accounts") || (text("app") === "telegram" ? `telegram ${text("account")}` : text("app") ? `discord ${text("account")} ${text("server")} ${text("general")}`.trim() : "");
+      const asked = new FormData();
+      for (const [k, v] of form.entries()) asked.append(k, v);
+      asked.set("accounts", accounts);
+      const r = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, asked));
+      return settingsView({ notice: r?.said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: text("accounts"), name: r?.name ?? text("name"), vault: text("vault"), app: text("app"), account: text("account"), server: text("server") } });
     }
     if (path === "/people/name") {
       const press = pressOf(path, form);
@@ -881,13 +935,17 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (path === "/people/quiet") {
       // A person's quiet hours and the line types that still reach them meanwhile, kept with the person in the store (X26).
       const person = Number(form.get("person"));
-      const quiet = String(form.get("quiet") ?? "").trim();
+      // Two times of day make the quiet hours; both empty is none. A form that posts the range as typed keeps it.
+      const from = String(form.get("quiet-from") ?? "").trim();
+      const until = String(form.get("quiet-to") ?? "").trim();
+      const quiet = form.has("quiet") ? String(form.get("quiet") ?? "").trim() : from || until ? `${from}-${until}` : "";
       const kinds = new Set(LINE_TYPES.map(([k]) => k as string));
-      const important = form.getAll("important").map(String).filter((k) => kinds.has(k));
+      // What still reaches the person: only answers, the urgent kinds, or the kinds ticked (X26).
+      const mode = String(form.get("important-mode") ?? "custom");
+      const important = mode === "answers" ? [] : mode === "urgent" ? URGENT : form.getAll("important").map(String).filter((k) => kinds.has(k));
       const press = pressOf(path, form);
       // A refusal keeps every field as typed; the kinds of line are many values of one name, kept one per line.
-      const draft = { action: path, fields: { person: String(form.get("person") ?? ""), quiet: String(form.get("quiet") ?? ""), important: form.getAll("important").map(String).join("\n"),
-        ...Object.fromEntries(LIMITS.map(([name]) => [name, String(form.get(name) ?? "")])) } };
+      const draft = draftOf(path, form);
       if (quiet && !QUIET.test(quiet)) return settingsView({ notice: line("settingsBad", { setting: line("personQuietName"), reason: line("badQuiet", { example: QUIET_EXAMPLE }) }), press, presetDraft: draft });
       // A person's late limits, in seconds, each kept as it is when its field is left empty (MS13 MS07).
       const limits: Record<string, number | null> = {};
@@ -972,18 +1030,21 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (form.get("answer") === "yes") {
         await read(q => askEngineInstall(q, home, target.machine, target.engine));
       }
-      return settingsView({}, null, form.get("answer") === "preview" ? target : undefined);
+      return settingsView({ press: { action: path, group: target.engine } }, null, form.get("answer") === "preview" ? target : undefined);
     }
     if (path.startsWith("/presets/")) {
       const text = (name: string) => { const v = form.get(name); return typeof v === "string" ? v.trim() : ""; };
       const people = await read((q) => q`select id, name from people` as Promise<{ id: number; name: string }[]>);
       const names = Object.fromEntries((people ?? []).map((p) => [String(p.id), p.name]));
       // A new setup on an effort its engine's latest list for one of its models lacks is refused in the engine's terms (EN25).
-      const adding = path === "/presets/add" ? presetOfForm(text) : null;
+      const adding = path === "/presets/add" ? presetOfForm(text, (name) => form.getAll(name).map(String)) : null;
       const unlisted = adding && !presetProblem(adding) ? await read((q) => effortUnlisted(q, adding as Preset, modelsOf(adding as Preset))) : null;
       const changes: Record<string, (a: Agents) => Changed> = {
         "/presets/add": (a) => unlisted ? { refused: line("presetNotAdded", { reason: unlisted }) } : addPreset(a, adding),
         "/presets/room": (a) => setRoom(a, text("preset"), text("room")),
+        // Everything a setup has beyond its ID, in one press (EN04).
+        "/presets/edit": (a) => editPreset(a, text("preset"), { description: text("description"), key: text("key"), images: text("images") === "yes", room: text("room"),
+          background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
         "/presets/remove": (a) => removePreset(a, text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
         "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), model: text("model"), machine: text("machine"), fallback: text("fallback") }),
@@ -991,7 +1052,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         "/presets/councils": (a) => setCouncils(a, text("person"), { council: text("council"), councils: text("councils"), seats: text("seats") }),
         // Page 208's settings on the Board (X16): a plan preset's three lines, the plan logins, the prices.
         "/presets/lines": (a) => setLines(a, text("preset"), { background: text("background"), notice: text("notice"), hold: text("hold") }),
-        "/presets/login": (a) => setLogin(a, { engine: text("engine"), person: text("person"), machines: text("machines"), remove: text("remove") === "yes" }),
+        // A login's machines come as boxes by machine, one value each, or as one typed list.
+        "/presets/login": (a) => setLogin(a, { engine: text("engine"), person: text("person"), machines: form.getAll("machines").map(String).filter(Boolean).join(", "), remove: text("remove") === "yes" }),
         "/presets/price": (a) => setPrice(a, { model: text("model"), input: text("input"), output: text("output"), cached: text("cached"), from: text("from"), remove: text("remove") === "yes" }),
         // A person's tool, its address, and whether it signs in or takes a key (LG30 LG33).
         "/presets/tool": (a) => setTool(a, { person: text("person"), name: text("name"), url: text("url"), login: text("login"), clientId: text("clientId"), scopes: text("scopes"), remove: text("remove") === "yes" }),
@@ -1009,7 +1071,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), press: pressOf(path, form) });
       if (saved.ok) log.write("info", "logAgentsSaved", { what: saved.said });
       return settingsView({ notice: saved.ok ? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
-        ...(!saved.ok ? { presetDraft: { action: path, fields: Object.fromEntries([["images", ""], ...[...form.entries()].filter(([k, v]) => k !== "version" && typeof v === "string").map(([k, v]) => [k, String(v)])]) } } : {}) });
+        ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); d.fields.images ??= ""; return d; })() } : {}) });
     }
     return missing();
   };

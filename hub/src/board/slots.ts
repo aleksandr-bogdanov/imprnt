@@ -15,7 +15,7 @@ const KEYS = Object.keys(SLOT_RANGES) as (keyof MachineSlots)[];
 /** What each number counts, shown beside its field. */
 const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "statusUnitChats", spare: "statusUnitChats", fewest: "statusUnitChats", margin: "statusUnitMegabytes", ownLimit: "statusUnitMegabytes" };
 
-type Typed = Partial<Record<keyof MachineSlots, string>>;
+type Typed = Partial<Record<keyof MachineSlots | "sendAgain", string>>;
 
 /**
  * A save of one machine's numbers the Board did not make: what was typed, kept in its fields (BD46); with `fits`, held
@@ -39,7 +39,7 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
   const set = machineSlots(read, machine);
   const count = await slotCount(sql, read, machine);
   const rec = await recommend(sql, read, machine, now);
-  const out: string[] = [`<h4>${t(page, "slotsHeading")}</h4>`];
+  const out: string[] = [];
   // Below the minimum, it runs as the minimum and says so (SL11).
   if (count.set < count.minimum) out.push(`<p>${t(page, "slotsBelowWhat", { machine: name, set: count.set, least: count.minimum })} ${t(page, "slotsBelowTodo")}</p>`);
   if (rec) {
@@ -52,9 +52,9 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
   const typed = kept?.machine === machine ? kept.typed : undefined;
   if (typed && kept!.fits !== undefined) {
     out.push(`<p>${t(page, "slotsAbove", { fits: kept!.fits })}</p><form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", kept!.version)}${hidden("anyway", "1")}` +
-      KEYS.filter((k) => typed[k] !== undefined).map((k) => hidden(k, typed[k]!)).join("") + `<button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "buttonSaveAnyway")}</button></form>`);
+      KEYS.filter((k) => typed[k] !== undefined).map((k) => hidden(k, typed[k]!)).join("") + (typed.sendAgain !== undefined ? hidden("sendAgain", typed.sendAgain) : "") + `<button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "buttonSaveAnyway")}</button></form>`);
   }
-  const fields = KEYS.map((k) => {
+  const field = (k: keyof MachineSlots) => {
     const v = typed?.[k] ?? (set[k] === null ? "" : String(set[k]));
     const r = SLOT_RANGES[k];
     // A whole number in its range, with its unit; a refused value that is no number stays as typed, in a text box (BD46).
@@ -62,8 +62,17 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     const id = `slots-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}-${k}`;
     return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
       `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div><p class="hint">${t(page, SLOT_ABOUTS[k])}</p></div>`;
-  }).join("");
-  out.push(`<form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", read.version)}${fields}<div class="actions"><button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "settingsSave")}</button></div></form>`);
+  };
+  // How long the main machine waits before it sends a message to this machine again, kept with the machine (CT02).
+  const again = typed?.sendAgain ?? String((await sql`select send_again_after from in_touch where machine = ${machine}` as { send_again_after: number }[])[0]?.send_again_after ?? 30);
+  const sendId = `send-again-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}`;
+  const sendAgain = `<div class="field"><label for="${sendId}">${t(page, "machineSendAgain")}</label><div class="with-unit"><input id="${sendId}" type="number" name="sendAgain" min="1" max="3600" step="1" inputmode="numeric" value="${esc(again)}">` +
+    `<span class="unit">${t(page, "statusUnitSeconds")}</span></div><p class="hint">${t(page, "statusSendAgainHint")}</p></div>`;
+  const more = KEYS.filter((k) => k !== "maxWorking");
+  const open = typed !== undefined && (more.some((k) => typed[k] !== undefined && typed[k] !== String(set[k] ?? "")) || typed.sendAgain !== undefined);
+  out.push(`<form method="post" action="/machines/slots" data-group>${hidden("machine", machine)}${hidden("version", read.version)}${field("maxWorking")}` +
+    `<details class="more"${open ? " open" : ""}><summary>${t(page, "machineAdvanced")}</summary><div class="more-body">${more.map(field).join("")}${sendAgain}</div></details>` +
+    `<div class="actions group-save"><button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "settingsSave")}</button></div></form>`);
   return out.join("");
 }
 
@@ -100,6 +109,17 @@ export async function slotsPress(sql: SQL, file: string, read: Read, action: "sl
       return { kept: { machine, typed, version, fits: rec.fits } };
     }
   }
-  const r = await underSettingsLock(sql, () => saveMachineSlots(file, version, machine, typed));
-  return r.ok ? { notice: line("settingsSaved") } : { notice: r.line, kept: { machine, typed, version } };
+  // Send again after is kept with the machine in the store, written once the settings saved (CT02).
+  const again = action === "slots" ? form.get("sendAgain") : null;
+  const seconds = typeof again === "string" ? again.trim() : "";
+  if (seconds && (!/^\d+$/.test(seconds) || Number(seconds) < 1 || Number(seconds) > 3600)) {
+    return { notice: line("settingsBad", { setting: line("machineSendAgain"), reason: line("badSeconds", { min: 1, max: 3600 }) }), kept: { machine, typed: { ...typed, sendAgain: seconds }, version } };
+  }
+  const slots = Object.fromEntries(Object.entries(typed).filter(([k]) => k !== "sendAgain")) as Typed;
+  const r = await underSettingsLock(sql, () => saveMachineSlots(file, version, machine, slots as Partial<Record<keyof MachineSlots, string>>));
+  if (!r.ok) return { notice: r.line, kept: { machine, typed: { ...typed, ...(seconds ? { sendAgain: seconds } : {}) }, version } };
+  // A machine not heard from yet is kept as not in touch: its time is none of its own.
+  if (seconds) await sql`insert into in_touch (machine, at, send_again_after) values (${machine}, to_timestamp(0), ${Number(seconds)})
+                         on conflict (machine) do update set send_again_after = excluded.send_again_after`;
+  return { notice: line("settingsSaved") };
 }

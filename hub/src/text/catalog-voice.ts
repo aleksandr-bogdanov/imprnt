@@ -82,7 +82,7 @@ export const VOICE_LINES = {
   settingDeleteAfterAbout: board("After how many days stored voice notes, their words and received files are deleted, counted from when the chat has read them. 0 days keeps them for good."),
   badDays: board("it takes a whole number of days, from {min} to {max} days"),
   personTranscribeLimit: board("Seconds this person waits for a voice note's words before its card says so"),
-  presetSeesImages: board("Its model sees images"),
+  presetSeesImages: board("Sees images"),
 
   // The Hub's MCP tool that sends a file (VN26).
   mcpSendFileAbout: board("Send a file to the person in this chat: a photo, a PDF, anything you made or found. It goes out attached to your answer. Give the file's full path; it must be in this chat's own folders or your working folder."),

@@ -59,8 +59,8 @@ export const BOARD_PAGES_LINES = {
   secretKeep: board("Keep it"),
   secretsUnsetCount: board("{n} not set"),
   buttonHide: board("Hide"),
-  secretLoginWhere: board("Log in on the Tool logins page"),
-  secretLoginChange: board("Change the login on the Tool logins page"),
+  secretLoginWhere: board("Sign in on {person}'s page"),
+  secretLoginChange: board("Change the login on {person}'s page"),
   secretDiscordServer: board("Discord server: {server}"),
 
   // Tool logins (LG30 LG33 LG38).

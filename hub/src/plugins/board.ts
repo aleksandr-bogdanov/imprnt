@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { esc, field, layout, refused, t, toast, type Page } from "../board/html.ts";
+import { esc, field, refused, t, toast, type Page } from "../board/html.ts";
 import type { Home } from "../home.ts";
 import { agentsFromFile, type Agents, type PersonSetup } from "../engines/presets.ts";
 import { listed } from "../chat/posts.ts";
@@ -41,12 +41,11 @@ function where(p: Plugin, chats: PersonChats["chats"]): Line {
 /** What a new plugin's form held when its save was refused, so it shows again as typed. */
 export interface PluginDraft { person: string; name: string; kind: string; text: string }
 
-export function pluginsPage(page: Page, home: Home, people: PersonChats[] | undefined, notice?: Line, draft?: PluginDraft): string {
+/** One person's Hub plugins, on their page in Settings; a press's line shows at the foot of the screen. */
+export function personPlugins(page: Page, home: Home, person: PersonChats, notice?: Line, draft?: PluginDraft): string {
   const r = readSettings(home.settings);
   const version = `<input type="hidden" name="version" value="${esc(r.version)}">`;
-  page.here = "/settings";
-  page.crumb = `<a href="/settings">${t(page, "navSettings")}</a>`;
-  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing") || people?.some((p) => pluginsOf(r.agents, p.id).some((x) => notice === line("pluginNameTaken", { name: x.name }))));
+  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing") || pluginsOf(r.agents, person.id).some((x) => notice === line("pluginNameTaken", { name: x.name })));
   const kinds = (now?: PluginKind) => PLUGIN_KINDS.map((k) => `<option value="${k}"${k === now ? " selected" : ""}>${t(page, KIND_WORDS[k])}</option>`).join("");
   // Each plugin's form has fields of its own ids, so each label names its own field.
   let forms = 0;
@@ -55,7 +54,7 @@ export function pluginsPage(page: Page, home: Home, people: PersonChats[] | unde
     const id = `pl-${person}-${++forms}`;
     const was = p && !("person" in p) ? p : undefined;
     // A new plugin's refused save returns the page at its open form.
-    return `<form method="post" action="/plugins/save${was ? "" : `#plugin-new-${person}`}">${version}<input type="hidden" name="person" value="${person}">` +
+    return `<form method="post" action="/plugins/save#${was ? "plugins" : `plugin-new-${person}`}">${version}<input type="hidden" name="person" value="${person}">` +
       (was ? `<input type="hidden" name="was" value="${esc(was.name)}">` : `<input type="hidden" name="fresh" value="yes">`) +
       `<div class="fields c2">${field(`${id}-name`, t(page, "pluginName"), `<input id="${id}-name" name="name" value="${esc(p?.name ?? "")}" autocomplete="off">`)}` +
       field(`${id}-kind`, t(page, "pluginKind"), `<select id="${id}-kind" name="kind">${kinds(p?.kind as PluginKind | undefined)}</select>`) + `</div>` +
@@ -74,7 +73,7 @@ export function pluginsPage(page: Page, home: Home, people: PersonChats[] | unde
       `<input type="hidden" name="chat" value="${chat ?? ""}"><div class="seg pl-seg" role="group" aria-label="${label}">` +
       options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
   };
-  const body = people === undefined ? `<p class="note strong">${t(page, "storeUnreadable")}</p>` : people.map((person) => {
+  const body = [person].map((person) => {
     const list = pluginsOf(r.agents, person.id);
     const over = pluginOverflow(list);
     const old = oldChats(home, r.agents, person);
@@ -94,13 +93,13 @@ export function pluginsPage(page: Page, home: Home, people: PersonChats[] | unde
         (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
         `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");
-    return `<section class="pl-person"><h2>${esc(person.name)}</h2>` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
+    return `<div class="pl-person">` + (over ? `<p class="note strong">${t(page, "pluginsOverWarning", { over, limit: PLUGIN_CHARACTERS })}</p>` : "") +
       (old.length ? `<p class="note">${t(page, old.length === 1 ? "pluginsOldOne" : "pluginsOld", { chats: listed(old) })}</p>` : "") +
       (list.length ? `<ul class="cards wide pl-list">${items}</ul>` : `<p class="empty">${t(page, "pluginsNone")}</p>`) +
       (() => { const mine = draft && draft.person === String(person.id) ? draft : undefined;
-        return `<details class="section" id="plugin-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "pluginNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></section>`; })();
+        return `<details class="section" id="plugin-new-${person.id}"${mine ? " open" : ""}><summary><h3>${t(page, "pluginNew")}</h3></summary><div class="in">${form(person.id, mine)}</div></details></div>`; })();
   }).join("");
-  return layout(page, "pluginsHeading", `<p class="soft pl-about">${t(page, "pluginsAbout")}</p>` + body);
+  return `<p class="hint pl-about">${t(page, "pluginsAbout")}</p>` + body;
 }
 
 type Form = (name: string) => string;

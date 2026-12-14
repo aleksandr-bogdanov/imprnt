@@ -12,23 +12,24 @@ import { nonce, OAuthRefused } from "./oauth.ts";
 import { setSecret } from "../secrets/store.ts";
 import { cancelSignIns, keyFile, keyName, readKey, saveKey, signedIn, startSignIn, toolLogin, toolOf, toolsOf, usable, type ToolSpec } from "./logins.ts";
 
-// The Board's tool logins (LG30 LG33 LG38 LG41 LG06 LG07): the Status page lists each person's tools with their state
-// and the account each is signed in to, with Log in, Cancel and Change; a key tool takes its key here. The browser
-// comes back from a tool's own sign-in to this Board's callback. The Settings page's Tool form adds, changes and removes
-// a person's tool.
+// The Board's tool logins (LG30 LG33 LG38 LG41 LG06 LG07): each person's page in Settings lists their tools with their
+// state and the account each is signed in to, with Sign in, Cancel and Change account; a key tool takes its key there.
+// The browser comes back from a tool's own sign-in to this Board's callback, which sends it on to that person's page.
+// The same page's Tool form adds, changes and removes the person's tools.
 
 /** One tool's row: its state, its account, its link while a sign-in waits, and its buttons. */
 async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: string, full = true): Promise<string> {
   const hidden = `<input type="hidden" name="person" value="${spec.person}"><input type="hidden" name="tool" value="${esc(spec.name)}">`;
-  const button = (action: string, key: Parameters<typeof t>[1]) => `<form method="post" action="/tools/${action}">${hidden}<button type="submit">${t(page, key)}</button></form>`;
+  const button = (action: string, key: Parameters<typeof t>[1]) => `<form method="post" action="/tools/${action}">${hidden}<button type="submit" formaction="/tools/${action}#tools">${t(page, key)}</button></form>`;
+  const where = `/settings/people/${spec.person}#tools`;
   const head = t(page, "toolRowHead", { person, tool: spec.name });
   if (spec.login === "key") {
     // A key typed for another address of the tool is no key for this one (LG29).
     const said = readKey(home, spec) ? t(page, "toolKeySet", { time: time(page, statSync(keyFile(home, spec.person, spec.name)).mtime) }) : t(page, "toolKeyNone");
     const id = `tool-${spec.person}-${esc(spec.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;
-    const form = `<form method="post" action="/tools/key">${hidden}<div class="sec-set"><label for="${id}">${t(page, "toolKeyLabel")}</label><input id="${id}" type="password" name="key" value="" autocomplete="off"><button type="submit">${t(page, "buttonToolKey")}</button></div></form>`;
+    const form = `<form method="post" action="/tools/key#tools">${hidden}<div class="sec-set"><label for="${id}">${t(page, "toolKeyLabel")}</label><input id="${id}" type="password" name="key" value="" autocomplete="off"><button type="submit">${t(page, "buttonToolKey")}</button></div></form>`;
     const mark = readKey(home, spec) ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
-    return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${full || readKey(home, spec) ? said : `<a href="/tools">${said}</a>`}</p>${full ? form : ""}</div></li>`;
+    return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${full || readKey(home, spec) ? said : `<a href="${where}">${said}</a>`}</p>${full ? form : ""}</div></li>`;
   }
   const login = await toolLogin(sql, spec.person, spec.name);
   const works = usable(login, spec);
@@ -42,17 +43,16 @@ async function rowOf(sql: SQL, page: Page, home: Home, spec: ToolSpec, person: s
   if (waiting) said.push(waiting.link ? `${t(page, "toolRowWaiting")} <a href="${esc(waiting.link)}">${t(page, "toolOpenLink")}</a>` : t(page, "toolRowWaiting"));
   const press = waiting ? button("cancel", "buttonToolCancel") : works ? button("change", "buttonToolChange") : button("login", "buttonToolLogIn");
   const mark = waiting ? dot("idle") : login && works ? `<span class="dot ok" aria-hidden="true"></span>` : dot("bad");
-  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? t(page, "statusToolNever") : `<a href="/tools">${t(page, "toolRowNotSignedIn")}</a>`)}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
+  return `<li><div class="tool-row"><p class="tool-state">${mark}<strong>${head}</strong>${said.join(" · ") || (full ? t(page, "statusToolNever") : `<a href="${where}">${t(page, "toolRowNotSignedIn")}</a>`)}</p>${full ? `<div class="actions">${press}</div>` : ""}</div></li>`;
 }
 
-/** The Status page's tool logins: every person's tools that sign in or take a key (LG38 LG41). */
-export async function toolsSection(sql: SQL, page: Page, read: Read, home: Home): Promise<string> {
-  const specs = toolsOf(read.agents);
-  if (!specs.length) return `<h2>${t(page, "toolsHeading")}</h2><p>${t(page, "toolsNone")}</p>`;
-  const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
+/** A person's tools on their page in Settings, each with its state, its account and its one press (LG38 LG41). */
+export async function personTools(sql: SQL, page: Page, read: Read, home: Home, person: number, name: string): Promise<string> {
+  const specs = toolsOf(read.agents).filter((s) => s.person === person);
+  if (!specs.length) return "";
   const rows: string[] = [];
-  for (const s of specs) if (people.has(s.person)) rows.push(await rowOf(sql, page, home, s, people.get(s.person)!));
-  return `<h2>${t(page, "toolsHeading")}</h2>${httpsNotice(page, home, specs)}<ul>${rows.join("")}</ul>`;
+  for (const s of specs) rows.push(await rowOf(sql, page, home, s, name));
+  return `${httpsNotice(page, home, specs)}<ul class="lines tool-list">${rows.join("")}</ul>`;
 }
 
 /** Why no tool can sign in from this Board, while it has no HTTPS address for the tool to come back to (LG30). */
@@ -74,22 +74,8 @@ export async function chatToolsSection(sql: SQL, page: Page, read: Read, home: H
 /** The outcomes of sign-ins that came back, by the id their clean result page names: none is ever read from the address. */
 const RESULTS = new Map<string, Line>();
 
-/** The tools page: what a press or a sign-in did, then the tool logins. */
-export async function toolsPage(sql: SQL, page: Page, read: Read, home: Home, notice?: string, done?: string | null): Promise<string> {
-  const said = notice ?? (done ? esc(RESULTS.get(done) ?? "") : "");
-  // It sits under Status, where each person's tool logins are listed.
-  page.here = "/";
-  page.crumb = `<a href="/">${t(page, "navStatus")}</a>`;
-  // A saved key or a cancel only confirms the press; a sign-in's link, or why it failed, stays to be read and pressed.
-  if (said) toast(page, said, said !== esc(line("toolKeySaved")) && said !== esc(line("toolCancelled")));
-  const specs = toolsOf(read.agents);
-  if (!specs.length) return layout(page, "toolsHeading", `<div class="empty-state"><p>${t(page, "toolsNone")}</p><p>${t(page, "toolsAddWhere")}</p><p class="go"><a href="/settings">${t(page, "navSettings")}</a></p></div>`);
-  const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
-  const rows: string[] = [];
-  for (const s of specs) if (people.has(s.person)) rows.push(await rowOf(sql, page, home, s, people.get(s.person)!));
-  // The page is its own heading: no second "Tool logins" under the first.
-  return layout(page, "toolsHeading", `<p class="soft">${t(page, "toolsAbout")}</p>${httpsNotice(page, home, specs)}<ul class="cards wide tool-list">${rows.join("")}</ul>`);
-}
+/** What a sign-in that came back did, by the id its result page named; empty for an id this Board does not hold. */
+export const toolResult = (done: string | null): string => done ? esc(RESULTS.get(done) ?? "") : "";
 
 /**
  * A press on a tool's row: Log in and Change start a sign-in and show its link (LG30 LG41), Cancel ends every sign-in
@@ -127,15 +113,17 @@ export async function toolPress(sql: SQL, read: Read, home: Home, machine: strin
  */
 export async function toolCallback(sql: SQL, home: Home, read: Read, clock: Clock, url: URL): Promise<string> {
   const state = url.searchParams.get("state") ?? "";
-  return resultPage(state ? await signedIn(sql, home, read, clock, state, url.searchParams.get("code")) : line("toolNotOpen"));
+  // The person whose sign-in it was, read before the sign-in ends, so the result opens on their page.
+  const person = state ? (await sql`select person from tool_signins where nonce = ${state}` as { person: number }[])[0]?.person : undefined;
+  return resultPage(state ? await signedIn(sql, home, read, clock, state, url.searchParams.get("code")) : line("toolNotOpen"), person);
 }
 
 /** A clean result page for what a callback did, also one that could not be handled: its address names only an id. */
-export function resultPage(said: Line): string {
+export function resultPage(said: Line, person?: number): string {
   const id = nonce();
   RESULTS.set(id, said);
   for (const old of RESULTS.keys()) { if (RESULTS.size <= 100) break; RESULTS.delete(old); }
-  return `/tools?done=${id}`;
+  return person === undefined ? `/settings/people?done=${id}` : `/settings/people/${person}?done=${id}#tools`;
 }
 
 /**
@@ -143,18 +131,19 @@ export function resultPage(said: Line): string {
  * adds or changes one, open when a refused add came from it. The sign-in's client ID and scopes, which only some tools
  * that sign in want, fold away inside it.
  */
-export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false, signIn = false): string {
+export function toolSettings(page: Page, a: Agents, hidden: string, people: { id: number; name: string }[], open = false, signIn = false, only?: number): string {
   const name = (id: string) => esc(people.find((p) => String(p.id) === id)?.name ?? id);
   const how = (login?: string): LineKey => (login === "sign-in" ? "toolFormSignIn" : login === "key" ? "toolFormKey" : "toolFormNeither");
-  const entries = Object.entries(a.people).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
-  const items = entries.map(({ person, tool, server }) => `<li class="set-row"><span>${t(page, "toolEntry", { person: name(person), tool, url: server.url, how: line(how(server.login)) })}</span>` +
+  const entries = Object.entries(a.people).filter(([person]) => only === undefined || person === String(only)).flatMap(([person, s]) => Object.entries(s.mcp ?? {}).flatMap(([tool, server]) => ("url" in server ? [{ person, tool, server }] : [])));
+  const items = entries.map(({ person, tool, server }) => `<li class="line-row"><span>${t(page, "toolEntry", { person: name(person), tool, url: server.url, how: line(how(server.login)) })}</span>` +
     confirm(t(page, "settingRemove"), t(page, "confirmRemoveTool", { tool, person: people.find((p) => String(p.id) === person)?.name ?? person }),
       `<form method="post" action="/presets/tool">${hidden}<input type="hidden" name="remove" value="yes"><input type="hidden" name="person" value="${esc(person)}"><input type="hidden" name="name" value="${esc(tool)}">` +
       `<button type="submit" formaction="/presets/tool#tools">${t(page, "settingRemove")}</button></form>`) + `</li>`).join("");
   const field = (id: string, label: LineKey, control: string) => `<div class="field"><label for="${id}">${t(page, label)}</label>${control}</div>`;
   const typed = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
   const form = `<details class="fold set-add"${open ? " open" : ""}><summary>${t(page, "settingsAddTool")}</summary><form method="post" action="/presets/tool">${hidden}<div class="fields c2">` +
-    field("tool-person", "loginPerson", `<select id="tool-person" name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) +
+    // On a person's own page the tool is theirs; the page says whose.
+    (only === undefined ? field("tool-person", "loginPerson", `<select id="tool-person" name="person">${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select>`) : `<input type="hidden" name="person" value="${only}">`) +
     field("tool-name", "toolFormName", `<input id="tool-name" ${typed} name="name" value="">`) +
     field("tool-url", "toolFormUrl", `<input id="tool-url" type="url" inputmode="url" ${typed} name="url" value="">`) +
     field("tool-login", "toolFormHow", `<select id="tool-login" name="login">${["sign-in", "key", ""].map((v) => `<option value="${v}">${t(page, how(v))}</option>`).join("")}</select>`) +
@@ -162,5 +151,5 @@ export function toolSettings(page: Page, a: Agents, hidden: string, people: { id
     field("tool-client", "toolFormClientId", `<input id="tool-client" ${typed} name="clientId" value="">`) +
     field("tool-scopes", "toolFormScopes", `<input id="tool-scopes" ${typed} name="scopes" value="">`) +
     `</div></details><div class="actions"><button type="submit" formaction="/presets/tool#tools" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;
-  return `<p class="hint">${t(page, "toolSettingsAbout")}</p>${items ? `<ul class="rows set-list">${items}</ul>` : ""}${form}`;
+  return `<p class="hint">${t(page, "toolSettingsAbout")}</p>${items ? `<ul class="lines">${items}</ul>` : ""}${form}`;
 }
