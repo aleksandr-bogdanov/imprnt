@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { accessSync, constants, readFileSync, realpathSync } from "node:fs";
+import { accessSync, constants, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { linkFree, namedVaults, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
@@ -38,8 +38,11 @@ function within(folder: string, path: string): boolean {
   return r === "" || (r !== ".." && !r.startsWith(`..${sep}`) && !isAbsolute(r));
 }
 
-/** The parts of a Core vault the Hub reads and writes, each the kind it must be (IH26). */
-const PARTS: [string, "folder" | "file"][] = [[".imprnt", "folder"], [join(".imprnt", "settings.json"), "file"], ["wiki", "folder"], ["raw", "folder"], [".git", "folder"]];
+/**
+ * The parts of a Core vault the Hub reads and writes, each the kind it must be (IH26). Core's setup makes no `raw/`, so
+ * a vault has one only once a record was kept there: it is checked where it is.
+ */
+const PARTS: [string, "folder" | "file"][] = [[".imprnt", "folder"], [join(".imprnt", "settings.json"), "file"], ["wiki", "folder"], [".git", "folder"]];
 
 /**
  * Whether `folder` can be `person`'s vault on this machine, where it is (IH26 IH22): its real path when it can, else
@@ -52,12 +55,13 @@ export async function namedVault(d: { home: Home; programs: Machine; sql: SQL; s
   if (!isAbsolute(asked)) return { reason: line("vaultNotFull") };
   let path: string;
   try { path = realpathSync(asked); } catch { return { reason: line("vaultNotThere") }; }
-  if (PARTS.some(([part, leaf]) => linkFree(path, join(path, part), leaf) !== "ok")) return { reason: line("vaultNotCore") };
+  const parts: [string, "folder" | "file"][] = [...PARTS, ...(lstatSync(join(path, "raw"), { throwIfNoEntry: false }) ? [["raw", "folder"] as [string, "folder"]] : [])];
+  if (parts.some(([part, leaf]) => linkFree(path, join(path, part), leaf) !== "ok")) return { reason: line("vaultNotCore") };
   const home = realpathSync(d.home.root);
   if (within(home, path) || within(path, home)) return { reason: line("vaultInHome") };
   if ([...namedVaults(d.home)].some(([id, v]) => id !== person.id && (within(v, path) || within(path, v)))) return { reason: line("vaultOthers") };
   try {
-    for (const [part, leaf] of [["", "folder"] as const, ...PARTS]) accessSync(join(path, part), constants.R_OK | constants.W_OK | (leaf === "folder" ? constants.X_OK : 0));
+    for (const [part, leaf] of [["", "folder"] as const, ...parts]) accessSync(join(path, part), constants.R_OK | constants.W_OK | (leaf === "folder" ? constants.X_OK : 0));
   } catch { return { reason: line("vaultNoAccess") }; }
   const remote = referenceOf(d.home, "vault", person.id);
   const opened = await openRepo({ home: d.home, programs: d.programs, dir: path, remote, base: path, pairs: keyPairs(d.home), ...(d.signal ? { signal: d.signal } : {}) });

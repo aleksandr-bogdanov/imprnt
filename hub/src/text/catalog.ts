@@ -130,7 +130,7 @@ const LINES = {
   // Why a folder a person named is not used as their vault (IH26 IH22).
   vaultNotFull: board("it is not a full path"),
   vaultNotThere: board("nothing is there"),
-  vaultNotCore: board("it is not a Core vault: its settings, wiki, raw and git folders must all be there, none of them a link"),
+  vaultNotCore: board("it is not a Core vault: its settings, wiki and git folders must all be there, none of them a link, and its raw folder too where it has one"),
   vaultInHome: board("it is inside the Hub's own folder, or holds it"),
   vaultOthers: board("it is another person's vault on this machine"),
   vaultNoAccess: board("the Hub's account cannot read and write all of it"),
