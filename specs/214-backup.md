@@ -48,6 +48,7 @@ flowchart TD
 > - Backup archives and restore paths have fake-service coverage; destination sign-in and Linux archive-tool acceptance still require their platform checks.
 > - `BK02` `BK04` `BK07` `BK08` `BK09` `BK11` `BK12` `BK13` `BK15` `BK18` `BK22` `BK23` `BK25` `BK26` `BK29` `BK36` `BK37` `BK38` `BK39`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - [`X25`](000-everywhere.md) a readable transcript shows a chosen answer twice, inside its decision and again on its own, and a message from another chat's agent twice, the first time with no sender and no pasted-text marking.
+> - `BK02` a vault a person named outside the Hub's home ([`IH26`](200-install-hub.md)) is not in the notes archive, as a restore puts back only what was in the Hub's home; the zone's reference and every other vault are.
 > - `BK16` a whole restore from a copy made before a machine was retired, when the main machine's own store was lost too, lets that machine in again with its login and its secrets: nothing outside the store records the retire.
 
 ## Where does it live?

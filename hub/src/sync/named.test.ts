@@ -7,7 +7,7 @@ import { addOnePerson, makeVault } from "../chat/people.ts";
 import { fakePlatforms } from "../chat/test-chats.ts";
 import { FakeDiscord } from "../chat/test-discord.ts";
 import { FakeTelegram } from "../chat/test-telegram.ts";
-import { startOf } from "../engines/driver.ts";
+import { coreServerEnv, startOf } from "../engines/driver.ts";
 import { inHome, machineLogin, namedVaults, nameVault, personFolder, vaultPath } from "../home.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { connect } from "../store/postgres.ts";
@@ -65,7 +65,7 @@ test("[IH06][IH26][SR08] a person's vault is where this machine keeps it: a name
   expect(made).toEqual({ path: notes, reason: line("installNamedNotMade") });
 });
 
-test("[IH26] a named folder is used only when it is a full path to a Core vault outside the Hub's home, no other person's, that the Hub's account can read and write, with only git settings the sync works with; a remote of its own is refused by its name", async () => {
+test("[IH26] a named folder is used only when it is a full path to a Core vault outside the Hub's home, no other person's, that the Hub's account can read and write, with only git settings the sync works with: its own remotes stay, a program one runs is refused by its name", async () => {
   const t = testHome();
   mkdirSync(t.home.people, { recursive: true });
   const notes = handVault(join(t.fakeHome, "notes"));
@@ -90,9 +90,14 @@ test("[IH26] a named folder is used only when it is a full path to a Core vault 
   chmodSync(join(shut, "wiki"), 0o500);
   onDone(async () => chmodSync(join(shut, "wiki"), 0o700));
   expect(await onMain(t, shut)).toEqual({ reason: line("vaultNoAccess") });
+  // A vault the person pushes elsewhere keeps that remote, and the line it follows there.
   const pushed = handVault(join(t.fakeHome, "pushed"));
   sh(pushed, "remote", "add", "origin", "https://example.invalid/notes.git");
-  expect(await onMain(t, pushed)).toEqual({ reason: line("vaultSetting", { setting: "remote.origin.url" }) });
+  sh(pushed, "config", "branch.main.remote", "origin");
+  sh(pushed, "config", "branch.main.merge", "refs/heads/main");
+  expect(await onMain(t, pushed)).toEqual({ path: pushed });
+  sh(pushed, "config", "remote.origin.uploadpack", "/bin/sh");
+  expect(await onMain(t, pushed)).toEqual({ reason: line("vaultSetting", { setting: "remote.origin.uploadpack" }) });
 });
 
 test("[X33][IH26] an engine may write neither the Hub's home nor a vault a person named: only Core writes a vault", () => {
@@ -107,7 +112,7 @@ test("[X33][IH26] an engine may write neither the Hub's home nor a vault a perso
   expect(names).toContain(notes);
 });
 
-test("[BD49][IH26][SY07] Add a person with a vault they have: it is used where it is and joined to the shared notes there, nothing is made in the Hub's home, and its own first commit is the one the sync records; a folder refused adds nobody", async () => {
+test("[BD49][IH26][SY07][SY01] Add a person with a vault they have: it is used where it is and joined to the shared notes there, nothing is made in the Hub's home, and its own first commit is the one the sync records; a folder refused adds nobody", async () => {
   const r = await syncRig();
   const h = r.h;
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
@@ -139,6 +144,19 @@ test("[BD49][IH26][SY07] Add a person with a vault they have: it is used where i
   expect(run.copies.filter((c) => c.state !== "ok")).toEqual([]);
   const root = sh(notes, "rev-list", "--max-parents=0", "HEAD").trim();
   expect((await h.sql`select root from sync_copies where machine = ${h.t.machine} and copy = ${`vault:${id}`}`)[0].root).toBe(root);
+  // A turn on it gets Core's environment, as on any person's own vault.
+  const env = await coreServerEnv({ home: h.t.home, programs: h.t.programs, clock: h.t.clock }, { person: String(id), vault: notes });
+  expect(env && "PATH" in env).toBe(true);
+  // An added machine's copy syncs with it through the Board, both ways.
+  const attic = await r.added("attic");
+  const fetched = await syncedCopies(attic.t.home, attic.t.programs, h.t.clock, h.sql).fetchAll("attic");
+  expect(fetched.failed).toEqual([]);
+  const copy = vaultPath(attic.t.home, id);
+  expect(copy).toBe(join(personFolder(attic.t.home, id), "vault"));
+  commit(copy, "wiki/life/shed.md", "# Shed\n");
+  expect((await syncRun(attic.deps)).copies.filter((c) => c.state !== "ok")).toEqual([]);
+  await syncRun(r.main);
+  expect(read(notes, "wiki/life/shed.md")).toBe("# Shed\n");
 }, SLOW);
 
 test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its copy where it is: holding the household vault's first commit, on its line, the household's copy its remote; the sync takes and sends from there. One with other notes is refused", async () => {
@@ -154,8 +172,8 @@ test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its c
   expect(await namedVault(d, person, other)).toEqual({ reason: line("vaultOtherNotes", { person: "Mara Lind" }) });
   // Mara's copy she keeps on the attic, with a note of its own the household has not seen yet.
   const notes = join(attic.t.fakeHome, "notes");
+  // A clone, as a person makes one: its own remote, which stays, as does the line it follows.
   sh(attic.t.fakeHome, "clone", "-q", r.vault(mara), notes);
-  sh(notes, "remote", "remove", "origin");
   commit(notes, "wiki/life/shed.md", "# Shed\n");
   const named = await namedVault(d, person, notes);
   expect(named).toEqual({ path: realpathSync(notes) });
@@ -172,6 +190,7 @@ test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its c
   await syncRun(r.main);
   expect(read(notes, "wiki/life/car.md")).toBe("# Car\n");
   expect(read(r.vault(mara), "wiki/life/shed.md")).toBe("# Shed\n");
+  expect(sh(notes, "config", "--get", "branch.main.remote").trim()).toBe("origin");
   // Gone from its place, as on a disk taken away, it is not cloned again there by the repair's step (SR08).
   renameSync(notes, `${notes}-away`);
   const copy = (await copiesOf(attic.t.home, r.h.sql)).find((c) => c.id === `vault:${mara}`)!;
@@ -204,10 +223,10 @@ releaseTest("[IH26] the install offers the vault Core keeps on the machine: a fo
   expect(JSON.parse(readFileSync(join(notes, ".imprnt", "settings.json"), "utf8")).sharedFolders).toEqual([ZONE]);
 }, SLOW);
 
-releaseTest("[IH22][IH26] a joining machine asks whose the vault Core keeps on it is: that person's copy is it, where it is, and the first sync carries the notes both ways", async () => {
+releaseTest("[IH22][IH26] a joining machine asks whose the vault Core keeps on it is, the person its settings name by default: that person's copy is it, where it is, and the first sync carries the notes both ways", async () => {
   const x = await twoMachines({ realCopies: true });
   const main = vaultPath(x.h.t.home, x.mara.id);
-  handVault(main, { sharedFolders: [ZONE] });
+  handVault(main, { sharedFolders: [ZONE], person: "Mara Lind" });
   mkdirSync(join(main, ZONE), { recursive: true });
   sh(join(main, ZONE), "init", "-q", "-b", "main");
   commit(join(main, ZONE), "house/boiler.md", "# Boiler\n");
@@ -215,14 +234,14 @@ releaseTest("[IH22][IH26] a joining machine asks whose the vault Core keeps on i
   // Mara's own copy on the attic, which Core's machine file there names.
   const notes = join(x.a.fakeHome, "notes");
   sh(x.a.fakeHome, "clone", "-q", main, notes);
-  sh(notes, "remote", "remove", "origin");
   commit(notes, "wiki/life/shed.md", "# Shed\n");
   mkdirSync(join(x.a.fakeHome, ".config", "imprnt"), { recursive: true });
   writeFileSync(join(x.a.fakeHome, ".config", "imprnt", "vault"), notes + "\n");
   const real = realpathSync(notes);
-  const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }, "mara lind"]);
+  const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }, ""]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain(line("installJoinVaultWhose", { path: real, people: "Mara Lind" }));
+  // The person its settings name is the default answer.
+  expect(r.said).toContain(line("installJoinVaultWhoseNamed", { path: real, person: "Mara Lind", people: "Mara Lind" }));
   expect(r.said).toContain(line("installJoinVaultUsed", { person: "Mara Lind", path: real }));
   expect(vaultPath(x.a.home, x.mara.id)).toBe(real);
   expect(existsSync(join(personFolder(x.a.home, x.mara.id), "vault"))).toBe(false);

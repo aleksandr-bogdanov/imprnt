@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { COUNCIL_TABLES } from "../councils/schema.ts";
-import { DATABASE_NAME, DATABASE_PORT, inHome, machineLogin, personFolder, vaultPath, vaultsFile, writeInHome, type Home } from "../home.ts";
+import { DATABASE_NAME, DATABASE_PORT, inHome, machineLogin, namedVaults, personFolder, vaultPath, vaultsFile, writeInHome, type Home } from "../home.ts";
 import { joinedTo } from "../machines/joined.ts";
 import type { Machine } from "../prerequisites.ts";
 import { connect, passwordOf } from "../store/postgres.ts";
@@ -127,6 +127,8 @@ export async function contentsOf(home: Home, sql: SQL, archive: Archive, ticks: 
   const main = joinedTo(home) === null;
   if (archive === "notes") {
     for (const p of (await sql`select id from people order by id` as { id: number }[]).map((r) => Number(r.id))) {
+      // A vault a person named lies outside the home, where a restore puts nothing back: it is not in the archive.
+      if (namedVaults(home).has(p)) continue;
       const v = vaultPath(home, p);
       if (!exists(home, v, "folder")) continue;
       if (ticks.notes) paths.push(v);

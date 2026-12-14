@@ -4,7 +4,7 @@ import { devNull } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { spawnProcess } from "../engines/processes.ts";
 import { HubError } from "../errors.ts";
-import { inHome, linkFree, writeInHome, type Home } from "../home.ts";
+import { inHome, linkFree, namedVaults, writeInHome, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import type { LineKey } from "../text/catalog.ts";
 import { line } from "../text/catalog.ts";
@@ -145,9 +145,13 @@ function treesInside(gitDir: string): boolean {
  * repository (git-init, git-clone), the Hub's own remote's refspec and the line of changes that follows it, the commits' author
  * Core's setup writes, git-annex's own record (git-annex, "git-annex init"), and the push settings the Hub's endpoint uses (git-config, receive.*).
  */
-function allowed(key: string, value: string, bare: boolean): boolean {
+function allowed(key: string, value: string, bare: boolean, own = false): boolean {
   if (key === "core.bare") return value === String(bare);
-  if (/^branch\.[^.]+\.remote$/.test(key)) return value === "hub";
+  if (/^branch\.[^.]+\.remote$/.test(key)) return own || value === "hub";
+  // A vault a person named keeps the remotes they gave it: their address and what they fetch, never a program or
+  // another address to send to. The Hub names the household's copy by its address in every command, so it never
+  // fetches from or sends to them (IH26).
+  if (own && /^remote\..+\.(url|fetch)$/.test(key) && !key.startsWith("remote.hub.")) return true;
   return ALLOWED.some((p) => p.test(key));
 }
 
@@ -176,6 +180,8 @@ export async function openRepo(r: { home: Home; programs: Machine; dir: string; 
   const placed: Record<string, string> = r.annex ? { GIT_DIR: gitDir } : {};
   let refusedOnce: Refusal | null = null;
   let setting: string | undefined;
+  // A vault a person named, or one being looked into before it is (IH26).
+  const own = !bare && (r.base !== undefined || [...namedVaults(r.home).values()].includes(r.dir));
   const look = async (): Promise<Refusal | null> => {
     if (!confined(r.home, gitDir, !!r.annex, r.base)) return "syncReasonOther";
     const listed = await spawn([program, "config", "--list", "--show-scope", "-z"], r.dir, { ...gitEnv(r.programs, []), ...placed }, r.signal);
@@ -187,7 +193,7 @@ export async function openRepo(r: { home: Home; programs: Machine; dir: string; 
       const cut = entry.indexOf("\n");
       const key = (cut < 0 ? entry : entry.slice(0, cut)).toLowerCase();
       const value = cut < 0 ? "" : entry.slice(cut + 1);
-      if (key === "remote.hub.url") { if (r.remote === null || !sameReference(value, r.remote)) return "syncReasonOther"; } else if (!allowed(key, value, bare)) { setting = key; return "syncReasonProgram"; }
+      if (key === "remote.hub.url") { if (r.remote === null || !sameReference(value, r.remote)) return "syncReasonOther"; } else if (!allowed(key, value, bare, own)) { setting = key; return "syncReasonProgram"; }
     }
     return null;
   };
