@@ -144,7 +144,7 @@ The build turns each of these into an automated test.
 - Copy a vault's folder to another machine and run setup with `--vault` naming it: it becomes that machine's vault, and no note changes.
 ## With the Hub
 
-- **Core is already installed** when its `imprnt hub install` command fetches and installs the Hub ([`IH24`](200-install-hub.md)). The Hub puts a copy of every person's vault on each machine ([`IH06`](200-install-hub.md)). Those copies are the Hub's own case of more than one vault on a machine, outside `SU10`. ⚠️ `SU18`
+- **Core is already installed** when its `imprnt hub install` command fetches and installs the Hub ([`IH24`](200-install-hub.md)). The Hub puts a copy of every person's vault on each machine ([`IH06`](200-install-hub.md)). Those copies are the Hub's own case of more than one vault on a machine, outside `SU10`. The vault Core keeps on the machine, when a person names it as theirs, is their copy there, used where it is ([`IH26`](200-install-hub.md) [`IH22`](200-install-hub.md)). ⚠️ `SU18`
 - The Hub starts Core's server for every chat, with `--vault` naming that person's copy ([`X33`](000-everywhere.md)). ⚠️ `SU18`
 - **The Hub's install joins each person's vault to the household's shared zone** and sets each vault's person ([`SZ20`](221-shared-zone.md) [`IH06`](200-install-hub.md)). Core's setup never asks for a zone. ✅ `SU14`
 - The Hub requires git-annex on every machine and uses it to copy binaries between machines, its repositories and their stores in the Hub's home, never in the vault ([`DC26`](106-documents.md) [`SY21`](213-vault-sync.md)). The vault's `files/` holds only its files. The Yandex Disk copy is [`DC05`](106-documents.md). 🔲 `SU24`

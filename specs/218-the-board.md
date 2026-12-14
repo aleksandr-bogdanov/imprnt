@@ -102,7 +102,7 @@ flowchart TD
 
 ## What does Settings show?
 
-- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and asks for **use** or **rename** after the server number ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
+- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A second field takes the folder of a vault the person already has on the main machine, used where it is; left empty, the person gets a new vault ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and asks for **use** or **rename** after the server number ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
 - Wherever the Board shows the Discord bot or a person's Discord account, it shows the person's server name in a small line. Add a person accepts the Discord account and its server, and shows the bot's invite link when it has not joined yet ([`IH26`](200-install-hub.md)). ✅ `BD49`
 - An **Update** button updates the Hub on every machine to the **new version** the daily check found, which the Board shows beside it ([`IH35`](200-install-hub.md)). New releases install only after the press; joining installs the household's version as part of the approved join ([`IH36`](200-install-hub.md)). Each machine shows its **progress**, then the **new version** or why it failed, with **Retry** ([`IH29`](200-install-hub.md)). ✅ `BD50`
 - Each **added machine** has a **Retire machine** button ([`IH30`](200-install-hub.md)). An added machine that has not been seen for a while shows **Retire as gone** ([`IH33`](200-install-hub.md)). The main machine has none. ✅ `BD51`
@@ -151,6 +151,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Show current settings pressed ✅ | Someone saved these settings after you opened the page. What you typed is next to them: copy what you still want, then save. | `BD56` |
 | A Board with a copy only | Not saved: settings cannot be changed from this machine | `BD47` |
 | A person added ✅ | {Person} is added: {accounts}, General {chat}, vault {path} | `BD49` |
+| A named vault refused ✅ | {path} was not used as the person's vault: {reason}. Nothing was added. | `BD49` [`IH26`](200-install-hub.md) |
 | A new version ✅ | Version {version} available. Button **Update** | `BD50` [`IH35`](200-install-hub.md) |
 | An update runs ✅ | {Machine}: updating, {step} | `BD50` |
 | An update landed ✅ | {Machine}: updated to {version} | `BD50` |

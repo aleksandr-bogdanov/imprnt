@@ -56,6 +56,7 @@ flowchart TD
 ## Where are the copies?
 
 - **Every person's vault** has a copy on **every machine that runs chats**, the other people's vaults included. ✅ `SY01`
+- A copy is in the Hub's home, or where a person keeps their own vault on that machine when they named it at the install, at the join or on the Board ([`IH26`](200-install-hub.md) [`IH22`](200-install-hub.md)). The sync treats both alike. ✅ `SY01`
 - **Every copy syncs through the main machine**, which holds the reference copy of each vault and of the zone. Added machines never sync with each other directly. **While** the main machine is down, a change made on an added machine **waits there**, and reaches every other copy once the main machine is back, within the sync interval (`SY10`). ⚠️ `SY25`
 - **Each machine that runs chats has a sync** that keeps every copy there. No person adds it. ⚠️ `SY02`
 - The sync keeps **only vaults** and the shared zone. A vault's binaries in `files/` and the zone's `_files/`, which git leaves out, are kept the same on every machine by git-annex, which the Hub runs on those folders from outside ([`DC09`](106-documents.md) [`SU24`](100-set-up-a-vault.md)). **Nothing else on a machine is synced** ([`X42`](000-everywhere.md)). ✅ `SY21`
@@ -70,7 +71,7 @@ flowchart TD
 - **Known limits of the files sync** (built as is, not handled further):
   - A file refused for differing only in case from a name the line holds stays on its machine; on a disk that ignores case (macOS), the line's file of that name does not arrive there either, until one of them is renamed.
   - Where the folder takes no stamp and the disk gives no birth time, every round counts the folder as remade: nothing is lost, but a file removed on that machine comes back instead of the removal travelling.
-  - Where a vault is on another disk than the Hub's own folders, both the Hub's temporary folder and its folder of the person, a file that arrives is reported as not written.
+  - Where a vault is on another disk than the Hub's own folders, as one a person named can be ([`IH26`](200-install-hub.md)), both the Hub's temporary folder and its folder of the person, a file that arrives is reported as not written.
   - The main machine's record of the bytes it proved gains a line each time a stored file is proven again, and is read whole on each check.
   - A file that cannot arrive on a machine (its name clashes in case with one there, or its place cannot be written) has its bytes fetched again, and set aside again, in every round until it can.
   - A line the reference took before it checked names: a name outside those the sync carries is left out of the next commit any machine makes, and stays reported where its file is. Two names in it that differ only in case stay in every commit made on it, so the reference refuses each one and no machine's changes to that vault reach it until one of the two is removed or renamed at the reference.
