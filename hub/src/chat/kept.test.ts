@@ -197,8 +197,9 @@ test("[SL02] each person's General is kept running as Add a person makes it; on 
   const { h } = await household();
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  h.discord.person("222", "Sam Okafor");
-  await board.post("/people/add", { accounts: `discord 222 ${h.discord.guild.id}` });
+  const server = h.discord.addServer("Okafor home");
+  h.discord.person("222", "Sam Okafor", [], server);
+  await board.post("/people/add", { accounts: `discord 222 ${server}` });
   const general = (await h.sql`select c.* from chats c join people p on p.id = c.person where p.name = 'Sam Okafor'`)[0];
   expect(general.kept).toBe(true);
   expect(await until(h, () => sessionsOf(h, general.id).length === 1)).toBe(true);

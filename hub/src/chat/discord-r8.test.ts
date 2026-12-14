@@ -132,7 +132,7 @@ test("[IH26][CH61][CH02][BD49] a General made in a Chats 2 its own put made, wit
   expect(said).toContain("Sam Okafor is added");
   const second = (await h.sql`select chats_overflow from discord_servers where id = ${server}`)[0].chats_overflow as string[];
   expect(second).toHaveLength(1);
-  const generals = [...h.discord.channels.values()].filter(c => c.type === 0 && c.name === "general");
+  const generals = [...h.discord.channels.values()].filter(c => c.type === 0 && c.name === "general" && c.guild_id === server);
   expect(generals.map(c => c.id)).toEqual([(await generalOf(h, "222"))!.place]);
   expect(generals[0]!.parent_id).toBe(second[0]!);
 }, SLOW);

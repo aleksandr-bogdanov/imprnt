@@ -92,7 +92,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   const slow = "-# I could not save the photo (503 upstream failed) yet. I keep trying, or send it again.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General Mara Lind never reached the agent: it was not downloaded.");
+  expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General never reached the agent: it was not downloaded.");
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   await h.run(1);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
