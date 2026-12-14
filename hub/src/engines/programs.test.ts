@@ -39,7 +39,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   const t = testHome({ engines: ["codex"] });
   const r = await t.install();
   expect(r.code).toBe(0);
-  const missing = (program: string) => `check: ${program} is missing on ${t.machine}, so chats on it cannot start. Install ${program} on ${t.machine} from its agent setup on Settings.`;
+  const missing = (program: string) => `check: ${program} is missing on ${t.machine}, so chats on it cannot start. Install ${program} on ${t.machine} from its setup, under Settings, Agents.`;
   expect(r.said.at(-1)).toBe(missing("OpenCode"));
   expect(r.said.join("\n")).not.toContain("Claude Code");
   const cli = t.cli(["check"]);
@@ -47,7 +47,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   expect(cli.out).toBe(`${missing("OpenCode")}\n`);
   expect((await check(t)).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-missing", "opencode"]]);
   const b = await testBoard(t);
-  expect((await b.get("/")).text).toContain(`OpenCode is missing on ${t.machine}, so chats on it cannot start. Install OpenCode on ${t.machine} from its agent setup on Settings.`);
+  expect((await b.get("/")).text).toContain(`OpenCode is missing on ${t.machine}, so chats on it cannot start. Install OpenCode on ${t.machine} from its setup, under Settings, Agents.`);
   expect((await b.get("/")).text).not.toContain("Claude Code is missing");
   // An old Codex is nothing while no preset uses it; once one does, it is a warning that says to update it.
   t.engines.script({ version: { codex: "codex-cli 0.120.3" } });
@@ -55,7 +55,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   add(t, CODEX);
   const old = (await check(t, "2026-11-30T10:05:00Z")).findings.find((f) => f.kind === "engine-old")!;
   expect(old.subject).toBe("codex");
-  const oldLine = `Codex 0.120.3 on ${t.machine} is older than the Hub runs, which is 0.163.0 or newer. Update Codex on ${t.machine} from its agent setup on Settings.`;
+  const oldLine = `Codex 0.120.3 on ${t.machine} is older than the Hub runs, which is 0.163.0 or newer. Update Codex on ${t.machine} from its setup, under Settings, Agents.`;
   expect((await b.get("/")).text).toContain(oldLine);
   // A version that cannot be read is a warning of its own, and the old one stays: the check never saw its cause go.
   t.engines.script({ version: { codex: "codex-cli, version unknown" } });

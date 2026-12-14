@@ -375,6 +375,11 @@ try {
       runner: null, memoryUsedGb: 5.1, memoryFreeGb: 2.9, memoryTotalGb: 8, chatsLoaded: 2, load: 1.3,
       diskUsedGb: 38.2, diskFreeGb: 19.8, diskTotalGb: 58, temperature: 54, swapUsedGb: 0.2, cpuPercent: 31,
     }} where machine = ${t.machine}`;
+    // The check read each machine's Claude Code version; the efforts seeded for none are copied to it, as its own list.
+    await after`insert into model_efforts (engine, provider, model, efforts, version)
+      select l.engine, l.provider, l.model, l.efforts, e.version from model_efforts l
+      join (select distinct engine, version from engine_programs where version is not null) e on e.engine = l.engine
+      where l.version = '' on conflict do nothing`;
   } finally { await after.close(); }
   say(`demo Board: ${base}`);
   say(`pid: ${process.pid}`);

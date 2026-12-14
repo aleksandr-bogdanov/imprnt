@@ -76,5 +76,5 @@ export const TOOL_LINES = {
   toolWhyCancelled: board("it was cancelled while it was being prepared"),
   // The Board's warning while a tool login is broken (LG34 LG36).
   toolBrokenWhat: board("{tool} of {person} has no working login."),
-  toolBrokenTodo: board("{person} taps the link in General, or presses Log in under Tool logins."),
+  toolBrokenTodo: board("{person} taps the link in General, or presses Sign in on {person}'s page under Settings, People."),
 } as const satisfies Record<string, Entry>;

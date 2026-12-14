@@ -104,7 +104,7 @@ export const CHAT_LINES = {
   partEngine: board("engine {engine} {model}, effort {effort}, in a fresh conversation that starts from a handover"),
   reasonNoChange: board("it already runs on that"),
   reasonModelNotOffered: board("{model} is not one of its models: {models}"),
-  presetCannotRun: board("the agent preset {preset} cannot run on {machine}, because its {login} is not set up there. These can run there: {presets}"),
+  presetCannotRun: board("the setup {preset} cannot run on {machine}, because its {login} is not set up there. These can run there: {presets}"),
   presetNoneRuns: board("none"),
   loginClaude: board("Claude login"),
   loginChatGpt: board("ChatGPT login"),

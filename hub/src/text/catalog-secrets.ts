@@ -91,6 +91,6 @@ export const SECRET_LINES = {
   mcpSecretAbout: board("Posts a Show button for one secret from the Hub's list, which a person presses to see its value in this chat. It never gives you the value, and it sets, lists or removes nothing."),
   mcpSecretShow: board("The secret to show, as the Board's list names it, such as \"the openrouter key\"."),
   mcpSecretPosted: board("A Show button for {secret} is in the chat. The value shows only when a person presses it, and you never get it."),
-  mcpSecretUnknown: board("There is no secret called {secret}. The Board's Secrets page lists them."),
+  mcpSecretUnknown: board("There is no key or login called {secret}. Settings, Keys and logins on the Board lists them."),
   mcpSecretNoChat: board("Show works only in a chat."),
 } as const;

@@ -61,7 +61,7 @@ function httpsNotice(page: Page, home: Home, specs: ToolSpec[]): string {
   return specs.some((s) => s.login === "sign-in") && !("origin" in address) ? `<p class="note">${address.why === "permission" ? t(page, "toolHttpsPermission", { account: address.account }) : t(page, address.why === "disabled" ? "toolHttpsDisabled" : "toolHttpsUnavailable")}</p>` : "";
 }
 
-/** A chat's page: the state of its person's tools, which its MCP list names (LG38); one not signed in links to the tool logins page, where Log in is. */
+/** A chat's page: the state of its person's tools, which its MCP list names (LG38); one not signed in links to the person's page, where Sign in is. */
 export async function chatToolsSection(sql: SQL, page: Page, read: Read, home: Home, person: number): Promise<string> {
   const specs = toolsOf(read.agents).filter((s) => s.person === person);
   if (!specs.length) return "";

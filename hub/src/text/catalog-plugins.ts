@@ -26,7 +26,7 @@ export const PLUGIN_LINES = {
   pluginsLink: board("Hub plugins"),
   pluginsAbout: board("A Hub plugin changes how a person's chats behave: a persona, standing instructions or how voice replies sound. A chat reads the plugins switched on for it when it next starts a fresh session. Where a plugin clashes with Core's rules, Core's rules win."),
   pluginsNone: board("No Hub plugins yet."),
-  pluginOnAll: board("{name}: on for all your chats"),
+  pluginOnAll: board("{name}: on for all of {person}'s chats"),
   pluginOnIn: board("{name}: on in {chats}"),
   pluginOff: board("{name}: off"),
   pluginChanged: board("{name} is {state}. {chats} still run with the old instructions. Each gets the change when it next starts a fresh session."),

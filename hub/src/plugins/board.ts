@@ -30,11 +30,11 @@ export function oldChats(home: Home, a: Agents, p: PersonChats): string[] {
 }
 
 /** Where a plugin is on, as the list says it (PL06). */
-function where(p: Plugin, chats: PersonChats["chats"]): Line {
+function where(p: Plugin, chats: PersonChats["chats"], person: string): Line {
   // On for all their chats only with the person's own switch on, which a chat made later follows; each chat's own
   // switch counts where it has one.
   const on = chats.filter((c) => isOn(p, c.id));
-  if (p.on && on.length === chats.length) return line("pluginOnAll", { name: p.name });
+  if (p.on && on.length === chats.length) return line("pluginOnAll", { name: p.name, person });
   return on.length ? line("pluginOnIn", { name: p.name, chats: listed(on.map((c) => c.name)) }) : line("pluginOff", { name: p.name });
 }
 
@@ -89,7 +89,7 @@ export function personPlugins(page: Page, home: Home, person: PersonChats, notic
         return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, own === undefined ? "default" : own ? "on" : "off", label, card)}</li>`;
       }).join("");
       // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
-      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(where(p, person.chats))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
+      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(where(p, person.chats, person.name))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
         (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
         `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");

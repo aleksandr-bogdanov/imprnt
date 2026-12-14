@@ -20,7 +20,7 @@ export const SLOT_LINES = {
   // Each machine's card on Settings (SL10 SL11 SL12 SL15 SL26 SL28).
   slotsHeading: board("Working chats"),
   settingMachines: board("Machines"),
-  settingMaxWorking: board("Max working chats"),
+  settingMaxWorking: board("Chats at once"),
   settingMaxWorkingAbout: board("How many agents one machine runs at the same time. At least 1 per kept-running chat plus the spare chats, and at least the fewest chats."),
   settingSpareSlots: board("Spare chats"),
   settingSpareSlotsAbout: board("Working chats a machine keeps free beyond its kept-running chats."),
@@ -44,7 +44,7 @@ export const SLOT_LINES = {
   slotsGigabytes: board("{amount} GB"),
   // The Hub's check and the Board, a number below the minimum (SL11): one line, its what and its to-do.
   slotsBelowWhat: board("{machine} is set to {set} working chat, below the minimum of {least}, so it runs at least {least};"),
-  slotsBelowTodo: board("set Max working chats on Settings"),
+  slotsBelowTodo: board("set Chats at once on the machine, under Settings, Machines"),
   // Status, a number above the recommended one (SL12).
   slotsAboveWhat: board("{machine} is set to {set} chats; {fits} fit by this week's measurements"),
   slotsAboveTodo: board("Use sets it to that number."),
@@ -53,5 +53,5 @@ export const SLOT_LINES = {
   slotsKeptTodo: board("Switch a chat to Per message on its Board page."),
   // Status, a chat over its own memory limit while Over-memory chats is off (SL26 X08).
   overMemoryWhat: board("{chat} on {machine} uses {used} MB, over its own memory limit of {limit} MB, and keeps running: Over-memory chats is off."),
-  overMemoryTodo: board("Switch Over-memory chats on in Settings, or raise the machine's own memory limit."),
+  overMemoryTodo: board("Switch Over-memory chats on under Settings, Household, or raise the machine's own memory limit."),
 } as const satisfies Record<string, Entry>;

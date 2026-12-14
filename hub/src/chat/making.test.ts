@@ -144,7 +144,7 @@ test("[EN17] a new chat whose setup its machine cannot run is refused in plain w
   await startLife(h);
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);
   expect(await tool(ctx, "chat_new", { name: "Code", setup: "gpt-5.5" })).toEqual({
-    refused: true, text: `The chat is not made: the agent preset Codex gpt-5.5 cannot run on ${h.t.machine}, because its ChatGPT login is not set up there. These can run there: Claude Code opus.`,
+    refused: true, text: `The chat is not made: the setup Codex gpt-5.5 cannot run on ${h.t.machine}, because its ChatGPT login is not set up there. These can run there: Claude Code opus.`,
   });
   expect(await h.sql`select * from questions`).toEqual([]);
 }, SLOW);

@@ -464,11 +464,11 @@ const LINES = {
   engineInstallUnknown: board("{program} has not been checked on {machine} yet."),
   engineInstallOld: board("{program} on {machine} needs an update to version {version} or newer."),
   engineMissingWhat: board("{program} is missing on {machine}, so chats on it cannot start."),
-  engineMissingTodo: board("Install {program} on {machine} from its agent setup on Settings."),
+  engineMissingTodo: board("Install {program} on {machine} from its setup, under Settings, Agents."),
   engineOldWhat: board("{program} {version} on {machine} is older than the Hub runs, which is {oldest} or newer."),
-  engineOldTodo: board("Update {program} on {machine} from its agent setup on Settings."),
+  engineOldTodo: board("Update {program} on {machine} from its setup, under Settings, Agents."),
   engineUnreadWhat: board("{program} on {machine} did not say its version, so the Hub cannot tell whether it is new enough."),
-  engineUnreadTodo: board("Reinstall {program} on {machine} from its agent setup on Settings."),
+  engineUnreadTodo: board("Reinstall {program} on {machine} from its setup, under Settings, Agents."),
   engineNewVersion: board("Chats on {machine} now run on {program} {version}. The Hub has not been tried on this version yet; the chats keep running on it."),
 
   // Why a turn ended without an answer: the fixed list of page 207.
@@ -570,7 +570,7 @@ const LINES = {
   questionChanged: board("Not done: {what} changed since this was asked. A new question follows."),
   questionExpired: board("This question expired, so nothing of it was done."),
   questionSetting: board("Change {setting} from {from} to {to}?"),
-  questionMachineMaximum: board("Max working chats on {machine}"),
+  questionMachineMaximum: board("Chats at once on {machine}"),
   agentAskApproved: board("The person pressed Approve."),
   agentAskWithdrawn: board("The person pressed Withdraw: do none of it."),
   agentAskChose: board("The person chose: {choice}"),
