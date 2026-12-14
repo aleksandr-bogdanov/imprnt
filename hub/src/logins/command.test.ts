@@ -242,8 +242,8 @@ test("[LG08][LG13] a missing login is noticed by itself at a start: the engine r
   const line = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:${b.port} and press Sign in.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   expect((await h.message(m.id)).held).toBe("login");
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not working since 30 Nov 2026 at 09:00: Claude Code is not logged in on its machine Sign in Chats`);
-  expect((await b.get("/")).text).toContain(`Claude on ${h.t.machine} has no working login: Claude Code is not logged in on its machine.`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not working since 30 Nov 2026 at 09:00: Claude Code is not signed in on its machine Sign in Chats`);
+  expect((await b.get("/")).text).toContain(`Claude on ${h.t.machine} has no working login: Claude Code is not signed in on its machine.`);
   // The first login: once a real reply on it works, those told hear it is logged in and works (LG13).
   fakeLogin(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");
   h.t.clock.advance(5 * 60_000);

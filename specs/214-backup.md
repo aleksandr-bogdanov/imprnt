@@ -64,7 +64,7 @@ flowchart TD
 - The **chats** archive holds **every machine's** chat logs, attachments and engine sessions, and the database's chat text with a readable transcript. With **Moving old history** on, finished history older than **Live history** (90 days by default, [`CH`](204-chats.md), `X25`) leaves the live database only after both database parts land as a complete copy. New copies contain the history still live when they are made; moved text stays in the retained copies that hold it. ✅ `BK03`
 - Each machine copies **what the Backup page ticks for it**: notes and settings, chats, and the machine's own settings files. **Nothing else on a machine is backed up** ([`X42`](000-everywhere.md)). The main machine copies every person's notes and the shared household notes. ⚠️ `BK04`
 - The **shared zone** is copied **once**, from its origin. The copy of it inside each person's vault is left out. **Each machine's copy** also keeps that machine's **shared changes not sent yet**, for example after a clash stopped the sync ([`SY12`](213-vault-sync.md)), in the notes archive, even when the machine copies only chats. ⚠️ `BK37`
-- **Secrets** go into the notes archive only when the **Back up secrets** switch is on. It is off by default. Secrets are the Hub's tokens, passwords, keys and credential files, as the Hub's secret store lists them. The 2 backup keys are never in an archive: they open the archives, so they live in the recovery file. ✅ `BK24`
+- **Secrets** go into the notes archive only when the **Back up keys and logins** switch is on. It is off by default. Secrets are the Hub's tokens, passwords, keys and credential files, as the Hub's secret store lists them. The 2 backup keys are never in an archive: they open the archives, so they live in the recovery file. ✅ `BK24`
 
 ## When are copies made?
 
@@ -155,7 +155,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Longest retry wait | The wait between retries stops growing here. | 4 hours | Backup page |
 | Archive check period | How often the Hub checks each archive at the destination. | 7 days | Backup page |
 | Warning time | How long an archive goes without a good copy before General gets a line. | 2 days | Backup page |
-| Back up secrets ✅ | Whether the Hub's secrets go into the notes archive (`BK24`). | off | Backup page |
+| Back up keys and logins ✅ | Whether the Hub's secrets go into the notes archive (`BK24`). | off | Backup page |
 
 ## Acceptance tests
 

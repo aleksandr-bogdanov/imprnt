@@ -9,7 +9,7 @@ export const SLOT_LINES = {
   waitMachineFull: board("the machine that runs this chat is already answering as many chats as it can ({slots}): {holders}. Your message is kept."),
   slotsOtherPrograms: board("other programs on it"),
   // General, once, when the kept-running chats take every slot (SL21).
-  lineSlotsKeptFull: board("A machine is short of memory, so some chats are waiting for room."),
+  lineSlotsKeptFull: board("A machine is short of memory, so some chats are waiting for memory."),
   typeSlotsKeptFull: board("Chats waiting for memory"),
   // The Board's chat state (SL20 SL26).
   stateWaitingMemory: board("Waiting for memory"),
@@ -51,5 +51,5 @@ export const SLOT_LINES = {
   slotsKeptTodo: board("Switch a chat to Per message on its Board page."),
   // Status, a chat over its own memory limit while Over-memory chats is off (SL26 X08).
   overMemoryWhat: board("{chat} on {machine} uses {used} MB, over its memory limit of {limit} MB, and keeps running: Stopping chats over memory is off."),
-  overMemoryTodo: board("Switch Stopping chats over memory on under Settings, Household, or raise the machine's memory limit per chat."),
+  overMemoryTodo: board("Turn on Stopping chats over memory under Settings, Household, or raise the machine's memory limit per chat."),
 } as const satisfies Record<string, Entry>;

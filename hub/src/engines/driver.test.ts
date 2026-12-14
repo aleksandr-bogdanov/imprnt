@@ -194,7 +194,7 @@ test("[EN01] a failed turn names known causes and uses catalog text for other en
     // Mentioning a model alone does not mean its setup was refused.
     [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "its model provider could not complete the request: “the model stream sent invalid JSON”"],
     // An engine that closes with no end of its turn: its last error lines, mapped where they fit.
-    [CLAUDE, { die: "Error: Not logged in" }, "Claude Code is not logged in on its machine"],
+    [CLAUDE, { die: "Error: Not logged in" }, "Claude Code is not signed in on its machine"],
     [OPENCODE, { die: "fatal: the disk is full" }, "its model provider could not complete the request: “fatal: the disk is full”"],
   ];
   for (const [p, step, reason] of cases) {
@@ -360,9 +360,9 @@ test("[EN02] a plan never runs on a key: Codex on a ChatGPT plan runs on the log
     if (before === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = before;
   }
   // A plan with no login in its engine home does not answer, and says why in page 207's words.
-  expect(await turn(t, deps, CODEX_PLAN)).toMatchObject({ ended: "failed", text: "", reason: "Codex is not logged in on its machine" });
+  expect(await turn(t, deps, CODEX_PLAN)).toMatchObject({ ended: "failed", text: "", reason: "Codex is not signed in on its machine" });
   rmSync(join(homeOf(t, "claude-code"), ".credentials.json"));
-  expect(await turn(t, deps, CLAUDE)).toMatchObject({ ended: "failed", reason: "Claude Code is not logged in on its machine" });
+  expect(await turn(t, deps, CLAUDE)).toMatchObject({ ended: "failed", reason: "Claude Code is not signed in on its machine" });
   // A key preset whose key is not set up does not start, and is never moved onto a plan.
   rmKey(t, "openai-tokens");
   expect(await turn(t, deps, CODEX_KEY)).toMatchObject({ ended: "not-started", reason: "its key openai-tokens is not set up" });

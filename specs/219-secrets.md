@@ -10,7 +10,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A chat's engine gets **only the login or key its agent setup names**. Every other secret stays with the Hub's own programs. `SE09` `SE10`
 - The Board shows **that a secret is set, when, by whom, and what uses it**. The value shows only on a press of **Show**, on the Board or in a chat. `SE12` `SE13`
 - A **retired machine's** secrets go, and the Board names what only a provider can end. A machine **retired as gone** gets one warning that names what it held and what a person can do. `SE16` `SE20`
-- A backup holds secrets **only with Back up secrets on** ([`BK24`](214-backup.md)). The backup keys and plan logins never. `SE17`
+- A backup holds secrets **only with Back up keys and logins on** ([`BK24`](214-backup.md)). The backup keys and plan logins never. `SE17`
 
 Words on this page:
 - **Secret**: a value that lets someone in: a token, a password, a key, a login, a credential file.
@@ -95,7 +95,7 @@ flowchart TD
 
 ## What does a backup hold?
 
-- With **Back up secrets** off, the default, no archive holds a secret, except a value a person asked to see in a chat, which is part of that chat's history (`SE13`). With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
+- With **Back up keys and logins** off, the default, no archive holds a secret, except a value a person asked to see in a chat, which is part of that chat's history (`SE13`). With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
 - After a whole restore, every secret that did not come back shows as **not set** on the Board. The Hub makes its own again ([`SR33`](215-self-repair.md)). A person signs the rest in again, or types them on the Board. ✅ `SE18`
 
 ## What does the check report?
@@ -112,7 +112,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, a secret's row ✅ | {secret} · {owner} · on {holder} · set {time} by {who} · set {time} on the Board · not set · used by {users} · button **Show** | `SE12` `SE13` |
 | Board, before a remove ✅ | {secret} is still used by {users}. They stop working until it is set again. Button **Remove** | `SE15` |
 | Board, after a retire ✅ | {machine} is retired, and its secrets are removed. Only the provider can end these, which it held: {secrets}. | `SE16` |
-| Board and General, retired as gone ✅ | {machine} was retired as gone and held {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |
+| Board and General, retired as gone ✅ | {machine} was retired as lost and held {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |
 | Chat, a value asked for ✅ | {secret}: button **Show** | `SE13` |
 | Board, after a restore ✅ | {n} secrets are not set after the restore: {secrets}. Set them on the Board. | `SE18` |
 | Hub's check, not set ✅ | {part} needs {secret}, which is not set. Set it on the Board. | `SE19` |
@@ -124,7 +124,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|---|
 | Bot token ✅ | The token of each chat app's bot (`SE06`). | none: that chat app is off | install, Board |
 
-Every other secret is a row of its own page's settings: Login and Key ([`LG`](208-logins-and-usage.md)), Recognizer ([`VN`](203-voice-photos.md)), Yandex Disk folder ([`DC06`](106-documents.md)). Back up secrets is [`BK24`](214-backup.md).
+Every other secret is a row of its own page's settings: Login and Key ([`LG`](208-logins-and-usage.md)), Recognizer ([`VN`](203-voice-photos.md)), Yandex Disk folder ([`DC06`](106-documents.md)). Back up keys and logins is [`BK24`](214-backup.md).
 
 ## Acceptance tests
 
@@ -137,7 +137,7 @@ The build turns each of these into an automated test.
 - Retire an added machine: its database login and its key for the vault copies are gone, the list names nothing on it, and the Board names the plan logins it held.
 - Add a tool's fixed key on the Board: the tool works in that person's chats, and their MCP file names the tool with no key in it.
 - Retire a machine as gone that held the backup keys: one warning on the Board and in each General names them and says to make new backup keys. Nothing else changes by itself.
-- Make a whole restore with Back up secrets off: the machines connect to the database with nothing typed, and the Board lists the bot token as not set. Type it on the Board: the chats answer.
+- Make a whole restore with Back up keys and logins off: the machines connect to the database with nothing typed, and the Board lists the bot token as not set. Type it on the Board: the chats answer.
 
 <details><summary>Retired rules</summary>
 

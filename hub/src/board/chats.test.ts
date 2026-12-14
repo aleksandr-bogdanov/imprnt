@@ -47,7 +47,7 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   const m = h.discord.say(recipes.place, "111", "hi");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   page = await b.get(`/chats/${recipes.id}`);
-  for (const part of [`Machine ${h.t.machine}`, "Agent setup Claude Code", "Model opus", "Model of the last answer claude-opus-4-5-20251101", "Effort high", "Platform Discord", "Provider anthropic"]) expect(page.text).toContain(part);
+  for (const part of [`Machine ${h.t.machine}`, "Setup Claude Code", "Model opus", "Model of the last answer claude-opus-4-5-20251101", "How hard it thinks high", "Platform Discord", "Provider anthropic"]) expect(page.text).toContain(part);
   expect(page.text).toContain("allowed: mcp__hub__*");
   expect(page.text).toContain("allowed: mcp__notes__*");
   expect(page.text).toContain("Tool servers its engine starts with hub imprnt notes");
@@ -154,7 +154,7 @@ test("[BD54][EN12] a chat whose approved preset was removed waits, and its page 
   // The household drops the chat's preset; its default is now another one.
   setting(h, { presets: [sonnet], household: presetId(sonnet) });
   const m = h.discord.say(recipes.place, "111", "hi");
-  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is not started: the agent setup it was approved on is no longer in the settings")))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is not started: the setup it was approved on was removed")))).toBe(true);
   expect((await h.message(m.id)).outcome).toBeNull();
   const b = await testBoard(h.t);
   const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet), model: "sonnet", effort: "high" });

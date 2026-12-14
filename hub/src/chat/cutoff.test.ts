@@ -653,7 +653,7 @@ test("[CT23] a machine switched off for good mid-turn and retired as gone: an an
   expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(h.folders!.archive);
   // Its making ended where it stood: no step is left to run.
   expect((await h.sql`select state from chat_steps where chat = ${notes.id}`).map((r: any) => r.state)).toEqual(["done"]);
-  const line = "attic was retired as gone, so the cut-off answers there count as over. Archived with history: Recipes, Plans and Notes. You can open a new chat.";
+  const line = "attic was retired as lost, so the cut-off answers there count as over. Archived with history: Recipes, Plans and Notes. You can open a new chat.";
   expect((await said(h, mara.discord!.place)).filter((l) => l === line).length).toBe(1);
   expect((await h.message(m.id)).outcome).toBe("cut");
   expect((await h.message(p.id)).answer).toBe("Plans made.");

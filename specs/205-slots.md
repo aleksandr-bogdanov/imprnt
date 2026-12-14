@@ -86,7 +86,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| General, kept-running chats fill the slots ⚠️ | A machine is short of memory, so some chats are waiting for room. | `SL21` |
+| General, kept-running chats fill the slots ⚠️ | A machine is short of memory, so some chats are waiting for memory. | `SL21` |
 | Board, chat state | Running · Answering · Starting · Not running: paused | `SL01` `SL18` |
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
 | Board, kept-running chat over its own limit | Stopped · Exceeded its own memory limit; starting again. | `SL26` |

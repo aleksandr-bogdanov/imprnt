@@ -123,7 +123,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | The move starts 🔲 | Moving {chat} to {machine}. First this chat and its files are saved to the vault, then a handoff comes for your yes. | `MV10` `MV37` |
-| The move starts, old machine gone 🔲 | Moving {chat} from {old machine}, which was retired as gone. Anything {old machine} had not synced since {time} is lost. A handoff written from the chat's history comes for your yes. | `MV40` |
+| The move starts, old machine gone 🔲 | Moving {chat} from {old machine}, which was retired as lost. Anything {old machine} had not synced since {time} is lost. A handoff written from the chat's history comes for your yes. | `MV40` |
 | The handoff 🔲 | Handoff for {machine}: {handoff}. Files: {each file and where it went}. Press Approve within {time} to move with it, or say what to change. Buttons **✅ Approve** **❌ Withdraw** | `MV11` `MV37` `MV39` |
 | The handoff expired, edited in place 🔲 | This handoff has expired, and nothing moved. Ask again to move this chat. | `MV39` |
 | Board, a move 🔲 | Moving {chat} from {old machine} to {machine}: {stage}. Button **Cancel** | `MV32` [`BD55`](218-the-board.md) |

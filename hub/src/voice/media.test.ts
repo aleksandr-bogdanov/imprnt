@@ -365,9 +365,9 @@ test("[VN20] an image reader named that is no setup, or one whose model does not
   h.telegram.say(501, 501, "what is it?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual([]);
-  expect(await hubLines(h, "telegram", 501)).toEqual(["this message got no answer: the image reader nope is not one of the agent setups"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["this message got no answer: the image reader nope is not one of the setups"]);
   const b = await testBoard(h.t);
-  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the agent setups. Until this is fixed, photos in chats whose model cannot see images get no answer");
+  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the setups. Until this is fixed, photos in chats whose model cannot see images get no answer");
   const id = presetId(blind as never);
   setting(h, { imageReader: id });
   h.telegram.say(501, 501, "and this?", { photo: true });

@@ -533,7 +533,7 @@ test("[EN12] an approved model its preset no longer offers makes the chat wait a
   setting(h, { presets: [opus] });
   const calls = h.t.engines.calls().length;
   const m = h.discord.say(chat.place, "111", "hello?");
-  expect(await until(h, () => read(h, chat.place).includes("Budget is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes("Budget is not started: the setup it was approved on was removed, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats."))).toBe(true);
   for (let i = 0; i < 3; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(h.t.engines.calls().length).toBe(calls);
   expect((await h.message(m.id)).acked_at).toBeNull();
@@ -558,7 +558,7 @@ test("[EN12] the Hub never switches a chat's setup by itself: when the setup now
   const said = "Budget is not started: it runs on Claude Code, but its setup now names Codex. Set Budget back to Claude Code on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run.";
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
   const p = h.discord.say(plans.place, "222", "and the plans?");
-  const gone = "Plans is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.";
+  const gone = "Plans is not started: the setup it was approved on was removed, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.";
   expect(await until(h, () => read(h, plans.place).includes(gone))).toBe(true);
   for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(read(h, chat.place).filter((l) => l === said).length).toBe(1);

@@ -474,7 +474,7 @@ test("[EN32][EN12] a chat whose fallback is gone from the settings waits and say
   await h.run(8);
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect((await lines(h, md!.place)).filter((l) => l.includes("is not started"))).toEqual([
-    "General is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.",
+    "General is not started: the setup it was approved on was removed, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.",
   ]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe("claude-code/sonnet/plan/gone");
   expect(harvester.runs).toEqual([]);

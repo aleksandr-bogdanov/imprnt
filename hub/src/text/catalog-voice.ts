@@ -29,7 +29,7 @@ export const VOICE_LINES = {
   agentFileDeleted: board("[{kind} {name} was deleted, with its words, after the days the delete setting keeps them]"),
   agentFileTooBig: board("[{kind} {name} is too big for {platform} to let the bot fetch it]"),
   agentImageSeen: board("[what the photo shows, as the image reader described it] {description}"),
-  readerUnknown: board("the image reader {reader} is not one of the agent setups"),
+  readerUnknown: board("the image reader {reader} is not one of the setups"),
   readerNoImages: board("the image reader {reader} is a setup whose model does not see images"),
   readerWaiting: board("The image reader is waiting for its login or usage allowance. Your message is kept and will continue when the reader can run."),
   readerNothing: board("it said nothing"),

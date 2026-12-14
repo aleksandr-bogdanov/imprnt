@@ -288,7 +288,7 @@ for (const as of ["retired", "gone"] as const) test(`[IH30][CT23][IH14] Retire $
   const lines = (await generalLines(x, before)).filter((l) => l.includes("Archived with history: Loft"));
   expect(lines).toEqual([as === "retired"
     ? "Attic was retired. Archived with history: Loft. You can open a new chat or reopen one."
-    : "Attic was retired as gone, so the cut-off answers there count as over. Archived with history: Loft. You can open a new chat."]);
+    : "Attic was retired as lost, so the cut-off answers there count as over. Archived with history: Loft. You can open a new chat."]);
 }, SLOW);
 
 for (const reopened of [true, false]) test(`[IH30][AP15][SZ17] Undo of a save made on a machine since retired ends with a plain line, never Undoing... for good${reopened ? ", its chat reopened on the main machine" : ", its chat still archived"}`, async () => {

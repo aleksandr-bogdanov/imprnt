@@ -62,7 +62,7 @@ test("[EN28] an answer from another model than the setup's is refused and never 
   h.script({ model: "claude-sonnet-4-5", steps: [{ text: "From the wrong model." }] });
   const wrong = h.discord.say(dc!.place, "111", "first");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# the answer came from claude-sonnet-4-5, not from opus, which this chat's agent setup names, so it was not posted."]);
+  expect((await h.said("discord", dc!.place))).toEqual(["-# the answer came from claude-sonnet-4-5, not from opus, which this chat's setup names, so it was not posted."]);
   expect((await h.message(wrong.id)).answered_at).toBeNull();
   h.script({ model: "claude-opus-4-5-20251101", steps: [{ text: "From opus." }] });
   h.discord.say(dc!.place, "111", "second");

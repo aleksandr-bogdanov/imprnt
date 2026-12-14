@@ -160,7 +160,7 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
   await x.board.post("/machines/gone", { machine: "attic" });
   const r = await x.board.post("/machines/retire-gone", { machine: "attic" });
   expect(r.text).toContain("Attic is retired");
-  const line = "Attic was retired as gone and held the vault copies key, the openrouter key, the database password and the Codex plan login. " +
+  const line = "Attic was retired as lost and held the vault copies key, the openrouter key, the database password and the Codex plan login. " +
     "Whoever has it may use them: the Hub already ended the vault copies key and the database password, replace the openrouter key at its provider and sign the Codex plan login out at its provider.";
   const shown = (await warnings(x.h.sql)).filter((w) => w.kind === "secrets-gone");
   expect(shown.map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([line]);
@@ -169,7 +169,7 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
   await x.run(3);
   for (const person of [x.mara.id, sam.id]) {
     const general = (await x.h.sql`select place from chats where person = ${person} and general and platform = 'discord'`)[0].place;
-    expect((await x.h.said("discord", general)).filter((l) => l.includes("retired as gone"))).toEqual([expect.stringContaining(line)]);
+    expect((await x.h.said("discord", general)).filter((l) => l.includes("retired as lost"))).toEqual([expect.stringContaining(line)]);
   }
   // Nothing else changed by itself: the main machine's own key stays as it was.
   expect(holds(join(x.h.t.home.keys, "openrouter"), key)).toBe(true);

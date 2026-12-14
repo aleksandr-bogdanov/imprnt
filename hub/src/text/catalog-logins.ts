@@ -92,7 +92,7 @@ export const LOGIN_LINES = {
   loginLinkForeign: board("the login pointed to {host}, which is not {provider}'s own site, so it was not shown"),
   loginFailedWhy: board("the login stopped before it finished"),
   // Why a compact waits for nobody's message while the plan is past its background work threshold (LG15).
-  reasonBackgroundWaits: board("the plan is past its background work threshold, so work no person asked for waits"),
+  reasonBackgroundWaits: board("the plan is running low, so work nobody asked for waits"),
   // Settings (page 208).
   settingProviderRetry: board("Provider retry wait"),
   settingProviderRetryAbout: board("How long, in minutes, the Hub waits before it tries a refused login or a failing provider again."),

@@ -127,7 +127,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A change refused | The change to {chat} was not made: {reason}. Nothing was changed. Ask again. | `EN15` |
 | An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | its engine does not take the effort {effort} for model {model}. It takes {efforts} | `EN25` |
 | Efforts the chat offers, none listed yet | none listed by its engine yet, which judges an effort asked for on the next reply | `EN15` `EN25` |
-| New chat, no default | no default agent preset for new chats is set up | `EN09` |
+| New chat, no default | no setup is set for new chats | `EN09` |
 | New chat, wrong machine | the agent preset {preset} cannot run on {machine}, because its ChatGPT login is not set up there | `EN17` |
 | Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
 | Fallback on ✅ | Your plan for {provider} is used up. Until {reset}, messages in {chats} run on {fallback}. | `EN32` |
@@ -138,7 +138,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 <details><summary>Why a chat's engine does not start (part of the fixed list)</summary>
 
-Claude Code is not installed on its machine · Codex is not logged in on its machine · its settings turn on the engine's own helper agents, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
+Claude Code is not installed on its machine · Codex is not signed in on its machine · its settings turn on the engine's own helper agents, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
 
 </details>
 

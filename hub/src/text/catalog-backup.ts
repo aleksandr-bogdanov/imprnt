@@ -125,7 +125,7 @@ export const BACKUP_LINES = {
   settingBackupCheckPeriodAbout: board("How often, in days, the Hub reads the copies back at the destination to check they are whole."),
   settingBackupWarningTime: board("Warning time"),
   settingBackupWarningTimeAbout: board("How many hours notes or chats may go without a good copy before the Hub warns you in your General chat."),
-  settingBackupSecrets: board("Back up secrets"),
+  settingBackupSecrets: board("Back up keys and logins"),
   settingBackupSecretsAbout: board("Whether the Hub's secrets go into the notes archive: on or off."),
 
   // The whole restore, at the CLI (BK16).

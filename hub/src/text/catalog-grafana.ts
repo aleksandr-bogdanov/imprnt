@@ -74,7 +74,7 @@ export const GRAFANA_LINES = {
   gfTodayTokens: board("Tokens today"),
   gfTodayTokensAbout: board("The tokens each chat's turns used since midnight."),
   gfTodaySpent: board("Spent today"),
-  gfTodaySpentAbout: board("What the turns cost since midnight, in the presets' currency."),
+  gfTodaySpentAbout: board("What the turns cost since midnight, in the setups' currency."),
   gfSpeedTitle: board("Answer speed"),
   gfSpeedAbout: board("How long answers take, from when the person sent the message: the typical wait, p95 and p99, per chat and per person, over the time range chosen. Time to reach the Hub shows apart."),
   gfSpeedPerChat: board("Per chat"),

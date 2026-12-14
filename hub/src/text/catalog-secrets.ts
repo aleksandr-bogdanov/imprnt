@@ -22,9 +22,9 @@ export const SECRET_LINES = {
   retiredAndAfter: board("{retired} {after}"),
   secretAfterRetire: board("{machine} is retired, and its secrets are removed. Only the provider can end these, which it held: {secrets}."),
   // The warning's two halves on the Board, which read as the one line; the line in each person's General (SE20).
-  secretGoneWhat: board("{machine} was retired as gone and held {secrets}."),
+  secretGoneWhat: board("{machine} was retired as lost and held {secrets}."),
   secretGoneTodo: board("Whoever has it may use them: {todo}."),
-  lineSecretsGone: board("{machine} was retired as gone and held {secrets}. Whoever has it may use them: {todo}."),
+  lineSecretsGone: board("{machine} was retired as lost and held {secrets}. Whoever has it may use them: {todo}."),
   typeSecretsGone: board("A lost machine held keys or logins"),
   // The warning's two halves on the Board after a whole restore, which read as the one line (SE18).
   secretRestoredWhat: board("{n} secrets are not set after the restore: {secrets}."),

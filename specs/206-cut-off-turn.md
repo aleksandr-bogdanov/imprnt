@@ -81,7 +81,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Carries on by itself | {agent} was cut off ({broke}) after only reading and talking, so it carries on by itself. | `CT04` |
 | Asks | {agent} stopped part way: {broke}. {effects} It may have changed files or sent something, so it asks before it carries on. | `CT09` |
 | Asks, stopped on request | {agent} was stopped part way, on request. {effects} | `CT09` |
-| Machine retired as gone ✅ | {machine} was retired as gone, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat. | `CT23` |
+| Machine retired as gone ✅ | {machine} was retired as lost, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat. | `CT23` |
 | Asks, may still run | {agent} stopped part way: {broke}, and it is not known whether it is still running, so nothing else of it starts. {effects} Carry on waits until it is shown over. | `CT17` |
 | {effects}, no action | No tool action was observed before it stopped. That does not prove it changed nothing. | `CT09` |
 | {effects}, one action | 1 tool action was started before it stopped: {action}. Whether it finished is unknown, and none of it was undone. | `CT09` |

@@ -128,7 +128,7 @@ test("[CH06][EN09] with no setup or machine named, the preview uses the person's
   await tool(ctx, "chat_new", { name: "Plans", setup: "opus", machine: h.t.machine, question: Number(own.id) });
   expect((await h.sql`select shows from questions where id = ${own.id}`)[0].shows).toContain(`New chat Plans on ${h.t.machine}, with Claude Code opus: model opus, effort high.`);
   setting(h, { presets: [opus], household: null, people: {} });
-  expect(await tool(ctx, "chat_new", { name: "Other" })).toEqual({ refused: true, text: "The chat is not made: no default agent preset for new chats is set up." });
+  expect(await tool(ctx, "chat_new", { name: "Other" })).toEqual({ refused: true, text: "The chat is not made: no setup is set for new chats." });
 }, SLOW);
 
 test("[EN17] a new chat whose setup its machine cannot run is refused in plain words, naming what can run there", async () => {

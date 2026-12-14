@@ -8,7 +8,7 @@ export const CUTOFF_LINES = {
   cutAsks: board("{agent} stopped part way: {broke}. {effects} It may have changed files or sent something, so it asks before it carries on."),
   cutAsksStopped: board("{agent} was stopped part way, on request. {effects}"),
   cutRetired: board("{machine} was retired. Archived with history: {chats}. You can open a new chat or reopen one."),
-  cutRetiredGone: board("{machine} was retired as gone, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat."),
+  cutRetiredGone: board("{machine} was retired as lost, so the cut-off answers there count as over. Archived with history: {chats}. You can open a new chat."),
   cutMayRun: board("{agent} stopped part way: {broke}, and it is not known whether it is still running, so nothing else of it starts. {effects} Carry on waits until it is shown over."),
   cutNoAction: board("No tool action was observed before it stopped. That does not prove it changed nothing."),
   cutAction: board("1 tool action was started before it stopped: {action}. Whether it finished is unknown, and none of it was undone."),
