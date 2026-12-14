@@ -47,10 +47,10 @@ export const CUTOFF_LINES = {
   agentCarryOn: board("This message was cut off before it was answered ({broke}). Check the current state before you repeat anything you may already have done. The message was:\n{text}"),
 
   // The settings of page 206 (CT02 CT05 CT17).
-  settingCarryOnInARow: board("Automatic carry-ons"),
-  settingCarryOnInARowAbout: board("How many times in a row a cut-off answer carries on by itself before the chat asks"),
-  settingLookAgainEvery: board("Unclear answer check"),
-  settingLookAgainEveryAbout: board("How often, in seconds, the Hub looks again at an answer whose end is not known"),
+  settingCarryOnInARow: board("Carry on by itself, in a row"),
+  settingCarryOnInARowAbout: board("How many times in a row a cut-off turn carries on by itself before the chat asks."),
+  settingLookAgainEvery: board("Look again every, in seconds"),
+  settingLookAgainEveryAbout: board("How often the Hub looks again at a turn whose end is not known."),
 
   // The Board's Status page (CT20).
   statusCutOffHeading: board("Replies that stopped halfway"),

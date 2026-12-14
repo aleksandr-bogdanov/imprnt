@@ -50,14 +50,14 @@ export const GRAFANA_LINES = {
 
   // Page 217's settings.
   settingGrafanaAddress: board("Grafana address"),
-  settingGrafanaAddressAbout: board("Where people open Grafana. Empty: the main machine's Tailscale address"),
+  settingGrafanaAddressAbout: board("The Tailscale address people open Grafana at. Empty: the main machine's Tailscale address."),
   settingGrafanaPort: board("Grafana port"),
   settingGrafanaPortAbout: board("The port Grafana answers on. Taken by another program, the next free one."),
   settingChartHistory: board("Chart history"),
   settingChartHistoryAbout: board("How long the charts keep their numbers after the chat history they came from moved to the backups, in years."),
   settingGrafanaMemory: board("Grafana memory"),
   settingGrafanaMemoryAbout: board("The most memory Grafana may use, in MB."),
-  settingGrafanaFrontMemory: board("Grafana web server memory"),
+  settingGrafanaFrontMemory: board("Grafana front memory"),
   settingGrafanaFrontMemoryAbout: board("The most memory Grafana's front may use, in MB."),
 
   // The dashboards' words, which replace each {{t:key}} in their files as they are made ready (X18 GF06 GF07).
@@ -133,5 +133,5 @@ export const GRAFANA_LINES = {
   gfColTemperature: board("Temperature (\u00b0C)"),
   gfColDiskFree: board("Free disk (GB)"),
   gfColAgents: board("Running agents"),
-  badYears: board("needs whole years, from {min} to {max} years"),
+  badYears: board("it takes a whole number of years, from {min} to {max} years"),
 } as const;

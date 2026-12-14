@@ -5,7 +5,7 @@ import { board, cli, gap } from "./entry.ts";
 
 export const BACKUP_LINES = {
   settingChatHistoryDays: board("Chat history kept live, in days"),
-  settingChatHistoryDaysAbout: board("Finished chat history older than this many days moves to the backups once one has succeeded. Recent context and unfinished work stay. Only while Moving old history is on"),
+  settingChatHistoryDaysAbout: board("Finished chat history older than this moves to a successful backup. Recent context and unfinished work stay here. Only while Old chat history, under Permissions, is on."),
   backupHistoryDeferred: board("Old history in {chat} stays live until a later backup because moving it was busy or slow. {n} entries remain for another night."),
   backupHistoryQuote: board("Quoted message: {text}"),
   backupReadHistory: board("Read chat history"),

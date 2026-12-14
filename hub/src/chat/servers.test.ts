@@ -190,7 +190,8 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   expect(invited.text).toContain(". Then press Add again.");
   expect(invited.text).not.toContain("finish with Add a person");
   // The form comes back with what was typed, its name field filled with the name the app shows (BD49).
-  expect(invited.html).toContain(`name="accounts" value="discord 111 ${first}"`);
+  expect(invited.html).toContain(`name="account" value="111"`);
+  expect(invited.html).toContain(`name="server" value="${first}"`);
   expect(invited.html).toContain(`name="name" value="Mara Lind"`);
   discord.joined.add(first);
   expect((await board.post("/people/add", { accounts: `discord 111 ${first}` })).text).toContain("Mara Lind");

@@ -77,16 +77,20 @@ function list(page: Page, v: SettingsView): string {
 /** Add a person (BD49): the chat app, then its account ID and, for Discord, the server ID, each in a field of its own; a name and a vault. */
 function addPage(page: Page, v: SettingsView): string {
   const general = v.notice !== undefined && v.notice.includes(line("personGeneralUse")) || (v.notice ?? "").startsWith(line("personGeneralThere").split(",")[0]!);
-  const app = v.press?.app ?? "discord";
+  // A refused Add comes back with what was typed; a press that posted the accounts line whole is read the same way (BD49).
+  const pressed = v.press?.action === "/people/add" ? v.press : undefined;
+  const [lineApp, lineAccount, lineServer] = (pressed?.accounts ?? "").split(/\s+/);
+  const app = pressed?.app || lineApp || "discord";
+  const kept = (value: string | undefined) => esc(value ?? "");
   const typed = `autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric"`;
   return `<span class="set-at" id="add"></span><p class="lead">${t(page, "personAddAbout")}</p><form method="post" action="/people/add" class="form">` +
     `<fieldset class="f"><legend>${t(page, "personAddApp")}</legend><div class="seg" role="radiogroup" aria-label="${t(page, "personAddApp")}"><label><input type="radio" name="app" value="discord"${app === "discord" ? " checked" : ""}>${t(page, "appDiscord")}</label><label><input type="radio" name="app" value="telegram"${app === "telegram" ? " checked" : ""}>${t(page, "appTelegram")}</label></div></fieldset>` +
-    field("account", t(page, "personAddAccountId"), `<input id="account" ${typed} name="account" value="">`, t(page, "personAddAccountHint")) +
-    `<div class="sub" data-when="app=discord">${field("server", t(page, "personAddDiscordServer"), `<input id="server" ${typed} name="server" value="">`, t(page, "personAddServerHint"))}</div>` +
+    field("account", t(page, "personAddAccountId"), `<input id="account" ${typed} name="account" value="${kept(pressed?.account || lineAccount)}">`, t(page, "personAddAccountHint")) +
+    `<div class="sub" data-when="app=discord">${field("server", t(page, "personAddDiscordServer"), `<input id="server" ${typed} name="server" value="${kept(pressed?.server || lineServer)}">`, t(page, "personAddServerHint"))}</div>` +
     (general ? `<fieldset class="f"><legend>${t(page, "personGeneralChoice")}</legend><div class="checks"><label><input type="radio" name="general" value="use">${t(page, "personGeneralUse")}</label><label><input type="radio" name="general" value="rename">${t(page, "personGeneralRename")}</label></div></fieldset>` : "") +
-    field("person-name", t(page, "personAddNameLabel"), `<input id="person-name" autocomplete="off" spellcheck="false" name="name" value="">`, t(page, "personAddNameHint")) +
+    field("person-name", t(page, "personAddNameLabel"), `<input id="person-name" autocomplete="off" spellcheck="false" name="name" value="${kept(pressed?.name)}">`, t(page, "personAddNameHint")) +
     // A vault the person already has on this machine, used where it is; empty for a new one (IH26).
-    `<details class="more"><summary>${t(page, "personVaultLabel")}</summary>${field("vault", t(page, "personVaultLabel"), `<input id="vault" autocomplete="off" autocapitalize="off" spellcheck="false" name="vault" value="">`, t(page, "personVaultAbout"))}</details>` +
+    `<details class="more"><summary>${t(page, "personVaultLabel")}</summary>${field("vault", t(page, "personVaultLabel"), `<input id="vault" autocomplete="off" autocapitalize="off" spellcheck="false" name="vault" value="${kept(pressed?.vault)}">`, t(page, "personVaultAbout"))}</details>` +
     `<div class="actions add-bar"><button type="submit" class="pri" formaction="/people/add#add">${t(page, "personAddButton")}</button><a class="btn quiet" href="/settings/people">${t(page, "addCancel")}</a></div></form>`;
 }
 
