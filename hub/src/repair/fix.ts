@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { machineLogin } from "../home.ts";
+import { machineLogin, vaultPath } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { rmSync } from "node:fs";
 import { asJob } from "../chat/jobs.ts";
@@ -12,7 +12,6 @@ import { findPreset } from "../engines/presets.ts";
 import { gated } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
-import { vaultPath } from "../sync/copies.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import { openRecord, recordLeft, registerOwner } from "../chat/cutoff.ts";

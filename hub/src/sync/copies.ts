@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import { lstatSync, mkdirSync, readFileSync } from "node:fs";
 import type { Clock } from "../clock.ts";
 import { dirname, join } from "node:path";
-import { linkFree, machineLogin, personFolder, type Home } from "../home.ts";
+import { inHome, machineLogin, vaultPath, type Home } from "../home.ts";
 import { joinedTo, keyOf, thisMachine } from "../machines/joined.ts";
 import type { Fetched, VaultCopies } from "../machines/vault-copies.ts";
 import type { Machine } from "../prerequisites.ts";
@@ -13,7 +13,7 @@ import { readSettings } from "../settings/settings.ts";
 import { cloneInto, openRepo, sameReference, timeLimit, type Git, type Refusal } from "./git.ts";
 import { askSync, type Told } from "./requests.ts";
 
-// Where the copies are (SY01 SY18): every person's vault at the same place in every machine's home, and the shared
+// Where the copies are (SY01 SY18): every person's vault where this machine keeps it (IH06), and the shared
 // zone, a repository of its own at the folder each vault's settings declare as shared. The main machine holds the
 // reference of each: a vault's is its own vault, the zone's is a bare repository in the Hub's home, made from the
 // main machine's first copy of it. Every other copy syncs with its reference: an added machine's over the Board's git
@@ -34,8 +34,6 @@ export interface Copy {
 /** The name of the remote every copy syncs with. */
 export const REMOTE = "hub";
 
-export const vaultPath = (home: Home, person: number) => join(personFolder(home, person), "vault");
-
 /** The zone's reference on the main machine: a bare repository in the Hub's home (SY18). */
 export const zoneReference = (home: Home) => join(home.root, "zone.git");
 
@@ -46,7 +44,7 @@ export const zoneReference = (home: Home) => join(home.root, "zone.git");
  */
 export function sharedFolder(home: Home, vault: string): string | null {
   const file = join(vault, ".imprnt", "settings.json");
-  if (linkFree(home.root, file, "file") !== "ok") return null;
+  if (inHome(home, file, "file") !== "ok") return null;
   try {
     const s = JSON.parse(readFileSync(file, "utf8")) as { sharedFolders?: unknown };
     const f = Array.isArray(s.sharedFolders) ? s.sharedFolders[0] : undefined;
@@ -212,7 +210,7 @@ export async function cloneCopy(home: Home, programs: Machine, c: Copy, pairs: [
     return r?.code === 0 && sameReference(r.out.trim(), c.remote) ? null : { cause: line("syncReasonOther"), found: line("syncReasonOther") };
   }
   const parent = dirname(c.path);
-  if (linkFree(home.root, parent) === "absent") mkdirSync(parent, { recursive: true, mode: 0o700 });
+  if (inHome(home, parent) === "absent") mkdirSync(parent, { recursive: true, mode: 0o700 });
   const r = await cloneInto({ home, programs, from: c.remote, into: c.path, args: ["--origin", REMOTE], pairs, signal });
   if (r.stopped) return { cause: line("syncReasonTime"), found: line("syncReasonFetch") };
   return r.code === 0 ? null : { cause: r.err.trim().split("\n").at(-1) ?? "", found: line("syncReasonFetch") };

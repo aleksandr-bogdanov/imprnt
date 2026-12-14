@@ -7,9 +7,9 @@ import { ask, claim, follow, lookAt, QuestionRefused, registerKind, type KindDep
 import { thisMachine } from "../machines/joined.ts";
 import { entryChat, listed, storeLine, storeLong } from "../chat/posts.ts";
 import type { Clock } from "../clock.ts";
-import { homeAt, linkFree, writeInHome, type Home } from "../home.ts";
+import { homeAt, inHome, vaultPath, writeInHome, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
-import { referenceOf, sharedFolder, vaultPath } from "../sync/copies.ts";
+import { referenceOf, sharedFolder } from "../sync/copies.ts";
 import { openRepo } from "../sync/git.ts";
 import { askSync } from "../sync/requests.ts";
 import { line, type LineKey } from "../text/catalog.ts";
@@ -45,7 +45,7 @@ const markOf = (row: Pick<QuestionRow, "id" | "kind">) => createHash("sha256").u
  */
 function noteNow(home: Home, person: number, id: string): string {
   const file = join(vaultPath(home, person), "wiki", `${id}.md`);
-  return linkFree(home.root, file, "file") === "ok" ? readFileSync(file, "utf8") : "";
+  return inHome(home, file, "file") === "ok" ? readFileSync(file, "utf8") : "";
 }
 
 const sha = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -169,12 +169,12 @@ registerKind("zone-undo", {
 /** A folder of the Hub's own for the files a question hands Core, in the home with no link on the way. */
 function scratch(home: Home, id: number): string {
   const dir = join(home.root, "zone-moves", String(id));
-  const top = linkFree(home.root, dirname(dir));
+  const top = inHome(home, dirname(dir));
   if (top === "refused") throw new Error("refused");
   if (top === "absent") mkdirSync(dirname(dir), { mode: 0o700 });
   // What a run before a restart left is its own, gone with it.
-  if (linkFree(home.root, dir) === "ok") rmSync(dir, { recursive: true, force: true });
-  if (linkFree(home.root, dir) !== "absent") throw new Error("refused");
+  if (inHome(home, dir) === "ok") rmSync(dir, { recursive: true, force: true });
+  if (inHome(home, dir) !== "absent") throw new Error("refused");
   mkdirSync(dir, { mode: 0o700 });
   return dir;
 }
@@ -364,10 +364,10 @@ interface Receipt { checked?: number; commits?: string[]; problems?: Problem[] }
  */
 export async function tellReceipts(d: { sql: SQL; clock: Clock; home: Home; settingsFile: string; programs?: Machine; machine?: string; chat?: number; signal?: AbortSignal }): Promise<void> {
   const dir = join(d.home.root, WAITING);
-  if (linkFree(d.home.root, dir) !== "ok") return;
+  if (inHome(d.home, dir) !== "ok") return;
   for (const name of readdirSync(dir).filter((n) => /^\d+-[A-Za-z0-9-]+\.jsonl$/.test(n)).sort()) {
     const file = join(dir, name);
-    if (linkFree(d.home.root, file, "file") !== "ok") continue;
+    if (inHome(d.home, file, "file") !== "ok") continue;
     const receipts = readFileSync(file, "utf8").split("\n").filter(Boolean).flatMap((l) => { try { return [JSON.parse(l) as Receipt]; } catch { return []; } });
     const chat = Number(name.split("-")[0]);
     const person = (await d.sql`select person from chats where id = ${chat}` as { person: number }[])[0]?.person;

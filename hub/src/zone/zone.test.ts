@@ -11,7 +11,7 @@ import { until } from "../chat/test-lifecycle.ts";
 import { testBoard } from "../board/test-board.ts";
 import { answer, HUB_TOOLS } from "../mcp/server.ts";
 import { coreServerEnv } from "../engines/driver.ts";
-import { vaultPath, zoneReference } from "../sync/copies.ts";
+import { zoneReference } from "../sync/copies.ts";
 import { sh } from "../sync/test-sync.ts";
 import { openRepo } from "../sync/git.ts";
 import { doneAll } from "../test-home.ts";
@@ -22,7 +22,7 @@ import { resumeZoneWork, tellReceipts } from "./share.ts";
 import { takeReceipts } from "./receipts.ts";
 import { rulesLeft, settleRules } from "./board.ts";
 import { connect } from "../store/postgres.ts";
-import { ADMIN_LOGIN, machineLogin } from "../home.ts";
+import { ADMIN_LOGIN, machineLogin, vaultPath } from "../home.ts";
 
 afterEach(doneAll);
 

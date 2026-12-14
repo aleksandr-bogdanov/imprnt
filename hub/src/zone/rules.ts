@@ -2,9 +2,9 @@ import type { SQL } from "bun";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { linkFree, writeInHome, type Home } from "../home.ts";
+import { inHome, vaultPath, writeInHome, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
-import { referenceOf, sharedFolder, vaultPath } from "../sync/copies.ts";
+import { referenceOf, sharedFolder } from "../sync/copies.ts";
 import { holdingVault, openRepo } from "../sync/git.ts";
 import { askSync } from "../sync/requests.ts";
 
@@ -75,7 +75,7 @@ export async function currentRules(home: Home, sql: SQL): Promise<{ text: string
     const vault = vaultPath(home, p.id);
     const folder = sharedFolder(home, vault);
     const file = folder ? join(vault, folder, RULES_FILE) : null;
-    if (file && linkFree(home.root, file, "file") === "ok") return readRulesFile(readFileSync(file, "utf8"));
+    if (file && inHome(home, file, "file") === "ok") return readRulesFile(readFileSync(file, "utf8"));
   }
   return null;
 }

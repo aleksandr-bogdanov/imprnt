@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { install } from "../install.ts";
 import { chatHome } from "../chat/test-chats.ts";
 import { accountCore } from "../prerequisites.ts";
-import { vaultPath } from "../sync/copies.ts";
+import { vaultPath } from "../home.ts";
 import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
 
 afterEach(doneAll);

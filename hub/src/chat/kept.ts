@@ -1,12 +1,11 @@
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
 import type { Clock } from "../clock.ts";
 import type { TurnDeps, TurnInput } from "../engines/driver.ts";
 import { SESSIONS } from "../engines/engines.ts";
 import { ENDS_BEFORE_WARNING, sessionFolder, type Sessions } from "../engines/session.ts";
-import { personFolder } from "../home.ts";
+import { vaultPath } from "../home.ts";
 import { admit, effectiveSetup } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { raiseIn, warningKey } from "../store/store.ts";
@@ -25,7 +24,7 @@ export interface KeptDeps { sql: SQL; clock: Clock; machine: string; turn: TurnD
 async function launchOf(d: KeptDeps, chat: ChatRow, setup: NonNullable<ReturnType<typeof effectiveSetup>>): Promise<TurnInput> {
   const fresh = !chat.session || chat.session_preset !== setup.id;
   return {
-    preset: setup.preset, model: setup.model, prompt: "", person: String(chat.person), vault: join(personFolder(d.turn.home, chat.person), "vault"),
+    preset: setup.preset, model: setup.model, prompt: "", person: String(chat.person), vault: vaultPath(d.turn.home, Number(chat.person)),
     session: fresh ? null : chat.session, ...(chat.session_login ? { sessionLogin: chat.session_login } : {}), ...(fresh ? {} : await madeIn(d.sql, chat)), chat: chat.id, ...(setup.login ? { login: setup.login } : {}),
   };
 }

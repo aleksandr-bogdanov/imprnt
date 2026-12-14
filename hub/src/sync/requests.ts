@@ -2,9 +2,9 @@ import { systemClock, type Clock } from "../clock.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { SQL } from "bun";
 import { join } from "node:path";
-import type { Home } from "../home.ts";
+import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
-import { referenceOf, sharedFolder, there, vaultPath, type Copy } from "./copies.ts";
+import { referenceOf, sharedFolder, there, type Copy } from "./copies.ts";
 import { openRepo, timeLimit } from "./git.ts";
 
 // What starts a run, written into the store for the machine's own sync to take at its next tick (SY22 SY23): a turn

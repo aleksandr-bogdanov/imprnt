@@ -9,7 +9,7 @@ import { folderOf as sessionFolderOf, runSessionTurn, runOnce, type Sessions } f
 import { askerOf } from "./asker.ts";
 import { refusedEffort } from "../engines/efforts.ts";
 import { ENGINE_NAMES, presetName, roomOf, type Preset } from "../engines/presets.ts";
-import { linkFree, personFolder } from "../home.ts";
+import { linkFree, vaultPath } from "../home.ts";
 import type { Log } from "../log.ts";
 import { readSettings } from "../settings/settings.ts";
 import { raiseIn, warningKey } from "../store/store.ts";
@@ -335,7 +335,7 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     }
     // Record the before-check before starting the engine (CT04 CT09 X32).
     record = await openRecord(sql, { owner: "message", message: message.id, chat: chat.id, job, machine: deps.machine, at: clock.now(), preset, presetId, model, startPrint: built.print, checked: await checkBefore(writes, Number(chat.person), signal) });
-    const vault = join(personFolder(deps.turn.home, chat.person), "vault");
+    const vault = vaultPath(deps.turn.home, Number(chat.person));
     // Ack on the first event; start on text, a tool or a nonempty answer. An empty end proves neither (MS04).
     let stamps: Promise<unknown> = Promise.resolve();
     let acked = false;

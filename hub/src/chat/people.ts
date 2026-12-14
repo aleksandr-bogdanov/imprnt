@@ -3,7 +3,7 @@ import { linkFree } from "../home.ts";
 import { SQL } from "bun";
 import { chmodSync, existsSync, mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { machineLogin, personFolder } from "../home.ts";
+import { machineLogin, namedVaults, nameVault, personFolder, vaultPath } from "../home.ts";
 import type { InstallDeps } from "../install.ts";
 import { coreCommand } from "../prerequisites.ts";
 import { runProgram } from "../runner.ts";
@@ -18,6 +18,7 @@ import { readSettings } from "../settings/settings.ts";
 import { listed } from "./posts.ts";
 import { appFor, openApps, type Apps } from "./runtime.ts";
 import { joinZone } from "../zone/join.ts";
+import { coreVault, namedVault } from "../sync/named.ts";
 import { usedServers, serverFolders } from "./servers.ts";
 import { intoRoom } from "./rooms.ts";
 import { forGood, PlatformError } from "./app.ts";
@@ -25,7 +26,7 @@ import { setSecret, writeValue } from "../secrets/store.ts";
 
 // The install's household step (IH26 IH27 IH28): the bot of each chat app the household uses, the Discord folders, and
 // the household's people, starting with the person who runs the install, each with their accounts, their General chat
-// and their own vault, which Core's setup makes in the Hub's own people folder.
+// and their own vault, which Core's setup makes in the Hub's own people folder unless they name one they have.
 
 /** The household step; true when it made or changed anything. A run with people already added asks nothing (IH19). */
 export async function household(deps: InstallDeps): Promise<boolean> {
@@ -196,7 +197,7 @@ async function loneGenerals(sql: SQL, channels: DiscordChannel[]): Promise<Disco
  * The Board's Add a person (BD49): the install's step for one person, through the same functions, so the person can
  * write to the bot as soon as it ends (IH26). What it refused with is said in the Board's own lines.
  */
-export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: SQL, answer: string): Promise<{ added: Record<string, string>; warning: Line[] } | { refused: Line[]; notice?: Line }> {
+export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: SQL, answer: string, vault = ""): Promise<{ added: Record<string, string>; warning: Line[] } | { refused: Line[]; notice?: Line }> {
   const said: Line[] = [];
   const d: PersonDeps = { ...deps, words: BOARD_WORDS, say: (...lines: Line[]) => { said.push(...lines); }, ask: undefined };
   // One Add at a time, on the caller's own connection, from before its accounts are checked until the person is in
@@ -206,7 +207,7 @@ export async function addOnePerson(deps: Omit<PersonDeps, "say" | "ask">, sql: S
     const apps = await openApps(deps.home, sql);
     const accounts = await parseAccounts(sql, apps, answer, d.say, BOARD_WORDS);
     if (accounts && !Array.isArray(accounts)) return { refused: [accounts.refused], notice: accounts.refused };
-    const added = accounts ? await addPerson(d, sql, apps, accounts) : null;
+    const added = accounts ? await addPerson(d, sql, apps, accounts, vault.trim()) : null;
     // An added person whose vault could not join the shared notes yet is added with that said (SZ20).
     return added ? { added, warning: said } : { refused: said };
   } finally { await sql`select pg_advisory_unlock(hashtext('add-person'))`; }
@@ -246,9 +247,10 @@ async function parseAccounts(sql: SQL, apps: Apps, answer: string, say: InstallD
 
 /**
  * Adds one person: their id first, given once by the store, which names their folder, so two people with the same name
- * never share a vault; then their vault, their account and their General chat (IH26).
+ * never share a vault; then their vault, their account and their General chat (IH26). `folder` is a vault the Board's
+ * Add a person names.
  */
-async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accounts): Promise<Record<string, string> | null> {
+async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accounts, folder = ""): Promise<Record<string, string> | null> {
   const words = deps.words ?? INSTALL_WORDS;
   // Each server's channels as its folder pass left them, where a channel named general already there is looked for (IH26).
   const lists = new Map<string, DiscordChannel[]>();
@@ -286,7 +288,9 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   }
   const id = (await sql`select nextval(pg_get_serial_sequence('people', 'id'))::int as id` as { id: number }[])[0]!.id;
   if (deps.signal?.aborted) return null;
-  const vault = await makeVault(deps, id, name, false, deps.signal);
+  const named = await chosenVault(deps, sql, { id, name }, folder);
+  if (named === undefined || deps.signal?.aborted) return null;
+  const vault = named ? coreBin(deps) ?? { path: named } : await makeVault(deps, id, name, false, deps.signal);
   if (deps.signal?.aborted) return null;
   if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: vault.reason })); return null; }
   const generals: string[] = [];
@@ -334,6 +338,9 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     deps.say(unanswered(e) ? line(words.generalNoAnswer, { person: name }) : line(words.general, { person: name, said: (e as PlatformError).said }));
     return null;
   }
+  // Its place is kept only now that the person is made, and the person's id is new, so no sync has recorded a first
+  // commit for it yet: the named vault's own is the household's (SY07).
+  if (named) nameVault(deps.home, id, named);
   await sql.begin(async (tx) => {
     const at = deps.clock.now();
     // The join to the shared notes is work to do from the moment the person is there, so a restart leaves it to do (SZ20).
@@ -362,11 +369,54 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
 }
 
 /**
+ * The vault a person already has, used where it is (IH26): the Board's folder; at the install, the one Core keeps on
+ * this machine, offered when no other person uses it, or another folder the person writes, asked again until one is
+ * used or new is answered. Its path; null for a new vault; undefined when nothing more is added.
+ */
+async function chosenVault(deps: PersonDeps, sql: SQL, person: { id: number; name: string }, folder: string): Promise<string | null | undefined> {
+  const d = { home: deps.home, programs: deps.programs, sql, ...(deps.signal ? { signal: deps.signal } : {}) };
+  if (folder) {
+    const named = await namedVault(d, person, folder);
+    if ("path" in named) return named.path;
+    deps.say(line("personVaultRefused", { path: folder, reason: named.reason }));
+    return undefined;
+  }
+  const offered = coreVault(deps.programs);
+  if (!deps.ask || !offered || [...namedVaults(deps.home).values()].includes(offered)) return null;
+  for (;;) {
+    const answer = (await deps.ask(line("installVaultHad", { person: person.name, path: offered })))?.trim();
+    if (answer === undefined || deps.signal?.aborted) return undefined;
+    if (answer.toLowerCase() === "new") return null;
+    const named = await namedVault(d, person, answer || offered);
+    if ("path" in named) return named.path;
+    deps.say(line("installVaultRefused", { path: answer || offered, person: person.name, reason: named.reason }));
+  }
+}
+
+/**
+ * The programs Core runs with, in a folder of the home's own beside the people's: never one behind a link, which would
+ * put them, and what runs them, anywhere (X42). Null once they are there, else why not.
+ */
+function coreBin(deps: Pick<PersonDeps, "home" | "programs">): { path: string; reason: string } | null {
+  const bin = join(deps.home.people, ".bin");
+  const binAt = linkFree(deps.home.root, bin);
+  if (binAt === "refused") return { path: bin, reason: line("causeBehindLink", { path: bin }) };
+  if (binAt === "absent") mkdirSync(bin, { recursive: true, mode: 0o700 });
+  for (const program of ["git", "bun", "node"]) {
+    const found = Bun.which(program, { PATH: deps.programs.path });
+    if (found && !existsSync(join(bin, program))) symlinkSync(realpathSync(found), join(bin, program));
+  }
+  return null;
+}
+
+/**
  * The person's own vault, made by Core's setup in their own folder, named by their id, then set to that person (IH26
  * SU15). Setup runs with that folder as its home and a PATH of git, Bun and Node only, so it finds no engine to connect
- * and writes nothing of anyone's account. The id is new, so the folder is too: no vault is ever taken over.
+ * and writes nothing of anyone's account. The id is new, so the folder is too: no vault is ever taken over, and a vault
+ * a person named is never made again in its place (SR08).
  */
 export async function makeVault(deps: Pick<PersonDeps, "home" | "programs" | "hub" | "clock">, id: number, person: string, again = false, signal?: AbortSignal): Promise<{ path: string } | { path: string; reason: string }> {
+  if (namedVaults(deps.home).has(id)) return { path: vaultPath(deps.home, id), reason: line("installNamedNotMade") };
   const dir = personFolder(deps.home, id);
   const vault = join(dir, "vault");
   const core = coreCommand(deps.programs, deps.hub.bun);
@@ -376,18 +426,10 @@ export async function makeVault(deps: Pick<PersonDeps, "home" | "programs" | "hu
   if (existsSync(again ? vault : dir)) return { path: vault, reason: line("installFolderThere") };
   // Made again only where neither the vault nor any folder on its way is a link (X42).
   if (again && (linkFree(deps.home.root, dir) === "refused" || linkFree(deps.home.root, vault) !== "absent")) return { path: vault, reason: line("installFolderThere") };
-  // The programs Core runs with, in a folder of the home's own beside the people's: never one behind a link, which
-  // would put them, and what runs them, anywhere (X42).
-  const bin = join(deps.home.people, ".bin");
-  const binAt = linkFree(deps.home.root, bin);
-  if (binAt === "refused") return { path: vault, reason: line("causeBehindLink", { path: bin }) };
+  const bin = coreBin(deps);
+  if (bin) return bin;
   mkdirSync(dir, { recursive: true, mode: 0o700 });
-  if (binAt === "absent") mkdirSync(bin, { recursive: true, mode: 0o700 });
-  for (const program of ["git", "bun", "node"]) {
-    const found = Bun.which(program, { PATH: deps.programs.path });
-    if (found && !existsSync(join(bin, program))) symlinkSync(realpathSync(found), join(bin, program));
-  }
-  const env = { PATH: bin, HOME: dir, LANG: "C.UTF-8" };
+  const env = { PATH: join(deps.home.people, ".bin"), HOME: dir, LANG: "C.UTF-8" };
   // Core runs in its own process group, waited for without holding up the process that asks, ended at its deadline or a
   // stop (SR01): one that did not end is a failure with no words of its own.
   const run = (args: string[]) => runProgram([...core, ...args], { env, cwd: dir, clock: deps.clock, withinMs: 120_000, ...(signal ? { signal } : {}) });

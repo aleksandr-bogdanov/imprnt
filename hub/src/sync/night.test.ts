@@ -4,8 +4,8 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
 import { household, until } from "../chat/test-lifecycle.ts";
-import { personFolder } from "../home.ts";
-import { syncedCopies, vaultPath } from "./copies.ts";
+import { personFolder, vaultPath } from "../home.ts";
+import { syncedCopies } from "./copies.ts";
 import { commit, put, sh, syncRig, ZONE } from "./test-sync.ts";
 import { syncRun } from "./run.ts";
 import { syncTick } from "./loop.ts";

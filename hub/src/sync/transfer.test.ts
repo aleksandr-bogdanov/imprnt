@@ -6,7 +6,8 @@ import { connect as netConnect, createServer, type AddressInfo, type Socket } fr
 import { join } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { writeJoined } from "../machines/joined.ts";
-import { keyPairs, syncedCopies, vaultPath } from "./copies.ts";
+import { vaultPath } from "../home.ts";
+import { keyPairs, syncedCopies } from "./copies.ts";
 import { syncRig, type Rig } from "./test-sync.ts";
 import { syncRun } from "./run.ts";
 

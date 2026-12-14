@@ -6,7 +6,7 @@ import { line } from "../text/catalog.ts";
 import { CLI } from "../test-home.ts";
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { personFolder } from "../home.ts";
+import { vaultPath } from "../home.ts";
 import type { McpContext } from "../mcp/server.ts";
 import { CATEGORY } from "./discord.ts";
 import { onlyBotWrites } from "./people.ts";
@@ -157,7 +157,7 @@ export async function otherMachine(h: ChatHome, machine: string): Promise<{ run(
 
 /** Core from this repo on the person's own vault, made by Core's setup under the machine's fake HOME, as the install makes it. */
 export function realVault(h: ChatHome, person: number): string {
-  const vault = join(personFolder(h.t.home, person), "vault");
+  const vault = vaultPath(h.t.home, person);
   // The people's own programs, as Add a person keeps them, which Core's server runs with in a turn (SZ08).
   const bin = join(h.t.home.people, ".bin");
   mkdirSync(bin, { recursive: true });

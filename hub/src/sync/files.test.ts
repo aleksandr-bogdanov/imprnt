@@ -5,7 +5,7 @@ import { chmodSync, cpSync, existsSync, mkdirSync, openSync, closeSync, readdirS
 import { join, relative } from "node:path";
 import { connect as netConnect } from "node:net";
 import { doneAll } from "../test-home.ts";
-import { keyPairs, syncedCopies, vaultPath } from "./copies.ts";
+import { keyPairs, syncedCopies } from "./copies.ts";
 import { loggedGit, put, recordingAnnex, syncRig, ZONE, type Rig } from "./test-sync.ts";
 import { syncRun } from "./run.ts";
 import { syncTick } from "./loop.ts";
@@ -13,7 +13,7 @@ import { retire } from "../machines/retire.ts";
 import { copyGitDir, referenceGitDir } from "./files.ts";
 import { backupRig, filesUnder, openSealedFile, restoreInto, snapshotsAt } from "../backup/test-backup.ts";
 import { readRecovery } from "../backup/keys.ts";
-import { machineLogin } from "../home.ts";
+import { machineLogin, vaultPath } from "../home.ts";
 import { copyNow } from "../backup/copy.ts";
 import { filesIn, restoreFile } from "../backup/restore.ts";
 

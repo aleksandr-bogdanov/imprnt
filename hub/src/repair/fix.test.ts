@@ -19,8 +19,7 @@ import { resolve } from "node:path";
 import { addOnePerson } from "../chat/people.ts";
 import { turnIn } from "../chat/asker.ts";
 import { connect } from "../store/postgres.ts";
-import { machineLogin } from "../home.ts";
-import { vaultPath } from "../sync/copies.ts";
+import { machineLogin, vaultPath } from "../home.ts";
 import { sh } from "../sync/test-sync.ts";
 import { rigOf } from "./test-repair.ts";
 

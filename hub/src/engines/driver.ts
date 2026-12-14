@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import type { Clock } from "../clock.ts";
-import type { Home } from "../home.ts";
+import { namedVaults, vaultPath, type Home } from "../home.ts";
 import { coreCommand, type Machine } from "../prerequisites.ts";
 import { BUN_SEALED } from "../bun-run.ts";
 import { providerOf, turnCost, turnTokens } from "../logins/cost.ts";
@@ -21,7 +21,6 @@ import { bootId } from "../machine.ts";
 import { ranAs } from "../chat/jobs.ts";
 import { CORE_MS, coreEnv } from "../zone/core.ts";
 import { timeLimit } from "../sync/git.ts";
-import { vaultPath } from "../sync/copies.ts";
 import { readValue, secretLock, secretRevision } from "../secrets/store.ts";
 import { HubError } from "../errors.ts";
 
@@ -755,7 +754,8 @@ export const hubProgram = (programs: Machine) => ({ bun: serviceBun(programs.pat
 /**
  * What an engine starts with for one turn: the one function a turn launches with and the Board describes (EN29 BD37).
  * The Hub's home goes under each of its names, its real path too, which a link in its configured path leads to: an
- * engine that matches paths as written would otherwise write the home by that other name.
+ * engine that matches paths as written would otherwise write the home by that other name. So does each vault a person
+ * named outside it, which only Core writes, as every vault (X33 IH26).
  */
 export function startOf(deps: Pick<TurnDeps, "home" | "programs" | "hub">, input: TurnInput, driver: Pick<Driver, "start">, model: string, keyVariable: string | null, turn?: string, kept = false, coreEnv?: Record<string, string>): Started | { refused: Line } {
   const mcp = input.bare || input.readOnly ? [] : mcpFor(deps, input, turn, kept, coreEnv);
@@ -764,7 +764,7 @@ export function startOf(deps: Pick<TurnDeps, "home" | "programs" | "hub">, input
   try { real = realpathSync(deps.home.root); } catch { /* not there: only its configured name can be written */ }
   try {
     return driver.start({
-      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home, homeNames: [...new Set([deps.home.root, real])],
+      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home, homeNames: [...new Set([deps.home.root, real, ...namedVaults(deps.home).values()])],
       preset: input.preset, model, prompt: input.prompt, mcp, keyVariable, session: input.session ?? null, ...(turn ? { tmp: join(turn, "tmp") } : {}), ...(input.readOnly ? { readOnly: true } : {}),
     });
   } catch (e) {

@@ -3,10 +3,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync
 import { dirname, join, resolve } from "node:path";
 import { testBoard, type TestBoard } from "../board/test-board.ts";
 import { chatHome, type ChatHome } from "../chat/test-chats.ts";
-import { machineLogin, personFolder } from "../home.ts";
+import { machineLogin, personFolder, vaultPath } from "../home.ts";
 import { addOnePerson } from "../chat/people.ts";
 import { connect } from "../store/postgres.ts";
-import { vaultPath } from "../sync/copies.ts";
 import { sh } from "../sync/test-sync.ts";
 import { runCore } from "../zone/core.ts";
 import { readSettings } from "../settings/settings.ts";

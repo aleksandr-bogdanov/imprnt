@@ -4,12 +4,11 @@ import { priceOn } from "../logins/cost.ts";
 import { admit, gated, withLogin, isBackground } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { rmSync } from "node:fs";
-import { join } from "node:path";
 import type { ChatRow } from "../chat/posts.ts";
 import { runTurn, type TurnDeps } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { findPreset, presetNamedBy, presetId, type Agents, type Preset } from "../engines/presets.ts";
-import { personFolder } from "../home.ts";
+import { vaultPath } from "../home.ts";
 import type { Settings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { refusedEffort } from "../engines/efforts.ts";
@@ -76,7 +75,7 @@ export async function describePhoto(turn: TurnDeps, reader: Preset, chat: ChatRo
         engine: reader.engine, login: chosen.login ?? null, waiter: { message, person: !isBackground(kind), since: turn.clock.now() } }, stop, async (_chat, readerJob) => {
         if (!(await pass()) || reading.aborted) return undefined;
         return await runTurn(turn, {
-          preset: reader, prompt: line("readerPrompt", { path }), person: String(chat.person), vault: join(personFolder(turn.home, chat.person), "vault"), session: null,
+          preset: reader, prompt: line("readerPrompt", { path }), person: String(chat.person), vault: vaultPath(turn.home, Number(chat.person)), session: null,
           bare: true, readsFor: chat.id, readsMessage: message, signal: reading, job: readerJob, ...(chosen.login ? { login: chosen.login } : {}),
         }, DRIVERS[reader.engine], undefined, (d) => { dir = d; });
       }, () => turn.clock.now());

@@ -363,8 +363,8 @@ export interface SettingsView {
   extra?: string;
   /** The household's joined machines, by the ID a person's default names and the name a person reads; undefined when the store cannot be read. */
   machines?: { machine: string; name: string }[];
-  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts typed into Add a person. */
-  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string };
+  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts and vault typed into Add a person. */
+  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string; vault?: string };
   /** The settings a save changed, which its line names. */
   changed?: SettingKey[];
 }
@@ -654,7 +654,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const inForm = settingsGroups().some((g) => g.id === lands.section);
   const current = v.stale && inForm ? `<div class="actions"><button type="submit" formaction="/settings/current" formnovalidate>${t(page, "settingsShowCurrent")}</button></div>` : showCurrent;
   const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${current}</div>` : "";
-  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "" } } : undefined);
+  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "", vault: v.press?.vault ?? "" } } : undefined);
   // The page's own state reads first: a shown comparison says what it is.
   const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");

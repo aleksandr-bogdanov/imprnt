@@ -3,10 +3,10 @@ import { mkdirSync, readdirSync, readFileSync, rmdirSync } from "node:fs";
 import { devNull } from "node:os";
 import { join } from "node:path";
 import type { Clock } from "../clock.ts";
-import { linkFree, type Home } from "../home.ts";
+import { inHome, type Home, vaultPath } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings } from "../settings/settings.ts";
-import { REMOTE, sharedFolder, there, vaultPath, zoneReference } from "../sync/copies.ts";
+import { REMOTE, sharedFolder, there, zoneReference } from "../sync/copies.ts";
 import { cloneInto, forgetRemote, openRepo } from "../sync/git.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { entryChat } from "../chat/posts.ts";
@@ -62,7 +62,7 @@ async function join1(d: JoinDeps, person: { id: number; name: string }, signal?:
   const failed = (o: { stopped?: boolean }) => fail(line(o.stopped ? "syncReasonTime" : "syncReasonFailed"));
   const core = (args: string[]) => runCore(d, person.id, [...args, "--vault", vault], signal);
   const first = !there(ref);
-  const at = linkFree(d.home.root, dir);
+  const at = inHome(d.home, dir);
   if (at === "refused") return fail(line("installFolderThere"));
   if (first) {
     // The household's first zone, with its rules and what it ignores, and its reference beside it on this machine.
@@ -125,9 +125,9 @@ async function join1(d: JoinDeps, person: { id: number; name: string }, signal?:
 /** The person's own card in their vault's `people/`, by its title, as Core's setup made it; null when it is not there. */
 function ownCard(home: Home, vault: string, name: string): string | null {
   const dir = join(vault, "wiki", "people");
-  if (linkFree(home.root, dir) !== "ok") return null;
+  if (inHome(home, dir) !== "ok") return null;
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
-    if (linkFree(home.root, join(dir, f), "file") !== "ok") continue;
+    if (inHome(home, join(dir, f), "file") !== "ok") continue;
     if (readFileSync(join(dir, f), "utf8").match(/^# (.+)$/m)?.[1]?.trim() === name) return `people/${f.slice(0, -3)}`;
   }
   return null;

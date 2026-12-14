@@ -2,7 +2,7 @@ import { machineHeaders } from "./request.ts";
 import type { SQL } from "bun";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { ADMIN_LOGIN, DATABASE_NAME, linkFree, machineLogin, writeInHome, type Home } from "../home.ts";
+import { ADMIN_LOGIN, DATABASE_NAME, linkFree, machineLogin, namedVaults, nameVault, vaultPath, writeInHome, type Home } from "../home.ts";
 import { randomBytes } from "node:crypto";
 import type { InstallDeps } from "../install.ts";
 import { ensureLogin, grantLogin, quiet, startParts, writePassword } from "../install.ts";
@@ -14,7 +14,9 @@ import { hubVersion, keyHash, type MachineRow } from "./machines.ts";
 import { applyVerifier, scramVerifier, VERIFIER } from "./verifier.ts";
 import { readSettings } from "../settings/settings.ts";
 import { fetchSettings, publishSettings } from "./settings-copy.ts";
-import { syncedCopies } from "../sync/copies.ts";
+import { syncedCopies, there } from "../sync/copies.ts";
+import { coreVault, namedVault, vaultPerson } from "../sync/named.ts";
+import { listed } from "../chat/posts.ts";
 import { handToJoined, listSet } from "../secrets/store.ts";
 import { installableVersion } from "./releases.ts";
 import { askUpdate, lastUpdates, runUpdate } from "./update.ts";
@@ -22,7 +24,8 @@ import { askUpdate, lastUpdates, runUpdate } from "./update.ts";
 // Adding a machine (IH22): the added machine's install sends a join request with its name and a key it has just made to
 // the main machine's Board, over Tailscale; the Board shows "{machine} wants to join" with Yes and asks for its name
 // (IH14); on Yes the main machine makes the machine's own database login and keeps its key's hash. The added machine,
-// proving itself with the key, then gets its password, fetches the settings and every vault, and starts its services.
+// proving itself with the key, then gets its password, fetches the settings, takes the vault Core keeps on it as its
+// person's copy when that person says so, fetches every other vault, and starts its services.
 
 /** The Board's port when the main machine's address names none (BD02). */
 const BOARD_PORT = 1337;
@@ -257,6 +260,9 @@ export async function joinHousehold(deps: InstallDeps): Promise<boolean> {
   // The chats start only on a copy of the main machine's settings that this machine holds and reads (IH22 IH12).
   const copy = readSettings(home.settings);
   if (!existsSync(home.settings) || !copy.copy || copy.problem) { say(line("installNoSettings", { machine, main })); return false; }
+  const asking = connect(home, state.login, undefined, 1);
+  try { await coreVaultOwner(deps, asking); } finally { await asking.close(); }
+  if (deps.signal?.aborted) return false;
   const copies = await (deps.vaultCopies ?? syncedCopies(home, deps.programs, deps.clock)).fetchAll(machine, deps.signal);
   if (deps.signal?.aborted) return false;
   for (const f of copies.failed) say(line("installVaultNotCopied", { id: f.vault, path: f.path, cause: f.cause, found: f.found }));
@@ -284,6 +290,36 @@ export async function joinHousehold(deps: InstallDeps): Promise<boolean> {
   say(line("installJoined", { machine, main, vaults: copies.copied.length }));
   deps.log.write("info", "logJoined", { machine, main });
   return true;
+}
+
+/**
+ * The vault Core keeps on this machine, when it is the vault of one of the household's people with no copy here yet:
+ * their copy where it is, taken before the machine's first sync, so the sync checks it against the household's from
+ * its first run (IH22 IH26 SY07). The person the vault's settings name is the default answer. A refused vault is said,
+ * and that person's copy is then made in the Hub's home as anyone's; a copy already on the machine is never moved.
+ */
+async function coreVaultOwner(deps: InstallDeps, sql: SQL): Promise<void> {
+  const { home } = deps;
+  const offered = coreVault(deps.programs);
+  if (!offered || [...namedVaults(home).values()].includes(offered)) return;
+  const people = (await sql`select id, name from people order by id` as { id: number; name: string }[])
+    .map((p) => ({ id: Number(p.id), name: p.name })).filter((p) => !there(vaultPath(home, p.id)));
+  if (!people.length) return;
+  const said = vaultPerson(offered)?.toLowerCase();
+  const own = people.find((p) => p.name.toLowerCase() === said);
+  const names = listed(people.map((p) => p.name));
+  for (;;) {
+    const asked = own ? line("installJoinVaultWhoseNamed", { path: offered, person: own.name, people: names }) : line("installJoinVaultWhose", { path: offered, people: names });
+    const answer = (await deps.ask(asked))?.trim().toLowerCase();
+    if (answer === undefined || answer === "none" || (!answer && !own) || deps.signal?.aborted) return;
+    const person = answer ? people.find((p) => p.name.toLowerCase() === answer) : own;
+    if (!person) continue;
+    const named = await namedVault({ home, programs: deps.programs, sql, ...(deps.signal ? { signal: deps.signal } : {}) }, person, offered);
+    if ("reason" in named) { deps.say(line("installJoinVaultRefused", { path: offered, person: person.name, reason: named.reason })); return; }
+    nameVault(home, person.id, named.path);
+    deps.say(line("installJoinVaultUsed", { person: person.name, path: named.path }));
+    return;
+  }
 }
 
 /** Removes a retired machine's password file from the main machine's home. */

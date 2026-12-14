@@ -1,4 +1,4 @@
-import { appendFileSync, lstatSync, realpathSync, writeFileSync } from "node:fs";
+import { appendFileSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { hostname, userInfo } from "node:os";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { HubError } from "./errors.ts";
@@ -33,7 +33,7 @@ export interface Home {
   bots: string;
   /** The files people attached to their messages, by chat. */
   files: string;
-  /** Each person's own folder: their vault, made by Core's setup (IH26). */
+  /** Each person's own folder: their vault, made by Core's setup, unless they named one they have (IH26 IH06). */
   people: string;
 }
 
@@ -57,6 +57,64 @@ export function homeAt(root: string): Home {
 
 /** A person's own folder, named by the id the store gave them, never by their name (IH26). */
 export const personFolder = (home: Home, person: number) => join(home.people, String(person));
+
+/** Where this machine keeps the place of each vault a person named (IH06 IH26): person id to the vault's real path. */
+export const vaultsFile = (home: Home) => join(home.root, "vaults.json");
+
+let namedCache: { file: string; stamp: string; vaults: Map<number, string> } | undefined;
+
+/**
+ * The vaults people named on this machine, by person (IH06): read from the home's own file, none when it does not read.
+ * Kept while the file's stamp holds, as a sync looks a path up for every file it walks.
+ */
+export function namedVaults(home: Home): Map<number, string> {
+  const file = vaultsFile(home);
+  if (linkFree(home.root, file, "file") !== "ok") return new Map();
+  try {
+    const s = statSync(file);
+    const stamp = `${s.ino}:${s.size}:${s.mtimeMs}`;
+    if (namedCache?.file === file && namedCache.stamp === stamp) return namedCache.vaults;
+    const parsed = JSON.parse(readFileSync(file, "utf8")) as Record<string, unknown>;
+    const vaults = new Map<number, string>();
+    for (const [id, path] of Object.entries(parsed)) if (/^\d+$/.test(id) && typeof path === "string" && isAbsolute(path)) vaults.set(Number(id), path);
+    namedCache = { file, stamp, vaults };
+    return vaults;
+  } catch { return new Map(); }
+}
+
+/**
+ * Where a person's vault is on this machine (IH06): where they named it, else in their own folder in the home. The one
+ * place every part of the Hub takes a vault's path from.
+ */
+export const vaultPath = (home: Home, person: number): string => namedVaults(home).get(person) ?? join(personFolder(home, person), "vault");
+
+/**
+ * Records where a person's named vault is on this machine, the file written whole and then moved into place (IH26). The
+ * person's own folder is made too: it is Core's home and holds their other files, wherever their vault is.
+ */
+export function nameVault(home: Home, person: number, path: string): void {
+  const own = personFolder(home, person);
+  const at = linkFree(home.root, own);
+  if (at === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path: own }));
+  if (at === "absent") mkdirSync(own, { recursive: true, mode: 0o700 });
+  const all: Record<string, string> = Object.fromEntries([...namedVaults(home)].map(([id, p]) => [String(id), p]));
+  all[String(person)] = path;
+  const file = vaultsFile(home);
+  const fresh = `${file}.${process.pid}.tmp`;
+  writeInHome(home, fresh, JSON.stringify(all, null, 2) + "\n", { mode: 0o600 });
+  renameSync(fresh, file);
+}
+
+/**
+ * `linkFree` for a path of the Hub's: one in its home, checked from the home, or one in a vault a person named on this
+ * machine, checked from that vault, which they chose where it is (IH26). Anywhere else is refused, as outside the home.
+ */
+export function inHome(home: Home, path: string, leaf: "folder" | "file" = "folder"): "ok" | "absent" | "refused" {
+  const at = linkFree(home.root, path, leaf);
+  if (at !== "refused") return at;
+  for (const vault of namedVaults(home).values()) if (path === vault || path.startsWith(vault + sep)) return linkFree(vault, path, leaf);
+  return at;
+}
 
 /** The port in the name of the database's socket, and the port it listens on over Tailscale. Never 5432.
  * Test lanes that run at the same time each name their own port in IMPRNT_HUB_TEST_PORT (5435 to 5499), because every
@@ -111,11 +169,11 @@ export function linkFree(base: string, path: string, leaf: "folder" | "file" = "
 }
 
 /**
- * Writes one file of the Hub's home, only when neither the file nor a folder on its way there is a link, so a link a
- * person left in the home never leads a write outside it (IH22). `fresh` makes the file only if none is there.
+ * Writes one file of the Hub's home, or of a vault a person named (IH26), only when neither the file nor a folder on
+ * its way there is a link, so a link a person left in the home never leads a write outside it (IH22). `fresh` makes the file only if none is there.
  */
 export function writeInHome(home: Home, path: string, data: string | Uint8Array, opts: { mode?: number; append?: boolean; fresh?: boolean } = {}): void {
-  if (linkFree(home.root, dirname(path)) === "refused" || linkFree(home.root, path, "file") === "refused") {
+  if (inHome(home, dirname(path)) === "refused" || inHome(home, path, "file") === "refused") {
     throw new HubError("BEHIND_LINK", line("causeBehindLink", { path }));
   }
   if (opts.append) appendFileSync(path, data);

@@ -12,7 +12,8 @@ import { fakeLogin } from "../engines/test-engine.ts";
 import { keyOf, writeJoined } from "../machines/joined.ts";
 import { keyHash } from "../machines/machines.ts";
 import { realRunner } from "../runner.ts";
-import { syncedCopies, vaultPath } from "./copies.ts";
+import { vaultPath } from "../home.ts";
+import { syncedCopies } from "./copies.ts";
 import type { SyncDeps } from "./run.ts";
 
 const ID = { GIT_AUTHOR_NAME: "Mara Lind", GIT_AUTHOR_EMAIL: "mara@example.invalid", GIT_COMMITTER_NAME: "Mara Lind", GIT_COMMITTER_EMAIL: "mara@example.invalid" };

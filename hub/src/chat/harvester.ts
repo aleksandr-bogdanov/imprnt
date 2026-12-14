@@ -5,7 +5,7 @@ import { basename, dirname, join } from "node:path";
 import { RECEIPTS, runTurn, type TurnDeps, type TurnResult } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { isEffortRefusal } from "../engines/efforts.ts";
-import { homeAt, linkFree, personFolder } from "../home.ts";
+import { homeAt, linkFree, personFolder, vaultPath } from "../home.ts";
 import { coreCommand } from "../prerequisites.ts";
 import { runProgram } from "../runner.ts";
 import { line } from "../text/catalog.ts";
@@ -47,7 +47,7 @@ async function abandon(d: HarvestDeps, person: number, folder: string, id: strin
       { jsonrpc: "2.0", method: "notifications/initialized" },
       { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "harvest", arguments: { action: "finish", harvest: id, unsaved: [line("harvestInterrupted")] } } },
     ];
-    await runProgram([...command, "mcp", "--vault", join(personFolder(d.home, person), "vault"), "--receipts", join(folder, RECEIPTS)], {
+    await runProgram([...command, "mcp", "--vault", vaultPath(d.home, person), "--receipts", join(folder, RECEIPTS)], {
       env, cwd: personFolder(d.home, person), clock: d.clock, withinMs: CORE_MS, signal: stop.signal,
       input: messages.map((m) => JSON.stringify(m)).join("\n") + "\n",
     });
@@ -92,7 +92,7 @@ export function coreHarvester(d: TurnDeps): Harvester {
     try {
       result = await runTurn(d, {
         preset: setup.preset, model: setup.model, login: setup.login, person: String(chat.person),
-        vault: join(personFolder(d.home, chat.person), "vault"), readsFor: Number(chat.id), harvest: true, job, record, signal: ended,
+        vault: vaultPath(d.home, Number(chat.person)), readsFor: Number(chat.id), harvest: true, job, record, signal: ended,
         prompt: line("agentHarvest", { conversation: String(chat.id), model: setup.model, file: TALK }),
       }, DRIVERS[setup.preset.engine], () => { heard = d.clock.now().getTime(); }, (dir) => {
         folder = dir;

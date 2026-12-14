@@ -3,10 +3,10 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rm
 import { join } from "node:path";
 import { ask } from "../chat/questions.ts";
 import { entryChat } from "../chat/posts.ts";
-import { linkFree, writeInHome } from "../home.ts";
+import { inHome, linkFree, vaultPath, writeInHome } from "../home.ts";
 import { joinedTo } from "../machines/joined.ts";
 import { agentMerge } from "../sync/clash.ts";
-import { copiesOf, keyPairs, machineShown, REMOTE, sharedFolder, vaultPath, type Copy } from "../sync/copies.ts";
+import { copiesOf, keyPairs, machineShown, REMOTE, sharedFolder, type Copy } from "../sync/copies.ts";
 import { holdingVault, openRepo, unfinished, type Opened } from "../sync/git.ts";
 import { checkedReference, fetchFrom, leftOut, mergeHeld, settleStages, type CopyResult, type Resolve, type Settled, type SyncDeps } from "../sync/run.ts";
 import { CORE_MS, runCore } from "../zone/core.ts";
@@ -38,7 +38,7 @@ function nested(d: ObserveDeps, c: Copy): string[] {
 function snapshotOf(d: ObserveDeps, c: Copy, skip: string[]): string | null {
   const dir = join(d.home.root, "repair", "snapshots");
   for (const p of [join(d.home.root, "repair"), dir]) {
-    const at = linkFree(d.home.root, p);
+    const at = inHome(d.home, p);
     if (at === "refused") return null;
     if (at === "absent") mkdirSync(p, { mode: 0o700 });
   }
@@ -186,7 +186,7 @@ type Go = { commit: string; from: string } | { need: { path: string; key: string
 async function mergeBothWays(d: ObserveDeps, c: Copy, name: string, machine: string): Promise<Tried> {
   const fail: Tried = { ok: false, cause: { key: "repairCauseUnfinished" } };
   const merge: Tried = { ok: false, cause: { key: "repairCauseMerge" } };
-  if (linkFree(d.home.root, c.path) !== "ok") return fail;
+  if (inHome(d.home, c.path) !== "ok") return fail;
   const signal = d.signal ?? AbortSignal.timeout(30 * 60_000);
   const sync = syncDeps(d);
   const opened = await openRepo({ home: d.home, programs: d.programs, dir: c.path, remote: c.remote, pairs: keyPairs(d.home), signal });

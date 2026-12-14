@@ -19,7 +19,7 @@ import { runTurn, type TurnDeps, type TurnResult } from "../engines/driver.ts";
 import { effortCause, refusedEffort } from "../engines/efforts.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { ENGINE_NAMES, findPreset, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy, type Agents } from "../engines/presets.ts";
-import { homeAt, linkFree, personFolder, type Home } from "../home.ts";
+import { homeAt, linkFree, vaultPath, type Home } from "../home.ts";
 import { fallbackOf, gated, holdOf, providerName, quotaHold, when, withLogin, type Admitted } from "../logins/state.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { chainStops } from "../messages/messages.ts";
@@ -444,7 +444,7 @@ async function run(d: WorkerDeps, w: WorkerRow, chat: ChatRow, runOn: Admitted, 
   let writes: Promise<unknown> = Promise.resolve();
   let folder: string | null = null;
   const result = await runTurn(d.turn, {
-    preset: runOn.preset, model: runOn.model, prompt, person: String(chat.person), vault: join(personFolder(d.home, chat.person), "vault"),
+    preset: runOn.preset, model: runOn.model, prompt, person: String(chat.person), vault: vaultPath(d.home, Number(chat.person)),
     session: goesOn ? w.session : null, chat: chat.id, worker: Number(w.id), record, signal, job, ...(runOn.login ? { login: runOn.login } : {}),
   }, DRIVERS[runOn.preset.engine], undefined, (dir) => {
     folder = basename(dir);

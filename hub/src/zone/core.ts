@@ -2,10 +2,10 @@ import type { SQL } from "bun";
 import { join } from "node:path";
 import { asJob } from "../chat/jobs.ts";
 import type { Clock } from "../clock.ts";
-import { linkFree, personFolder, type Home } from "../home.ts";
+import { linkFree, personFolder, type Home, vaultPath } from "../home.ts";
 import { coreCommand, type Machine } from "../prerequisites.ts";
 import { runProgram } from "../runner.ts";
-import { referenceOf, sharedFolder, vaultPath } from "../sync/copies.ts";
+import { referenceOf, sharedFolder } from "../sync/copies.ts";
 import { openRepo } from "../sync/git.ts";
 import { line, type Line } from "../text/catalog.ts";
 

@@ -7,7 +7,8 @@ import { doneAll } from "../test-home.ts";
 import { warnings } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
 import { keepsAll } from "./clash.ts";
-import { syncedCopies, vaultPath } from "./copies.ts";
+import { vaultPath } from "../home.ts";
+import { syncedCopies } from "./copies.ts";
 import { said, syncRun } from "./run.ts";
 import { clashed, commit, put, read, sh, syncRig, ZONE } from "./test-sync.ts";
 

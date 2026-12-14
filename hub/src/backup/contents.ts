@@ -2,11 +2,11 @@ import type { SQL } from "bun";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { COUNCIL_TABLES } from "../councils/schema.ts";
-import { DATABASE_NAME, DATABASE_PORT, linkFree, machineLogin, personFolder, writeInHome, type Home } from "../home.ts";
+import { DATABASE_NAME, DATABASE_PORT, inHome, machineLogin, personFolder, vaultPath, vaultsFile, writeInHome, type Home } from "../home.ts";
 import { joinedTo } from "../machines/joined.ts";
 import type { Machine } from "../prerequisites.ts";
 import { connect, passwordOf } from "../store/postgres.ts";
-import { copiesOf, sharedFolder, vaultPath, zoneReference } from "../sync/copies.ts";
+import { copiesOf, sharedFolder, zoneReference } from "../sync/copies.ts";
 import { annexFolder, REFERENCE } from "../sync/files.ts";
 import { openRepo } from "../sync/git.ts";
 import { saveWork } from "../sync/run.ts";
@@ -46,7 +46,7 @@ export const LOGIN_FILES = [".credentials.json", "auth.json"];
 /** What an archive holds: its paths, what is left out of them, and file names left out anywhere under a folder. */
 export interface Contents { paths: string[]; excludes: string[]; named: { under: string; name: string }[] }
 
-const exists = (home: Home, p: string, leaf: "file" | "folder") => linkFree(home.root, p, leaf) === "ok";
+const exists = (home: Home, p: string, leaf: "file" | "folder") => inHome(home, p, leaf) === "ok";
 
 /**
  * The values the secret store holds on this machine, which only Back up secrets puts in (SE17 BK24): its folder, the
@@ -106,7 +106,7 @@ export async function dumpDatabase(home: Home, programs: Machine, machine: strin
 export async function unsentBundles(home: Home, sql: SQL, programs: Machine, into: string, signal?: AbortSignal): Promise<string[] | null> {
   const out: string[] = [];
   for (const c of (await copiesOf(home, sql)).filter((c) => c.kind === "zone")) {
-    if (linkFree(home.root, join(c.path, ".git")) === "absent") continue;
+    if (inHome(home, join(c.path, ".git")) === "absent") continue;
     const opened = await openRepo({ home, programs, dir: c.path, remote: c.remote, ...(signal ? { signal } : {}) });
     if ("refused" in opened || (await saveWork(home, c, opened)) === null) return null;
     const count = await opened.git(["rev-list", "--count", "HEAD", "--not", "--remotes=hub"]);
@@ -153,7 +153,7 @@ export async function contentsOf(home: Home, sql: SQL, archive: Archive, ticks: 
       if (staged.notes) paths.push(staged.notes);
       if (secrets) paths.push(...secretPaths(home));
     }
-    if (ticks.settings) for (const f of [home.settings, join(home.root, "household.json"), join(home.root, "settings-copy.json")]) if (!paths.includes(f) && exists(home, f, "file")) paths.push(f);
+    if (ticks.settings) for (const f of [home.settings, join(home.root, "household.json"), join(home.root, "settings-copy.json"), vaultsFile(home)]) if (!paths.includes(f) && exists(home, f, "file")) paths.push(f);
     paths.push(...bundles);
   } else if (ticks.chats) {
     for (const dir of [home.files, home.engines, home.logs]) if (exists(home, dir, "folder")) paths.push(dir);

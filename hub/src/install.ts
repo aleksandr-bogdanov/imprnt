@@ -6,7 +6,7 @@ import type { SQL } from "bun";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, linkFree, machineLogin, writeInHome, type Home } from "./home.ts";
+import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, inHome, machineLogin, vaultPath, writeInHome, type Home } from "./home.ts";
 import { refuseListeners } from "./listen.ts";
 import { HubError } from "./errors.ts";
 import { runCheck } from "./check.ts";
@@ -18,7 +18,7 @@ import type { Runner } from "./runner.ts";
 import { installCommandRefusal, installCommandsRefusal, runInstallCommand, shown, recordManualInstall, terminalOf } from "./install-command.ts";
 import { household, makeVault } from "./chat/people.ts";
 import { joinZone } from "./zone/join.ts";
-import { sharedFolder, vaultPath } from "./sync/copies.ts";
+import { sharedFolder } from "./sync/copies.ts";
 import { voiceStage } from "./voice/install.ts";
 import { renderServices, writeServices, PARTS, labelOf, ServiceError, type Part, type Services } from "./services.ts";
 import { readSettings, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey } from "./settings/settings.ts";
@@ -275,12 +275,12 @@ async function copiesStage(d: InstallDeps, stage: "vaults" | "zone"): Promise<bo
       const id = Number(p.id);
       const vault = vaultPath(d.home, id);
       if (stage === "vaults") {
-        if (linkFree(d.home.root, vault) === "ok") continue;
+        if (inHome(d.home, vault) === "ok") continue;
         const made = await makeVault(d, id, p.name, true, d.signal);
         if ("reason" in made) { d.say(line("installVaultFailed", { person: p.name, path: made.path, reason: made.reason })); return null; }
       } else {
         const folder = readSettings(d.home.settings).settings.zoneFolder;
-        if (sharedFolder(d.home, vault) === folder && linkFree(d.home.root, join(vault, folder)) === "ok") continue;
+        if (sharedFolder(d.home, vault) === folder && inHome(d.home, join(vault, folder)) === "ok") continue;
         const why = await joinZone({ ...d, sql, bun: d.hub.bun }, { id, name: p.name }, d.signal);
         if (why) { d.say(why); return null; }
       }
@@ -357,7 +357,7 @@ export async function startDatabase(deps: Pick<InstallDeps, "home" | "services" 
   // The cluster's folders and the files it is configured by lie in the Hub's home, none of them a link, before
   // anything is made, written or started there: a link would lead initdb, the configuration and the server out (X42).
   for (const [path, leaf] of [[home.database, "folder"], [home.data, "folder"], [home.passwords, "folder"], [join(home.data, "postgresql.conf"), "file"], [join(home.data, "pg_hba.conf"), "file"]] as const) {
-    if (linkFree(home.root, path, leaf) === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path }));
+    if (inHome(home, path, leaf) === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path }));
   }
   let made = false;
   if (!existsSync(join(home.data, "PG_VERSION"))) {

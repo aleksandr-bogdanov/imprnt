@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { answer } from "../mcp/server.ts";
 import { doneAll } from "../test-home.ts";
 import { twoMachines, type Household } from "../machines/test-machines.ts";
-import { vaultPath } from "./copies.ts";
+import { vaultPath } from "../home.ts";
 import { commit, put, read, sh, ZONE } from "./test-sync.ts";
 
 afterEach(doneAll);

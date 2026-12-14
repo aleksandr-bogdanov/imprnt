@@ -4,7 +4,7 @@ import { chmodSync, closeSync, constants, copyFileSync, lstatSync, mkdirSync, op
 import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { dlopen } from "bun:ffi";
 import type { Clock } from "../clock.ts";
-import { linkFree, personFolder, writeInHome, type Home } from "../home.ts";
+import { inHome, personFolder, writeInHome, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { keyPairs, type Copy } from "./copies.ts";
 import { holdingVault, initAnnexRepo, openRepo, syncFolder, type Opened } from "./git.ts";
@@ -28,7 +28,7 @@ export const filesDir = (c: Copy) => join(c.path, c.kind === "zone" ? "_files" :
 /** The Hub's folder of files repositories, in its home with no link on the way. */
 function annexRoot(home: Home): string {
   const root = join(syncFolder(home).root, "annex");
-  const at = linkFree(home.root, root);
+  const at = inHome(home, root);
   if (at === "refused") throw new Error("SYNC_FILES: annex folder behind a link");
   if (at === "absent") mkdirSync(root, { mode: 0o700 });
   return realpathSync(root);
@@ -42,7 +42,7 @@ export const annexFolder = (home: Home) => join(syncFolder(home).root, "annex");
  */
 function tmpRoot(home: Home): string {
   const at = join(annexRoot(home), "tmp");
-  const there = linkFree(home.root, at);
+  const there = inHome(home, at);
   if (there === "refused") throw new Error("SYNC_FILES: temporary folder behind a link");
   if (there === "absent") mkdirSync(at, { mode: 0o700 });
   return at;
@@ -51,7 +51,7 @@ export const tmpPath = (home: Home, what: string) => join(tmpRoot(home), `${proc
 const running = (pid: number) => { try { process.kill(pid, 0); return true; } catch (e) { return (e as { code?: string }).code === "EPERM"; } };
 /** Removes from `dir` what a process that no longer runs left there; this process's own and a running one's stay. */
 function cleanLeftovers(home: Home, dir: string): void {
-  if (linkFree(home.root, dir) !== "ok") return;
+  if (inHome(home, dir) !== "ok") return;
   for (const name of readdirSync(dir)) {
     const pid = Number(name.split("-")[0]);
     if (!Number.isSafeInteger(pid) || pid <= 0 || pid === process.pid || running(pid)) continue;
@@ -81,13 +81,13 @@ const must = (ok: boolean): void => { if (!ok) throw new Error("SYNC_FILES: file
 
 /** Opens a files repository, made first when it is not there yet. */
 export async function openFiles(home: Home, programs: Machine, gitDir: string, pairs: [string, string][], signal: AbortSignal): Promise<Files> {
-  if (linkFree(home.root, gitDir) === "absent") must(await initAnnexRepo(home, programs, gitDir, signal));
-  must(linkFree(home.root, gitDir) === "ok");
+  if (inHome(home, gitDir) === "absent") must(await initAnnexRepo(home, programs, gitDir, signal));
+  must(inHome(home, gitDir) === "ok");
   const real = realpathSync(gitDir);
   const opened = await openRepo({ home, programs, dir: real, remote: null, annex: true, pairs: [...PAIRS, ...pairs], signal });
   if ("refused" in opened) throw new Error("SYNC_FILES: repository refused");
   // init keeps an existing repository's identity and never enables a special remote (git-annex-init, --no-autoenable).
-  if (linkFree(home.root, join(real, "annex")) === "absent") must((await opened.annex(["init", "--no-autoenable", "imprnt files"])).code === 0);
+  if (inHome(home, join(real, "annex")) === "absent") must((await opened.annex(["init", "--no-autoenable", "imprnt files"])).code === 0);
   return { home, gitDir: real, opened, signal };
 }
 
@@ -109,7 +109,7 @@ async function located(f: Files, keys: Iterable<string>): Promise<Map<string, st
     const at = lines[i]?.trim();
     if (!at) return;
     const path = resolve(f.gitDir, at);
-    if (basename(path) === key && linkFree(f.home.root, path, "file") === "ok") out.set(key, path);
+    if (basename(path) === key && inHome(f.home, path, "file") === "ok") out.set(key, path);
   });
   return out;
 }
@@ -123,7 +123,7 @@ async function storedKeys(f: Files): Promise<string[]> {
       else if (e.isFile() && validKey(e.name)) found.push(e.name);
     }
   };
-  if (linkFree(f.home.root, root) === "ok") walk(root, 0);
+  if (inHome(f.home, root) === "ok") walk(root, 0);
   return [...(await located(f, found)).keys()];
 }
 
@@ -155,7 +155,7 @@ const looks = (path: string) => { const s = lstatSync(path); return `${s.size}:$
 const proofs = (f: Files) => join(f.gitDir, "imprnt-proven");
 function proven(f: Files): Map<string, string> {
   const out = new Map<string, string>();
-  if (linkFree(f.home.root, proofs(f), "file") !== "ok") return out;
+  if (inHome(f.home, proofs(f), "file") !== "ok") return out;
   for (const l of readFileSync(proofs(f), "utf8").split("\n")) { const [k, v] = l.split(" "); if (k && v) out.set(k, v); }
   return out;
 }
@@ -194,7 +194,7 @@ export async function receive(f: Files, key: string, stream: ReadableStream<Uint
 function partsOf(f: Files): string {
   const root = join(annexRoot(f.home), "parts"), at = join(root, basename(f.gitDir));
   for (const dir of [root, at]) {
-    const there = linkFree(f.home.root, dir);
+    const there = inHome(f.home, dir);
     if (there === "refused") throw new Error("SYNC_FILES: parts folder behind a link");
     if (there === "absent") mkdirSync(dir, { mode: 0o700 });
   }
@@ -205,7 +205,7 @@ const sizeOf = (key: string) => Number(key.match(KEY)![1]);
 /** How many bytes of a key wait in its part here; a part that is not a plain file, or longer than its key, is dropped. */
 export function partOf(f: Files, key: string): number {
   must(validKey(key));
-  const at = join(partsOf(f), key), there = linkFree(f.home.root, at, "file");
+  const at = join(partsOf(f), key), there = inHome(f.home, at, "file");
   if (there === "absent") return 0;
   const size = there === "ok" ? lstatSync(at).size : Infinity;
   if (size <= sizeOf(key)) return size;
@@ -277,7 +277,7 @@ interface Aging { versions: Record<string, number>; parts: Record<string, [numbe
 const agingFile = (f: Files) => join(f.gitDir, "imprnt-aging.json");
 function readAging(f: Files): Aging {
   const none: Aging = { versions: {}, parts: {} };
-  if (linkFree(f.home.root, agingFile(f), "file") !== "ok") return none;
+  if (inHome(f.home, agingFile(f), "file") !== "ok") return none;
   try {
     const a = JSON.parse(readFileSync(agingFile(f), "utf8")) as Aging;
     return a && typeof a.versions === "object" && typeof a.parts === "object" ? a : none;
@@ -309,7 +309,7 @@ export async function expire(ref: Files, now: number, synced: number, keep = KEE
   const held = await located(ref, parts);
   for (const key of parts) {
     const size = partOf(ref, key);
-    if (linkFree(ref.home.root, join(dir, key), "file") !== "ok") continue;
+    if (inHome(ref.home, join(dir, key), "file") !== "ok") continue;
     const [then, since] = was.parts[key] ?? [-1, now], grown = then === size ? since : now;
     if (held.has(key) || now - grown >= keep) rmSync(join(dir, key), { force: true });
     else next.parts[key] = [size, grown];
@@ -583,7 +583,7 @@ export interface BadFile { file: string; why: "name" | "link" | "unreadable" | "
 
 const keptFile = (f: Files) => join(f.gitDir, "imprnt-folder.json");
 function readKept(f: Files): Kept | null {
-  if (linkFree(f.home.root, keptFile(f), "file") !== "ok") return null;
+  if (inHome(f.home, keptFile(f), "file") !== "ok") return null;
   try {
     const k = JSON.parse(readFileSync(keptFile(f), "utf8")) as Kept;
     if (typeof k.folder !== "string" || !k.files || typeof k.files !== "object") return null;
@@ -759,7 +759,7 @@ function inFolder(root: string, rel: string, make: boolean): { to: string } | { 
 function arrive(home: Home, spare: string, from: string, to: string, unchanged: () => boolean): "placed" | "changed" | "unwritable" {
   for (const dir of [tmpRoot(home), spare]) {
     if (dir === spare) {
-      const there = linkFree(home.root, spare);
+      const there = inHome(home, spare);
       if (there === "refused") return "unwritable";
       if (there === "absent") { try { mkdirSync(spare, { mode: 0o700 }); } catch { return "unwritable"; } }
     }
@@ -940,11 +940,11 @@ export async function syncFiles(home: Home, sql: SQL, programs: Machine, c: Copy
     const local = board ? null : await openReference(home, programs, c.kind, c.person, signal);
     const ref = local ? localReference(local) : boardReference(`${c.remote}/annex`, home, signal);
     const dir = filesDir(c), gitDir = copyGitDir(home, c);
-    const at = linkFree(home.root, dir);
+    const at = inHome(home, dir);
     if (at === "refused") return unsafe();
     if (at === "absent") {
       // A folder never made here waits for the reference's first files; a removed one is made again and filled (H1).
-      if (linkFree(home.root, gitDir) === "absent" && !(board ? await boardHas(`${c.remote}/annex/present`, home, signal) : await localReferenceHead(home, programs, c, signal))) return { safe: true, sent, taken, unsent: false, bad: [] };
+      if (inHome(home, gitDir) === "absent" && !(board ? await boardHas(`${c.remote}/annex/present`, home, signal) : await localReferenceHead(home, programs, c, signal))) return { safe: true, sent, taken, unsent: false, bad: [] };
       mkdirSync(dir, { mode: 0o700 });
     }
     const f = await openFiles(home, programs, gitDir, keyPairs(home), signal);
@@ -1061,7 +1061,7 @@ export async function syncFiles(home: Home, sql: SQL, programs: Machine, c: Copy
 
   /** Stores a key here from the folder's file that held it at the save, read again and checked; false when it changed since. */
   async function fromFolder(f: Files, dir: string, kept: Kept, key: string): Promise<boolean> {
-    const path = Object.entries(kept.files).find(([p, s]) => s.key === key && linkFree(home.root, join(dir, p), "file") === "ok")?.[0];
+    const path = Object.entries(kept.files).find(([p, s]) => s.key === key && inHome(home, join(dir, p), "file") === "ok")?.[0];
     if (!path) return false;
     try { return await receive(f, key, Bun.file(join(dir, path)).stream()); } catch (e) { if (signal.aborted) throw e; return false; }
   }

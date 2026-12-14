@@ -9,7 +9,7 @@ import { endLeft, SUPERVISOR } from "../chat/jobs.ts";
 import { sessionsOf } from "../chat/sessions.ts";
 import type { Clock } from "../clock.ts";
 import type { Engine } from "../engines/presets.ts";
-import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, linkFree, machineLogin, writeInHome, type Home } from "../home.ts";
+import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, inHome, linkFree, machineLogin, writeInHome, type Home } from "../home.ts";
 import { ensureDatabase, ensureLogin, grantLogin, quiet, startDatabase, startParts, writePassword } from "../install.ts";
 import { joinedTo, keyOf, restoredMain, writeJoined } from "../machines/joined.ts";
 import { forgetPassword, observedAddress, setAccess } from "../machines/join.ts";
@@ -1083,18 +1083,18 @@ async function restoreCopies(w: Whole, sql: SQL, machine: string, main: boolean,
   // Archive-only binaries can create a vault's directories without its repository. Rebuild the
   // missing repositories around those bytes, vaults first so their shared-folder settings are known.
   const restoreCopy = async (c: Awaited<ReturnType<typeof copiesOf>>[number]): Promise<boolean> => {
-    if (linkFree(w.home.root, join(c.path, ".git")) === "ok") return c.kind === "zone"
+    if (inHome(w.home, join(c.path, ".git")) === "ok") return c.kind === "zone"
       || (await cloneCopy(w.home, w.programs, c, keyPairs(w.home), AbortSignal.timeout(600_000))) === null;
-    if (linkFree(w.home.root, c.path) === "refused") return false;
+    if (inHome(w.home, c.path) === "refused") return false;
     const dir = scratch(w.home, "clone");
     const into = join(dir, "copy");
     try {
       if (await cloneCopy(w.home, w.programs, { ...c, path: into }, keyPairs(w.home), AbortSignal.timeout(600_000))) return false;
       // Keep archived files where present; move only missing clone entries, checking every destination.
       const fill = (from: string, to: string): boolean => {
-        const folder = linkFree(w.home.root, from, "folder") === "ok";
-        if (!folder && linkFree(w.home.root, from, "file") !== "ok") return false;
-        const state = linkFree(w.home.root, to, folder ? "folder" : "file");
+        const folder = inHome(w.home, from, "folder") === "ok";
+        if (!folder && inHome(w.home, from, "file") !== "ok") return false;
+        const state = inHome(w.home, to, folder ? "folder" : "file");
         if (state === "refused") return false;
         if (folder) {
           if (state === "absent") mkdirSync(to, { mode: 0o700 });
@@ -1103,7 +1103,7 @@ async function restoreCopies(w: Whole, sql: SQL, machine: string, main: boolean,
         if (state === "absent") renameSync(from, to);
         return true;
       };
-      if (linkFree(w.home.root, dirname(c.path)) === "absent") mkdirSync(dirname(c.path), { recursive: true, mode: 0o700 });
+      if (inHome(w.home, dirname(c.path)) === "absent") mkdirSync(dirname(c.path), { recursive: true, mode: 0o700 });
       return fill(into, c.path);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   };
@@ -1113,7 +1113,7 @@ async function restoreCopies(w: Whole, sql: SQL, machine: string, main: boolean,
   const zones = (await copiesOf(w.home, sql)).filter((c) => c.kind === "zone");
   for (const c of zones) if (!(await restoreCopy(c))) return line("restoreReasonVaults");
   const d: SyncDeps = { home: w.home, sql, clock: w.clock, machine, programs: w.programs };
-  for (const name of linkFree(w.home.root, stage) === "ok" ? readdirSync(stage) : []) {
+  for (const name of inHome(w.home, stage) === "ok" ? readdirSync(stage) : []) {
     const person = name.match(UNSENT)?.[1];
     if (!person) continue;
     const c = zones.find((z) => z.person === Number(person));

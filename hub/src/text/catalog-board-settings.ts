@@ -89,6 +89,8 @@ export const BOARD_SETTINGS_LINES = {
   personAddLabel: board("Chat app account"),
   personAddPlaceholder: board("discord account-number server-number"),
   personAddExample: board("Discord: discord, then the account number and the server number, a space between each. Telegram: telegram, then the account number."),
+  personVaultLabel: board("Vault they already have"),
+  personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
   retireChoicesAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. It was lost or broken: its card then offers Retire as gone, which retires it without that sync, so what it had not synced is lost."),
   presetModelMissing: board("type a model"),
   priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),

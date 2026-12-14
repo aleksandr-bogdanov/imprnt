@@ -8,7 +8,7 @@ import { engineName, resolveChange, setupEffortUnlisted, setupOf, type Asked } f
 import { hubProgram, startOf } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { findPreset, modelsOf, presetId, presetName, type Agents } from "../engines/presets.ts";
-import { personFolder, type Home } from "../home.ts";
+import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { join } from "node:path";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
@@ -141,7 +141,7 @@ export function startsWith(home: Home, programs: Machine, a: Agents, c: ChatRow)
   const setup = effectiveSetup(a, c);
   if (!setup) return { servers: [], permissions: [] };
   const driver = DRIVERS[setup.preset.engine];
-  const started = startOf({ home, programs, hub: hubProgram(programs) }, { preset: setup.preset, prompt: "", person: String(c.person), vault: join(personFolder(home, c.person), "vault"), chat: c.id },
+  const started = startOf({ home, programs, hub: hubProgram(programs) }, { preset: setup.preset, prompt: "", person: String(c.person), vault: vaultPath(home, Number(c.person)), chat: c.id },
     driver, setup.model, setup.preset.pays === "key" ? driver.keyVariable : null);
   return "refused" in started ? { servers: [], permissions: [] } : { servers: started.servers, permissions: started.permissions };
 }

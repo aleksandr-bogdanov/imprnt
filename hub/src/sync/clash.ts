@@ -8,11 +8,11 @@ import { asJob } from "../chat/jobs.ts";
 import { runTurn, type TurnResult } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { findPreset } from "../engines/presets.ts";
-import { homeAt, linkFree, writeInHome, type Home } from "../home.ts";
+import { homeAt, linkFree, vaultPath, writeInHome, type Home } from "../home.ts";
 import { gated } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line } from "../text/catalog.ts";
-import { machineShown, sharedFolder, vaultPath, zoneReference, type Copy } from "./copies.ts";
+import { machineShown, sharedFolder, zoneReference, type Copy } from "./copies.ts";
 import { holdingVault, openRepo, unfinished } from "./git.ts";
 import { send, type SyncDeps } from "./run.ts";
 

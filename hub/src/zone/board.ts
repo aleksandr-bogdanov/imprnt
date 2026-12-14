@@ -1,12 +1,12 @@
 import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
-import type { Home } from "../home.ts";
+import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { entryChat, storeLine } from "../chat/posts.ts";
 import { esc, field, layout, t, toast, type Page } from "../board/html.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { join } from "node:path";
-import { referenceOf, sharedFolder, vaultPath } from "../sync/copies.ts";
+import { referenceOf, sharedFolder } from "../sync/copies.ts";
 import { openRepo } from "../sync/git.ts";
 import { currentRules, people, rulesVersion, writeRules } from "./rules.ts";
 import { zoneJob } from "./core.ts";

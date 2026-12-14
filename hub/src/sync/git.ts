@@ -4,7 +4,7 @@ import { devNull } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { spawnProcess } from "../engines/processes.ts";
 import { HubError } from "../errors.ts";
-import { linkFree, writeInHome, type Home } from "../home.ts";
+import { inHome, linkFree, writeInHome, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import type { LineKey } from "../text/catalog.ts";
 import { line } from "../text/catalog.ts";
@@ -55,7 +55,7 @@ export function syncFolder(home: Home): { root: string; hooks: string } {
   const root = join(home.root, "sync");
   const hooks = join(root, "no-hooks");
   for (const dir of [root, hooks]) {
-    const at = linkFree(home.root, dir);
+    const at = inHome(home, dir);
     if (at === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path: dir }));
     if (at === "absent") mkdirSync(dir, { mode: 0o700 });
   }
@@ -108,11 +108,11 @@ async function spawn(command: string[], dir: string, env: Record<string, string>
 }
 
 /**
- * Whether the repository at `dir` keeps everything in its own git folder: in the home with no link on the way, which
+ * Whether the repository at `dir` keeps everything in its own git folder: in `base` with no link on the way, which
  * `linkFree` checks part by part, no link anywhere inside it, and nothing borrowed from another repository.
  */
-function confined(home: Home, gitDir: string, annex = false): boolean {
-  if (linkFree(home.root, gitDir) !== "ok") return false;
+function confined(home: Home, gitDir: string, annex = false, base?: string): boolean {
+  if ((base ? linkFree(base, gitDir) : inHome(home, gitDir)) !== "ok") return false;
   if (["commondir", "objects/info/alternates", "objects/info/http-alternates"].some((f) => existsSync(join(gitDir, f)))) return false;
   if (!treesInside(gitDir)) return false;
   // git-annex runs its own hooks from the git folder whatever core.hooksPath says (git-annex, "HOOKS"; seen with the
@@ -165,16 +165,19 @@ const ALLOWED = [
  * home, `dir` itself, named to every command (git, GIT_DIR), with no work tree, so no git or git-annex command ever
  * reads or writes a files folder. Its settings are checked when it is opened and again where a round calls `check`, not
  * before every command: a setting planted between two commands could only come from a machine already compromised.
+ * `base` confines it to itself instead of the home: a vault a person names, looked into before it is theirs (IH26). A
+ * refusal for a setting names it.
  */
-export async function openRepo(r: { home: Home; programs: Machine; dir: string; remote: string | null; bare?: boolean; annex?: boolean; pairs?: [string, string][]; signal?: AbortSignal }): Promise<Opened | { refused: Refusal }> {
+export async function openRepo(r: { home: Home; programs: Machine; dir: string; remote: string | null; bare?: boolean; annex?: boolean; pairs?: [string, string][]; signal?: AbortSignal; base?: string }): Promise<Opened | { refused: Refusal; setting?: string }> {
   const bare = r.annex ? true : r.bare ?? false;
   const program = Bun.which("git", { PATH: r.programs.path });
   if (!program) return { refused: "syncReasonFailed" };
   const gitDir = bare ? r.dir : join(r.dir, ".git");
   const placed: Record<string, string> = r.annex ? { GIT_DIR: gitDir } : {};
   let refusedOnce: Refusal | null = null;
+  let setting: string | undefined;
   const look = async (): Promise<Refusal | null> => {
-    if (!confined(r.home, gitDir, !!r.annex)) return "syncReasonOther";
+    if (!confined(r.home, gitDir, !!r.annex, r.base)) return "syncReasonOther";
     const listed = await spawn([program, "config", "--list", "--show-scope", "-z"], r.dir, { ...gitEnv(r.programs, []), ...placed }, r.signal);
     if (listed.stopped) return "syncReasonTime";
     if (listed.code !== 0) return "syncReasonFailed";
@@ -184,17 +187,17 @@ export async function openRepo(r: { home: Home; programs: Machine; dir: string; 
       const cut = entry.indexOf("\n");
       const key = (cut < 0 ? entry : entry.slice(0, cut)).toLowerCase();
       const value = cut < 0 ? "" : entry.slice(cut + 1);
-      if (key === "remote.hub.url") { if (r.remote === null || !sameReference(value, r.remote)) return "syncReasonOther"; } else if (!allowed(key, value, bare)) return "syncReasonProgram";
+      if (key === "remote.hub.url") { if (r.remote === null || !sameReference(value, r.remote)) return "syncReasonOther"; } else if (!allowed(key, value, bare)) { setting = key; return "syncReasonProgram"; }
     }
     return null;
   };
   const check = async (): Promise<Refusal | null> => (refusedOnce ??= await look());
   const refused = await check();
-  if (refused) return { refused };
+  if (refused) return { refused, ...(setting ? { setting } : {}) };
   const env = { ...gitEnv(r.programs, [...neutral(r.home), ...(r.pairs ?? [])]), ...placed };
   const git: Git = async (args, o = {}) => {
     // A folder swapped for a link meanwhile is never gone into, nor one a check refused.
-    if (refusedOnce || linkFree(r.home.root, gitDir) !== "ok") return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
+    if (refusedOnce || (r.base ? linkFree(r.base, gitDir) : inHome(r.home, gitDir)) !== "ok") return { code: 128, out: "", err: "refused", stopped: false, raw: new Uint8Array() };
     return await spawn([program, ...args], r.dir, { ...env, ...(o.env ?? {}) }, r.signal, o.stdin, o.into);
   };
   const annex: Git = async (args, o = {}) => {
@@ -229,7 +232,7 @@ export function timeLimit(clock: Clock, minutes: number, stop?: AbortSignal): { 
 export async function cloneInto(r: { home: Home; programs: Machine; from: string; into: string; args: string[]; pairs?: [string, string][]; signal?: AbortSignal; forget?: string }): Promise<GitOut> {
   const program = Bun.which("git", { PATH: r.programs.path });
   const parent = resolve(r.into, "..");
-  if (!program || linkFree(r.home.root, parent) !== "ok" || linkFree(r.home.root, r.into) !== "absent") return { code: 128, out: "", err: "not cloned", stopped: false, raw: new Uint8Array() };
+  if (!program || inHome(r.home, parent) !== "ok" || inHome(r.home, r.into) !== "absent") return { code: 128, out: "", err: "not cloned", stopped: false, raw: new Uint8Array() };
   const env = gitEnv(r.programs, [...neutral(r.home), ...(r.pairs ?? [])]);
   const made = await spawn([program, "clone", "--quiet", ...r.args, "--", r.from, r.into], parent, env, r.signal);
   if (made.code !== 0 || !r.forget) return made;
@@ -242,7 +245,7 @@ export async function cloneInto(r: { home: Home; programs: Machine; from: string
  */
 export async function forgetRemote(r: { home: Home; programs: Machine; dir: string; name: string; signal?: AbortSignal }): Promise<GitOut> {
   const program = Bun.which("git", { PATH: r.programs.path });
-  if (!program || linkFree(r.home.root, r.dir) !== "ok") return { code: 128, out: "", err: "not there", stopped: false, raw: new Uint8Array() };
+  if (!program || inHome(r.home, r.dir) !== "ok") return { code: 128, out: "", err: "not there", stopped: false, raw: new Uint8Array() };
   const env = gitEnv(r.programs, neutral(r.home));
   // From the folder above, so a repository that cannot be entered is git's failure to report, not a start that throws.
   const at = resolve(r.dir, "..");
@@ -305,7 +308,7 @@ function takeLock(home: Home, lock: string): boolean {
   const take = () => { try { writeInHome(home, lock, String(process.pid), { fresh: true }); return true; } catch { return false; } };
   if (take()) return true;
   let pid: string;
-  const state = linkFree(home.root, lock, "file");
+  const state = inHome(home, lock, "file");
   if (state !== "ok") return state === "absent" && take();
   try { pid = readFileSync(lock, "utf8").trim(); } catch { return take(); }
   if (!/^\d+$/.test(pid) || alive(Number(pid))) return false;
@@ -331,13 +334,13 @@ export const unfinished = (dir: string): boolean => UNFINISHED.some((f) => exist
 export async function initAnnexRepo(home: Home, programs: Machine, gitDir: string, signal: AbortSignal): Promise<boolean> {
   const program = Bun.which("git", { PATH: programs.path });
   const parent = resolve(gitDir, "..");
-  if (!program || linkFree(home.root, parent) !== "ok" || linkFree(home.root, gitDir) !== "absent") return false;
+  if (!program || inHome(home, parent) !== "ok" || inHome(home, gitDir) !== "absent") return false;
   const made = join(parent, `.new-${process.pid}-${Math.random().toString(36).slice(2)}`);
   const env = { ...gitEnv(programs, neutral(home)), GIT_DIR: made };
   try {
     const r = await spawn([program, "init", "--quiet", "--template=", "--initial-branch=main", "--bare"], parent, env, signal);
     if (r.code !== 0) return false;
-    try { renameSync(made, gitDir); } catch { return linkFree(home.root, gitDir) === "ok"; }
+    try { renameSync(made, gitDir); } catch { return inHome(home, gitDir) === "ok"; }
     return true;
   } finally { rmSync(made, { recursive: true, force: true }); }
 }

@@ -866,7 +866,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     if (path === "/people/add") {
       const said = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, form));
-      return settingsView({ notice: said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? "") } });
+      return settingsView({ notice: said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? ""), vault: String(form.get("vault") ?? "") } });
     }
     if (path === "/people/quiet") {
       // A person's quiet hours and the line types that still reach them meanwhile, kept with the person in the store (X26).

@@ -127,6 +127,9 @@ export function addPersonSection(page: Page): string {
   return part("add-person", t(page, "personAddHeading"), `<p class="hint">${t(page, "personAddAbout")}</p><form method="post" action="/people/add">` +
     `<div class="field"><label for="accounts">${t(page, "personAddLabel")}</label><input id="accounts" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t(page, "personAddPlaceholder")}" name="accounts" value="">` +
     `<p class="hint">${t(page, "personAddExample")}</p></div>` +
+    // A vault the person already has on this machine, used where it is; empty for a new one (IH26).
+    `<div class="field"><label for="vault">${t(page, "personVaultLabel")}</label><input id="vault" autocomplete="off" autocapitalize="off" spellcheck="false" name="vault" value="">` +
+    `<p class="hint">${t(page, "personVaultAbout")}</p></div>` +
     `<div class="actions"><button type="submit" formaction="/people/add#add-person">${t(page, "personAddButton")}</button></div></form>`);
 }
 
@@ -180,9 +183,9 @@ export async function machinePress(d: MachinePressDeps, action: string, form: { 
   return null;
 }
 
-/** Add a person pressed: the install's step for one person, on this machine (BD49 IH26). */
+/** Add a person pressed: the install's step for one person, on this machine, with a vault they have if named (BD49 IH26). */
 export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<Line> {
-  const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""));
+  const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""), String(form.get("vault") ?? ""));
   if ("added" in r) {
     const added = line("personAddedBoard", r.added);
     return r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added;

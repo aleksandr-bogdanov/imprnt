@@ -1,11 +1,11 @@
 import type { SQL } from "bun";
 import { closeSync, mkdirSync, openSync, readdirSync, readSync, rmSync, statSync, writeSync } from "node:fs";
 import { join } from "node:path";
-import { linkFree, type Home } from "../home.ts";
+import { linkFree, type Home, vaultPath } from "../home.ts";
 import { missingAt, openReference, partOf, receivePart, stored, takes, tmpPath, validKey, type Files } from "./files.ts";
 import { keyHash } from "../machines/machines.ts";
 import type { Machine } from "../prerequisites.ts";
-import { identity, vaultPath, zoneReference } from "./copies.ts";
+import { identity, zoneReference } from "./copies.ts";
 import type { Clock } from "../clock.ts";
 import { readSettings } from "../settings/settings.ts";
 import { holdingVault, openRepo, syncFolder, timeLimit, type GitOut, type Opened } from "./git.ts";

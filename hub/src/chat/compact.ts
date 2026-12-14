@@ -6,7 +6,7 @@ import { runTurn } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { effortCause, refusedEffort } from "../engines/efforts.ts";
 import { presetId, roomOf, type Agents } from "../engines/presets.ts";
-import { personFolder } from "../home.ts";
+import { vaultPath } from "../home.ts";
 import { compactionText, parseCompaction, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, type Talk } from "./harvest.ts";
@@ -298,7 +298,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     let dir: string | null = null;
     try {
       return await runTurn(d.turn, {
-        preset: runOn.preset, model: runOn.model, prompt, person: String(chat.person), vault: join(personFolder(d.home, chat.person), "vault"),
+        preset: runOn.preset, model: runOn.model, prompt, person: String(chat.person), vault: vaultPath(d.home, Number(chat.person)),
         session, chat: chat.id, signal: AbortSignal.any([stop.signal, d.ending]), handover: true, job: id, ...(runOn.login ? { login: runOn.login } : {}),
       }, DRIVERS[runOn.preset.engine], undefined, (made) => { dir = made; });
     } finally {
