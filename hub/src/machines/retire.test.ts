@@ -1,4 +1,5 @@
 import { machineHeaders } from "./request.ts";
+import { textOf } from "../board/test-board.ts";
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,9 +21,11 @@ const DAY = 86_400_000;
 
 /** The attic's card on Settings, as a person reads it, or "" when the Board shows none. */
 async function card(x: Household): Promise<string> {
-  const text = (await x.board.settings()).text;
-  const at = text.indexOf("Attic An added machine");
-  return at < 0 ? "" : text.slice(at, text.indexOf("Rename", at) + 100);
+  // Attic's own row on Machines, up to the next row, without the hints that explain each choice by name.
+  const html = (await x.board.get("/settings/machines")).html;
+  const at = html.indexOf(`id="machine-attic"`);
+  const end = html.indexOf(`<li class="mach-row"`, at);
+  return at < 0 ? "" : textOf(html.slice(at, end < 0 ? undefined : end).replace(/<p class="hint">[\s\S]*?<\/p>/g, ""));
 }
 
 /** What retiring the attic must have left: the Hub expects it nowhere, and its chats' mark is set (IH31 CT23). */
@@ -195,7 +198,7 @@ test("[IH33] a person says a machine is gone: its card offers Retire as gone at 
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired. The Hub no longer expects it.");
   // Gone after is a setting on the Board, 7 days unless changed.
   expect(readSettings(x.h.t.home.settings).settings.goneAfter).toBe(7);
-  expect((await x.board.settings()).text).toContain("Gone after days How many days an added machine goes unseen before its card offers Retire as gone.");
+  expect((await x.board.settings()).text).toContain("Gone after How many days an added machine goes unseen before its card offers Retire as gone. Default 7 days");
 }, SLOW);
 
 test("[IH31] the usage pass never recreates a retired machine's broken-login warning", async () => {

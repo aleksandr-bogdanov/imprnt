@@ -437,7 +437,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const chats = (await read((q) => pluginPeople(q)))?.find((p) => p.id === person.id);
       if (chats) panes.plugins = personPlugins(page, home, chats, part.plugins?.notice, part.plugins?.draft);
       if (part.toolNote) panes.tools = `<div class="note" role="status"><p>${part.toolNote}</p></div>` + panes.tools;
-    }
+    } else if (place.tab === "people" && !sub && part.toolNote) panes.note = `<div class="note" role="status"><p>${part.toolNote}</p></div>`;
     if (place.tab === "household" && sub === "shared-notes") {
       const rules = part.rules ? null : await read((q) => currentRules(home, q));
       if (rules !== undefined) panes.rules = rulesBody(page, rules ?? null, part.rules);

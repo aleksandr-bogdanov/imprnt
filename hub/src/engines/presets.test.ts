@@ -19,6 +19,11 @@ import {
 } from "./presets.ts";
 
 /** The reason a person reads, as plain text. */
+/** The efforts Add a setup offers for one engine and way of paying, in the order the form lists them. */
+async function addOffers(b: { get(path: string): Promise<{ html: string }> }, combo: string): Promise<string[]> {
+  const select = (await b.get(`/settings/agents/new/${combo}`)).html.match(/<select id="effort" name="effort">([\s\S]*?)<\/select>/)?.[1] ?? "";
+  return [...select.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]!);
+}
 const presetProblem = (p: unknown): string | null => problem(p);
 
 afterEach(doneAll);
@@ -84,10 +89,10 @@ test("[EN04] a preset's Room is set on the Board with the preset, 200,000 tokens
   const saved = readSettings(t.home.settings).agents.presets.find((p) => p.engine === "claude-code")!;
   expect(saved.room).toBe(400_000);
   expect(presetId(saved)).toBe(presetId(OPUS));
-  const page = (await b.settings()).text;
-  expect(page).toContain("Room: 400,000 tokens");
+  const page = (await b.get("/settings/agents")).html;
+  expect(page).toMatch(/name="room" value="400000"/);
   // The default setup names no room, and reads the default.
-  expect(page).toContain("Room: 200,000 tokens");
+  expect(page).toMatch(/name="room" value="200000"/);
   expect(problem({ ...OPUS, room: 0 })).not.toBeNull();
   const refused = await press("/presets/add", { ...OPUS_FORM, model: "sonnet", room: "lots" });
   expect(refused.text).toContain("its room is not a whole number of tokens, at least 1 token");
@@ -249,21 +254,20 @@ test("[EN25] obsolete catalog choices leave the cache, both Board forms and refu
   h.script({ efforts: ["default", "none", "old-effort"], steps: [{ text: "Answered." }] });
   await answer();
   expect(await cachedEfforts(h.sql, preset, preset.model, h.t.machine)).toEqual(["default", "none", "old-effort"]);
-  expect((await b.settings()).html).toContain('<option value="none">OpenCode: none</option>');
-  expect((await b.settings()).html).toContain('<option value="old-effort">OpenCode: old-effort</option>');
+  expect(await addOffers(b, "opencode-key")).toEqual(["default", "none", "old-effort"]);
   h.script({ efforts: ["default", "none", "new-effort"], steps: [{ text: "Answered." }] });
   await answer();
   const choices = await cachedEfforts(h.sql, preset, preset.model, h.t.machine);
   expect(choices).toEqual(["default", "none", "new-effort"]);
-  for (const path of ["/settings", `/chats/${c.id}`]) {
-    const page = (await b.get(path)).html;
-    expect(page).toContain('<option value="new-effort">');
-    expect(page).not.toContain('<option value="old-effort">');
-  }
+  expect(await addOffers(b, "opencode-key")).toContain("new-effort");
+  expect(await addOffers(b, "opencode-key")).not.toContain("old-effort");
+  const chatPage = (await b.get(`/chats/${c.id}`)).html;
+  expect(chatPage).toContain('<option value="new-effort">');
+  expect(chatPage).not.toContain('<option value="old-effort">');
   // Each form offers only what an engine listed, under the engine that listed it: no fixed list, no other engine's names.
   const offered = (html: string) => [...html.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="[^"]*">([^<]*)</g)].map((o) => o[1]);
   expect(offered((await b.get(`/chats/${c.id}`)).html)).toEqual(["default", "none", "new-effort"]);
-  expect(offered((await b.settings()).html).sort()).toEqual(["OpenCode: default", "OpenCode: new-effort", "OpenCode: none"]);
+  expect((await addOffers(b, "opencode-key")).sort()).toEqual(["default", "new-effort", "none"]);
   const advice = effortFix({ ...preset, effort: "high" }, preset.model, choices);
   expect(advice).toContain("none, new-effort");
   expect(advice).not.toContain("old-effort");
@@ -376,7 +380,7 @@ test("[EN25][EN21] a machine on an older engine version holds nothing on one run
   const offered = (html: string) => [...html.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="([^"]*)">/g)].map((o) => o[1]);
   expect(offered((await b.get(`/chats/${c.id}`)).html)).not.toContain("laptop-only");
   // Add an agent setup may run on either machine, so it offers the laptop's version's efforts too.
-  expect((await b.settings()).html).toContain('<option value="laptop-only">Claude Code: laptop-only</option>');
+  expect(await addOffers(b, "claude-code-plan")).toContain("laptop-only");
   // Once this machine's version lists efforts without it too, a household setup on it is refused at the save.
   await h.sql`insert into model_efforts (engine, version, provider, model, efforts) values ('claude-code', '2.1.341', 'anthropic', 'claude-opus-4-6', ${JSON.stringify(listed)}::text::jsonb)`;
   expect((await b.post("/presets/add", { ...form, model: "claude-opus-4-6", effort: "turbo", version: readSettings(h.t.home.settings).version })).text).toContain("Not added: its engine does not take the effort turbo for model claude-opus-4-6. It takes low, medium, high, xhigh, max");
@@ -613,8 +617,8 @@ test("[EN27] removing a preset that a person's default or the household's defaul
   await press("/presets/add", OPUS_FORM);
   await press("/presets/person", { person: rossi!, preset: presetId(OPUS), model: "", machine: "" });
   const before = readFileSync(t.home.settings, "utf8");
-  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Opus on your Claude plan is not removed: the default agent setup of Dr Rossi still use it. Change them first.");
-  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`OpenCode ${DEFAULT_MODEL} is not removed: the household's default agent setup still use it. Change them first.`);
+  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: the default agent setup of Dr Rossi still use Opus on your Claude plan. Move them to another setup first");
+  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household's default agent setup still use OpenCode ${DEFAULT_MODEL}. Move them to another setup first`);
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   // Once nothing names it, it goes.
   await press("/presets/person", { person: rossi!, preset: "", model: "", machine: "" });

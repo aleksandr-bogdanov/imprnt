@@ -18,7 +18,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.settings()).text).toContain("Add a person Their chat app account: Discord with their account number and the server number, or Telegram with their account number.");
+  expect((await board.get("/settings/people/new")).text).toContain("Add a person Their chat app account: Discord with their account number and the server number, or Telegram with their account number.");
   // Sam has a server of his own, as each Discord person does (IH26).
   const server = h.discord.addServer("Okafor home");
   h.discord.person("222", "Sam Okafor", [], server);

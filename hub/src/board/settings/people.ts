@@ -184,5 +184,5 @@ export function peoplePane(page: Page, v: SettingsView, sub: string | undefined)
   if (sub === "new") return { title: t(page, "personAddHeading"), body: paneHead(page, t(page, "personAddHeading"), "", { href: "/settings/people", label: t(page, "settingsGroupPeople") }) + addPage(page, v) };
   const person = sub ? v.people?.find((p) => String(p.id) === sub) : undefined;
   if (person) return { title: esc(person.name), body: personPage(page, v, person) };
-  return { title: t(page, "settingsGroupPeople"), body: `<span class="set-at" id="people-top"></span>${list(page, v)}` };
+  return { title: t(page, "settingsGroupPeople"), body: `<span class="set-at" id="people-top"></span>${v.panes?.note ?? ""}${list(page, v)}` };
 }

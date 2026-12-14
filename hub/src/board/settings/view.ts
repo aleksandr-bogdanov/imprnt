@@ -20,6 +20,7 @@ export type Tab = (typeof TABS)[number];
 
 /** Parts the server reads apart from the settings, because each needs the store or the secret store. */
 export interface Panes {
+  /** A line the People list opens with, such as a tool sign-in's outcome for a person no longer known (LG30). */ note?: string;
   /** Keys and logins: the secrets' rows, drawn by the secret store's own page code (SE12). */ keys?: string;
   /** How many secrets are not set, for the rail (SE12). */ keysUnset?: number;
   /** Which of the household's keys hold a value, by the key's name, for a setup's readiness and the add form's key list. */ keysSet?: Record<string, Date | null>;

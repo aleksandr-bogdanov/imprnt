@@ -566,7 +566,7 @@ test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's t
   const b = await testBoard(h.t);
   const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   const page = (await b.get("/settings/agents")).text + (await b.get("/settings/keys")).text;
-  for (const words of ["Pause background work at", "Plan logins", "Prices"]) expect(page).toContain(words);
+  for (const words of ["Pause background work at", "Whose plan login runs where", "Prices"]) expect(page).toContain(words);
   await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "90" });
   expect(readSettings(h.t.home.settings).agents.presets[0]).toEqual({ ...OPUS, background: 70, notice: 80, hold: 90 });
   const refused = await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "101" });
