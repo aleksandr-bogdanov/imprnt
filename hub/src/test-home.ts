@@ -94,9 +94,8 @@ export function onDone(stop: () => Promise<void>): void {
 export function testHome(opts: { start?: string; core?: boolean; engines?: readonly Engine[]; runs?: (command: string[]) => number; listen?: string; machine?: string; inside?: string } = {}): TestHome {
   // A second machine of a household lives inside the first one's folder: one temp root for both.
   const plain = !opts.inside && !opts.listen && !opts.machine && !opts.engines && opts.core === undefined && !opts.runs &&
-    process.env.IMPRNT_HUB_TEST_FRESH !== "1" && !existsSync(SAME_ROOT);
-  if (plain) mkdirSync(SAME_ROOT);
-  const root = realpathSync(plain ? SAME_ROOT : mkdtempSync(opts.inside ? join(opts.inside, "machine-") : "/tmp/imprnt-hub-"));
+    process.env.IMPRNT_HUB_TEST_FRESH !== "1";
+  const root = realpathSync(mkdtempSync(opts.inside ? join(opts.inside, "machine-") : "/tmp/imprnt-hub-"));
   const fakeHome = join(root, "home");
   mkdirSync(fakeHome);
   const bin = join(root, "bin");
@@ -169,17 +168,19 @@ export function testHome(opts: { start?: string; core?: boolean; engines?: reado
       const copy = reuse ? kept.get(key) : undefined;
       if (copy) {
         cloneInto(copy.dir, root);
+        for (const f of copy.naming) writeFileSync(join(root, f), readFileSync(join(root, f), "utf8").replaceAll(copy.root, root));
         await services.start("database");
         return { code: copy.code, said: [...copy.said] };
       }
       const r = await realInstall(answers);
       if (reuse && r.code === 0) {
         await services.stop("database");
-        const dir = `${SAME_ROOT}-kept-${kept.size}`;
+        const dir = `${KEPT}-${kept.size}`;
         rmSync(dir, { recursive: true, force: true });
         mkdirSync(dir);
         cloneInto(root, dir);
-        kept.set(key, { dir, code: r.code, said: [...r.said] });
+        const naming = Bun.spawnSync(["grep", "-rIl", "--fixed-strings", root, "."], { cwd: dir }).stdout.toString().split("\n").filter(Boolean);
+        kept.set(key, { dir, root, naming, code: r.code, said: [...r.said] });
         await services.start("database");
       }
       return r;
@@ -211,11 +212,11 @@ export async function doneAll(): Promise<void> {
 
 // A plain install takes seconds, and most tests need one only as their starting point. So the first plain install of a
 // test file is kept as a copy, and a later test with the same kind of home starts from that copy instead of installing
-// again. The copy is only valid at the same folder, as the database, the services and the fake programs name their own
-// paths, so every plain home of this process lives at one fixed folder while it is free. IMPRNT_HUB_TEST_FRESH=1 makes
-// every install real.
-const SAME_ROOT = `/tmp/imprnt-hub-p${process.pid}`;
-const kept = new Map<string, { dir: string; code: number; said: Line[] }>();
+// again. The database's settings, the services and the fake programs name the home's folder, so those files get the new
+// home's folder written in. Every test keeps a folder of its own, since some of the Hub's state in memory is kept by
+// folder. IMPRNT_HUB_TEST_FRESH=1 makes every install real.
+const KEPT = `/tmp/imprnt-hub-p${process.pid}-kept`;
+const kept = new Map<string, { dir: string; root: string; naming: string[]; code: number; said: Line[] }>();
 const dropKept = () => { for (const k of kept.values()) rmSync(k.dir, { recursive: true, force: true }); kept.clear(); };
 process.on("exit", dropKept);
 // Under bun test the process ends without its exit handlers, so each test file drops its copies once it ends.
