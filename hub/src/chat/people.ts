@@ -290,7 +290,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   if (deps.signal?.aborted) return null;
   if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: vault.reason })); return null; }
   const generals: string[] = [];
-  const rows: { platform: Platform; place: string; name: string; channel: string | null; chatsIn: string | null }[] = [];
+  const rows: { platform: Platform; place: string; name: string; channel: string | null; chatsIn: string | null; cursor?: string | null }[] = [];
   try {
     for (const a of accounts) {
       if (a.platform === "discord") {
@@ -299,9 +299,10 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
         const { chatsAll } = await serverFolders(sql, a.server!);
         let channel: DiscordChannel | undefined;
         if (a.general === "use" && there[0]) {
-          // Used where it is: its Chats is kept only when it is in one (CH02).
+          // Used where it is: its Chats is kept only when it is in one (CH02), and it is read from its newest message
+          // on, so what was written there before is no task for the General.
           channel = there[0];
-          rows.push({ platform: "discord", place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: chatsAll.includes(channel.parent_id ?? "") ? channel.parent_id! : null });
+          rows.push({ platform: "discord", place: channel.id, name: discordGeneral(), channel: channel.name, chatsIn: chatsAll.includes(channel.parent_id ?? "") ? channel.parent_id! : null, cursor: channel.last_message_id ?? null });
           continue;
         }
         if (a.general === "rename") for (const c of there) await discord.modifyChannel(c.id, { name: GENERAL_OLD });
@@ -342,8 +343,8 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     const chosen = presetFor(readSettings(deps.home.settings).agents, String(id));
     // Each person's General is kept running as it is made, its switch on; a person can turn it off (SL02).
     for (const r of rows) {
-      await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, model, engine, channel_name, added_at, kept, chats_in)
-               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, ${chosen?.model ?? null}, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, true, ${r.chatsIn})`;
+      await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, model, engine, channel_name, added_at, kept, chats_in, cursor)
+               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, ${chosen?.model ?? null}, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, true, ${r.chatsIn}, ${r.cursor ?? null})`;
       generals.push(`${r.name} (${line(PLATFORM_NAMES[r.platform])})`);
     }
   });

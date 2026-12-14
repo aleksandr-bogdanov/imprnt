@@ -65,7 +65,7 @@ const PAGE = 100;
 const CDN = "https://media.discordapp.net";
 const STICKER_TYPE: Record<number, string> = { 1: "png", 2: "png", 3: "json", 4: "gif" };
 
-export interface DiscordChannel { guild_id?: string; id: string; name: string; type: number; parent_id?: string | null; permission_overwrites?: { id: string; type: number; allow: string; deny: string }[] }
+export interface DiscordChannel { guild_id?: string; id: string; name: string; type: number; parent_id?: string | null; permission_overwrites?: { id: string; type: number; allow: string; deny: string }[]; last_message_id?: string | null }
 
 /**
  * The id just before every id Discord gives from a moment on, which a read takes as `after` to start there: an id is

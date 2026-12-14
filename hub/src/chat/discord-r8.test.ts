@@ -5,7 +5,7 @@ import { doneAll } from "../test-home.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { personPress } from "../board/machines.ts";
-import { chatNamed, household, ownTurn, press, until, tool } from "./test-lifecycle.ts";
+import { chatNamed, household, ownTurn, press, startLife, until, tool } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 
@@ -63,7 +63,7 @@ test("[IH26][CH58][BD49] a channel named general already in the server stops Add
   const server = samServer(h);
   const topics = h.discord.channel("Text Channels", 4, null, undefined, server);
   const old = h.discord.channel("general", 0, topics.id, undefined, server);
-  h.discord.say(old.id, "222", "Earlier talk");
+  const earlier = [h.discord.say(old.id, "222", "Earlier talk"), h.discord.say(old.id, "999", "Earlier visitor")];
   const posts = channelPosts(h, server);
   expect(await add(`discord 222 ${server}`)).toBe("Not added: That Discord server has a channel named general already, so nothing was added. Write use after the server number to make it the General, or rename to rename it general-old and make a new General, then press Add again.");
   expect((await h.sql`select 1 from people where name = 'Sam Okafor'`).length).toBe(0);
@@ -74,6 +74,14 @@ test("[IH26][CH58][BD49] a channel named general already in the server stops Add
   // Only the Chats and Archive categories were made: no channel, and the old one is untouched.
   expect(channelPosts(h, server) - posts).toBe(2);
   expect(changes(h, old.id)).toEqual([]);
+  // Read from its newest message on: what was written there before is no task and no stranger, and a new message is
+  // the General's, outside Chats as it is.
+  await startLife(h);
+  const fresh = h.discord.write(old.id, "222", "Hello")!;
+  expect(await until(h, async () => !!(await h.message(fresh.id))?.delivered_at)).toBe(true);
+  for (const m of earlier) expect(await h.message(m.id)).toBeUndefined();
+  expect(await h.sql`select 1 from strangers`).toHaveLength(0);
+  expect(h.discord.channels.get(old.id)!.parent_id).toBe(topics.id);
 }, SLOW);
 
 test("[IH26][CH58][BD49] rename moves a channel named general out of the way to general-old and makes a new #general", async () => {
