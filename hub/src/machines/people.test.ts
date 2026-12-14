@@ -55,9 +55,10 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
 test("[IH26][BD49] a second chat app is refused before making any person, General or vault", async () => {
   const { h } = await household({ start: false });
   const board = await testBoard(h.t);
-  h.discord.person("222", "Sam Okafor");
+  const server = h.discord.addServer("Okafor home");
+  h.discord.person("222", "Sam Okafor", [], server);
   const before = await h.sql`select * from accounts order by person`;
-  for (const accounts of [`discord 222 ${h.discord.guild.id}, telegram 502`, `discord 111 ${h.discord.guild.id}, telegram 502`]) {
+  for (const accounts of [`discord 222 ${server}, telegram 502`, `discord 111 ${h.discord.guild.id}, telegram 502`]) {
     const person = accounts.includes("111") ? "Mara Lind" : "Sam Okafor";
     const result = await board.post("/people/add", { accounts });
     expect(result.text).not.toContain("Not added:");
