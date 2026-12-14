@@ -80,7 +80,7 @@ export const UNITS: Record<string, UnitMapping> = {
   VU09: u(7), VU10: u(7), VU11: u(7), VU12: u(7),
   VU13: u(7), VU14: u(7), VU17: u(7), VU18: u(7), VU19: u(7), VU20: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
   VU26: u(7), VU27: u(7), VU29: u(7), VU30: u(7), VU35: u(7), VU36: u("later"), VU37: u(7), VU38: u(7), VU39: u(7),
-  VU40: u(7), VU41: u(7), VU42: u(7), VU43: u(7), VU44: u(7), VU45: u(7), VU46: u(7), VU47: u(7), VU48: u(7),
+  VU40: u(7), VU41: u(7), VU42: u(7), VU43: u(7), VU44: u(7), VU45: u(7), VU46: u(7), VU47: u(7), VU48: u(7), VU49: u(7),
 
   // 200 Install the Hub: single rules that need a later unit than their section (the people and their vaults need a chat app)
   IH16: u("H2"), IH15: u("H3"), IH26: u("H3"), IH27: u("H3"), IH28: u("H3"),

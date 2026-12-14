@@ -242,8 +242,9 @@ export const TOOLS: Tool[] = [
       "Tidy the vault with Vault Maintenance, when the person asks. start begins a run and answers with what code fixed, the questions " +
       "for you to judge and the proposals waiting for the person. answer takes your judgements and the person's answers. Show each " +
       "proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them. end ends the run, and " +
-      "only then do its fixes reach the vault: call end once you have judged every question you can, even when proposals still " +
-      "wait for the person, since a proposal not answered comes again in the next run.",
+      "only then do its fixes reach the vault. Each reply shows a page of what is open, and waiting counts what comes in the " +
+      "next replies, as you answer. A run has a time limit: call end before it, once you have judged what you can, even with " +
+      "questions or proposals still waiting, since the next run asks them again.",
     inputSchema: obj({
       action: { type: "string", enum: ["start", "answer", "end"] },
       run: text("With answer and end: the run, as start named it."),

@@ -2020,6 +2020,12 @@
     "unit": 7,
     "test": "auto"
   },
+  "VU49": {
+    "page": "109-vault-maintenance.md",
+    "heading": "When does it run?",
+    "unit": 7,
+    "test": "auto"
+  },
   "IH01": {
     "page": "200-install-hub.md",
     "heading": "Where can it run?",

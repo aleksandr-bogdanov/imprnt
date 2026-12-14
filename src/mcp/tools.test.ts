@@ -38,5 +38,7 @@ test("[VU02] the Maintenance tool's description says to show each proposal to th
   expect(TOOLS.map((t) => t.name)).toContain("maintenance");
   expect(said("maintenance")).toContain("Show each proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them.");
   // A run left open past its time limit fails, and none of its fixes merges (VU30), so the model is told to end it.
-  expect(said("maintenance")).toContain("only then do its fixes reach the vault: call end once you have judged every question you can");
+  expect(said("maintenance")).toContain("call end before it, once you have judged what you can");
+  // A reply shows a page at a time, and the model is told more waits behind it (VU49).
+  expect(said("maintenance")).toContain("waiting counts what comes in the next replies");
 });

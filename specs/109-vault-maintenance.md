@@ -4,7 +4,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 
 ## In one minute
 
-- **Vault Maintenance tidies a vault.** Over time, models leave a mess: folders nobody asked for, notes about the same thing, notes that break the vault's rules, names that should be links, notes that grew too big or mix subjects, files in the wrong place. Vault Maintenance finds it and fixes it, and **one run leaves none of it silently**: each is fixed, answered by the person, or listed for them. `VU01` `VU11` to `VU17` `VU39` to `VU48`
+- **Vault Maintenance tidies a vault.** Over time, models leave a mess: folders nobody asked for, notes about the same thing, notes that break the vault's rules, names that should be links, notes that grew too big or mix subjects, files in the wrong place. Vault Maintenance finds it and fixes it, and **one run leaves none of it silently**: each is fixed, answered by the person, or listed for them. `VU01` `VU11` to `VU17` `VU39` to `VU49`
 - A **person or an agent** starts a run through Core's **Maintenance tool**. Core has no scheduler. `VU02` `VU06`
 - **Code finds** what it can name and lists what it can only suspect. A **model judges** only what code cannot, and may answer **uncertain**. **Code makes** every change and checks it. `VU03` `VU04` `VU05`
 - Text that moves is moved **word for word**, and code refuses any change that would lose a number, an ID, a date, a table row, a link or a paragraph. `VU19` `VU20` `VU22`
@@ -68,6 +68,7 @@ flowchart TD
 - **When** a person asks their agent to tidy the vault, in any words and any language, the agent starts a run through the Maintenance tool ([`X11`](000-everywhere.md)). **Core has no scheduler**: a scheduled run is the Hub's (`VU07`). 📐 `VU06`
 - **One run per vault at a time.** A run writes **its own git branch**, the way a harvest does ([`HV33`](104-harvest.md)), so saves never wait for it. Core merges the branch only when its check finds no new problem ([`HV35`](104-harvest.md)). A change a person approved is applied on its own (`VU27`). ✅ `VU09`
 - A run has a **time limit**, and the legacy pass has its own. **When** a run passes its limit, it stops and fails (`VU30`). ✅ `VU10`
+- **A reply the agent can read.** Each answer of a running run shows what is open **a page at a time**, no larger than a set size: proposals first, then questions, then what is listed for the person, and it counts what waits for the next answers. A question about a note larger than the page still comes, alone. The agent may end the run with questions still waiting: the next run asks them again, and **a note handed out to read and not judged is read in the next run**, as if it had changed (`VU44`). The end names the first questions not judged and counts the rest. ✅ `VU49`
 
 ## What does it tidy?
 
@@ -125,6 +126,7 @@ flowchart TD
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Time limit ✅ | How long one run may take before it stops and fails (`VU10`). | 1 hour | Core settings |
+| Reply size ✅ | The most one answer of a running run shows; the rest waits for the next answers (`VU49`). | 60 KB | Core settings |
 | Legacy pass time limit 🔲 | How long the legacy pass may take before it stops and fails (`VU10` `VU36`). | 8 hours | Core settings |
 | Oversized note ✅ | A note longer than this is listed for compaction, a split or deletion (`VU43`). | 8,000 words | Core settings |
 | Quiet project ✅ | How long a project marked active may go unchanged before the run asks about it (`VU47`). | 90 days | Core settings |

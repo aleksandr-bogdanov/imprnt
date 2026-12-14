@@ -13,7 +13,7 @@ import { gitRun } from "../git/git.ts";
 import { linksIn, parseNote, wordCount } from "../notes/note.ts";
 import { RULES_FILE } from "../rules/change.ts";
 import { MARA, note, NOW, plain, saved } from "../save/test-vault.ts";
-import { readSettings, SETTINGS_FILE } from "../settings/settings.ts";
+import { readSettings, SETTINGS_FILE, settingsWith } from "../settings/settings.ts";
 import { walk } from "../vault/records.ts";
 import { changes, undo } from "../undo/undo.ts";
 import { REFUSED_FILE } from "./refused.ts";
@@ -570,11 +570,44 @@ test("[VU44] the notes read for mixed subjects are those changed since the last 
   k.put("wiki/life/a.md", plain("Alpha"));
   k.put("wiki/life/b.md", plain("Beta"));
   const first = k.start();
-  expect(first.candidates.filter((c) => c.kind === "read").map((c) => c.id).sort()).toEqual(["read:life/a", "read:life/b", "read:people/mara-lind"]);
-  k.done(k.end(first));
+  const read = first.candidates.filter((c) => c.kind === "read").map((c) => c.id);
+  expect(read.sort()).toEqual(["read:life/a", "read:life/b", "read:people/mara-lind"]);
+  k.done(k.end(k.judge(first, read.map((candidate) => ({ candidate, fine: true })))));
   k.put("wiki/life/b.md", plain("Beta", `About ${MARA}, changed.`));
   const next = k.start(later(10));
   expect(next.candidates.filter((c) => c.kind === "read").map((c) => c.id)).toEqual(["read:life/b"]);
+});
+
+test("[VU49] a running reply shows a page no larger than the reply size and counts the rest; a note left unread is read in the next run", () => {
+  k.put(SETTINGS_FILE, settingsWith(k.t.vault, { maintenanceReplyKB: 2 }));
+  const long = (n: number) => `${MARA} ${"word ".repeat(n)}`;
+  for (const x of ["a", "b", "c", "d", "e"]) k.put(`wiki/life/${x}.md`, plain(x.toUpperCase(), long(120)));
+  k.put("wiki/life/huge.md", plain("Huge", long(2000)));
+  const first = k.start();
+  const reads = (s: { candidates: { kind: string; id: string }[] }) => s.candidates.filter((c) => c.kind === "read").map((c) => c.id);
+  expect(first.candidates.length).toBeGreaterThan(0);
+  expect(first.waiting.questions).toBeGreaterThan(0);
+  // One question larger than the page still comes, alone, so a large note never stops a run.
+  expect(first.candidates.length === 1 || Buffer.byteLength(JSON.stringify(first.candidates)) <= 2048).toBe(true);
+  const shown = new Set(reads(first));
+  // Answering the shown questions brings the next page.
+  const answer = (s: { candidates: { kind: string; id: string }[] }) => s.candidates.map((c) => ({ candidate: c.id, ...(c.kind === "read" ? { fine: true } : { uncertain: true }) }));
+  const next = k.judge(first, answer(first));
+  expect(next.candidates.some((c) => first.candidates.some((f) => f.id === c.id))).toBe(false);
+  expect(next.waiting.questions + next.candidates.length).toBe(first.waiting.questions);
+  const judged = new Set([...shown]);
+  const end = k.done(k.end(next));
+  expect(end.listed.some((l) => /not judged in this run/i.test(l.what))).toBe(true);
+  // Nothing changed since, yet the notes handed out and not judged are read again; the judged ones are not.
+  const again = k.start(later(10));
+  const all: string[] = [];
+  for (let s = again; ; ) {
+    all.push(...reads(s));
+    if (!s.waiting.questions) break;
+    s = k.judge(s, answer(s), 20);
+  }
+  expect(all.length).toBeGreaterThan(0);
+  expect(all.some((id) => judged.has(id))).toBe(false);
 });
 
 test("[VU11][VU19] two notes of a folder given one path are refused, and the question stays open", () => {

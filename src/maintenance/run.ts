@@ -13,7 +13,7 @@ import { catchUp, dropBranch, joinBranch, makeBranch, newBranchId, publish } fro
 import { openVault, realPlace } from "../vault/locate.ts";
 import { locked } from "../vault/lock.ts";
 import { approve, makeSmall, movedInVault, propose, type Base } from "./change.ts";
-import { findAll, RUN_TRAILER } from "./candidates.ts";
+import { findAll, RUN_TRAILER, UNREAD_TRAILER } from "./candidates.ts";
 import { archiveFixes, brokenLinkFixes, headingFixes, pathFixes, sweepFixes } from "./fixes.ts";
 import { judge } from "./judge.ts";
 import { endRecord, readRecord, runningRecords, writeRecord, type RunHandle, type RunRecord } from "./record.ts";
@@ -26,7 +26,10 @@ import { MAINTENANCE_WORDS as W } from "./words.ts";
 // length, so two calls of one run never interleave. Core calls no model: the agent that called the tool judges, and
 // the person's explicit yes or no comes as an answer (VU04 X10).
 
-/** What a call of the run answers: everything still open, so the agent always has the whole picture (VU01 VU24). */
+/**
+ * What a call of the run answers: what is still open, a page at a time. One reply holds no more than the reply size
+ * setting, so the agent can read it, and says how much waits behind it (VU01 VU24 VU49).
+ */
 export interface RunState {
   status: "running";
   run: RunHandle;
@@ -34,7 +37,7 @@ export interface RunState {
   fixed: Done[];
   /** The changes the person approved, each in the vault already (VU27 VU30). */
   stayed: Done[];
-  /** The questions for the model not answered yet, each with only its notes (VU04). */
+  /** The next questions for the model not answered yet, each with only its notes (VU04 VU49). */
   candidates: Candidate[];
   /** The proposals waiting for the person's yes or no, each with what changes, was and now (VU24). */
   proposals: { id: string; what: string; preview: Proposal["preview"] }[];
@@ -46,6 +49,8 @@ export interface RunState {
   listed: Listed[];
   /** What was written in the vault around core's tools, committed first, with what it breaks and its Undo (X39). */
   around: Around[];
+  /** How many questions, proposals and listed items this reply leaves out: the next replies show them (VU49). */
+  waiting: { questions: number; proposals: number; listed: number };
 }
 
 export type Failed = { status: "failed"; reasons: string[]; stayed: Done[]; text: string; around: Around[] };
@@ -285,7 +290,9 @@ export function endRun(h: RunHandle, req: EndRequest = {}): EndAnswer {
         requireReadable(vault);
         requireReadable(r.tree);
         around.push(commitAround(vault, now));
-        const joined = joinBranch(vault, r, { message: `${W.runMessage(r.fixed.length)}\n\n${RUN_TRAILER}: ${r.id}`, keepEmpty: true, now });
+        // The notes handed out to read and not judged are read in the next run, as if they had changed (VU44 VU49).
+        const unread = r.candidates.filter((c) => c.kind === "read").map((c) => `\n${UNREAD_TRAILER}: wiki/${c.notes[0]!.id}.md`).join("");
+        const joined = joinBranch(vault, r, { message: `${W.runMessage(r.fixed.length)}\n\n${RUN_TRAILER}: ${r.id}${unread}`, keepEmpty: true, now });
         if ("clashes" in joined) return [W.clash(joined.clashes)];
         // A session may have named a pending removal since start. Check the joined text and history under the vault lock.
         const eligible = new Set(sweepFixes(r.tree, see(r.tree, now), now, readSettings(r.tree).fileSweepDays, joined.removed).map((c) => c.key));
@@ -313,7 +320,8 @@ export function endRun(h: RunHandle, req: EndRequest = {}): EndAnswer {
       ...r.listed,
       ...r.refused.map((x) => ({ what: W.refusedChange(x.what, x.why), about: [] })),
       ...r.proposals.map((p) => ({ what: W.notAnswered(p.change.what), about: p.preview.map((x) => x.path) })),
-      ...r.candidates.map((c) => ({ what: W.notJudged(c.question), about: c.notes.map((n) => n.id) })),
+      ...r.candidates.slice(0, NOT_JUDGED_NAMED).map((c) => ({ what: W.notJudged(c.question), about: c.notes.map((n) => n.id) })),
+      ...(r.candidates.length > NOT_JUDGED_NAMED ? [{ what: W.moreNotJudged(r.candidates.length - NOT_JUDGED_NAMED), about: [] }] : []),
     ];
     return { status: "done", changes, listed, text: W.tidied(basename(vault), changes.map((c) => c.what)), around: around.filter(hasAround) };
   }, () => req.modelRefused !== undefined ? [W.modelRefused(req.modelRefused.trim() || "no reason given")] : null);
@@ -326,17 +334,40 @@ function failure(vault: string, r: RunRecord, reasons: string[], around: Around[
   return { status: "failed", reasons, stayed: r.stayed, text: W.failed(basename(vault), reasons.join("; "), r.stayed.map((d) => d.what)), around: around.filter(hasAround) };
 }
 
+/** How many questions not judged the end of a run names one by one; the rest it counts, since the next run asks them again. */
+const NOT_JUDGED_NAMED = 20;
+
+/** The items from the start that fit in the bytes left, and at least the first when least is set, however large it is. */
+function page<T>(items: T[], bytes: number, least: boolean): { shown: T[]; used: number } {
+  const shown: T[] = [];
+  let used = 0;
+  for (const x of items) {
+    const size = Buffer.byteLength(JSON.stringify(x));
+    if (used + size > bytes && !(least && shown.length === 0)) break;
+    shown.push(x);
+    used += size;
+  }
+  return { shown, used };
+}
+
+/**
+ * A running reply: proposals first, up to half the reply size, then the questions, then what is listed for the person.
+ * A proposal and a question each come even when larger than the room left, so a large note never stops a run (VU49).
+ */
 function state(vault: string, r: RunRecord, refused: Refused[], before: string[], around: Around[]): RunState {
+  const room = readSettings(r.tree).maintenanceReplyKB * 1024;
+  const base = { status: "running" as const, run: { vault, id: r.id }, fixed: r.fixed, stayed: r.stayed, refused, answeredBefore: before, around: around.filter(hasAround) };
+  let left = room - Buffer.byteLength(JSON.stringify(base));
+  const proposals = page(r.proposals.map((p) => ({ id: p.id, what: p.change.what, preview: p.preview })), Math.max(left, 0) / 2, true);
+  left -= proposals.used;
+  const candidates = page(r.candidates, Math.max(left, 0), true);
+  left -= candidates.used;
+  const listed = page(r.listed, Math.max(left, 0), false);
   return {
-    status: "running",
-    run: { vault, id: r.id },
-    fixed: r.fixed,
-    stayed: r.stayed,
-    candidates: r.candidates,
-    proposals: r.proposals.map((p) => ({ id: p.id, what: p.change.what, preview: p.preview })),
-    refused,
-    answeredBefore: before,
-    listed: r.listed,
-    around: around.filter(hasAround),
+    ...base,
+    candidates: candidates.shown,
+    proposals: proposals.shown,
+    listed: listed.shown,
+    waiting: { questions: r.candidates.length - candidates.shown.length, proposals: r.proposals.length - proposals.shown.length, listed: r.listed.length - listed.shown.length },
   };
 }

@@ -70,6 +70,7 @@ export const MAINTENANCE_WORDS = {
   unusedRecord: (record: string) => `${record} has no note. Make a note from it with the Save tool, or remove it with a yes.`,
   removeRecord: (record: string) => `remove the raw record ${record}`,
   notJudged: (question: string) => `Not judged in this run: ${question}`,
+  moreNotJudged: (n: number) => `${n} more ${n === 1 ? "question" : "questions"} not judged in this run. The next run asks ${n === 1 ? "it" : "them"} again.`,
   notAnswered: (what: string) => `Proposed, and not answered: ${what}`,
 
   // The run's own answer.

@@ -24,6 +24,9 @@ import { MAINTENANCE_WORDS as W } from "./words.ts";
 /** The trailer of the commit that joins a run's branch: the notes changed after it are the notes to read (VU44). */
 export const RUN_TRAILER = "Maintenance-Run";
 
+/** A trailer of the same commit, one per note the run handed out to read and that was not judged: it is read next time (VU49). */
+export const UNREAD_TRAILER = "Maintenance-Unread";
+
 const ENTITY = new Set(["person", "org", "thing"]);
 const byPair = (a: string, b: string) => [a, b].sort().join("|");
 
@@ -242,9 +245,13 @@ function itemText(tree: string, item: string): { path: string; text: string } {
   return { path: item, text: bytes.includes(0) || bytes.length > 200_000 ? W.binary(item) : bytes.toString("utf8") };
 }
 
-/** The notes changed since the last run that joined, or null when no run joined yet, so every note is read (VU44). */
+/**
+ * The notes changed since the last run that joined, and the notes it handed out to read and left unread, or null when
+ * no run joined yet, so every note is read (VU44 VU49).
+ */
 function changedSinceLastRun(tree: string): Set<string> | null {
   const last = history(tree).find((e) => e.body.split("\n").some((l) => l.startsWith(`${RUN_TRAILER}: `)));
   if (!last) return null;
-  return new Set(git(tree, ["diff", "--name-only", "--no-renames", last.sha, "HEAD", "--", "wiki"]).split("\n").filter(Boolean));
+  const unread = last.body.split("\n").filter((l) => l.startsWith(`${UNREAD_TRAILER}: `)).map((l) => l.slice(UNREAD_TRAILER.length + 2).trim());
+  return new Set([...git(tree, ["diff", "--name-only", "--no-renames", last.sha, "HEAD", "--", "wiki"]).split("\n").filter(Boolean), ...unread]);
 }
