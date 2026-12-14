@@ -63,8 +63,6 @@ export const BOARD_SETTINGS_LINES = {
   compactionChoiceQuiet: board("After {minutes} quiet minutes"),
 
   // Agent setups and people.
-  presetChange: board("Change room and lines"),
-  presetChangeRoom: board("Change room"),
   personModelSetup: board("The setup's own model, {model}"),
   personMachineMain: board("The main machine"),
   personPartSetup: board("Default setup"),
@@ -93,7 +91,7 @@ export const BOARD_SETTINGS_LINES = {
   priceMissing: board("Not saved: a price needs a model, a From date, and the input and output prices."),
 
   // A press that removes or retires something asks once, in place.
-  confirmRemoveSetup: board("Remove the agent setup {setup}?"),
+  confirmRemoveSetup: board("Remove {setup}?"),
   confirmRemoveLogin: board("Remove this plan login?"),
   confirmRemovePrice: board("Remove the price of {model} from {from}?"),
   confirmRemoveTool: board("Remove {tool} from {person}'s tools?"),
@@ -181,7 +179,7 @@ export const BOARD_SETTINGS_LINES = {
   personCouncilsAbout: board("One council per line: its name, a colon, then its seats as setup | machine | angle, separated by semicolons."),
   personSeatsAbout: board("How many seats of their own default setup sit when they have no default council."),
   retireGoneAbout: board("Retire machine: you stop using a machine that is still here; it waits until its vault copies have synced. Retire as gone: for a machine that was lost or broken, without that sync, so what it had not synced is lost."),
-  presetRoomAboutBoard: board("How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more. Empty: {tokens} tokens"),
+  presetRoomAboutBoard: board("How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"),
 
   confirmRemovePending: board("Remove the join of {machine}? Its name is free again."),
 };

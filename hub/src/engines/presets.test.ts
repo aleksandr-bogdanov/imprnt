@@ -95,7 +95,7 @@ test("[EN04] a preset's Room is set on the Board with the preset, 200,000 tokens
   expect(page).toMatch(/name="room" value="200000"/);
   expect(problem({ ...OPUS, room: 0 })).not.toBeNull();
   const refused = await press("/presets/add", { ...OPUS_FORM, model: "sonnet", room: "lots" });
-  expect(refused.text).toContain("its room is not a whole number of tokens, at least 1 token");
+  expect(refused.text).toContain("its context size must be a whole number of tokens, at least 1 token");
 }, SLOW);
 
 test("[X13] the default settings hold one agent setup, OpenCode on paid DeepSeek V4.1 Flash through OpenRouter, and it is the household's default", () => {
@@ -117,8 +117,8 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   const page = (await b.settings()).text;
   expect(page).toContain("Mara Lind");
   expect(page).toContain("Dr Rossi");
-  expect((await press("/presets/add", { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" })).text).toContain("Added Codex gpt-5.5.");
-  expect((await press("/presets/add", OPUS_FORM)).text).toContain("Added Opus on your Claude plan.");
+  expect((await press("/presets/add", { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" })).text).toContain("Added Codex gpt-5.5");
+  expect((await press("/presets/add", OPUS_FORM)).text).toContain("Added Opus on your Claude plan");
   // Mara (you) on Opus; Dr Rossi on the per-token Codex setup, with a machine.
   expect((await press("/presets/person", { person: mara, preset: presetId(OPUS), model: "", machine: "" })).text).toContain("Saved");
   expect((await press("/presets/person", { person: rossi, preset: presetId(CODEX_KEY), model: "", machine: "studio" })).text).toContain("Saved");
@@ -147,12 +147,12 @@ test("[EN02] Claude Code runs on a Claude plan, Codex on a ChatGPT plan or a key
   expect(presetProblem(CODEX_KEY)).toBeNull();
   expect(presetProblem({ engine: "codex", model: "gpt-5.5", provider: "openai", effort: "high", pays: "plan" })).toBeNull();
   expect(presetProblem(DEFAULT_PRESET)).toBeNull();
-  expect(presetProblem({ ...OPUS, pays: "key", key: "anthropic" })).toBe("Claude Code runs on a plan");
-  expect(presetProblem({ ...DEFAULT_PRESET, pays: "plan", key: undefined })).toBe("OpenCode runs on a key");
+  expect(presetProblem({ ...OPUS, pays: "key", key: "anthropic" })).toBe("Claude Code pays with a plan only");
+  expect(presetProblem({ ...DEFAULT_PRESET, pays: "plan", key: undefined })).toBe("OpenCode pays with a key only");
   // A plan is with the provider of its engine; a key preset names its key; a plan preset holds none it could move to.
-  expect(presetProblem({ engine: "codex", model: "minimax-m2", provider: "minimax", effort: "high", pays: "plan" })).toBe("its model or provider is set up in a way its engine does not accept");
-  expect(presetProblem({ ...CODEX_KEY, key: undefined })).toBe("it pays with a key but names none");
-  expect(presetProblem({ ...OPUS, key: "anthropic" })).toBe("it runs on a plan, so it names no key");
+  expect(presetProblem({ engine: "codex", model: "minimax-m2", provider: "minimax", effort: "high", pays: "plan" })).toBe("its engine does not take that model or provider");
+  expect(presetProblem({ ...CODEX_KEY, key: undefined })).toBe("it pays with a key, but no key is chosen");
+  expect(presetProblem({ ...OPUS, key: "anthropic" })).toBe("it pays with a plan, so it takes no key");
 });
 
 test("[EN06] a model is named as its engine takes it: a short name such as opus is a model, and code adds no model names to a preset", () => {
@@ -160,7 +160,7 @@ test("[EN06] a model is named as its engine takes it: a short name such as opus 
   expect(modelsOf(OPUS)).toEqual(["opus"]);
   expect(modelFor(OPUS)).toBe("opus");
   // A model with a space or a line break in it is not a name an engine takes.
-  expect(presetProblem({ ...OPUS, model: "opus 4" })).toBe("its model or provider is set up in a way its engine does not accept");
+  expect(presetProblem({ ...OPUS, model: "opus 4" })).toBe("its engine does not take that model or provider");
 });
 
 for (const known of [true, false]) test(`[EN25][EN15] chat setup ${known ? "forwards formerly restricted efforts" : "forwards unknown variants"} (night L1 chat)`, async () => {
@@ -557,7 +557,7 @@ test("[EN25] setup saves every named effort for the engine to accept or refuse",
 }, SLOW);
 
 test("[EN25] an effort name is 1 to 32 letters, digits, - or _: any other is refused as a setup or a chat change names it, before it reaches an engine", async () => {
-  const why = "its setup needs an effort name of 1 to 32 letters, digits, - or _";
+  const why = "how hard it thinks must be one word of 1 to 32 letters, digits, - or _";
   for (const effort of ["x", "x".repeat(32), "future-effort", "deep_2", "High"]) expect(presetProblem({ ...OPUS, effort })).toBeNull();
   for (const effort of ["x".repeat(33), "x".repeat(200_000), "a.b", "a'b", "max;rm", "turbo\u200b", "two words"]) expect(presetProblem({ ...OPUS, effort })).toBe(why);
   const { t, press } = await board();
@@ -574,7 +574,7 @@ test("[EN25] an effort name is 1 to 32 letters, digits, - or _: any other is ref
 test("[EN23] a preset has a one-line description, shown where it is set up; with none it is named by its engine and model", async () => {
   expect(presetName(OPUS)).toBe("Opus on your Claude plan");
   expect(presetName(CODEX_KEY)).toBe("Codex gpt-5.5");
-  expect(presetProblem({ ...OPUS, description: "two\nlines" })).toBe("its description is not one line");
+  expect(presetProblem({ ...OPUS, description: "two\nlines" })).toBe("its name must be one line");
   const { press, b } = await board();
   await press("/presets/add", OPUS_FORM);
   const page = (await b.settings()).text;
@@ -602,7 +602,7 @@ test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, 
   expect(modelFor(offering, "sonnet")).toBe("sonnet");
   expect(modelFor(offering, "gpt-5.5")).toBeNull();
   expect(presetId(offering)).toBe(presetId(OPUS));
-  expect(presetProblem({ ...CODEX_KEY, models: ["gpt-5.5-mini"] })).toBe("only a Claude Code setup offers a list of models");
+  expect(presetProblem({ ...CODEX_KEY, models: ["gpt-5.5-mini"] })).toBe("only a Claude Code setup can let chats switch models");
   // A person's default model is one their preset offers.
   const a: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, offering] };
   const picked = setPerson(a, "Mara Lind", { preset: presetId(offering), model: "haiku" });
@@ -617,11 +617,11 @@ test("[EN27] removing a preset that a person's default or the household's defaul
   await press("/presets/add", OPUS_FORM);
   await press("/presets/person", { person: rossi!, preset: presetId(OPUS), model: "", machine: "" });
   const before = readFileSync(t.home.settings, "utf8");
-  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: the default agent setup of Dr Rossi still use Opus on your Claude plan. Move them to another setup first");
-  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household's default agent setup still use OpenCode ${DEFAULT_MODEL}. Move them to another setup first`);
+  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: Dr Rossi's new chats still use Opus on your Claude plan. Move them to another setup first");
+  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household default still use OpenCode ${DEFAULT_MODEL}. Move them to another setup first`);
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   // Once nothing names it, it goes.
   await press("/presets/person", { person: rossi!, preset: "", model: "", machine: "" });
-  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Removed Opus on your Claude plan.");
+  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Removed Opus on your Claude plan");
   expect(readSettings(t.home.settings).agents.presets.map(presetId)).toEqual([presetId(DEFAULT_PRESET)]);
 }, SLOW);

@@ -219,8 +219,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, thread rights missing ✅ | The bot lacks {rights} needed to protect Archive in {place}. Existing chats still work. | `IH15` |
 | A person's General, after Retire machine ✅ | {machine} was retired. Archived with history: {chats}. You can open a new chat or reopen one. | `IH30` [`CT23`](206-cut-off-turn.md) |
 | Board, Retire as gone preview ✅ | {machine} was last seen {time}. Retire it as gone? Its chats are archived with their history, and you can open new ones. Anything it had not synced since {time} is lost. Button **Retire as gone** | `IH33` |
-| Board, an engine program | {Program} is missing on {machine}, so chats on it cannot start. Button: **Install** | `IH16` |
-| Board, engine install confirmation | Install {Program} on {machine} for the Hub account only? It needs version {version} or newer. Buttons: **Yes, install**, **No** | `IH16` |
+| Board, an engine program | {Program} is not installed on {machine}, so its chats cannot start. Button: **Install** | `IH16` |
+| Board, engine install confirmation | Install {Program} {version} or newer on {machine}? Only the Hub uses it. Buttons: **Yes, install**, **Cancel** | `IH16` |
 
 ## Settings
 

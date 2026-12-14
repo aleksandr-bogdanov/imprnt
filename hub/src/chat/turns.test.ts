@@ -40,7 +40,7 @@ test("[EN20] a chat whose engine is missing on its machine waits, and the Board 
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect(h.t.engines.calls()).toEqual([]);
   const [w] = await h.sql`select * from warnings where kind = 'engine-missing'`;
-  expect<string>(said(w.what)).toBe(`Claude Code is missing on ${h.t.machine}, so chats on it cannot start.`);
+  expect<string>(said(w.what)).toBe(`Claude Code is not installed on ${h.t.machine}, so its chats cannot start.`);
   expect((await h.said("discord", dc!.place))).toEqual([]);
   writeFileSync(claude, saved);
   chmodSync(claude, 0o755);

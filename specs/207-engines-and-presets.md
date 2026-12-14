@@ -138,7 +138,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 <details><summary>Why a chat's engine does not start (part of the fixed list)</summary>
 
-Claude Code is not installed on its machine · Codex is not logged in on its machine · its settings turn on the engine's own helpers, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
+Claude Code is not installed on its machine · Codex is not logged in on its machine · its settings turn on the engine's own helper agents, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
 
 </details>
 

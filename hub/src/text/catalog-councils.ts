@@ -159,8 +159,8 @@ export const COUNCIL_LINES = {
   councilsSaved: board("Councils saved."),
   badCouncilLine: board("{line} is not a council the Hub reads: {reason}"),
   badCouncilSeat: board("{seat} names no setup"),
-  usesDefaultCouncil: board("the default council of {person}"),
-  usesNamedCouncil: board("the council {council} of {person}"),
+  usesDefaultCouncil: board("{person}'s default council"),
+  usesNamedCouncil: board("{person}'s council {council}"),
   badCouncils: board("the councils of {person} are not set up the way the Hub reads them"),
   // The Workers page (CO36 CO38 CO39).
   councilsHeading: board("Councils"),

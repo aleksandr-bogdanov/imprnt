@@ -190,7 +190,7 @@ test("[EN01] a failed turn names known causes and uses catalog text for other en
   const cases: [Preset, Step, string][] = [
     // Claude Code's error result: its words in `errors`.
     [CLAUDE, { fail: "sandbox unavailable" }, "its model provider could not complete the request: “sandbox unavailable”"],
-    [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, "its model or provider is set up in a way its engine does not accept"],
+    [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, "its engine does not take that model or provider"],
     // Mentioning a model alone does not mean its setup was refused.
     [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "its model provider could not complete the request: “the model stream sent invalid JSON”"],
     // An engine that closes with no end of its turn: its last error lines, mapped where they fit.
@@ -318,7 +318,7 @@ test("[EN26] a chat on a Claude Code preset runs a model the preset offers, and 
   expect(args[args.indexOf("--model") + 1]).toBe("sonnet");
   // A model it does not offer is never run, and the preset's own is not run in its place.
   const calls = t.engines.calls().length;
-  expect(await turn(t, deps, CLAUDE, { model: "gpt-5.5" })).toMatchObject({ ended: "not-started", reason: "its model or provider is set up in a way its engine does not accept" });
+  expect(await turn(t, deps, CLAUDE, { model: "gpt-5.5" })).toMatchObject({ ended: "not-started", reason: "its engine does not take that model or provider" });
   expect(t.engines.calls().length).toBe(calls);
   const rows = await deps.sql`select preset_id, model, ended from turns order by id`;
   expect(rows.map((x: any) => [x.preset_id, x.model, x.ended])).toEqual([[presetId(CLAUDE), "sonnet", "answered"], [presetId(CLAUDE), "gpt-5.5", "not-started"]]);
@@ -400,8 +400,8 @@ test("[EN10] the engine's own helpers are off on every engine, and a setup that 
   expect(claude!.args[claude!.args.indexOf("--tools") + 1]).toBe(CLAUDE_TOOLS.join(","));
   expect((codex!.config as any).agents).toEqual({ enabled: false });
   expect((opencode!.config as any).permission.task).toBe("deny");
-  expect(String(presetProblem({ ...CLAUDE, agents: true }))).toBe("its settings turn on the engine's own helpers, which the Hub keeps off");
-  expect(String(presetProblem({ ...OPENCODE, subagents: "on" }))).toBe("its settings turn on the engine's own helpers, which the Hub keeps off");
+  expect(String(presetProblem({ ...CLAUDE, agents: true }))).toBe("its settings turn on the engine's own helper agents, which the Hub keeps off");
+  expect(String(presetProblem({ ...OPENCODE, subagents: "on" }))).toBe("its settings turn on the engine's own helper agents, which the Hub keeps off");
 }, SLOW);
 
 test("[EN19] files and shell on every engine, web search on Claude Code, web pages on Claude Code and OpenCode", async () => {

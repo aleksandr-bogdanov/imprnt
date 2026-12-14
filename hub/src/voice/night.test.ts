@@ -94,7 +94,7 @@ test("[VN21][MS15][MS17][EN20] a message that went on without its missing photo 
   expect((await h.message(String(sent.message_id))).acked_at).toBeNull();
   expect((await h.sql`select 1 from warnings where kind = 'engine-missing'`).length).toBe(1);
   expect((await reason())?.key).toBe("engineMissingWhat");
-  expect((await h.card(String(sent.message_id)))?.text).toContain("Claude Code is missing on");
+  expect((await h.card(String(sent.message_id)))?.text).toContain("Claude Code is not installed on");
 }, 120_000);
 
 // Header fields from the WebP RIFF specification: lossy, lossless and extended canvases.

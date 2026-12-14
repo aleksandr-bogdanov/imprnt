@@ -39,7 +39,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   const t = testHome({ engines: ["codex"] });
   const r = await t.install();
   expect(r.code).toBe(0);
-  const missing = (program: string) => `check: ${program} is missing on ${t.machine}, so chats on it cannot start. Install ${program} on ${t.machine} from its setup, under Settings, Agents.`;
+  const missing = (program: string) => `check: ${program} is not installed on ${t.machine}, so its chats cannot start. Install ${program} on ${t.machine} from its setup, under Settings, Agents.`;
   expect(r.said.at(-1)).toBe(missing("OpenCode"));
   expect(r.said.join("\n")).not.toContain("Claude Code");
   const cli = t.cli(["check"]);
@@ -47,7 +47,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   expect(cli.out).toBe(`${missing("OpenCode")}\n`);
   expect((await check(t)).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-missing", "opencode"]]);
   const b = await testBoard(t);
-  expect((await b.get("/")).text).toContain(`OpenCode is missing on ${t.machine}, so chats on it cannot start. Install OpenCode on ${t.machine} from its setup, under Settings, Agents.`);
+  expect((await b.get("/")).text).toContain(`OpenCode is not installed on ${t.machine}, so its chats cannot start. Install OpenCode on ${t.machine} from its setup, under Settings, Agents.`);
   expect((await b.get("/")).text).not.toContain("Claude Code is missing");
   // An old Codex is nothing while no preset uses it; once one does, it is a warning that says to update it.
   t.engines.script({ version: { codex: "codex-cli 0.120.3" } });
@@ -62,7 +62,7 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   expect((await check(t, "2026-11-30T10:07:00Z")).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-unread", "codex"], ["engine-missing", "opencode"]]);
   const page = (await b.get("/")).text;
   expect(page).toContain(oldLine);
-  expect(page).toContain(`Codex on ${t.machine} did not say its version, so the Hub cannot tell whether it is new enough.`);
+  expect(page).toContain(`Codex on ${t.machine} did not report its version, so the Hub cannot tell if it is new enough`);
   // So is a version check that exits with an error.
   t.engines.script({ versionFails: ["codex"] });
   expect((await check(t, "2026-11-30T10:08:00Z")).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-unread", "codex"], ["engine-missing", "opencode"]]);
