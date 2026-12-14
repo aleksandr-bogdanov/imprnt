@@ -134,10 +134,11 @@ flowchart TD
 - The Status page and each chat's Board page show **each chat's cost** over the spend period, for example this week ([`BD58`](218-the-board.md)). A cost is **shown only**: it limits nothing and pauses nothing. ✅ `LG17`
 - Every percentage says **used**: "40% used". A plan without a 5-hour limit says so. ✅ `LG18`
 - A provider's page shows its **usage over time** (see [`GF`](217-grafana.md)) and **which chats and workers use it**. ⚠️ `LG20`
-- The Status page lists each person's **tool logins**, each with **the account** it is signed in to, and each **plan login**'s account too where its engine tells it. A **Change** button starts a new login, so a person can sign in to another account. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
+- Each person's page in Settings lists their **tool logins**, each with **the account** it is signed in to, with **Sign in**, **Change account** and **Cancel**. A Change account press starts a new login, so a person can sign in to another account. Status lists each **plan login**'s account on its provider where its engine tells it, and a tool login that needs a person shows on Status as a warning with **Sign in**. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
 - Every turn records its **tokens**, and its **price** on a key. ✅ `LG19`
 - Every turn also records its **cost**, on a plan too. A Claude Code turn records the cost Claude Code reports, which is at API prices also on a plan. A turn on any other engine costs its tokens times the provider's recorded price (`LG22`). A cost on a plan is marked **at API prices**. With no price known, it says **"no price recorded"**, never 0. ✅ `LG19`
 - A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. A person changes or removes it on the Board like any other price. Without a price, the Board says **"no price recorded"**, never 0. ⚠️ `LG22`
+- For a model on OpenRouter, the Board fills the price from OpenRouter's model list when a setup is added, and on **Update prices**; a typed price overrides it. 🔲 `LG22`
 
 ## What do people see?
 

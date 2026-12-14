@@ -58,7 +58,7 @@ flowchart TD
 
 ## How does a person switch one on or off?
 
-- On the **Board**, a person switches a Hub plugin on or off **for all their chats**, or **for one chat**. When the two differ, **the chat's switch wins**, as a chat's own setup wins over a person's default ([`CH06`](204-chats.md)). ✅ `PL06`
+- On the **Board**, on the person's page in Settings, a Hub plugin is switched on or off **for all their chats**, or **for one chat** as an exception. When the two differ, **the chat's switch wins**, as a chat's own setup wins over a person's default ([`CH06`](204-chats.md)). ✅ `PL06`
 - **Nothing is on** in a new household. ⚠️ `PL08`
 - A person's switches are **the same on every machine**: the Hub keeps them, not a machine. ✅ `PL07`
 - A change reaches a chat that is already open **when it next starts a fresh session**. The plugin list **names the chats that still run with the old instructions** and says that each gets the change at its next fresh session. There is no button to apply it sooner. ✅ `PL22`
@@ -80,7 +80,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| The plugin list on the Board ✅ | {name}: on for all your chats · on in {chats} · off | `PL06` |
+| The plugin list on a person's page ✅ | On for all of {person}'s chats · On in {chats} · Off | `PL06` |
 | The list, after a change ✅ | {name} is {on or off}. {chats} still run with the old instructions. Each gets the change when it next starts a fresh session. | `PL22` |
 | The list, after a change, one chat ✅ | {name} is {on or off}. {chats} still runs with the old instructions. It gets the change when it next starts a fresh session. | `PL22` |
 | The list, after a change, no chat ✅ | {name} is {on or off}. | `PL22` |

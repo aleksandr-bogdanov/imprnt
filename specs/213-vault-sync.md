@@ -122,7 +122,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Its Undo could not revert | **Undo failed:** the change could not be taken back as it is now. Nothing was changed. ([`AP15`](212-approve.md)) | `SY24` |
 | Board, two versions of a note the agent could not merge | {Vault}: two versions of {notes} | `SY12` |
 | Board, under it | Ask an agent on {machine} to merge the two versions of {notes} in {vault}. The next sync sends it. | `SY13` |
-| Board, no sync on a machine ⚠️ | Vaults are not synced on {machine}. Under it: The Vault sync setting is off. Switch it on in Settings to sync them. | `SY02` |
+| Board, no sync on a machine ⚠️ | Vaults are not synced on {machine}. Under it: The Vault sync setting is off. Turn it on under Settings, Household to sync them. | `SY02` |
 | A chat's answer that uses shared notes, while they are out of date ✅ | The shared notes on {machine} last synced {time}, so they may be out of date. | `SY20` |
 | Board, no copy yet ✅ | Self-repair's lines for {vault} is missing on {machine}: a history line once repaired, a warning while it is not ([`SR08`](215-self-repair.md) [`SR11`](215-self-repair.md) [`SR14`](215-self-repair.md)) | `SY06` |
 

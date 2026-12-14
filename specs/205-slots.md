@@ -98,7 +98,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, holds for memory ✅ | Held answers for memory {k} times this week | `SL15` |
 | Board, too many set | Above the recommended {n} · button **Save anyway** | `SL12` |
 | Board, Status warning ✅ | {machine} is set to {N} chats; {n} fit by this week's measurements · button **Use {n}** | `SL12` |
-| Hub's check, below minimum | {machine} is set to {N} working chat, below the minimum of 2, so it runs at least 2; set Max working chats on Settings | `SL11` |
+| Hub's check, below minimum | {machine} is set to {N} working chat, below the minimum of 2, so it runs at least 2; set Chats at once on the machine, under Settings, Machines | `SL11` |
 
 ## Settings
 
