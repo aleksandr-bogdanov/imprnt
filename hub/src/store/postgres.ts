@@ -50,14 +50,17 @@ export const passwordOf = (home: Home, login: string) => readFileSync(join(home.
  */
 export function connect(home: Home, login: string, database = DATABASE_NAME, max = 2): SQL {
   const joined = joinedTo(home);
-  return oneAtATime(new SQL({
-    ...(joined ? { hostname: joined.main, port: DATABASE_PORT } : { path: socketPath(home) }),
-    username: login,
-    password: passwordOf(home, login),
-    database,
-    max,
-    connectionTimeout: 5,
-  }));
+  const options = { username: login, password: passwordOf(home, login), database, max, connectionTimeout: 5 };
+  if (joined) return oneAtATime(new SQL({ ...options, hostname: joined.main, port: DATABASE_PORT }));
+  const socket = socketPath(home);
+  const sql = new SQL({ ...options, path: socket });
+  if (sql.options.path === socket) return oneAtATime(sql);
+  // Bun's client keeps a socket path only when the file exists when it is made, and otherwise connects over TCP to
+  // PGHOST and PGPORT or localhost:5432, where another Postgres may answer. A missing socket means the Hub's database
+  // is not running, so the client gets a path that is no socket: every query fails at once as not running
+  // (`answers`), and nothing reaches a server.
+  void sql.close({ timeout: 0 }).catch(() => {});
+  return oneAtATime(new SQL({ ...options, path: "/dev/null" }));
 }
 
 /**

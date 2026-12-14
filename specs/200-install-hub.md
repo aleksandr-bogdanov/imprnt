@@ -119,7 +119,7 @@ Tailscale setup and certificate renewal follow [Enabling HTTPS](https://tailscal
 - Each database login of the Hub gets **its own password**, which only the Hub's account can read. ✅ `IH18`
 - **Running the install again** changes nothing. ✅ `IH19`
 - A run that **did change something**, such as an engine program it installed or boot registrations it finished, never ends saying nothing changed. 🔲 `IH19`
-- The database and the Board **listen only on the machine's Tailscale address and on the machine itself**, so nothing outside Tailscale even sees them. They start only after Tailscale is up. The check refuses to start the Hub when either one listens wider, and names the rule. ⚠️ `IH20`
+- The database and the Board **listen only on the machine's Tailscale address and on the machine itself**, so nothing outside Tailscale even sees them. They start only after Tailscale is up. The check refuses to start the Hub when either one listens wider, and names the rule. On the main machine, the Hub reaches its database only through the socket file in its home, never over TCP to a default port, so another Postgres on the machine is never asked; while that file is missing, the database counts as not running. ⚠️ `IH20`
 
 ## Who are the household's people?
 

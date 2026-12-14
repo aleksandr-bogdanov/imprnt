@@ -1,7 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { configuredListen } from "./listen.ts";
+import { ADMIN_LOGIN } from "./home.ts";
+import { configuredListen, refuseListeners } from "./listen.ts";
+import { answers, connect, socketPath } from "./store/postgres.ts";
 import { superPass, type SuperState } from "./repair/runtime.ts";
 import { doneAll, testHome } from "./test-home.ts";
 
@@ -31,6 +33,35 @@ test("[IH20] install and repair refuse included wide listeners before starting a
     expect(await configuredListen(t.home)).toEqual(["*"]);
     expect(starts).toEqual([]);
     expect(await t.services.running("database")).toBe(false);
+  }
+}, SLOW);
+
+test("[IH20] a stopped database with another Postgres on the default port is not running, and nothing reaches that server", async () => {
+  const t = testHome();
+  await t.install();
+  await t.services.stop("database");
+  expect(existsSync(socketPath(t.home))).toBe(false);
+  // Another Postgres on this machine: it turns down the Hub's login, as one on port 5432 would. The client's defaults
+  // point at it, so a fallback to TCP would reach it.
+  let reached = 0;
+  const body = Buffer.from("SFATAL\0C28P01\0Mpassword authentication failed for user \"hub_admin\"\0\0");
+  const head = Buffer.alloc(5);
+  head.write("E");
+  head.writeInt32BE(body.length + 4, 1);
+  const other = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { open() { reached++; }, data(s) { s.write(Buffer.concat([head, body])); s.end(); } } });
+  const before = { host: process.env.PGHOST, port: process.env.PGPORT };
+  process.env.PGHOST = "127.0.0.1";
+  process.env.PGPORT = String(other.port);
+  try {
+    const sql = connect(t.home, ADMIN_LOGIN, "postgres", 1);
+    try { expect(await answers(sql)).toEqual({ ok: false, why: "notRunning" }); } finally { await sql.close({ timeout: 0 }); }
+    expect((await refuseListeners(t.home, t.machine, await t.tailscale.address())).database).not.toHaveLength(0);
+    expect(reached).toBe(0);
+  } finally {
+    for (const [name, value] of [["PGHOST", before.host], ["PGPORT", before.port]] as const) {
+      if (value === undefined) delete process.env[name]; else process.env[name] = value;
+    }
+    other.stop(true);
   }
 }, SLOW);
 
