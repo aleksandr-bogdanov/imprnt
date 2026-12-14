@@ -37,7 +37,7 @@ import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
 import { chatPage, dashboardsPage, emptyPage, emptyPageWith, LIMITS, notFoundPage, settingsPage, statusPage, type ChatView, type PersonRow, type SettingsView, type StatusData } from "./pages.ts";
 import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
-import { addPersonSection, machineCards, machinePress, machinesSection, personPress, type Pressed } from "./machines.ts";
+import { addPersonSection, machineCards, machinePress, machinesSection, personPress, renamePress, type Pressed } from "./machines.ts";
 import { slotsPart } from "./slots.ts";
 import { askToJoin, expirePendingJoins, joinState } from "../machines/join.ts";
 import { keyHash } from "../machines/machines.ts";
@@ -865,8 +865,18 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       return settingsView(pressed.notice ? { notice: pressed.notice, press } : { press }, pressed);
     }
     if (path === "/people/add") {
-      const said = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, form));
-      return settingsView({ notice: said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? "") } });
+      const r = await read((q) => personPress({ home, sql: q, clock, machine, programs: deps.programs }, form));
+      return settingsView({ notice: r?.said ?? line("settingsNoStore"), press: { ...pressOf(path, form), accounts: String(form.get("accounts") ?? ""), name: r?.name ?? String(form.get("name") ?? "") } });
+    }
+    if (path === "/people/name") {
+      const press = pressOf(path, form);
+      const said = await read((q) => renamePress({ home, sql: q, clock, machine, programs: deps.programs }, form));
+      if (said === undefined) return settingsView({ notice: line("settingsNoStore"), press });
+      if (said === null) return missing();
+      log.write("info", "logSettingsSaved", { settings: said });
+      // A refused name stays in its field as typed, beside why (BD46).
+      const draft = said === line("personNotRenamed", { reason: line("personNameBad") }) ? { action: path, fields: { person: String(form.get("person") ?? ""), name: String(form.get("name") ?? "") } } : undefined;
+      return settingsView({ notice: said, press, ...(draft ? { presetDraft: draft } : {}) });
     }
     if (path === "/people/quiet") {
       // A person's quiet hours and the line types that still reach them meanwhile, kept with the person in the store (X26).

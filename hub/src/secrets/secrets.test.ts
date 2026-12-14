@@ -51,7 +51,7 @@ function household(token: string) {
 test("[SE12][SE02][SE04][SE06] a bot token typed at install: the Board lists it as set, by the install, with its time, and nothing of the test's folder or the database holds a copy", async () => {
   const token = madeUp("424242:");
   const { t } = household(token);
-  const r = await t.install(["main", "", "telegram", token, "telegram 502", "n"]);
+  const r = await t.install(["main", "", "telegram", token, "telegram 502", "", "n"]);
   expect(r.code).toBe(0);
   // Held in the store, in its one file there, readable by the Hub's account only (SE02).
   const file = join(t.home.secrets, "bots", "telegram");

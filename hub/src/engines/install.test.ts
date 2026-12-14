@@ -256,7 +256,7 @@ test("[IH15][IH16] onboarding reports missing bot rights first and offers the en
   // The person who runs the install names their Discord account and its server, where the rights are checked; Core
   // makes their vault.
   symlinkSync(join(import.meta.dir, "../../../src/cli/main.ts"), join(t.bin, "imprnt"));
-  const blocked = await t.install(["main", "", `discord 111 ${h.discord.guild.id}`, "n"]);
+  const blocked = await t.install(["main", "", `discord 111 ${h.discord.guild.id}`, "", "n"]);
   expect(blocked.said.join("\n")).toContain("The bot lacks the Message Content intent");
   expect(blocked.said.join("\n")).not.toContain("install: install Claude Code");
   expect(t.runner.ran).toHaveLength(0);
@@ -342,7 +342,7 @@ test("[IH15][IH16] unavailable bot permissions never pass onboarding, with or wi
   const flags = h.discord.application.flags;
   h.discord.application.flags = 0;
   symlinkSync(join(import.meta.dir, "../../../src/cli/main.ts"), join(t.bin, "imprnt"));
-  await t.install(["main", "", `discord 111 ${h.discord.guild.id}`, "n"]);
+  await t.install(["main", "", `discord 111 ${h.discord.guild.id}`, "", "n"]);
   expect(await h.sql`select 1 from warnings where kind = 'bot-rights'`).not.toHaveLength(0);
   h.discord.applicationUnavailable = true;
   const uncertain = await t.install();

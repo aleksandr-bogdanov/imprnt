@@ -11,7 +11,8 @@ import { harvestSave } from "../harvest/calls.ts";
 import { finish } from "../harvest/finish.ts";
 import { start } from "../harvest/start.ts";
 import { endRun, startRun } from "../maintenance/run.ts";
-import { note, NOW, plain, saved } from "../save/test-vault.ts";
+import { note, NOW, plain, saved, testVault, withZone } from "../save/test-vault.ts";
+import { move } from "../zone/move.ts";
 import { add } from "../documents/add.ts";
 import { readRules, rulesStamp } from "../rules/rules.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -148,7 +149,8 @@ test("[SU15] a rename changes the setting and the person note's heading, adds th
   expect(setPerson(vault, "Mara Rossi")).not.toBeNull();
   expect(readSettings(vault).person).toBe("Mara Rossi");
   expect(readdirSync(join(vault, "wiki", "people"))).toEqual(["mara-lind.md"]);
-  const expected = before.replace("\n---\n", '\naliases: ["Mara Lind", "Mara Lind-Rossi"]\n---\n').replace("# Mara Lind\n", "# Mara Rossi\n");
+  // The summary setup wrote follows the name.
+  const expected = before.replace("\n---\n", '\naliases: ["Mara Lind", "Mara Lind-Rossi"]\n---\n').replace("# Mara Lind\n", "# Mara Rossi\n").replace('"Mara Lind, the person', '"Mara Rossi, the person');
   expect(readFileSync(file, "utf8")).toBe(expected);
   expect(gitOut(vault, "status", "--porcelain")).toBe("");
   expect(setPerson(vault, "Mara Rossi")).toBeNull();
@@ -164,12 +166,12 @@ test("[SU15] a rename changes the setting and the person note's heading, adds th
   const current = readFileSync(file, "utf8");
   writeFileSync(file, crlf(current.replace(/^aliases: .*$/m, 'aliases: ["M"] # nickname')));
   expect(setPerson(vault, "Mara Lind")).not.toBeNull();
-  expect(readFileSync(file, "utf8")).toBe(crlf(current.replace(/^aliases: .*$/m, 'aliases: ["M", "Mara Rossi"]').replace("\n# Mara Rossi\n", "\n# Mara Lind\n")));
+  expect(readFileSync(file, "utf8")).toBe(crlf(current.replace(/^aliases: .*$/m, 'aliases: ["M", "Mara Rossi"]').replace("\n# Mara Rossi\n", "\n# Mara Lind\n").replace('"Mara Rossi, the person', '"Mara Lind, the person')));
   // Aliases as a block list with a blank line and a comment between the items: all of it becomes the one new line.
   const listed = readFileSync(file, "utf8").replace(/^aliases: .*$/m, "aliases:\r\n  - M\r\n\r\n  # old\r\n  - ML");
   writeFileSync(file, listed);
   expect(setPerson(vault, "Mara Rossi")).not.toBeNull();
-  expect(readFileSync(file, "utf8")).toBe(listed.replace("aliases:\r\n  - M\r\n\r\n  # old\r\n  - ML", 'aliases: ["M", "ML", "Mara Lind"]').replace("\n# Mara Lind\r", "\n# Mara Rossi\r"));
+  expect(readFileSync(file, "utf8")).toBe(listed.replace("aliases:\r\n  - M\r\n\r\n  # old\r\n  - ML", 'aliases: ["M", "ML", "Mara Lind"]').replace("\n# Mara Lind\r", "\n# Mara Rossi\r").replace('"Mara Lind, the person', '"Mara Rossi, the person'));
   expect(setPerson(vault, "Mara Lind")).not.toBeNull();
   // Frontmatter that does not parse is refused with the reason, and nothing is written.
   const broken = readFileSync(file, "utf8").replace("type: person", 'type: "person');
@@ -179,6 +181,32 @@ test("[SU15] a rename changes the setting and the person note's heading, adds th
   expect(e.code).toBe("BAD_NOTE");
   expect(e.message).toContain('does not parse: type: "person');
   expect([readFileSync(file, "utf8"), readSettings(vault).person, gitOut(vault, "rev-parse", "HEAD")]).toEqual([broken, "Mara Lind", at]);
+});
+
+test("[SU15][SZ27] a rename finds the person note in the shared zone, where the Hub moved it, and changes it there with the setting", () => {
+  const t = testVault();
+  const zone = withZone(t);
+  expect(move(t.vault, { note: "people/mara-lind", to: "household/people/mara-lind", yes: true, now: NOW }).status).toBe("moved");
+  const card = join(zone, "people", "mara-lind.md");
+  const before = readFileSync(card, "utf8");
+  const vaultStatus = gitOut(t.vault, "status", "--porcelain");
+  expect(setPerson(t.vault, "Mara Vale")).not.toBeNull();
+  expect(readSettings(t.vault).person).toBe("Mara Vale");
+  // Its file name is its permanent ID; the old name joins its aliases, and the zone commits it as the person.
+  expect(readdirSync(join(zone, "people"))).toEqual(["mara-lind.md"]);
+  expect(readFileSync(card, "utf8")).toBe(before.replace("\n---\n", '\naliases: ["Mara Lind"]\n---\n').replace("# Mara Lind\n", "# Mara Vale\n").replace('"Mara Lind, the person', '"Mara Vale, the person'));
+  expect([gitOut(zone, "status", "--porcelain"), gitOut(t.vault, "status", "--porcelain")]).toEqual(["", vaultStatus]);
+  expect(gitOut(zone, "log", "-1", "--format=%an %s").trim()).toBe("Mara Vale The vault's person is now Mara Vale");
+  // A zone without the Hub's rules takes no write of Core's: the setting changes and the card there stays as it is.
+  const closed = testVault();
+  const closedZone = withZone(closed);
+  expect(move(closed.vault, { note: "people/mara-lind", to: "household/people/mara-lind", yes: true, now: NOW }).status).toBe("moved");
+  const kept = readFileSync(join(closedZone, "people", "mara-lind.md"), "utf8");
+  rmSync(join(closedZone, "_rules.md"));
+  gitOut(closedZone, "-c", "user.name=Mara Lind", "-c", "user.email=mara@example.invalid", "commit", "-qam", "No rules");
+  expect(setPerson(closed.vault, "Mara Vale")).not.toBeNull();
+  expect([readSettings(closed.vault).person, readFileSync(join(closedZone, "people", "mara-lind.md"), "utf8")]).toEqual(["Mara Vale", kept]);
+  for (const v of [t, closed]) v.s.done();
 });
 
 test.each(["Mara Lind", "Nora Vale", ""])("[SU15] default setup reads the account service's full name: %s", (name) => {

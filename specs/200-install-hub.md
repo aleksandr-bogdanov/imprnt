@@ -28,7 +28,7 @@ flowchart TD
   IH01["`Install **Core** with npm, then run **imprnt hub install** on a Mac or Linux machine`"] --> IH23{"`Is this the **main machine** of a new household?`"}
   IH23 -- yes --> IH05["`Makes the **database**, its **passwords** and the **services**`"]
   IH05 --> IH07["`Shows the **defaults**, which a person may change. Asks for the **bot token** of each chat app`"]
-  IH07 --> IH27["`Names **the person running the install**: account and, for Discord, **server**`"]
+  IH07 --> IH27["`Names **the person running the install**: account, for Discord **server**, and the **name** to use`"]
   IH27 --> IH28q{"`Does this person use **Discord**?`"}
   IH28q -- yes --> invited{"`Is the bot in that **server**?`"}
   invited -- no --> invite["`Shows the **invite link** and how to finish on the Board`"]
@@ -36,7 +36,7 @@ flowchart TD
   IH28q -- no --> telegram["`Sets up the private **General** and the person's **vault**`"]
   IH28 --> IH26q{"`Is there **another person** to add?`"}
   telegram --> IH26q
-  IH26q -- yes --> IH26["`Names that person: account and, for Discord, **their own server**`"]
+  IH26q -- yes --> IH26["`Names that person: account, for Discord **their own server**, and the **name** to use`"]
   IH26 --> IH28q
   IH23 -- no --> IH22a["`Asks for the **main machine's address** and sends a **join request**`"]
   IH22a --> IH22{"`Did someone press **Yes** on the Board?`"}
@@ -121,6 +121,7 @@ Tailscale setup and certificate renewal follow [Enabling HTTPS](https://tailscal
 ## Who are the household's people?
 
 - **Adding a person** registers their **one chat app account**, **Discord or Telegram**, sets up their **General** chat, and makes their **vault** with Core's setup, then sets its person to the added person ([`SU14`](100-set-up-a-vault.md) [`SU15`](100-set-up-a-vault.md)): a new one that holds only what setup writes, unless they name a vault they already have. The install adds people, and later the Board's **Add a person** step ([`BD49`](218-the-board.md)). A message from an account **not added** is still the alarm of [`MS02`](201-message.md). ✅ `IH26`
+- **The install asks what name to use** for each person once their account is checked, with the name their chat app shows as the default, a Discord display name or a full Telegram name, which Enter accepts; when the app shows none, the default is the account number. A name is one line of at most 100 characters that does not start with a dash; another answer is asked again. The name is what people read: their General on Telegram, the shared notes' list of people, their card there and their vault's person are written from it. The Board's Add a person takes it the same way ([`BD49`](218-the-board.md)), and Rename on the Board changes it later ([`BD60`](218-the-board.md)). ✅ `IH26`
 - **Each person uses one chat app.** A second account on the other app is refused, and the Board says each person uses one app. A household may still mix them, such as one person on Discord and another on Telegram, and each person has one General. ✅ `IH26`
 - **Discord uses one household bot**, invited into each person's own server. A Discord account names its server by id. **Each Discord person has their own server**: a server another person already has is refused with one line, at the install and on the Board, before anything is made. The server is set when the person is added, is kept with their account, and does not change. The install and Add a person require that server before creating any folder or changing any permission there. The General is the channel **#general** in the server's Chats category ([`CH58`](204-chats.md)). The Hub gives it no permissions of its own: it shows to whoever the server lets see its channels. When Discord does not get the server's Chats and Archive categories ready, or does not make the General, the person is not added: the line names Discord's answer, or says Discord did not answer when it gave none or a server error, and a folder made for their vault is removed. A General whose answer was lost may be made: it is looked for on the server right after, and bound when found, so the person never gets two. Telegram keeps one bot with a private chat per person. ✅ `IH26`
 - **When the server already has a channel named general** that no chat holds, such as the one Discord makes with every new server, the install asks whether to use it as the person's General or to rename it general-old and make a new General. The Board's Add a person stops with a line asking for the same choice: **use** or **rename** written after the server number, then Add again. A General whose answer was lost and not found right after is such a channel at the next Add. The General never takes another name. ✅ `IH26`
@@ -171,6 +172,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|
 | CLI, the default model key ✅ | install: {setup} is paid per token on OpenRouter. Paste an OpenRouter key from an account with credit; no Claude or ChatGPT subscription is needed: | `IH07` |
 | CLI, the first person ✅ | install: who runs this install? Your Discord account and server numbers, or Telegram account number: | `IH27` |
+| CLI, the name to use ✅ | install: what name should the Hub use for this person? Press Enter for {name}: | `IH26` `IH27` |
 | CLI, a person added ✅ | install: {person} added: {accounts}, General {chat}, vault {path}. Add another person? (y/n) | `IH26` |
 | Board, a second chat app refused ✅ | {person} already uses {app}. Each person uses one chat app, so this account was not added. | `IH26` |
 | CLI, categories Discord did not get ready ⚠️ | install: Discord did not get the Chats and Archive categories ready in that server ({said}), so nothing was added. Check the bot's rights in that Discord server, then finish with Add a person on the Board. | `IH26` |

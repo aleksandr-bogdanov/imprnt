@@ -62,7 +62,7 @@ flowchart TD
 - A vault has **at most one zone**. The zone is **meant for a household**, not a team at work. Nothing checks this. ⚠️ `SZ25`
 - **Everyone reads and writes** the zone. There are no access limits ([`X15`](000-everywhere.md)), so the line between shared and own is about **what a note is about**, never about secrets. ✅ `SZ19`
 - A **new person** in the household sees every shared note from their first day. ✅ `SZ03`
-- Each vault names **its own person**, so the Save tool knows whose own notes are whose. The person is the machine account's full name unless a command changes it, and the Hub's install names each person ([`SU15`](100-set-up-a-vault.md) [`IH06`](200-install-hub.md)). ✅ `SZ20`
+- Each vault names **its own person**, so the Save tool knows whose own notes are whose. The person is the machine account's full name unless a command changes it, and the Hub's install names each person ([`SU15`](100-set-up-a-vault.md) [`IH06`](200-install-hub.md)). A rename on the Board changes the person's name in the rules' list of people and in their card in the zone too ([`BD60`](218-the-board.md)). ✅ `SZ20`
 
 ## What goes where?
 

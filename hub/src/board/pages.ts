@@ -363,8 +363,8 @@ export interface SettingsView {
   extra?: string;
   /** The household's joined machines, by the ID a person's default names and the name a person reads; undefined when the store cannot be read. */
   machines?: { machine: string; name: string }[];
-  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts typed into Add a person. */
-  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string };
+  /** The press the page answers: its route, the person or machine it named, the group whose Save it was, and the accounts and name typed into Add a person. */
+  press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string; name?: string };
   /** The settings a save changed, which its line names. */
   changed?: SettingKey[];
 }
@@ -578,12 +578,12 @@ function installSection(page: Page, v: SettingsView): string {
 /** Section ids of the parts drawn outside the household's form, by the press a refused draft came from. */
 const DRAFT_SECTION: Record<string, string> = {
   "/presets/add": "setups", "/presets/room": "setups", "/presets/lines": "setups", "/presets/remove": "setups",
-  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people", "/people/quiet": "people",
+  "/presets/household": "people", "/presets/person": "people", "/presets/councils": "people", "/people/quiet": "people", "/people/name": "people",
   "/presets/login": "logins", "/presets/price": "logins", "/presets/tool": "tools", "/people/add": "add-person",
 };
 
 /** The presses on a person's own forms, by the part of their card each comes back to. */
-const PERSON_PART: Record<string, "setup" | "councils" | "quiet"> = { "/presets/person": "setup", "/presets/councils": "councils", "/people/quiet": "quiet" };
+const PERSON_PART: Record<string, "name" | "setup" | "councils" | "quiet"> = { "/people/name": "name", "/presets/person": "setup", "/presets/councils": "councils", "/people/quiet": "quiet" };
 
 /** The setting a refused save named: the first typed value that does not parse, as the save reads them, with why. */
 function refusedSetting(v: SettingsView): { key: SettingKey; reason: string } | undefined {
@@ -613,7 +613,7 @@ function landing(v: SettingsView, bad?: { key: SettingKey }): { section?: string
 }
 
 /** The beginnings of the lines that say a press did not happen, so they stay on screen until read. */
-const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore"), line("retireRefused", { machine: "\u0000", left: "" })]
+const refusals = () => [line("settingsBad", { setting: "\u0000", reason: "" }), line("personNotAdded", { reason: "\u0000" }), line("personNotRenamed", { reason: "\u0000" }), line("presetNotAdded", { reason: "\u0000" }), line("presetGone"), line("settingsNoStore"), line("retireRefused", { machine: "\u0000", left: "" })]
   .map((l) => l.split("\u0000")[0]!);
 
 /** A section drawn open, with a note placed first inside the element a press lands on, when the page has it. */
@@ -640,7 +640,8 @@ export function settingsPage(page: Page, v: SettingsView): string {
   // A person's add that did not add, or added with something still to do, keeps its words and what was typed.
   const adding = v.press?.action === "/people/add" && v.notice !== undefined;
   const added = adding && saysLine(v.notice!, "personAddedBoard");
-  const warned = added && saysLine(v.notice!, "personAddedBoardWarned");
+  // A rename with a part still to do stays in the page, as an add with something still to do does (BD60).
+  const warned = (added && saysLine(v.notice!, "personAddedBoardWarned")) || (v.press?.action === "/people/name" && v.notice !== undefined && saysLine(v.notice, "personRenamedPart"));
   const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)) || (adding && !added));
   const bad = refusedSetting(v);
   const lands = landing(v, bad);
@@ -654,7 +655,7 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const inForm = settingsGroups().some((g) => g.id === lands.section);
   const current = v.stale && inForm ? `<div class="actions"><button type="submit" formaction="/settings/current" formnovalidate>${t(page, "settingsShowCurrent")}</button></div>` : showCurrent;
   const flowNote = said && inFlow ? `<div class="note${refused ? " strong" : ""} set-note" role="${refused ? "alert" : "status"}"><p>${said}</p>${current}</div>` : "";
-  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "" } } : undefined);
+  const draft = v.presetDraft ?? (adding && !added ? { action: "/people/add", fields: { accounts: v.press?.accounts ?? "", name: v.press?.name ?? "" } } : undefined);
   // The page's own state reads first: a shown comparison says what it is.
   const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");
@@ -902,7 +903,10 @@ function agentsSection(page: Page, v: SettingsView): { setups: string; people: s
       `</div>${saveRow(page, "/people/quiet", `person-${id}`, "settingsSave", true)}</form>`;
     const part = (key: LineKey, inner: string, open = false) => `<details class="fold set-part"${open ? " open" : ""}><summary>${t(page, key)}</summary>${inner}</details>`;
     const mine = draftPerson === id;
-    return `<li class="set-card" id="person-${esc(id)}"><div class="card-head"><h3>${esc(person.name)}</h3>${person.server_name ? `<span class="meta">${t(page, "discordServerName", { server: person.server_name })}</span>` : ""}</div>${join}${facts}` +
+    // Their name, changed everywhere the Hub wrote it by one press (BD60).
+    const rename = `<form method="post" action="/people/name"><input type="hidden" name="person" value="${esc(id)}">` +
+      formField(`name-${id}`, t(page, "personNameLabel"), `<div class="row"><input id="name-${id}" class="short" autocomplete="off" spellcheck="false" name="name" value="${esc(person.name)}"><button type="submit" formaction="/people/name#person-${esc(id)}">${t(page, "personRename")}</button></div>`) + `</form>`;
+    return `<li class="set-card" id="person-${esc(id)}"><div class="card-head"><h3>${esc(person.name)}</h3>${person.server_name ? `<span class="meta">${t(page, "discordServerName", { server: person.server_name })}</span>` : ""}</div>${join}${facts}${rename}` +
       part("personPartSetup", setup, mine && pressed?.action === "/presets/person") + part("councilsHeading", councils, mine && pressed?.action === "/presets/councils") + part("personPartQuiet", quiet, mine && pressed?.action === "/people/quiet") + `</li>`;
   }).join("") + `</ul>`;
   return { setups, people: household + people, ...loginsAndPrices(page, a, hidden, list ?? [], machines, v.presetDraft) };

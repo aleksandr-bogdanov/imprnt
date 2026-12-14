@@ -46,7 +46,7 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   discord.person("111", "Mara Lind");
   discord.person("222", "Sam Okafor", [], second);
   const existing = discord.channel("Chats", 4, null, "222", second);
-  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "y", `discord 222 ${second}`, "n"]);
+  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "", "y", `discord 222 ${second}`, "", "n"]);
   expect(install.code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 4);
   onDone(() => sql.close());
@@ -189,6 +189,9 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   expect(invited.text).toContain("The bot is not in that Discord server yet. Invite it with this link:");
   expect(invited.text).toContain(". Then press Add again.");
   expect(invited.text).not.toContain("finish with Add a person");
+  // The form comes back with what was typed, its name field filled with the name the app shows (BD49).
+  expect(invited.html).toContain(`name="accounts" value="discord 111 ${first}"`);
+  expect(invited.html).toContain(`name="name" value="Mara Lind"`);
   discord.joined.add(first);
   expect((await board.post("/people/add", { accounts: `discord 111 ${first}` })).text).toContain("Mara Lind");
   expect(await sql`select * from people`).toHaveLength(1);
@@ -205,7 +208,7 @@ test("[CH02][CH11][IH28] a General made into a full Chats category goes into Cha
   discord.person("111", "Mara Lind");
   const chats = discord.channel("Chats", 4);
   for (let i = 0; i < 50; i++) discord.channel(`Kept ${i}`, 0, chats.id);
-  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "n"]);
+  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "", "n"]);
   expect(install.code).toBe(0);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
@@ -222,7 +225,7 @@ test("[IH28][IH15] Discord refusing the Archive's permissions leaves the install
   discord.person("111", "Mara Lind");
   const everyone = discord.roles.get(first)!;
   everyone.permissions = String(BigInt(everyone.permissions) & ~(1n << 36n));
-  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "n"]);
+  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "", "n"]);
   expect(install.code).toBe(0);
   const said = install.said.join("\n");
   // The Archive is not write-only for the bot, so the install does not say it is.
@@ -439,7 +442,7 @@ test("[MS02] a stranger log names the known chat", async () => {
 test("[X27][IH07] the install asks for the bot token with the terminal's echo off and never shows it", async () => {
   const { t, discord } = setup();
   discord.person("111", "Mara Lind");
-  const answers = ["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "n"];
+  const answers = ["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"];
   const said: string[] = [];
   let hidden = null as boolean | null;
   const code = await install({
@@ -485,7 +488,7 @@ test("[IH15][IH16][BD49] content is checked without a person, and adding a perso
 test("[IH26][IH15] an existing server gets a restore invitation and one membership warning", async () => {
   const { t, discord } = setup();
   discord.person("111", "Mara Lind");
-  await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "n"]);
+  await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"]);
   discord.joined.clear();
   const again = await t.install(["main", ""]);
   expect(again.said.join("\n")).toContain("the bot is no longer in Lind household. Restore it");
@@ -516,7 +519,7 @@ for (const exception of ["channel", "parent"] as const) test(`[IH15][IH28] threa
 test("[IH28][IH15] Send Messages granted only in General cannot hide an unprotected Archive", async () => {
   const { t, discord } = setup();
   discord.person("111", "Mara Lind");
-  await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "n"]);
+  await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"]);
   const everyone = discord.roles.get(discord.guild.id)!;
   everyone.permissions = String(BigInt(everyone.permissions) & ~(1n << 11n));
   const general = [...discord.channels.values()].find(c => c.name === "general")!;

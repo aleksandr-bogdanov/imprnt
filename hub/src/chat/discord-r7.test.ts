@@ -25,7 +25,7 @@ function board(h: ChatHome) {
   symlinkSync(resolve(import.meta.dir, "../../../src/cli/main.ts"), join(h.t.bin, "imprnt"));
   return async (accounts: string): Promise<string> => {
     const sql = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    try { return String(await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })); } finally { await sql.close(); }
+    try { return (await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? accounts : null })).said; } finally { await sql.close(); }
   };
 }
 /** The person folders under the Hub's people folder, its programs' folder left out. */
@@ -248,7 +248,7 @@ test("[IH26][X19][BD49] a store error while a General with no answer is looked f
   let outcome: string;
   try {
     outcome = await personPress({ ...h.t, sql }, { get: (name: string) => name === "accounts" ? `discord 222 ${h.discord.guild.id}` : null })
-      .then(s => String(s), (e: Error) => `rejected: ${e.constructor.name}`);
+      .then(s => String(s.said), (e: Error) => `rejected: ${e.constructor.name}`);
   } finally {
     undo();
     release();
