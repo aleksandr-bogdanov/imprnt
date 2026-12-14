@@ -290,7 +290,8 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
   if (deps.signal?.aborted) return null;
   const named = await chosenVault(deps, sql, { id, name }, folder);
   if (named === undefined || deps.signal?.aborted) return null;
-  const vault = named ? coreBin(deps) ?? { path: named } : await makeVault(deps, id, name, false, deps.signal);
+  const bin = named ? coreBin(deps) : null;
+  const vault: { path: string } | { path: string; reason: string } = named ? (bin ? { path: named, reason: bin.reason } : { path: named }) : await makeVault(deps, id, name, false, deps.signal);
   if (deps.signal?.aborted) return null;
   if ("reason" in vault) { deps.say(line((deps.words ?? INSTALL_WORDS).vault, { person: name, path: vault.path, reason: vault.reason })); return null; }
   const generals: string[] = [];
@@ -397,10 +398,10 @@ async function chosenVault(deps: PersonDeps, sql: SQL, person: { id: number; nam
  * The programs Core runs with, in a folder of the home's own beside the people's: never one behind a link, which would
  * put them, and what runs them, anywhere (X42). Null once they are there, else why not.
  */
-function coreBin(deps: Pick<PersonDeps, "home" | "programs">): { path: string; reason: string } | null {
+function coreBin(deps: Pick<PersonDeps, "home" | "programs">): { reason: string } | null {
   const bin = join(deps.home.people, ".bin");
   const binAt = linkFree(deps.home.root, bin);
-  if (binAt === "refused") return { path: bin, reason: line("causeBehindLink", { path: bin }) };
+  if (binAt === "refused") return { reason: line("causeBehindLink", { path: bin }) };
   if (binAt === "absent") mkdirSync(bin, { recursive: true, mode: 0o700 });
   for (const program of ["git", "bun", "node"]) {
     const found = Bun.which(program, { PATH: deps.programs.path });
@@ -427,7 +428,7 @@ export async function makeVault(deps: Pick<PersonDeps, "home" | "programs" | "hu
   // Made again only where neither the vault nor any folder on its way is a link (X42).
   if (again && (linkFree(deps.home.root, dir) === "refused" || linkFree(deps.home.root, vault) !== "absent")) return { path: vault, reason: line("installFolderThere") };
   const bin = coreBin(deps);
-  if (bin) return bin;
+  if (bin) return { path: vault, reason: bin.reason };
   mkdirSync(dir, { recursive: true, mode: 0o700 });
   const env = { PATH: join(deps.home.people, ".bin"), HOME: dir, LANG: "C.UTF-8" };
   // Core runs in its own process group, waited for without holding up the process that asks, ended at its deadline or a

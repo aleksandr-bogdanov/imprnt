@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
-import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { SQL } from "bun";
 import { addOnePerson, makeVault } from "../chat/people.ts";
@@ -13,7 +13,7 @@ import { twoMachines } from "../machines/test-machines.ts";
 import { connect } from "../store/postgres.ts";
 import { line } from "../text/catalog.ts";
 import { doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
-import { referenceOf, sharedFolder, syncedCopies, zoneReference } from "./copies.ts";
+import { cloneCopy, copiesOf, keyPairs, referenceOf, sharedFolder, syncedCopies, zoneReference } from "./copies.ts";
 import { namedVault } from "./named.ts";
 import { syncRun } from "./run.ts";
 import { commit, put, read, sh, syncRig, ZONE } from "./test-sync.ts";
@@ -141,7 +141,7 @@ test("[BD49][IH26][SY07] Add a person with a vault they have: it is used where i
   expect((await h.sql`select root from sync_copies where machine = ${h.t.machine} and copy = ${`vault:${id}`}`)[0].root).toBe(root);
 }, SLOW);
 
-test("[IH22][SY07][SY01] a vault already on an added machine becomes its copy where it is: holding the household vault's first commit, on its line, the household's copy its remote; the sync takes and sends from there. One with other notes is refused", async () => {
+test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its copy where it is: holding the household vault's first commit, on its line, the household's copy its remote; the sync takes and sends from there. One with other notes is refused", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111", true);
   // The main machine's first run makes the zone's reference, which the attic's copy of the zone is cloned from.
@@ -172,6 +172,11 @@ test("[IH22][SY07][SY01] a vault already on an added machine becomes its copy wh
   await syncRun(r.main);
   expect(read(notes, "wiki/life/car.md")).toBe("# Car\n");
   expect(read(r.vault(mara), "wiki/life/shed.md")).toBe("# Shed\n");
+  // Gone from its place, as on a disk taken away, it is not cloned again there by the repair's step (SR08).
+  renameSync(notes, `${notes}-away`);
+  const copy = (await copiesOf(attic.t.home, r.h.sql)).find((c) => c.id === `vault:${mara}`)!;
+  expect(await cloneCopy(attic.t.home, attic.t.programs, copy, keyPairs(attic.t.home), AbortSignal.timeout(60_000))).not.toBeNull();
+  expect(existsSync(notes)).toBe(false);
 }, SLOW);
 
 releaseTest("[IH26] the install offers the vault Core keeps on the machine: a folder refused is said and asked again, and Enter uses Core's vault where it is, joined to the shared notes, with no vault made in the Hub's home", async () => {
