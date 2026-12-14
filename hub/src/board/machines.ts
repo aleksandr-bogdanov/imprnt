@@ -184,8 +184,7 @@ export async function machinePress(d: MachinePressDeps, action: string, form: { 
 export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machine: string; programs: Machine }, form: { get(name: string): unknown }): Promise<Line> {
   const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""));
   if ("added" in r) {
-    // A General that took the next free name says why with the added line (CH58 CH61).
-    const added = r.named.length ? line("personAddedBoardNamed", { added: line("personAddedBoard", r.added), named: r.named.join(" ") }) : line("personAddedBoard", r.added);
+    const added = line("personAddedBoard", r.added);
     return r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added;
   }
   if (r.notice) return r.notice;

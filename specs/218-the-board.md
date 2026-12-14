@@ -91,7 +91,7 @@ flowchart TD
 ## What do Chats and a chat's page show?
 
 - **Chats** lists every chat with its **state** and **what it runs on**. Archived chats show **only under Archived**, with **Reopen**. A deleted chat and a council seat never show. ⚠️ `BD31` ⚠️ `BD26`
-- The Chats table and a chat's page show **the chat's own name**. Names are unique in the household ([`CH54`](204-chats.md)), and each person's General is called **General {person}** ([`CH58`](204-chats.md)), so no 2 chats look the same. ✅ `BD33`
+- The Chats table and a chat's page show **the chat's own name**. Names are unique in the household ([`CH54`](204-chats.md)) except the Discord Generals, which are all called **General** ([`CH58`](204-chats.md)); each row shows its person beside the name, so no 2 rows look the same. ✅ `BD33`
 - The **model** shown is the model the chat **really ran on**. ⚠️ `BD29`
 - A chat's page shows its **setup as the chat really runs it**: machine, engine, model, effort, platform, mode, provider, and the **real lists** of permissions and MCP servers its engine starts with. ⚠️ `BD35` ⚠️ `BD36` ⚠️ `BD37`
 - The chat's **mode, pause and status in chat** change on its page. ✅ `BD38`
@@ -102,7 +102,7 @@ flowchart TD
 
 ## What does Settings show?
 
-- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
+- An **Add a person** step asks for the person's **one chat app account**, **Discord or Telegram**, with the server required for Discord, then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and asks for **use** or **rename** after the server number ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
 - Wherever the Board shows the Discord bot or a person's Discord account, it shows the person's server name in a small line. Add a person accepts the Discord account and its server, and shows the bot's invite link when it has not joined yet ([`IH26`](200-install-hub.md)). ✅ `BD49`
 - An **Update** button updates the Hub on every machine to the **new version** the daily check found, which the Board shows beside it ([`IH35`](200-install-hub.md)). New releases install only after the press; joining installs the household's version as part of the approved join ([`IH36`](200-install-hub.md)). Each machine shows its **progress**, then the **new version** or why it failed, with **Retry** ([`IH29`](200-install-hub.md)). ✅ `BD50`
 - Each **added machine** has a **Retire machine** button ([`IH30`](200-install-hub.md)). An added machine that has not been seen for a while shows **Retire as gone** ([`IH33`](200-install-hub.md)). The main machine has none. ✅ `BD51`
@@ -193,7 +193,7 @@ The build turns each of these into an automated test.
 - Start a move whose vault sync is on hold, and press **Cancel** on the move: the chat stays on its old machine and answers the messages that waited.
 - Open Settings on two phones, save on one, then save on the other: it is refused and offers **Show current settings**. Press it: the saved settings show, and the text typed on the second phone is next to them.
 - Let older history move to the backups, then press **Older** until it ends: the last line names the date history moved to the backups.
-- Make 2 people's Generals on one machine: the Chats table shows General {person} for each, and no machine is added to the name.
+- Make 2 Discord people's Generals on one machine: the Chats table shows General for each, with its person beside it, and no machine is added to the name.
 - Write in a chat on a plan: its page and Status show its cost this week, marked at API prices.
 - Ask a chat to run a command that sleeps for an hour, and press **Stop** on its page: the turn ends, and the chat asks before anything runs again. Press **Restart**: the chat's engine starts again, and the next message gets an answer.
 

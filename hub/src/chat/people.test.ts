@@ -82,9 +82,9 @@ releaseTest("[IH26][IH27][IH28] install with 2 people: the one running it first,
   const ids = Object.fromEntries((await sql`select id, name from people`).map((p: any) => [p.name, p.id]));
   const mara = join(t.home.people, String(ids["Mara Lind"]), "vault");
   const sam = join(t.home.people, String(ids["Sam Okafor"]), "vault");
-  expect(r.said).toContain(`install: Mara Lind added: Discord 111, General Mara Lind (Discord), vault ${mara}. Add another person? (y/n)`);
+  expect(r.said).toContain(`install: Mara Lind added: Discord 111, General (Discord), vault ${mara}. Add another person? (y/n)`);
   expect(r.said).toContain(`install: Sam Okafor added: Telegram 502, General Sam Okafor (Telegram), vault ${sam}. Add another person? (y/n)`);
-  const general = [...discord.channels.values()].find((c) => c.name === "General Mara Lind")!;
+  const general = [...discord.channels.values()].find((c) => c.name === "general")!;
   expect(general.parent_id).toBe(categories.find((c) => c.name === "Chats")!.id);
   // Each vault is Core's own, set to its person, and holds only what Core's setup writes.
   for (const [vault, person] of [[mara, "Mara Lind"], [sam, "Sam Okafor"]] as const) {
@@ -132,7 +132,20 @@ test("[IH28] a Chats or Archive category that already exists is used, never made
   expect(r.code).toBe(0);
   const categories = [...discord.channels.values()].filter((c) => c.type === 4);
   expect(categories.map((c) => c.name).sort()).toEqual(["Archive", "chats"]);
-  expect([...discord.channels.values()].find((c) => c.name.startsWith("General "))!.parent_id).toBe(chats.id);
+  expect([...discord.channels.values()].find((c) => c.name === "general")!.parent_id).toBe(chats.id);
+}, SLOW);
+
+test("[IH26][CH58] a channel named general already in the server: the install asks until y or n, and y makes it the General as it is", async () => {
+  const { t, discord } = household();
+  const old = discord.channel("general", 0, null);
+  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "maybe", "y", "n"]);
+  expect(r.code).toBe(0);
+  const asked = "install: that Discord server has a channel named general already. Use it as Mara Lind's General? Answer y to use it, or n to rename it general-old and make a new General:";
+  expect(r.said.filter((q) => q === asked)).toHaveLength(2);
+  const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
+  onDone(() => sql.close());
+  expect((await sql`select place, name from chats where general`)[0]).toEqual({ place: old.id, name: "General" });
+  expect([...discord.channels.values()].filter((c) => c.type === 0).map((c) => c.id)).toEqual([old.id]);
 }, SLOW);
 
 releaseTest("[IH26] two people with the same name each get their own vault and their own General, never one the other's", async () => {
@@ -152,7 +165,7 @@ releaseTest("[IH26] two people with the same name each get their own vault and t
   expect(chats).toEqual([{ person: people[0]!.id, platform: "discord" }, { person: people[1]!.id, platform: "telegram" }]);
 }, SLOW);
 
-releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General per person, and repeated names take the next free number", async () => {
+releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General per person: a Discord one is General, and a repeated Telegram name takes the next free number", async () => {
   const { t, discord, telegram } = household();
   telegram.person(501, "Mara", "Lind");
   telegram.person(503, "Mara", "Lind");
@@ -164,13 +177,13 @@ releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General pe
   expect((await sql`select count(*)::int as n from people`)[0].n).toBe(4);
   const chats = await sql`select c.name, c.platform, p.name as person from chats c join people p on p.id = c.person order by c.id` as { name: string; platform: string; person: string }[];
   expect(chats).toEqual([
-    { name: "General Mara Lind", platform: "discord", person: "Mara Lind" },
-    // Another person of the same name keeps a distinct General; the Hub names it with the next free number (CH59).
-    { name: "General Mara Lind 2", platform: "telegram", person: "Mara Lind" },
+    { name: "General", platform: "discord", person: "Mara Lind" },
+    { name: "General Mara Lind", platform: "telegram", person: "Mara Lind" },
     { name: "General Sam Okafor", platform: "telegram", person: "Sam Okafor" },
-    { name: "General Mara Lind 3", platform: "telegram", person: "Mara Lind" },
+    // Another Telegram person of the same name keeps a distinct General; the Hub names it with the next free number (CH59).
+    { name: "General Mara Lind 2", platform: "telegram", person: "Mara Lind" },
   ]);
-  expect([...discord.channels.values()].filter((c) => c.type === 0).map((c) => c.name)).toEqual(["General Mara Lind"]);
+  expect([...discord.channels.values()].filter((c) => c.type === 0).map((c) => c.name)).toEqual(["general"]);
 }, SLOW);
 
 test("[EN12][CH58] each General's setup is approved as it is made, like any chat's: a later change of the household's default does not move it", async () => {
@@ -209,16 +222,19 @@ test("[CH52] a General keeps the channel name Discord gave it as it is made, so 
   expect(name).toBe(`🏠-${general.channel_name}`);
 }, SLOW);
 
-releaseTest("[IH26] an account named twice, or one another person has, is refused before anything is made for the person, and the install asks again", async () => {
+releaseTest("[IH26] an account named twice, one another person has, or a server another person has, is refused before anything is made for the person, and the install asks again", async () => {
   const { t, discord } = household();
-  discord.person("222", "Kit Moss");
-  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}, discord 111 ${discord.guild.id}`, `discord 111 ${discord.guild.id}`, "y", `discord 111 ${discord.guild.id}`, `discord 222 ${discord.guild.id}`, "n"]);
+  const moss = discord.addServer("Moss home");
+  discord.person("222", "Kit Moss", [], moss);
+  const g = discord.guild.id;
+  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${g}, discord 111 ${g}`, `discord 111 ${g}`, "y", `discord 111 ${moss}`, `discord 222 ${g}`, `discord 222 ${moss}`, "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain(`install: discord 111 ${discord.guild.id} is named twice. Name each account once.`);
-  // The next person naming the first one's account is refused the same way, before anything is made.
-  expect(r.said).toContain(`install: discord 111 ${discord.guild.id} is Mara Lind's already.`);
-  // One General and one vault: the refused answer made neither.
-  expect([...discord.channels.values()].filter((c) => c.name.startsWith("General ")).length).toBe(2);
+  expect(r.said).toContain(`install: discord 111 ${g} is named twice. Name each account once.`);
+  // The next person naming the first one's account, or her server, is refused the same way, before anything is made.
+  expect(r.said).toContain(`install: discord 111 ${moss} is Mara Lind's already.`);
+  expect(r.said).toContain("install: that Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
+  // One General each and one vault each: the refused answers made neither.
+  expect([...discord.channels.values()].filter((c) => c.name === "general").map((c) => c.guild_id).sort()).toEqual([g, moss].sort());
   expect(readdirSync(t.home.people).filter((n) => !n.startsWith("."))).toHaveLength(2);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
@@ -236,7 +252,7 @@ test("[IH15] after the install the Hub tests the bot's rights: with one missing 
   onDone(() => sql.close());
   expect((await sql`select count(*)::int as n from warnings where kind = 'bot-rights'`)[0].n).toBe(1);
   // Mara writes in her General: nothing is read there while the right is missing.
-  const general = [...discord.channels.values()].find((c) => c.name.startsWith("General "))!;
+  const general = [...discord.channels.values()].find((c) => c.name === "general")!;
   const chats = startChats({
     home: t.home, sql, clock: t.clock, machine: t.machine, log: t.log, apps: await openApps(t.home, sql),
     turn: { home: t.home, programs: t.programs, sql, clock: t.clock, hub: { bun: process.execPath, cli: CLI }, work: t.work },

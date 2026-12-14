@@ -91,7 +91,7 @@ registerKind("new-chat", {
     await deps.sql.begin(async (tx) => {
       const made = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, model, engine, state, added_at)
                             values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, ${n.model}, ${n.engine}, 'making', ${at})
-                            on conflict (name_key) do nothing returning id` as { id: number }[];
+                            on conflict (name_key) where not general do nothing returning id` as { id: number }[];
       if (!made[0]) { await tx`update questions set state = 'stale' where id = ${mine.id}`; return; }
       const chat = Number(made[0].id);
       for (const [i, step] of STEPS.entries()) {

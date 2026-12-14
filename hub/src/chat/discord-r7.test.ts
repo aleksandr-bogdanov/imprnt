@@ -7,7 +7,7 @@ import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { personPress } from "../board/machines.ts";
 import { said } from "../text/said.ts";
-import { chatNamed, household, read, until } from "./test-lifecycle.ts";
+import { chatNamed, household, nobody, read, until } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { checkAddedPerson } from "./rights.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
@@ -51,21 +51,17 @@ test("[CH56][X35] a channel made by hand whose rename was refused becomes a chat
   expect(read(h, mara.discord!.place).filter(s => s === text)).toHaveLength(1);
 }, SLOW);
 
-releaseTest("[CH02][IH28][BD49] a Chats 2 deleted by hand is dropped from the Hub's list once found, so the next Add makes its General in one request", async () => {
-  const { h } = await household({ start: false });
+releaseTest("[CH02][IH28][BD49] a Chats 2 deleted by hand is dropped from the Hub's list once an Add finds it, and the General goes into Chats", async () => {
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
-  h.discord.person("333", "Ida Berg");
   // Chats was full once, so Chats 2 was made; channels left Chats since, and Chats 2 was deleted by hand.
   const second = h.discord.channel("Chats 2", 4);
   await h.sql`update discord_servers set chats_overflow = array[${second.id}]`;
   h.discord.removeChannel(second.id);
   expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
   expect((await h.sql`select chats_overflow from discord_servers`)[0].chats_overflow).toEqual([]);
-  const before = channelPosts(h);
-  expect(await add(`discord 333 ${h.discord.guild.id}`)).toContain("Ida Berg is added");
-  expect(channelPosts(h) - before).toBe(1);
-  const [general] = await h.sql`select c.place from chats c join accounts a on a.person = c.person where c.general and a.account = '333'`;
+  const [general] = await h.sql`select c.place from chats c join accounts a on a.person = c.person where c.general and a.account = '222'`;
   expect(h.discord.channels.get(general.place)!.parent_id).toBe(h.folders!.chats);
 }, SLOW);
 
@@ -102,12 +98,12 @@ function losing(lose: (method: string, path: string) => boolean | Promise<boolea
   }) as typeof fetch;
   return () => { globalThis.fetch = real; };
 }
-const generalsOf = (h: ChatHome, name: string) => [...h.discord.channels.values()].filter(c => c.type === 0 && c.name === `General ${name}`);
+const generals = (h: ChatHome) => [...h.discord.channels.values()].filter(c => c.type === 0 && c.name === "general");
 const generalPlace = async (h: ChatHome, account: string) => (await h.sql`select c.place from chats c join accounts a on a.person = c.person where c.general and a.account = ${account}`)[0]?.place as string | undefined;
 const peopleCount = async (h: ChatHome) => (await h.sql`select count(*)::int as n from people`)[0].n as number;
 
 test("[IH26][BD49][X19] a General whose making Discord never answered says so truly, leaves no folder, and the next Add makes one", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const people = await peopleCount(h);
@@ -120,24 +116,24 @@ test("[IH26][BD49][X19] a General whose making Discord never answered says so tr
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
-  expect(generalsOf(h, "Sam Okafor").map(c => c.id)).toEqual([(await generalPlace(h, "222"))!]);
+  expect(generals(h).map(c => c.id)).toEqual([(await generalPlace(h, "222"))!]);
 }, SLOW);
 
 test("[IH26][CH61][BD49] a General Discord made with its answer lost is found and bound, never made twice", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   // Discord makes the channel, then answers with a server error.
   h.discord.failingChannels = { status: 0, times: 1 };
   expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
-  const generals = generalsOf(h, "Sam Okafor");
-  expect(generals).toHaveLength(1);
-  expect(await generalPlace(h, "222")).toBe(generals[0]!.id);
-  expect(h.discord.write(generals[0]!.id, "222", "Hello")).not.toBeNull();
+  const made = generals(h);
+  expect(made).toHaveLength(1);
+  expect(await generalPlace(h, "222")).toBe(made[0]!.id);
+  expect(h.discord.write(made[0]!.id, "222", "Hello")).not.toBeNull();
 }, SLOW);
 
-test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord does not answer the look for it either, is found by the next Add", async () => {
-  const { h } = await household({ start: false });
+test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord does not answer the look for it either, is the channel named general the next Add asks about", async () => {
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const people = await peopleCount(h);
@@ -158,17 +154,18 @@ test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord 
   expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add again.");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
-  expect(generalsOf(h, "Sam Okafor")).toHaveLength(1);
+  expect(generals(h)).toHaveLength(1);
   const posts = channelPosts(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Sam Okafor is added");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("That Discord server has a channel named general already");
+  expect(await add(`discord 222 ${h.discord.guild.id} use`)).toContain("Sam Okafor is added");
   expect(channelPosts(h)).toBe(posts);
-  const generals = generalsOf(h, "Sam Okafor");
-  expect(generals).toHaveLength(1);
-  expect(await generalPlace(h, "222")).toBe(generals[0]!.id);
+  const found = generals(h);
+  expect(found).toHaveLength(1);
+  expect(await generalPlace(h, "222")).toBe(found[0]!.id);
 }, SLOW);
 
 test("[IH26][BD49][X19] a server error while the server's categories are made ready says Discord did not answer, with nothing added", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const people = await peopleCount(h);
@@ -230,7 +227,7 @@ test("[CH02][X35] a channel a deleted Chats left that Discord refuses to move sa
 }, SLOW);
 
 test("[IH26][X19][BD49] a store error while a General with no answer is looked for stays the store's, never said as Discord's", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   board(h);
   h.discord.person("222", "Sam Okafor");
   // The press on a connection of its own, as the Board presses it, that waits for a table lock only briefly.

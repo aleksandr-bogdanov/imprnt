@@ -57,7 +57,7 @@ flowchart TD
 ## Who can send, and to whom?
 
 - **Any chat's agent** can message any other chat of the household, of any person. ✅ `AM01`
-- A target is named by its **chat name in any case**, or by its **agent id**: the chat's number written with #, such as #7, which no chat name can be. A bare number is a chat name. ⚠️ `AM02`
+- A target is named by its **chat name in any case**, or by its **agent id**: the chat's number written with #, such as #7, which no chat name can be. A bare number is a chat name. Every Discord General is called General ([`CH58`](204-chats.md)): that name is the sender's own person's General, and another person's General is named by its agent id. ⚠️ `AM02`
 - **Workers, council seats, archived chats, chats being deleted** and the sender itself cannot be reached. The refusal lists the chats that can. ✅ `AM03`
 - **Workers and council seats** cannot send. ✅ `AM04`
 - A message holds at most **20,000 characters**. ⚠️ `AM26`

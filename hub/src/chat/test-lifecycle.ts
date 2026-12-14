@@ -29,6 +29,13 @@ export async function makeFolders(h: ChatHome): Promise<void> {
   h.folders = { chats: chats.id, archive: archive.id };
 }
 
+/** A household with nobody added yet, only the folders of its server: the first person added there has the server (IH26). */
+export async function nobody(): Promise<ChatHome> {
+  const h = await chatHome();
+  await makeFolders(h);
+  return h;
+}
+
 /** A household with Mara Lind on Discord (and Telegram when asked), its folders, and its chats running. */
 export async function household(opts: { telegram?: boolean; harvester?: Harvester; start?: boolean; preset?: Preset } = {}): Promise<Life> {
   const h = await chatHome(opts.preset ? { preset: opts.preset } : {});

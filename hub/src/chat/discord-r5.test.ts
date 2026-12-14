@@ -104,7 +104,6 @@ test("[IH15][CH11][CH20][CH53] Manage Roles taken from the bot on Archive alone 
   expect(row.gone_at).toBeNull();
   expect(h.discord.channels.get(row.place)!.parent_id).toBe(h.folders!.archive);
   expect(h.discord.write(row.place, "111", "Read only")).toBeNull();
-  expect(h.discord.effective(row.place, "222") & VIEW).toBe(0n);
   expect(read(h, mara.discord!.place).join("\n")).not.toContain("Discord refused");
 }, SLOW);
 

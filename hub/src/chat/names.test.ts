@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../test-home.ts";
 import { upgradeStore } from "../install.ts";
 import { request } from "./lifecycle.ts";
-import { freeName, nameKey, sameName } from "./names.ts";
+import { freeName, nameKey, sameName, taken } from "./names.ts";
 import { chatNamed, household, ownTurn, tool, until } from "./test-lifecycle.ts";
 
 afterEach(doneAll, 60_000);
@@ -95,4 +95,19 @@ test("[CH54][AM02] migration renames a collision even when its new key equals it
   expect(await h.sql`select id, name, name_key from chats order by id`).toEqual(before);
   await h.start();
   expect(await until(h, () => h.discord.channels.get(newer.place)?.name === "Recipes 2️⃣ 2", 100)).toBe(true);
+}, SLOW);
+
+test("[CH54][CH58] the Discord Generals, all called General, stand side by side in the store and through an upgrade; to any other chat General is a name in use", async () => {
+  const { h, mara } = await household({ start: false });
+  const sam = await h.person("Sam Okafor", { discord: "222" });
+  await h.sql`update chats set name = 'General', name_key = 'general' where general`;
+  expect((await h.sql`select count(*)::int as n from chats where general and name_key = 'general'`)[0].n).toBe(2);
+  expect(await freeName(h.sql, "general")).toBe("general 2");
+  expect(await taken(h.sql, "General", mara.discord!.id, true)).toBe(false);
+  expect(await taken(h.sql, "General", mara.discord!.id)).toBe(true);
+  // An upgrade that re-keys the store gives no General a number.
+  const stale = await h.chat(sam.id, "discord", "Recipes 1️⃣");
+  await h.sql`update chats set name_key = 'recipes-1' where id = ${stale.id}`;
+  await upgradeStore(h.t.home, h.t.machine);
+  expect((await h.sql`select name from chats where general order by id`).map((r: { name: string }) => r.name)).toEqual(["General", "General"]);
 }, SLOW);

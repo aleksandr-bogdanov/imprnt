@@ -19,9 +19,16 @@ export const AGENT_ID = /^#(\d{1,15})$/;
 /** Whether two chat names are the same name (CH54). */
 export const sameName = (a: string, b: string): boolean => nameKey(a) === nameKey(b);
 
-/** Whether a name is taken by a chat the Hub holds, other than `except` (CH57: archived and gone chats keep theirs). */
-export async function taken(sql: SQL, name: string, except: number | null = null): Promise<boolean> {
-  return (await sql`select 1 from chats where name_key = ${nameKey(name)} and id is distinct from ${except}`).length > 0;
+/**
+ * Whether a name is taken by a chat the Hub holds, other than `except` (CH57: archived and gone chats keep theirs). For
+ * a Discord General, the other Discord Generals called General do not take that name: they are each in their own
+ * server (CH58).
+ */
+export async function taken(sql: SQL, name: string, except: number | null = null, general = false): Promise<boolean> {
+  const key = nameKey(name);
+  const shared = general && key === nameKey(discordGeneral());
+  return (await sql`select 1 from chats where name_key = ${key} and id is distinct from ${except}
+                    and not (${shared} and general and platform = 'discord')`).length > 0;
 }
 
 /**
@@ -38,20 +45,30 @@ export async function freeName(sql: SQL, wanted: string, except: number | null =
   }
 }
 
-/** A person's General, named for them, so two people's Generals never look the same (CH58). */
+/** A Telegram person's General, named for them, so two Telegram Generals never look the same (CH58). */
 export const generalName = (person: string): string => line("chatGeneralOf", { person });
 
+/** A Discord person's General, the same for everyone, since each has their own server (CH58 IH26). */
+export const discordGeneral = (): string => line("chatGeneral");
 
-/** Re-key older stores before serving names; existing collisions use the usual next free number (CH54 CH59). */
+/** The channel a Discord General is: what Discord makes of its name. */
+export const discordGeneralChannel = (): string => nameKey(discordGeneral());
+
+
+/**
+ * Re-key older stores before serving names; existing collisions use the usual next free number (CH54 CH59). The
+ * Generals keep their names: the store's unique names leave them out (CH58).
+ */
 export async function upgradeNames(sql: SQL): Promise<void> {
   await sql.begin(async (tx) => {
     await tx`lock table chats in share row exclusive mode`;
-    const rows = await tx`select id, name, name_key from chats order by id` as { id: number; name: string; name_key: string }[];
+    const rows = await tx`select id, name, name_key, general from chats order by id` as { id: number; name: string; name_key: string; general: boolean }[];
     if (rows.every((r) => r.name_key === nameKey(r.name))) return;
     const reserved = new Set(rows.map((r) => nameKey(r.name)));
     const used = new Set<string>();
     const changes = rows.map((r) => {
       let name = r.name;
+      if (r.general) return { ...r, renamed: false, key: nameKey(name) };
       if (used.has(nameKey(name))) {
         let n = 2;
         while (reserved.has(nameKey(`${r.name} ${n}`))) n++;

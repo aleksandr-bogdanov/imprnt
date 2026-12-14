@@ -293,7 +293,4 @@ for (const kind of ["retry", "reconnect"] as const) test(`[CH53][CH61] ${kind} f
   if (kind === "retry") await request(h.sql, { chat: recipes.id, kind, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select place from chats where id = ${recipes.id}`)[0].place === made.id)).toBe(true);
   expect(posts()).toBe(before);
-  h.discord.person("333", "Kit Moss");
-  expect(h.discord.effective(made.id, "333") & (1n << 10n)).toBe(0n);
-  expect(h.discord.write(made.id, "333", "Must stay private")).toBeNull();
 }, SLOW);

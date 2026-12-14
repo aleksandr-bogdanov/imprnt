@@ -3,7 +3,7 @@ import { existsSync, readdirSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { doneAll } from "../test-home.ts";
 import { personPress } from "../board/machines.ts";
-import { chatNamed, household, ownTurn, press, read, startLife, tool, until } from "./test-lifecycle.ts";
+import { chatNamed, household, nobody, ownTurn, press, read, startLife, tool, until } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 import { said } from "../text/said.ts";
@@ -27,7 +27,7 @@ const chatsCategories = (h: ChatHome) => [...h.discord.channels.values()].filter
 const chatsFolder = async (h: ChatHome) => (await h.sql`select chats_folder from discord_servers`)[0].chats_folder as string;
 
 test("[CH02][IH26][BD49] a person added after Chats 2 was deleted by hand gets their General in Chats, and nothing is left behind", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   // Chats was full once, so Chats 2 was made; channels left Chats since, and Chats 2 was deleted by hand.
@@ -43,7 +43,7 @@ test("[CH02][IH26][BD49] a person added after Chats 2 was deleted by hand gets t
 }, SLOW);
 
 test("[IH26][BD49][X19] a General Discord refuses to make is said as Discord's refusal; no person or folder is left, and Add works once the right is back", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const roles = [...h.discord.roles.values()].map(r => [r.id, r.permissions] as const);
@@ -61,7 +61,7 @@ test("[IH26][BD49][X19] a General Discord refuses to make is said as Discord's r
 }, SLOW);
 
 test("[IH26][BD49][X19] a Discord refusal while the server's categories are made ready is said as Discord's, with nothing added", async () => {
-  const { h } = await household({ start: false });
+  const h = await nobody();
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   h.discord.removeChannel(h.folders!.chats);

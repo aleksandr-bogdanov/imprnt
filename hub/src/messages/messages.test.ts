@@ -104,6 +104,17 @@ test("[AM02] a target is named by its chat name in any case, or by its agent's n
   expect((await h.sql`select count(*)::int as n from questions where kind = 'new-chat'`)[0].n).toBe(0);
 }, SLOW);
 
+test("[AM02][CH58] General names the sender's own person's General; another person's General is reached by its agent's number", async () => {
+  const { h, mara, ben, garden } = await two({ start: false });
+  // Every Discord General is called General, each in its person's own server; Mara's was made first.
+  await h.sql`update chats set name = 'General', name_key = 'general' where general`;
+  const own = Number((await h.sql`select id from chats where general and person = ${ben.id}`)[0].id);
+  const ctx = await ownTurn(h, garden.id, ben.id);
+  expect((await tool(ctx, "hub_message", { action: "send", target: "general", text: "mine" })).refused).toBe(false);
+  expect((await tool(ctx, "hub_message", { action: "send", target: `#${mara.discord!.id}`, text: "hers" })).refused).toBe(false);
+  expect((await agentRows(h)).map((m) => [Number(m.chat), m.text])).toEqual([[own, "mine"], [Number(mara.discord!.id), "hers"]]);
+}, SLOW);
+
 test("[AM03] an archived chat, one being made or deleted, and the sender itself cannot be reached: the refusal lists the chats that can, and nothing is sent", async () => {
   const { h, mara, ben, recipes, garden } = await two({ start: false });
   const old = await h.chat(ben.id, "discord", "Old");

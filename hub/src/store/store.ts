@@ -299,10 +299,12 @@ export const SCHEMA = [
   // A file the chat sent that a reply carries: saved from the store by the chat's file job, as a download is (MS31).
   `alter table files add column if not exists upload bigint references uploads(id)`,
   // ---- Chats made, archived, compacted and deleted (page 204) ----
-  // A chat's name as names are compared (CH54), unique over every chat the Hub holds: archived ones and ones whose
-  // channel is gone keep theirs, and a deleted chat's rows are gone, which frees it (CH57).
+  // A chat's name as names are compared (CH54), unique over every chat the Hub holds but the Generals, which the Hub
+  // names itself, every Discord one General (CH58): archived chats and ones whose channel is gone keep theirs, and a
+  // deleted chat's rows are gone, which frees it (CH57).
   `alter table chats add column if not exists name_key text not null`,
-  `create unique index if not exists chats_name_key on chats (name_key)`,
+  `drop index if exists chats_name_key`,
+  `create unique index if not exists chats_name_key_chats on chats (name_key) where not general`,
   // A chat being made has no channel yet (CH34 CH61).
   `alter table chats alter column place drop not null`,
   // making, open, archiving, archived or deleting; a channel deleted in Discord is gone_at, whatever the state (CH37).
