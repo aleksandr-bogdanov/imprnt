@@ -65,7 +65,7 @@ const PAGE = 100;
 const CDN = "https://media.discordapp.net";
 const STICKER_TYPE: Record<number, string> = { 1: "png", 2: "png", 3: "json", 4: "gif" };
 
-export interface DiscordChannel { guild_id?: string; id: string; name: string; type: number; parent_id?: string | null; permission_overwrites?: { id: string; type: number; allow: string; deny: string }[] }
+export interface DiscordChannel { guild_id?: string; id: string; name: string; type: number; parent_id?: string | null; permission_overwrites?: { id: string; type: number; allow: string; deny: string }[]; last_message_id?: string | null }
 
 /**
  * The id just before every id Discord gives from a moment on, which a read takes as `after` to start there: an id is
@@ -510,11 +510,6 @@ export class Discord implements ChatApp {
     return await this.call("POST", `/guilds/${guild}/channels`, body, undefined, this.waitForLimits, reason);
   }
 
-  /** CH02 IH26: privacy is part of creation, before even the first message can be posted. */
-  async makePersonalChannel(body: Record<string, unknown>, guild: string, account: string, me: string, reason?: string): Promise<DiscordChannel> {
-    return this.makeChannel({ ...body, permission_overwrites: this.personalOverwrites(guild, account, me) }, guild, reason);
-  }
-
   /** CH09: remove role and member exceptions before binding a channel made by hand; the channel as it is then. */
   async protectPersonalChannel(channel: DiscordChannel, guild: string, account: string): Promise<DiscordChannel> {
     const me = (await this.me())!.id;
@@ -525,20 +520,6 @@ export class Discord implements ChatApp {
       await this.setOverwrite(channel.id, o.id, o.type, BigInt(o.allow), BigInt(o.deny));
     }
     return { ...channel, permission_overwrites: overwrites };
-  }
-
-  /**
-   * The account a channel is private to when its overwrites are exactly the ones the Hub makes a personal channel with:
-   * that account and the bot, the deny for everyone, nothing else. Any other channel is no channel the Hub made (CH61).
-   */
-  personalTo(channel: DiscordChannel, guild: string, me: string): string | null {
-    const there = channel.permission_overwrites ?? [];
-    const others = there.filter((o) => o.type === 1 && o.id !== me);
-    if (others.length !== 1) return null;
-    const account = others[0]!.id;
-    const made = this.personalOverwrites(guild, account, me);
-    const same = there.length === made.length && made.every((m) => there.some((o) => o.id === m.id && o.type === m.type && BigInt(o.allow) === BigInt(m.allow) && BigInt(o.deny) === BigInt(m.deny)));
-    return same ? account : null;
   }
 
   private personalOverwrites(guild: string, account: string, me: string, overwrites: DiscordChannel["permission_overwrites"] = []): NonNullable<DiscordChannel["permission_overwrites"]> {

@@ -279,9 +279,11 @@ async function household() {
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const ids: number[] = [];
   for (const [name, discord] of [["Mara Lind", "111"], ["Sam Lind", "222"]] as const) {
-    h.discord.person(discord, name);
+    // Each Discord person has a server of their own (IH26).
+    const server = h.discord.addServer(`${name} home`);
+    h.discord.person(discord, name, [], server);
     const one = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-    const r = await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${h.discord.guild.id}`).finally(() => one.close());
+    const r = await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${server}`).finally(() => one.close());
     if (!("added" in r)) throw new Error(r.refused.join(" "));
     ids.push(Number((await h.sql`select id from people where name = ${name}`)[0].id));
   }

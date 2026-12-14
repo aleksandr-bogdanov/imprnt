@@ -67,7 +67,7 @@ test("[SR05] a running tool command is no hang: a command silent for 40 minutes 
     const m = await h.message(first);
     expect(m.outcome).toBe("stopped");
     expect((await h.sql`select stop_cause from cards where message = ${m.id}`)[0].stop_cause).toBe("brokeStall");
-    expect((await r.history()).some((x) => x.includes("A command in General Mara Lind has run for 121 minutes, repaired: restart General Mara Lind."))).toBe(true);
+    expect((await r.history()).some((x) => x.includes("A command in General has run for 121 minutes, repaired: restart General."))).toBe(true);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -167,7 +167,7 @@ test("[SR05] the stall time and the command limit are settings, and with Stuck w
     minutes(h, 11);
     await r.pass();
     expect(await stopAsked(h, first)).toBe(false);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["The model of General Mara Lind has been silent for 11 minutes. The Hub may not restart General Mara Lind by itself, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["The model of General has been silent for 11 minutes. The Hub may not restart General by itself, so it left it."]);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -194,7 +194,7 @@ test("[SR07][X08] a ⏳ left after the answer: with Its own messages off neither
     await r.pass();
     await h.run(3);
     expect(sent.reactions).toEqual([line("cardHourglass")]);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["A ⏳ stays in General Mara Lind after the answer. The Hub may not remove the ⏳ by itself, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["A ⏳ stays in General after the answer. The Hub may not remove the ⏳ by itself, so it left it."]);
     // Switched on, the running loop's next tick takes an unsettled card's ⏳ off by itself and self-repair then finds
     // it gone; with the chats stopped, self-repair's pass through the same keeper is what removes it.
     await h.stop();

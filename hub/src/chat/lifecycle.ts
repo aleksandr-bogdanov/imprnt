@@ -302,7 +302,7 @@ async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: strin
     await sayGeneral(d, chat.person, "chatNameIsAgentId", { chat: name });
     return;
   }
-  if (!(await taken(d.sql, name, chat.id))) {
+  if (!(await taken(d.sql, name, chat.id, chat.general && chat.platform === "discord"))) {
     await d.sql`update chats set name = ${name}, name_key = ${nameKey(name)}, channel_name = ${name} where id = ${chat.id}`;
     return;
   }
@@ -471,12 +471,6 @@ async function makingMain(d: LifeDeps): Promise<void> {
   }
 }
 
-async function discordAccount(sql: SQL, person: number): Promise<string> {
-  const [account] = await sql`select account from accounts where platform = 'discord' and person = ${person}`;
-  if (!account) throw Object.assign(new Error("Discord chat owner has no account"), { code: "DISCORD_OWNER_MISSING" });
-  return account.account;
-}
-
 /**
  * The chat's channel in the chats' folder. When an earlier try got no answer, the channel may be there: the Hub first
  * finds that creation in Discord's audit log and reads its channel by id, so no second channel is made
@@ -486,8 +480,6 @@ async function channelStep(d: LifeDeps, chat: ChatRow, s: StepRow): Promise<void
   const discord = discordOf(d);
   if (!discord) return;
   if (s.result?.retryAt && new Date(s.result.retryAt) > d.clock.now()) return;
-  const f = await folders(d, chat);
-  const account = await discordAccount(d.sql, chat.person);
   let ch: DiscordChannel | undefined;
   try {
     const creation = s.result?.creation ?? crypto.randomUUID();
@@ -496,11 +488,11 @@ async function channelStep(d: LifeDeps, chat: ChatRow, s: StepRow): Promise<void
     if (s.result.unsure) ch = await madeBefore(d, discord, chat, s.result, async (tx) => {
       await tx`update chat_steps set result = ${s.result} where chat = ${chat.id} and step = 'channel'`;
     }, null);
-    if (ch) await discord.protectPersonalChannel(ch, chat.server!, account);
     if (!ch) {
       // The Chats category with room is read before anything is made, so a read that fails makes nothing uncertain.
+      // The channel gets no permissions of its own: the server is its person's own (CH02 IH26).
       const first = await room(d.sql, discord, chat.server!, "chats", []).catch((e) => { throw new RoomRead(e); });
-      ch = await intoChats(d, discord, chat, (into) => discord.makePersonalChannel({ name: chat.name, type: 0, ...(into ? { parent_id: into } : {}) }, chat.server!, account, f.me, creation), first);
+      ch = await intoChats(d, discord, chat, (into) => discord.makeChannel({ name: chat.name, type: 0, ...(into ? { parent_id: into } : {}) }, chat.server!, creation), first);
     }
   } catch (caught) {
     if (caught instanceof EvidenceWait) return;
@@ -920,23 +912,19 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
   // for a channel whose answer never came where it was made, whatever the chat became since (CH53).
   if (!("parent" in r.args)) { const belongs = archived ? f.archive : f.chats; await stepTo(d.sql, r, "making", { parent: belongs }); r.args.parent = belongs; }
   let parent = r.args.parent as string | null;
-  const account = await discordAccount(d.sql, chat.person);
   let ch: DiscordChannel | null | undefined;
-  let privateChannel = false;
+  let there = false;
   let refused = false;
   try {
     // A channel this reconnect made is kept as soon as it is made, and one whose answer never came is looked for first,
     // so a later step that fails never makes a second channel (CH53).
     if (r.args.made) ch = await channelNow(discord, r.args.made);
     else if (r.args.unsure) ch = await madeBefore(d, discord, chat, r.args, tx => stepTo(tx, r, "making", r.args), r.id);
-    // A channel made by an earlier pass or found by its creation record may have lost its overwrites since: private
-    // again before it is bound.
-    // The archive protection below starts from the overwrites as they are after this, never from the ones read before.
-    if (ch) ch = await discord.protectPersonalChannel(ch, chat.server!, account);
     if (!ch) {
       if (!r.args.creation) { r.args.creation = crypto.randomUUID(); await stepTo(d.sql, r, "making", { creation: r.args.creation }); }
       const make = async (into: string | null) => {
-        try { return await discord.makePersonalChannel({ name: chat.name, type: 0, ...(into ? { parent_id: into } : {}) }, chat.server!, account, f.me, r.args.creation); } catch (e) {
+        // No permissions of its own, as a new chat's channel (CH02 IH26).
+        try { return await discord.makeChannel({ name: chat.name, type: 0, ...(into ? { parent_id: into } : {}) }, chat.server!, r.args.creation); } catch (e) {
           if (!(e instanceof RateLimited) && !forGood(e)) await stepTo(d.sql, r, "making", { unsure: true, evidenceAt: new Date(at.getTime() + 30_000).toISOString() });
           throw e;
         }
@@ -951,7 +939,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
       ch = made;
       await stepTo(d.sql, r, "made", { made: made.id, unsure: false });
     }
-    privateChannel = true;
+    there = true;
     // A chat archived or reopened since the channel was made gets it where it belongs now, by the folders as they are
     // after the making, which may have made a deleted category again.
     const id = ch.id;
@@ -966,7 +954,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
   } catch (e) {
     if (!forGood(e)) { if (!(e instanceof EvidenceWait)) logStep(d, e); return; }
     if (!(e instanceof ChannelHidden)) await checkAddedPerson(d.home, d.sql, d.machine, at);
-    if (!ch || !privateChannel) {
+    if (!ch || !there) {
       await d.sql.begin(async tx => {
         await done(tx, r, at);
         if (e instanceof RoomHidden && e.room === "chats") await sayGeneral({ ...d, sql: tx }, chat.person, "lineReconnectNoChats", { chat: chat.name, reason: said(e) });
@@ -974,7 +962,7 @@ async function reconnect(d: LifeDeps, r: RequestRow): Promise<void> {
       });
       return;
     }
-    // An open chat's private channel outside its folder still works; only an archived one has protection to lack.
+    // An open chat's channel outside its folder still works; only an archived one has protection to lack.
     refused = archived;
   }
   const made = ch!;

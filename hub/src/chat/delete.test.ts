@@ -346,7 +346,7 @@ test("[CH26] a deleted chat stays deleted: its identity is never used again, and
 test("[CH31] each person's General cannot be deleted: the request is refused before any preview", async () => {
   const { h, mara } = await household();
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "delete this chat");
-  expect(await tool(ctx, "chat_delete")).toEqual({ refused: true, text: "General Mara Lind is a General, which is never archived or deleted." });
+  expect(await tool(ctx, "chat_delete")).toEqual({ refused: true, text: "General is a General, which is never archived or deleted." });
   expect(await h.sql`select * from questions`).toEqual([]);
 }, SLOW);
 

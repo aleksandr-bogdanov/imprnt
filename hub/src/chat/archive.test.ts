@@ -162,13 +162,13 @@ test("[CH17][CH29] results that arrive for an archived chat are kept, General is
 test("[CH32] each person's General cannot be archived, by any route: the tool refuses it, and a General moved into Archive by hand is moved back and says why", async () => {
   const { h, mara } = await household();
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "archive this chat");
-  expect(await tool(ctx, "chat_archive")).toEqual({ refused: true, text: "General Mara Lind is a General, which is never archived or deleted." });
+  expect(await tool(ctx, "chat_archive")).toEqual({ refused: true, text: "General is a General, which is never archived or deleted." });
   expect(await h.sql`select * from requests`).toEqual([]);
   const general = h.discord.channels.get(mara.discord!.place)!;
   general.parent_id = h.folders!.archive;
   expect(await until(h, () => general.parent_id === h.folders!.chats, 40)).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("General Mara Lind is a General, which is never archived or deleted."))).toBe(true);
-  expect((await chatNamed(h, "General Mara Lind"))!.state).toBe("open");
+  expect(await until(h, () => read(h, mara.discord!.place).includes("General is a General, which is never archived or deleted."))).toBe(true);
+  expect((await chatNamed(h, "General"))!.state).toBe("open");
   expect(h.discord.write(mara.discord!.place, "111", "still here")).not.toBeNull();
 }, SLOW);
 

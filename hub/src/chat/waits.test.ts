@@ -156,11 +156,11 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   const m = h.discord.say(dc!.place, "111", "Hello?");
   await h.run(62);
   expect((await h.card(m.id))!.text).toContain("nothing recorded says why yet. It stays queued and is answered in order, and this line updates when it moves.");
-  expect((await warningsOf(h, "unknown-wait")).map((w) => w.what)).toEqual([{ key: "unknownWaitWhat", slots: { chat: "General Mara Lind" } }]);
-  expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General Mara Lind", stamp: { key: "stampAcked" } } }]);
+  expect((await warningsOf(h, "unknown-wait")).map((w) => w.what)).toEqual([{ key: "unknownWaitWhat", slots: { chat: "General" } }]);
+  expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General", stamp: { key: "stampAcked" } } }]);
   const status = (await b.get("/")).text;
-  expect(status).toContain("A wait with no known reason: a message in General Mara Lind is waiting and the Hub found no known reason for it.");
-  expect(status).toContain("A late message: a message in General Mara Lind has waited longer than its person's limit for the session to take it.");
+  expect(status).toContain("A wait with no known reason: a message in General is waiting and the Hub found no known reason for it.");
+  expect(status).toContain("A late message: a message in General has waited longer than its person's limit for the session to take it.");
   // The session takes it, past its limit for started too: the same warning now names that stamp.
   await h.stop();
   const go = join(h.t.root, "go.json");
@@ -168,7 +168,7 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   await h.start();
   await runUntil(h, m.id, (r) => r.acked_at !== null);
   await h.run(1, ["turn"]);
-  expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General Mara Lind", stamp: { key: "stampStarted" } } }]);
+  expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General", stamp: { key: "stampStarted" } } }]);
   // The message moves on: both warnings go, and the history says so.
   writeFileSync(go, JSON.stringify([{ text: "Here." }]));
   await runUntil(h, m.id, (r) => r.delivered_at !== null);

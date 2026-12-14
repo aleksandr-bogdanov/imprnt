@@ -253,7 +253,7 @@ test("[PC11] Reaction only's ⏳ needs Add Reactions on Discord: the check names
   general.permission_overwrites.push({ id: role, type: 0, allow: "0", deny: String(1 << 6) });
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "bot-feature-rights").map((f): string => said(f.what));
-  expect(await check()).toEqual(["The bot lacks Add Reactions in Lind household · General Mara Lind, so Reaction only cannot show its hourglass there. Messages and status cards still work."]);
+  expect(await check()).toEqual(["The bot lacks Add Reactions in Lind household · General, so Reaction only cannot show its hourglass there. Messages and status cards still work."]);
   const m = h.discord.say(dc!.place, "111", "Hello");
   const app = (await openApps(h.t.home, h.sql)).discord!;
   expect(await app.react(dc!.place, m.id, "⏳", true)).toBe("refused");

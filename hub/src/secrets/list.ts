@@ -1,3 +1,4 @@
+import { householdName } from "../chat/names.ts";
 import type { SQL } from "bun";
 import { ENGINE_NAMES, type Engine } from "../engines/presets.ts";
 import { loginOf } from "../chat/setup.ts";
@@ -75,7 +76,9 @@ export interface Consumer { name: string; person: number; logins: number; tools:
 
 /** Every consumer of a secret, by one query: the Board, Remove and the check all read this. */
 export async function consumers(sql: SQL): Promise<Consumer[]> {
-  const chats = await sql`select name, person, preset, model, effort, fallback from chats where state in ('making', 'open') order by id` as Omit<Consumer, "logins" | "tools">[];
+  const chats = (await sql`select c.name, c.general, c.platform, p.name as person_name, c.person, c.preset, c.model, c.effort, c.fallback
+                           from chats c join people p on p.id = c.person where c.state in ('making', 'open') order by c.id` as (Omit<Consumer, "logins" | "tools"> & { general: boolean; platform: string; person_name: string })[])
+    .map(({ general, platform, person_name, ...c }) => ({ ...c, name: householdName({ name: c.name, general, platform }, person_name) }));
   const workers = await sql`select w.name, c.person, w.preset, w.model, w.effort, w.asker, w.council, w.seat, w.ran_on, k.label
                             from workers w join chats c on c.id = w.chat left join councils k on k.id = w.council
                             where w.state in ('waiting', 'working') or (w.council is not null and not w.left_out and k.state = 'running') order by w.id` as

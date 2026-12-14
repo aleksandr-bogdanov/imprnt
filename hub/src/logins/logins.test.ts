@@ -597,7 +597,7 @@ test("[EN32][LG40][MS15] a chat on its fallback is the fallback's: a key out of 
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(CODEX_KEY));
   expect((await h.message(m.id)).held).toBe("credit");
   expect((await cardUntil(h, m.id, (t) => t.includes("credit")))).toContain("the key's account has no credit left.");
-  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([`openai: the key's account is out of credit, so messages in General Mara Lind wait. Nothing is lost. Add credit on openai's site, or change the chat's agent setup on its Board page. I try again every 30 min.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([`openai: the key's account is out of credit, so messages in General wait. Nothing is lost. Add credit on openai's site, or change the chat's agent setup on its Board page. I try again every 30 min.`]);
 }, SLOW);
 
 /** OpenAI's error body for an organization with no prepaid credit left (OpenAI API docs, Error codes). */
@@ -616,14 +616,14 @@ test("[LG40] OpenAI's 429 `credit_balance_exhausted` is out of credit, read befo
   expect((await h.message(m.id)).held).toBe("credit");
   expect((await h.card(m.id))!.text).toContain("the key's account has no credit left.");
   const credit = (who: string) => `openai: the key's account is out of credit, so messages in ${who} wait. Nothing is lost. Add credit on openai's site, or change the chat's agent setup on its Board page. I try again every 30 min.`;
-  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General Mara Lind")]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General")]);
   // Sam's chat is on the key, and nothing of his waits: nobody tells him his chats wait.
   expect((await lines(h, sd!.place)).filter((l) => l.includes("out of credit"))).toEqual([]);
   const s = h.discord.say(sd!.place, "222", "and mine?");
   expect((await runUntil(h, s.id, () => true)).acked_at).toBeNull();
   await h.run(4);
   expect((await h.message(s.id)).acked_at).toBeNull();
-  expect((await lines(h, sd!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General Sam Okafor")]);
+  expect((await lines(h, sd!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General")]);
 }, SLOW);
 
 test("[LG28] a throttle is the provider failing, never out of credit: OpenAI's 429 that names no credit through OpenCode, and Codex's `RateLimitExceeded` inside its stream, wait and are answered on the try after Retry", async () => {

@@ -196,7 +196,7 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   const status = (await b.get("/")).text;
   expect(status).toContain("ChatGPT plan 5 hours: 40% used, resets 30 Nov 2026 at 12:00 · Week: 12% used");
   expect(status).toContain(`OpenRouter key Spent, 7 days: 0.00 dollars`);
-  expect(status).toContain("General Mara Lind: 1,500 tokens");
+  expect(status).toContain("General · Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
   const page = (await b.get("/providers/key-openrouter")).text;
   expect(page).toContain("2026-11-30: 1 turns, 1,500 tokens, 0.00 dollars");
@@ -260,7 +260,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} goes on in a fresh conversation from this handover:`))).toBe(true);
   expect(h.t.engines.calls().slice(2).map((c) => c.engine)).toEqual(["opencode", "opencode", "opencode", "opencode"]);
   await h.run(3);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual(["Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General Mara Lind and recipes run on OpenCode qwen/qwen3-coder."]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual(["Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General and recipes run on OpenCode qwen/qwen3-coder."]);
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan"))).toEqual([]);
   expect((await h.message(s.id)).acked_at).toBeNull();
   expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude: the plan"))).toHaveLength(1);
@@ -273,8 +273,8 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} goes on in a fresh conversation from this handover:`))).toHaveLength(2);
   expect((await h.sql`select fallback from chats where id in (${md!.id}, ${recipes.id})`).map((r: any) => r.fallback)).toEqual([null, null]);
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual([
-    "Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General Mara Lind and recipes run on OpenCode qwen/qwen3-coder.",
-    "Your plan for Claude is back. Messages in General Mara Lind and recipes run on their chat's own setup again.",
+    "Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General and recipes run on OpenCode qwen/qwen3-coder.",
+    "Your plan for Claude is back. Messages in General and recipes run on their chat's own setup again.",
   ]);
   expect((await runUntil(h, s.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await answer(recipes.place, "111", "and now?");
@@ -385,7 +385,7 @@ test("[EN32][EN22] a move back whose harvest fails leaves the engine as it was a
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["opencode"]);
   // The failed move says why, as any engine change does, once: tried again every Retry, it says nothing more (EN22).
-  const refused = "The change to General Mara Lind was not made: the harvest did not save its talk to the vault. Nothing was changed. Ask again.";
+  const refused = "The change to General was not made: the harvest did not save its talk to the vault. Nothing was changed. Ask again.";
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("The change to"))).toEqual([refused]);
   await jump(h, 6 * 60);
   await h.run(3);
@@ -474,7 +474,7 @@ test("[EN32][EN12] a chat whose fallback is gone from the settings waits and say
   await h.run(8);
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect((await lines(h, md!.place)).filter((l) => l.includes("is not started"))).toEqual([
-    "General Mara Lind is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.",
+    "General is not started: the agent setup it was approved on is no longer in the settings, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.",
   ]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe("claude-code/sonnet/plan/gone");
   expect(harvester.runs).toEqual([]);
@@ -509,12 +509,12 @@ test("[EN32][X35] the move back is told once per person per hold: one chat back 
   await h.run(8);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBe(presetId(KEYED));
   const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Your plan for Claude is back"));
-  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General Mara Lind run on their chat's own setup again."]);
+  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General run on their chat's own setup again."]);
   harvester.failFor.clear();
   await jump(h, 6 * 60);
   await h.run(5);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBeNull();
-  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General Mara Lind run on their chat's own setup again."]);
+  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General run on their chat's own setup again."]);
 }, SLOW);
 
 test("[LG16] a window with a new reset never carries the old percentage: a reading that names no percent leaves it unknown, and nothing holds on it", async () => {

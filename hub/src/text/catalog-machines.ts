@@ -98,8 +98,8 @@ export const MACHINE_LINES = {
   personGeneralRefused: board("Discord did not make the General for {person} ({said}), so nothing was added. Check the bot's rights in that Discord server, then press Add again."),
   personFoldersNoAnswer: board("Discord did not answer while the Chats and Archive categories were made ready in that server, so nothing was added. Press Add again."),
   personGeneralNoAnswer: board("Discord did not answer when asked to make the General for {person}, so nothing was added. Press Add again."),
-  personGeneralNameTaken: board("Another channel in that Discord server is named {taken} already, so {person}'s General is called {name}."),
-  personAddedBoardNamed: board("{added} {named}"),
+  personServerTaken: board("That Discord server is {person}'s already. Each person has their own server, so this account was not added."),
+  personGeneralThere: board("That Discord server has a channel named general already, so nothing was added. Write use after the server number to make it the General, or rename to rename it general-old and make a new General, then press Add again."),
 
   logJoined: board("{machine} joined the household at {main}."),
   logUpdateCommand: board("The update runs on {machine}: {command}"),

@@ -60,10 +60,12 @@ async function house(names: string[]): Promise<House> {
 }
 
 async function addAs(h: ChatHome, name: string, discord: string) {
-  h.discord.person(discord, name);
+  // Each Discord person has a server of their own (IH26).
+  const server = h.discord.addServer(`${name} home`);
+  h.discord.person(discord, name, [], server);
   // One connection of its own, as the Board's press holds one: Add a person's lock is the connection's (BD49).
   const one = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
-  return await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${h.discord.guild.id}`).finally(() => one.close());
+  return await addOnePerson({ home: h.t.home, programs: h.t.programs, clock: h.t.clock, machine: h.t.machine, hub: { bun: process.execPath } }, one, `discord ${discord} ${server}`).finally(() => one.close());
 }
 
 async function add(h: ChatHome, name: string, discord: string): Promise<number> {
@@ -653,9 +655,10 @@ test("[SZ20] Add a person cut off in the middle of its join leaves the join to d
   rmSync(git);
   writeFileSync(git, `#!/bin/sh\nif [ "$1" = clone ] && [ ! -e ${once} ]; then : > ${once}; echo $$ > ${pid}; exec /bin/sleep 600; fi\nexec ${real} "$@"\n`);
   chmodSync(git, 0o755);
-  x.h.discord.person("222", "Sam Okafor");
+  const server = x.h.discord.addServer("Okafor home");
+  x.h.discord.person("222", "Sam Okafor", [], server);
   const one = connect(x.h.t.home, machineLogin(x.h.t.machine), undefined, 1);
-  const adding = addOnePerson({ home: x.h.t.home, programs: x.h.t.programs, clock: x.h.t.clock, machine: x.h.t.machine, hub: { bun: process.execPath } }, one, `discord 222 ${x.h.discord.guild.id}`);
+  const adding = addOnePerson({ home: x.h.t.home, programs: x.h.t.programs, clock: x.h.t.clock, machine: x.h.t.machine, hub: { bun: process.execPath } }, one, `discord 222 ${server}`);
   try {
     for (let i = 0; i < 600 && !existsSync(pid); i++) await Bun.sleep(50);
     expect(existsSync(pid)).toBe(true);

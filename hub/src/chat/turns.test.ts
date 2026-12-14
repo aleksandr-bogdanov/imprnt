@@ -109,7 +109,7 @@ test("[IH15] at every check the Hub tests every right the bot needs; with one mi
     "The bot lacks Manage Roles in Lind household · Archive, so it cannot change who sees or writes in that category itself. Each chat's channel keeps its own settings, so chats there still work.",
   ]);
   expect(rights).toEqual([
-    "The bot lacks Send Messages in Lind household · General Mara Lind, so the Hub does not work there.",
+    "The bot lacks Send Messages in Lind household · General, so the Hub does not work there.",
     "The bot lacks reading every group message, Send Messages and Send Documents in family group, so the Hub does not work there.",
     "The bot lacks the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub does not work there.",
   ]);

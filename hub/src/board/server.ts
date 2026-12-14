@@ -1,3 +1,4 @@
+import { householdName } from "../chat/names.ts";
 import { NO_SERVER_LIMIT, boundedBody, tooLarge } from "./body.ts";
 import { FileChannel, fileSockets } from "../workers/transfer.ts";
 import { keepGaps, flushGaps } from "../text/gaps.ts";
@@ -417,7 +418,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // Stop is offered for the same running turns it stops (BD59).
     const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
     const at = up;
-    if (at) page.charts = frame(page, at, FRAMED.chat, { chat: d.chat.name });
+    // Narrowed to the chat as the charts name it (GF07).
+    if (at) page.charts = frame(page, at, FRAMED.chat, { chat: householdName(d.chat, d.chat.person_name) });
     return html(chatPage(page, view, r.settings), page);
   };
 

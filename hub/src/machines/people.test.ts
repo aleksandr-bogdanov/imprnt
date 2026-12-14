@@ -19,14 +19,16 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
   expect((await board.get("/settings")).text).toContain("Add a person Their chat app account: Discord with their account number and the server number, or Telegram with their account number.");
-  h.discord.person("222", "Sam Okafor");
+  // Sam has a server of his own, as each Discord person does (IH26).
+  const server = h.discord.addServer("Okafor home");
+  h.discord.person("222", "Sam Okafor", [], server);
   // Another Add holds the step: this press checks and makes nothing until it is done.
   const holder = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
   onDone(() => holder.close());
   await holder`select pg_advisory_lock(hashtext('add-person'))`;
   const folders = () => (existsSync(h.t.home.people) ? readdirSync(h.t.home.people) : []);
   const before = { folders: folders(), channels: h.discord.channels.size };
-  const pressing = board.post("/people/add", { accounts: `discord 222 ${h.discord.guild.id}` });
+  const pressing = board.post("/people/add", { accounts: `discord 222 ${server}` });
   await Bun.sleep(500);
   expect((await h.sql`select count(*)::int as n from people where name = 'Sam Okafor'`)[0].n).toBe(0);
   expect({ folders: folders(), channels: h.discord.channels.size }).toEqual(before);
@@ -34,13 +36,13 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   const added = await pressing;
   const sam = (await h.sql`select id, name from people where name = 'Sam Okafor'`)[0];
   const vault = join(personFolder(h.t.home, sam.id), "vault");
-  expect(added.text).toContain(`Sam Okafor is added: Discord 222, General Sam Okafor (Discord), vault ${vault}`);
+  expect(added.text).toContain(`Sam Okafor is added: Discord 222, General (Discord), vault ${vault}`);
   expect(existsSync(join(vault, ".git"))).toBe(true);
   const general = (await h.sql`select place, general, machine from chats where person = ${sam.id}`)[0];
   expect(general).toMatchObject({ general: true, machine: h.t.machine });
   // A second press for the same account adds nobody twice.
-  const again = await board.post("/people/add", { accounts: `discord 222 ${h.discord.guild.id}` });
-  expect(again.text).toContain(`Not added: discord 222 ${h.discord.guild.id} is Sam Okafor's already.`);
+  const again = await board.post("/people/add", { accounts: `discord 222 ${server}` });
+  expect(again.text).toContain(`Not added: discord 222 ${server} is Sam Okafor's already.`);
   expect((await h.sql`select count(*)::int as n from people where name = 'Sam Okafor'`)[0].n).toBe(1);
   // Sam writes to the bot as soon as the step ended, and is answered, not taken for a stranger.
   h.script({ steps: [{ text: "Hello Sam." }] });
@@ -53,9 +55,10 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
 test("[IH26][BD49] a second chat app is refused before making any person, General or vault", async () => {
   const { h } = await household({ start: false });
   const board = await testBoard(h.t);
-  h.discord.person("222", "Sam Okafor");
+  const server = h.discord.addServer("Okafor home");
+  h.discord.person("222", "Sam Okafor", [], server);
   const before = await h.sql`select * from accounts order by person`;
-  for (const accounts of [`discord 222 ${h.discord.guild.id}, telegram 502`, `discord 111 ${h.discord.guild.id}, telegram 502`]) {
+  for (const accounts of [`discord 222 ${server}, telegram 502`, `discord 111 ${h.discord.guild.id}, telegram 502`]) {
     const person = accounts.includes("111") ? "Mara Lind" : "Sam Okafor";
     const result = await board.post("/people/add", { accounts });
     expect(result.text).not.toContain("Not added:");

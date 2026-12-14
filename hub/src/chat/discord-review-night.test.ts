@@ -19,7 +19,7 @@ test("[IH15][PC10][PC11][CH09] optional Discord rights hold only their features"
   const other = await h.chat(mara.id, "discord", "Recipes");
   const overwrites = h.discord.channels.get(general.place)!.permission_overwrites;
   // All feature rights in one channel: each needs its own warning, none can block another channel.
-  // Manage Roles is required (private channels need it), so it is not among them (IH15).
+  // Manage Roles is required (archived chats need it), so it is not among them (IH15).
   overwrites.push({ id: h.discord.bot.id, type: 1, allow: "0", deny: String((1n << 6n) | (1n << 15n) | (1n << 4n)) });
   const check = () => runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   await check();

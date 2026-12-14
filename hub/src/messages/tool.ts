@@ -43,12 +43,14 @@ type Target = ChatRow & { person_name: string };
 /**
  * A target by its chat name in any case, or by its agent's number written in its own form, #7, which no chat is named:
  * a bare number is a name, so a chat named 7 is never mistaken for agent 7 (AM02). Found whatever its state, so a
- * repeated send finds its first.
+ * repeated send finds its first. Every Discord General is called General (CH58): that name is the sender's own
+ * person's General first, and another person's is reached by its agent's number.
  */
-async function targetNamed(sql: SQL, named: string): Promise<Target | null> {
+async function targetNamed(sql: SQL, named: string, person: number): Promise<Target | null> {
   const id = AGENT_ID.exec(named)?.[1];
   return (id ? await sql`select c.*, p.name as person_name from chats c join people p on p.id = c.person where c.id = ${Number(id)}`
-    : await sql`select c.*, p.name as person_name from chats c join people p on p.id = c.person where c.name_key = ${nameKey(named)}` as Target[])[0] as Target | undefined ?? null;
+    : await sql`select c.*, p.name as person_name from chats c join people p on p.id = c.person where c.name_key = ${nameKey(named)}
+                order by c.person = ${person} desc, c.id` as Target[])[0] as Target | undefined ?? null;
 }
 
 export async function messageTool(ctx: McpContext | undefined, args: Record<string, unknown>): Promise<Record<string, unknown>> {
@@ -67,7 +69,7 @@ export async function messageTool(ctx: McpContext | undefined, args: Record<stri
     const s = readSettings(ctx.home.settings).settings;
     const text = typeof args.text === "string" ? args.text : "";
     const named = typeof args.target === "string" ? args.target.trim() : "";
-    const target = named ? await targetNamed(sql, named) : null;
+    const target = named ? await targetNamed(sql, named, me.person) : null;
     // The turn it is sent from, the engine's own by its folder, as the store holds it: its message, a carry-on's
     // original, and who asked (X43 CT08).
     const turn = await turnIn(sql, me.id, ctx.folder);

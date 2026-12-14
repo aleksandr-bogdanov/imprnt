@@ -24,12 +24,13 @@ for (const refusal of ["protection", "creation"] as const) test(`[CH53][CH15][IH
     h.discord.channels.get(h.folders!.archive)!.permission_overwrites = [];
     everyone.permissions = String(BigInt(everyone.permissions) & ~(1n << 36n));
   } else {
-    for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~(1n << 28n));
+    // A channel is made with no permissions of its own, so what refuses its making is Manage Channels.
+    for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~(1n << 4n));
   }
   const id = await request(h.sql, { chat: chat.id, kind: "reconnect", from: mara.discord!.id, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select state from requests where id = ${id}`)[0].state === "done")).toBe(true);
   const text = refusal === "protection" ? "Discord refused to finish its archive protection" : "Discord refused to reconnect Recipes";
-  // Manage Roles is required: without it the server is stopped, so the line waits there until the right is back (IH15).
+  // The line is said once, and the rights check names the right that refused the making (IH15).
   const stored = async () => (await h.sql`select text from posts where kind = ${refusal === "protection" ? "lineReconnectUnprotected" : "lineReconnectRefused"}`).length;
   expect(await until(h, async () => await stored() === 1)).toBe(true);
   if (refusal === "protection") expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
@@ -42,14 +43,12 @@ for (const refusal of ["protection", "creation"] as const) test(`[CH53][CH15][IH
   expect(row.state).toBe("archived");
   if (refusal === "protection") {
     expect(row.gone_at).toBeNull();
-    expect(h.discord.effective(row.place, "222") & (1n << 10n)).toBe(0n);
   } else {
     expect(row.gone_at).not.toBeNull();
     const rights = await botRights(h.t.home, h.sql);
-    expect(rights.passed).toBe(false);
-    expect(rights.findings.some(f => f.kind === "bot-rights" && JSON.stringify(f.what).includes("Manage Roles"))).toBe(true);
+    expect(rights.findings.some(f => JSON.stringify(f.what).includes("Manage Channels"))).toBe(true);
     const app = (await openApps(h.t.home, h.sql)).discord as Discord;
-    expect(BigInt(new URL(await app.invite(h.discord.guild.id)).searchParams.get("permissions")!) & (1n << 28n)).toBe(1n << 28n);
+    expect(BigInt(new URL(await app.invite(h.discord.guild.id)).searchParams.get("permissions")!) & (1n << 4n)).toBe(1n << 4n);
     for (const [id, permissions] of roles) h.discord.roles.get(id)!.permissions = permissions;
     await checkAddedPerson(h.t.home, h.sql, h.t.machine, h.t.clock.now());
   }
@@ -135,13 +134,13 @@ test("[CH09][X35] a refused hand-made channel tells its maker once and waits for
   expect(h.discord.effective(channel.id, "222") & (1n << 10n)).toBe(0n);
 }, SLOW);
 
-test("[IH15][CH02][CH11][CH20][CH53][AM11][X43] privacy specs state required rights and Discord's bypass consistently", async () => {
+test("[IH15][CH02][CH11][CH20][CH53][AM11][X43] the specs state required rights consistently, and that a chat's channel gets no permissions of its own", async () => {
   const spec = async (file: string) => Bun.file(new URL(`../../../specs/${file}.md`, import.meta.url)).text();
   const chats = await spec("204-chats");
+  expect(chats).toContain("A new chat's channel and a General get no permissions of their own");
   for (const id of ["CH11", "CH20", "CH53"]) {
     const rule = chats.split("\n").find(s => s.startsWith("- ") && s.endsWith(`✅ \`${id}\``))!;
-    expect(rule).toContain("Administrator");
-    expect(rule).toContain("server owner");
+    expect(rule).not.toContain("private to its person");
   }
   expect(chats).toContain("Manage Roles is a required bot right");
   const install = await spec("200-install-hub");

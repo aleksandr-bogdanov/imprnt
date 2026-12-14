@@ -65,7 +65,6 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   for (const [i, c] of generals.entries()) {
     expect(discord.channels.get(c.place)?.guild_id).toBe(c.server);
     expect(discord.effective(c.place, people[i]!.account) & (1n << 10n)).toBe(1n << 10n);
-    expect(discord.effective(c.place, people[1 - i]!.account) & (1n << 10n)).toBe(0n);
   }
   // The server lives with the account only, never in the settings file as a second copy.
   expect(readFileSync(t.home.settings, "utf8")).not.toContain("server");
@@ -132,10 +131,8 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   expect((await chat("Bread")).place).toBe(manualB.id);
   expect(discord.requests.some(r => r.path.endsWith(`/guilds/${second}/audit-logs`))).toBe(true);
   // One required right lost stops only that server. A new message elsewhere still reaches its engine and answer.
-  const botOverwrite = discord.channels.get(generals[1]!.place)!.permission_overwrites.find(o => o.id === discord.bot.id)!;
-  const before = { ...botOverwrite };
-  botOverwrite.allow = String(BigInt(botOverwrite.allow) & ~(1n << 11n));
-  botOverwrite.deny = String(BigInt(botOverwrite.deny) | (1n << 11n));
+  const samGeneral = discord.channels.get(generals[1]!.place)!;
+  samGeneral.permission_overwrites.push({ id: discord.bot.id, type: 1, allow: "0", deny: String(1n << 11n) });
   await check();
   expect(await blocked(sql, "discord", generals[0]!.place)).toBe(false);
   expect(await blocked(sql, "discord", generals[1]!.place)).toBe(true);
@@ -144,7 +141,7 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   await until(async () => !!(await sql`select delivered_at from messages where platform_id = ${working.id}`)[0]?.delivered_at);
   expect(await sql`select 1 from messages where platform_id = ${stopped.id}`).toHaveLength(0);
   expect((await sql`select what from warnings where kind = 'bot-rights'`).some((w: { what: unknown }) => JSON.stringify(w.what).includes("Cedar room"))).toBe(true);
-  Object.assign(botOverwrite, before);
+  samGeneral.permission_overwrites = samGeneral.permission_overwrites.filter(o => o.id !== discord.bot.id);
   await check();
   await until(async () => !!(await sql`select delivered_at from messages where platform_id = ${stopped.id}`)[0]?.delivered_at);
   discord.person("111", "Mara Lind", [], second);
@@ -195,25 +192,11 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   discord.joined.add(first);
   expect((await board.post("/people/add", { accounts: `discord 111 ${first}` })).text).toContain("Mara Lind");
   expect(await sql`select * from people`).toHaveLength(1);
+  // The server is Mara's now: Sam naming it too is refused, and nothing more is made there (IH26).
   discord.person("222", "Sam Okafor");
-  await board.post("/people/add", { accounts: `discord 222 ${first}` });
-  expect(await sql`select distinct place from chats where general`).toHaveLength(2);
+  expect((await board.post("/people/add", { accounts: `discord 222 ${first}` })).text).toContain("That Discord server is Mara Lind's already.");
+  expect(await sql`select distinct place from chats where general`).toHaveLength(1);
   expect([...discord.channels.values()].filter(c => c.type === 4)).toHaveLength(2);
-}, SLOW);
-
-releaseTest("[IH28][IH26] the install prepares a server's folders once, however many people it adds there", async () => {
-  const { t, discord } = setup();
-  const first = discord.guild.id;
-  discord.person("111", "Mara Lind");
-  discord.person("222", "Sam Okafor");
-  const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`, "y", `discord 222 ${first}`, "n"]);
-  expect(install.code).toBe(0);
-  const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
-  onDone(() => sql.close());
-  expect(await sql`select distinct place from chats where general`).toHaveLength(2);
-  expect(install.said.filter(l => l.includes("Discord folders Chats and Archive are ready"))).toHaveLength(1);
-  // Folder setup reads twice; each of the two additions checks rights immediately, then install checks once.
-  expect(discord.requests.filter(r => r.method === "GET" && r.path.endsWith(`/guilds/${first}/channels`))).toHaveLength(5);
 }, SLOW);
 
 test("[CH02][CH11][IH28] a General made into a full Chats category goes into Chats 2", async () => {
@@ -536,7 +519,7 @@ test("[IH28][IH15] Send Messages granted only in General cannot hide an unprotec
   await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "n"]);
   const everyone = discord.roles.get(discord.guild.id)!;
   everyone.permissions = String(BigInt(everyone.permissions) & ~(1n << 11n));
-  const general = [...discord.channels.values()].find(c => c.name.startsWith("General"))!;
+  const general = [...discord.channels.values()].find(c => c.name === "general")!;
   general.permission_overwrites = [{ id: discord.bot.id, type: 1, allow: String(1n << 11n), deny: "0" }];
   const archive = [...discord.channels.values()].find(c => c.name === "Archive")!;
   archive.permission_overwrites = [];

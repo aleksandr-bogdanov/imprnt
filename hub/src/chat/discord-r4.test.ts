@@ -142,7 +142,6 @@ test("[CH53][CH11] a channel Reconnect made on an earlier pass is made private a
   channel.permission_overwrites = [];
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.gone_at === null)).toBe(true);
   expect((await chatNamed(h, "Recipes"))?.place).toBe(channel.id);
-  expect(h.discord.effective(channel.id, "222") & VIEW).toBe(0n);
   expect(h.discord.effective(channel.id, "111") & VIEW).toBe(VIEW);
   expect(h.discord.write(channel.id, "111", "Read only")).toBeNull();
 }, SLOW);
