@@ -26,7 +26,7 @@ releaseTest("[SY19] the Vault sync permission is on by default, a setting on the
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
   await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  expect((await r.board.get("/settings")).text).toContain("Vault sync");
+  expect((await r.board.settings()).text).toContain("Vault sync");
   const mine = vaultPath(attic.t.home, mara);
   put(mine, "wiki/life/garden.md", "# Garden\n");
   settings(attic.t.home.settings, { vaultSync: "off" });
@@ -59,7 +59,7 @@ releaseTest("[SY10] every Sync interval each machine runs by itself, so a change
   await syncTick(attic.deps, state);
   expect(read(vaultPath(attic.t.home, mara), "wiki/life/car.md")).toBe("# Car\n");
   // The interval is a setting on the Board.
-  expect((await r.board.get("/settings")).text).toContain("Sync interval");
+  expect((await r.board.settings()).text).toContain("Sync interval");
 }, SLOW);
 
 test("[SY23] Sync now on the Board asks every machine to sync now", async () => {

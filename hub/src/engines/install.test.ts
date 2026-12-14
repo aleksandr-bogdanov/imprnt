@@ -120,8 +120,8 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   const runtime = startMachine({ ...t, sql: h.sql, runner });
   onDone(() => runtime.stop());
   const body = { machine: t.machine, engine };
-  await b.get("/settings"); await b.settle();
-  expect((await b.get("/settings")).html).toContain('action="/engine-install"');
+  await b.settings(); await b.settle();
+  expect((await b.settings()).html).toContain('action="/engine-install"');
   const preview = await b.post("/engine-install", { ...body, answer: "preview" });
   expect(preview.text).toContain("for the Hub account only?");
   expect(preview.text).toContain("Yes, install");
@@ -139,7 +139,7 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   expect(runner.calls).toHaveLength(2);
   expect(engineProgram(t.home, t.programs, engine)).toStartWith(programFolder(t.home));
   expect(await engineVersion(t.programs, t.clock, engine, t.home)).toBe(oldestTried(engine));
-  expect((await b.get("/settings")).html).not.toContain('action="/engine-install"');
+  expect((await b.settings()).html).not.toContain('action="/engine-install"');
   await b.post("/engine-install", { ...body, answer: "yes" });
   t.clock.advance(1000); await runtime.idle();
   expect(runner.calls).toHaveLength(2);
@@ -205,7 +205,7 @@ test("[IH16] an added machine offers at join and a Board yes is executed only by
   expect(joined.code).toBe(0);
   expect(joined.said.join("\n")).toContain("install: install Claude Code for the Hub account on attic?");
   expect(x.a.runner.ran).toHaveLength(0);
-  expect((await x.board.get("/settings")).text).toContain("Claude Code is missing on Loft");
+  expect((await x.board.settings()).text).toContain("Claude Code is missing on Loft");
   const form = { machine: "attic", engine: "claude-code", answer: "yes" };
   await x.board.post("/engine-install", form);
   const mainRunner = installer(x.h.t, "claude-code");
@@ -215,7 +215,7 @@ test("[IH16] an added machine offers at join and a Board yes is executed only by
   await runEngineInstalls({ ...x.a, sql: x.attic.sql!, runner, platform: "linux" });
   expect(runner.calls).toHaveLength(2);
   expect(await engineVersion(x.a.programs, x.a.clock, "claude-code", x.a.home)).toBe("2.1.332");
-  expect((await x.board.get("/settings")).text).not.toContain("Claude Code is missing on Loft");
+  expect((await x.board.settings()).text).not.toContain("Claude Code is missing on Loft");
 }, SLOW);
 
 test("[IH16] adding a preset checks its old program, a failed install stays marked and a fresh yes retries", async () => {
@@ -223,16 +223,16 @@ test("[IH16] adding a preset checks its old program, a failed install stays mark
   const t = h.t;
   const b = await testBoard(t);
   t.engines.script({ version: { codex: "0.120.3" } });
-  expect((await b.get("/settings")).text).not.toContain("Codex on");
+  expect((await b.settings()).text).not.toContain("Codex on");
   await b.settle();
   const saved = await b.post("/presets/add", { engine: CODEX.engine, model: CODEX.model, provider: CODEX.provider, effort: CODEX.effort, pays: CODEX.pays, version: readSettings(t.home.settings).version });
   expect(saved.status).toBe(200);
   await b.settle();
-  expect((await b.get("/settings")).text).toContain(`Codex on ${t.machine} needs an update to version 0.163.0 or newer.`);
+  expect((await b.settings()).text).toContain(`Codex on ${t.machine} needs an update to version 0.163.0 or newer.`);
   const form = { machine: t.machine, engine: "codex", answer: "yes" };
   await b.post("/engine-install", form);
   await runEngineInstalls({ ...t, sql: h.sql, runner: installer(t, "codex", true), platform: "linux" });
-  expect((await b.get("/settings")).text).toContain(`Codex could not be installed on ${t.machine}`);
+  expect((await b.settings()).text).toContain(`Codex could not be installed on ${t.machine}`);
   const runner = installer(t, "codex");
   await runEngineInstalls({ ...t, sql: h.sql, runner, platform: "linux" });
   expect(runner.calls).toHaveLength(0);
@@ -240,7 +240,7 @@ test("[IH16] adding a preset checks its old program, a failed install stays mark
   await b.post("/engine-install", form);
   await runEngineInstalls({ ...t, sql: h.sql, runner, platform: "linux" });
   expect(runner.calls).toHaveLength(2);
-  expect((await b.get("/settings")).html).not.toContain('action="/engine-install"');
+  expect((await b.settings()).html).not.toContain('action="/engine-install"');
   // An unused engine cannot be installed by a forged form.
   await b.post("/engine-install", { ...form, engine: "claude-code" });
   expect(await h.sql`select 1 from engine_programs where engine = 'claude-code' and installing = 'asked'`).toHaveLength(0);
@@ -276,16 +276,16 @@ appendFileSync(${JSON.stringify(calls)}, "probe\\n");
 setInterval(() => {}, 1000);
 `, { mode: 0o755 });
   const b = await testBoard(t);
-  const response = await Promise.race([b.get("/settings"), Bun.sleep(2000).then(() => null)]);
+  const response = await Promise.race([b.settings(), Bun.sleep(2000).then(() => null)]);
   expect(response?.status).toBe(200);
   for (let i = 0; i < 100 && !existsSync(calls); i++) await Bun.sleep(10);
   expect(existsSync(calls)).toBe(true);
-  expect((await b.get("/settings")).status).toBe(200);
+  expect((await b.settings()).status).toBe(200);
   expect(readFileSync(calls, "utf8")).toBe("probe\n");
   t.clock.advance(15_000);
   await b.settle();
   for (let i = 0; i < 2; i++) {
-    const page = await b.get("/settings");
+    const page = await b.settings();
     expect(page.status).toBe(200);
     expect(page.text).toContain("did not say its version");
     expect(page.html).toContain('action="/engine-install"');
@@ -501,7 +501,7 @@ test("[IH16] an added machine periodically detects removed and restored programs
   expect(await problem()).toBeNull();
   t.clock.advance(30_000); await x.attic.runtime!.idle();
   expect(await problem()).toBe("engine-missing");
-  const page = await x.board.get("/settings");
+  const page = await x.board.settings();
   expect(page.text).toContain("Claude Code is missing on Attic");
   expect(page.html).toContain('action="/engine-install"');
   expect((await x.board.post("/engine-install", { machine: "attic", engine: "claude-code", answer: "no" })).text).toContain("Claude Code is missing on Attic");
@@ -509,7 +509,7 @@ test("[IH16] an added machine periodically detects removed and restored programs
   writeFileSync(program, original, { mode: 0o755 });
   t.clock.advance(60_000); await x.attic.runtime!.idle();
   expect(await problem()).toBeNull();
-  expect((await x.board.get("/settings")).text).not.toContain("Claude Code is missing on Attic");
+  expect((await x.board.settings()).text).not.toContain("Claude Code is missing on Attic");
   expect(readSettings(t.home.settings).version).toBe(settings);
 }, SLOW);
 
@@ -523,11 +523,11 @@ import { appendFileSync } from "node:fs";
 appendFileSync(${JSON.stringify(calls)}, "probe\\n");
 setInterval(() => {}, 1000);
 `, { mode: 0o755 });
-  await b.get("/settings");
+  await b.settings();
   for (let i = 0; i < 200 && !existsSync(calls); i++) await Bun.sleep(10);
   expect(existsSync(calls)).toBe(true);
   t.clock.advance(15_000); await b.settle();
-  expect((await b.get("/settings")).text).toContain("did not say its version");
+  expect((await b.settings()).text).toContain("did not say its version");
   // The fake download preserves the official installer's command lookup and failed-version fallback
   // (https://opencode.ai/v2/install, check_version), then places a fake replacement locally.
   const replacement = join(t.root, "replacement.ts");
@@ -625,8 +625,8 @@ for (const source of ["probe", "check"] as const) test(`[IH16] an older ${source
   const t = h.t;
   rmSync(join(t.bin, "opencode"));
   const b = await testBoard(t);
-  await b.get("/settings"); await b.settle();
-  expect((await b.get("/settings")).text).toContain("OpenCode is missing");
+  await b.settings(); await b.settle();
+  expect((await b.settings()).text).toContain("OpenCode is missing");
   const started = join(t.root, "old-probe-started");
   writeFileSync(join(t.bin, "opencode"), `#!${process.execPath}
 import { writeFileSync } from "node:fs";
@@ -647,7 +647,7 @@ setInterval(() => {}, 1000);
   expect(await state()).toEqual({ problem: null, installing: "done" });
   expect(await h.sql`select 1 from warnings where machine = ${t.machine} and kind = 'engine-unread'`).toHaveLength(0);
   expect((await b.get("/")).text).not.toContain("did not say its version");
-  expect((await b.get("/settings")).html).not.toContain('action="/engine-install"');
+  expect((await b.settings()).html).not.toContain('action="/engine-install"');
   expect(await engineVersion(t.programs, t.clock, "opencode", t.home)).toBe("2.1.4");
 }, SLOW);
 

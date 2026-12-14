@@ -177,11 +177,11 @@ test("[SL15] while the system reports memory pressure no new per-message answer 
   expect(h.t.engines.calls().slice(before).filter((c) => !c.session)).toEqual([]);
   const board = await testBoard(h.t);
   expect((await board.get(`/chats/${trips.id}`)).text).toContain(line("stateWaitingMemory"));
-  expect((await board.get("/settings")).text).toContain(line("slotsHolds", { held: 1 }));
+  expect((await board.settings()).text).toContain(line("slotsHolds", { held: 1 }));
   // It eases, and the held answer starts.
   h.probe.under = false;
   expect(await soon(h, () => answered(h, waiting.id))).toBe(true);
-  expect((await board.get("/settings")).text).toContain(line("slotsHolds", { held: 1 }));
+  expect((await board.settings()).text).toContain(line("slotsHolds", { held: 1 }));
 }, SLOW);
 
 test("[SL21] when chats wait because the kept-running chats take every slot, the person's General says so once", async () => {
@@ -337,17 +337,17 @@ test("[SL10][SL28][SL12] on a fresh machine Max working chats reads 5; within mi
   const machine = h.t.machine;
   const file = () => JSON.parse(require("node:fs").readFileSync(h.t.home.settings, "utf8"));
   const version = () => require("../settings/settings.ts").readSettings(h.t.home.settings).version as string;
-  expect((await board.get("/settings")).html).toContain(`name="maxWorking" value="5"`);
+  expect((await board.settings()).html).toContain(`name="maxWorking" value="5"`);
   // Within its first minutes: 8 GB, 2 GB used by everything else, a margin of 1 GB, the release's 500 MB a chat.
   expect(await soon(h, async () => (await minutes(h)) > 0, 70)).toBe(true);
-  let page = (await board.get("/settings")).text;
+  let page = (await board.settings()).text;
   expect(page).toContain(line("slotsRecommendedFirst", { fits: 10, days: 1 }));
   // What it is made of, from the first estimate on: 8192 MB less 2048 MB and the margin leaves 5 GB, at 500 MB a chat.
   expect(page).toContain(line("slotsRecommended", { fits: 10, size: 500, engine: line("engineClaude"), free: line("slotsGigabytes", { amount: 5 }), days: 1 }));
   expect(page).toContain(line("buttonUseSlots", { fits: 10 }));
   // A week of measurements, with a nightly job that once used 3 GB: what it is made of.
   await h.sql`insert into memory_samples (machine, at, kind, bytes) values (${machine}, ${new Date(h.t.clock.now().getTime() - 6.6 * 86_400_000)}, 'other', ${3000 * MB})`;
-  page = (await board.get("/settings")).text;
+  page = (await board.settings()).text;
   expect(page).toContain(line("slotsRecommended", { fits: 8, size: 500, engine: line("engineClaude"), free: line("slotsGigabytes", { amount: 4.1 }), days: 7 }));
   // The machine never changes the number by itself.
   await h.run(70, ["turn"]);

@@ -972,7 +972,7 @@ test("[X26] quiet hours and important line types are set per person on the Board
   // Set on the Board's Settings page, where each of the household's people has their own form. The clock is at 09:00
   // in the household's zone.
   const b = await testBoard(h.t);
-  const page = (await b.get("/settings")).text;
+  const page = (await b.settings()).text;
   expect(page).toContain("Mara Lind");
   expect(page).toContain("Sam Okafor");
   expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved.");

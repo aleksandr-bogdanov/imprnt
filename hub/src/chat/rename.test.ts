@@ -87,13 +87,13 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   const { id: mara } = await h.person("Mara Lind", { discord: "111" });
   const { id: sam } = await h.person("Sam Okafor", { telegram: 502 });
   const b = await testBoard(h.t);
-  const page = await b.get("/settings");
+  const page = await b.get(`/settings/people/${sam}`);
   expect(page.html).toContain(`<form method="post" action="/people/name"><input type="hidden" name="person" value="${sam}">`);
-  expect(page.html).toContain(`name="name" value="Sam Okafor"><button type="submit" formaction="/people/name#person-${sam}">Rename</button>`);
+  expect(page.html).toContain(`name="name" value="Sam Okafor"><button type="submit" formaction="/people/name#name">Rename</button>`);
   // No vault here: the store and the General take the name, and the line names them.
   const renamed = await b.post("/people/name", { person: String(sam), name: "Sam Vale" });
   expect(renamed.text).toContain("Sam Okafor is now called Sam Vale. Changed: the people list and their General (now General Sam Vale).");
-  expect(renamed.html).toContain(`<h3>Sam Vale</h3>`);
+  expect(renamed.html).toContain(`>Sam Vale</h1>`);
   // Too long a name: refused in the person's card, what was typed still in the field, and nothing changed.
   const long = "S".repeat(101);
   const refused = await b.post("/people/name", { person: String(sam), name: long });
@@ -107,5 +107,6 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   writeFileSync(accountCore(h.t.programs), "process.exit(1);\n");
   const part = await b.post("/people/name", { person: String(mara), name: "Mara Vale" });
   expect(part.text).toContain("Mara Lind is now called Mara Vale. Changed: the people list. Not changed yet: their vault's person and their card (imprnt Core did not change them; press Rename again).");
-  expect(part.html).toContain(`<li class="set-card" id="person-${mara}"><div class="note set-note" role="status">`);
+  // The line stays beside Rename on the person's page.
+  expect(part.html).toMatch(/data-land="name"[^>]*><div class="note set-note" role="status">/);
 });

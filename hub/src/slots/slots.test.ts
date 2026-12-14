@@ -225,12 +225,12 @@ test("[SL11] a number set below the minimum runs as the minimum, and the Hub's c
   const checked = await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   expect(checked.findings.filter((f) => f.kind === "slots-below-minimum").map((f) => [f.what, f.todo])).toEqual([[{ key: "slotsBelowWhat", slots: { machine: h.t.machine, set: 1, least: 3 } }, { key: "slotsBelowTodo" }]]);
   const board = await testBoard(h.t);
-  expect((await board.get("/settings")).text).toContain(said);
+  expect((await board.settings()).text).toContain(said);
   // Set back at the minimum, the check sees the cause gone.
   slots(h, { maxWorking: 3 });
   const again = await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   expect(again.findings.some((f) => f.kind === "slots-below-minimum")).toBe(false);
-  expect((await board.get("/settings")).text).not.toContain(said);
+  expect((await board.settings()).text).not.toContain(said);
 }, 120_000);
 
 test("[SL10] the machine settings are read and saved only as the Hub home's own file: a link in its place, a dangling one included, is neither read nor saved through, and a file not there yet is made new", () => {

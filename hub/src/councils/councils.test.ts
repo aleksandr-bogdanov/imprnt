@@ -290,14 +290,14 @@ test("[CO07] with no seats named the person's default council sits; without one,
   await tool(ctx, "hub_council", { action: "stop" });
   // Their Default seats, set on the Board, and then their default council.
   const b = await testBoard(h.t);
-  let page = await b.get("/settings");
+  let page = await b.settings();
   expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "", seats: "2" })).text).toContain("Councils saved.");
   await tool(ctx, "hub_council", { action: "start", question: "Q2" });
   expect((await seats(h)).slice(3).map((w) => w.preset)).toEqual([presetId(OPUS), presetId(OPUS)]);
   await tool(ctx, "hub_council", { action: "stop" });
-  page = await b.get("/settings");
+  page = await b.settings();
   await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "Codex gpt-5.5 | | Argue for it.\nClaude Code opus | | Argue against it.", councils: "", seats: "" });
-  expect((await b.get("/settings")).html).toContain("Codex gpt-5.5 | | Argue for it.");
+  expect((await b.settings()).html).toContain("Codex gpt-5.5 | | Argue for it.");
   await tool(ctx, "hub_council", { action: "start", question: "Q3" });
   expect((await seats(h)).slice(5).map((w) => [w.preset, w.angle])).toEqual([[presetId(CODEX), "Argue for it."], [presetId(OPUS), "Argue against it."]]);
   await tool(ctx, "hub_council", { action: "stop" });
@@ -331,7 +331,7 @@ test("[CO09] a person asks for a named council by its name", async () => {
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   await h.run(2);
   const b = await testBoard(h.t);
-  const page = await b.get("/settings");
+  const page = await b.settings();
   await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "money: Codex gpt-5.5 | | Count the cost.; Claude Code opus", seats: "" });
   const ctx = await ownTurn(h, recipes.id, mara.id, "ask the money council");
   const asked = await tool(ctx, "hub_council", { action: "start", question: "Buy a new oven?", council: "Money" });
@@ -1516,7 +1516,7 @@ test("[CO07] the Board's council settings keep each seat's model: saving them un
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   await h.run(2);
   const b = await testBoard(h.t);
-  const page = await b.get("/settings");
+  const page = await b.settings();
   const form = page.html.slice(page.html.indexOf(`name="person" value="${mara.id}"`));
   const area = (name: string) => form.match(new RegExp(`<textarea name="${name}"[^>]*>([^<]*)</textarea>`))![1]!.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   expect(area("council")).toBe("Claude Code opus (sonnet) | | Argue | both ways.\nClaude Code opus");

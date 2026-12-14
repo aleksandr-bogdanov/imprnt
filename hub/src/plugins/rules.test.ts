@@ -92,7 +92,7 @@ test("[PL20][PL26] no tool switches a plugin: neither the Hub's server nor Core'
   for (let i = 0; i < 400 && (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length; i++) { await h.run(1); await Bun.sleep(25); }
   expect(readFileSync(h.t.home.settings, "utf8")).toBe(before);
   for (const name of [...hub, ...core]) expect(name).not.toMatch(/plugin|persona|instruction/i);
-  expect((await b.get("/plugins")).text).toContain("Wren: off");
+  expect((await b.get(`/settings/people/${mara}`)).text).toContain("Wren: off");
   await h.stop();
 }, SLOW);
 

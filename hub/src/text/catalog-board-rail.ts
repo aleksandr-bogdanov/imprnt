@@ -219,6 +219,7 @@ export const BOARD_RAIL_LINES = {
   keysGroupTools: board("Tool logins"),
   keysGroupInternal: board("The Hub's own passwords"),
   secretToolKeyWhere: board("Set on {person}'s page"),
+  planLoginsWho: board("Whose plan login runs where"),
   loginsNone: board("No plan logins yet. A setup on a plan asks for a sign-in on its machine"),
   loginMachinesNone: board("None ticked means every machine the household's chats run on"),
 

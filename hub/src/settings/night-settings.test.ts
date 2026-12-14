@@ -158,7 +158,7 @@ test("[X08][IH17] a retired Network key is ignored and absent from Board setting
   expect(SETTING_KEYS as string[]).not.toContain("network");
   expect(read.settings).not.toHaveProperty("network");
   const board = await testBoard(t);
-  expect((await board.get("/settings")).html).not.toContain('name="network"');
+  expect((await board.settings()).html).not.toContain('name="network"');
 });
 
 test("[X08][X19] the Board shows no Moved chats switch, since moving a chat is not built, and a settings file that holds it is read with nothing refused", async () => {
@@ -171,7 +171,7 @@ test("[X08][X19] the Board shows no Moved chats switch, since moving a chat is n
   expect(read.settings.checkEvery).toBe(37);
   expect(SETTING_KEYS as string[]).not.toContain("movedChats");
   expect(read.settings).not.toHaveProperty("movedChats");
-  const page = (await (await testBoard(t)).get("/settings")).html;
+  const page = (await (await testBoard(t)).settings()).html;
   expect(page).not.toContain('name="movedChats"');
   expect(page).not.toContain("Moved chats");
 });

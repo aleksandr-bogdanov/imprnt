@@ -63,7 +63,7 @@ test("[X13][LG22] a fresh household's default setup records a real cost from the
   expect(turn.cost).toBeCloseTo((28596 * 0.05 + 256 * 0.018 + 4 * 0.48) / 1e6, 12);
   // The person removes the built-in price on the Board: the file keeps it removed, and the next turn has no price.
   const b = await testBoard(h.t);
-  const version = (await b.get("/settings")).html.match(/name="version" value="([^"]+)"/)![1]!;
+  const version = (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   await b.post("/presets/price", { version, model: DEFAULT_PRICE.model, from: DEFAULT_PRICE.from, input: "", output: "", remove: "yes" });
   expect(readSettings(h.t.home.settings).agents.prices).toEqual([]);
   const second = h.discord.say(chat!.place, "111", "again");
@@ -543,7 +543,8 @@ test("[X26] the lines of logins and plans are types a person marks important: du
   expect((await lines(h, md!.place)).filter((l) => l.includes("has no login"))).toEqual([missing]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("has no login"))).toEqual([]);
   const b = await testBoard(h.t);
-  expect((await b.get("/settings")).text).toContain("A machine has no login yet");
+  const [first] = await h.sql`select id from people order by id limit 1`;
+  expect((await b.get(`/settings/people/${first.id}`)).text).toContain("A machine has no login yet");
 }, SLOW);
 
 test("[LG04] a login's person is one plain word: a setting that names a path is refused where settings are read and shown on the Board, and no login home outside the Hub's is ever made", async () => {
@@ -563,9 +564,9 @@ test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's t
   const h = await chatHome({ preset: OPUS });
   const { id: mara } = await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
-  const version = async () => (await b.get("/settings")).html.match(/name="version" value="([^"]+)"/)![1]!;
-  const page = (await b.get("/settings")).text;
-  for (const words of ["Background work stops at", "Plan logins", "Prices"]) expect(page).toContain(words);
+  const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
+  const page = (await b.get("/settings/agents")).text + (await b.get("/settings/keys")).text;
+  for (const words of ["Pause background work at", "Plan logins", "Prices"]) expect(page).toContain(words);
   await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "90" });
   expect(readSettings(h.t.home.settings).agents.presets[0]).toEqual({ ...OPUS, background: 70, notice: 80, hold: 90 });
   const refused = await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "101" });
@@ -573,7 +574,7 @@ test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's t
   expect(readSettings(h.t.home.settings).agents.presets[0]!.hold).toBe(90);
   await b.post("/presets/login", { version: await version(), engine: "codex", person: String(mara), machines: "attic, cellar" });
   expect(readSettings(h.t.home.settings).agents.logins).toEqual([{ engine: "codex", person: String(mara), machines: ["attic", "cellar"] }]);
-  expect((await b.get("/settings")).text).toContain("Codex: Mara Lind, on attic, cellar");
+  expect((await b.get("/settings/keys")).text).toContain("Codex: Mara Lind, on attic, cellar");
   await b.post("/presets/price", { version: await version(), model: "qwen/qwen3-coder", input: "0.4", output: "1.6", from: "2026-11-01" });
   expect(readSettings(h.t.home.settings).agents.prices).toEqual([DEFAULT_PRICE, { model: "qwen/qwen3-coder", input: 0.4, output: 1.6, from: "2026-11-01" }]);
   await b.post("/presets/price", { version: await version(), model: "qwen/qwen3-coder", from: "2026-11-01", input: "", output: "", remove: "yes" });

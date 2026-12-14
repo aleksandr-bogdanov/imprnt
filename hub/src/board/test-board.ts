@@ -10,6 +10,8 @@ export interface TestBoard {
   get(path: string, headers?: Record<string, string>): Promise<{ status: number; html: string; text: string }>;
   /** A press: a form posted from the Board's own page, unless the headers say otherwise. */
   post(path: string, form: Record<string, string>, headers?: Record<string, string>): Promise<{ status: number; html: string; text: string }>;
+  /** Every Settings page read as one: the seven tabs and each person's own page, for a test that looks for a setting wherever it lives. */
+  settings(): Promise<{ status: number; html: string; text: string }>;
   /** Waits for a scheduled tick and the check now running, if any. */
   settle(): Promise<void>;
   stop(): Promise<void>;
@@ -29,9 +31,16 @@ export async function testBoard(t: TestHome, more: Partial<BoardDeps> = {}): Pro
   onDone(() => board.stop());
   const base = `http://127.0.0.1:${port}`;
   const answer = async (res: Response) => { const html = await res.text(); return { status: res.status, html, text: textOf(html) }; };
+  const get = async (path: string, headers: Record<string, string> = {}) => answer(await fetch(base + path, { headers: { "sec-fetch-site": "none", ...headers } }));
+  const settings = async () => {
+    const tabs = await Promise.all(["agents", "people", "chats", "machines", "keys", "household", "advanced"].map((tab) => get(`/settings/${tab}`)));
+    const people = [...new Set([...tabs[1]!.html.matchAll(/href="\/settings\/people\/(\d+)"/g)].map((m) => m[1]!))];
+    const pages = [...tabs, ...await Promise.all(people.map((id) => get(`/settings/people/${id}`)))];
+    return { status: Math.max(...pages.map((p) => p.status)), html: pages.map((p) => p.html).join("\n"), text: pages.map((p) => p.text).join("\n") };
+  };
   return {
     board, port,
-    get: async (path, headers = {}) => answer(await fetch(base + path, { headers: { "sec-fetch-site": "none", ...headers } })),
+    get, settings,
     post: async (path, form, headers = {}) => answer(await fetch(base + path, {
       method: "POST", body: new URLSearchParams(form),
       headers: { "content-type": "application/x-www-form-urlencoded", origin: base, "sec-fetch-site": "same-origin", ...headers },

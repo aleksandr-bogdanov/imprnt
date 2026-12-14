@@ -88,7 +88,7 @@ test("[X03][X19][BD17] empty and unreadable gap batches are reported once per ch
     expect(events.filter((e) => e === "logGapUnreadable")).toHaveLength(1);
     const page = (await b.get("/")).text;
     expect(page).not.toContain("the Hub&#39;s database does not answer");
-    await b.get("/settings"); await b.get("/"); await b.settle();
+    await b.settings(); await b.get("/"); await b.settle();
     expect(events.filter((e) => e === "logGapUnreadable")).toHaveLength(1);
     const cli = await t.cli(["check"]);
     expect(cli.code).not.toBe(2);

@@ -72,12 +72,12 @@ test("[IH16] Settings probes obey machine admission and shared Stop, then can be
   onDone(() => b.stop());
   const ids = probe(t);
   await sql`update machines set closed = true where machine = ${t.machine}`;
-  await b.get("/settings");
+  await b.settings();
   expect(await Promise.race([b.settle().then(() => true), Bun.sleep(2000).then(() => false)])).toBe(true);
   expect(ids()).toEqual([]);
   expect(await sql`select 1 from jobs where kind = 'engine-check' and stopped_at is null`).toHaveLength(0);
   await sql`update machines set closed = false where machine = ${t.machine}`;
-  await b.get("/settings");
+  await b.settings();
   await until(() => ids().length === 2);
   expect(await sql`select 1 from jobs where kind = 'engine-check' and stopped_at is null`).toHaveLength(1);
   await sql`update jobs set stop_asked = true where kind = 'engine-check' and stopped_at is null`;
@@ -86,7 +86,7 @@ test("[IH16] Settings probes obey machine admission and shared Stop, then can be
   expect(await Promise.race([Promise.all(stopping).then(() => true), Bun.sleep(3000).then(() => false)])).toBe(true);
   expect(ids().some(alive)).toBe(false);
   expect(await sql`select 1 from jobs where kind = 'engine-check' and stopped_at is null`).toHaveLength(0);
-  await b.get("/settings");
+  await b.settings();
   await until(() => ids().length === 4);
   await b.stop();
   expect(ids().some(alive)).toBe(false);

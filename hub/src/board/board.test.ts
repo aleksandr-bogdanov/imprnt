@@ -65,7 +65,7 @@ test("[BD01][X30] the Board listens only on the machine's Tailscale address and 
     expect(r.html).not.toMatch(/type="password"|sign in|log in/i);
   }
   // Anyone on the network changes a setting, with no sign-in.
-  const page = await b.get("/settings");
+  const page = await b.settings();
   const saved = await b.post("/settings", { version: versionOf(page.html), checkEvery: "30" });
   expect(saved.text).toContain("Saved.");
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(30);
@@ -84,7 +84,7 @@ test("[BD02] the Board answers on port 1337 unless the settings name another", a
 test("[BD03] a request under another host name, or a press another website sent, gets not found and changes nothing", async () => {
   const { t, b } = await ready();
   const before = readFileSync(t.home.settings, "utf8");
-  const page = await b.get("/settings");
+  const page = await b.settings();
   const version = versionOf(page.html);
   const foreign = await b.get("/", { host: "rebound.example:" + b.port });
   expect(foreign.status).toBe(404);
@@ -112,7 +112,7 @@ test("[BD03] a request under another host name, or a press another website sent,
 
 test("[BD04] a press from the Board's own machine counts like any other press, under its address or one of its other names", async () => {
   const { t, b } = await ready();
-  let page = await b.get("/settings");
+  let page = await b.settings();
   const r = await b.post("/settings", { version: versionOf(page.html), freshCheckAfter: "20" });
   expect(r.status).toBe(200);
   expect(r.text).toContain("Saved.");
@@ -139,7 +139,7 @@ test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboar
   expect((await b.get("/workers")).text).toContain("No workers yet.");
   expect((await b.get("/watchers")).text).toContain("Watchers are not in this version of the Hub yet.");
   expect((await b.get("/backup")).text).toContain("No backup is set up yet.");
-  const page = await b.get("/settings");
+  const page = await b.settings();
   await b.post("/settings", { version: versionOf(page.html), dashboards: "http://grafana.local:3000" });
   expect((await b.get("/")).html).toContain(`<a href="/dashboards">Dashboards</a>`);
   const dash = await b.get("/dashboards");
@@ -150,7 +150,7 @@ test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboar
 
 test("[BD08] every page and every button works from a phone's browser: a viewport, no fixed width, no script, every button a plain form", async () => {
   const { b, t } = await ready();
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), dashboards: "http://grafana.local:3000" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), dashboards: "http://grafana.local:3000" });
   for (const path of [...PAGES, "/dashboards", "/nowhere"]) {
     const { html } = await b.get(path);
     expect(html).toContain(`<meta name="viewport" content="width=device-width, initial-scale=1">`);
@@ -167,7 +167,7 @@ test("[BD08] every page and every button works from a phone's browser: a viewpor
 test("[BD10] every page shows its times in the household's time zone and names the zone", async () => {
   const { b } = await ready();
   for (const path of PAGES) expect((await b.get(path)).text).toContain(`Times are ${DEFAULTS().timeZone}`);
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), timeZone: "Pacific/Auckland" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), timeZone: "Pacific/Auckland" });
   const status = await b.get("/");
   expect(status.text).toContain("Times are Pacific/Auckland");
   // The check ended at the pinned 09:00 UTC, which is 22:00 in Auckland.
@@ -178,7 +178,7 @@ test("[BD10] every page shows its times in the household's time zone and names t
 
 test("[BD14] a saved setting works from the next request, with no restart", async () => {
   const { t, b } = await ready();
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), timeZone: "Asia/Tokyo", logLevel: "debug" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), timeZone: "Asia/Tokyo", logLevel: "debug" });
   expect((await b.get("/")).text).toContain("Times are Asia/Tokyo");
   // The history's level follows at once too: the check's own debug entry now shows.
   expect((await b.get("/")).text).toContain("The check ran and found 0 warnings.");
@@ -225,7 +225,7 @@ test("[BD17] Check again answers at once and never holds the Board; Status says 
     expect(pressed!.text).toContain("Checking. It takes about half a minute.");
     expect(pressed!.text).toContain("Checking now");
     expect(b.board.checking()).toBe(true);
-    expect((await b.get("/settings")).status).toBe(200);
+    expect((await b.settings()).status).toBe(200);
   } finally {
     // Let go whatever happened, so a failure leaves nothing waiting behind it.
     t.tailscale.held = null;
@@ -261,7 +261,7 @@ test("[BD18] the check also runs by itself every Check every minutes, read at ea
   t.clock.advance(60_000);
   await b.settle();
   expect(await runs()).toBe(2);
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), checkEvery: "5", freshCheckAfter: "1000" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), checkEvery: "5", freshCheckAfter: "1000" });
   t.clock.advance(5 * 60_000);
   await b.settle();
   expect(await runs()).toBe(3);
@@ -486,13 +486,13 @@ test("[X29] the log level setting decides what the logs record and what the Boar
   expect(log()).toContain(" info The Board started on port ");
   expect(log()).not.toContain(" debug ");
   expect((await b.get("/")).text).not.toContain("The check ran and found");
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), logLevel: "debug" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), logLevel: "debug" });
   t.clock.advance(60_000);
   await b.post("/check", {});
   await b.settle();
   expect(log()).toContain(" debug A check started.");
   expect((await b.get("/")).text).toContain("The check ran and found 0 warnings.");
-  await b.post("/settings", { version: versionOf((await b.get("/settings")).html), logLevel: "error" });
+  await b.post("/settings", { version: versionOf((await b.settings()).html), logLevel: "error" });
   const before = log();
   t.tailscale.current = null;
   t.clock.advance(60_000);
@@ -540,7 +540,7 @@ test("[BD46][BD56] a save from a page opened before another change is refused, w
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(45);
   // A save over a settings file that does not parse is refused too, rather than writing the defaults over it.
   writeFileSync(t.home.settings, "{ not json");
-  const unread = await b.post("/settings", { version: versionOf((await b.get("/settings")).html), checkEvery: "50" });
+  const unread = await b.post("/settings", { version: versionOf((await b.settings()).html), checkEvery: "50" });
   expect(unread.text).toContain("Not saved: the settings cannot be read, and saving now would replace everything set in them.");
   expect(readFileSync(t.home.settings, "utf8")).toBe("{ not json");
   await b.stop();

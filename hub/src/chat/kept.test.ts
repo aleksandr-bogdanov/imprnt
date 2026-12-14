@@ -177,7 +177,7 @@ test("[SL05] a Stop in the middle of a kept-running chat's answer ends the turn 
 test("[SL03] every chat with no switch of its own follows the household default, Per message unless Settings changes it; a chat's own switch overrides it", async () => {
   const { h, mara } = await household();
   const board = await testBoard(h.t);
-  expect((await board.get("/settings")).text).toContain(line("settingKeptRunning"));
+  expect((await board.get("/settings/chats")).text).toContain(line("settingKeptRunning"));
   const plain = await keptChat(h, mara.id, "Budget", null);
   const own = await keptChat(h, mara.id, "Trips", false);
   await h.run(3);

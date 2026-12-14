@@ -29,7 +29,7 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
   let asked = "";
   const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => {
     // While it waits, the Board shows the request with Yes and a name field.
-    asked = (await x.board.get("/settings")).text;
+    asked = (await x.board.settings()).text;
     // The request is kept as it was shown: another key for its name, or a name whose login is another machine's or
     // the cluster's administrator, is refused, and the Yes approves the attic's own key.
     expect(await joinAs("attic", "2".repeat(64))).toEqual({ state: "refused" });
@@ -259,7 +259,7 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
   })).json();
   const first = "1".repeat(64), second = "2".repeat(64);
   expect(await ask(first)).toEqual({ state: "asking" });
-  const firstCard = (await x.board.get("/settings")).html.match(/name="request" value="([^"]+)"/)![1]!;
+  const firstCard = (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   expect(await ask(second)).toEqual({ state: "refused" });
   const settings = readSettings(x.h.t.home.settings);
   expect((await x.board.post("/settings", { version: settings.version, joinKeyLife: "1" })).status).toBe(200);
@@ -271,14 +271,14 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
   expect((await x.h.sql`select 1 from machines where machine = 'lost'`).length).toBe(0);
   expect(await ask(second)).toEqual({ state: "asking" });
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: firstCard })).status).toBe(404);
-  const card = await x.board.get("/settings");
+  const card = await x.board.settings();
   const secondCard = card.html.match(/name="request" value="([^"]+)"/)![1]!;
   expect(card.text).toContain("Remove pending join");
   expect(card.html).toContain(`name="request" value="${secondCard}"`);
   expect((await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: firstCard })).status).toBe(404);
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is free again.");
   expect(await ask(first)).toEqual({ state: "asking" });
-  const thirdCard = (await x.board.get("/settings")).html.match(/name="request" value="([^"]+)"/)![1]!;
+  const thirdCard = (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: thirdCard });
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: firstCard })).status).toBe(404);
   for (let minute = 0; minute < 16; minute++) { x.h.t.clock.advance(60_000); await x.board.settle(); }
@@ -298,7 +298,7 @@ for (const action of ["yes", "remove-pending"]) test(`[IH22] stale ${action} can
     method: "POST", headers: machineHeaders({ machine: "retry", key: "a".repeat(64), verifier: scramVerifier("invented-password") }),
     body: JSON.stringify({ machine: "retry", key: "a".repeat(64), verifier: scramVerifier("invented-password") }),
   }).then(r => r.json());
-  const card = async () => (await x.board.get("/settings")).html.match(/name="request" value="([^"]+)"/)![1]!;
+  const card = async () => (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   expect(await ask()).toEqual({ state: "asking" });
   const old = await card();
   x.h.t.clock.advance(16 * 60_000); await x.board.settle();

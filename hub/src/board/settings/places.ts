@@ -29,7 +29,7 @@ function planLogins(page: Page, v: SettingsView): string {
     `<div class="f"><label for="login-person">${t(page, "loginPerson")}</label><select id="login-person" name="person"><option value="">${t(page, "loginEveryone")}</option>${people.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></div>` +
     `<fieldset class="f"><legend>${t(page, "loginMachines")}</legend><div class="checks">${boxes}</div><input type="hidden" name="machines" value=""><p class="hint">${t(page, "loginMachinesNone")}</p></fieldset>` +
     `<div class="actions"><button type="submit" formaction="/presets/login#plan-logins" formnovalidate>${t(page, "presetAdd")}</button></div></form></details>`;
-  return `<section class="sgrp" id="plan-logins"><h2 class="sgrp-h">${t(page, "loginsHeading")}</h2><div data-land="plan-logins"><p class="hint">${t(page, "loginsAbout")}</p>` +
+  return `<section class="sgrp" id="plan-logins"><h2 class="sgrp-h">${t(page, "planLoginsWho")}</h2><div data-land="plan-logins"><p class="hint">${t(page, "loginsAbout")}</p>` +
     (rows ? `<ul class="lines">${rows}</ul>` : `<p class="empty">${t(page, "loginsNone")}</p>`) + add + `</div></section>`;
 }
 

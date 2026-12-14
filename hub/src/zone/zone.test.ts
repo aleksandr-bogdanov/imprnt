@@ -156,7 +156,7 @@ releaseTest("[SZ20] a join that fails stays as work with its warning: the person
   try { r = await addAs(x.h, "Sam Okafor", "222"); } finally { chmodSync(ref, 0o755); }
   expect("added" in r && r.warning.join(" ")).toContain("could not get the shared notes");
   const board = await testBoard(x.h.t);
-  expect((await board.get("/settings")).text).toContain("Sam Okafor's vault could not get the shared notes");
+  expect((await board.get("/settings/people")).text).toContain("Sam Okafor's vault could not get the shared notes");
   await withMachine(x, () => joinsLeft({ home: x.h.t.home, programs: x.h.t.programs, bun: process.execPath, sql: x.h.sql, machine: x.h.t.machine, clock: x.h.t.clock }));
   const sam = Number((await x.h.sql`select id, zone_join from people where name = 'Sam Okafor'`)[0].id);
   expect((await x.h.sql`select zone_join from people where id = ${sam}`)[0].zone_join).toBeNull();
@@ -169,7 +169,7 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
   const rules = readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8");
   expect(rules.indexOf("Mara Lind")).toBeLessThan(rules.indexOf(PAGE_221));
   const board = await testBoard(x.h.t);
-  expect((await board.get("/settings")).html).toContain(`href="/zone"`);
+  expect((await board.get("/settings/household")).html).toContain(`href="/settings/household/shared-notes"`);
   const before = readFileSync(join(x.zone("Sam Okafor"), "_rules.md"), "utf8");
   // A heading the household writes is part of the rule text, never where it ends.
   const text = `${PAGE_221}\n\n## Pets\n\n7. Pets: household.`;

@@ -69,7 +69,7 @@ releaseTest("[IH26][IH27][IH28][CH02][CH09][CH11][CH20][CH52][CH53][CH25][IH15][
   // The server lives with the account only, never in the settings file as a second copy.
   expect(readFileSync(t.home.settings, "utf8")).not.toContain("server");
   const board = await testBoard(t);
-  const settings = await board.get("/settings");
+  const settings = await board.settings();
   expect(settings.text).toContain("Discord · Cedar room");
   expect(settings.text).toContain("Discord · Lind household");
   expect((await board.get("/secrets")).text).toContain("Cedar room");

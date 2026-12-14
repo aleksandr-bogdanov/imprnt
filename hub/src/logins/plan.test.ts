@@ -349,8 +349,8 @@ test("[EN32] each person sets one fallback setup on the Board's Settings page, o
   setting(h, { presets: [OPUS, KEYED], household: presetId(OPUS) });
   const { id } = await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
-  const page = await b.get("/settings");
-  expect(page.text).toContain("Fallback setup none");
+  const page = await b.get(`/settings/people/${id}`);
+  expect(page.text).toContain("When Mara Lind's plan is used up Wait for it to reset");
   const version = page.html.match(/name="version" value="([^"]+)"/)![1]!;
   await b.post("/presets/person", { version, person: String(id), preset: "", model: "", machine: "", fallback: presetId(KEYED) });
   expect(readSettings(h.t.home.settings).agents.people[String(id)]).toEqual({ fallback: presetId(KEYED) });

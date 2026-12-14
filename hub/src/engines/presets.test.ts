@@ -34,7 +34,7 @@ async function board() {
   const r = await t.install();
   if (r.code !== 0) throw new Error(r.said.join("\n"));
   const b = await testBoard(t);
-  const version = async () => (await b.get("/settings")).html.match(/name="version" value="([^"]+)"/)![1]!;
+  const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   const press = async (path: string, form: Record<string, string>) => b.post(path, { version: await version(), ...form });
   return { t, b, press };
 }
@@ -84,7 +84,7 @@ test("[EN04] a preset's Room is set on the Board with the preset, 200,000 tokens
   const saved = readSettings(t.home.settings).agents.presets.find((p) => p.engine === "claude-code")!;
   expect(saved.room).toBe(400_000);
   expect(presetId(saved)).toBe(presetId(OPUS));
-  const page = (await b.get("/settings")).text;
+  const page = (await b.settings()).text;
   expect(page).toContain("Room: 400,000 tokens");
   // The default setup names no room, and reads the default.
   expect(page).toContain("Room: 200,000 tokens");
@@ -109,7 +109,7 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   const ids = await addPeople(t, "Mara Lind", "Dr Rossi");
   const [mara, rossi] = [ids["Mara Lind"]!, ids["Dr Rossi"]!];
   // Each of the household's people has their own form, by the store's list.
-  const page = (await b.get("/settings")).text;
+  const page = (await b.settings()).text;
   expect(page).toContain("Mara Lind");
   expect(page).toContain("Dr Rossi");
   expect((await press("/presets/add", { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" })).text).toContain("Added Codex gpt-5.5.");
@@ -249,8 +249,8 @@ test("[EN25] obsolete catalog choices leave the cache, both Board forms and refu
   h.script({ efforts: ["default", "none", "old-effort"], steps: [{ text: "Answered." }] });
   await answer();
   expect(await cachedEfforts(h.sql, preset, preset.model, h.t.machine)).toEqual(["default", "none", "old-effort"]);
-  expect((await b.get("/settings")).html).toContain('<option value="none">OpenCode: none</option>');
-  expect((await b.get("/settings")).html).toContain('<option value="old-effort">OpenCode: old-effort</option>');
+  expect((await b.settings()).html).toContain('<option value="none">OpenCode: none</option>');
+  expect((await b.settings()).html).toContain('<option value="old-effort">OpenCode: old-effort</option>');
   h.script({ efforts: ["default", "none", "new-effort"], steps: [{ text: "Answered." }] });
   await answer();
   const choices = await cachedEfforts(h.sql, preset, preset.model, h.t.machine);
@@ -263,7 +263,7 @@ test("[EN25] obsolete catalog choices leave the cache, both Board forms and refu
   // Each form offers only what an engine listed, under the engine that listed it: no fixed list, no other engine's names.
   const offered = (html: string) => [...html.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="[^"]*">([^<]*)</g)].map((o) => o[1]);
   expect(offered((await b.get(`/chats/${c.id}`)).html)).toEqual(["default", "none", "new-effort"]);
-  expect(offered((await b.get("/settings")).html).sort()).toEqual(["OpenCode: default", "OpenCode: new-effort", "OpenCode: none"]);
+  expect(offered((await b.settings()).html).sort()).toEqual(["OpenCode: default", "OpenCode: new-effort", "OpenCode: none"]);
   const advice = effortFix({ ...preset, effort: "high" }, preset.model, choices);
   expect(advice).toContain("none, new-effort");
   expect(advice).not.toContain("old-effort");
@@ -376,7 +376,7 @@ test("[EN25][EN21] a machine on an older engine version holds nothing on one run
   const offered = (html: string) => [...html.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="([^"]*)">/g)].map((o) => o[1]);
   expect(offered((await b.get(`/chats/${c.id}`)).html)).not.toContain("laptop-only");
   // Add an agent setup may run on either machine, so it offers the laptop's version's efforts too.
-  expect((await b.get("/settings")).html).toContain('<option value="laptop-only">Claude Code: laptop-only</option>');
+  expect((await b.settings()).html).toContain('<option value="laptop-only">Claude Code: laptop-only</option>');
   // Once this machine's version lists efforts without it too, a household setup on it is refused at the save.
   await h.sql`insert into model_efforts (engine, version, provider, model, efforts) values ('claude-code', '2.1.341', 'anthropic', 'claude-opus-4-6', ${JSON.stringify(listed)}::text::jsonb)`;
   expect((await b.post("/presets/add", { ...form, model: "claude-opus-4-6", effort: "turbo", version: readSettings(h.t.home.settings).version })).text).toContain("Not added: its engine does not take the effort turbo for model claude-opus-4-6. It takes low, medium, high, xhigh, max");
@@ -573,7 +573,7 @@ test("[EN23] a preset has a one-line description, shown where it is set up; with
   expect(presetProblem({ ...OPUS, description: "two\nlines" })).toBe("its description is not one line");
   const { press, b } = await board();
   await press("/presets/add", OPUS_FORM);
-  const page = (await b.get("/settings")).text;
+  const page = (await b.settings()).text;
   expect(page).toContain("Opus on your Claude plan");
   expect(page).toContain(`OpenCode ${DEFAULT_MODEL}`);
   // Nobody reads or types an ID.

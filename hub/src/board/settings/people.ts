@@ -166,7 +166,7 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
   const head = paneHead(page, esc(p.name), t(page, "personBlurb", { app: app || line("personAppUnknown"), person: p.name }), { href: "/settings/people", label: t(page, "settingsGroupPeople") });
   const join = p.zone_join ? `<p class="note">${esc(p.zone_join)}</p>` : "";
   // Their name, changed everywhere the Hub wrote it by one press (BD60).
-  const rename = `<form method="post" action="/people/name" class="form"><input type="hidden" name="person" value="${esc(id)}">` +
+  const rename = `<form method="post" action="/people/name"><input type="hidden" name="person" value="${esc(id)}">` +
     field(`name-${id}`, t(page, "personNameLabel"), `<div class="row"><input id="name-${id}" class="short" autocomplete="off" spellcheck="false" name="name" value="${esc(p.name)}"><button type="submit" formaction="/people/name#name">${t(page, "personRename")}</button></div>`) + `</form>`;
   const tools = (v.panes?.tools ?? "") + toolSettings(page, v.agents, hiddenOf(v), [{ id: p.id, name: p.name }], v.presetDraft?.action === "/presets/tool" && v.presetDraft.fields.remove !== "yes",
     Boolean(v.presetDraft?.action === "/presets/tool" && (v.presetDraft.fields.clientId || v.presetDraft.fields.scopes)), p.id);
@@ -176,7 +176,7 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
     group("councils", t(page, "councilsHeading"), `<p class="hint">${t(page, "councilsAbout")}</p>` + councilsForm(page, v.agents, id, hiddenOf(v), (v.machines ?? []).map((m) => m.name))) +
     group("tools", t(page, "toolSettingsHeading"), tools) +
     group("plugins", t(page, "pluginsHeading"), v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +
-    group("name", t(page, "personNameLabel"), rename);
+    group("name", t(page, "personRename"), rename);
 }
 
 /** The People tab, a person's page, or Add a person. */

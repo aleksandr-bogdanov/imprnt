@@ -28,8 +28,8 @@ test("[CO27][SL11] council reservations set the same minimum for admission, Boar
   const checked = await runCheck({ ...h.t });
   expect(checked.findings.find((f) => f.kind === "slots-below-minimum")!.what.slots).toMatchObject({ set: 2, least: 3 });
   const b = await testBoard(h.t);
-  expect((await b.get("/settings")).text).toContain("3");
-  expect((await b.get("/settings")).text).toContain("below");
+  expect((await b.settings()).text).toContain("3");
+  expect((await b.settings()).text).toContain("below");
   // A kept-running council chat reserves only once.
   await h.sql`update chats set kept = true where name = 'Garden'`;
   expect((await slotCount(h.sql, readSettings(h.t.home.settings), h.t.machine)).minimum).toBe(3);

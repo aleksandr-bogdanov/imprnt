@@ -42,7 +42,7 @@ for (const version of ["1.1.0", "1.3.0", "1.2.0"]) {
     ]);
     await x.run(2);
     expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.2.0");
-    const page = await x.board.get("/settings");
+    const page = await x.board.settings();
     if (version === "1.1.0") expect(page.text).toContain("Version 1.4.0 available.");
     else expect(page.html).not.toContain('action="/machines/update"');
   }, 120_000);

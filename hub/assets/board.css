@@ -554,7 +554,7 @@ html.js form[data-group]:not(.dirty) .group-save { display: none; }
 body.settings .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 
 /* Keys and logins, Machines and a person's own parts. */
-.sec-row, .line-row { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.sec-list > li, .line-row { border-bottom: 1px solid var(--line); padding: 14px 0; }
 .line-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 16px; justify-content: space-between; }
 .mach-row > p, .mach-row > .note { margin-top: 2px; }
 .mach-row form[data-group] { margin-top: 8px; }

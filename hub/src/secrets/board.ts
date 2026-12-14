@@ -75,7 +75,7 @@ function rowOf(page: Page, e: Entry, people: Map<number, string>, users: string[
   // A person's tool login and tool key are set on that person's page, so their rows lead there.
   const person = kind === "tool-login" || kind === "tool-key" ? e.name.split("/")[1] : undefined;
   const login = person ? `<p class="sec-go"><a href="/settings/people/${esc(person)}#tools">${t(page, kind === "tool-key" ? "secretToolKeyWhere" : isSet ? "secretLoginChange" : "secretLoginWhere", { person: people.get(Number(person)) ?? person })}</a></p>` : "";
-  return `<li class="sec-row" id="${card}" data-land="${card}"><div class="sec-facts${isSet ? "" : " unset"}">${title}${sep}<span class="sec-line sec-state">${isSet ? "" : dot("bad")}${setWords(page, e)}</span>${sep}${usedLine}</div>` +
+  return `<li><div class="sec-facts${isSet ? "" : " unset"}" id="${card}" data-land="${card}">${title}${sep}<span class="sec-line sec-state">${isSet ? "" : dot("bad")}${setWords(page, e)}</span>${sep}${usedLine}</div>` +
     `${servers ? `<p class="soft small">${t(page, "secretDiscordServer", { server: servers })}</p>` : ""}${value}${login}${set}${buttons}</li>`;
 }
 

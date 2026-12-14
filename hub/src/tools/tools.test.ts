@@ -1035,7 +1035,7 @@ test("[LG33] a tool's fixed key is typed on the Board, kept in a file only the H
 test("[LG30][LG33] the Board's Tool form adds, changes and removes a person's tool: its address, a sign-in or a key, a client ID and scopes", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
-  expect((await b.get("/settings")).text).toContain("Tools");
+  expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("Tools");
   const press = async (form: Record<string, string>) => (await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), url: "", login: "", clientId: "", scopes: "", ...form })).text;
   const mcp = () => readSettings(x.h.t.home.settings).agents.people[String(x.mara)]?.mcp ?? {};
   expect(await press({ name: "notes", url: "https://notes.example.test/mcp", login: "key" })).toContain("Saved.");
@@ -1163,14 +1163,14 @@ test("[LG30][IH25] disabled Tailscale HTTPS gives the Board one line with the fi
   x.h.t.tailscale.httpsEnabled = false;
   const b = await testBoard(x.h.t);
   const fix = "Tool sign-in needs Tailscale HTTPS; enable HTTPS Certificates on the DNS page of the Tailscale admin console. The Board has no button for it.";
-  expect((await b.get("/tools")).text.split(fix).length - 1).toBe(1);
+  expect((await b.get(`/settings/people/${x.mara}`)).text.split(fix).length - 1).toBe(1);
   expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text.split(fix).length - 1).toBe(1);
   expect(x.auth.clients.size).toBe(0);
   expect((await x.h.sql`select 1 from tool_signins`).length).toBe(0);
   x.h.t.tailscale.httpsEnabled = true;
   x.h.t.clock.advance(60_000);
   await b.settle();
-  expect((await b.get("/tools")).text).not.toContain(fix);
+  expect((await b.get(`/settings/people/${x.mara}`)).text).not.toContain(fix);
   expect(linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html)).toContain("/authorize?");
 }, SLOW);
 
@@ -1181,14 +1181,14 @@ test("[LG30][IH25] refused certificate access names the exact operator fix and r
   const b = await testBoard(x.h.t);
   const fix = "Tool sign-in needs certificate access; on the main machine run sudo tailscale set --operator=hub-user.";
   expect(x.h.t.tailscale.commands.some(c => c[0] === "cert")).toBe(true);
-  expect((await b.get("/tools")).text.split(fix).length - 1).toBe(1);
+  expect((await b.get(`/settings/people/${x.mara}`)).text.split(fix).length - 1).toBe(1);
   expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text.split(fix).length - 1).toBe(1);
   expect(x.auth.clients.size).toBe(0);
   expect((await x.h.sql`select 1 from tool_signins`).length).toBe(0);
   // The person runs the grant at the terminal; the fake runner only records the sudo command.
   expect(await x.h.t.tailscale.setOperator({ programs: x.h.t.programs, clock: x.h.t.clock, runner: x.h.t.runner, terminal: () => true })).toBe(true);
   x.h.t.clock.advance(60_000); await b.settle();
-  expect((await b.get("/tools")).text).not.toContain(fix);
+  expect((await b.get(`/settings/people/${x.mara}`)).text).not.toContain(fix);
   expect(linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html)).toContain("/authorize?");
 }, SLOW);
 

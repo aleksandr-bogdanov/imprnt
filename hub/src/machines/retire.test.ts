@@ -20,7 +20,7 @@ const DAY = 86_400_000;
 
 /** The attic's card on Settings, as a person reads it, or "" when the Board shows none. */
 async function card(x: Household): Promise<string> {
-  const text = (await x.board.get("/settings")).text;
+  const text = (await x.board.settings()).text;
   const at = text.indexOf("Attic An added machine");
   return at < 0 ? "" : text.slice(at, text.indexOf("Rename", at) + 100);
 }
@@ -39,7 +39,7 @@ async function gone(x: Household): Promise<void> {
   // Only the warning of what a machine retired as gone held names it, and it stays until Seen (SE20).
   expect(JSON.stringify((await warnings(x.h.sql)).filter((w) => w.kind !== "secrets-gone"))).not.toContain("attic");
   expect(await card(x)).toBe("");
-  expect((await x.board.get("/settings")).text).not.toContain("Attic");
+  expect((await x.board.settings()).text).not.toContain("Attic");
 }
 
 test("[IH30][BD51] Retire machine with a vault copy not synced changes nothing and names what is left; once it synced, the machine is retired and its chats are marked to be archived with their history", async () => {
@@ -142,7 +142,7 @@ test("[IH31] after a retire no warning names the machine, its login and key are 
 test("[IH32][BD51] the main machine's card has no Retire machine button, and a retire pressed for it changes nothing", async () => {
   const x = await twoMachines();
   await x.joined();
-  const page = await x.board.get("/settings");
+  const page = await x.board.settings();
   const main = page.html.slice(page.html.indexOf(`<h3>${x.h.t.machine}</h3>`), page.html.indexOf("<h3>Attic</h3>"));
   expect(main).toContain("The main machine: it holds the database and runs the chat connections and the Board. It cannot be retired.");
   expect(main).not.toContain("/machines/retire");
@@ -195,7 +195,7 @@ test("[IH33] a person says a machine is gone: its card offers Retire as gone at 
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired. The Hub no longer expects it.");
   // Gone after is a setting on the Board, 7 days unless changed.
   expect(readSettings(x.h.t.home.settings).settings.goneAfter).toBe(7);
-  expect((await x.board.get("/settings")).text).toContain("Gone after days How many days an added machine goes unseen before its card offers Retire as gone.");
+  expect((await x.board.settings()).text).toContain("Gone after days How many days an added machine goes unseen before its card offers Retire as gone.");
 }, SLOW);
 
 test("[IH31] the usage pass never recreates a retired machine's broken-login warning", async () => {

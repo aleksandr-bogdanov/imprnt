@@ -22,7 +22,7 @@ test("[IH12] change a setting on the Board: it reaches the added machine by itse
   expect(await x.until(async () => { seconds++; return readSettings(x.a.home.settings).settings.checkEvery === 30; }, 60)).toBe(true);
   expect(seconds).toBeLessThanOrEqual(60);
   await x.run(1);
-  expect((await x.board.get("/settings")).text).not.toContain("runs an older copy of the setup");
+  expect((await x.board.settings()).text).not.toContain("runs an older copy of the setup");
   // Nobody copied the file: the attic's is a copy of its own, which nothing there saves over.
   const copy = readSettings(x.a.home.settings);
   expect(copy.copy).toBe(true);
@@ -36,14 +36,14 @@ test("[IH21] a settings copy changed on the added machine is never merged: the m
   const edited = { ...JSON.parse(readFileSync(x.a.home.settings, "utf8")), logLevel: "debug" };
   writeFileSync(x.a.home.settings, JSON.stringify(edited));
   await x.run(2);
-  expect((await x.board.get("/settings")).text).toContain(older);
+  expect((await x.board.settings()).text).toContain(older);
   const saved = await x.board.post("/settings", { checkEvery: "30", version: readSettings(x.h.t.home.settings).version });
   expect(saved.text).toContain("Saved.");
   await x.run(5);
   // The attic keeps what it has: neither the main machine's change nor a merge of the two.
   expect(JSON.parse(readFileSync(x.a.home.settings, "utf8"))).toEqual(edited);
   expect(readSettings(x.a.home.settings).settings.checkEvery).toBe(60);
-  expect((await x.board.get("/settings")).text).toContain(older);
+  expect((await x.board.settings()).text).toContain(older);
   expect((await x.h.sql`select settings_changed from machines where machine = 'attic'`)[0].settings_changed).toBe(true);
 }, SLOW);
 
