@@ -115,7 +115,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board and General, retired as gone ✅ | {machine} was retired as lost and held {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |
 | Chat, a value asked for ✅ | {secret}: button **Show** | `SE13` |
 | Board, after a restore ✅ | {n} secrets are not set after the restore: {secrets}. Set them on the Board. | `SE18` |
-| Hub's check, not set ✅ | {part} needs {secret}, which is not set. Set it on the Board. | `SE19` |
+| Hub's check, not set ✅ | {part} needs {secret}, which is not set. Set it under Settings, Keys and logins. | `SE19` |
 | Hub's check, unreadable ✅ | {secret} on {machine} cannot be read: {why}. Set it again on the Board. | `SE19` |
 
 ## Settings

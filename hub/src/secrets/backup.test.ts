@@ -62,13 +62,13 @@ releaseTest("[SE18] after a whole restore with Back up secrets off, the machines
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: r.h.t.machine, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what, todo from warnings where kind = 'secrets-restored'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`));
   };
-  expect(await restored()).toEqual(["3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them on the Board."]);
-  expect((await r.board.get("/")).text).toContain("3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them on the Board.");
+  expect(await restored()).toEqual(["3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them under Settings, Keys and logins."]);
+  expect((await r.board.get("/")).text).toContain("3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them under Settings, Keys and logins.");
   // Typed on the Board, one at a time: the warning names what is left, then goes.
   await r.board.post("/secrets/set", { name: "bots/telegram", value: madeUp("424242:") });
-  expect(await restored()).toEqual(["2 secrets are not set after the restore: the openrouter key and the tasks login. Set them on the Board."]);
+  expect(await restored()).toEqual(["2 secrets are not set after the restore: the openrouter key and the tasks login. Set them under Settings, Keys and logins."]);
   await r.board.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
-  expect(await restored()).toEqual(["1 secrets are not set after the restore: the tasks login. Set them on the Board."]);
+  expect(await restored()).toEqual(["1 secrets are not set after the restore: the tasks login. Set them under Settings, Keys and logins."]);
   // A tool login comes back by its own sign-in, never typed, which writes its tokens and lists it as set: the warning goes.
   writeValue(home, "tool-logins/1/tasks", JSON.stringify({ access: madeUp("at-"), refresh: null, clientSecret: null, version: 3 }));
   await fresh(r, (sql) => listSet(sql, "tool-logins/1/tasks", r.h.t.machine, { account: "mara@example.test" }, r.h.t.clock.now()));

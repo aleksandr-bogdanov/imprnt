@@ -132,7 +132,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
 | Fallback on ✅ | Your plan for {provider} is used up. Until {reset}, messages in {chats} run on {fallback}. | `EN32` |
 | Fallback off ✅ | Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again. | `EN32` |
-| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the setup's effort on the Board. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
+| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change how hard the setup thinks, under Settings, Agents. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
 | Board, new model version ✅ | Chats on {preset} now run on {model} {version}. They keep running on it. | `EN28` |
 | Board, new version | Chats on {machine} now run on {engine} {version}. The Hub has not been tried on this version yet; the chats keep running on it. | `EN21` |
 

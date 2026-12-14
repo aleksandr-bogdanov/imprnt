@@ -44,7 +44,7 @@ flowchart TD
 
 ## Which chats stay running?
 
-- Each chat is **Kept running** or **Per message**. The switch is on the chat's own Board page. ✅ `SL01`
+- Each chat is **Keep running** or **Start per message**. The switch is on the chat's own Board page. ✅ `SL01`
 - Each person's **General** is **kept running by default**. Its switch can be turned off like any chat's. ✅ `SL02`
 - Every other chat follows the **household default**, Per message unless Settings changes it. Each chat's own switch overrides it. ✅ `SL03`
 - A kept-running chat's agent **starts before its first message**. When something that kept it from starting ends, it starts with no message. ✅ `SL04`
@@ -91,8 +91,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
 | Board, kept-running chat over its own limit | Stopped · Exceeded its own memory limit; starting again. | `SL26` |
 | Board, per-message chat over its own limit | Stopped after exceeding its own memory limit; starts with the next message. | `SL26` |
-| Board, chat page, Kept running ✅ | Kept running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time | `SL01` |
-| Board, chat page, Per message ✅ | Per message: its agent starts for each message and ends after the answer, holding no memory in between | `SL06` |
+| Board, chat page, Keep running ✅ | Keep running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time | `SL01` |
+| Board, chat page, Start per message ✅ | Start per message: its agent starts for each message and ends after the answer, holding no memory in between | `SL06` |
 | Board, machine card ✅ | Recommended: {n}. About {size} MB per chat on {engine}, {free} free at the busiest, measured over {days} days · button **Use {n}** | `SL28` |
 | Board, machine card, first days ✅ | Recommended: {n}, a first estimate from {days} days · button **Use {n}** | `SL28` |
 | Board, holds for memory ✅ | Held answers for memory {k} times this week | `SL15` |

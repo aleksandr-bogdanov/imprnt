@@ -132,7 +132,7 @@ flowchart TD
 
 - The Status page shows **every provider** with its chats and tokens. A plan shows its **5-hour and weekly windows**, a key its **spend over 7 days**. ✅ `LG17`
 - The Status page and each chat's Board page show **each chat's cost** over the spend period, for example this week ([`BD58`](218-the-board.md)). A cost is **shown only**: it limits nothing and pauses nothing. ✅ `LG17`
-- Every percentage says **used**: "40% used". A plan without a 5-hour limit says so. ✅ `LG18`
+- Every percentage says **used**: "40 percent used". A plan without a 5-hour limit says so. ✅ `LG18`
 - A provider's page shows its **usage over time** (see [`GF`](217-grafana.md)) and **which chats and workers use it**. ⚠️ `LG20`
 - Each person's page in Settings lists their **tool logins**, each with **the account** it is signed in to, with **Sign in**, **Change account** and **Cancel**. A Change account press starts a new login, so a person can sign in to another account. Status lists each **plan login**'s account on its provider where its engine tells it, and a tool login that needs a person shows on Status as a warning with **Sign in**. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
 - Every turn records its **tokens**, and its **price** on a key. ✅ `LG19`
@@ -146,12 +146,12 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Login broken | {provider} on {machine} needs a new login. Open the Board {address} and press {button}. | `LG11` |
+| Login broken | {provider} on {machine} needs a new sign-in. Open the Board {address} and press {button}. | `LG11` |
 | No login yet | {provider} on {machine} has no login. Open the Board {address} and press {button}. | `LG11` |
-| After the press, ChatGPT | {provider} on {machine} needs a new login. Open {link} and enter the code {code}. The code works for 15 minutes. | `LG04` |
-| After the press, Claude ⚠️ | {provider} on {machine} needs a new login. Open {link}, approve it, and paste the code it shows on the Board {address}. The link works for 15 minutes. | `LG05` |
+| After the press, ChatGPT | {provider} on {machine} needs a new sign-in. Open {link} and enter the code {code}. The code works for 15 minutes. | `LG04` |
+| After the press, Claude ⚠️ | {provider} on {machine} needs a new sign-in. Open {link}, approve it, and paste the code it shows on the Board {address}. The link works for 15 minutes. | `LG05` |
 | Works again | {provider} login on {machine} works again. | `LG13` |
-| First login | {provider} on {machine} is logged in and works. | `LG13` |
+| First login | {provider} on {machine} is signed in and works. | `LG13` |
 | Notice line | {provider}: the plan window is {percent}% used. Proactive work is paused and your messages still go first. | `LG23` |
 | Hold line ⚠️ | {provider}: the plan's usage window is used up. Messages are waiting and nothing is lost. I try again every {n} s and will say when it works. To go on now, change the chat's agent setup on its Board page, or set a fallback setup ([`EN32`](207-engines-and-presets.md)). | `LG16` |
 | Out of credit ✅ | {provider}: the key's account is out of credit, so messages in {chats} wait. Nothing is lost. Add credit on {provider}'s site, or change the chat's agent setup on its Board page. I try again every {n} min. | `LG40` |
@@ -159,7 +159,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, out of credit ✅ | out of credit since {time} · add credit on the provider's site | `LG40` |
 | Key refused | {provider}: the key was refused, so messages in {chats} wait. Set the key again on the Board. Nothing is lost. | `LG11` |
 | Key works again | {provider}: the key works again. The waiting messages are answered now. | `LG13` |
-| Board, key refused | {provider}: the key was refused. Under it: Set the key again on the Board. | `LG11` |
+| Board, key refused | {provider}: the key was refused. Under it: Set the key again under Settings, Keys and logins. | `LG11` |
 | Board, a provider failing | {provider}: {count} failed tries in a row. Last cause: {cause}. · after 1: {provider}: 1 failed try. Last cause: {cause}. Under it: The Hub tries again every {minutes} min. | `LG28` |
 | Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Not working since {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |
 | Tool login broken ✅ | {tool} needs a new login, so your chats work without it for now. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
@@ -170,7 +170,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. The Board has no button for it | `LG30` |
 | Board, tool login rows ✅ | Signed in, renewed {time} · Needs a sign-in since {time} · Waiting for your sign-in · Sign in · Cancel | `LG38` |
 | Board, login account ✅ | Signed in as {account} · Account unknown · button **Change account** on a tool, **Change** on a plan login | `LG41` |
-| Board, quota | 5 hours: {n}% used, resets {when} · Week: {n}% used · no reading yet · Spent, 7 days · no price recorded | `LG17` |
+| Board, quota | 5 hours: {n} percent used, resets {when} · Week: {n} percent used · no reading yet · Spent, 7 days · no price recorded | `LG17` |
 | Board, a chat's cost ✅ | Cost, {period}: {cost} · {cost} at API prices · no price recorded | `LG17` `LG19` [`BD58`](218-the-board.md) |
 
 A message that waits on a refused login, a refused key or a used-up plan shows the "Login refused", "Key refused" or "Plan used up" line of [`MS15`](201-message.md).

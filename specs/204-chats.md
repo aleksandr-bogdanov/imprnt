@@ -159,7 +159,7 @@ flowchart TD
 - **If** a turn is running, the compact waits for it to end. A message that arrives meanwhile is answered after the compact. ✅ `CH44`
 - **If** an engine cannot compact, the chat writes a **handover** and goes on in a fresh conversation that starts from it. The handover is written **after the harvest** and names the notes it saved, so the fresh conversation finds them in the vault. The person sees the handover. ✅ `CH46`
 - After the compact, the chat says **how big the conversation was before and after**. ✅ `CH45`
-- A chat **suggests a compact once**, when its conversation passes the **suggest share** of its model's room (half by default). ✅ `CH48`
+- A chat **suggests a compact once**, when its conversation passes the **Compact suggestion** share of its context size (half by default). ✅ `CH48`
 - **Off** means only the Hub never compacts. The engine still compacts by itself near its own limit, with no harvest first. ✅ `CH51`
 - Besides the person's ask, the Hub compacts a chat **by itself only when the chat's compaction setting says so**. An agent never compacts on its own. The **compaction setting** is one of: **off**, at a **share of the model's room**, at a **fixed size** in tokens, or **after the chat has been quiet** for a set time. The household sets it for every chat, and each chat can override it. **By default** it is at a **fixed size of 200,000 tokens**. **When** the preset's room ([`EN`](207-engines-and-presets.md)) is not larger than that size, the Hub compacts at **the room minus 10%**, so its harvest runs before the engine's own compaction near its limit. A compact by setting never starts during a turn, and it **harvests first**, so no talk that is not in the vault is compacted away. The compact runs **right after its harvest**, before the chat takes its next message. It runs **even when a person writes meanwhile**, because the chat is full: the message **waits** for that harvest and the compact, the only harvest a message waits for ([`HV33`](104-harvest.md)), and its card says the chat is **compacting** ([`MS15`](201-message.md)). **If** the chat is never harvested, or the harvest fails, the compact does not run and the chat says why. ✅ `CH49`
 
@@ -225,7 +225,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Moving old history | Permission to move history automatically ([`X08`](000-everywhere.md)); off keeps history live. | off | Board |
 | Delete preview life | How long a delete preview works before it expires (`CH60`). | 1 hour | Board |
 | Compacting | When the Hub compacts a chat by itself (`CH49`): off, at a share of the context size, at a fixed size, or after a quiet time. | at a fixed size, 200,000 tokens; the room minus 10% when the room is not larger | household on the Board, each chat on its page |
-| Compact suggestion ✅ | How full the model's room is before a chat suggests a compact once (`CH48`). | half | Board |
+| Compact suggestion ✅ | How full the context size is before a chat suggests a compact once (`CH48`). | half | Board |
 | Channel list interval | How often the Hub reads the channel list to see archives and deletes done in Discord. | 30 s | Board |
 
 ## Acceptance tests
@@ -239,7 +239,7 @@ The build turns each of these into an automated test.
 - Ask a chat to archive itself. It stops, moves to Archive and turns read only. Press **Reopen** on the Board: it comes back.
 - Delete a test chat. Open the vault: its notes are still there.
 - For each engine (Claude Code, Codex, OpenCode): in a long chat, say "compact this chat". One line shows the size before and after, and the next answer still knows what you were working on.
-- With an engine that cannot compact, fill a chat close to its model's room with talk the vault does not have, then compact. The harvest saves it, the handover names those notes, and the fresh conversation answers a question about that talk.
+- With an engine that cannot compact, fill a chat close to its context size with talk the vault does not have, then compact. The harvest saves it, the handover names those notes, and the fresh conversation answers a question about that talk.
 - Rename a chat's channel in Discord. Within a minute the Board shows the new name.
 - Ask a chat to delete itself and approve. The channel is gone and General says the chat is deleted.
 - Ask for a delete and wait longer than the delete preview time. The buttons are gone, nothing is erased, and the preview says it expired.

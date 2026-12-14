@@ -52,7 +52,7 @@ function rowOf(page: Page, e: Entry, people: Map<number, string>, users: string[
   const title = `<strong class="sec-name">${before}${esc(e.what)}</strong>${where}`;
   const kind = kindOf(e.name) ?? "";
   const usedLine = users.length >= FOLD_USERS
-    ? `<details class="more sec-used"><summary>${t(page, "secretUsedCount", { n: users.length })}</summary><p>${esc(listed(users))}</p></details>`
+    ? `<details class="more sec-used"><summary>${t(page, users.length === 1 ? "secretUsedCountOne" : "secretUsedCount", { n: users.length })}</summary><p>${esc(listed(users))}</p></details>`
     : `<span class="sec-line">${t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") })}</span>`;
   const isSet = e.setAt !== null;
   const id = `sec-${esc(e.name).replace(/[^a-zA-Z0-9-]/g, "-")}`;

@@ -48,7 +48,7 @@ export const SLOT_LINES = {
   slotsAboveTodo: board("Use sets it to that number."),
   // Status, the kept-running chats alone use more than the machine has left (SL24).
   slotsKeptWhat: board("{machine}: its kept-running chats use {used} MB, more than the {room} MB left after everything else at its highest."),
-  slotsKeptTodo: board("Switch a chat to Per message on its Board page."),
+  slotsKeptTodo: board("Switch a chat to Start per message on its page."),
   // Status, a chat over its own memory limit while Over-memory chats is off (SL26 X08).
   overMemoryWhat: board("{chat} on {machine} uses {used} MB, over its memory limit of {limit} MB, and keeps running: Stopping chats over memory is off."),
   overMemoryTodo: board("Turn on Stopping chats over memory under Settings, Household, or raise the machine's memory limit per chat."),

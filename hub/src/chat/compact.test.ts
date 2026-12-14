@@ -434,7 +434,7 @@ test("[CH48] a chat suggests a compact once, when its conversation passes the su
   const { h, mara } = await household();
   setting(h, { compaction: "off" });
   const chat = await talked(h, mara.id, "Budget", 120_000);
-  const line = "This chat's conversation now fills more than 50 percent of its model's room. Ask me to compact this chat to make it short again.";
+  const line = "This chat's conversation now fills more than 50 percent of its context size. Ask me to compact this chat to make it short again.";
   expect(await until(h, () => read(h, chat.place).includes(line))).toBe(true);
   h.script({ steps: [{ text: "ok" }], tokens: { input: 130_000, output: 5, cached: 0 } });
   const m = h.discord.say(chat.place, "111", "more");

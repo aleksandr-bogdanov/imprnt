@@ -230,9 +230,9 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   const n = h.discord.say(md!.place, "111", "and tomorrow?");
   await h.run(6);
   // One line in General for each person who uses the login on this machine, never one per chat (X35).
-  const broken = `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`;
-  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new login"))).toEqual([broken]);
-  expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new login"))).toEqual([broken]);
+  const broken = `Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`;
+  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([broken]);
+  expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([broken]);
   // No message is dropped: they wait, none failed, and the card says why.
   for (const x of [m, n]) expect((await h.message(x.id)).outcome).toBeNull();
   expect((await h.message(m.id)).held ?? (await h.message(n.id)).held).toBe("login");
@@ -409,8 +409,8 @@ test("[LG01][LG02] each machine keeps its own login: a login refused on one mach
   expect((await runUntil(h, sam.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new login"))).toEqual([`Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
-  expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new login"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([`Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
+  expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([]);
 }, SLOW);
 
 releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pinned source writes them, hold the message and reach each person, and a real reply that works ends it: Claude Code's `authentication_failed`, Codex's refresh refused for good on its error stream; Codex's failed connection is the provider failing", async () => {
@@ -434,9 +434,9 @@ releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pi
   await h.run(4);
   expect((await h.message(x.id)).held).toBe("login");
   expect((await h.message(x.id)).outcome).toBeNull();
-  const said = (await lines(h, md!.place)).filter((l) => l.includes("needs a new login"));
-  expect(said.sort()).toEqual([`ChatGPT on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`,
-    `Claude on ${h.t.machine} needs a new login. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
+  const said = (await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"));
+  expect(said.sort()).toEqual([`ChatGPT on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`,
+    `Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
   // Both logged in again: the retry is a real reply, and each works again.
   h.script({});
   await h.run(5 * 60);

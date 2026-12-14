@@ -161,6 +161,9 @@ export async function machinePress(d: MachinePressDeps, action: string, form: { 
   return null;
 }
 
+/** Lines said one after another: a Board line ends with no full stop, so each but the last gets one here. */
+const sentences = (lines: string[]) => lines.map((l, i) => i < lines.length - 1 && !/[.!?]$/.test(l) ? `${l}.` : l).join(" ");
+
 /**
  * Add a person pressed: the install's step for one person, on this machine, with a vault they have if named (BD49
  * IH26). What the page says, and the name its form comes back with when Add stopped: the one typed, or the app's own
@@ -170,11 +173,11 @@ export async function personPress(d: { home: Home; sql: SQL; clock: Clock; machi
   const r = await addOnePerson({ home: d.home, programs: d.programs, clock: d.clock, machine: d.machine, hub: { bun: serviceBun(d.programs.path) } }, d.sql, String(form.get("accounts") ?? ""), String(form.get("name") ?? ""), String(form.get("vault") ?? ""));
   if ("added" in r) {
     const added = line("personAddedBoard", r.added);
-    return { said: r.warning.length ? line("personAddedBoardWarned", { added, warning: r.warning.join(" ") }) : added };
+    return { said: r.warning.length ? line("personAddedBoardWarned", { added, warning: sentences(r.warning) }) : added };
   }
   const name = r.name ?? String(form.get("name") ?? "");
   if (r.notice) return { said: r.notice, name };
-  return { said: line("personNotAdded", { reason: r.refused.join(" ") || line("personBadAccount", { answer: String(form.get("accounts") ?? "") }) }), name };
+  return { said: line("personNotAdded", { reason: sentences(r.refused) || line("personBadAccount", { answer: String(form.get("accounts") ?? "") }) }), name };
 }
 
 /** Rename pressed on a person's card (BD60): what the page says, or null for no such person. */

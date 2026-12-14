@@ -375,13 +375,13 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
   expect(r.finished).toBe(true);
   const said = r.findings.filter((f) => f.kind.startsWith("secret-")).map((f) => `${said_(f.what)} ${said_(f.todo)}`).sort();
   expect(said).toEqual([
-    "General · Mara Lind needs the tasks key, which is not set. Set it on the Board.",
-    "Telegram needs the Telegram bot token, which is not set. Set it on the Board.",
-    `the Discord bot token on ${h.t.machine} cannot be read: its file cannot be read. Set it again on the Board.`,
-    `the openrouter key on ${h.t.machine} cannot be read: its file is not there. Set it again on the Board.`,
-    "voice notes needs the deepgram key, which is not set. Set it on the Board.",
+    "General · Mara Lind needs the tasks key, which is not set. Set it under Settings, Keys and logins.",
+    "Telegram needs the Telegram bot token, which is not set. Set it under Settings, Keys and logins.",
+    `the Discord bot token on ${h.t.machine} cannot be read: its file cannot be read. Set it again under Settings, Keys and logins.`,
+    `the openrouter key on ${h.t.machine} cannot be read: its file is not there. Set it again under Settings, Keys and logins.`,
+    "voice notes needs the deepgram key, which is not set. Set it under Settings, Keys and logins.",
   ]);
-  expect((await b.get("/")).text).toContain("Telegram needs the Telegram bot token, which is not set. Set it on the Board.");
+  expect((await b.get("/")).text).toContain("Telegram needs the Telegram bot token, which is not set. Set it under Settings, Keys and logins.");
   // The apps open without the unreadable one, and the Secrets page still lists every secret.
   expect(Object.keys(await openApps(h.t.home, h.sql))).toEqual([]);
   expect((await b.get("/secrets")).text).toContain(`the Discord bot token · Household · on ${h.t.machine}`);

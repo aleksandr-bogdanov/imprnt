@@ -8,11 +8,11 @@ export const SESSION_LINES = {
   settingKeptRunningAbout: board("Whether a chat's agent stays running between messages, for every chat without its own choice: kept or per-message. Each person's General is kept running."),
   // A chat's Board page: its switch, and what each choice does (SL01 SL06).
   chatKeptLabel: board("Agent"),
-  chatKeptRunning: board("Kept running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time"),
-  chatPerMessage: board("Per message: its agent starts for each message and ends after the answer, holding no memory in between"),
+  chatKeptRunning: board("Keep running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time"),
+  chatPerMessage: board("Start per message: its agent starts for each message and ends after the answer, holding no memory in between"),
   chatKeptDefault: board("(the household default)"),
   buttonKeepRunning: board("Keep running"),
-  buttonPerMessage: board("Per message"),
+  buttonPerMessage: board("Start per message"),
   buttonHouseholdDefault: board("Use the household default"),
   chatKeptSaved: board("{chat} now runs {how}."),
   chatKeptHow: board("kept running"),
@@ -36,5 +36,5 @@ export const SESSION_LINES = {
   sessionFileRefused: board("a link was left in its working folder where the Hub writes its own file, so its agent does not start"),
   sessionHomeRefused: board("its engine's login folder is behind a link, so its agent does not start"),
   sessionConfigRefused: board("its engine's login folder holds a settings file the Hub did not write, which a kept-running agent would read, so it does not start: remove that file"),
-  sessionEndsTodo: board("Look at the engine's login and setup for {chat} on its Board page, or switch it to Per message."),
+  sessionEndsTodo: board("Look at the engine's sign-in and setup for {chat} on its Board page, or switch it to Start per message."),
 } as const satisfies Record<string, Entry>;

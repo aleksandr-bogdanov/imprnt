@@ -76,7 +76,7 @@ test("[LG10][LG03][LG04] a provider's page lists every machine that can hold its
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
   const pressed = await b.post("/providers/codex/login", { machine: h.t.machine, login: "household" });
   expect(pressed.text).toContain(`${h.t.machine}: Sign-in starting`);
-  const line = `ChatGPT on ${h.t.machine} needs a new login. Open https://auth.openai.com/codex/device and enter the code WXYZ-QRSTU. The code works for 15 minutes.`;
+  const line = `ChatGPT on ${h.t.machine} needs a new sign-in. Open https://auth.openai.com/codex/device and enter the code WXYZ-QRSTU. The code works for 15 minutes.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const shown = (await b.get("/providers/codex")).text;
   expect(shown).toContain("Waiting for your sign-in");
@@ -93,7 +93,7 @@ test("[LG05][LG09] a Claude login finishes when the browser sign-in does: the co
   const { h, b, general } = await setUp(OPUS);
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=abc", paste: true, then: "finish" } });
   await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
-  const line = `Claude on ${h.t.machine} needs a new login. Open https://claude.ai/oauth/authorize?code=true&state=abc, approve it, and paste the code it shows on the Board http://${h.t.machine}:${b.port}. The link works for 15 minutes.`;
+  const line = `Claude on ${h.t.machine} needs a new sign-in. Open https://claude.ai/oauth/authorize?code=true&state=abc, approve it, and paste the code it shows on the Board http://${h.t.machine}:${b.port}. The link works for 15 minutes.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const [row] = await loginRows(h);
   expect((await b.get("/providers/claude-code")).text).toContain("The code the approval page shows");
@@ -248,7 +248,7 @@ test("[LG08][LG13] a missing login is noticed by itself at a start: the engine r
   fakeLogin(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");
   h.t.clock.advance(5 * 60_000);
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect(await until(h, async () => (await lines(h, general)).includes(`Claude on ${h.t.machine} is logged in and works.`))).toBe(true);
+  expect(await until(h, async () => (await lines(h, general)).includes(`Claude on ${h.t.machine} is signed in and works.`))).toBe(true);
 }, SLOW);
 
 
@@ -265,7 +265,7 @@ test("[LG04] the press runs the engine's own login on the machine it names and o
   writeScript(far.engines.dir, { login: { link: "https://auth.openai.com/codex/device", code: "ATTI-C1234", then: "wait" } });
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "HERE-00000", then: "wait" } });
   await b.post("/providers/codex/login", { machine: "attic", login: "household" });
-  const line = "ChatGPT on attic needs a new login. Open https://auth.openai.com/codex/device and enter the code ATTI-C1234. The code works for 15 minutes.";
+  const line = "ChatGPT on attic needs a new sign-in. Open https://auth.openai.com/codex/device and enter the code ATTI-C1234. The code works for 15 minutes.";
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const ran = far.engines.calls().filter((c) => c.args[0] === "login");
   expect(ran.map((c) => c.env.CODEX_HOME)).toEqual([engineHome(far.home, "codex", HOUSEHOLD_LOGIN)]);
@@ -421,7 +421,7 @@ releaseTest("[LG10] a press for a machine that is off waits for it, however long
   const attic = startChats({ home: far.home, sql: h.sql, clock: h.t.clock, machine: "attic", log: h.t.log, apps: {}, parts: { read: false, post: false, turns: true },
     turn: { home: far.home, programs: far.programs, sql: h.sql, clock: h.t.clock, hub: { bun: process.execPath, cli: CLI }, work: far.work } });
   onDone(async () => { await attic.stop({ endTurns: true }); endLogins(far.home); await gone(far.engines.dir); });
-  const line = "ChatGPT on attic needs a new login. Open https://auth.openai.com/codex/device and enter the code ATTI-C1234. The code works for 15 minutes.";
+  const line = "ChatGPT on attic needs a new sign-in. Open https://auth.openai.com/codex/device and enter the code ATTI-C1234. The code works for 15 minutes.";
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   expect((await loginRows(h)).map((r) => r.state)).toEqual(["waiting"]);
   await attic.stop({ endTurns: true });

@@ -40,7 +40,7 @@ export const MACHINE_LINES = {
   settingJoinKeyLife: board("Join request life"),
   settingJoinKeyLifeAbout: board("How many minutes a new machine join may wait before its key expires and its name is free again."),
   machineYes: board("Let it join"),
-  machineRename: board("Rename"),
+  machineRename: board("Edit name"),
   machineJoined: board("{machine} joined the household. It fetches the settings and every vault by itself."),
   machineRenamed: board("Renamed to {machine}"),
   machineNameEmpty: board("Not saved: a machine needs a name."),

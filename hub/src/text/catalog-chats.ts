@@ -56,7 +56,7 @@ export const CHAT_LINES = {
   reasonHarvestFailed: board("the harvest did not save its talk to the vault"),
   reasonNoHarvest: board("the harvest cannot run here yet, so its talk would be lost"),
   reasonHandoverFailed: board("the agent wrote no handover: {reason}"),
-  lineSuggestCompact: board("This chat's conversation now fills more than {share} percent of its model's room. Ask me to compact this chat to make it short again."),
+  lineSuggestCompact: board("This chat's conversation now fills more than {share} percent of its context size. Ask me to compact this chat to make it short again."),
   sizeTokens: board("{count} tokens"),
   lineDeletePreview: board("Delete {chat}?\nGoes: the chat, its agent and its history, {count} messages.\nStays: notes saved in the vault.{telegram}\nCopies on: {machines}.\nPress Approve within {time} to delete this chat, its agent and its history, or tell me what to change."),
   lineDeleteTelegram: board(" The Telegram chat itself stays: the Hub cannot erase it there."),

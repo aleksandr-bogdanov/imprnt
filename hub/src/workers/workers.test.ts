@@ -731,7 +731,7 @@ test("[EN25][WK26] a worker on its chat's own effort that Claude Code ignores en
   await h.sql.begin((tx) => addWorker(tx, chat, "Check", chosen as never, mara.id, h.t.clock.now(), { chain: null, hop: 0 }, { hopLimit: 5, chainLimit: 5 }));
   expect(await until(h, async () => (await workers(h)).every(w => w.state === "failed" && w.reported), 30)).toBe(true);
   const [{ text }] = await h.sql`select text from messages where kind = 'worker' and chat = ${recipes.id}`;
-  expect(text).toContain(`its engine does not take the effort turbo for model ${OPUS.model}. It takes low, medium, high, xhigh, max. Change this chat's own effort on its Board page`);
+  expect(text).toContain(`its engine does not take the effort turbo for model ${OPUS.model}. It takes low, medium, high, xhigh, max. Change how hard this chat thinks on its Board page`);
   expect(text).not.toContain("Change the setup's effort");
   expect(text).not.toContain("Done on the default effort.");
 }, SLOW);
@@ -760,7 +760,7 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   expect(reports).toHaveLength(3);
   for (const { text } of reports) {
     expect(text).toContain(`its engine does not take the effort high for model ${high.model}`);
-    expect(text).toContain("Change the setup's effort on the Board.");
+    expect(text).toContain("Change how hard the setup thinks, under Settings, Agents.");
     expect(text).not.toContain("Your message is kept");
   }
   expect((await h.sql`select text from messages`).map((m: { text: string }) => m.text).join("\n")).not.toContain("interrupted");

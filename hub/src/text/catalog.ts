@@ -510,7 +510,7 @@ const LINES = {
   stepVaultSave: board("saving to the vault"),
   effortChoose: board("Pick one of: {efforts} on the Board."),
   effortDefault: board("Choose default (no effort) on the Board."),
-  effortChange: board("Change the setup's effort on the Board."),
+  effortChange: board("Change how hard the setup thinks, under Settings, Agents."),
   effortRepair: board("{cause}. {fix} Your message is kept."),
   effortSetupRepair: board("{cause}. {fix}"),
   waitEffort: board("{cause}"),

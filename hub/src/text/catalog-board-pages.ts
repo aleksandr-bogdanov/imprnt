@@ -55,6 +55,7 @@ export const BOARD_PAGES_LINES = {
 
   // Secrets (SE12 SE15).
   secretUsedCount: board("Used in {n} places"),
+  secretUsedCountOne: board("Used in 1 place"),
   secretKeep: board("Keep it"),
   buttonHide: board("Hide"),
   secretLoginWhere: board("Sign in on {person}'s page"),

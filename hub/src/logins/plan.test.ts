@@ -194,7 +194,7 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   expect((await h.sql`select name, used from windows order by name`).map((r: any) => [r.name, Number(r.used)])).toEqual([["five_hour", 40], ["seven_day", 12.4]]);
   expect(h.t.engines.calls().length).toBe(2);
   const status = (await b.get("/")).text;
-  expect(status).toContain("ChatGPT plan 5 hours: 40% used, resets 30 Nov 2026 at 12:00 · Week: 12% used");
+  expect(status).toContain("ChatGPT plan 5 hours: 40 percent used, resets 30 Nov 2026 at 12:00 · Week: 12 percent used");
   expect(status).toContain(`OpenRouter key Spent, 7 days: 0.00 dollars`);
   expect(status).toContain("General · Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
@@ -230,10 +230,10 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   await jump(h, 60 * 60);
   expect(await five()).toEqual([null]);
   await endJob(h.sql, other!, h.t.clock.now());
-  expect((await b.get("/")).text).toContain("ChatGPT plan no limit over 5 hours · Week: 20% used");
+  expect((await b.get("/")).text).toContain("ChatGPT plan no limit over 5 hours · Week: 20 percent used");
   // A reading whose window has reset is no reading, never "no limit".
   await h.sql`update windows set used = 30, absent = false, resets_at = ${new Date(h.t.clock.now().getTime() - 1000)} where name = 'five_hour'`;
-  expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet · Week: 20% used");
+  expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet · Week: 20 percent used");
 }, SLOW);
 
 test("[EN32] a person's fallback setup on another engine: while their plan is used up each of their chats moves to it by an engine change, a harvest then a handover they see, with one line naming the chats; after the reset they move back the same way, with one line; a person with none waits", async () => {

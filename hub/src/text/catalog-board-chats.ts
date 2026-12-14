@@ -31,7 +31,7 @@ export const BOARD_CHATS_LINES = {
   stateCutOff: board("Cut off, waiting for its person"),
   chatsLastNone: board("none yet"),
   chatsRunsOnModel: board("model {model}"),
-  chatsRunsOnEffort: board("effort {effort}"),
+  chatsRunsOnEffort: board("thinks {effort}"),
   chatsRunsOnMachine: board("on {machine}"),
   // A chat's page: the index under its name, and its history folded past the newest messages.
   chatTocSetup: board("Setup"),
@@ -61,9 +61,9 @@ export const BOARD_CHATS_LINES = {
   chatAfterAnswerAbout: board("What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes."),
   chatDetailAbout: board("How much of each step the status card shows, from nothing to everything."),
   // Its own compaction.
-  chatCompactionAbout: board("When the Hub shortens this chat's memory by itself. Empty uses the household's choice ({value}). off never does; share 80 when 80 percent of the model's room is used; size 200000 at that many tokens; quiet 60 after an hour without messages."),
+  chatCompactionAbout: board("When the Hub shortens this chat's memory by itself. Empty uses the household's choice ({value}). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."),
   chatCompactionNever: board("Never by itself"),
-  chatCompactionShare: board("When 80 percent of the model's room is used"),
+  chatCompactionShare: board("When 80 percent of the context size is used"),
   chatCompactionQuiet: board("After an hour without messages"),
   chatCompactionSaved: board("Compaction for {chat} saved."),
   // Slowest answers: the day once, then the times.

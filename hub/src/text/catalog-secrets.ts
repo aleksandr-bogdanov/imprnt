@@ -28,11 +28,11 @@ export const SECRET_LINES = {
   typeSecretsGone: board("A lost machine held keys or logins"),
   // The warning's two halves on the Board after a whole restore, which read as the one line (SE18).
   secretRestoredWhat: board("{n} secrets are not set after the restore: {secrets}."),
-  secretRestoredTodo: board("Set them on the Board."),
+  secretRestoredTodo: board("Set them under Settings, Keys and logins."),
   secretNotSetWhat: board("{part} needs {secret}, which is not set."),
-  secretNotSetTodo: board("Set it on the Board."),
+  secretNotSetTodo: board("Set it under Settings, Keys and logins."),
   secretUnreadableWhat: board("{secret} on {machine} cannot be read: {why}."),
-  secretUnreadableTodo: board("Set it again on the Board."),
+  secretUnreadableTodo: board("Set it again under Settings, Keys and logins."),
   // An added machine started after its retire: what it held is ended, and it runs no chats (SE16).
   chatsRetired: cli("This machine is retired: it ended the secrets it held, and runs no chats."),
   chatsRetireUnfinished: cli("This machine is retired, and could not end every secret it held: {why}. It keeps its key, so its next start tries again."),
