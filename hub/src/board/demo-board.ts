@@ -22,7 +22,7 @@ import { FakeTelegram } from "../chat/test-telegram.ts";
 import { CATEGORY } from "../chat/discord.ts";
 import { onlyBotWrites } from "../chat/people.ts";
 import { openApps } from "../chat/runtime.ts";
-import { freeName, generalName, nameKey } from "../chat/names.ts";
+import { discordGeneral, freeName, generalName, nameKey } from "../chat/names.ts";
 import { ask } from "../chat/questions.ts";
 import "../chat/cutoff-kind.ts";
 import { lostFinding, type MediaRow } from "../voice/media.ts";
@@ -136,7 +136,7 @@ async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram: FakeT
   };
   // A General follows its person's setup: the household's for Sam, OpenCode for Robin.
   const general = async (owner: number, name: string, platform: "discord" | "telegram", runs: Preset, place?: string) =>
-    chat(owner, platform, await freeName(sql, generalName(name)), null, { general: true, ago: 60 * DAY, runs, ...(place ? { place } : {}) });
+    chat(owner, platform, platform === "discord" ? discordGeneral() : await freeName(sql, generalName(name)), null, { general: true, ago: 60 * DAY, runs, ...(place ? { place } : {}) });
 
   const samGeneral = await general(sam, D.sam, "discord", CLAUDE);
   const samTelegram = await general(sam, D.sam, "telegram", CLAUDE, "7001");

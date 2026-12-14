@@ -188,7 +188,7 @@ test("[GF09] the Board frames Grafana on Status, a chat's page, a provider's pag
   await installed(r);
   const at = `http://127.0.0.1:${r.port}`;
   expect((await before.get("/")).html).toContain(`${at}/d/imprnt-hub-today?theme=light&amp;kiosk`);
-  expect((await before.get(`/chats/${p.discord!.id}`)).html).toContain(`${at}/d/imprnt-hub-answer-speed?theme=light&amp;var-chat=${encodeURIComponent(p.discord!.name)}`);
+  expect((await before.get(`/chats/${p.discord!.id}`)).html).toContain(`${at}/d/imprnt-hub-answer-speed?theme=light&amp;var-chat=${encodeURIComponent("General · Mara Lind")}`);
   expect((await before.get("/providers/claude-code")).html).toContain(`${at}/d/imprnt-hub-spending`);
   const dash = await before.get("/dashboards");
   expect(dash.status).toBe(200);
@@ -327,7 +327,7 @@ test("[GF07][GF11][GF13] every table and drop-down shows names, never ids; answe
   const [perChat, perPerson] = queriesOf(speed);
   // Two answers in range, sent 1 hour and 10 minutes ago: ack 1 s, start 2 s and delivered 3630 s and 20 s from sending.
   const c = (await r.h.sql.unsafe(perChat!) as Record<string, number>[])[0]!;
-  expect(c.Chat).toBe(p.discord!.name as never);
+  expect(c.Chat).toBe("General · Mara Lind" as never);
   const pc = (p: number, a: number, b: number) => a + (b - a) * p;
   const rounded = (x: number) => Math.round(x * 10) / 10;
   expect(rounded(c["Delivered, typical, in seconds"]!)).toBe(rounded(pc(0.5, 20, 3630)));
@@ -354,7 +354,7 @@ test("[GF07][GF11][GF13] every table and drop-down shows names, never ids; answe
     expect(cols.map((c) => c.column_name).filter((c) => /(^|_)id$/.test(c))).toEqual([]);
   }
   const chats = await r.h.sql.unsafe("select distinct chat from hub_v1_answers order by 1") as { chat: string }[];
-  expect(chats.map((x) => x.chat)).toEqual([p.discord!.name]);
+  expect(chats.map((x) => x.chat)).toEqual(["General · Mara Lind"]);
 }, SLOW);
 
 test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one click, however old; history moved to the backups keeps its numbers for the Chart history, and its link says the date it moved", async () => {

@@ -51,6 +51,14 @@ export const generalName = (person: string): string => line("chatGeneralOf", { p
 /** A Discord person's General, the same for everyone, since each has their own server (CH58 IH26). */
 export const discordGeneral = (): string => line("chatGeneral");
 
+/**
+ * A chat's name where the whole household's chats are listed together: a Discord General with its person, since every
+ * one is called General (CH58 GF07).
+ */
+export function householdName(chat: { name: string; general: boolean; platform: string }, person: string): string {
+  return chat.general && chat.platform === "discord" && sameName(chat.name, discordGeneral()) ? line("chatGeneralBy", { person }) : chat.name;
+}
+
 /** The channel a Discord General is: what Discord makes of its name. */
 export const discordGeneralChannel = (): string => nameKey(discordGeneral());
 

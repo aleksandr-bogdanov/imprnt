@@ -29,7 +29,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   // The Chats page lists every chat, each a link to its own page.
   const list = await b.get("/chats");
   const link = (name: string) => list.html.match(new RegExp(`<a class="name" href="(/chats/\\d+)">${name}</a>`))?.[1];
-  const general = link("General Mara Lind")!;
+  const general = link("General")!;
   const garden = link("garden")!;
   expect([general, garden].every(Boolean)).toBe(true);
   // The global default: Full, set on the Settings page.

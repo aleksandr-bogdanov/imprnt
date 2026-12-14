@@ -1,3 +1,4 @@
+import { householdName } from "../chat/names.ts";
 import type { SQL } from "bun";
 import { esc, fold, lab, layoutNamed, meter, pill, t, time, toast, type Page } from "../board/html.ts";
 import { costWords } from "../board/chats.ts";
@@ -155,9 +156,10 @@ async function chatsOn(sql: SQL, page: Page, read: Read, p: Provider, now: Date,
   if (!chats.length) return `<p class="empty">${t(page, "providerNoChats")}</p>`;
   const since = new Date(now.getTime() - read.settings.spendPeriod * 86_400_000);
   const rows: { id: number; name: string; n: number }[] = [];
+  const people = new Map((await sql`select id, name from people` as { id: number; name: string }[]).map((p) => [Number(p.id), p.name]));
   for (const c of chats) {
     const r = (await sql`select coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)), 0)::float8 as n from turns where chat = ${c.id} and provider = ${p.provider} and at >= ${since}` as { n: number }[])[0];
-    rows.push({ id: c.id, name: c.name, n: Math.round(r?.n ?? 0) });
+    rows.push({ id: c.id, name: householdName(c, people.get(Number(c.person)) ?? ""), n: Math.round(r?.n ?? 0) });
   }
   const used = rows.filter((r) => r.n > 0).sort((a, b) => b.n - a.n);
   const idle = rows.filter((r) => r.n === 0);

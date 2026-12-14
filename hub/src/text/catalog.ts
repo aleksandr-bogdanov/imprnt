@@ -589,6 +589,7 @@ const LINES = {
   platformDiscord: board("Discord"),
   platformTelegram: board("Telegram"),
   chatGeneral: board("General"),
+  chatGeneralBy: board("General · {person}"),
   chatGeneralOf: board("General {person}"),
   rightContent: board("the Message Content intent, switched on for the bot in Discord's developer portal"),
   rightView: board("View Channels"),

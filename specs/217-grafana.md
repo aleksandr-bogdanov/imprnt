@@ -77,7 +77,7 @@ flowchart TD
 
 - Grafana uses the **light theme**, on its own pages and in the Board's frames. ⚠️ `GF05`
 - **4 dashboards**: Today, Answer speed, Spending, Hub health. Each says **at its top** what it shows. Each panel has **a description**. A **day** on every chart starts at midnight in the household's **Time zone** ([`X`](000-everywhere.md)). ⚠️ `GF06`
-- Every drop-down, table and legend shows a person, machine, chat or Hub part **by name, never by id**. A chat shows by its name, which [`CH54`](204-chats.md) keeps unique in the household. ✅ `GF07`
+- Every drop-down, table and legend shows a person, machine, chat or Hub part **by name, never by id**. A chat shows by its name, which [`CH54`](204-chats.md) keeps unique in the household; a Discord General, which is always called General ([`CH58`](204-chats.md)), shows as **General · {person}**. ✅ `GF07`
 - A dashboard narrowed to one chat or machine **says so at its top**. ⚠️ `GF08`
 - **Hub health** shows each machine's memory, swap, load, CPU, temperature, free disk and running agents. ⚠️ `GF10`
 - **Answer speed** shows the typical wait, **p95 and p99**, per chat and per person. Grafana works every time out from the Hub's **stamps**: time to ack, to start and to delivered ([`MS06`](201-message.md)). Every time counts from **when the person sent the message**, the time the platform gives. The time before the Hub received it shows **apart**, as time to reach the Hub. ⚠️ `GF11`

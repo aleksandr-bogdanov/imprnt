@@ -138,7 +138,7 @@ test("[CH32][X35] a General Discord refuses to move out of Archive says so once,
   const general = mara.discord!.place;
   denyBot(h, general, MANAGE_CHANNELS);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
-  const text = "General Mara Lind is a General, which is never archived, but Discord refused to move its channel out of Archive (Missing Permissions). Move it out of Archive in Discord.";
+  const text = "General is a General, which is never archived, but Discord refused to move its channel out of Archive (Missing Permissions). Move it out of Archive in Discord.";
   expect(await until(h, () => read(h, general).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${general}`)).length;
   expect(patches()).toBe(1);
@@ -154,7 +154,7 @@ test("[CH32][X35] a General Discord refuses to move out of Archive says so once,
   allowBot(h, general, MANAGE_CHANNELS);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
   expect(await until(h, () => h.discord.channels.get(general)!.parent_id === h.folders!.chats)).toBe(true);
-  expect(await until(h, () => read(h, general).includes("General Mara Lind is a General, which is never archived or deleted."))).toBe(true);
+  expect(await until(h, () => read(h, general).includes("General is a General, which is never archived or deleted."))).toBe(true);
 }, SLOW);
 
 test("[CH02][CH11][CH20][CH09][IH15] a full Chats category gets Chats 2: a new chat is made there, a reopen goes there, and a channel made by hand there becomes a chat", async () => {

@@ -120,7 +120,7 @@ test("[CH32][CH09][CH02] a General moved into Archive after Chats was deleted go
   const general = mara.discord!.place;
   h.discord.removeChannel(h.folders!.chats);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
-  expect(await until(h, () => read(h, general).includes("General Mara Lind is a General, which is never archived or deleted."))).toBe(true);
+  expect(await until(h, () => read(h, general).includes("General is a General, which is never archived or deleted."))).toBe(true);
   const remade = await chatsFolder(h);
   expect(remade).not.toBe(h.folders!.chats);
   expect(chatsCategories(h).map(c => c.id)).toEqual([remade]);

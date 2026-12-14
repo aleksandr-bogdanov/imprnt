@@ -124,12 +124,12 @@ test("[AM03] an archived chat, one being made or deleted, and the sender itself 
   await h.sql`update chats set state = 'deleting' where id = ${doomed.id}`;
   await h.sql`update chats set state = 'making' where id = ${coming.id}`;
   const ctx = await ownTurn(h, recipes.id, mara.id);
-  const can = "These can: General Mara Lind (Mara Lind), General Ben Okafor (Ben Okafor), Garden (Ben Okafor). Nothing was sent.";
+  const can = "These can: General (Mara Lind), General (Ben Okafor), Garden (Ben Okafor). Nothing was sent.";
   for (const target of ["Old", "Doomed", "Coming", "Recipes", "Attic"]) {
     expect(await tool(ctx, "hub_message", { action: "send", target, text: "hello" })).toEqual({ text: `no chat called ${target} can take a message. ${can}`, refused: true });
   }
   expect(await agentRows(h)).toEqual([]);
-  expect(await tool(ctx, "hub_message", { action: "targets" })).toEqual({ text: "These chats can take a message: General Mara Lind (Mara Lind), General Ben Okafor (Ben Okafor), Garden (Ben Okafor)", refused: false });
+  expect(await tool(ctx, "hub_message", { action: "targets" })).toEqual({ text: "These chats can take a message: General (Mara Lind), General (Ben Okafor), Garden (Ben Okafor)", refused: false });
   expect(garden.id).toBeDefined();
 }, SLOW);
 

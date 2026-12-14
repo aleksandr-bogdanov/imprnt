@@ -15,7 +15,7 @@ import type { ChatRow } from "./posts.ts";
 import { openApps, startChats, type Chats, type ChatsDeps, type TaskKind } from "./runtime.ts";
 import { FakeDiscord } from "./test-discord.ts";
 import { FakeTelegram } from "./test-telegram.ts";
-import { freeName, generalName, nameKey } from "./names.ts";
+import { discordGeneral, discordGeneralChannel, freeName, generalName, nameKey } from "./names.ts";
 import { FakeProbe } from "../slots/probe.ts";
 
 export const OPUS: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" };
@@ -37,7 +37,11 @@ export interface ChatHome {
   /** Moves the clock a second at a time and awaits every step each second started, Telegram's read included; `but` leaves those kinds running. */
   run(seconds?: number, but?: TaskKind[]): Promise<void>;
   script(s: Script): void;
-  /** Adds a person with their accounts, and a General chat on each platform named (Discord: a channel of its own); `id` is the store's. */
+  /**
+   * Adds a person with their accounts, and a General chat on each platform named (Discord: a #general channel of its
+   * own, called General); `id` is the store's. Every Discord person here shares the one fake server, as a household
+   * from before each had their own still may.
+   */
   person(name: string, accounts: { discord?: string; telegram?: number }): Promise<{ id: number; discord?: ChatRow; telegram?: ChatRow }>;
   chat(person: number, platform: Platform, name: string): Promise<ChatRow>;
   message(platformId: string): Promise<any>;
@@ -114,8 +118,8 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
       if (accounts.discord) {
         discord.person(accounts.discord, name);
         await sql`insert into accounts (platform, account, person, server) values ('discord', ${accounts.discord}, ${id}, ${discord.guild.id})`;
-        const general = await freeName(sql, generalName(name));
-        const c = discord.channel(general, 0, h.folders?.chats ?? null);
+        const general = discordGeneral();
+        const c = discord.channel(discordGeneralChannel(), 0, h.folders?.chats ?? null);
         out.discord = (await sql`insert into chats (person, platform, place, server, name, name_key, general, machine, added_at) values (${id}, 'discord', ${c.id}, ${discord.guild.id}, ${general}, ${nameKey(general)}, true, ${t.machine}, ${at}) returning *`)[0];
       }
       if (accounts.telegram) {
