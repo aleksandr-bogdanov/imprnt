@@ -4,7 +4,6 @@ import { chmodSync, copyFileSync, mkdirSync, readdirSync, readFileSync, statSync
 import { dirname, join } from "node:path";
 import { check } from "../check/check.ts";
 import { parseNote, valuesOf } from "../notes/note.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { MARA, note, NOW, plain, refused, saved, testVault, type TestVault } from "../save/test-vault.ts";
 import { settingsWith, SETTINGS_FILE } from "../settings/settings.ts";
 import { gitOut, refusal } from "../test-scratch.ts";
@@ -20,8 +19,7 @@ afterEach(() => t.s.done());
 
 const bytes = (s: string) => new TextEncoder().encode(s);
 const fp = (s: string | Uint8Array) => createHash("sha256").update(s).digest("hex").slice(0, 6);
-const stamp = () => rulesStamp(readRules(t.vault));
-const addAs = (parts: DocumentPart[], extra: Partial<AddRequest> = {}) => add(t.vault, { parts, rulesRead: stamp(), now: NOW, ...extra });
+const addAs = (parts: DocumentPart[], extra: Partial<AddRequest> = {}) => add(t.vault, { parts, now: NOW, ...extra });
 const files = () => walk(t.vault, "files");
 const raws = () => walk(t.vault, "raw");
 
@@ -407,10 +405,10 @@ test("[DC12][DC22] an archive document is deleted only on the person's yes, neve
   const before = t.commits();
   // The Save tool, which a harvest uses, never deletes a card.
   expect(refused(t.saveAs({ notes: [{ id, remove: true, yes: true }] })).reasons.map((r) => [r.code, r.rule])).toEqual([["DOCUMENT", "DC12"]]);
-  const ask = remove(t.vault, { id, rulesRead: stamp(), now: NOW });
+  const ask = remove(t.vault, { id, now: NOW });
   expect(ask.status).toBe("ask");
   expect(t.commits()).toBe(before);
-  const gone = saved(remove(t.vault, { id, yes: true, rulesRead: stamp(), now: NOW }));
+  const gone = saved(remove(t.vault, { id, yes: true, now: NOW }));
   expect(t.has(`wiki/${id}.md`)).toBe(false);
   expect(files()).toEqual([file]);
   expect(t.commits()).toBe(before + 1);
@@ -421,17 +419,17 @@ test("[DC12][DC22] an archive document is deleted only on the person's yes, neve
   expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
   // A card another note links stays until that link is changed.
   saved(t.saveAs({ notes: [{ text: plain("Rent plans", `${MARA} rents, see [[${id}]].`), area: "life" }] }));
-  const linked = remove(t.vault, { id, yes: true, rulesRead: stamp(), now: NOW });
+  const linked = remove(t.vault, { id, yes: true, now: NOW });
   expect(linked.status === "refused" && linked.reasons.map((r) => [r.code, r.note])).toEqual([["BROKEN_LINK", "life/rent-plans"]]);
   expect(t.has(`wiki/${id}.md`)).toBe(true);
   // Only a card is deleted here.
-  expect(codes(remove(t.vault, { id: "people/mara-lind", yes: true, rulesRead: stamp(), now: NOW }))).toEqual(["NOT_A_CARD"]);
+  expect(codes(remove(t.vault, { id: "people/mara-lind", yes: true, now: NOW }))).toEqual(["NOT_A_CARD"]);
 });
 
 test("[DC22][DC26] deleting an evergreen document takes its file in the same commit, and Undo brings back card and file", () => {
   savedDocs(addAs([passport()]));
   const before = t.commits();
-  const gone = saved(remove(t.vault, { id: "documents/life/passport", yes: true, rulesRead: stamp(), now: NOW }));
+  const gone = saved(remove(t.vault, { id: "documents/life/passport", yes: true, now: NOW }));
   expect(t.commits()).toBe(before + 1);
   expect(t.has("wiki/documents/life/passport.md")).toBe(false);
   expect(t.has(PASS_FILE)).toBe(false);
@@ -484,7 +482,7 @@ test("[DC12][DC22] a document that replaced another, or is a bundle's part, is d
   savedDocs(addAs([lease()]));
   savedDocs(addAs([lease({ file: bytes("new lease"), card: card("Lease 2034", `New lease of ${MARA}.`), replaces: `${ARCH}/lease` })]));
   const before = t.commits();
-  const gone = saved(remove(t.vault, { id: `${ARCH}/lease-2034`, yes: true, rulesRead: stamp(), now: NOW }));
+  const gone = saved(remove(t.vault, { id: `${ARCH}/lease-2034`, yes: true, now: NOW }));
   expect(t.commits()).toBe(before + 1);
   expect(t.has(`wiki/${ARCH}/lease-2034.md`)).toBe(false);
   expect(t.field(`wiki/${ARCH}/lease.md`, "replaced_by")).toEqual([]);
@@ -493,7 +491,7 @@ test("[DC12][DC22] a document that replaced another, or is a bundle's part, is d
   savedDocs(addAs([lease({ file: bytes("letter one"), card: card("Letter one", `For ${MARA}.`) })]));
   savedDocs(addAs([lease({ file: bytes("letter two"), card: card("Letter two", `For ${MARA}.`) })]));
   savedDocs(addAs([lease({ file: bytes("the pack"), card: card("Pack", `For ${MARA}.`), madeFrom: [`${ARCH}/letter-one`, `${ARCH}/letter-two`] })]));
-  saved(remove(t.vault, { id: `${ARCH}/letter-one`, yes: true, rulesRead: stamp(), now: NOW }));
+  saved(remove(t.vault, { id: `${ARCH}/letter-one`, yes: true, now: NOW }));
   expect(t.field("wiki/documents/bundles/pack.md", "parts")).toEqual([`[[${ARCH}/letter-two]]`]);
   expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
@@ -529,8 +527,8 @@ test("[DC20][IG49] a received file put together from other documents is a bundle
 test("[DC14][DC24] each sending adds one line to the bundle's card, to whom, when and through which chat, and the bundle stays", () => {
   savedDocs(addAs([{ file: bytes("pack"), ext: ".pdf", document: "yes", bundle: true, card: card("Visa pack", `Pack of ${MARA}.`), area: "life" }]));
   const id = "documents/bundles/visa-pack";
-  const first = saved(sent(t.vault, { id, to: "the consulate", chat: "Visa chat", at: new Date(2026, 10, 12, 9, 5), rulesRead: stamp() }));
-  saved(sent(t.vault, { id, to: "Dr Rossi", chat: "Family chat", at: new Date(2026, 10, 13, 18, 30), rulesRead: stamp() }));
+  const first = saved(sent(t.vault, { id, to: "the consulate", chat: "Visa chat", at: new Date(2026, 10, 12, 9, 5) }));
+  saved(sent(t.vault, { id, to: "Dr Rossi", chat: "Family chat", at: new Date(2026, 10, 13, 18, 30) }));
   const text = t.read(`wiki/${id}.md`);
   expect(text.endsWith("Sent to the consulate on 2026-11-12 at 09:05, through Visa chat.\n\nSent to Dr Rossi on 2026-11-13 at 18:30, through Family chat.\n")).toBe(true);
   expect(text).toContain(`Pack of ${MARA}.`);
@@ -540,10 +538,10 @@ test("[DC14][DC24] each sending adds one line to the bundle's card, to whom, whe
   expect(again.already.map((k) => k.card)).toEqual([id]);
   expect(t.read(`wiki/${id}.md`)).toBe(text);
   expect(files()).toHaveLength(1);
-  expect(codes(sent(t.vault, { id: "people/mara-lind", to: "x", chat: "y", rulesRead: stamp() }))).toEqual(["NOT_A_CARD"]);
+  expect(codes(sent(t.vault, { id: "people/mara-lind", to: "x", chat: "y" }))).toEqual(["NOT_A_CARD"]);
   // A sending names whom and which chat, each on one line.
   for (const [to, chat] of [["  ", "Visa chat"], ["the consulate", ""], ["the consulate\nand Dr Rossi", "Visa chat"], ["Dr Rossi", "Visa\rchat"]]) {
-    expect(codes(sent(t.vault, { id, to: to!, chat: chat!, at: NOW, rulesRead: stamp() }))).toEqual(["BAD_SENDING"]);
+    expect(codes(sent(t.vault, { id, to: to!, chat: chat!, at: NOW }))).toEqual(["BAD_SENDING"]);
   }
   expect(t.read(`wiki/${id}.md`)).toBe(text);
 });
@@ -669,7 +667,7 @@ test("[DC12][DC26] a new passport whose file name differs from the old one's onl
 test("[DC22][DC12] a hand copy of an evergreen card naming the same file: deleting the copy leaves the original card and its file", () => {
   savedDocs(addAs([passport()]));
   put("wiki/documents/life/passport-copy.md", t.read("wiki/documents/life/passport.md").replace("# Passport", "# Passport copy"));
-  saved(remove(t.vault, { id: "documents/life/passport-copy", yes: true, rulesRead: stamp(), now: NOW }));
+  saved(remove(t.vault, { id: "documents/life/passport-copy", yes: true, now: NOW }));
   expect(t.has("wiki/documents/life/passport-copy.md")).toBe(false);
   expect(t.has("wiki/documents/life/passport.md")).toBe(true);
   expect(new Uint8Array(readFileSync(join(t.vault, PASS_FILE)))).toEqual(PHOTO);
@@ -681,7 +679,7 @@ test("[DC22][DC12] a hand copy naming the same file in another letter case: dele
   savedDocs(addAs([passport()]));
   const ext = PASS_FILE.slice(PASS_FILE.lastIndexOf("."));
   put("wiki/documents/life/passport-copy.md", t.read("wiki/documents/life/passport.md").replace("# Passport", "# Passport copy").replace(`${ext}]]`, `${ext.toUpperCase()}]]`));
-  saved(remove(t.vault, { id: "documents/life/passport-copy", yes: true, rulesRead: stamp(), now: NOW }));
+  saved(remove(t.vault, { id: "documents/life/passport-copy", yes: true, now: NOW }));
   expect(t.has("wiki/documents/life/passport.md")).toBe(true);
   expect(new Uint8Array(readFileSync(join(t.vault, PASS_FILE)))).toEqual(PHOTO);
   expect(gitOut(t.vault, "ls-files")).toContain(PASS_FILE);
@@ -705,7 +703,7 @@ test("[DC28] a kept archive card re-added with its issued year corrected moves t
   expect(t.read("wiki/life/rent.md")).toContain(`[[${ARCH}/lease]]`);
   // A card whose issued date names no year stays in its folder, whenever it is added again.
   const vague = card("Lease", `Lease of ${MARA}. Signed.`, { issued: "early spring" });
-  const b = savedDocs(add(t.vault, { parts: [lease({ card: vague, read: openDocument(t.vault, `${ARCH}/lease`).card.fingerprint })], rulesRead: stamp(), now: new Date("2027-06-01T10:00:00Z") }));
+  const b = savedDocs(add(t.vault, { parts: [lease({ card: vague, read: openDocument(t.vault, `${ARCH}/lease`).card.fingerprint })], now: new Date("2027-06-01T10:00:00Z") }));
   expect(b.updated.map((d) => d.card)).toEqual([`${ARCH}/lease`]);
   expect(t.read(`wiki/${ARCH}/lease.md`)).toContain("Signed.");
 });

@@ -8,7 +8,7 @@ export type ReasonCode =
   | "BROKEN_LINK" | "UNLINKED" | "COVERED" | "DROPS" | "NAME_TOO_LONG" | "SHAPE" | "SHARED_LINKS_PRIVATE" | "DOCUMENT"
   | "BAD_SOURCE" | "NAME_TAKEN"
   // Reasons the fixed list has no line for, each from the rule named with it.
-  | "PROBLEM" | "SHARED_FOLDER" | "STALE" | "RULES_FIRST" | "RULES_CHANGED" | "NO_AREA" | "NOT_FOUND" | "APART" | "BAD_FACT" | "NO_NOTE"
+  | "PROBLEM" | "SHARED_FOLDER" | "STALE" | "NO_AREA" | "NOT_FOUND" | "APART" | "BAD_FACT" | "NO_NOTE"
   | "CARD_FILE" | "NOT_A_CARD" | "SAME_FILE" | "BAD_SENDING" | "BAD_SETTINGS"
   // The shared zone's (page 221).
   | "NO_WHERE" | "BAD_NAMES" | "BAD_TOLD" | "BAD_STAMP"
@@ -42,7 +42,7 @@ export const REASONS = {
     : "The note links no other note. Link the note it is about, such as a person or its project.",
   covered: (note: string, by: string) => `A note already covers this: ${note}, found by ${by}. Update that note instead, or say it is a different one and give this note a title that tells them apart.`,
   drops: (items: string[]) => `The update drops ${list(items)}, which the person did not ask to remove. Keep them, mark a changed line as replaced, or name what the person asked to remove.`,
-  nameTooLong: (name: string, most: number) => `The name is longer than the longest note name, ${most} characters: ${name}. It is never cut: give the note a shorter title.`,
+  nameTooLong: (name: string, most: number) => `The file name the title gives is longer than the file system takes, ${most} bytes: ${name}. It is never cut: give the note a shorter title.`,
   shape: (words: string) => `The note breaks a note shape the Vault Rules declare: ${words}`,
   sharedLinksPrivate: (words: string) => `A shared note links a private note: ${words}`,
   document: (card?: string) => card
@@ -65,8 +65,6 @@ export const REASONS = {
   nameTaken: (note: string, other: string) => `The name is taken by a note with other content: ${note}, by the name of ${other}. Nothing was overwritten. Update that note by its ID, or give this one a title that tells them apart.`,
   problem: (words: string) => `The save would leave a new problem that Vault Check finds: ${words}`,
   sharedFolder: () => "This note is in a shared folder, which Core does not write: the shared zone comes with the Hub.",
-  rulesFirst: () => "Call the rules tool before the first write of this session, follow what it gives, then save again.",
-  rulesChanged: () => "The Vault Rules changed after this session read them. Here are the new rules: follow them, then save again.",
   noArea: (areas: string[]) => `A note of type note goes in its area, one of ${list(areas)}, or names its project in its project field.`,
   notFound: (id: string) => `No note has the ID ${id}. Search for the note, or save a new one.`,
   apart: (note: string, name: string) => `${note} has no words yet that tell it apart from the new note with the name ${name}. Add them to its title in the same save, such as "${name} (neighbour)". Its file name stays.`,

@@ -171,7 +171,7 @@ export function approve(vault: string, tree: string, base: string, written: Reco
     }
     // The note goes in through the Save tool, and the item's removal in the same commit (VU29).
     const s = c.save;
-    const req = { notes: [{ text: s.text, area: s.area }], ...(s.file ? { source: { what: s.file.what, file: Buffer.from(s.file.base64, "base64"), ext: s.file.ext } } : {}), rulesRead: s.rules, message: messageOf(c), now };
+    const req = { notes: [{ text: s.text, area: s.area }], ...(s.file ? { source: { what: s.file.what, file: Buffer.from(s.file.base64, "base64"), ext: s.file.ext } } : {}), message: messageOf(c), now };
     const a = locked(dir, () => saveIn(dir, req, commitAround(dir, now), undefined, toWrites(c.writes.filter((w) => !s.leaves.includes(w.path)))));
     if (a.status !== "saved") return { refused: a.status === "refused" ? a.reasons.map((r) => r.words) : [W.unwritable(s.text.slice(0, 40))] };
     commit ??= a.commit;

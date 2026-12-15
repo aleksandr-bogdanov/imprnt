@@ -921,7 +921,7 @@ for (const table of [false, true]) test(`[VU44][IG13][HV38] an approved split ke
   expect(k.t.read("wiki/life/guide.md")).toContain(`| [[life/planting-plan#${target}\\|current]] | 17:30 |`);
   const h = startHarvest(k.t.vault, { now: later(4), from: "2026-10-01" });
   if (h.status !== "started") throw new Error(JSON.stringify(h));
-  const replay = saved(harvestSave(h.harvest, { rulesRead: h.rulesStamp, now: later(4), notes: [{ id: "life/planting-plan", facts: [{ replaces: fact("June"), line: fact("May"), said: "2026-10-01", by: "Mara Lind" }] }] }));
+  const replay = saved(harvestSave(h.harvest, { now: later(4), notes: [{ id: "life/planting-plan", facts: [{ replaces: fact("June"), line: fact("May"), said: "2026-10-01", by: "Mara Lind" }] }] }));
   expect(replay.notes[0]!.change).toBe("unchanged");
   expect(finish(h.harvest, { now: later(5) }).status).toBe("saved");
   expect(k.t.read("wiki/life/planting-plan.md")).toBe(moved);

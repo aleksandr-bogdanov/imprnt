@@ -6,7 +6,7 @@ import { TAGS_FILE } from "../check/tags.ts";
 import { appended, linksIn, mapInlineText, markdownLines, outsideCode, parseNote, splitArchive, valuesOf, withFields, wordCount, type Field } from "../notes/note.ts";
 import { slug } from "../notes/slug.ts";
 import { RULES_FILE, rulesChangedLine } from "../rules/change.ts";
-import { readRules, rulesStamp, splitRules } from "../rules/rules.ts";
+import { readRules, splitRules } from "../rules/rules.ts";
 import { readShapes, shapeMissing } from "../rules/shapes.ts";
 import { heldIn, isReplaced, stampOf, tableRows, typedStamps } from "../save/facts.ts";
 import { placeNew, type Say } from "../save/save.ts";
@@ -406,7 +406,7 @@ function item(ctx: Ctx, path: string, j: Judgement, cand: Candidate): Made {
     const at = placeOf(ctx, planned, j.note.area, [], new Set());
     if ("refused" in at) return at;
     writes.push({ path: at.path, text: planned }, removal);
-    const save = { text: j.note.text, area: j.note.area, file, rules: rulesStamp(readRules(ctx.tree)), leaves: writes.filter((w) => w.path !== path).map((w) => w.path) };
+    const save = { text: j.note.text, area: j.note.area, file, leaves: writes.filter((w) => w.path !== path).map((w) => w.path) };
     return { change: { ...base, what: `make ${path} the note ${at.id}`, writes, reads: at.reads, letGo: j.becomes === "file" ? [path] : [], becomes: { [path]: [at.path] }, save } };
   }
   return j.becomes ? refuse(W.needsPlace(path)) : noChoice(cand);

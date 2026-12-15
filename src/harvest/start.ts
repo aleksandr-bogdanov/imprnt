@@ -1,6 +1,6 @@
 import { findingKey, see } from "../check/findings.ts";
 import { requireReadable } from "../vault/readable.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
+import { readRules } from "../rules/rules.ts";
 import { commitAround, type Around } from "../save/around.ts";
 import { readSettings, settingsOrDefaults } from "../settings/settings.ts";
 import { stageZone } from "../zone/staged.ts";
@@ -33,9 +33,8 @@ export type StartAnswer =
     tree: string;
     /** Everything the harvester follows: core's harvest steps, this harvest's start point, and the Vault Rules (HV10). */
     text: string;
-    /** The Vault Rules as the Rules tool gives them, and their stamp for the harvest's saves (RL08 RL06). */
+    /** The Vault Rules as the Rules tool gives them (RL08). */
     rules: string;
-    rulesStamp: string;
     /** Where the agent reads its own conversation from: the point named, else where its last harvest ended (HV07). */
     point: string | null;
     model: string | null;
@@ -93,5 +92,5 @@ export function start(folder: string, req: StartRequest = {}): StartAnswer {
 
   const rules = readRules(made.tree);
   const text = `${HARVEST_STEPS}\n## This harvest\n\n- Harvest: ${made.id}\n- ${HARVEST_WORDS.reading(point, model)}\n\n## What the person undid\n\n${undoList(made.tree, point)}\n\n## The Vault Rules\n\n${rules}`;
-  return { status: "started", harvest: { vault, id: made.id }, tree: made.tree, text, rules, rulesStamp: rulesStamp(rules), point, model, around: made.around };
+  return { status: "started", harvest: { vault, id: made.id }, tree: made.tree, text, rules, point, model, around: made.around };
 }

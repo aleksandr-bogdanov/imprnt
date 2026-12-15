@@ -14,7 +14,6 @@ import { endRun, startRun } from "../maintenance/run.ts";
 import { note, NOW, plain, saved, testVault, withZone } from "../save/test-vault.ts";
 import { move } from "../zone/move.ts";
 import { add } from "../documents/add.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { readSettings } from "../settings/settings.ts";
 import { changes, undo } from "../undo/undo.ts";
 import { CORE_VERSION } from "../version.ts";
@@ -37,7 +36,7 @@ test("[X37] setup tracks settings despite local JSON ignores: harvest, Maintenan
   const h = start(vault, { now: NOW });
   expect(h.status).toBe("started");
   if (h.status !== "started") return;
-  saved(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boiler"), area: "life" }] }));
+  saved(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler"), area: "life" }] }));
   expect(finish(h.harvest, { now: NOW }).status).toBe("saved");
   expect(readFileSync(join(vault, "wiki/life/boiler.md"), "utf8")).toBe(plain("Boiler"));
   const m = startRun(vault, { now: NOW });
@@ -275,12 +274,11 @@ test("[SU24] a new vault holds only the README, .imprnt/, the person note and it
 
 test("[SU24][DC26] binaries sit in files/, outside git, but an evergreen document's file, which sits next to its card in wiki/, in git", () => {
   const { vault } = setup({ fullName: "Mara Lind" });
-  const rulesRead = rulesStamp(readRules(vault));
   const card = (title: string) => note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: "[[people/mara-lind]]", issuer: "City of Lindau", issued: "2024-03-01" }, title, `Of [[people/mara-lind]].`);
   const a = add(vault, { parts: [
     { file: new Uint8Array([0xff, 0xd8, 0x00, 0xd9]), ext: ".jpg", document: "yes", evergreen: true, card: card("Passport"), area: "life" },
     { file: new TextEncoder().encode("bill"), ext: ".pdf", document: "yes", card: card("Bill") },
-  ], rulesRead, now: NOW });
+  ], now: NOW });
   expect(a.status).toBe("saved");
   expect(readdirSync(vault).sort()).toEqual([".git", ".gitattributes", ".gitignore", ".imprnt", "README.md", "files", "wiki"]);
   const tracked = gitOut(vault, "ls-files").trim().split("\n");

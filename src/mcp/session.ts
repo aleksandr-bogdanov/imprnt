@@ -10,7 +10,7 @@ import { answerRun, endRun, startRun } from "../maintenance/run.ts";
 import type { Answer, AnswerRequest } from "../maintenance/run.ts";
 import type { Judgement } from "../maintenance/types.ts";
 import { parseNote } from "../notes/note.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
+import { readRules } from "../rules/rules.ts";
 import type { Fact } from "../save/facts.ts";
 import { save, type CheckNote, type SaveItem, type SaveRequest, type SaveSource } from "../save/save.ts";
 import { fileSource, readNamedFile } from "../save/source-file.ts";
@@ -28,9 +28,7 @@ import { TOOLS, type Tool } from "./tools.ts";
 
 // One session of core's server, for one vault (SU16): each tool call turns its arguments into a call of the plain
 // function that does the work, and that function's answer is the tool's answer. The writing functions commit what was
-// written around core first themselves (X39). The one thing a session remembers is the stamp of the Vault Rules it was
-// given, by the Rules tool or a harvest's start, so the Save tool can tell it read them (RL06); it keeps no search
-// state and calls no model. Inside a harvest, the call that writes is made whole inside the harvest's own call, so
+// written around core first themselves (X39). A session remembers nothing between calls and calls no model. Inside a harvest, the call that writes is made whole inside the harvest's own call, so
 // whatever stops it counts as that save refused (HV19), and a harvest's reads see its working copy (HV33).
 
 // The arguments, held to the tool's schema already.
@@ -97,9 +95,6 @@ function publishedSince(repo: string, from: string): string[] {
 }
 
 export class Session {
-  /** The stamp of the Vault Rules this session was given: for the vault, and for each harvest by its ID (RL06 RL08). */
-  private readonly read = new Map<string, string>();
-
   /** `receipts`: a file each write of this session is told in, one JSON line each, for the Hub's line (SZ17). */
   constructor(readonly vault: string, private readonly now: () => Date = () => new Date(), private readonly receipts?: string) {}
 
@@ -117,12 +112,12 @@ export class Session {
 
   private run(name: string, a: Args): unknown {
     switch (name) {
-      case "save": return this.heard(save(this.vault, this.saveRequest(a)));
+      case "save": return save(this.vault, this.saveRequest(a));
       case "search": return this.search(a);
       case "rules": return this.rules();
       case "check": return check(this.vault, { now: this.now() });
       case "harvest": return this.harvest(a);
-      case "documents": return WRITES.has(a.action) ? this.heard(this.documents(this.vault, a)) : this.findDocuments(a);
+      case "documents": return WRITES.has(a.action) ? this.documents(this.vault, a) : this.findDocuments(a);
       case "undo": return a.commit === undefined ? changes(this.vault, { note: a.note, limit: a.limit }) : undo(this.vault, a.commit, this.now());
       case "maintenance": return this.maintenance(a);
     }
@@ -132,22 +127,16 @@ export class Session {
   private inHarvest(tool: Tool, g: Args, h: HarvestHandle): unknown {
     const args = () => checkedArgs(tool.inputSchema, g);
     // A harvest never deletes, by the Documents tool either: its remove is a save's removal, which is left out (HV34).
-    if (tool.name === "documents" && g.action === "remove") return harvestSave(h, () => ({ notes: [{ id: String(args().id), remove: true, yes: true }], rulesRead: this.stamp(h.id) }));
+    if (tool.name === "documents" && g.action === "remove") return harvestSave(h, () => ({ notes: [{ id: String(args().id), remove: true, yes: true }] }));
     if (tool.name === "save") {
-      return this.heard(harvestSave(h, () => ({ ...this.saveRequest(args()), said: g.said }), itemsOf({ notes: Array.isArray(g.notes) ? g.notes : [] })), h.id);
+      return harvestSave(h, () => ({ ...this.saveRequest(args()), said: g.said }), itemsOf({ notes: Array.isArray(g.notes) ? g.notes : [] }));
     }
-    if (g.action === "add") return this.heard(harvestAdd(h, () => this.addRequest(args()), documentItems(g)), h.id);
-    return this.heard(harvestCall(h, (tree, check) => this.documents(tree, args(), check), documentItems(g), g.said), h.id);
+    if (g.action === "add") return harvestAdd(h, () => this.addRequest(args()), documentItems(g));
+    return harvestCall(h, (tree, check) => this.documents(tree, args(), check), documentItems(g), g.said);
   }
 
   /** Where a read looks: a harvest's working copy when it names one, else the vault. */
   private folderOf(a: Args): string { return a.harvest === undefined ? this.vault : harvestTree({ vault: this.vault, id: a.harvest }); }
-
-  /**
-   * The stamp to hand the Save tool: of the rules this session read for this harvest, else for the vault, so a harvest
-   * started by another session saves once this one called the Rules tool (RL06).
-   */
-  private stamp(harvest?: string) { return (harvest !== undefined ? this.read.get(harvest) : undefined) ?? this.read.get("") ?? null; }
 
   /**
    * A call that writes, told in the receipts file: the vault and its zone are held from before the call to after it,
@@ -169,15 +158,8 @@ export class Session {
     });
   }
 
-  /** A refusal because the rules changed carries the new rules, which the model now has (RL06). */
-  private heard<A>(answer: A, harvest?: string): A {
-    const a = answer as { status?: string; rules?: { stamp: string } };
-    if (a.status === "refused" && a.rules) this.read.set(harvest ?? "", a.rules.stamp);
-    return answer;
-  }
-
   private saveRequest(a: Args): SaveRequest {
-    return { notes: items(a.notes), source: sourceOf(a.source), message: a.message, now: this.now(), rulesRead: this.stamp(a.harvest) };
+    return { notes: items(a.notes), source: sourceOf(a.source), message: a.message, now: this.now() };
   }
 
   private search(a: Args): unknown {
@@ -188,10 +170,7 @@ export class Session {
   }
 
   private rules(): unknown {
-    const rules = readRules(this.vault);
-    const stamp = rulesStamp(rules);
-    this.read.set("", stamp);
-    return { rules, stamp };
+    return { rules: readRules(this.vault) };
   }
 
   private harvest(a: Args): unknown {
@@ -199,14 +178,12 @@ export class Session {
       const r = start(this.vault, { conversation: a.conversation, from: a.from, model: a.model, now: this.now() });
       if (r.status !== "started") return r;
       if (this.receipts) appendReceipt(this.receipts, `${JSON.stringify({ harvest: { action: "start", id: r.harvest.id, status: r.status } })}\n`);
-      this.read.set(r.harvest.id, r.rulesStamp);
       return { status: r.status, harvest: r.harvest.id, text: r.text, point: r.point, model: r.model, around: r.around };
     }
     needs(a.harvest, "the harvest, as start named it", "finish");
     const r = finish({ vault: this.vault, id: a.harvest }, { unsaved: a.unsaved, now: this.now() });
     // The Hub judges a harvest by Core's result, including a successful empty harvest, never the model's words (HV20).
     if (this.receipts) appendReceipt(this.receipts, `${JSON.stringify({ harvest: { action: "finish", id: a.harvest, ...r } })}\n`);
-    this.read.delete(a.harvest);
     return r;
   }
 
@@ -222,13 +199,12 @@ export class Session {
 
   private addRequest(a: Args): AddRequest & { said?: string } {
     needs(a.parts, "parts", "add");
-    return { parts: partsOf(a.parts), updates: a.updates ? items(a.updates) as AddRequest["updates"] : undefined, message: a.message, rulesRead: this.stamp(a.harvest), now: this.now(), said: a.said };
+    return { parts: partsOf(a.parts), updates: a.updates ? items(a.updates) as AddRequest["updates"] : undefined, message: a.message, now: this.now(), said: a.said };
   }
 
   /** A documents call that writes, into the vault or a harvest's working copy. */
   private documents(folder: string, a: Args, check?: CheckNote): unknown {
     const now = this.now();
-    const rulesRead = this.stamp(a.harvest);
     switch (a.action) {
       case "add":
         return add(folder, this.addRequest(a));
@@ -236,10 +212,10 @@ export class Session {
         needs(a.id, "the card's id", "sent");
         needs(a.to, "to", "sent");
         needs(a.chat, "chat", "sent");
-        return sent(folder, { id: a.id, to: a.to, chat: a.chat, at: now, rulesRead }, check);
+        return sent(folder, { id: a.id, to: a.to, chat: a.chat, at: now }, check);
       default:
         needs(a.id, "the card's id", "remove");
-        return remove(folder, { id: a.id, yes: a.yes === true, rulesRead, now });
+        return remove(folder, { id: a.id, yes: a.yes === true, now });
     }
   }
 

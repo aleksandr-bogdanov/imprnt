@@ -256,7 +256,7 @@ test("[VC23] an engine's memory is a reminder: it never fails a harvest", () => 
   const vault = setup({ fullName: "Mara Lind" }).vault;
   const h = start(vault, { now: NOW });
   if (h.status !== "started") throw new Error(JSON.stringify(h));
-  expect(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boat", "The boat of [[people/mara-lind]]."), area: "life" }] }).status).toBe("saved");
+  expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boat", "The boat of [[people/mara-lind]]."), area: "life" }] }).status).toBe("saved");
   mkdirSync(join(box.s.home, ".codex", "memories"), { recursive: true });
   writeFileSync(join(box.s.home, ".codex", "memories", "a.md"), "- a fact\n");
   const f = finish(h.harvest, { now: new Date(NOW.getTime() + 60_000) });

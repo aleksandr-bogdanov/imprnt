@@ -8,7 +8,6 @@ import { gitOut, refusal } from "../test-scratch.ts";
 import { undo } from "../undo/undo.ts";
 import { move } from "./move.ts";
 import { add } from "../documents/add.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { PAIR_TRAILER } from "./write.ts";
 import { openNamed } from "../search/open.ts";
 
@@ -154,7 +153,7 @@ test("[SZ30] a note that mixes household and personal facts is split once: no nu
 test("[SZ12][SZ22] sharing an archive document's card: the card is in the zone, its file in the zone's _files/ under the same name, outside git", () => {
   seedZone();
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], rulesRead: rulesStamp(readRules(t.vault)), now: NOW });
+  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   const { card: id, file } = a.kept[0]!;
   const r = move(t.vault, { note: id, to: "shared", now: NOW });
@@ -251,7 +250,7 @@ test("[SZ22] the zone's _files/ as the sync's git-annex repository is where a sh
   seedZone();
   mkdirSync(join(zone, "_files", ".git"), { recursive: true });
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], rulesRead: rulesStamp(readRules(t.vault)), now: NOW });
+  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   const { card: id, file } = a.kept[0]!;
   move(t.vault, { note: id, to: "shared", now: NOW });
@@ -268,7 +267,7 @@ test("[SZ22] Search opens a shared note's record by the link Save gave it", () =
 test("[SZ22][DC26] a household document's new card follows the zone's decision, and a shared evergreen card renamed takes its file along", () => {
   seedZone();
   const card = note({ type: "document", summary: "The car registration.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Car registration", "Registration with [[household/orgs/allsure]], plate B 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card, evergreen: true, area: "life", where: "shared" }], rulesRead: rulesStamp(readRules(t.vault)), now: NOW });
+  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card, evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   expect(a.kept[0]).toMatchObject({ card: "household/documents/life/car-registration", file: `${Z}/documents/life/car-registration.pdf` });
   expect(check(t.vault, { now: NOW }).findings).toEqual([]);
@@ -293,7 +292,7 @@ test("[SZ06] the zone's folder, the way to it and its git folder are the vault's
 test("[SZ12][SZ38] Undo of sharing an archive card brings its file back from the zone's _files/ to files/", () => {
   seedZone();
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], rulesRead: rulesStamp(readRules(t.vault)), now: NOW });
+  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "own" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   const { card: id, file } = a.kept[0]!;
   const r = move(t.vault, { note: id, to: "shared", now: NOW });

@@ -8,7 +8,6 @@ import { undoAll } from "../undo/undo.ts";
 import { changedBy } from "../undo/changed.ts";
 import { moveCommand } from "./move.ts";
 import { serve, vaultToServe } from "../mcp/server.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import type { Around } from "../save/around.ts";
 import type { FactOutcome } from "../save/facts.ts";
 import { save, type NewNote, type SaveSource } from "../save/save.ts";
@@ -151,8 +150,7 @@ async function setupCommand(argv: string[]): Promise<number> {
 
 /**
  * Saves through the Save tool's code, for scripts (IG01). A note comes from a file; the source only when it is named,
- * as a file or as text, and at most one (IG38). A script is no model's session, so it saves under the Vault Rules as
- * the vault holds them now (RL06).
+ * as a file or as text, and at most one (IG38).
  */
 function saveCommand(argv: string[]): number {
   const p = parseArgs("save", argv, { valued: ["--note", "--area", "--where", "--source", "--text", "--what", "--message", "--vault"] });
@@ -173,7 +171,7 @@ function saveCommand(argv: string[]): number {
     source = flag === "--text" ? { what, text: value } : fileSource(value, { what });
   }
   const vault = vaultOf(p);
-  const a = save(vault, { notes, source, message: valueOf(p, "--message"), rulesRead: rulesStamp(readRules(vault)) });
+  const a = save(vault, { notes, source, message: valueOf(p, "--message") });
   const out: Line[] = aroundLines(a.around);
   const unclear = (u: FactOutcome[]) => u.map((f) => line("factUnclear", { old: f.is === "unclear" ? f.old : "", line: f.fact.line }));
   if (a.status === "saved") {

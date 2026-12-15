@@ -19,7 +19,7 @@ const card = (title: string, extra: Record<string, string | string[]> = {}) =>
   note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01", ...extra }, title, `${title} of ${MARA}. Number C4X9-81273.`);
 const part = (title: string, content: string, extra: Record<string, string | string[]> = {}): DocumentPart =>
   ({ file: bytes(content), ext: ".jpg", document: "yes", card: card(title, extra), area: "life" });
-const req = (h: Started, parts: DocumentPart[]): AddRequest => ({ parts, rulesRead: h.rulesStamp, now: NOW });
+const req = (h: Started, parts: DocumentPart[]): AddRequest => ({ parts, now: NOW });
 
 test("[HV19][IG47] a refused Schedule redone as Friday schedule with Thursday schedule finishes saved", () => {
   const first = k.begin();

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { RULES_FILE } from "../rules/change.ts";
 import { gitOut, refusal } from "../test-scratch.ts";
 import { start } from "../harvest/start.ts";
@@ -103,19 +102,6 @@ test("[IG43] whatever is still uncommitted is committed before a save, and the s
   expect(gitOut(t.vault, "show", "--name-only", "--format=", "HEAD").trim()).toBe("wiki/life/saved.md");
 });
 
-test("[RL06] a save before the rules tool is refused; after the rules changed it is refused with the new rules, then goes through", () => {
-  const text = plain("Boiler", `Of ${MARA}.`);
-  const first = refused(t.saveAs({ notes: [{ text, area: "life" }], rulesRead: null }));
-  expect(first.reasons.map((r) => [r.code, r.rule])).toEqual([["RULES_FIRST", "RL06"]]);
-  const old = rulesStamp(readRules(t.vault));
-  write(RULES_FILE, `${t.read(RULES_FILE)}\n- Write dates as 2026-11-12.\n`);
-  const changed = refused(t.saveAs({ notes: [{ text, area: "life" }], rulesRead: old }));
-  expect(changed.reasons.map((r) => r.code)).toEqual(["RULES_CHANGED"]);
-  expect(changed.rules!.text).toContain("Write dates as 2026-11-12.");
-  expect(t.has("wiki/life/boiler.md")).toBe(false);
-  saved(t.saveAs({ notes: [{ text, area: "life" }], rulesRead: changed.rules!.stamp }));
-});
-
 test("[X11][X10] removing a note shows a preview and waits for the person's yes, even when they asked; with it the note goes, and Undo brings it back", () => {
   saved(t.saveAs({ notes: [{ text: plain("Old plan", `Of ${MARA}.`), area: "life" }] }));
   const before = t.commits();
@@ -154,7 +140,7 @@ for (const action of ["save", "harvest", "remove"]) test(`[X39] ${ignore} ignore
     if (h.status !== "started") throw new Error(JSON.stringify(h));
     expect(openNote(h.tree, "life/secret-letter").text).toBe(original);
     outside = h.around.commit;
-    const a = saved(harvestSave(h.harvest, { notes: [{ id: "life/secret-letter", text: original + "\nBring the letter.\n", read: openNote(h.tree, "life/secret-letter").fingerprint }], rulesRead: h.rulesStamp, now: NOW }));
+    const a = saved(harvestSave(h.harvest, { notes: [{ id: "life/secret-letter", text: original + "\nBring the letter.\n", read: openNote(h.tree, "life/secret-letter").fingerprint }], now: NOW }));
     expect(finish(h.harvest, { now: NOW }).status).toBe("saved");
     commit = a.commit!;
   } else {

@@ -76,7 +76,7 @@ for (const during of [false, true]) test.skipIf(process.getuid?.() === 0)(`[HV21
     permissions(folder, 0o000);
     let result;
     if (h?.status === "started") {
-      const added = harvestAdd(h.harvest, () => ({ rulesRead: h.rulesStamp, now: NOW, parts: [{ file: Buffer.from("new original"), ext: ".pdf", document: "yes", area: "life", card: note({ type: "document", summary: "Receipt.", tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01" }, "Receipt", `Receipt for ${MARA}.`) }] }), [newNoteItem("Receipt")]);
+      const added = harvestAdd(h.harvest, () => ({ now: NOW, parts: [{ file: Buffer.from("new original"), ext: ".pdf", document: "yes", area: "life", card: note({ type: "document", summary: "Receipt.", tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01" }, "Receipt", `Receipt for ${MARA}.`) }] }), [newNoteItem("Receipt")]);
       expect(added.status).toBe("saved");
       result = finish(h.harvest, { now: NOW });
     } else result = start(t.vault, { now: NOW });

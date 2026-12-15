@@ -59,12 +59,6 @@ export const readRules = (vault: string): string => {
   return existsSync(p) ? readFileSync(p, "utf8") : "";
 };
 
-/**
- * What tells one text of the Vault Rules from another: the server keeps it for the rules a session read, and the Save
- * tool compares it with the rules the file holds now (RL06). It is a note's fingerprint, read the same way.
- */
-export { fingerprintOf as rulesStamp } from "../notes/note.ts";
-
 export type CoreState = "current" | "missing" | "old" | "edited" | "newer";
 
 /** How core's part in a rules text stands against this core's part (RL11 RL12). */

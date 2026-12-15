@@ -9,7 +9,6 @@ import { join } from "node:path";
 import { check } from "../check/check.ts";
 import { add } from "../documents/add.ts";
 import { remove } from "../documents/use.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { MARA, note, NOW, plain } from "../save/test-vault.ts";
 import { walk } from "../vault/records.ts";
 import { vaultBytes } from "../vault/test-bytes.ts";
@@ -20,7 +19,6 @@ const k = useMaintenance();
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY);
-const stamp = () => rulesStamp(readRules(k.t.vault));
 const card = (title: string) =>
   note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01" }, title, `Of ${MARA}. Number C4X9-81273.`);
 
@@ -32,7 +30,7 @@ function dated<T>(days: number, run: () => T): T {
 
 /** Keeps a document 200 days ago, its file written then too, so only when a record last named it can keep it. */
 function keepDocument(title: string, bytes: string): { card: string; file: string } {
-  const a = dated(200, () => add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", card: card(title), area: "life" }], rulesRead: stamp(), now: NOW }));
+  const a = dated(200, () => add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", card: card(title), area: "life" }], now: NOW }));
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   const kept = a.kept[0]!;
   utimesSync(join(k.t.vault, kept.file), ago(200), ago(200));
@@ -41,12 +39,12 @@ function keepDocument(title: string, bytes: string): { card: string; file: strin
 
 /** Deletes a document's card in a commit git dates `days` ago: the last time a record named its file. */
 function deleteCard(id: string, days: number): void {
-  dated(days, () => expect(remove(k.t.vault, { id, yes: true, rulesRead: stamp(), now: NOW }).status).toBe("saved"));
+  dated(days, () => expect(remove(k.t.vault, { id, yes: true, now: NOW }).status).toBe("saved"));
 }
 
 test("[DC02][VU12] two document cards that share a name are never merged: the pair is listed, and each card keeps its own file", () => {
   const add2 = (title: string, bytes: string) => {
-    const a = add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", card: card(title), area: "life" }], rulesRead: stamp(), now: NOW });
+    const a = add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", card: card(title), area: "life" }], now: NOW });
     if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
     // The other name both cards share is written by hand, around the tools.
     const kept = a.kept[0]!;
@@ -96,13 +94,13 @@ test("[VU37][DC22][IG35] the sweep counts from when a record last named a file, 
 }, 60_000);
 
 test("[VU37][DC22][DC26] the sweep reads only files/: an evergreen file is never swept, one deleted left with its card, and the archive copy a switch to evergreen leaves is held by the fingerprint its card keeps", () => {
-  const evergreen = (title: string, bytes: string) => dated(200, () => add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", evergreen: true, card: card(title), area: "life" }], rulesRead: stamp(), now: NOW }));
+  const evergreen = (title: string, bytes: string) => dated(200, () => add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", evergreen: true, card: card(title), area: "life" }], now: NOW }));
   expect(evergreen("Passport", "passport bytes").status).toBe("saved");
   expect(evergreen("Visa", "visa bytes").status).toBe("saved");
   deleteCard("documents/life/visa", 40);
   expect(k.t.has("wiki/documents/life/visa.jpg")).toBe(false);
   const lease = keepDocument("Lease", "lease bytes");
-  dated(40, () => expect(add(k.t.vault, { parts: [{ file: new TextEncoder().encode("lease bytes"), ext: ".jpg", document: "yes", evergreen: true, card: card("Lease"), area: "life" }], rulesRead: stamp(), now: NOW }).status).toBe("saved"));
+  dated(40, () => expect(add(k.t.vault, { parts: [{ file: new TextEncoder().encode("lease bytes"), ext: ".jpg", document: "yes", evergreen: true, card: card("Lease"), area: "life" }], now: NOW }).status).toBe("saved"));
   expect(k.t.has("wiki/documents/life/lease.jpg")).toBe(true);
   // An archive original whose card was deleted 40 days ago is due, and it is the only file swept.
   const due = keepDocument("Payslip", "payslip bytes");

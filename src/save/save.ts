@@ -6,7 +6,7 @@ import { basename, join } from "node:path";
 import { edgeBreaks, findingKey, isNamed, linksTo, recordsNamedBy, sameTitle, see, type WikiNoteRead } from "../check/findings.ts";
 import { fingerprintOf, linksIn, parseNote, valuesOf, withFields, type Field } from "../notes/note.ts";
 import { slug } from "../notes/slug.ts";
-import { readRules, rulesStamp, splitRules } from "../rules/rules.ts";
+import { readRules, splitRules } from "../rules/rules.ts";
 import { readShapes } from "../rules/shapes.ts";
 import { readSettings, settingsOrDefaults, type Settings } from "../settings/settings.ts";
 import { openVault } from "../vault/locate.ts";
@@ -86,8 +86,6 @@ export interface SaveRequest {
   source?: SaveSource;
   /** What was saved, in the model's words: the commit message, which is the vault's log (IG40). */
   message?: string;
-  /** The stamp of the Vault Rules this session read, or none when it read none (RL06). */
-  rulesRead?: string | null;
   /** The moment of the save, for the names of kept sources; the clock when not given. */
   now?: Date;
 }
@@ -120,7 +118,7 @@ export type SaveAnswer =
   }
   /** Only changed facts whose order cannot be told: nothing was applied or written; ask the person which is current (IG45). */
   | { status: "unclear"; unclear: FactOutcome[]; around: Around }
-  | { status: "refused"; reasons: Reason[]; around: Around; rules?: { text: string; stamp: string }; zoneRules?: string }
+  | { status: "refused"; reasons: Reason[]; around: Around; zoneRules?: string }
   | { status: "ask"; remove: { id: string; title: string; summary: string }[]; around: Around };
 
 export type Say = (code: Reason["code"], rule: string, note: string, words: string) => void;
@@ -199,19 +197,14 @@ export interface CardWrite {
  */
 export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = [], check?: CheckNote): SaveAnswer {
   const now = req.now;
-  const refused = (reasons: Reason[], rules?: { text: string; stamp: string }): SaveAnswer => ({
-    status: "refused", reasons, around, ...(rules ? { rules } : {}),
+  const refused = (reasons: Reason[]): SaveAnswer => ({
+    status: "refused", reasons, around,
     // The zone's rule text comes with a refusal that asks the model where a note goes, as the file holds it (SZ08 RL22).
     ...(reasons.some((r) => r.code === "NO_WHERE") && zone?.rules ? { zoneRules: zone.rules } : {}),
   });
   let zone: Zone | null = null;
 
-  // The rules are read after the outside commit, so a change made to them around core counts as a change (RL06).
   const rules = readRules(vault);
-  const stamp = rulesStamp(rules);
-  if (!req.rulesRead) return refused([{ code: "RULES_FIRST", rule: "RL06", note: "", words: REASONS.rulesFirst() }]);
-  if (req.rulesRead !== stamp) return refused([{ code: "RULES_CHANGED", rule: "RL06", note: "", words: REASONS.rulesChanged() }], { text: rules, stamp });
-
   const settings = readSettings(vault);
   zone = zoneOf(vault, settings);
   const shapes = readShapes(splitRules(rules).own).shapes;

@@ -83,9 +83,6 @@ test("[RL02] a session starts with the Vault Brief as the server's instructions,
 test("[IG01][SU19][RC01][RL05][RL10][RL08] through the tools alone a model reads the rules, the whole file as it holds them, saves a note and finds it with the next search, and opens it whole", async () => {
   made();
   const srv = server(box);
-  const first = await srv.tool("save", { notes: [{ text: plain("Boiler", `The boiler of ${MARA} was serviced.`), area: "life" }] });
-  expect(first.answer.status).toBe("refused");
-  expect(first.answer.reasons[0].code).toBe("RULES_FIRST");
   // The vault's own part and core's part, byte for byte as the file holds them, an edit of core's part too.
   writeFileSync(join(vault, ".imprnt", "rules.md"), readFileSync(join(vault, ".imprnt", "rules.md"), "utf8").replace("Search the vault first", "Search the vault first, always") + "\n## Our own\n\n- Keep receipts.\n");
   const rules = await srv.tool("rules");
@@ -384,15 +381,12 @@ test("[VU02] through the Maintenance tool the person's yes applies a proposal an
   expect(tags()).not.toContain(join1.what.includes("garden") ? "contact =" : "garden =");
 });
 
-test("[SU19] a harvest another session started saves from this one once it called the Rules tool", async () => {
+test("[SU19] a harvest another session started saves from this one", async () => {
   made();
   const a = server(box);
   const h = (await a.tool("harvest", { action: "start" })).answer;
   await a.close();
   const b = server(box);
-  const before = (await b.tool("save", { harvest: h.harvest, notes: [{ text: plain("Kayak", `The kayak of ${MARA}.`), area: "life" }] })).answer;
-  expect(before.reasons[0].code).toBe("RULES_FIRST");
-  await b.tool("rules");
   expect((await b.tool("save", { harvest: h.harvest, notes: [{ text: plain("Kayak", `The kayak of ${MARA}.`), area: "life" }] })).answer.status).toBe("saved");
   expect((await b.tool("harvest", { action: "finish", harvest: h.harvest })).answer.status).toBe("saved");
   await b.close();

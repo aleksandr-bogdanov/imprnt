@@ -49,8 +49,6 @@ export interface Settings {
   wordForms: boolean;
   /** The folders inside `wiki/` that notes are put in by subject, the vault's areas (IG20). */
   areaFolders: string[];
-  /** The most characters in a note's file name; a longer one is refused, never cut (IG48). */
-  longestNoteName: number;
   /** The most characters in a note's summary; a longer one is refused (IG48). */
   longestSummary: number;
   /** The most characters of text one save takes as its source (IG04 X02). */
@@ -92,7 +90,6 @@ export const DEFAULTS: Settings = {
   nearnessWeight: 0.35,
   wordForms: true,
   areaFolders: ["work", "health", "finances", "life"],
-  longestNoteName: 60,
   longestSummary: 300,
   largestSource: 2000000,
   harvestTimeLimitMinutes: 60,
@@ -116,7 +113,7 @@ export const ARCHIVE = "archive";
 /** The settings that are whole numbers, with the smallest value each may take. */
 const COUNTS: [keyof Settings, number][] = [
   ["shortestTagCompared", 1], ["longestTagStart", 0], ["lettersApart", 0], ["rulesLimit", 1],
-  ["longestParagraph", 1], ["longestQuestion", 1], ["nearnessWindow", 1], ["longestNoteName", 1], ["longestSummary", 1],
+  ["longestParagraph", 1], ["longestQuestion", 1], ["nearnessWindow", 1], ["longestSummary", 1],
   ["largestSource", 1], ["harvestTimeLimitMinutes", 1],
   ["maintenanceTimeLimitMinutes", 1], ["maintenanceReplyKB", 1], ["oversizedNoteWords", 1], ["quietProjectDays", 1], ["fileSweepDays", 1], ["findingLinesPerKind", 1],
 ];

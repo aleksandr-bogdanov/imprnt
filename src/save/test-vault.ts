@@ -2,7 +2,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseNote, valuesOf } from "../notes/note.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { openNote } from "../search/open.ts";
 import { setup } from "../setup/setup.ts";
 import { gitOut, scratch, type Scratch } from "../test-scratch.ts";
@@ -15,12 +14,12 @@ export interface TestVault {
   s: Scratch;
   vault: string;
   /** Saves as a session that read the current rules. */
-  saveAs: (req: Omit<SaveRequest, "rulesRead" | "now"> & { rulesRead?: string | null }) => SaveAnswer;
+  saveAs: (req: Omit<SaveRequest, "now">) => SaveAnswer;
   /**
    * Saves notes whose lines carry who said them and when, as a note holds them after earlier changed facts: Save takes
    * each text without those marks, since the model never writes them (SZ37), and its commit then holds the text as given.
    */
-  saveHeld: (req: Omit<SaveRequest, "rulesRead" | "now"> & { rulesRead?: string | null }) => Extract<SaveAnswer, { status: "saved" }>;
+  saveHeld: (req: Omit<SaveRequest, "now">) => Extract<SaveAnswer, { status: "saved" }>;
   read: (path: string) => string;
   has: (path: string) => boolean;
   commits: () => number;
@@ -42,7 +41,7 @@ export function testVault(): TestVault {
 const STAMPS = / \(said [0-9][0-9 T:.Z+-]*? by [^()]*\)/g;
 
 function accessors(vault: string): Omit<TestVault, "s" | "vault"> {
-  const saveAs: TestVault["saveAs"] = (req) => save(vault, { now: NOW, rulesRead: rulesStamp(readRules(vault)), ...req });
+  const saveAs: TestVault["saveAs"] = (req) => save(vault, { now: NOW, ...req });
   return {
     saveAs,
     saveHeld: (req) => {

@@ -63,8 +63,6 @@ export interface AddRequest {
   updates?: NoteUpdate[];
   /** What was kept, in the model's words: the commit message (IG40). */
   message?: string;
-  /** The stamp of the Vault Rules this session read (RL06). */
-  rulesRead?: string | null;
   now?: Date;
 }
 
@@ -128,7 +126,7 @@ const codeFields = (c: CardRead): Record<string, Field> => Object.fromEntries(CA
 /** What a bundle's card records it is, whether the model made it or it was received (DC20). */
 const BUNDLE = "yes";
 
-function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string; rulesRead?: string | null }, now: Date, around: Around, check?: CheckNote): DocumentsAnswer {
+function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string }, now: Date, around: Around, check?: CheckNote): DocumentsAnswer {
   const settings = readSettings(vault);
   const zone = zoneOf(vault, settings);
   const cards = readCards(vault);
@@ -311,7 +309,7 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
   const kept = answer.kept.length + answer.updated.length + answer.already.length;
   const done = { ...answer, split: parts.length > 1 ? kept : null, around };
   if (!items.length) return { status: "saved", commit: null, ...done, notes: [], facts: [], unclear: [] };
-  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, rulesRead: req.rulesRead, now }, around, { of, groups }, [], check);
+  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of, groups }, [], check);
   if (saved.status !== "saved") return saved;
   const written = (d: KeptDocument) => saved.notes.some((n) => n.id === d.card);
   return { status: "saved", commit: saved.commit, ...(saved.zoneCommit ? { zoneCommit: saved.zoneCommit } : {}), ...done, kept: done.kept.filter(written), updated: done.updated.filter(written), notes: saved.notes, facts: saved.facts, unclear: saved.unclear };

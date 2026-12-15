@@ -8,7 +8,7 @@ import { show } from "../text/out.ts";
 import { CORE_VERSION } from "../version.ts";
 import { enclosingVault, isVault, machineVault, realPlace, recordedVault } from "../vault/locate.ts";
 import { Session } from "./session.ts";
-import { TOOLS } from "./tools.ts";
+import { toolsFor } from "./tools.ts";
 
 // `imprnt mcp`: core's MCP server over stdio, hand-written JSON-RPC 2.0, one message per line (SU16). It serves one
 // vault, chosen once when it starts. Its output carries only the protocol; a line for a person goes to its error stream.
@@ -52,11 +52,11 @@ export async function answer(session: Session, msg: unknown): Promise<Reply | nu
     case "initialize": {
       const asked = params.protocolVersion;
       const protocolVersion = typeof asked === "string" && (PROTOCOL_VERSIONS as readonly string[]).includes(asked) ? asked : PROTOCOL_VERSIONS[PROTOCOL_VERSIONS.length - 1];
-      // The Vault Brief is the session's instructions, never the Vault Rules, which come from the Rules tool (RL02 RL03).
+      // The Vault Brief is the session's instructions; the Vault Rules come with the save tool's description (RL02 RL03).
       return ok({ protocolVersion, capabilities: { tools: {} }, serverInfo: { name: "imprnt", version: CORE_VERSION }, instructions: VAULT_BRIEF });
     }
     case "ping": return ok({});
-    case "tools/list": return ok({ tools: TOOLS });
+    case "tools/list": return ok({ tools: toolsFor(session.vault) });
     case "tools/call": {
       try {
         const result = await session.call(String(params.name), params.arguments);

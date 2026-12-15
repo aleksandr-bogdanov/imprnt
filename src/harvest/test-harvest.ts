@@ -28,7 +28,7 @@ function kit(t: TestVault) {
       return a;
     },
     /** A scripted harvester's save: a session that read the rules the start gave. */
-    put: (h: Started, req: Omit<SaveRequest, "rulesRead" | "now"> & { said?: string }) => harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, ...req }),
+    put: (h: Started, req: Omit<SaveRequest, "now"> & { said?: string }) => harvestSave(h.harvest, { now: NOW, ...req }),
     done: (h: Started, unsaved: string[] = [], minutes = 5): FinishAnswer => finish(h.harvest, { now: later(minutes), unsaved }),
     ok: (a: FinishAnswer) => { if (a.status !== "saved") throw new Error(`expected saved, got ${JSON.stringify(a)}`); return a; },
     bad: (a: FinishAnswer) => { if (a.status !== "failed") throw new Error(`expected failed, got ${JSON.stringify(a)}`); return a; },

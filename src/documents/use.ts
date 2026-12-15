@@ -48,7 +48,6 @@ export interface SentRequest {
   chat: string;
   /** When it was sent; the clock when not given. */
   at?: Date;
-  rulesRead?: string | null;
 }
 
 /**
@@ -68,7 +67,7 @@ export function sent(folder: string, req: SentRequest, check?: CheckNote): SaveA
     const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const line = `Sent to ${req.to} on ${day} at ${pad(now.getHours())}:${pad(now.getMinutes())}, through ${req.chat}.\n`;
     const text = appended(card.text, line);
-    return saveIn(vault, { notes: [{ id: card.id, text, read: fingerprintOf(card.text) }], message: `Sent ${parseNote(card.text).title ?? card.id} to ${req.to}`, rulesRead: req.rulesRead, now }, around, { of: new Map() }, [], check);
+    return saveIn(vault, { notes: [{ id: card.id, text, read: fingerprintOf(card.text) }], message: `Sent ${parseNote(card.text).title ?? card.id} to ${req.to}`, now }, around, { of: new Map() }, [], check);
   });
 }
 
@@ -76,7 +75,6 @@ export interface RemoveRequest {
   id: string;
   /** The person's yes on the preview of what goes (DC12 X11). */
   yes?: boolean;
-  rulesRead?: string | null;
   now?: Date;
 }
 
@@ -119,6 +117,6 @@ export function remove(folder: string, req: RemoveRequest): SaveAnswer {
       notes.push(item);
       of.set(item, { fields: {} });
     }
-    return saveIn(vault, { notes, message: `Deleted ${title}`, rulesRead: req.rulesRead, now }, around, { of });
+    return saveIn(vault, { notes, message: `Deleted ${title}`, now }, around, { of });
   });
 }

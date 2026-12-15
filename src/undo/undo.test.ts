@@ -1,6 +1,5 @@
 import { permissions } from "../test-permissions.ts";
 import { check } from "../check/check.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { save } from "../save/save.ts";
 import { NOW, plain, saved } from "../save/test-vault.ts";
 import { afterEach, beforeEach, expect, test } from "bun:test";
@@ -288,7 +287,7 @@ test("[IG46] notes in a shared repository still protect a private raw record by 
 });
 
 test("[X37] the last change skips Vault Check files and names the save", () => {
-  const a = saved(save(vault, { notes: [{ text: plain("Boiler"), area: "life" }], rulesRead: rulesStamp(readRules(vault)), now: NOW }));
+  const a = saved(save(vault, { notes: [{ text: plain("Boiler"), area: "life" }], now: NOW }));
   const c = check(vault, { now: NOW });
   expect(c.commit).not.toBeNull();
   expect(changes(vault, { limit: 1 }).map((x) => x.commit)).toEqual([a.commit!]);

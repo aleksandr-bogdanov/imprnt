@@ -9,7 +9,6 @@ import { harvestTree } from "../harvest/record.ts";
 import { finish } from "../harvest/finish.ts";
 import { start } from "../harvest/start.ts";
 import { Session } from "../mcp/session.ts";
-import { readRules, rulesStamp } from "../rules/rules.ts";
 import { MARA, note, NOW, plain, refused, saved, testVault, withZone, type TestVault } from "../save/test-vault.ts";
 import { gitOut, refusal } from "../test-scratch.ts";
 import { undo } from "../undo/undo.ts";
@@ -38,7 +37,6 @@ const byHand = (path: string, text: string) => {
   writeFileSync(join(zone, path), text);
   gitOut(zone, "-c", "user.name=Mara Lind", "-c", "user.email=m@example.invalid", "commit", "-q", "-am", "by hand");
 };
-const rulesRead = () => rulesStamp(readRules(t.vault));
 const ownStatus = () => gitOut(t.vault, "status", "--porcelain", "--", ".", `:(exclude)${Z}`);
 
 test("[SZ17] both or neither when the zone's commit fails after its files are written: the shared note and the private note hold what they held", () => {
@@ -139,14 +137,14 @@ test("[SZ38] removing a shared note a note links by its bare name is never refus
 test("[SZ22][SZ08] Documents works on a shared card where it is: a shared evergreen card removed takes its file, and the same file sent again is the shared archive card's", () => {
   seedZone();
   const card = (title: string, evergreen: boolean) => note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, title, `With [[household/orgs/allsure]], number 7731.`);
-  const ever = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration", true), evergreen: true, area: "life", where: "shared" }], rulesRead: rulesRead(), now: NOW });
+  const ever = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration", true), evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (ever.status !== "saved" || !("kept" in ever)) throw new Error(JSON.stringify(ever));
-  saved(remove(t.vault, { id: "household/documents/life/car-registration", yes: true, rulesRead: rulesRead(), now: NOW }));
+  saved(remove(t.vault, { id: "household/documents/life/car-registration", yes: true, now: NOW }));
   expect([zhas("documents/life/car-registration.md"), zhas("documents/life/car-registration.pdf")]).toEqual([false, false]);
   const bytes = new TextEncoder().encode("lease");
-  const archived = add(t.vault, { parts: [{ file: bytes, ext: ".pdf", document: "yes", card: card("Lease", false), where: "shared" }], rulesRead: rulesRead(), now: NOW });
+  const archived = add(t.vault, { parts: [{ file: bytes, ext: ".pdf", document: "yes", card: card("Lease", false), where: "shared" }], now: NOW });
   if (archived.status !== "saved" || !("kept" in archived)) throw new Error(JSON.stringify(archived));
-  const again = add(t.vault, { parts: [{ file: bytes, ext: ".pdf", document: "yes", card: card("Lease copy", false), where: "shared" }], rulesRead: rulesRead(), now: NOW });
+  const again = add(t.vault, { parts: [{ file: bytes, ext: ".pdf", document: "yes", card: card("Lease copy", false), where: "shared" }], now: NOW });
   if (!("already" in again)) throw new Error(JSON.stringify(again));
   expect(again.already.map((x) => x.card)).toEqual([archived.kept[0]!.card]);
 });
@@ -167,7 +165,7 @@ test("[SZ09][SZ10] a harvest's finish checks its shared notes against the zone a
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }));
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
-  expect(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Heating", "Heated by [[boiler]], see [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
+  expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Heating", "Heated by [[boiler]], see [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
   // Meanwhile the boiler is taken back into Mara's own notes.
   move(t.vault, { note: "household/life/boiler", to: "own", now: NOW });
   const zoneWas = zhead();
@@ -180,7 +178,7 @@ test("[SZ09][SZ17] a harvest whose zone cannot take its notes publishes neither:
   seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
-  expect(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }).status).toBe("saved");
+  expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }).status).toBe("saved");
   const before = [t.head(), zhead()];
   chmodSync(join(zone, ".git", "refs", "heads"), 0o555);
   try { expect(finish(h.harvest, { now: NOW }).status).toBe("failed"); } finally { chmodSync(join(zone, ".git", "refs", "heads"), 0o755); }
@@ -191,7 +189,7 @@ test("[SZ09][SZ17] a harvest whose zone cannot take its notes publishes neither:
 test("[SZ09][SZ22] a harvest's view of the zone holds the zone's files kept once, so a shared archive card finds its original", () => {
   seedZone();
   const card = note({ type: "document", summary: "The car lease.", tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, "Lease", "Lease with [[household/orgs/allsure]], number 7731.");
-  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "shared" }], rulesRead: rulesRead(), now: NOW });
+  const a = add(t.vault, { parts: [{ file: new TextEncoder().encode("lease"), ext: ".pdf", document: "yes", card, where: "shared" }], now: NOW });
   if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
@@ -303,9 +301,9 @@ test("[SZ09][SZ17] a harvest's file kept once that the zone holds under the same
   seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
-  const a = harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boiler photo", "Of the boiler, [[household/orgs/allsure]]."), area: "life", where: "shared" }], source: { what: "photo", file: new TextEncoder().encode("jpeg bytes"), ext: ".jpg" } });
+  const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler photo", "Of the boiler, [[household/orgs/allsure]]."), area: "life", where: "shared" }], source: { what: "photo", file: new TextEncoder().encode("jpeg bytes"), ext: ".jpg" } });
   expect(a.status).toBe("saved");
-  expect(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }).status).toBe("saved");
+  expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] }).status).toBe("saved");
   const kept = readdirSync(join(h.tree, Z, "_files"));
   expect(kept.length).toBe(1);
   // Meanwhile the zone took another file under that name.
@@ -374,7 +372,7 @@ const mixedHarvest = () => {
   seedZone();
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
-  const a = harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] });
+  const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }, { text: plain("Teeth", `The teeth of ${MARA}.`), area: "health", where: "own" }] });
   if (a.status !== "saved" || !a.commit || !a.zoneCommit) throw new Error(`not saved as a pair: ${JSON.stringify(a)}`);
   const f = finish(h.harvest, { now: NOW });
   expect(f.status).toBe("saved");
@@ -407,7 +405,7 @@ test("[SZ09][SZ22] a harvest's view of the zone holds its files without the sync
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
   expect([existsSync(join(h.tree, Z, "_files", "kept.jpg")), existsSync(join(h.tree, Z, "_files", ".git"))]).toEqual([true, false]);
-  expect(harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
+  expect(harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
   sync("meanwhile");
   const meta = gitOut(files, "rev-parse", "HEAD");
   expect(finish(h.harvest, { now: NOW }).status).toBe("saved");
@@ -470,9 +468,9 @@ test("[SZ38] removing a shared note a thing names as its owner is never refused:
 test("[SZ22][SZ08] a shared evergreen document replaced takes its card's place in the zone: card and file there once, the old card archived beside them", () => {
   seedZone();
   const card = (title: string) => note({ type: "document", summary: `${title}.`, tags: ["papers"], owner: "[[household/orgs/allsure]]", issuer: "Allsure", issued: "2024-03-01" }, title, `With [[household/orgs/allsure]], number 7731.`);
-  const first = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration"), evergreen: true, area: "life", where: "shared" }], rulesRead: rulesRead(), now: NOW });
+  const first = add(t.vault, { parts: [{ file: new TextEncoder().encode("scan"), ext: ".pdf", document: "yes", card: card("Car registration"), evergreen: true, area: "life", where: "shared" }], now: NOW });
   if (first.status !== "saved" || !("kept" in first)) throw new Error(JSON.stringify(first));
-  const next = add(t.vault, { parts: [{ file: new TextEncoder().encode("new scan"), ext: ".pdf", document: "yes", card: card("Car registration 2026"), evergreen: true, where: "shared", replaces: "household/documents/life/car-registration" }], rulesRead: rulesRead(), now: NOW });
+  const next = add(t.vault, { parts: [{ file: new TextEncoder().encode("new scan"), ext: ".pdf", document: "yes", card: card("Car registration 2026"), evergreen: true, where: "shared", replaces: "household/documents/life/car-registration" }], now: NOW });
   if (next.status !== "saved" || !("kept" in next)) throw new Error(JSON.stringify(next));
   expect(next.kept.map((k) => k.card)).toEqual(["household/documents/life/car-registration"]);
   expect([zread("documents/life/car-registration.md"), readFileSync(join(zone, "documents/life/car-registration.pdf"), "utf8")]).toEqual([expect.stringContaining("# Car registration 2026"), "new scan"]);

@@ -143,7 +143,6 @@ test("[HV10][RL07][RL08] a harvest starts with the Vault Rules as the Rules tool
   expect(h.text.startsWith("# Harvest steps\n")).toBe(true);
   expect(h.text.endsWith(`## The Vault Rules\n\n${readRules(k.t.vault)}`)).toBe(true);
   expect(h.text).not.toContain("capitals");
-  // The stamp the start gives is what the harvest's saves need (RL06).
   saved(k.put(h, { notes: [boiler()] }));
 });
 
@@ -374,7 +373,7 @@ test("[HV21][HV33] a save of the harvest from another session while its finish r
   const out = join(k.t.s.root, "late-save.txt");
   writeFileSync(script, `import { harvestSave } from ${JSON.stringify(join(import.meta.dir, "calls.ts"))};
 try {
-  const a = harvestSave(${JSON.stringify(h.harvest)}, { rulesRead: ${JSON.stringify(h.rulesStamp)}, notes: [{ text: ${JSON.stringify(plain("Car", `The car of ${MARA}.`))}, area: "life" }] });
+  const a = harvestSave(${JSON.stringify(h.harvest)}, { notes: [{ text: ${JSON.stringify(plain("Car", `The car of ${MARA}.`))}, area: "life" }] });
   console.log(a.status);
 } catch (e) { console.log((e as { code?: string }).code); }
 `);

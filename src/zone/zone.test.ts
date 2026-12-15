@@ -308,7 +308,7 @@ test("[SZ09] a harvest saves through the same tool under the same rules: a new n
   zone = withZone(t);
   const h = start(t.vault, { now: NOW });
   if (h.status !== "started") throw new Error("not started");
-  const a = harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ text: plain("Rent", `Of ${MARA}.`), area: "finances" }] });
+  const a = harvestSave(h.harvest, { now: NOW, notes: [{ text: plain("Rent", `Of ${MARA}.`), area: "finances" }] });
   expect(a.status).toBe("refused");
   expect(a.status === "refused" && [a.reasons.map((r) => r.code), a.zoneRules]).toEqual([["NO_WHERE"], ZONE_RULES_TEXT]);
 });
@@ -397,7 +397,7 @@ test("[SZ09] a harvest reads and writes the zone through its own view: the zone 
   if (h.status !== "started") throw new Error("not started");
   // An existing shared note is updated where it is, and a new shared note goes to the zone.
   const text = insurance("Insured by [[household/orgs/allsure]] until 2028.");
-  const a = harvestSave(h.harvest, { now: NOW, rulesRead: h.rulesStamp, notes: [{ id: "household/life/car-insurance", text, read: fingerprintOf(zread("life/car-insurance.md")) }, { text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] });
+  const a = harvestSave(h.harvest, { now: NOW, notes: [{ id: "household/life/car-insurance", text, read: fingerprintOf(zread("life/car-insurance.md")) }, { text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] });
   expect(a.status).toBe("saved");
   expect([gitOut(zone, "rev-parse", "HEAD"), zhas("life/boiler.md")]).toEqual([live, false]);
   expect(finish(h.harvest, { now: NOW }).status).toBe("saved");
@@ -406,7 +406,7 @@ test("[SZ09] a harvest reads and writes the zone through its own view: the zone 
   const after = gitOut(zone, "rev-parse", "HEAD");
   const h2 = start(t.vault, { now: NOW });
   if (h2.status !== "started") throw new Error("not started");
-  expect(harvestSave(h2.harvest, { now: NOW, rulesRead: h2.rulesStamp, notes: [{ text: plain("Garage", "Door by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
+  expect(harvestSave(h2.harvest, { now: NOW, notes: [{ text: plain("Garage", "Door by [[household/orgs/allsure]]."), area: "life", where: "shared" }] }).status).toBe("saved");
   expect(finish(h2.harvest, { now: NOW, unsaved: ["the car's colour"] }).status).toBe("failed");
   expect([gitOut(zone, "rev-parse", "HEAD"), zhas("life/garage.md")]).toEqual([after, false]);
 });

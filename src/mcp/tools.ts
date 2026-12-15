@@ -2,6 +2,10 @@
 // it, and the arguments it takes. The descriptions name only these tools, never a command (X33), and no engine or model
 // vendor (X12).
 
+import { readRules } from "../rules/rules.ts";
+import { saveChecks } from "../save/shape.ts";
+import { settingsOrDefaults } from "../settings/settings.ts";
+
 export type Schema = {
   type?: "object" | "array" | "string" | "number" | "integer" | "boolean";
   description?: string;
@@ -109,7 +113,7 @@ export const TOOLS: Tool[] = [
     name: "save",
     description:
       "Save notes into the person's vault. This is the only way a note gets in: never write the vault's files any other way. " +
-      "Call rules once before your first save in a session, and follow what it gives you. Give each new note whole, its frontmatter " +
+      "Follow the Vault Rules at the end of this description. Give each new note whole, its frontmatter " +
       "and body, or for a note that exists its ID with its new text and the fingerprint open gave, or with its changed facts. One save " +
       "may hold several notes and at most one source: text, a file on this machine, or a voice note's audio with its transcript. " +
       "Code checks every note and writes all of them as one commit, or none. A fact is saved only when save answers status saved. " +
@@ -154,8 +158,7 @@ export const TOOLS: Tool[] = [
   {
     name: "rules",
     description:
-      "Give the whole Vault Rules: how to write in this vault. Call it once before your first write in a session and follow it. " +
-      "When the rules change, save refuses once and gives you the new rules.",
+      "Give the whole Vault Rules: how to write in this vault, as the vault holds them now. The save tool's description holds them too.",
     inputSchema: obj({}),
   },
   {
@@ -257,3 +260,13 @@ export const TOOLS: Tool[] = [
     }, ["action"]),
   },
 ];
+
+/**
+ * The tools as one vault's session lists them: the save tool's description ends with what save checks, its limits
+ * from the vault's settings, and the whole Vault Rules as the file holds them, so a model has them before its first
+ * write with no call of its own (RL02 RL05 IG04).
+ */
+export function toolsFor(vault: string): Tool[] {
+  const settings = settingsOrDefaults(vault);
+  return TOOLS.map((t) => t.name !== "save" ? t : { ...t, description: `${t.description}\n\n${saveChecks(settings)}\n\n# The Vault Rules\n\n${readRules(vault)}` });
+}

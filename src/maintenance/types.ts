@@ -84,10 +84,9 @@ export interface Change {
   becomes?: Record<string, string[]>;
   /**
    * A note made from an unknown item, which goes into the notes through the Save tool on the yes: its text and area,
-   * the binary it keeps, the stamp of the Vault Rules the proposal was made under, and the planned writes Save makes
-   * itself (VU40 RL06).
+   * the binary it keeps, and the planned writes Save makes itself (VU40).
    */
-  save?: { text: string; area?: string; file?: { base64: string; what: string; ext?: string }; rules: string; leaves: string[] };
+  save?: { text: string; area?: string; file?: { base64: string; what: string; ext?: string }; leaves: string[] };
   /** Paths whose text a person's yes lets go whole: a note deleted, an item removed, the rules shortened (VU19 VU43 VU40 RL20). */
   letGo?: string[];
   /** A line the commit carries besides its trailers, such as the words a change to the Vault Rules added and removed (RL19). */
