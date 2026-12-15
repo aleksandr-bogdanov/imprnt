@@ -224,5 +224,5 @@ test("[IG16][IG17][IG18][IG19] core's part says the data is the note, the lookup
   expect(rules).toContain("must be answered from the note alone. Search never reads the raw records");
   expect(rules).toContain("{inferred} after what you concluded, {ambiguous} after what is unclear and needs a person. A line with no mark comes straight from the source.");
   expect(rules).toContain("Every note has these frontmatter fields: type (what it is), summary (one line a reader uses to decide whether to open the note) and tags. The first # heading is its title.");
-  expect(rules).toContain("aliases (other names), updated (when it last changed), review_by (when a fact may be out of date) and source (a link to what it was made from)");
+  expect(rules).toContain("aliases (other names), updated (when it last changed) and source (a link to what it was made from)");
 });

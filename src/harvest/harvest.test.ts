@@ -239,12 +239,12 @@ test("[HV35][VC09] a new problem the vault's side caused on the joined result fa
   k.ok(k.done(h2));
 });
 
-test("[HV35][VC09] a reminder is no problem of a harvest: a note due for review and a tag that looks like another are saved, and the harvest succeeds", () => {
+test("[HV35][VC09] a reminder is no problem of a harvest: a tag that looks like another is saved, and the harvest succeeds", () => {
   saved(k.t.saveAs({ notes: [{ text: plain("Garden", `The garden of ${MARA}.`, { tags: ["gardens"] }), area: "life" }] }));
   const h = k.begin();
-  saved(k.put(h, { notes: [{ text: plain("Passport", `The passport of ${MARA}.`, { tags: ["garden"], review_by: "2026-01-01" }), area: "life" }] }));
+  saved(k.put(h, { notes: [{ text: plain("Passport", `The passport of ${MARA}.`, { tags: ["garden"] }), area: "life" }] }));
   expect(k.ok(k.done(h)).notes.length).toBe(1);
-  expect(check(k.t.vault, { now: NOW }).findings.map((f) => f.kind).sort()).toEqual(["alike-tags", "review-due"]);
+  expect(check(k.t.vault, { now: NOW }).findings.map((f) => f.kind).sort()).toEqual(["alike-tags"]);
 });
 
 test("[HV35][VC09] the joined result is checked as the copy holds it: a stray the harvest left among the notes fails it", () => {
