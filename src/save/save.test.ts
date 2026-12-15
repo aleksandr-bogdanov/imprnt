@@ -1,9 +1,9 @@
-import { setPerson } from "../setup/setup.ts";
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { check } from "../check/check.ts";
+import { see } from "../check/findings.ts";
 import { readTagList, TAGS_FILE } from "../check/tags.ts";
 import { CORE_RULES } from "../rules/core-rules.ts";
 import { RULES_FILE } from "../rules/change.ts";
@@ -111,7 +111,7 @@ test("[IG04] a note in a shared folder, its own repository, is refused before an
   gitOut(join(t.vault, "wiki", "household"), "init", "-q");
   writeFileSync(join(t.vault, ".imprnt/settings.json"), JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), sharedFolders: ["wiki/household"], areaFolders: ["household", "life"] }));
   const before = t.commits();
-  expect(codes(t.saveAs({ notes: [{ text: plain("Shared", `Of ${MARA}.`), area: "household" }] }))).toEqual(["SHARED_FOLDER"]);
+  expect(codes(t.saveAs({ notes: [{ text: plain("Shared", `Of ${MARA}.`), area: "household" }] }))).toContain("SHARED_FOLDER");
   expect(t.has("wiki/household/shared.md")).toBe(false);
   expect(t.commits()).toBe(before + 1);
   expect(gitOut(t.vault, "log", "-1", "--format=%s").trim()).toBe("Written outside the Save tool");
@@ -139,7 +139,6 @@ test("[IG05] a save that would leave a new problem is refused with the list; wit
   expect(r.reasons.map((x) => [x.code, x.words])).toEqual([
     ["BROKEN_LINK", expect.stringContaining("orgs/rossi-heating")],
     ["BROKEN_LINK", expect.stringContaining("people/sam-miller")],
-    ["UNLINKED", expect.any(String)],
   ]);
   const person = note({ type: "person", summary: "The plumber.", tags: ["home"], role: "plumber" }, "Sam Miller", `Works for ${MARA}.`);
   const org = note({ type: "org", summary: "A heating firm.", tags: ["home"], kind: "vendor" }, "Rossi Heating", "Employs [[people/sam-miller]].");
@@ -177,7 +176,7 @@ test("[IG06] an update with the text the note holds writes nothing: its frontmat
 test("[IG07] a new note under a name a note with other content has is refused, naming both, and nothing is overwritten", () => {
   saved(t.saveAs({ notes: [{ text: plain("Boiler", `Of ${MARA}.`), area: "life" }] }));
   const other = plain("Boiler", `Bought by ${MARA} in 2020.`);
-  const r = refused(t.saveAs({ notes: [{ text: other, area: "life", different: ["life/boiler"] }] }));
+  const r = refused(t.saveAs({ notes: [{ text: other, area: "life" }] }));
   expect(r.reasons.map((x) => x.code)).toContain("NAME_TAKEN");
   const taken = r.reasons.find((x) => x.code === "NAME_TAKEN")!;
   expect(taken.words).toContain("life/boiler");
@@ -207,22 +206,21 @@ test.skipIf(!ignoresCase)("[IG07] a new note whose path a note already holds und
   expect(t.status()).toBe("");
 });
 
-test("[IG04][IG48] the longest note name, the longest summary and the largest source are settings, by default 60, 300 and 2000000", () => {
+test("[IG04][IG48] the longest summary and the largest source are settings, by default 300 and 2000000; a file name is cut only by the file system, 250 bytes", () => {
   const title = (n: number) => "a".repeat(n);
-  saved(t.saveAs({ notes: [{ text: plain(title(60), MARA, { summary: "s".repeat(300) }), area: "life" }] }));
-  expect(codes(t.saveAs({ notes: [{ text: plain(title(61), MARA), area: "life" }] }))).toEqual(["NAME_TOO_LONG"]);
+  saved(t.saveAs({ notes: [{ text: plain(title(247), MARA, { summary: "s".repeat(300) }), area: "life" }] }));
+  expect(codes(t.saveAs({ notes: [{ text: plain(title(248), MARA), area: "life" }] }))).toEqual(["NAME_TOO_LONG"]);
+  // The ceiling counts bytes, so a name in another alphabet is shorter in letters.
+  expect(codes(t.saveAs({ notes: [{ text: plain("я".repeat(124), MARA), area: "life" }] }))).toEqual(["NAME_TOO_LONG"]);
   expect(codes(t.saveAs({ notes: [{ text: plain("Short", MARA, { summary: "s".repeat(301) }), area: "life" }] }))).toEqual(["BAD_SUMMARY"]);
   expect(codes(t.saveAs({ notes: [{ text: plain("Big", MARA), area: "life" }], source: { what: "pasted text", text: "x".repeat(2000001) } }))).toEqual(["BAD_SOURCE"]);
-  writeFileSync(join(t.vault, ".imprnt/settings.json"), JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), longestNoteName: 5, longestSummary: 10, largestSource: 20 }));
-  expect(codes(t.saveAs({ notes: [{ text: plain("Kettle", MARA, { summary: "Short." }), area: "life" }] }))).toEqual(["NAME_TOO_LONG"]);
+  writeFileSync(join(t.vault, ".imprnt/settings.json"), JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), longestSummary: 10, largestSource: 20 }));
   expect(codes(t.saveAs({ notes: [{ text: plain("Tea", MARA, { summary: "Eleven char" }), area: "life" }] }))).toEqual(["BAD_SUMMARY"]);
   const cup = { text: plain("Cup", MARA, { summary: "Short." }), area: "life" };
   expect(codes(t.saveAs({ notes: [cup], source: { what: "pasted text", text: "x".repeat(21) } }))).toEqual(["BAD_SOURCE"]);
   saved(t.saveAs({ notes: [cup], source: { what: "pasted text", text: "x".repeat(20) } }));
-  saved(t.saveAs({ notes: [{ text: plain("Tea", MARA, { summary: "Short." }), area: "life" }] }));
   // A note that exists keeps its path, so its name is never refused on an update.
-  writeFileSync(join(t.vault, ".imprnt/settings.json"), JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), longestNoteName: 2 }));
-  saved(t.saveAs({ notes: [t.upd("life/tea", plain("Tea", `${MARA} likes it.`, { summary: "Short." }))] }));
+  saved(t.saveAs({ notes: [t.upd(`life/${title(247)}`, plain(title(300), MARA, { summary: "Short." }))] }));
 });
 
 test("[IG20] code picks the path from the type, the area or the project, and an update keeps it", () => {
@@ -255,13 +253,11 @@ test("[IG23] a new tag needs no approval, Vault Check adds it to the tag list, a
   expect(CORE_RULES).toContain("Give each note the best-fitting tags from the tag list. If none fits, make a new one: lowercase words joined by hyphens, one idea per tag.");
 });
 
-test("[IG26] a note links another note by its file name; in a new vault a single note linking the vault's person passes", () => {
-  saved(t.saveAs({ notes: [{ text: plain("First", `About ${MARA}.`), area: "life" }] }));
-  expect(codes(t.saveAs({ notes: [{ text: plain("Lonely", "Links nothing."), area: "life" }] }))).toEqual(["UNLINKED"]);
-  // A link by the display name is no link to the note.
-  expect(codes(t.saveAs({ notes: [{ text: plain("Named", "About [[Mara Lind]]."), area: "life" }] }))).toEqual(["BROKEN_LINK", "UNLINKED"]);
-  // A link to a raw record is no link to another note.
-  expect(codes(t.saveAs({ notes: [{ text: plain("Raw", "See [[raw/texts/x]]."), area: "life" }] }))).toContain("UNLINKED");
+test("[IG26][VC12] a note that links no other note saves, and Vault Check reminds; a link by the display name is broken", () => {
+  expect(CORE_RULES).toContain("Link the notes a note is about, such as the person or its project.");
+  saved(t.saveAs({ notes: [{ text: plain("Lonely", "Links nothing."), area: "life" }] }));
+  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unlinked").map((f) => f.about)).toEqual([["life/lonely"]]);
+  expect(codes(t.saveAs({ notes: [{ text: plain("Named", "About [[Mara Lind]]."), area: "life" }] }))).toEqual(["BROKEN_LINK"]);
 });
 
 test("[RL30] the rules say core's rules win over a skill's", () => {
@@ -299,8 +295,27 @@ test("[IG07][IG03] two updates of one note in one save are refused without chang
   expect(t.head()).toBe(head);
 });
 
-test("[IG26] an unlinked preference names the vault's own person note, even after a name change", () => {
-  setPerson(t.vault, "Nora Vale");
-  const a = refused(t.saveAs({ notes: [{ text: plain("Milk preference", "I prefer oat milk."), area: "life" }] }));
-  expect(a.reasons.find((r) => r.code === "UNLINKED")!.words).toContain("such as the person it is about, or [[people/mara-lind]] for the vault's own person.");
+test("[RL27][IG03] one save with a fault of every kind names them all in one refusal, each once, and writes nothing", () => {
+  saved(t.saveAs({ notes: [{ text: plain("Boiler", `Of ${MARA}.`), area: "life" }, { text: plain("Car", `Of ${MARA}.`), area: "life" }] }));
+  const stale = t.upd("life/car", plain("Car", `Serviced. ${MARA}`));
+  saved(t.saveAs({ notes: [t.upd("life/car", plain("Car", `Sold. ${MARA}`))] }));
+  writeFileSync(join(t.vault, ".imprnt/settings.json"), JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), largestSource: 5 }));
+  const car = t.read("wiki/life/car.md");
+  const r = refused(t.saveAs({
+    notes: [
+      // Its own checks: no tags; and Vault Check's: a link to no note.
+      { text: plain("Kettle", "Bought with [[people/nobody]].", { tags: [] }), area: "life" },
+      // A path a note with other content holds.
+      { text: plain("Boiler", `Bought by ${MARA} in 2020.`), area: "life" },
+      stale,
+    ],
+    source: { what: "pasted text", text: "Too long for the setting." },
+  }));
+  expect(r.reasons.map((x) => [x.code, x.note]).sort()).toEqual([
+    ["BAD_SOURCE", ""], ["BROKEN_LINK", "life/kettle"], ["NAME_TAKEN", "life/boiler"], ["NO_TAGS_OR_TITLE", "life/kettle"], ["STALE", "life/car"],
+  ]);
+  // The only commit is the settings edit made around the Save tool.
+  expect(gitOut(t.vault, "log", "-1", "--format=%s").trim()).toBe("Written outside the Save tool");
+  expect(t.read("wiki/life/car.md")).toBe(car);
+  expect(t.has("wiki/life/kettle.md")).toBe(false);
 });

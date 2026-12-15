@@ -15,10 +15,7 @@ export interface TestVault {
   vault: string;
   /** Saves as a session that read the current rules. */
   saveAs: (req: Omit<SaveRequest, "now">) => SaveAnswer;
-  /**
-   * Saves notes whose lines carry who said them and when, as a note holds them after earlier changed facts: Save takes
-   * each text without those marks, since the model never writes them (SZ37), and its commit then holds the text as given.
-   */
+  /** Saves notes that must save, such as notes whose lines carry who said them and when, as told facts leave them (SZ37). */
   saveHeld: (req: Omit<SaveRequest, "now">) => Extract<SaveAnswer, { status: "saved" }>;
   read: (path: string) => string;
   has: (path: string) => boolean;
@@ -26,7 +23,7 @@ export interface TestVault {
   head: () => string;
   status: () => string;
   /** A whole-text update of a note, with the fingerprint of the note as it is now, as Open gives it. */
-  upd: (id: string, text: string, removes?: string[]) => NoteUpdate;
+  upd: (id: string, text: string) => NoteUpdate;
   /** The values of a field of a stored note. */
   field: (path: string, name: string) => string[];
 }
@@ -37,31 +34,17 @@ export function testVault(): TestVault {
   return { s, vault, ...accessors(vault) };
 }
 
-/** A mark of who said a line and when, wherever a line holds one. */
-const STAMPS = / \(said [0-9][0-9 T:.Z+-]*? by [^()]*\)/g;
-
 function accessors(vault: string): Omit<TestVault, "s" | "vault"> {
   const saveAs: TestVault["saveAs"] = (req) => save(vault, { now: NOW, ...req });
   return {
     saveAs,
-    saveHeld: (req) => {
-      const given = req.notes.flatMap((n) => ("text" in n && typeof n.text === "string" ? [n.text] : []));
-      const a = saved(saveAs({ ...req, notes: req.notes.map((n) => ("text" in n && typeof n.text === "string" ? { ...n, text: n.text.replace(STAMPS, "") } : n)) }));
-      for (const text of given.filter((x) => x !== x.replace(STAMPS, ""))) {
-        const at = a.notes.find((n) => readFileSync(join(vault, n.path), "utf8") === text.replace(STAMPS, ""));
-        if (!at) throw new Error(`saveHeld: no saved note holds ${JSON.stringify(text.replace(STAMPS, ""))}`);
-        writeFileSync(join(vault, at.path), text);
-      }
-      gitOut(vault, "add", "-A");
-      gitOut(vault, "commit", "-q", "--amend", "--no-edit");
-      return { ...a, commit: gitOut(vault, "rev-parse", "HEAD").trim() };
-    },
+    saveHeld: (req) => saved(saveAs(req)),
     read: (p) => readFileSync(join(vault, p), "utf8"),
     has: (p) => existsSync(join(vault, p)),
     commits: () => Number(gitOut(vault, "rev-list", "--count", "HEAD").trim()),
     head: () => gitOut(vault, "rev-parse", "HEAD").trim(),
     status: () => gitOut(vault, "status", "--porcelain"),
-    upd: (id, text, removes) => ({ id, text, read: openNote(vault, id).fingerprint, ...(removes ? { removes } : {}) }),
+    upd: (id, text) => ({ id, text, read: openNote(vault, id).fingerprint }),
     field: (p, name) => valuesOf(parseNote(readFileSync(join(vault, p), "utf8")).fields[name]),
   };
 }

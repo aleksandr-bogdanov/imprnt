@@ -44,10 +44,11 @@ test("[IG31][IG30] every note made from a raw record names it in its source fiel
   expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record")).toEqual([]);
 });
 
-test("[IG31] an update whose text leaves out the source still names the record it was made from", () => {
-  const a = saved(t.saveAs({ notes: [{ text: plain("Rent", `Paid by ${MARA}.`), area: "finances" }, { text: plain("Deposit", `Paid by ${MARA}.`), area: "finances" }], source: { what: "pasted text", text: "Rent 900, deposit 2700." } }));
+test("[IG06][VC17] an update's text is written as given: a source it leaves out is no longer named, and a record no note names is only a reminder", () => {
+  const a = saved(t.saveAs({ notes: [{ text: plain("Rent", `Paid by ${MARA}.`), area: "finances" }], source: { what: "pasted text", text: "Rent 900." } }));
   saved(t.saveAs({ notes: [t.upd("finances/rent", plain("Rent", `Paid by ${MARA}, monthly.`))] }));
-  expect(sourcesOf("wiki/finances/rent.md")).toEqual([`[[${a.kept[0]}]]`]);
+  expect(sourcesOf("wiki/finances/rent.md")).toEqual([]);
+  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "unused-record").map((f) => f.about)).toEqual([[a.kept[0]!]]);
 });
 
 test("[IG36][IG37] code writes no note from a source's shape: a mail's header lines are never people, and only the model's note is saved", () => {

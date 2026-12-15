@@ -3,8 +3,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { see } from "../check/findings.ts";
 import { CORE_RULES } from "../rules/core-rules.ts";
-import { search } from "../search/search.ts";
-import { MARA, note, NOW, plain, refused, saved, testVault, type TestVault } from "./test-vault.ts";
+import type { SaveAnswer } from "./save.ts";
+import { MARA, note, NOW, plain, saved, testVault, type TestVault } from "./test-vault.ts";
 
 let t: TestVault;
 beforeEach(() => { t = testVault(); });
@@ -14,96 +14,45 @@ const person = (title: string, extra: Record<string, string | string[]> = {}, bo
   note({ type: "person", summary: `${title}.`, tags: ["people"], role: "friend", ...extra }, title, body);
 const org = (title: string) => note({ type: "org", summary: "A clinic.", tags: ["health"], kind: "vendor" }, title, MARA);
 
-test("[IG09] a new note that a note covers by its title, file name or other names is refused, naming the note and what matched", () => {
+/** The notes a saved answer lists as similar, each by what matched. */
+const similar = (a: SaveAnswer) => (saved(a).similar ?? []).map((x) => [x.note, x.other, x.by]);
+
+test("[IG09] a new note whose title, file name or other names another note carries saves, and the answer lists that note and what matched", () => {
+  expect(CORE_RULES).toContain("A saved answer lists in similar the notes whose name a new note matched.");
   saved(t.saveAs({ notes: [{ text: person("Dr Rossi", { aliases: ["Vera Rossi"] }) }] }));
   saved(t.saveAs({ notes: [t.upd("people/dr-rossi", person("Vera Rossi (dentist)", { aliases: ["Vera Rossi"] }))] }));
-  const byTitle = refused(t.saveAs({ notes: [{ text: org("Vera Rossi (dentist)") }] }));
-  expect(byTitle.reasons.map((r) => [r.code, r.rule])).toEqual([["COVERED", "IG12"]]);
-  expect(byTitle.reasons[0]!.words).toContain("people/dr-rossi");
-  expect(byTitle.reasons[0]!.words).toContain("found by title");
-  expect(refused(t.saveAs({ notes: [{ text: org("Dr Rossi") }] })).reasons[0]!.words).toContain("found by file name");
-  expect(refused(t.saveAs({ notes: [{ text: person("Vera Rossi") }] })).reasons[0]!.words).toContain("found by other name");
-  expect(t.has("wiki/people/vera-rossi.md")).toBe(false);
+  expect(similar(t.saveAs({ notes: [{ text: org("Vera Rossi (dentist)") }] }))).toEqual([["orgs/vera-rossi-dentist", "people/dr-rossi", "title"]]);
+  expect(similar(t.saveAs({ notes: [{ text: org("Dr Rossi") }] }))).toContainEqual(["orgs/dr-rossi", "people/dr-rossi", "file name"]);
+  expect(similar(t.saveAs({ notes: [{ text: person("Vera Rossi") }] }))).toContainEqual(["people/vera-rossi", "people/dr-rossi", "other name"]);
+  expect(t.has("wiki/people/vera-rossi.md")).toBe(true);
 });
 
 test("[IG09] two new notes of one save are compared with each other too", () => {
-  const r = refused(t.saveAs({ notes: [{ text: person("Mila Novak") }, { text: org("Мила Новак") }] }));
-  expect(r.reasons.map((x) => [x.code, x.note])).toEqual([["COVERED", "orgs/мила-новак"]]);
-  expect(r.reasons[0]!.words).toContain("people/mila-novak");
+  expect(similar(t.saveAs({ notes: [{ text: person("Mila Novak") }, { text: org("Мила Новак") }] }))).toEqual([["orgs/мила-новак", "people/mila-novak", "title"]]);
 });
 
 test("[IG10] names match without case or accents, across alphabets, and a one-word name only as a word of one note's own name", () => {
   saved(t.saveAs({ notes: [{ text: person("Mila Novak") }] }));
-  expect(refused(t.saveAs({ notes: [{ text: person("Мила Новак") }] })).reasons[0]!.words).toContain("people/mila-novak");
-  expect(refused(t.saveAs({ notes: [{ text: person("Μίλα Νόβακ") }] })).reasons[0]!.words).toContain("people/mila-novak");
-  expect(refused(t.saveAs({ notes: [{ text: org("MÍLA NOVÁK") }] })).reasons[0]!.words).toContain("people/mila-novak");
+  const others = (text: string) => similar(t.saveAs({ notes: [{ text }] })).map((x) => x[1]);
+  expect(others(person("Мила Новак"))).toContain("people/mila-novak");
+  expect(others(person("Μίλα Νόβακ"))).toContain("people/mila-novak");
+  expect(others(org("MÍLA NOVÁK"))).toContain("people/mila-novak");
   // A letter with a stroke, or two joined, folds as search folds it: Soren Lukasz is Søren Łukasz.
   saved(t.saveAs({ notes: [{ text: person("Søren Łukasz") }] }));
-  expect(refused(t.saveAs({ notes: [{ text: person("Soren Lukasz") }] })).reasons[0]!.words).toContain("Søren Łukasz");
+  expect(others(person("Soren Lukasz"))).toContain("people/søren-łukasz");
   saved(t.saveAs({ notes: [{ text: person("Dr Weber (dentist)") }] }));
   // "Weber" is a word of that note's own name; "Dentist" only of the words in brackets, so it finds nothing.
-  expect(refused(t.saveAs({ notes: [{ text: person("Weber") }] })).reasons[0]!.words).toContain("people/dr-weber-dentist");
-  saved(t.saveAs({ notes: [{ text: org("Dentist") }] }));
+  expect(others(person("Weber"))).toContain("people/dr-weber-dentist");
+  expect(others(org("Dentist"))).not.toContain("people/dr-weber-dentist");
   saved(t.saveAs({ notes: [{ text: person("Sam Miller") }] }));
-  expect(refused(t.saveAs({ notes: [{ text: person("Sam") }] })).reasons[0]!.words).toContain("people/sam-miller");
   saved(t.saveAs({ notes: [{ text: person("Sam Rossi") }] }));
-  // Now two notes have it, so the model must choose.
-  expect(refused(t.saveAs({ notes: [{ text: person("Sam") }] })).reasons.map((r) => r.covering).sort())
-    .toEqual(["people/sam-miller", "people/sam-rossi"]);
+  expect(others(person("Sam")).sort()).toEqual(["people/sam-miller", "people/sam-rossi"]);
 });
 
-test.each(["orgs/berliner-sparkasse", "things/sparkasse-card"])("[IG10] an ambiguous Sparkasse save writes nothing, then the model can update %s", (chosen) => {
-  const bank = note({ type: "org", summary: "A bank.", tags: ["finances"], kind: "bank", aliases: ["Sparkasse"] }, "Berliner Sparkasse", MARA);
-  const card = note({ type: "thing", summary: "A card.", tags: ["finances"], kind: "card", owner: MARA, status: "active" }, "Sparkasse Card", MARA);
-  saved(t.saveAs({ notes: [{ text: bank }, { text: card }] }));
-  const head = t.head();
-  const r = refused(t.saveAs({ notes: [{ text: org("Sparkasse") }], source: { text: "A bank letter.", what: "letter" } }));
-  expect(r.reasons.map((x) => x.code)).toEqual(["COVERED", "COVERED"]);
-  expect(r.reasons.map((x) => x.covering).sort()).toEqual(["orgs/berliner-sparkasse", "things/sparkasse-card"]);
-  expect(r.reasons.map((x) => x.words).join("\n")).toContain("Berliner Sparkasse (orgs/berliner-sparkasse)");
-  expect(r.reasons.map((x) => x.words).join("\n")).toContain("Sparkasse Card (things/sparkasse-card)");
-  expect(t.head()).toBe(head);
-  expect(t.status()).toBe("");
-  expect(t.has("wiki/orgs/sparkasse.md")).toBe(false);
-  expect(t.read("wiki/orgs/berliner-sparkasse.md")).toBe(bank);
-  expect(t.read("wiki/things/sparkasse-card.md")).toBe(card);
-  const text = t.read(`wiki/${chosen}.md`) + "\nA bank letter arrived.\n";
-  saved(t.saveAs({ notes: [t.upd(chosen, text)] }));
-  expect(t.read(`wiki/${chosen}.md`)).toBe(text);
-  expect(t.has("wiki/orgs/sparkasse.md")).toBe(false);
-  saved(t.saveAs({ notes: [{ text: org("Sparkasse Savings") }] }));
-  expect(t.read("wiki/orgs/sparkasse-savings.md")).toContain("# Sparkasse Savings");
-});
-
-test("[IG12][IG47] a namesake called a different one gets a title that tells it apart, the old note its own words, and both the shared name", () => {
-  expect(CORE_RULES).toContain("When save says a note already covers a new one, update that note. If it is a different one with the same name, such as two people called Sam Miller, say so to save and give each a title that tells them apart");
-  saved(t.saveAs({ notes: [{ text: person("Sam Miller", { role: "neighbour" }) }] }));
-  const second = person("Sam Miller (dentist)", { role: "dentist" });
-  expect(refused(t.saveAs({ notes: [{ text: second }] })).reasons.map((r) => [r.code, r.rule])).toEqual([["COVERED", "IG12"]]);
-  // Different, but the old note still has no words of its own.
-  const apart = refused(t.saveAs({ notes: [{ text: second, different: ["people/sam-miller"] }] }));
-  expect(apart.reasons.map((r) => [r.code, r.note])).toEqual([["APART", "people/sam-miller"]]);
-  const both = [{ text: second, different: ["people/sam-miller"] }, t.upd("people/sam-miller", person("Sam Miller (neighbour)", { role: "neighbour" }))];
-  const a = saved(t.saveAs({ notes: both }));
-  expect(a.notes.map((n) => n.path)).toEqual(["wiki/people/sam-miller-dentist.md", "wiki/people/sam-miller.md"]);
-  expect(t.read("wiki/people/sam-miller.md")).toContain("# Sam Miller (neighbour)");
-  expect(t.field("wiki/people/sam-miller.md", "aliases")).toEqual(["Sam Miller"]);
-  expect(t.field("wiki/people/sam-miller-dentist.md", "aliases")).toEqual(["Sam Miller"]);
-  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "duplicate")).toEqual([]);
-  expect(search(t.vault, "Sam Miller").hits.map((h) => h.id).sort()).toEqual(["people/sam-miller", "people/sam-miller-dentist"]);
-  // Sent again, it writes nothing (IG06).
-  const again = saved(t.saveAs({ notes: [both[0]!] }));
-  expect([again.commit, again.notes[0]!.change]).toEqual([null, "unchanged"]);
-  // A third one with no words of its own is refused, even as a different one.
-  const bare = refused(t.saveAs({ notes: [{ text: person("Sam Miller", { aliases: ["Sam Miller"] }), different: ["people/sam-miller", "people/sam-miller-dentist"] }] }));
-  expect(bare.reasons.map((r) => r.code)).toContain("APART");
-});
-
-test("[IG47] a new note is never saved with the title of another note, even as a different one", () => {
+test("[IG09][VC24] a new note with another note's title saves: whether it is a duplicate is the model's call, and Vault Check reports the same title", () => {
   saved(t.saveAs({ notes: [{ text: plain("Boiler", `Of ${MARA}.`), area: "life" }] }));
-  const r = refused(t.saveAs({ notes: [{ text: plain("BOILER", `The office one, near ${MARA}.`), area: "work", different: ["life/boiler"] }] }));
-  expect(r.reasons.map((x) => [x.code, x.rule])).toEqual([["COVERED", "IG47"]]);
-  expect(r.reasons[0]!.words).toContain("life/boiler");
+  expect(similar(t.saveAs({ notes: [{ text: plain("BOILER", `The office one, near ${MARA}.`), area: "work" }] }))).toEqual([["work/boiler", "life/boiler", "title"]]);
+  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "duplicate").map((f) => f.about)).toEqual([["life/boiler", "work/boiler"]]);
 });
 
 test("[IG15] a renamed person keeps the file name, and the old name moves to the other names", () => {
@@ -115,30 +64,13 @@ test("[IG15] a renamed person keeps the file name, and the old name moves to the
   expect(t.has("wiki/people/lena-stone.md")).toBe(false);
 });
 
-test("[IG47] a different one saved beside a note that tells itself apart already: the note that was there gets the shared name too, in the same save", () => {
-  // Written by hand: its file name is the shared name, its title already tells it apart.
-  writeFileSync(join(t.vault, "wiki", "people", "sam-miller.md"), person("Sam Miller (neighbour)", { role: "neighbour" }));
-  saved(t.saveAs({ notes: [{ text: plain("Street", `Neighbours of ${MARA}, see [[people/sam-miller]].`), area: "life" }] }));
-  expect(t.field("wiki/people/sam-miller.md", "aliases")).toEqual([]);
-  const before = t.commits();
-  saved(t.saveAs({ notes: [{ text: person("Sam Miller (dentist)", { role: "dentist" }), different: ["people/sam-miller"] }] }));
-  expect(t.field("wiki/people/sam-miller.md", "aliases")).toEqual(["Sam Miller"]);
-  expect(t.field("wiki/people/sam-miller-dentist.md", "aliases")).toEqual(["Sam Miller"]);
-  expect(t.commits()).toBe(before + 1);
-});
-
 test("[IG09] an exact one-word file name finds the Boiler after its title changed", () => {
   saved(t.saveAs({ notes: [{ text: plain("Boiler"), area: "life" }] }));
   writeFileSync(join(t.vault, "wiki/life/boiler.md"), plain("Heating system"));
-  const a = refused(t.saveAs({ notes: [{ text: plain("Boiler"), area: "finances" }] }));
-  expect(a.reasons[0]!.words).toContain("found by file name");
-  expect(a.reasons[0]!.words).toContain("life/boiler");
-  expect(t.has("wiki/finances/boiler.md")).toBe(false);
+  expect(similar(t.saveAs({ notes: [{ text: plain("Boiler"), area: "finances" }] }))).toEqual([["finances/boiler", "life/boiler", "file name"]]);
 });
 
 test("[X41][IG10] a reserved one-word title still matches a word in a person's full name", () => {
   saved(t.saveAs({ notes: [{ text: person("Con Adler") }] }));
-  const r = refused(t.saveAs({ notes: [{ text: person("CON") }] }));
-  expect(r.reasons[0]!.words).toContain("people/con-adler");
-  expect(t.has("wiki/people/file-con.md")).toBe(false);
+  expect(similar(t.saveAs({ notes: [{ text: person("CON") }] })).map((x) => x[1])).toEqual(["people/con-adler"]);
 });

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RULES_FILE } from "../rules/change.ts";
 import { gitOut, refusal } from "../test-scratch.ts";
 import { start } from "../harvest/start.ts";
 import { harvestSave } from "../harvest/calls.ts";
@@ -31,59 +30,49 @@ test("[X39][RL27] a broken write around the Save tool is committed too and liste
   const listed = Object.fromEntries(a.broken.map((b) => [b.note, b.reasons.map((r) => [r.code, r.rule])]));
   expect(listed).toEqual({
     "life/untagged": [["NO_TAGS_OR_TITLE", "IG04"]],
-    "life/kind": [["BROKEN_LINK", "IG05"], ["UNLINKED", "IG26"], ["UNKNOWN_FIELD", "IG48"]],
+    "life/kind": [["BROKEN_LINK", "IG05"], ["UNKNOWN_FIELD", "IG48"]],
   });
   undo(t.vault, a.commit!);
   expect(t.has("wiki/life/untagged.md")).toBe(false);
   expect(t.has("wiki/life/kind.md")).toBe(false);
 });
 
-test("[X39][IG09] a note a script adds that another note already covers by its names is listed, as the Save tool would refuse it", () => {
-  saved(t.saveAs({ notes: [{ text: plain("Mila Novak", `Knows ${MARA}.`, { aliases: ["Mila"] }), area: "life" }] }));
-  write("wiki/work/mila.md", plain("Мила Новак", `Works with ${MARA}.`));
-  const a = commitAround(t.vault, NOW);
-  expect(a.broken).toEqual([{ note: "work/mila", reasons: [expect.objectContaining({ code: "COVERED", words: expect.stringContaining("life/mila-novak") })] }]);
-});
-
-test("[X39] a script that drops a table row from a note is listed, and a changed file in files/ is seen by its fingerprint", () => {
+test("[X39] a script that drops a table row from a note is no break, and a changed file in files/ is seen by its fingerprint", () => {
   const a = saved(t.saveAs({ notes: [{ text: plain("Prices", `For ${MARA}.\n\n| Item | Price |\n|---|---|\n| Tea | 3 EUR |\n| Cake | 4 EUR |`), area: "life" }], source: { what: "photo", file: new Uint8Array([1, 2, 3]), ext: ".jpg" } }));
-  // A second note, before it in git's order and with letters of more than one byte, read in the same batch.
-  saved(t.saveAs({ notes: [{ text: plain("Café menu", `For ${MARA}.\n\n- Crème brûlée: 6 EUR\n- Thé: 2 EUR`), area: "life" }] }));
   write("wiki/life/prices.md", t.read("wiki/life/prices.md").replace("| Cake | 4 EUR |\n", ""));
-  write("wiki/life/cafe-menu.md", t.read("wiki/life/cafe-menu.md").replace("- Thé: 2 EUR\n", ""));
   chmodSync(join(t.vault, a.kept[0]!), 0o644); // Deliberate tampering bypasses the original's protection.
   writeFileSync(join(t.vault, a.kept[0]!), "changed");
   const around = commitAround(t.vault, NOW);
-  expect(around.broken).toEqual(["life/cafe-menu", "life/prices"].map((note) => ({ note, reasons: [expect.objectContaining({ code: "DROPS", rule: "IG14" })] })));
+  expect(around.broken).toEqual([]);
   expect(around.files.map((r) => r.words)).toEqual([expect.stringContaining("is not the file")]);
 });
 
-/** A saved note whose serial number a hand edit drops: the change the Save tool's checks catch (IG14). */
-const dropSerial = () => {
-  saved(t.saveAs({ notes: [{ text: plain("Router", `Serial 12345, at home of ${MARA}.`), area: "life" }] }));
-  write("wiki/life/router.md", plain("Router", `Serial unknown, at home of ${MARA}.`));
+/** A saved note a hand edit gives a link to no note: the change the Save tool's checks catch (IG05). */
+const breakLink = () => {
+  saved(t.saveAs({ notes: [{ text: plain("Router", `At home of ${MARA}.`), area: "life" }] }));
+  write("wiki/life/router.md", plain("Router", `At home of ${MARA}, set up by [[people/nobody]].`));
 };
 const dropped = (a: Around | undefined) => ({ commit: a?.commit, broken: a?.broken.map((b) => [b.note, b.reasons.map((r): string => r.code)]) });
-/** The answer's part about the hand edit: the commit marked as written outside the Save tool, and the number it dropped. */
-const audited = () => ({ commit: gitOut(t.vault, "log", "-1", "--format=%H", "--fixed-strings", "--grep=Written outside the Save tool").trim(), broken: [["life/router", ["DROPS"]]] });
+/** The answer's part about the hand edit: the commit marked as written outside the Save tool, and the link it broke. */
+const audited = () => ({ commit: gitOut(t.vault, "log", "-1", "--format=%H", "--fixed-strings", "--grep=Written outside the Save tool").trim(), broken: [["life/router", ["BROKEN_LINK"]]] });
 
 test("[X39] Vault Check first commits what was written around core, runs the Save tool's checks on it, and answers with it", () => {
-  dropSerial();
+  breakLink();
   expect(dropped(check(t.vault, { now: NOW }).around)).toEqual(audited());
 });
 
 test("[X39] a setting changed with the CLI's code first commits what was written around core, with what it breaks", () => {
-  dropSerial();
+  breakLink();
   expect(dropped(changeSetting(t.vault, "lockWaitSeconds", "3", NOW).around)).toEqual(audited());
 });
 
 test("[X39] setup run on an existing vault first commits what was written around core, with what it breaks", () => {
-  dropSerial();
+  breakLink();
   expect(dropped(setup({ vault: t.vault, fullName: "Mara Lind", now: NOW }).around)).toEqual(audited());
 });
 
 test("[X39] a call that writes, on settings that do not parse, refuses before it commits anything: the hand edits wait, unaudited, for Undo or a fix", () => {
-  dropSerial();
+  breakLink();
   write(".imprnt/settings.json", "{");
   const head = t.head();
   for (const call of [() => check(t.vault, { now: NOW }), () => t.saveAs({ notes: [{ text: plain("Kettle", `Of ${MARA}.`), area: "life" }] }), () => changeSetting(t.vault, "lockWaitSeconds", "3", NOW)]) {
@@ -102,14 +91,9 @@ test("[IG43] whatever is still uncommitted is committed before a save, and the s
   expect(gitOut(t.vault, "show", "--name-only", "--format=", "HEAD").trim()).toBe("wiki/life/saved.md");
 });
 
-test("[X11][X10] removing a note shows a preview and waits for the person's yes, even when they asked; with it the note goes, and Undo brings it back", () => {
+test("[X11] removing a note the person asked to remove goes in one save, and Undo brings it back", () => {
   saved(t.saveAs({ notes: [{ text: plain("Old plan", `Of ${MARA}.`), area: "life" }] }));
-  const before = t.commits();
-  const ask = t.saveAs({ notes: [{ id: "life/old-plan", remove: true }] });
-  expect(ask).toEqual({ status: "ask", remove: [{ id: "life/old-plan", title: "Old plan", summary: "Old plan, a note." }], around: expect.anything() });
-  expect(t.has("wiki/life/old-plan.md")).toBe(true);
-  expect(t.commits()).toBe(before);
-  const a = saved(t.saveAs({ notes: [{ id: "life/old-plan", remove: true, yes: true }], message: "Removed the old plan" }));
+  const a = saved(t.saveAs({ notes: [{ id: "life/old-plan", remove: true }], message: "Removed the old plan" }));
   expect(a.notes).toEqual([{ id: "life/old-plan", path: "wiki/life/old-plan.md", change: "removed" }]);
   expect(t.has("wiki/life/old-plan.md")).toBe(false);
   expect(t.status()).toBe("");
@@ -119,9 +103,8 @@ test("[X11][X10] removing a note shows a preview and waits for the person's yes,
 
 test("[X11] a note other notes link cannot be removed, since the save would leave broken links", () => {
   saved(t.saveAs({ notes: [{ text: plain("Car", `Of ${MARA}.`), area: "life" }, { text: plain("Service", "Of [[life/car]]."), area: "life" }] }));
-  // No preview is asked for a removal the save would refuse.
   const r = refused(t.saveAs({ notes: [{ id: "life/car", remove: true }] }));
-  expect(r.reasons.map((x) => [x.code, x.note])).toEqual([["BROKEN_LINK", "life/service"], ["UNLINKED", "life/service"]]);
+  expect(r.reasons.map((x) => [x.code, x.note])).toEqual([["BROKEN_LINK", "life/service"]]);
   expect(t.has("wiki/life/car.md")).toBe(true);
 });
 
@@ -144,7 +127,7 @@ for (const action of ["save", "harvest", "remove"]) test(`[X39] ${ignore} ignore
     expect(finish(h.harvest, { now: NOW }).status).toBe("saved");
     commit = a.commit!;
   } else {
-    const a = saved(t.saveAs({ notes: [action === "remove" ? { id: "life/secret-letter", remove: true, yes: true } : t.upd("life/secret-letter", original + "\nBring the letter.\n")] }));
+    const a = saved(t.saveAs({ notes: [action === "remove" ? { id: "life/secret-letter", remove: true } : t.upd("life/secret-letter", original + "\nBring the letter.\n")] }));
     outside = a.around.commit;
     commit = a.commit!;
   }
