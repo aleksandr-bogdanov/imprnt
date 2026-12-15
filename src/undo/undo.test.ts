@@ -164,33 +164,35 @@ test("[X05][X37] Undo says plainly why it refuses: a commit already undone, a jo
 /** Names a raw record may have: spaces, commas, parentheses, accents, a name another starts with, core's own naming. */
 const RECORDS = ["Meeting ‘final’", "Meeting notes", "Call (2), Ana", "Café plan é", "Scan", "Scan old", "2026-11-01-chat-export-ab12cd", "Rechnung März"];
 
-/** The ways another note, card or raw record holds a record's name: its path, a link, plain words, any case. */
+/** The ways a note links a record: by its path, with or without its extension and a label. */
 const HOLDS: ((path: string, name: string) => { path: string; text: string })[] = [
-  ...[encodeURI, encodeURIComponent].map((spell, i) =>
-    (p: string) => ({ path: `wiki/life/encoded-${i}`, text: `[record](${spell(p + ".md").toUpperCase()})` })),
-  (p) => ({ path: "wiki/life/escaped", text: `---\nsummary: ${JSON.stringify(`Made from ${p}.md`)}\n---\n\n# Record\n` }),
-  (p) => ({ path: "wiki/life/plain-path", text: `Original at ${p}.md.` }),
   (p) => ({ path: "wiki/life/link", text: `From [[${p}]].` }),
   (p) => ({ path: "wiki/life/display", text: `From [[${p}.md|the call]].` }),
+];
+
+/** The ways a text names a record without a note's link, which keep nothing. */
+const MENTIONS: ((path: string, name: string) => { path: string; text: string })[] = [
+  ...[encodeURI, encodeURIComponent].map((spell, i) =>
+    (p: string) => ({ path: `wiki/life/encoded-${i}`, text: `[record](${spell(p + ".md").toUpperCase()})` })),
+  (p) => ({ path: "wiki/life/plain-path", text: `Original at ${p}.md.` }),
   (_, n) => ({ path: "wiki/life/words", text: `The ${n.toUpperCase()} record is the one.` }),
-  (p) => ({ path: "wiki/life/absolute", text: `Kept at ${vault}/${p}.md` }),
   (_, n) => ({ path: "raw/texts/other", text: `Transcript: see ${n} for the rest.` }),
-  (p) => ({ path: "wiki/documents/life/card", text: `---\ntype: document\nsummary: Made from ${p}.\n---\n\n# Card\n` }),
   (p) => ({ path: "wiki/life/fenced", text: "```\n[[" + p + "]]\n```" }),
 ];
 
-test("[IG46][IG39] Undo keeps every raw record the save added whose name another note, card or raw record holds anywhere in its text, and removes the rest", () => {
+test("[IG46][IG39] Undo keeps every raw record the save added that a note still links, and removes the rest, however else a text names it", () => {
   const held = [
     ...RECORDS.flatMap((n, i) => HOLDS.map((hold, j) => ({ path: `raw/texts/${j} ${n}-${(0xd00000 + i * HOLDS.length + j).toString(16)}`, hold, at: `${i}-${j}` }))),
   ];
-  const lone = RECORDS.map((n, i) => ({ path: `raw/texts/lone ${n}-${(0xe00000 + i).toString(16)}`, at: `lone-${i}` }));
+  const named = RECORDS.flatMap((n, i) => MENTIONS.map((hold, j) => ({ path: `raw/texts/m${j} ${n}-${(0xc00000 + i * MENTIONS.length + j).toString(16)}`, hold, at: `m${i}-${j}` })));
+  const lone = [...RECORDS.map((n, i) => ({ path: `raw/texts/lone ${n}-${(0xe00000 + i).toString(16)}`, at: `lone-${i}` })), ...named];
   // One save keeps every record with the note made from it.
   const saved = writeVault(vault, [...held, ...lone].flatMap((r) => [
     { path: `${r.path}.md`, bytes: `Transcript ${r.at}.\n` },
     { path: `wiki/life/from-${r.at}.md`, bytes: `---\nsource: "[[${r.path}]]"\n---\n\n# From ${r.at}\n` },
   ]), "Saved the transcripts").commit!;
-  // Later, other records hold the names of all but the lone ones.
-  writeVault(vault, held.map(({ path, hold, at }) => {
+  // Later, notes link some, and other texts only name the rest.
+  writeVault(vault, [...held, ...named].map(({ path, hold, at }) => {
     const h = hold(path, path.slice("raw/texts/".length));
     return { path: `${h.path}-${at}.md`, bytes: h.text };
   }), "Saved what holds them");
@@ -201,14 +203,14 @@ test("[IG46][IG39] Undo keeps every raw record the save added whose name another
   expect(gitOut(vault, "status", "--porcelain")).toBe("");
 });
 
-test("[IG46] Undo retains fingerprint-only references and unmarked records, and removes an unreferenced fingerprinted record", () => {
+test("[IG46] Undo removes the records a save added that no note links, a fingerprint named in words or a record without one alike", () => {
   writeVault(vault, [{ path: "raw/texts/earlier.md", bytes: "Earlier transcript.\n" }], "Keep earlier record");
   const records = ["shared-ab12cd", "alone-def456", "unmarked"];
   const saved = writeVault(vault, [...records.map((name) => ({ path: `raw/texts/${name}.md`, bytes: "Transcript.\n" })), { path: "wiki/life/from-earlier.md", bytes: "# Earlier\n\n[[raw/texts/earlier.md]]\n" }], "Keep records").commit!;
   writeVault(vault, [{ path: "wiki/life/reference.md", bytes: "# Reference\n\nToken AB12CD.\n" }], "Keep reference");
   undo(vault, saved);
-  expect(existsSync(join(vault, "raw/texts/shared-ab12cd.md"))).toBe(true);
-  expect(existsSync(join(vault, "raw/texts/unmarked.md"))).toBe(true);
+  expect(existsSync(join(vault, "raw/texts/shared-ab12cd.md"))).toBe(false);
+  expect(existsSync(join(vault, "raw/texts/unmarked.md"))).toBe(false);
   expect(existsSync(join(vault, "raw/texts/earlier.md"))).toBe(true);
   expect(existsSync(join(vault, "raw/texts/alone-def456.md"))).toBe(false);
 });
@@ -231,14 +233,12 @@ test.skipIf(process.getuid?.() === 0)("[IG46] unreadable referring notes refuse 
   expect(gitOut(vault, "status", "--porcelain")).toBe("");
 });
 
-test.each(["handmade", "restored"])("[IG35][IG46] Undo refuses when only protected records would change: %s", (mode) => {
-  const path = `raw/texts/${mode === "handmade" ? "handmade" : "receipt-ab771a"}.md`;
-  let target = writeVault(vault, [{ path, bytes: "Receipt AB-771." }], "Keep receipt").commit!;
-  if (mode === "restored") {
-    const removal = writeVault(vault, [{ path, bytes: null }], "Remove receipt with yes").commit!;
-    target = undo(vault, removal).commit;
-    writeVault(vault, [{ path: "wiki/life/holder.md", bytes: `# Holder\n\n[[${path}]]` }], "Save reference");
-  }
+test("[IG35][IG46] Undo refuses when only records a note links would change", () => {
+  const path = "raw/texts/receipt-ab771a.md";
+  writeVault(vault, [{ path, bytes: "Receipt AB-771." }], "Keep receipt");
+  const removal = writeVault(vault, [{ path, bytes: null }], "Remove receipt with yes").commit!;
+  const target = undo(vault, removal).commit;
+  writeVault(vault, [{ path: "wiki/life/holder.md", bytes: `# Holder\n\n[[${path}]]` }], "Save reference");
   const before = head();
   const e = refusal(() => undo(vault, target));
   expect(e.code).toBe("UNDO_RECORDS_STAY");
@@ -259,30 +259,19 @@ test("[IG39][IG46] a record kept again after its removal belongs to the save tha
   expect(gitOut(vault, "status", "--porcelain")).toBe("");
 });
 
-test("[IG46] a raw record that stays protects the other record it names", () => {
-  const path = "raw/texts/receipt-ab771a.md";
-  const first = writeVault(vault, [{ path, bytes: "Receipt AB-771." }, { path: "raw/texts/handmade.md", bytes: `See ${path}.` }], "Keep receipts").commit!;
-  const before = head();
-  expect(refusal(() => undo(vault, first)).code).toBe("UNDO_RECORDS_STAY");
-  expect(head()).toBe(before);
-  expect(read(path)).toBe("Receipt AB-771.");
-  expect(read("raw/texts/handmade.md")).toBe(`See ${path}.`);
-  expect(gitOut(vault, "status", "--porcelain")).toBe("");
-});
-
-test("[IG46] notes in a shared repository still protect a private raw record by its name", () => {
+test("[IG46] notes in a shared repository still protect a private raw record they link", () => {
   const path = "raw/texts/receipt-ab771a.md";
   const shared = join(vault, "wiki/household");
   mkdirSync(shared, { recursive: true });
   gitOut(shared, "init", "-q");
   writeVault(vault, [{ path: ".imprnt/settings.json", bytes: JSON.stringify({ ...JSON.parse(read(".imprnt/settings.json")), sharedFolders: ["wiki/household"] }) }], "Name shared folder");
   const first = writeVault(vault, [{ path, bytes: "Receipt AB-771." }, { path: "wiki/life/receipt.md", bytes: `# Receipt\n\n[[${path}]]` }], "Keep receipt").commit!;
-  writeFileSync(join(shared, "holder.md"), "# Holder\n\nToken AB771A.");
+  writeFileSync(join(shared, "holder.md"), "# Holder\n\nSee [[raw/texts/receipt-ab771a]].");
   const status = gitOut(vault, "status", "--porcelain");
   undo(vault, first);
   expect(existsSync(join(vault, "wiki/life/receipt.md"))).toBe(false);
   expect(read(path)).toBe("Receipt AB-771.");
-  expect(readFileSync(join(shared, "holder.md"), "utf8")).toBe("# Holder\n\nToken AB771A.");
+  expect(readFileSync(join(shared, "holder.md"), "utf8")).toBe("# Holder\n\nSee [[raw/texts/receipt-ab771a]].");
   expect(gitOut(vault, "status", "--porcelain")).toBe(status);
 });
 

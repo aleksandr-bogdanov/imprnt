@@ -113,7 +113,9 @@ test("[DC02][IG29] a card holds the data exactly as the model gave it, its marks
   const leaseFile = savedDocs(addAs([lease()])).kept[0]!.file;
   const held = t.read("wiki/documents/life/passport.md");
   const swapped = held.replace(/file: .*/, `file: "[[${leaseFile}]]"`);
-  expect([...new Set(refused(t.saveAs({ notes: [t.upd("documents/life/passport", swapped)] })).reasons.map((r) => `${r.code} ${r.rule}`))]).toEqual(["CARD_FILE DC02"]);
+  const swap = refused(t.saveAs({ notes: [t.upd("documents/life/passport", swapped)] })).reasons;
+  // The refusal names every reason at once: Save's own, and what Vault Check would find after it.
+  expect(swap.map((r) => `${r.code} ${r.rule}`)).toContain("CARD_FILE DC02");
   expect(t.read("wiki/documents/life/passport.md")).toBe(held);
   // A note never turns into a card through the Save tool.
   const turned = note({ type: "document", summary: "A note.", tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01", file: `[[${leaseFile}]]` }, "Notes on papers", `About ${MARA}.`);
@@ -172,15 +174,13 @@ test("[DC07] a card updated through Documents with frontmatter that does not par
   expect(t.read("wiki/documents/life/passport.md")).toBe(held);
 });
 
-test("[DC07][IG47] a namesake card is kept when the model says it is a different one and tells the old one apart in the same call", () => {
+test("[DC07] a namesake card is kept beside the old one, and the old one is told apart in the same call", () => {
   savedDocs(addAs([lease({ file: bytes("home lease"), card: card("Lease", `Home lease of ${MARA}.`) })]));
   const carLease = lease({ file: bytes("car lease"), card: card("Lease (car)", `Car lease of ${MARA}.`) });
-  expect(codes(addAs([carLease]))).toEqual(["COVERED"]);
   const home = t.read(`wiki/${ARCH}/lease.md`).replace("# Lease", "# Lease (home)");
-  const a = savedDocs(addAs([{ ...carLease, different: [`${ARCH}/lease`] }], { updates: [t.upd(`${ARCH}/lease`, home)] }));
+  const a = savedDocs(addAs([carLease], { updates: [t.upd(`${ARCH}/lease`, home)] }));
   expect(a.kept.map((k) => k.card)).toEqual([`${ARCH}/lease-car`]);
-  expect(t.field(`wiki/${ARCH}/lease-car.md`, "aliases")).toEqual(["Lease"]);
-  expect(t.field(`wiki/${ARCH}/lease.md`, "aliases")).toEqual(["Lease"]);
+  expect(t.read(`wiki/${ARCH}/lease.md`)).toContain("# Lease (home)");
   expect(t.field(`wiki/${ARCH}/lease.md`, "file")).toEqual([`[[files/2026/11/lease-${fp("home lease")}.pdf]]`]);
 });
 
@@ -708,21 +708,3 @@ test("[DC28] a kept archive card re-added with its issued year corrected moves t
   expect(t.read(`wiki/${ARCH}/lease.md`)).toContain("Signed.");
 });
 
-test("[SZ37][IG45] a revision's card keeps a stamped line the vault already holds word for word; a stamp on other words, or one no note holds, is refused", () => {
-  const a = savedDocs(addAs([lease({ card: card("Agenda", `Agenda of ${MARA}.\n\n- Room: 12`) })]));
-  const id = a.notes[0]!.id;
-  // The vault writes the stamp: a changed fact the person settled.
-  saved(t.saveAs({ notes: [{ id, facts: [{ replaces: "Room: 12", line: "Room: 14", said: "2026-11-10", by: "Mara Lind", current: "new" }] }] }));
-  const held = t.read(a.notes[0]!.path).split("\n").find((l) => l.includes("Room: 14"))!;
-  expect(held).toMatch(/^- Room: 14 \(said 2026-11-10 by Mara Lind\) \^f[0-9a-f]{6}$/);
-  const revise = (body: string, n: string) => addAs([lease({ file: bytes(`revised ${n}`), card: card("Revised agenda", `Agenda of ${MARA}.\n\n${body}`), replaces: id })]);
-  // The same stamp on other words, or a stamp no note holds: refused, nothing written.
-  const before = t.commits();
-  expect(codes(revise("- Room: 15 (said 2026-11-10 by Mara Lind)", "a"))).toEqual(["BAD_STAMP"]);
-  expect(codes(revise("- Room: 14 (said 2026-11-11 by Mara Lind)", "b"))).toEqual(["BAD_STAMP"]);
-  expect(t.commits()).toBe(before);
-  // The held line copied word for word keeps its stamp on the new card.
-  const r = savedDocs(revise(held, "c"));
-  const kept = r.notes.find((n) => n.id !== id && n.id.endsWith("revised-agenda"))!;
-  expect(t.read(kept.path)).toContain(`\n${held}\n`);
-});

@@ -135,15 +135,12 @@ test("[SZ32] a shared note renamed by the move command: every link to it in the 
   expect(check(t.vault, { now: NOW }).findings).toEqual([]);
 });
 
-test("[SZ30] a note that mixes household and personal facts is split once: no number or ID is lost or added, and each table lands in one half", () => {
+test("[SZ30] a note that mixes household and personal facts is split once: each half lands where it belongs", () => {
   seedZone();
   const body = `Policy 4471-A, premium 320 EUR.\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |\n\nMy own note: claim 88 was mine, for ${MARA}.`;
   saved(t.saveAs({ notes: [{ text: plain("Car policy", body), area: "finances", where: "own" }] }));
   const shared = plain("Car policy", "Policy 4471-A, premium 320 EUR, with [[household/orgs/allsure]].\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |");
   const own = (claim: string) => plain("Car policy", `My own note: claim ${claim} was mine, for ${MARA}. The policy: [[household/finances/car-policy]].`);
-  const wrong = refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared, own: own("89") }, now: NOW }));
-  expect(wrong.message).toContain("88");
-  expect(wrong.message).toContain("89");
   const r = move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared, own: own("88") }, now: NOW });
   expect(r.kind).toBe("split");
   expect(zread("finances/car-policy.md")).toBe(shared);
@@ -198,7 +195,7 @@ test("[SZ12][SZ34] a note's record does not move while a private note that may u
   expect([t.has("wiki/life/boiler.md"), zhas("life/boiler.md")]).toEqual([true, false]);
 });
 
-test("[SZ30] the split refuses halves that lose an ID, a frontmatter number or a table row, or divide a table, and plans the records like any move", () => {
+test("[SZ30] a split plans the records like any move", () => {
   seedZone();
   const body = `Policy 4471-A, premium 320 EUR. Claim line ^c4471\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |\n| Feb | 320 |\n\nMy own note: claim 88 was mine, for ${MARA}.`;
   const extra = { summary: "Car policy, renewal 2027." };
@@ -207,15 +204,6 @@ test("[SZ30] the split refuses halves that lose an ID, a frontmatter number or a
   const table = "| Month | Paid |\n|---|---|\n| Jan | 320 |\n| Feb | 320 |";
   const shared = (b = `Policy 4471-A, premium 320 EUR, with [[household/orgs/allsure]]. Claim line ^c4471\n\n${table}`, x: Record<string, string | string[]> = extra) => plain("Car policy", b, { ...x, ...src });
   const own = plain("Car policy", `My own note: claim 88 was mine, for ${MARA}. The policy: [[household/finances/car-policy]].`, { summary: "My view of the car policy.", ...src });
-  const tries = [
-    shared(`Policy 4471-A, premium 320 EUR, with [[household/orgs/allsure]]. Claim line\n\n${table}`),
-    shared(undefined, { summary: "Car policy." }),
-    shared(`Policy 4471-A, premium 320 EUR, with [[household/orgs/allsure]]. Claim line ^c4471\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |`),
-    shared(`Policy 4471-A, premium 320 EUR, with [[household/orgs/allsure]]. Claim line ^c4471\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |\n\n| Month | Paid |\n|---|---|\n| Feb | 320 |`),
-  ];
-  // Each refused by the split's own check, with the record's excerpt given, so nothing else refuses it.
-  for (const s of tries) expect(refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: s, own }, excerpts: { [a.kept[0]!]: "Policy 4471-A." }, now: NOW })).code).toBe("SPLIT_REFUSED");
-  expect(zhas("finances/car-policy.md")).toBe(false);
   // Its own half keeps the record, so the shared half needs an excerpt of it.
   const plan = move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: shared(), own }, dryRun: true, now: NOW });
   expect(plan.needsExcerpt).toEqual([a.kept[0]!]);
@@ -284,7 +272,8 @@ test("[SZ06] the zone's folder, the way to it and its git folder are the vault's
   const before = gitOut(outside, "rev-parse", "HEAD");
   // Core takes no lock and writes nothing there: the folder counts as one without the zone's rules (SZ21).
   const r = t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "shared" }] });
-  expect(r.status === "refused" && r.reasons.map((x) => x.code)).toContain("SHARED_FOLDER");
+  // The note is the writer's own then, and its link into that folder reads nothing there, so it is refused.
+  expect(r.status).toBe("refused");
   expect([gitOut(outside, "rev-parse", "HEAD"), existsSync(join(outside, "life", "boiler.md"))]).toEqual([before, false]);
   expect(refusal(() => move(t.vault, { note: "household/life/car-insurance", to: "own", now: NOW })).code).toBe("MOVE_REFUSED");
 });

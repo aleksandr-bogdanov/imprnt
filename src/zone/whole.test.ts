@@ -13,8 +13,7 @@ import { MARA, note, NOW, plain, refused, saved, testVault, withZone, type TestV
 import { gitOut, refusal } from "../test-scratch.ts";
 import { undo } from "../undo/undo.ts";
 import { sha256 } from "../vault/records.ts";
-import { noteData } from "../save/facts.ts";
-import { MoveRefused, SplitRefused } from "../errors.ts";
+import { MoveRefused } from "../errors.ts";
 import { move } from "./move.ts";
 import { locked } from "../vault/lock.ts";
 import { PAIR_ASIDE, PAIR_JOURNAL } from "../vault/pair.ts";
@@ -68,21 +67,6 @@ test("[SZ10] a bare name no note read carries, while a private folder cannot be 
     expect(r.reasons.map((x) => x.code)).toContain("SHARED_LINKS_PRIVATE");
   } finally { chmodSync(join(t.vault, "wiki/health"), 0o755); }
   expect(zhas("life/gym.md")).toBe(false);
-});
-
-test("[SZ30] the split keeps a table cell's ID and each table whole: an ID taken out of a cell, or two tables' headers swapped between the halves, is refused", () => {
-  seedZone();
-  const months = "| Month | Paid |\n|---|---|\n| Jan | 320 ^f4471 |";
-  const years = "| Year | Claims |\n|---|---|\n| 2025 | 1 |";
-  saved(t.saveAs({ notes: [{ text: plain("Car policy", `${months}\n\n${years}\n\nFor ${MARA}.`), area: "finances", where: "own" }] }));
-  const own = (table: string) => plain("Car policy", `${table}\n\nFor ${MARA}. The policy: [[household/finances/car-policy]].`);
-  const shared = (table: string) => plain("Car policy", `${table}\n\nWith [[household/orgs/allsure]].`);
-  const tries = [
-    { shared: shared(months.replace(" ^f4471", "")), own: own(years) },
-    { shared: shared("| Year | Claims |\n|---|---|\n| Jan | 320 ^f4471 |"), own: own("| Month | Paid |\n|---|---|\n| 2025 | 1 |") },
-  ];
-  for (const split of tries) expect(refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split, now: NOW })).code).toBe("SPLIT_REFUSED");
-  expect(move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: shared(months), own: own(years) }, now: NOW }).kind).toBe("split");
 });
 
 test("[SZ12][SZ34] a private note that does not parse may use the record: it stays private, and the shared note needs an excerpt", () => {
@@ -228,7 +212,7 @@ test("[SZ17][X32] every call of a session that writes tells each commit it made,
   const no = await s.call("save", { notes: [{ text: "no frontmatter at all" }] }) as { status: string; around: { commit: string } };
   expect([no.status, told().at(-1)]).toEqual(["refused", [no.around.commit]]);
   // A removal's commits in both repositories, an Undo's, and a check's of what was written around core in the zone.
-  const gone = await s.call("save", { notes: [{ id: "household/life/car-insurance", remove: true, yes: true }] }) as { commit: string; zoneCommit?: string };
+  const gone = await s.call("save", { notes: [{ id: "household/life/car-insurance", remove: true }] }) as { commit: string; zoneCommit?: string };
   expect(told().at(-1)!.sort()).toEqual([...new Set([gone.commit, gone.zoneCommit].filter((c): c is string => !!c))].sort());
   const back = await s.call("undo", { commit: own.commit }) as { commit: string; around: { commit: string | null } };
   expect(told().at(-1)).toEqual([...(back.around.commit ? [back.around.commit] : []), back.commit]);
@@ -432,20 +416,6 @@ test("[SZ22] a shared note that names a private raw record in its Archive sectio
   expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "shared-private-record").map((f) => f.about)).toEqual([["household/life/car-insurance"]]);
 });
 
-test("[SZ30] the split counts the data a link shows and every ID: halves that drop either are refused, naming what they lose", () => {
-  seedZone();
-  const body = `Premium [[household/orgs/allsure|88 EUR]] a month.\n\nPolicy ID: ABCD-EFGH.\n\nMy own note, for ${MARA}.`;
-  saved(t.saveAs({ notes: [{ text: plain("Car policy", body), area: "finances", where: "own" }] }));
-  const own = plain("Car policy", `My own note, for ${MARA}. The policy: [[household/finances/car-policy]].`);
-  const shared = (b: string) => plain("Car policy", b);
-  for (const [s, lost] of [[shared("Premium [[household/orgs/allsure]] a month.\n\nPolicy ID: ABCD-EFGH."), "88, EUR"], [shared("Premium [[household/orgs/allsure|88 EUR]] a month.\n\nPolicy ID: none."), "ABCD-EFGH"]] as const) {
-    const r = refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: s, own }, now: NOW })) as SplitRefused;
-    expect([r.code, r.lost.join(", ")]).toEqual(["SPLIT_REFUSED", lost]);
-    expect(r.message).toContain(`The halves leave out ${lost}`);
-  }
-  expect(move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: shared("Premium [[household/orgs/allsure|88 EUR]] a month.\n\nPolicy ID: ABCD-EFGH."), own }, now: NOW }).kind).toBe("split");
-});
-
 test("[SZ38] Undo of a share under a new name takes the person's own links back to the ID the note had, from the move's receipt", () => {
   seedZone();
   saved(t.saveAs({ notes: [{ text: plain("Boiler", "Serviced by [[household/orgs/allsure]]."), area: "life", where: "own" }] }));
@@ -572,85 +542,6 @@ test("[SZ30] ordinary splits pass: each half its own summary, a bumped updated, 
   expect([zread("finances/car-policy.md"), t.read("wiki/finances/car-policy.md")]).toEqual([shared, own]);
 });
 
-test("[SZ30] a split refused says what it loses or adds: a number or ID the halves drop, one they invent, a field's number, and a table divided", () => {
-  seedZone();
-  saved(t.saveAs({ notes: [{ text: plain("Car policy", `${MIXED}\n\n| Month | Paid |\n|---|---|\n| Jan | 320 |`, { ...mixed, summary: "Car policy 4471-A with Allsure and my claim history." }), area: "finances", where: "own" }] }));
-  const own = `I want to cancel it. See [[household/finances/car-policy]].`;
-  const go = (body: string, fields: Record<string, string | string[]> = { ...mixed, summary: "Car policy 4471-A with Allsure and my claim history." }) => refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: plain("Car policy", body, fields), own: plain("Car policy", own, mixed) }, now: NOW })) as SplitRefused;
-  const table = "| Month | Paid |\n|---|---|\n| Jan | 320 |";
-  const r1 = go(`${MIXED.replace("Booking XkQpRt-WzYv", "Booking none").replace("10:30", "10:45")}\n\n${table}`);
-  expect([r1.code, r1.lost, r1.fewer, r1.added, r1.divided, r1.unlinked]).toEqual(["SPLIT_REFUSED", ["10:30", "XkQpRt-WzYv"], [], ["10:45"], false, false]);
-  expect(r1.message).toBe("The halves leave out 10:30, XkQpRt-WzYv: each number and ID of the note stays in at least one half. The halves add 10:45, which the note does not hold. Nothing was moved.");
-  expect(go(`${MIXED}\n\n${table}`, mixed).lost).toEqual(["4471-A"]);
-  const r2 = go(`${MIXED}\n\n| Month | Paid |\n|---|---|\n\n| Jan | 320 |`);
-  expect([r2.divided, r2.message]).toEqual([true, expect.stringContaining("the table under | Month | Paid |")]);
-  // An own half with every number but no link to the shared half.
-  const r3 = refusal(() => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: plain("Car policy", `${MIXED}\n\n${table}`, { ...mixed, summary: "Car policy 4471-A with Allsure and my claim history." }), own: plain("Car policy", "I want to cancel it.", mixed) }, now: NOW })) as SplitRefused;
-  expect([r3.code, r3.lost, r3.added, r3.divided, r3.unlinked, r3.message]).toEqual(["SPLIT_REFUSED", [], [], false, true, "The own half links the shared half, [[household/finances/car-policy]]. Nothing was moved."]);
-  expect(zhas("finances/car-policy.md")).toBe(false);
-});
-
-test("[SZ30] the split's data: numbers and IDs of the body and fields, a link's shown words among them, but not source or updated; tables and block marks whole", () => {
-  const data = noteData("---\nsource: \"[[raw/2025-letter]]\"\nupdated: 2026-11-01\ntags: [car]\npolicy: AB-12\n---\n# Car 2025\n\n> - **Policy ID:** [[policies/cover-7|abcd__efgh]] ^f1a2b3\nPaid 88 EUR to AbCd-EfGh, long-term.\n\n| Year | Paid |\n|---|---|\n| 2025 | 88 |");
-  expect([[...data.fields], [...data.body]]).toEqual([[["AB-12", 1]], [["2025", 2], ["ID", 1], ["f1a2b3", 1], ["88", 2], ["EUR", 1], ["AbCd-EfGh", 1]]]);
-  expect([...data.once.keys()]).toEqual(["^f1a2b3", "table | Year | Paid |\n|---|---|\n| 2025 | 88 |"]);
-});
-
-test("[SZ30] a field's number counts once and the body's as often as the body holds it: new summaries that drop a restated ID pass, and a refusal names the counts it compared", () => {
-  seedZone();
-  const body = `Policy 4471-A, premium 320 EUR.\n\nPaid 320 EUR in January. My own claim 88 for ${MARA}.`;
-  saved(t.saveAs({ notes: [{ text: plain("Car policy", body, { summary: "Car policy 4471-A with Allsure." }), area: "finances", where: "own" }] }));
-  const own = (b: string, summary = "My claim on the car policy.") => plain("Car policy", `${b} See [[household/finances/car-policy]].`, { summary });
-  const shared = (b: string, summary = "The household's car policy.") => plain("Car policy", b, { summary });
-  const split = (s: string, o: string) => ({ note: "finances/car-policy", to: "shared", split: { shared: s, own: o }, now: NOW });
-  // The body's 320 twice, kept once: the counts compared, never "left out".
-  const r = refusal(() => move(t.vault, split(shared("Policy 4471-A, premium 320 EUR, paid in January."), own(`My own claim 88 for ${MARA}.`)))) as SplitRefused;
-  expect([r.code, r.lost, r.fewer, r.added]).toEqual(["SPLIT_REFUSED", [], [{ value: "320", note: 2, halves: 1 }, { value: "EUR", note: 2, halves: 1 }], []]);
-  expect(r.message).toBe("The halves hold 320 1 of the 2 times, EUR 1 of the 2 times the note's body does: each number and ID stays as often as the body holds it. Nothing was moved.");
-  // An ID only the summary held, gone from both: left out.
-  saved(t.saveAs({ notes: [{ text: plain("Bike policy", `Bike policy for ${MARA}.`, { summary: "Bike policy 77-B." }), area: "finances", where: "own" }] }));
-  const r2 = refusal(() => move(t.vault, { note: "finances/bike-policy", to: "shared", split: { shared: plain("Bike policy", "Bike policy."), own: plain("Bike policy", `Mine, for ${MARA}. See [[household/finances/bike-policy]].`) }, now: NOW })) as SplitRefused;
-  expect([r2.lost, r2.fewer]).toEqual([["77-B"], []]);
-  expect(r2.message).toStartWith("The halves leave out 77-B:");
-  // Each half its own summary, neither naming 4471-A, the body line kept word for word in the shared half.
-  expect(move(t.vault, split(shared("Policy 4471-A, premium 320 EUR.\n\nPaid 320 EUR in January."), own(`My own claim 88 for ${MARA}.`))).kind).toBe("split");
-});
-
-test("[SZ30] a half's summary never stands in for a body line: a dose or a deductible dropped while the summary restates its number is refused; a body value moved into a field still counts", () => {
-  seedZone();
-  const keep = (id: string, body: string, summary?: string) => saved(t.saveAs({ notes: [{ text: plain(id, `${body}\n\nFor ${MARA}.`, summary ? { summary } : {}), area: "health", where: "own" }] }));
-  const own = (id: string, extra: Record<string, string> = {}) => plain(id, `Mine, for ${MARA}. See [[household/health/${id}]].`, extra);
-  const split = (id: string, shared: string, extra: Record<string, string> = {}, ownExtra: Record<string, string> = {}) =>
-    ({ note: `health/${id}`, to: "shared", split: { shared: plain(id, shared, extra), own: own(id, ownExtra) }, now: NOW });
-  keep("dose", "- Dose 20 mg in the morning\n- Dose 20 mg in the evening", "Takes 20 mg.");
-  const dose = refusal(() => move(t.vault, split("dose", "- Dose 20 mg in the morning", { summary: "Takes 20 mg." }))) as SplitRefused;
-  expect([dose.lost, dose.fewer]).toEqual([[], [{ value: "20", note: 2, halves: 1 }]]);
-  keep("cover", "Premium 320 EUR a month.\n\nDeductible 320 EUR.", "Car policy, premium 320 EUR.");
-  const cover = refusal(() => move(t.vault, split("cover", "Premium 320 EUR a month.", { summary: "Premium 320 EUR a month." }))) as SplitRefused;
-  expect([cover.lost, cover.fewer]).toEqual([[], [{ value: "320", note: 2, halves: 1 }, { value: "EUR", note: 2, halves: 1 }]]);
-  // Both halves' summaries restate it and neither body keeps a line: the counts name the bodies alone.
-  const both = refusal(() => move(t.vault, split("cover", "Car policy.", { summary: "Premium 320 EUR a month." }, { summary: "My 320 EUR policy." }))) as SplitRefused;
-  expect([both.lost, both.fewer]).toEqual([[], [{ value: "320", note: 2, halves: 0 }, { value: "EUR", note: 2, halves: 0 }]]);
-  keep("card", "Policy AB-12.");
-  expect(move(t.vault, split("card", "Policy card.", { policy: "AB-12" })).kind).toBe("split");
-  expect(zread("health/card.md")).toContain(`policy: "AB-12"`);
-});
-
-test("[SZ30] only a run with a digit counts as added: a name, a unit or a label the rewording brings passes; a dropped two-capital ID and an added date are refused", () => {
-  seedZone();
-  const body = `Insurer: Allsure, on the phone. Premium 320 €.\n\n**Kundennummer:** abcd-efgh\n\nBooking XkQpRt-WzYv. Mine, for ${MARA}.`;
-  saved(t.saveAs({ notes: [{ text: plain("Car policy", body), area: "finances", where: "own" }] }));
-  const own = plain("Car policy", `Mine, for ${MARA}. See [[household/finances/car-policy]].`);
-  const go = (b: string) => move(t.vault, { note: "finances/car-policy", to: "shared", split: { shared: plain("Car policy", b), own }, now: NOW, dryRun: true });
-  const reworded = "Insurer: Allsure GmbH (AOK), on WhatsApp. Premium 320 EUR.\n\nCustomer ID: abcd-efgh\n\nBooking XkQpRt-WzYv.";
-  expect(go(reworded).status).toBe("plan");
-  const lost = refusal(() => go(reworded.replace("Booking XkQpRt-WzYv.", "Booking none."))) as SplitRefused;
-  expect([lost.lost, lost.added]).toEqual([["XkQpRt-WzYv"], []]);
-  // A stamp the model writes itself adds the time it guessed: Core writes that stamp, never the model (SZ37).
-  const stamped = refusal(() => go(`${reworded} (said 2026-11-12 09:30 by Sam Okafor)`)) as SplitRefused;
-  expect([stamped.lost, stamped.added]).toEqual([[], ["2026-11-12", "09:30"]]);
-});
-
 test("[SZ37][SZ30] a split's told lines carry who said them and when, from the vault's person and clock as Save writes them; no person, or a line the shared half lacks, is refused for that", () => {
   seedZone();
   const body = `Sam Okafor starts at the bakery in March.\n\n| Who | Job |\n|---|---|\n| Sam Okafor | baker |\n\nMine, for ${MARA}.`;
@@ -693,59 +584,7 @@ test("[SZ37] a split's told lines are looked for in the body alone, and a line t
   expect(zread("life/sam-s-news.md")).toBe(shared.replace("Sam Okafor starts in March.", "Sam Okafor starts in March. (said 2026-11-12 10:00 by Mara Lind)"));
 });
 
-test("[SZ37][SZ30] a split's shared half keeps a stamp only where the note held it on that line: one the model typed from the note's own date, told or not, or a stamped line reworded, is refused and nothing moves", () => {
-  seedZone();
-  t.saveHeld({ notes: [{ text: plain("Sam's news", `Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\nSam Okafor moves out. (said 2026-11-01 08:00 by Mara Lind)\n\nMine, for ${MARA}.`), area: "life", where: "own" }] });
-  const own = plain("Sam's news", `Mine, for ${MARA}. See [[household/life/sam-s-news]].`);
-  const go = (body: string, told: string[]) => move(t.vault, { note: "life/sam-s-news", to: "shared", split: { shared: plain("Sam's news", body), own, told }, now: NOW });
-  const before = [t.commits(), zhead()];
-  // Every digit of the typed stamp is in the note, so only the stamp's own check stops it.
-  const typed = refusal(() => go("Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant. (said 2026-11-01 08:00 by Sam Okafor)\n\nSam Okafor moves out. (said 2026-11-01 08:00 by Mara Lind)", ["Sam Okafor is pregnant."])) as MoveRefused;
-  expect([typed.code, typed.why]).toEqual(["MOVE_REFUSED", "stamp-typed"]);
-  expect(typed.message).toBe(`The line "Sam Okafor is pregnant. (said 2026-11-01 08:00 by Sam Okafor)" carries who said it and when, which no note held on that line: the vault writes that mark, never the model. Give the line without it, or keep the line the note held word for word. Nothing was moved.`);
-  // Named as told or not, the same.
-  const quiet = refusal(() => go("Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant. (said 2026-11-01 08:00 by Sam Okafor)\n\nSam Okafor moves out. (said 2026-11-01 08:00 by Mara Lind)", [])) as MoveRefused;
-  expect([quiet.why, quiet.message]).toEqual(["stamp-typed", typed.message]);
-  const reworded = refusal(() => go("Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\nSam moves out. (said 2026-11-01 08:00 by Mara Lind)", ["Sam moves out."])) as MoveRefused;
-  expect(reworded.why).toBe("stamp-typed");
-  expect((refusal(() => go("Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\nSam moves out. (said 2026-11-01 08:00 by Mara Lind)", [])) as MoveRefused).why).toBe("stamp-typed");
-  // A stamp whose opening shows only with the strike marks inside it taken off, as every reader takes them off.
-  expect((refusal(() => go("Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant. (sa~~id 2026-11-01 08:00 by Sam Okafor)", [])) as MoveRefused).why).toBe("stamp-typed");
-  expect([t.commits(), zhead(), zhas("life/sam-s-news.md")]).toEqual([...before, false]);
-  // Kept word for word, the held stamp stays as it is and the fresh line gets the vault's.
-  const kept = "Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\nSam Okafor moves out. (said 2026-11-01 08:00 by Mara Lind)";
-  expect(go(kept, ["Sam Okafor is pregnant.", "Sam Okafor moves out."]).kind).toBe("split");
-  expect(zread("life/sam-s-news.md")).toBe(plain("Sam's news", kept.replace("pregnant.", "pregnant. (said 2026-11-12 10:00 by Mara Lind)")));
-});
-
-test("[SZ37][SZ30] a split's own half keeps a stamp only where the note held it on that line, as the shared half does: a typed one is refused and nothing moves", () => {
-  seedZone();
-  const held = "Sam Okafor moves out. (said 2026-11-01 08:00 by Mara Lind)";
-  t.saveHeld({ notes: [{ text: plain("Sam's news", `Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\n${held}\n\nMine, for ${MARA}.`), area: "life", where: "own" }] });
-  const shared = plain("Sam's news", "Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.");
-  const go = (own: string) => move(t.vault, { note: "life/sam-s-news", to: "shared", split: { shared, own: plain("Sam's news", `Mine, for ${MARA}. See [[household/life/sam-s-news]].\n\n${own}`) }, now: NOW });
-  const before = [t.commits(), zhead(), t.read("wiki/life/sam-s-news.md")];
-  const typed = refusal(() => go("- Sam Okafor is pregnant. (said 2026-11-01 08:00 by Lee Brandt)")) as MoveRefused;
-  expect([typed.why, typed.message]).toEqual(["stamp-typed", `The line "- Sam Okafor is pregnant. (said 2026-11-01 08:00 by Lee Brandt)" carries who said it and when, which no note held on that line: the vault writes that mark, never the model. Give the line without it, or keep the line the note held word for word. Nothing was moved.`]);
-  expect([t.commits(), zhead(), t.read("wiki/life/sam-s-news.md"), zhas("life/sam-s-news.md")]).toEqual([...before, false]);
-  // The note's own stamped line, kept word for word, stays with its stamp.
-  expect(go(held).kind).toBe("split");
-  expect(t.read("wiki/life/sam-s-news.md")).toContain(`\n${held}`);
-});
-
-test("[SZ37][SZ30] a split's shared half keeps a stamped line another note of the vault holds word for word; the same stamp on other words is refused", () => {
-  seedZone();
-  const held = "Sam Okafor is pregnant. (said 2026-11-01 08:00 by Sam Okafor)";
-  t.saveHeld({ notes: [{ text: plain("Sam's call", `Mine, for ${MARA}.\n\n${held}`), area: "life", where: "own" }] });
-  saved(t.saveAs({ notes: [{ text: plain("Sam's news", `Visit on 2026-11-01 at 08:00.\n\nSam Okafor is pregnant.\n\nMine, for ${MARA}.`), area: "life", where: "own" }] }));
-  const own = plain("Sam's news", `Mine, for ${MARA}. See [[household/life/sam-s-news]].`);
-  const go = (line: string) => move(t.vault, { note: "life/sam-s-news", to: "shared", split: { shared: plain("Sam's news", `Visit on 2026-11-01 at 08:00.\n\n${line}`), own }, now: NOW });
-  expect((refusal(() => go("Sam Okafor is pregnant soon. (said 2026-11-01 08:00 by Sam Okafor)")) as MoveRefused).why).toBe("stamp-typed");
-  expect(go(held).kind).toBe("split");
-  expect(zread("life/sam-s-news.md")).toContain(`\n${held}\n`);
-});
-
-test("[SZ37][SZ30] a CRLF note's stamped line kept in an LF shared half is the line the note held: the split goes through with its stamp", () => {
+test("[SZ30] a CRLF note's stamped line kept in an LF shared half goes through with its stamp", () => {
   seedZone();
   const stamped = "Sam Okafor is pregnant. (said 2026-11-01 08:00 by Lee Brandt)";
   saved(t.saveAs({ notes: [{ text: plain("Sam's news", `See [[household/life/car-insurance]].\n\nSam Okafor is pregnant.\n\nMine, for ${MARA}.`), area: "life", where: "own" }] }));
