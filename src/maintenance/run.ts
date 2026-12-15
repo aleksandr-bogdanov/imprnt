@@ -8,10 +8,13 @@ import { findingKey, readText, see, type Finding } from "../check/findings.ts";
 import { CoreError } from "../errors.ts";
 import { fingerprintOf } from "../notes/note.ts";
 import { NOT_A_BREAK, hasAround, commitAround, type Around } from "../save/around.ts";
-import { readSettings } from "../settings/settings.ts";
+import { readSettings, settingsOrDefaults } from "../settings/settings.ts";
 import { catchUp, dropBranch, joinBranch, makeBranch, newBranchId, publish } from "../vault/branch.ts";
 import { openVault, realPlace } from "../vault/locate.ts";
 import { locked } from "../vault/lock.ts";
+import { catchUpZone, stageZone } from "../zone/staged.ts";
+import { holdingBoth } from "../zone/write.ts";
+import { zoneOf } from "../zone/zone.ts";
 import { approve, makeSmall, movedInVault, propose, type Base } from "./change.ts";
 import { findAll, RUN_TRAILER, UNREAD_TRAILER } from "./candidates.ts";
 import { brokenLinkFixes, headingFixes, pathFixes, sweepFixes } from "./fixes.ts";
@@ -90,7 +93,7 @@ export function startRun(folder: string, req: StartRequest = {}): RunState {
   requireReadable(folder);
   const vault = openVault(folder);
   const now = req.now ?? new Date();
-  const { rec: r, around, inVault } = locked(vault, () => {
+  const { rec: r, around, inVault } = holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     for (const old of runningRecords(vault)) {
       if (!pastLimit(old, now)) throw new CoreError("MAINTENANCE_RUNNING", `a Vault Maintenance run (${old.id}) is going on in this vault since ${old.started}. Answer or end it, or wait until its time limit passes.`);
       locked(old.tree, () => endRecord(vault, old.id));
@@ -99,6 +102,8 @@ export function startRun(folder: string, req: StartRequest = {}): RunState {
     const commit = commitAround(vault, now);
     const findings = see(vault, now).findings;
     const b = makeBranch(vault, newBranchId(vault, now), "maintenance");
+    // The shared notes are a repository of their own, so the run's copy gets its own view of them, as a harvest's does.
+    try { stageZone(zoneOf(vault, readSettings(vault)), b.tree); } catch (e) { dropBranch(vault, b); throw e; }
     const rec: RunRecord = { ...b, started: now.toISOString(), limitMinutes: readSettings(vault).maintenanceTimeLimitMinutes, findings: findings.map(findingKey), candidates: [], proposals: [], nextProposal: 1, written: {}, fixed: [], stayed: [], listed: [], refused: [] };
     writeRecord(vault, rec);
     return { rec, around: commit, inVault: findings };
@@ -284,13 +289,15 @@ export function endRun(h: RunHandle, req: EndRequest = {}): EndAnswer {
   const first = readRecord({ vault, id: h.id });
   const out = withRun(vault, first, now, (r): EndAnswer => {
     const around: Around[] = [];
-    const why = locked(vault, (): string[] | null => {
+    const zone = zoneOf(vault, settingsOrDefaults(vault));
+    const why = holdingBoth(vault, zone, (): string[] | null => {
       try {
         requireReadable(vault);
         requireReadable(r.tree);
         around.push(commitAround(vault, now));
         // The notes handed out to read and not judged are read in the next run, as if they had changed (VU44 VU49).
         const unread = r.candidates.filter((c) => c.kind === "read").map((c) => `\n${UNREAD_TRAILER}: wiki/${c.notes[0]!.id}.md`).join("");
+        catchUpZone(zone, r.tree, readSettings(vault).person);
         const joined = joinBranch(vault, r, { message: `${W.runMessage(r.fixed.length)}\n\n${RUN_TRAILER}: ${r.id}${unread}`, keepEmpty: true, now });
         if ("clashes" in joined) return [W.clash(joined.clashes)];
         // A session may have named a pending removal since start. Check the joined text and history under the vault lock.
