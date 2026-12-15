@@ -699,7 +699,7 @@ test("[AM14][MS15] an errand waits as its person's own message does: once its as
   await endTurns(h, recipes);
   const bg = await agentTurn(h, recipes, garden, { kind: "agent" });
   await tool(bg, "hub_message", { action: "send", target: "Garden", text: "Background note" });
-  const why = 'Your message to "Garden" waits there: this chat is paused on the Board. Press Resume on its page to let it answer.';
+  const why = 'Your message to "Garden" waits there: this chat is paused. Press Resume on its Board page';
   // Within Mara's acked limit, nothing is said.
   await h.run(5);
   expect(read(h, recipes.place).filter((x) => x.startsWith("Your message"))).toEqual([]);
@@ -717,7 +717,7 @@ test("[AM14][MS15] an errand a refusal held on its own try says so in the sendin
   const { h, mara, recipes, garden } = await two();
   h.script({ steps: [{ refuse: { claude: "authentication_failed" } }] });
   await tool(await ownTurn(h, recipes.id, mara.id), "hub_message", { action: "send", target: "Garden", text: "Water the roses" });
-  const why = 'Your message to "Garden" waits there: the model login was refused. Someone needs to sign in again.';
+  const why = 'Your message to "Garden" waits there: signed out. Sign in again on the Board';
   expect(await until(h, () => read(h, recipes.place).includes(why), 60)).toBe(true);
   expect((await agentRows(h))[0]).toMatchObject({ taken: true, held: "login" });
 }, SLOW);
@@ -867,7 +867,7 @@ test("[AM22][AM14][MS15] a carried-on errand keeps its original's sender: while 
   const shown = questionPost(h, q.platform_id);
   await h.discord.press(shown.id, "222", shown.buttons.find((b) => b.label === "Carry on")!.id);
   expect(await until(h, async () => (await h.sql`select 1 from messages where kind = 'carry-on'`).length > 0, 30)).toBe(true);
-  const why = 'Your message to "Garden" waits there: this chat is paused on the Board. Press Resume on its page to let it answer.';
+  const why = 'Your message to "Garden" waits there: this chat is paused. Press Resume on its Board page';
   expect(await until(h, () => read(h, recipes.place).includes(why), 90)).toBe(true);
   const page = (await (await testBoard(h.t)).get(`/chats/${garden.id}`)).text;
   expect(page).toContain("Recipes (Mara Lind) This message was cut off before it was answered");

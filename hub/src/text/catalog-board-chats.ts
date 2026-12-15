@@ -34,7 +34,7 @@ export const BOARD_CHATS_LINES = {
   chatsRunsOnEffort: board("thinks {effort}"),
   chatsRunsOnMachine: board("on {machine}"),
   // A chat's page: the index under its name, and its history folded past the newest messages.
-  chatTocSetup: board("Setup"),
+  chatTocSetup: board("Preset"),
   chatTocHistory: board("History"),
   chatHistoryMore: board("{n} earlier messages"),
   chatNewest: board("Back to the newest"),
@@ -49,7 +49,7 @@ export const BOARD_CHATS_LINES = {
   chatOutOfTouchSee: board("See it on Status"),
   chatArchivedNote: board("Archived: it answers nothing until it is reopened."),
   chatChangePending: board("Asked: {parts}, from its next reply."),
-  // Its setup's facts.
+  // Its preset's facts.
   chatEngineLabel: board("Engine"),
   chatEffortEngine: board("the engine's own"),
   // The Agent card: the switch, and what the presses do.

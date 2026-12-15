@@ -8,7 +8,7 @@ import { testBoard } from "../test-board.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
 const TABS = ["agents", "people", "chats", "machines", "keys", "household", "advanced"];
-const NAMES = ["Agents", "People", "Chats", "Machines", "Keys and logins", "Household", "Advanced"];
+const NAMES = ["Agent presets", "People", "Chats", "Machines", "Keys and logins", "Household", "Advanced"];
 
 test("[BD06][BD08] Settings is seven tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
   const { h } = await household({ start: false });
@@ -42,10 +42,10 @@ test("[EN06][EN25][EN23] Add a setup offers a combination's models and efforts w
   expect(form.html).toContain(`<input type="hidden" name="provider" value="anthropic">`);
   expect(form.html).not.toContain(`name="key"`);
   const version = readSettings(h.t.home.settings).version;
-  const added = await b.post("/presets/add", { version, "from-add": "yes", engine: "claude-code", pays: "plan", provider: "anthropic", model: "sonnet", "model-other": "", effort: "medium", description: "", room: "", images: "yes" });
+  const added = await b.post("/presets/add", { version, "from-add": "yes", engine: "claude-code", pays: "plan", provider: "anthropic", model: "sonnet", "model-other": "", effort: "medium", description: "", room: "" });
   expect(added.text).toContain("Added Claude Sonnet on the Claude plan");
   const preset = readSettings(h.t.home.settings).agents.presets.find((p) => p.model === "sonnet")!;
-  expect(preset).toMatchObject({ engine: "claude-code", provider: "anthropic", effort: "medium", pays: "plan", description: "Claude Sonnet on the Claude plan", images: true });
+  expect(preset).toMatchObject({ engine: "claude-code", provider: "anthropic", effort: "medium", pays: "plan", description: "Claude Sonnet on the Claude plan" });
   // A model typed beside the list wins over the list.
   const other = await b.post("/presets/add", { version: readSettings(h.t.home.settings).version, "from-add": "yes", engine: "claude-code", pays: "plan", provider: "anthropic", model: "", "model-other": "claude-opus-4-1", effort: "high", description: "Pinned" });
   expect(other.text).toContain("Added Pinned");
@@ -61,13 +61,50 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   expect(page.html).toContain(`id="setup-${id}"`);
   const row = page.html.slice(page.html.indexOf(`id="setup-${id}"`));
   expect(row.slice(0, row.indexOf("</li>"))).not.toContain(`action="/presets/remove"`);
-  const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000", images: "no" });
+  const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000" });
   expect(edited.text).toContain("Saved");
   const after = readSettings(h.t.home.settings);
   expect(after.agents.household).toBe(id);
   const p = after.agents.presets.find((x) => presetId(x) === id)!;
   expect(p).toMatchObject({ description: "Everyday", room: 64000 });
-  expect(p.images).toBeUndefined();
+}, SLOW);
+
+test("[EN04][EN25] a preset's model and effort change on its card: what named it and the chats on it follow", async () => {
+  const { h, mara } = await household({ start: false });
+  const b = await testBoard(h.t, { models: async () => [{ id: "vendor/seeing", images: true }] });
+  const typed = { engine: "opencode", pays: "key", provider: "openrouter", key: "openrouter", model: "vendor/blind", effort: "default", description: "Desk" };
+  await b.post("/presets/add", { version: readSettings(h.t.home.settings).version, ...typed });
+  const old = presetId(readSettings(h.t.home.settings).agents.presets.find((p) => p.description === "Desk")!);
+  await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: old });
+  const [chat] = await h.sql`update chats set preset = ${old}, model = 'vendor/blind', engine = 'opencode' where id = (select min(id) from chats where person = ${mara.id} and state = 'open') returning id`;
+  const edited = await b.post("/presets/edit", { version: readSettings(h.t.home.settings).version, preset: old, model: "vendor/seeing", effort: "high", description: "Desk", room: "" });
+  expect(edited.text).toContain("Saved");
+  const a = readSettings(h.t.home.settings).agents;
+  const now = a.presets.find((p) => p.description === "Desk")!;
+  // Whether the model sees images comes from its provider's list, never from a person.
+  expect(now).toMatchObject({ model: "vendor/seeing", effort: "high", images: true });
+  expect(a.household).toBe(presetId(now));
+  expect(a.presets.some((p) => presetId(p) === old)).toBe(false);
+  expect((await h.sql`select args from requests where chat = ${chat.id} and kind = 'change'`).map((r: { args: unknown }) => r.args)).toEqual([{ preset: presetId(now) }]);
+}, SLOW);
+
+test("[EN08][EN22] making a preset the household's default can move every open chat to it, and so can the default's own card later", async () => {
+  const { h } = await household({ start: false });
+  const b = await testBoard(h.t);
+  const first = readSettings(h.t.home.settings).agents.presets[0]!;
+  await b.post("/presets/add", { version: readSettings(h.t.home.settings).version, ...first as unknown as Record<string, string>, description: "Second", model: `${first.model}-b` });
+  const second = presetId(readSettings(h.t.home.settings).agents.presets.find((p) => p.description === "Second")!);
+  await h.sql`update chats set preset = ${presetId(first)}, model = ${first.model}, engine = ${first.engine}`;
+  await h.sql`insert into in_touch (machine, at, logins) select distinct machine, ${h.t.clock.now()}::timestamptz, ${h.sql.array([first.engine], "text")} from chats on conflict (machine) do update set logins = excluded.logins`;
+  const open = Number((await h.sql`select count(*)::int as n from chats where state = 'open' and gone_at is null`)[0].n);
+  expect(open).toBeGreaterThan(0);
+  const asked = async () => Number((await h.sql`select count(*)::int as n from requests where kind = 'change' and args->>'preset' = ${second}`)[0].n);
+  await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "new" });
+  expect(await asked()).toBe(0);
+  expect((await b.get("/settings/agents")).text).toContain("Switch all chats to this");
+  const moved = await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "all" });
+  expect(moved.text).toContain("to Second: ");
+  expect(await asked()).toBe(open);
 }, SLOW);
 
 test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, and a person's page holds Runs on, their tools, their Hub plugins and Rename", async () => {

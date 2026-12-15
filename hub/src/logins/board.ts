@@ -49,13 +49,17 @@ async function machinesOf(sql: SQL, a: Agents, engine: string): Promise<{ machin
   return logins.flatMap((l) => (l.machines?.length ? l.machines : running).map((machine) => ({ machine, login: l.login })));
 }
 
+/** What the page's script compares with a fresh read of the page: it draws the page again once the login moved on. */
+const watch = (o: OpenLogin) => `data-watch="${o.id}:${o.state}"`;
+const watched = (o: OpenLogin) => `<span hidden ${watch(o)}></span>`;
+
 interface OpenLogin { id: number; state: string; link: string | null; code: string | null; why: string | null; cancel: boolean }
 
 /** A login's state dot: teal when a real reply proved it, ink when it needs a person, breathing while one is on its way. */
 const loginDot = (state: "ok" | "bad" | "on" | "idle") => `<span class="dot${state === "idle" ? "" : ` ${state}`}" aria-hidden="true"></span>`;
 
 /** One machine's login as a row reads (LG09), with its button or its login on its way. */
-async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean): Promise<string> {
+async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
   const open = (await sql`select id, state, link, code, why, cancel from plan_logins where engine = ${p.engine} and login = ${m.login} and machine = ${m.machine}
                           order by id desc limit 1` as OpenLogin[])[0];
   const row = await loginRow(sql, { provider: p.provider, login: m.login, machine: m.machine });
@@ -68,6 +72,10 @@ async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: P
     `<li class="st-lg"><div class="st-lg-row">${loginDot(state)}<span class="st-lg-st">${head}${said}</span>${press}</div>${more}</li>`;
   if (open && ["asked", "running", "waiting"].includes(open.state)) {
     const waiting = open.state === "waiting";
+    // While the machine works on it the page reads itself again; one with a code to paste is watched by the script
+    // instead, which never takes a half-typed code away.
+    if (full) { page.refresh = waiting ? page.refresh : 3; page.refreshTo = action; }
+    if (full && waiting && sent === Number(open.id)) return rowOf("on", t(page, "loginRowChecking"), "", watched(open));
     const said = t(page, waiting ? "loginRowWaiting" : "loginRowAsked");
     const cancel = `<form method="post" action="${action}/cancel"><input type="hidden" name="id" value="${open.id}"><button type="submit" class="quiet">${t(page, "buttonLoginCancel")}</button></form>`;
     if (!full || !waiting || !open.link) return rowOf(waiting ? "bad" : "on", said, full ? cancel : "");
@@ -75,7 +83,7 @@ async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: P
     const code = open.code ? `<p class="st-lg-code">${t(page, "loginCodeIs", { code: open.code })}</p>`
       : `<form method="post" action="${action}/code"><input type="hidden" name="id" value="${open.id}"><div class="field"><label for="code-${open.id}">${t(page, "loginPasteLabel")}</label>` +
         `<div class="with-unit"><input id="code-${open.id}" class="mono" name="code" value="" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button type="submit">${t(page, "buttonPasteCode")}</button></div></div></form>`;
-    return rowOf("bad", said, "", `<div class="st-lg-wait">${link}${code}<div class="actions">${cancel}</div></div>`);
+    return rowOf("bad", said, "", `<div class="st-lg-wait" ${watch(open)}>${link}${code}<div class="actions">${cancel}</div></div>`);
   }
   let said: string;
   let state: Parameters<typeof loginDot>[0] = "idle";
@@ -187,7 +195,7 @@ export async function providersSection(sql: SQL, page: Page, read: Read, here: s
 const USAGE_OPEN = 14;
 
 /** A provider's own page (LG10 LG20): every machine that can hold its login, its windows or spend, its chats and its usage by day. */
-export async function providerPage(sql: SQL, page: Page, read: Read, here: string, id: string, now: Date, notice?: string): Promise<string | null> {
+export async function providerPage(sql: SQL, page: Page, read: Read, here: string, id: string, now: Date, notice?: string, sent?: number): Promise<string | null> {
   const p = providersOf(read.agents).find((x) => x.id === id);
   if (!p) return null;
   // It sits under Status, where its card is, and is headed by the provider's own name.
@@ -195,7 +203,7 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
   page.crumb = `<a href="/">${t(page, "navStatus")}</a> / ${t(page, "providersHeading")}`;
   if (notice) toast(page, esc(notice), notice !== line("loginSent"));
   const machines = p.engine ? await machinesOf(sql, read.agents, p.engine) : [];
-  const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, read, here, p, m, now, true)));
+  const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, read, here, p, m, now, true, sent)));
   const days = await sql`select to_char(at at time zone ${page.zone}, 'YYYY-MM-DD') as day, count(*)::int as turns,
                          coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)), 0)::float8 as tokens, sum(cost)::float8 as cost, bool_or(pays = 'plan') as plan
                          from turns where provider = ${p.provider} group by 1 order by 1 desc limit 60` as { day: string; turns: number; tokens: number; cost: number | null; plan: boolean }[];
@@ -209,7 +217,10 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
     (p.engine ? lab(t(page, "providerMachines")) + `<div class="card"><ul class="st-logins full">${rows.join("") || `<li class="empty">${t(page, "loginNoMachines")}</li>`}</ul></div>` : "") +
     lab(t(page, "providerChats")) + `<div class="card">${await chatsOn(sql, page, read, p, now, true)}</div>` +
     lab(t(page, "providerUsage")) + usage;
-  return layoutNamed(page, p.name, body);
+  // The script watches a sign-in on its way; the page's own timed read is only for one with no field to type into.
+  page.script = true;
+  if (body.includes("data-watch=")) page.refresh = undefined;
+  return layoutNamed(page, p.name, `<div data-url="/providers/${esc(p.id)}" data-page>${body}</div>`);
 }
 
 /**

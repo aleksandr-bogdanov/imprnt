@@ -21,6 +21,9 @@ const SLOW = 120_000;
 const warningsOf = async (h: ChatHome, kind: string) => (await h.sql`select * from warnings where kind = ${kind}`) as any[];
 const hubLines = async (h: ChatHome, platform: "discord" | "telegram", place: string | number) => (await h.said(platform, place)).filter((x) => !x.startsWith("answered on"));
 
+/** A preset whose model sees no images, so its photos go through the image reader. */
+const blind = <P extends object>(p: P) => ({ ...p, images: false });
+
 test("[VN01] what a person sends is saved with its message before anything else, and a file that does not download never holds up the chat past the file wait", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
@@ -89,7 +92,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   h.t.clock.advance(24 * 3_600_000);
   await h.run(2);
-  const slow = "-# I could not save the photo (503 upstream failed) yet. I keep trying, or send it again.";
+  const slow = "-# I cannot download the photo yet (503 upstream failed). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
   expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General never reached the agent: it was not downloaded.");
@@ -106,7 +109,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   h.t.clock.advance(61_000);
   await h.run(2);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
-  expect((await hubLines(h, "discord", dc!.place)).at(-1)).toBe("-# the photo has arrived now. It goes to the chat with your next message.");
+  expect((await hubLines(h, "discord", dc!.place)).at(-1)).toBe("-# the photo has arrived. It goes with your next message.");
   expect((await b.get(`/chats/${dc!.id}`)).text).not.toContain("Still downloading:");
 }, SLOW);
 
@@ -116,7 +119,7 @@ test("[VN17] a file over a platform's limit for a bot gets a line at once that n
   await h.start();
   const big = h.telegram.say(501, 501, "the film", { document: "film.mp4", size: 25 * 1024 * 1024 });
   await h.run(3);
-  expect(await hubLines(h, "telegram", 501)).toEqual(["I could not save the file: it is over 20 MB, and Telegram does not let a bot fetch files bigger than that. Send a smaller one or a link to it."]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["the file is over 20 MB, too big for a bot on Telegram. Send a smaller one or a link."]);
   expect(h.telegram.requests.filter((r) => r.method === "getFile")).toEqual([]);
   expect(prompts(h)[0]).toContain("[file film.mp4 is too big for Telegram to let the bot fetch it]");
   expect((await h.message(String(big.message_id))).files_missing).toBe(false);
@@ -187,7 +190,7 @@ test("[VN20] a photo is read by the chat's own model when it sees images; for a 
   const h = await chatHome();
   await h.person("Mara Lind", { telegram: 501 });
   const s = JSON.parse(readFileSync(h.t.home.settings, "utf8"));
-  setting(h, { presets: [...s.presets, READER] });
+  setting(h, { presets: [...s.presets.map(blind), READER] });
   h.script({ steps: [{ text: "a fern in a blue pot" }] });
   await h.start();
   h.telegram.say(501, 501, "what is on it?", { photo: true });
@@ -307,7 +310,7 @@ async function readerHome(reader: Record<string, unknown> = READER, more: Record
   const h = await chatHome();
   await h.person("Mara Lind", { telegram: 501 });
   const s = JSON.parse(readFileSync(h.t.home.settings, "utf8"));
-  setting(h, { presets: [...s.presets, reader], ...more });
+  setting(h, { presets: [...s.presets.map(blind), reader], ...more });
   return h;
 }
 const engines = (h: ChatHome) => h.t.engines.calls().map((c) => c.engine);
@@ -350,12 +353,12 @@ test("[VN20] an image reader that fails or says nothing fails the turn with a li
   await h.run(4);
   expect(engines(h)).toEqual(["codex"]);
   expect((await h.message(String(one.message_id))).outcome).toBe("failed");
-  expect(await hubLines(h, "telegram", 501)).toEqual(["this message got no answer: the image reader could not read the photo: its model provider could not complete the request: “the model refused the request”"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider had an error: “the model refused the request”"]);
   h.script({ steps: [] });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual(["codex", "codex"]);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("this message got no answer: the image reader could not read the photo: it said nothing");
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("No answer: the image reader could not read the photo: it said nothing");
 }, SLOW);
 
 test("[VN20] an image reader named that is no setup, or one whose model does not see images, is shown as not valid on the Board, and a photo's turn fails with its line", async () => {
@@ -365,15 +368,15 @@ test("[VN20] an image reader named that is no setup, or one whose model does not
   h.telegram.say(501, 501, "what is it?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual([]);
-  expect(await hubLines(h, "telegram", 501)).toEqual(["this message got no answer: the image reader nope is not one of the setups"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader nope is not one of the presets"]);
   const b = await testBoard(h.t);
-  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the setups. Until this is fixed, photos in chats whose model cannot see images get no answer");
+  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the presets. Until this is fixed, photos in chats whose model cannot see images get no answer");
   const id = presetId(blind as never);
   setting(h, { imageReader: id });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual([]);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`this message got no answer: the image reader ${id} is a setup whose model does not see images`);
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`No answer: the image reader ${id} is a preset whose model does not see images`);
 }, SLOW);
 
 test("[CH17][VN20] an archive stops an image reader that is reading: its engine ends at once and the turn ends as stopped", async () => {
@@ -411,7 +414,7 @@ test("[VN22] an album's turn waits until no photo of it has come for a while; a 
   await h.run(3);
   expect((await h.sql`select count(*)::int as n from messages where kind = 'person'`)[0].n).toBe(1);
   expect(prompts(h).length).toBe(1);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("the photo has arrived now. It goes to the chat with your next message.");
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
   h.telegram.say(501, 501, "and?");
   await h.run(3);
   const [late] = await h.sql`select path from files order by id desc limit 1`;
@@ -483,7 +486,7 @@ test("[VN32] a stored photo that became a link is never handed to the agent or t
   await h.run(4);
   expect(prompts(h).length).toBe(1);
   expect((await h.message(String(ask.message_id))).outcome).toBe("failed");
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`this message got no answer: ${f.path} is behind a link, so it was not read`);
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`No answer: ${f.path} is behind a link, so it was not read`);
 }, SLOW);
 
 test("[VN16][VN18] the download's retry window is watched on the clock: when it passes while a try hangs the person is told once and the Board shows the lost message; a file saved as the window is checked raises nothing", async () => {
@@ -505,7 +508,7 @@ test("[VN16][VN18] the download's retry window is watched on the clock: when it 
   await saving.waiting();
   await saving.release();
   await h.run(1, ["file"]);
-  const slow = "-# I could not save the photo (503 upstream failed) yet. I keep trying, or send it again.";
+  const slow = "-# I cannot download the photo yet (503 upstream failed). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   expect((await warningsOf(h, "lost-message")).map((w) => w.key.split(":").at(-1))).toEqual([`file-${b!.id}`]);
   free();

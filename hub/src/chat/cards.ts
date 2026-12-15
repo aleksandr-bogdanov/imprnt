@@ -274,7 +274,9 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const doneLine = tools === 0 ? line("cardDone", { time: doneTime }) : tools === 1 ? line("cardDoneOneCall", { time: doneTime }) : line("cardDoneCalls", { time: doneTime, count: tools });
   // An answer with no real step is the empty-answer line: the card ends with it under done.
   const empty = steps.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
-  if (c.afterAnswer === "keep" && !reaction) return { text: [whole(doneLine), ...empty].join("\n"), buttons: [], state: "done", final: true };
+  // With the answer there, its last action alone says nothing more; a trail or its details stay.
+  const closing = c.detail === "actions" ? doneLine : whole(doneLine);
+  if (c.afterAnswer === "keep" && !reaction) return { text: [closing, ...empty].join("\n"), buttons: [], state: "done", final: true };
   return { text: [doneLine, ...empty].join("\n"), buttons: [], state: "done", final: true };
 }
 
@@ -372,11 +374,11 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   const now = clock.now();
   const away = !(await inTouch(sql, chat.machine, deps.machine, now));
   // Each message by its own sender's limits (MS13).
-  const rows = await sql`select m.id, m.chat, m.platform_id, m.outcome, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at,
+  const rows = await sql`select m.id, m.chat, m.platform_id, m.outcome, m.answer, m.received_at, m.acked_at, m.started_at, m.answered_at, m.delivered_at,
                          m.held, exists (select 1 from turn_records r where r.message = m.id and r.ended = 'held') as was_held, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit, p.transcribe_limit
                          from messages m join people p on p.id = m.person left join cards k on k.message = m.id
                          where m.chat = ${chat.id} and m.kind = 'person' and ((k.message is not null and not k.settled) or (k.message is null and m.outcome is null and m.answer is null))
-                         order by m.id` as ({ id: number; chat: number; platform_id: string; outcome: string | null; answer: string | null; received_at: Date; acked_at: Date | null; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
+                         order by m.id` as ({ id: number; chat: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null; started_at: Date | null; held: string | null; was_held: boolean; transcribe_limit: number } & PersonLimits)[];
   for (const m of rows) {
     let card = (await sql`select * from cards where message = ${m.id}` as CardRow[])[0] ?? null;
     if (m.outcome === null && m.answer === null) {
@@ -421,13 +423,15 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   }
 }
 
-async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_working: string | null; after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date): Promise<void> {
+async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_working: string | null; after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date): Promise<void> {
   const { sql } = deps;
   if (card.next_try_at && new Date(card.next_try_at) > now) return;
   const posts = await sql`select count(*)::int as n, count(*) filter (where delivered_at is null)::int as open, max(delivered_at) as last,
                           coalesce(max(tries) filter (where delivered_at is null), 0)::int as tries
                           from posts where message = ${m.id} and kind = 'answer'` as { n: number; open: number; last: Date | null; tries: number }[];
-  const p = posts[0]!;
+  // An answer that posts nothing beside its preview landed when the turn ended.
+  const quiet = posts[0]!.n === 0 && m.answer === "" && m.delivered_at ? m.delivered_at : null;
+  const p = quiet ? { n: 1, open: 0, last: quiet, tries: 0 } : posts[0]!;
   const facts: Facts = { card, message: m, posts: { any: p.n > 0, delivered: p.n > 0 && p.open === 0, deliveredAt: p.last, tries: p.tries } };
   const c = choicesOf(chat, s);
   const view = viewOf(facts, c, s, now, app.limit - 200);

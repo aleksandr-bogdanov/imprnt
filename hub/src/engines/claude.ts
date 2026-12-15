@@ -7,25 +7,22 @@ import type { SessionDriver, Speaker } from "./session.ts";
 
 // Claude Code, driven headless: `claude -p --output-format stream-json`, its home the engine home of its login
 // (CLAUDE_CONFIG_DIR), and the turn's own settings by its own flags, never written into that home: `--settings` for
-// the permissions and the shell sandbox, `--mcp-config` with `--strict-mcp-config` for the servers, and
+// the permissions, `--mcp-config` with `--strict-mcp-config` for the servers, and
 // `--setting-sources ""` so no user, project or local settings file loads.
 
 /** The tools a chat on Claude Code has (EN19): files, shell, web search and web pages. Its own helpers are not among them (EN10). */
 export const CLAUDE_TOOLS = ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "NotebookEdit", "WebSearch", "WebFetch"];
 
 /**
- * The turn's settings (EN29 EN19 EN11). Every tool it has and every MCP server it is handed is allowed by name, since
- * in `dontAsk` mode anything not allowed is refused. A server's grant is `mcp__<name>__*`, the one form Claude Code
- * matches for every name: for a name holding `__` or ending in `_`, the bare `mcp__<name>` is read as another server's.
- * The Hub's home is denied to the file tools as one tree under each of its names (`Edit` rules hold every tool that
- * edits files; `//` starts an absolute path). The shell runs in Claude Code's own sandbox, which writes only the working
- * folder (the turn's own) and is denied the Hub's home too, with no unsandboxed retry, and the turn does not start
- * where the sandbox cannot run.
+ * The turn's settings (EN29 EN19 EN11): a chat's agent does whatever the Hub's account on the machine can, so there is no
+ * sandbox and nothing denied, and the turn runs in `bypassPermissions`, the one mode that stops at no host or path.
+ * Every tool it has and every MCP server it is handed is still allowed by name, the server's grant as `mcp__<name>__*`,
+ * the one form Claude Code matches for every name.
  */
-export function claudeSettings(l: Pick<Launch, "homeNames" | "mcp">): Record<string, unknown> {
+export function claudeSettings(l: Pick<Launch, "mcp">): { permissions: { allow: string[] }; sandbox: { enabled: false } } {
   return {
-    permissions: { allow: [...CLAUDE_TOOLS, ...l.mcp.map((s) => `mcp__${s.name}__*`)], deny: l.homeNames.map((n) => `Edit(/${n}/**)`) },
-    sandbox: { enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false, filesystem: { denyWrite: l.homeNames } },
+    permissions: { allow: [...CLAUDE_TOOLS, ...l.mcp.map((s) => `mcp__${s.name}__*`)] },
+    sandbox: { enabled: false },
   };
 }
 
@@ -90,10 +87,9 @@ export const claudeDriver: Driver = {
     const servers: Record<string, unknown> = {};
     for (const s of l.mcp) servers[s.name] = s.url ? { type: "http", url: s.url } : { command: s.command, args: s.args ?? [], env: s.env ?? {} };
     const settings = claudeSettings(l);
-    const { allow, deny } = settings.permissions as { allow: string[]; deny: string[] };
     return {
       servers: l.mcp.map((s) => s.name),
-      permissions: [...allow.map((rule) => line("permAllow", { rule })), ...deny.map((rule) => line("permDeny", { rule }))],
+      permissions: settings.permissions.allow.map((rule) => line("permAllow", { rule })),
       args: [
         "-p", "--output-format", "stream-json", "--verbose",
         "--model", l.model, "--effort", l.preset.effort,
@@ -101,7 +97,7 @@ export const claudeDriver: Driver = {
         "--strict-mcp-config", "--mcp-config", JSON.stringify({ mcpServers: servers }),
         // Read only: "" turns every built-in tool off (CLI reference, --tools: `""` to disable all tools).
         "--tools", l.readOnly ? "" : CLAUDE_TOOLS.join(","),
-        "--disable-slash-commands", "--permission-mode", "dontAsk",
+        "--disable-slash-commands", "--permission-mode", "bypassPermissions",
         ...(l.session ? ["--resume", l.session] : []),
       ],
       env: {

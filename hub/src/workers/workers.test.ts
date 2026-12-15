@@ -415,7 +415,7 @@ test("[WK30][CH17] archiving a chat stops its workers still waiting to start as 
   const closed = (await h.sql`select * from chats where id = ${recipes.id}`)[0];
   expect(await h.sql.begin((tx) => addWorker(tx, closed, "Too late", { preset: presetId(OPUS), effort: null, model: "opus", machine: h.t.machine, setup: "Claude Code opus" }, mara.id, h.t.clock.now(), { chain: null, hop: 0 }, { hopLimit: 8, chainLimit: 32 }))).toBeNull();
   expect(await workers(h)).toHaveLength(1);
-  const told = "1 results arrived for Recipes, which is archived. They are kept, and the agent will read them if you reopen the chat.";
+  const told = "1 results arrived for Recipes, which is archived. Reopen it and the agent reads them.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(told), 30)).toBe(true);
   // The attic wakes and the chat is reopened: the worker never starts.
   h.script({ steps: [{ text: "noted" }] });
@@ -722,7 +722,7 @@ test("[EN25][WK26] a worker on its chat's own effort that Claude Code ignores en
   const { h, mara } = await household();
   setting(h, { presets: [OPUS] });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  // The chat's own effort, chosen on its page; the worker names no setup, so it runs on the chat's.
+  // The chat's own effort, chosen on its page; the worker names no preset, so it runs on the chat's.
   await h.sql`update chats set preset = ${presetId(OPUS)}, model = ${OPUS.model}, effort = 'turbo' where id = ${recipes.id}`;
   const chat = (await h.sql`select * from chats where id = ${recipes.id}`)[0];
   const chosen = await chooseSetup(h.sql, readSettings(h.t.home.settings).agents, chat, {}, h.t.machine, h.t.clock.now());
@@ -760,7 +760,7 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   expect(reports).toHaveLength(3);
   for (const { text } of reports) {
     expect(text).toContain(`its engine does not take the effort high for model ${high.model}`);
-    expect(text).toContain("Change how hard the setup thinks, under Settings, Agents.");
+    expect(text).toContain("Change the preset's effort, under Settings, Agent presets.");
     expect(text).not.toContain("Your message is kept");
   }
   expect((await h.sql`select text from messages`).map((m: { text: string }) => m.text).join("\n")).not.toContain("interrupted");

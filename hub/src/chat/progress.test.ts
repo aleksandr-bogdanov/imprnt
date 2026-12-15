@@ -274,7 +274,7 @@ test("[PC12] after the answer: Keep card keeps it headed done with its last step
   };
   await h.start();
   const keep = await once("Kept.");
-  expect((await h.card(keep))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# last: running shell command$/);
+  expect((await h.card(keep))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   setting(h, { afterAnswer: "line" });
   const one = await once("One line.");
   expect((await h.card(one))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
@@ -301,7 +301,7 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   await h.sql`update cards set stop_asked = true`;
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
   const stopped = await cardUntil(h, m.id, (t) => t.includes("Interrupted"));
-  expect(stopped).toMatch(/^-# \*\*Interrupted, your message is held\.\*\* Stop was pressed\. Nothing runs again until you decide: see the recovery notice\.\n-# last: running shell command$/);
+  expect(stopped).toMatch(/^-# \*\*Interrupted\.\*\* Stop was pressed\. Pick what to do next below\.\n-# last: running shell command$/);
   // An answer Telegram does not take after 5 tries: the card says so with its lead, in italics, its lead in bold.
   h.script({ steps: [{ tool: "Read", input: { file_path: "x" } }, { text: "The answer." }] });
   h.telegram.onPost = (_c, text) => { if (text === "The answer.") h.telegram.failing = { code: 502, times: 1 }; };
@@ -310,7 +310,7 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   for (let i = 0; i < 5; i++) { h.t.clock.advance(15 * 60_000); await h.run(2); }
   h.telegram.onPost = null;
   const card = h.telegram.sent.find((x) => x.text.startsWith("Answer not delivered yet."))!;
-  expect(card.text).toMatch(/^Answer not delivered yet\. The answer is kept in the Hub and it keeps being tried · \d+h \d+m\nlast: reading a file$/);
+  expect(card.text).toMatch(/^Answer not delivered yet\. Still trying · \d+h \d+m\nlast: reading a file$/);
   expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: "Answer not delivered yet.".length }]);
   expect(tg).toBeDefined();
 }, SLOW);
@@ -343,7 +343,7 @@ test("[PC12][PC16] a ⏳ Telegram no longer lets the bot delete, 48 hours on, ho
   h.t.clock.advance(49 * 3_600_000);
   await h.sql`update cards set stop_asked = true where not settled`;
   await runUntil(h, String(s.message_id), (r) => r.outcome === "stopped");
-  expect(await cardUntil(h, String(s.message_id), (x) => x.includes("Interrupted"))).toMatch(/^Interrupted, your message is held\. Stop was pressed\. Nothing runs again until you decide: see the recovery notice\.\nlast: running shell command$/);
+  expect(await cardUntil(h, String(s.message_id), (x) => x.includes("Interrupted"))).toMatch(/^Interrupted\. Stop was pressed\. Pick what to do next below\.\nlast: running shell command$/);
   expect((await h.sql`select settled, hourglass from cards where stop_asked`)[0]).toEqual({ settled: true, hourglass: null });
 }, SLOW);
 
@@ -449,7 +449,7 @@ test("[PC19] Trail keeps every step as its own line; more than fits keeps the ne
   const machine = `attic-${"x".repeat(57)}`;
   await h.sql`update chats set machine = ${machine} where id = ${dc!.id}`;
   const away = await cardUntil(h, m.id, (t) => t.includes(machine));
-  expect(away.split("\n")[0]).toMatch(new RegExp(`^-# working · \\d+s · ${machine}, which runs this chat, is not in touch`));
+  expect(away.split("\n")[0]).toMatch(new RegExp(`^-# working · \\d+s · ${machine} is off or offline`));
   expect(away.length).toBeLessThanOrEqual(2000);
   expect(away.split("\n").at(-1)).toBe(`-# • running shell command: step number 59 ${"x".repeat(40)}`);
   await h.sql`update chats set machine = ${h.t.machine} where id = ${dc!.id}`;

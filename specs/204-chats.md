@@ -91,6 +91,7 @@ flowchart TD
 - New chats are made **only on Discord**, in the asking person's server's Chats folder. When Chats has 50 channels, the Hub makes Chats 2, then Chats 3 and so on, as it does for Archive (`CH11`); these categories follow the same rules as Chats, for new chats, Generals, reopens, Reconnect and channels made by hand. A Chats category deleted by hand is made again when a channel needs it, as Archive is (`CH11`), a category named Chats already there reused; a Chats 2 or later deleted by hand is dropped from the Hub's list once a channel's put finds it deleted. Discord leaves the channels of a deleted category with no category: an open chat's or a General's channel left so moves into the Chats made again, also one the Hub put there moments before, since the Hub keeps the Chats a channel is in from the moment it makes, moves or reopens it there, while one a person moved out of Chats or out of Archive before stays where it is; a move Discord refuses for good ends with one line in General and leaves the channel there, working. A new person's General goes first into the newest Chats category recorded, without reading the channel list; one Discord refuses there, as a category deleted by hand since, gets the Chats category with room. A new chat's channel and a General get no permissions of their own: each person has their own server ([`IH26`](200-install-hub.md)), so they show to whoever that server lets see its channels. A chat stays bound to the server where it was made; archive, reopen, rename, delete and Reconnect all use that original server. A request from a Telegram chat is refused before any preview. Manage Roles is a required bot right because archiving sets channel overwrites. ✅ `CH02`
 - A chat found and bound after its create's answer was lost (`CH61`) has the Chats it is in recorded from that moment too. A General a person moved out of Archive by hand, after Discord refused its move back, gets no line that a deleted Chats left it with no category. 🔲 `CH02`
 - The Hub first posts a **preview**: the chat's name, its execution machine, the agent with model and effort, and the request. Nothing is made yet. ✅ `CH03`
+- The preview is **the whole reply**: the agent is told the person already sees it, and an agent with nothing to add posts no second message. The same holds for a delete preview (`CH21`). ✅ `CH03`
 - Only a press of **Approve** makes the chat ([`AP`](212-approve.md)). A correction edits the same preview, and a withdrawn one makes nothing. ⚠️ `CH04`
 - **If** the request names no machine or agent setup, the preview uses **the person's own defaults**. A choice in the request wins. ⚠️ `CH06`
 - The request becomes the new chat's **starting brief**: its first message, labelled as the brief, what the chat was created for in the person's words. It is not a new request. ✅ `CH07`
@@ -183,37 +184,40 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Under a new-chat preview | Press Approve to create this chat, or tell me what to change. Buttons **✅ Approve** **❌ Withdraw** ✅ | `CH03` |
-| New-chat preview, name already used | Another chat is already called {name}, so this one is called {free}. Tell me if you want another name. | `CH55` |
-| New chat made | Chat {chat} is created and started on {machine}. | `CH07` |
-| The brief of a chat asked for by name only | This chat is new. It was created as {chat} and waits for its first task. | `CH39` |
-| New chat, machine offline | Chat {chat} is created on {machine}. In the new chat: Waiting for {machine} | `CH08` |
-| A step failed | Creating {chat} stopped while {step}: {cause}. Nothing was deleted and nothing was created again. Button **Retry** ⚠️ | `CH34` `CH61` |
-| Retry pressed or asked ⚠️ | Finishing {chat} from where it stopped: {step}. | `CH61` |
-| Archived | {chat} is archived. The agent is stopped and the chat is read only. Stopped with it: {jobs} ✅ (left out when no job ran). Its history is kept, and you can reopen it any time. | `CH11` `CH17` |
-| Archive not done | Archiving {chat} has not finished: {reason}. Until it is sorted out the chat stays as it is and the agent takes no new work. | `CH15` |
+| New-chat preview | A heading **New chat: {name}**, then one line each for **Machine**, **Preset** and **Model** with its effort, then the **Starting brief** as a quote ✅ | `CH03` |
+| Under a new-chat preview | In small grey text: Press Approve to create this chat, or tell me what to change. Buttons **✅ Approve** **❌ Withdraw** ✅ | `CH03` |
+| New-chat preview, name already used | There is already a chat called {name}, so this one is {free}. | `CH55` |
+| New-chat preview approved, edited in place: the one line its message becomes | ⏳ Creating **{chat}** on {machine} | `CH03` |
+| The same message once the chat is there to open, before its agent has answered; {chat} is a link | ✅ {chat} is ready on {machine} | `CH07` |
+| New-chat preview withdrawn, edited in place | ❌ **{chat}** is not created | `CH04` |
+| The brief of a chat asked for by name only | New chat {chat}, waiting for its first task. | `CH39` |
+| New chat, machine offline | {chat} starts once {machine} is back online.{machine} | `CH08` |
+| A step failed | Creating {chat} stopped while {step}: {cause}. Button **Retry** ⚠️ | `CH34` `CH61` |
+| Retry pressed or asked ⚠️ | Trying {chat} again: {step}. | `CH61` |
+| Archived | {chat} is archived. Stopped with it: {jobs} ✅ (left out when no job ran). You can reopen it any time. | `CH11` `CH17` |
+| Archive not done | {chat} is not archived yet: {reason}. | `CH15` |
 | Archived Telegram chat | This chat is archived. Reopen it on the Board to talk here. | `CH18` |
-| Results for an archived chat | {count} results arrived for {name}, which is archived. They are kept, and the agent will read them if you reopen the chat. | `CH17` |
-| Reopened | {chat} is open again. Messages that waited will be handled now. | `CH20` |
-| Before a compact, something unsaved | Part of this talk is not in the vault yet. Buttons **Harvest first** and **Compact without** | `CH43` |
+| Results for an archived chat | {count} results arrived for {name}, which is archived. Reopen it and the agent reads them. | `CH17` |
+| Reopened | {chat} is open again. | `CH20` |
+| Before a compact, something unsaved | Part of this chat is not in the vault yet. Buttons **Harvest first** and **Compact without** | `CH43` |
 | A message during a compact by setting | the "Compacting first" line of [`MS15`](201-message.md) | `CH49` |
 | Compacted | {chat} is compacted: {before} down to {after}. Its name, setup and instructions are unchanged. | `CH45` |
-| Compacted from a handover | {chat} goes on in a fresh conversation from this handover: {handover} | `CH46` |
+| Compacted from a handover | {chat} starts fresh from this summary: {handover} | `CH46` |
 | Under a delete preview | Press Approve within {time} to delete this chat, its agent and its history, or tell me what to change. Buttons **✅ Approve** **❌ Withdraw** ✅ | `CH21` `CH60` |
-| Delete preview expired, edited in place | This delete preview has expired, and nothing was erased. Ask again to delete {chat}. | `CH60` |
-| Deleted | The chat {name}, its agent and its history are deleted. Notes saved in the vault remain. | `CH23` `CH24` |
-| Delete waits | Deleting the chat {name} is not finished: still waiting to hear that {list} was erased. It is not complete until then. | `CH28` |
-| Delete blocked | The history of the chat {name} is deleted from what the Hub can erase, but not all of it: {parts}. The deletion is not complete. | `CH25` |
-| Channel deleted in Discord ⚠️ | The channel of {name} was deleted in Discord. Nothing was erased: its agent and history are still here, and the agent takes no new work. Buttons **Reconnect** and **Delete** | `CH30` |
+| Delete preview expired, edited in place | Expired, so {chat} was not deleted. Ask again to delete it. | `CH60` |
+| Deleted | {name} is deleted. Its notes stay in the vault. | `CH23` `CH24` |
+| Delete waits | {name} is not fully deleted yet: waiting for {list}. | `CH28` |
+| Delete blocked | {name} is deleted, except: {parts}. | `CH25` |
+| Channel deleted in Discord ⚠️ | The channel of {name} was deleted in Discord. Its agent and history are still here. Buttons **Reconnect** and **Delete** | `CH30` |
 | Board, General's channel gone | **Channel gone**: The channel of {chat} was deleted in Discord. Nothing was erased. Button **Reconnect** | `CH53` |
-| Reconnect with Chats hidden | {chat} was not reconnected, because {reason}. The chat and its history are kept; try Reconnect again after that. | `CH53` |
-| Reconnected | {chat} is reconnected in a new channel, and its agent goes on where it stopped. The messages of the old channel were deleted with it. | `CH53` |
-| In General, a channel made by hand with a used name | The channel {old} has the same name as the chat {other}, so it is now called {new}. | `CH56` |
-| In General, a channel made by hand with a used name Discord refused to rename | The channel {chat} has the same name as the chat {other}, and Discord refused to rename it ({said}), so it was not connected to the Hub. Rename the channel in Discord to a name no other chat uses. | `CH56` |
-| In General, a channel renamed to a used name | {old} was renamed {name} in Discord, which another chat already uses, so it is now called {new}. | `CH52` |
-| In General, a rename Discord refused | {old} was renamed {name} in Discord, {why}, but Discord refused to change the channel's name ({said}). The chat keeps the name {old} until its channel gets a name it can have. | `CH52` |
-| In General, a channel a deleted Chats left that Discord refused to move | {chat}'s channel was left with no category when its Chats category was deleted, and Discord refused to move it into Chats ({said}). It still works where it is; move it into Chats in Discord to tidy it. | `CH02` |
-| In General, its move out of Archive refused | {chat} is a General, which is never archived, but Discord refused to move its channel out of Archive ({said}). Move it out of Archive in Discord. | `CH32` |
+| Reconnect with Chats hidden | {chat} is not reconnected: {reason}. | `CH53` |
+| Reconnected | {chat} is back in a new channel. The old channel's messages are gone. | `CH53` |
+| In General, a channel made by hand with a used name | There is already a chat called {other}, so the channel {old} is now {new}. | `CH56` |
+| In General, a channel made by hand with a used name Discord refused to rename | The channel {chat} has the same name as the chat {other}, and Discord would not rename it ({said}). Rename it yourself to connect it. | `CH56` |
+| In General, a channel renamed to a used name |You renamed  {old} to {name}, which is taken, so it is now {new}. | `CH52` |
+| In General, a rename Discord refused |You renamed  {old} to {name}, {why}. Discord would not change it back ({said}), so here it stays  {old}. | `CH52` |
+| In General, a channel a deleted Chats left that Discord refused to move | {chat} has no category in Discord: Discord refused to move it into Chats ({said}). It still works. Move it into Chats to tidy up. | `CH02` |
+| In General, its move out of Archive refused | {chat} cannot be archived, but Discord refused to move its channel out of Archive ({said}). Move it out of Archive in Discord. | `CH32` |
 
 ## Settings
 

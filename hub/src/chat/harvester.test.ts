@@ -306,7 +306,7 @@ test("[HV07][AP15][CH49][EN22] harvest input carries Hub lines and later button 
     return input.some((t) => t.decision?.state === "approved");
   }, 250)).toBe(true);
   expect(input.find((t) => t.text === "Book the plumber for Monday?")).toMatchObject({ kind: "question", answer: "✅ Approve", decision: { state: "approved", by: "Mara Lind", at: new Date(decided.decided_at).toISOString() } });
-  expect(input.some((t) => t.kind === "hub" && t.text.includes("setup"))).toBe(true);
+  expect(input.some((t) => t.kind === "hub" && t.text.includes("now runs on"))).toBe(true);
   expect(input.find((t) => t.text === "Book a second visit?")?.decision.state).toBe("open");
   expect(input.every((t) => t.source === undefined)).toBe(true);
   expect(JSON.stringify(input)).not.toContain("Already saved fixture");

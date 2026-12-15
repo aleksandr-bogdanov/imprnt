@@ -166,7 +166,7 @@ test("[CH11][IH15][X19] the first archive into a deleted Archive Discord refuses
   expect(archive).not.toBe(h.folders!.archive);
   expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(archive);
   // Discord refused the channel's own write denial too, for the same thread rights: that, and only that, is said.
-  const text = "Recipes's agent and jobs are stopped and its history is kept. Its channel is in Archive, but Discord refused to make it read only. Check the bot's rights and the Archive category in Discord. You can reopen it any time.";
+  const text = "Recipes is archived. Discord would not make its channel read only. Check the bot's rights there.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(text))).toBe(true);
   const said = read(h, mara.discord!.place).join("\n");
   expect(said).not.toContain("refused to move");
@@ -182,7 +182,7 @@ test("[CH56][X35] a channel made by hand with a used name whose rename Discord r
   const byHand = h.discord.channel("Recipes", 0, h.folders!.chats, "111");
   // The bot may not rename this one channel.
   byHand.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
-  const text = "The channel Recipes has the same name as the chat Recipes, and Discord refused to rename it (Missing Permissions), so it was not connected to the Hub. Rename the channel in Discord to a name no other chat uses.";
+  const text = "The channel Recipes has the same name as the chat Recipes, and Discord would not rename it (Missing Permissions). Rename it yourself to connect it.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(text), 40)).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${byHand.id}`)).length;
   const audits = () => h.discord.requests.filter(r => r.path.endsWith("/audit-logs")).length;

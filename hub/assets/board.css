@@ -63,7 +63,8 @@ details.menu[open] > summary svg { transform: rotate(180deg); }
 nav.menu-pages { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: 0 12px 32px rgba(27, 29, 26, .12); display: grid; min-width: 13rem; padding: 6px; position: absolute; right: 16px; top: 56px; z-index: 40; }
 nav.menu-pages a { align-items: center; display: flex; min-height: 44px; padding: 0 12px; }
 @media (min-width: 900px) {
-  .top { gap: 24px; padding: 0 24px; }
+  /* As wide as the page under it, so the header and the page share both edges on any screen. */
+  .top { gap: 24px; padding: 0 max(32px, calc((100% - 72rem) / 2 + 32px)); }
   nav.pages { display: flex; }
   details.menu { display: none; }
 }
@@ -433,13 +434,11 @@ body.settings .wrap > main { gap: 0; }
 .rail { display: flex; flex-direction: column; gap: 2px; }
 .rail-h { font-size: 28px; font-weight: 700; letter-spacing: -.015em; line-height: 1.15; margin: 0 0 14px; }
 p.rail-h { display: none; }
-.rail-i { border: 1px solid transparent; border-radius: var(--r-ctl); color: var(--ink); display: block; min-height: 44px; padding: 10px 12px; text-decoration: none; }
+.rail-i { border: 1px solid transparent; border-radius: var(--r-ctl); align-items: center; color: var(--ink); display: flex; gap: 8px; min-height: 44px; padding: 8px 12px; text-decoration: none; }
 .rail-i[aria-current] { background: var(--surface); border-color: var(--line); }
-.ri-n { display: block; font-size: 15px; font-weight: 500; }
+.ri-n { font-size: 15px; font-weight: 500; }
 .rail-i[aria-current] .ri-n { font-weight: 700; }
-.ri-s { align-items: center; color: var(--soft); display: flex; font-size: 13px; gap: 6px; line-height: 1.35; margin-top: 1px; }
-.ri-s.needs { color: var(--ink); font-weight: 500; }
-.ri-s.needs::before { border: 1.5px solid var(--ink); border-radius: 50%; content: ""; flex: none; height: 7px; width: 7px; }
+.rail-i > .ring { height: 7px; width: 7px; }
 .sr-only { clip: rect(0 0 0 0); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 /* On a phone the index is the page; a tab is its own page with Back. */
 body.is-index .pane { display: none; }
@@ -460,20 +459,14 @@ html.js .js-only { display: inline-flex; }
 
 /* Agents and People: rows with hairlines. */
 ul.setups, ul.people, ul.machines, ul.lines { list-style: none; margin: 0; padding: 0; }
-.setup-row, .person-row, .mach-row { border-bottom: 1px solid var(--line); display: grid; gap: 6px 24px; grid-template-columns: minmax(0, 1fr); padding: 20px 0; }
-.setup-row > .anchor { position: absolute; }
+.person-row, .mach-row { border-bottom: 1px solid var(--line); display: grid; gap: 6px 24px; grid-template-columns: minmax(0, 1fr); padding: 20px 0; }
 .sr-head { align-items: center; display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .sr-head h3, .mach-row h3 { font-size: 17px; }
-.sr-sum { color: var(--soft); }
-.sr-users { font-size: 14px; }
 .sr-status { align-items: center; display: flex; flex-wrap: wrap; font-size: 14px; font-weight: 600; gap: 8px 10px; margin-top: 6px; }
 .sr-status.soft { font-weight: 400; }
 .ring { border: 1.5px solid var(--ink); border-radius: 50%; display: inline-block; flex: none; height: 8px; width: 8px; }
 .sr-act { align-items: flex-start; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .sr-act button { font-size: 14px; min-height: 36px; }
-.sr-details { grid-column: 1 / -1; }
-.sr-details > summary { color: var(--accent-ink); font-size: 14px; font-weight: 600; min-height: 44px; }
-.sr-details[open] > :not(summary) { margin-top: 8px; }
 .pill.solid { border-color: var(--ink); color: var(--ink); font-weight: 600; }
 .pill.inherit { border-color: var(--soft); border-style: dashed; }
 .pill.own { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
@@ -486,7 +479,28 @@ ul.setups, ul.people, ul.machines, ul.lines { list-style: none; margin: 0; paddi
 .pr-act { align-items: center; display: flex; gap: 10px; }
 .lnk { background: none; border: 0; color: var(--accent-ink); font-size: 14px; font-weight: 500; min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Add a setup: the four combinations, then one form. */
+/* Agent presets: a card each. Its facts are label and control side by side; the household default is one control, the same
+   size and place whether the card is it or offers to become it. */
+ul.setups { display: grid; gap: 16px; margin: 20px 0; }
+.preset-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); display: grid; gap: 14px; min-width: 0; padding: 18px 20px; }
+.preset-card > .anchor { position: absolute; }
+.pc-head { align-items: center; display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; }
+.pc-head h3 { font-size: 18px; min-width: 0; }
+.pc-act { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; position: relative; }
+.pc-act .hd-is, .pc-act details.confirm > summary { align-items: center; border: 1px solid var(--line-strong); border-radius: var(--r-ctl); display: inline-flex; font-size: 14px; font-weight: 500; min-height: 36px; padding: 0 14px; }
+.pc-act .hd-is { background: var(--accent-wash); border-color: transparent; color: var(--accent-ink); font-weight: 600; gap: 8px; }
+.pc-act .hd-is::before { border-bottom: 2px solid currentColor; border-right: 2px solid currentColor; content: ""; height: 10px; margin-top: -3px; transform: rotate(45deg); width: 5px; }
+.pc-act details.confirm[open] > .in { align-items: stretch; background: var(--surface); box-shadow: 0 12px 32px rgba(27, 29, 26, .14); flex-direction: column; left: 0; max-width: calc(100vw - 64px); padding: 14px 16px; position: absolute; top: 100%; width: 24rem; z-index: 10; }
+.pane form.at { display: grid; gap: 0; }
+.at-row { align-items: center; border-top: 1px solid var(--line); display: grid; gap: 12px; grid-template-columns: 6rem minmax(0, 1fr); min-height: 48px; padding: 5px 0; }
+.at-row > label, .at-l { color: var(--soft); font-size: 14px; font-weight: 400; }
+.at-v { align-items: center; display: flex; flex-wrap: wrap; font-size: 15px; gap: 4px 12px; min-width: 0; }
+.pane .at-v > select, .pane .at-v > input { max-width: 22rem; min-height: 38px; width: 100%; }
+.at-need { align-items: center; display: inline-flex; font-weight: 600; gap: 8px; }
+.at > details.more { border-top: 1px solid var(--line); padding-top: 4px; }
+.at > .group-save { margin-top: 10px; }
+
+/* Add a preset: the four combinations, then one form. */
 .tiles { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); list-style: none; margin: 16px 0; padding: 0; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); color: var(--ink); display: grid; gap: 2px; padding: 14px 16px; text-decoration: none; }
 .c-t { font-weight: 600; }
@@ -562,7 +576,8 @@ body.settings .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
 .zr-form textarea { min-height: 18rem; }
 
 @media (min-width: 640px) {
-  .setup-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .at-row { grid-template-columns: 9rem minmax(0, 1fr); }
+  .pc-act details.confirm[open] > .in { left: auto; right: 0; }
   .person-row { align-items: center; grid-template-columns: minmax(0, 1fr) auto; }
   .srow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -575,7 +590,7 @@ body.settings .toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
   .rail { align-self: start; position: sticky; top: 24px; }
   .rail-h { font-size: 22px; margin-left: 12px; }
   p.rail-h { display: block; }
-  .rail-i { min-height: 0; padding: 8px 12px 9px; }
+  .rail-i { min-height: 40px; }
   .pane { max-width: 50rem; }
   .pane > .back { display: none; }
   .pane-h h1, .pane-h h2 { font-size: 27px; }

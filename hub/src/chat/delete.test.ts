@@ -1,3 +1,4 @@
+import { line } from "../text/catalog.ts";
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -39,10 +40,10 @@ test("[CH21][CH25][CH24][CH50][CH23] a chat asked to delete itself shows a previ
   mkdirSync(join(note, ".."), { recursive: true });
   writeFileSync(note, "# Soup\n");
   const ctx = await ownTurn(h, recipes.id, mara.id, "delete this chat");
-  expect(await tool(ctx, "chat_delete")).toEqual({ refused: false, text: "The delete preview is posted. Nothing is erased unless the person presses Approve within the hour." });
+  expect(await tool(ctx, "chat_delete")).toEqual({ refused: false, text: line("mcpDeleteAsked", { quiet: "NO_REPLY" }) });
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'delete' and platform_id is not null`).length > 0)).toBe(true);
   const q = (await h.sql`select * from questions where kind = 'delete'`)[0];
-  expect(questionPost(h, q.platform_id).text).toBe(`Delete Recipes?\nGoes: the chat, its agent and its history, 2 messages.\nStays: notes saved in the vault.\nCopies on: ${h.t.machine}.\nPress Approve within one hour to delete this chat, its agent and its history, or tell me what to change.`);
+  expect(questionPost(h, q.platform_id).text).toBe(`Delete Recipes?\n\nDeletes: the chat, its agent and 2 messages\nKeeps: notes in the vault\nOn: ${h.t.machine}\n\nApprove within one hour, or tell me what to change.`);
   expect(questionPost(h, q.platform_id).buttons.map((b) => b.label)).toEqual(["✅ Approve", "❌ Withdraw"]);
   await press(h, "delete", "✅ Approve");
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
@@ -53,7 +54,7 @@ test("[CH21][CH25][CH24][CH50][CH23] a chat asked to delete itself shows a previ
   expect(existsSync(join(projects, `${session}.jsonl`))).toBe(false);
   expect(existsSync(join(projects, "another-session.jsonl"))).toBe(true);
   expect(existsSync(note) && readFileSync(note, "utf8")).toBe("# Soup\n");
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The chat Recipes, its agent and its history are deleted. Notes saved in the vault remain."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted. Its notes stay in the vault."))).toBe(true);
 }, SLOW);
 
 test("[CH60] a delete preview works for the Delete preview time: within it the whole chat goes, what was written after the preview too; after it the buttons go and the preview says it expired", async () => {
@@ -69,11 +70,11 @@ test("[CH60] a delete preview works for the Delete preview time: within it the w
   await tool(ctx, "chat_delete", { chat: "Soups" });
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'delete' and platform_id is not null`).length > 0)).toBe(true);
   const old = (await h.sql`select * from questions where kind = 'delete'`)[0];
-  expect(old.shows).toContain("Press Approve within 2 minutes to delete this chat");
+  expect(old.shows).toContain("Approve within 2 minutes");
   await h.run(100, ["turn"]);
   expect(questionPost(h, old.platform_id).buttons.length).toBe(2);
   await h.run(21, ["turn"]);
-  expect(await until(h, () => questionPost(h, old.platform_id).text.startsWith("This delete preview has expired, and nothing was erased. Ask again to delete Soups."))).toBe(true);
+  expect(await until(h, () => questionPost(h, old.platform_id).text.startsWith("Expired, so Soups was not deleted. Ask again to delete it."))).toBe(true);
   expect(questionPost(h, old.platform_id).buttons).toEqual([]);
   expect(await chatNamed(h, "Soups")).toBeDefined();
   // Within the hour, a message written after the preview goes with the chat.
@@ -111,7 +112,7 @@ test("[CH23] a harvest of the chat running when the delete is approved stops fir
   ended();
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(recipes.id), stopped: true, ended: true }]);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The chat Recipes, its agent and its history are deleted. Notes saved in the vault remain."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted. Its notes stay in the vault."))).toBe(true);
 }, SLOW);
 
 test("[CH23] a delete erases every session the chat ever had, a replaced one's and a failed turn's too, and each session's own files, as its engine keeps them", async () => {
@@ -139,7 +140,7 @@ test("[CH23] a delete erases every session the chat ever had, a replaced one's a
   for (const f of mine) expect(existsSync(f)).toBe(false);
   expect(existsSync(join(home, "projects", "-turn", first))).toBe(false);
   for (const f of theirs) expect(existsSync(f)).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The chat Recipes, its agent and its history are deleted. Notes saved in the vault remain."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted. Its notes stay in the vault."))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a delete erases a Codex chat's rollout files, a reverted and a compressed one and an archived one too, and its lines of the session index, and no other session's; Codex's own database is named as not erased", async () => {
@@ -162,7 +163,7 @@ test("[CH23][CH25] a delete erases a Codex chat's rollout files, a reverted and 
   for (const f of mine) expect(existsSync(f)).toBe(false);
   for (const f of theirs) expect(existsSync(f)).toBe(true);
   expect(readFileSync(join(home, "session_index.jsonl"), "utf8")).toBe(JSON.stringify(other) + "\n");
-  expect(await until(h, () => read(h, mara.discord!.place).includes(`The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: what Codex keeps of its conversation in its own database at ${join(home, "state_5.sqlite")}, which the Hub does not open. The deletion is not complete.`))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(`Recipes is deleted, except: what Codex keeps of its conversation in its own database at ${join(home, "state_5.sqlite")}, which the Hub does not open.`))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a Codex delete writes no new session index through a link at its name: the file it leads to and the index stay, and the delete says it is not complete", async () => {
@@ -202,9 +203,9 @@ test("[CH23][CH25] a delete never erases through a link: a session file that is 
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
   expect(readFileSync(join(outside, "target.jsonl"), "utf8")).toBe("keep\n");
   expect(readFileSync(join(outside, "linked", "soup-session.jsonl"), "utf8")).toBe("keep\n");
-  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: ")
+  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("Recipes is deleted, except: ")
     && l.includes(`what its agent saved at ${join(home, "projects", "-turn", "soup-session.jsonl")}, which is behind a link`) && l.includes(join(home, "projects", "-linked"))
-    && l.endsWith("The deletion is not complete.")))).toBe(true);
+    && l.endsWith(".")))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a delete erases only inside the Hub's home: an engine's folder or a chat's files folder that is a link is not entered, nor a work folder that is one, and the delete says it is not complete", async () => {
@@ -235,10 +236,10 @@ test("[CH23][CH25] a delete erases only inside the Hub's home: an engine's folde
   expect(readFileSync(session, "utf8")).toBe("keep\n");
   expect(readFileSync(join(outside, "files", "menu.txt"), "utf8")).toBe("keep\n");
   expect(readFileSync(turn, "utf8")).toBe("keep\n");
-  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: ")
+  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("Recipes is deleted, except: ")
     && l.includes(`what its agent saved at ${engines}, which is behind a link`) && l.includes(`what it holds at ${files}, which is behind a link`)
     && l.includes(`what it holds at ${h.t.work}, which is behind a link`)
-    && l.endsWith("The deletion is not complete.")))).toBe(true);
+    && l.endsWith(".")))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25][VN18] a delete erases the chat's voice notes and their words in its person's own folder, and their lost-message warnings; one whose folder is a link is left and named, and the delete says it is not complete", async () => {
@@ -270,8 +271,8 @@ test("[CH23][CH25][VN18] a delete erases the chat's voice notes and their words 
   expect(existsSync(words)).toBe(false);
   expect(readFileSync(join(outside, "other.ogg"), "utf8")).toBe("keep");
   expect((await h.sql`select key from warnings where kind = 'lost-message'`).map((w: any) => w.key)).toEqual([`${h.t.machine}/lost-message:file-999999`]);
-  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: ")
-    && l.includes(`what it holds at ${linked}, which is behind a link`) && l.endsWith("The deletion is not complete.")))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("Recipes is deleted, except: ")
+    && l.includes(`what it holds at ${linked}, which is behind a link`) && l.endsWith(".")))).toBe(true);
 }, SLOW);
 
 test("[CH23] a file still downloading when the delete is approved is stopped and waited for, and saves nothing: the deleted chat's files never come back", async () => {
@@ -291,7 +292,7 @@ test("[CH23] a file still downloading when the delete is approved is stopped and
   letGo();
   await h.run(5, ["turn"]);
   expect(existsSync(join(h.t.home.files, String(recipes.id)))).toBe(false);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The chat Recipes, its agent and its history are deleted. Notes saved in the vault remain."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted. Its notes stay in the vault."))).toBe(true);
 }, SLOW);
 
 test("[CH25][CH37] a delete of a chat whose channel the bot cannot view finishes, and its one line says the channel stays in Discord", async () => {
@@ -301,7 +302,7 @@ test("[CH25][CH37] a delete of a chat whose channel the bot cannot view finishes
   channel.permission_overwrites.push({ id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 10n) });
   expect(await until(h, async () => (await h.sql`select 1 from warnings where kind = 'channel-hidden'`).length > 0, 40)).toBe(true);
   await request(h.sql, { chat: recipes.id, kind: "delete", person: mara.id, at: h.t.clock.now() });
-  const text = "The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: its Discord channel, which stays there because the Hub's bot cannot view it; delete it in Discord by hand.";
+  const text = "Recipes is deleted, except: its Discord channel, which stays there because the Hub's bot cannot view it; delete it in Discord by hand.";
   expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith(text)))).toBe(true);
   expect(await chatNamed(h, "Recipes")).toBeUndefined();
   expect(h.discord.channels.get(recipes.place)).toBeDefined();
@@ -356,11 +357,11 @@ test("[CH25] a Telegram chat cannot be erased by the Hub: the preview says the T
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);
   await tool(ctx, "chat_delete", { chat: "Family" });
   const q = (await h.sql`select * from questions where kind = 'delete'`)[0];
-  expect(q.shows).toContain("Stays: notes saved in the vault. The Telegram chat itself stays: the Hub cannot erase it there.");
+  expect(q.shows).toContain("Keeps: notes in the vault, and the Telegram chat itself, which I cannot erase");
   await press(h, "delete", "✅ Approve");
   expect(await until(h, async () => !(await chatNamed(h, "Family")))).toBe(true);
   expect(await rowsOf(h, family.id)).toBe(0);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The chat Family, its agent and its history are deleted. Notes saved in the vault remain."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Family is deleted. Its notes stay in the vault."))).toBe(true);
 }, SLOW);
 
 test("[CH28] a delete waits for an offline machine that holds the chat's copies and says so; it completes once that machine is back", async () => {
@@ -374,7 +375,7 @@ test("[CH28] a delete waits for an offline machine that holds the chat's copies 
   const ctx = await ownTurn(h, mara.discord!.id, mara.id);
   await tool(ctx, "chat_delete", { chat: "Photos" });
   await press(h, "delete", "✅ Approve");
-  const waits = "Deleting the chat Photos is not finished: still waiting to hear that its agent's saved conversation on studio was erased. It is not complete until then.";
+  const waits = "Photos is not fully deleted yet: waiting for its agent's saved conversation on studio.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(waits))).toBe(true);
   expect(await chatNamed(h, "Photos")).toBeDefined();
   expect(existsSync(join(projects, "photos-session.jsonl"))).toBe(true);
@@ -394,7 +395,7 @@ test("[CH25][CH23] an OpenCode conversation whose deletion command is unavailabl
   await h.sql`update chats set engine = 'opencode', session = 'ses_1', preset = null where id = ${recipes.id}`;
   await request(h.sql, { chat: recipes.id, kind: "delete", person: mara.id, at: h.t.clock.now() });
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The history of the chat Recipes is deleted from what the Hub can erase, but not all of it: its OpenCode conversation, which OpenCode keeps in its own database. The deletion is not complete."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted, except: its OpenCode conversation, which OpenCode keeps in its own database."))).toBe(true);
 }, SLOW);
 
 test("[CH35][CH36] a delete rewrites no earlier backup copy, and messages the deleted chat sent to other chats stay with the chat that got them", async () => {

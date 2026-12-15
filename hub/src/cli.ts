@@ -285,7 +285,7 @@ async function run(argv: string[]): Promise<number> {
       await upgradeStore(home, machine);
       const sql = connect(home, machineLogin(machine), undefined, 4);
       const apps = await openApps(home, sql);
-      // Each turn's own folder lies outside the Hub's home, which an engine is denied as one tree (EN29).
+      // Each turn's own folder lies outside the Hub's home.
       const work = join(tmpdir(), "imprnt-hub-turns");
       const chats = startChats({ home, sql, clock: systemClock, machine, log, apps, parts: partsOf(home), turn: { home, programs, sql, clock: systemClock, hub, work, machine }, probe: s.probe });
       // Beside the chats, this machine's own runtime: its settings copy and its updates (IH12 IH29).

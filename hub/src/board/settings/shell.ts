@@ -1,18 +1,18 @@
 import { presetId, type Engine } from "../../engines/presets.ts";
-import { DEFAULTS, SETTING_KEYS, SETTINGS, type SettingKey } from "../../settings/settings.ts";
+import { SETTING_KEYS, SETTINGS, type SettingKey } from "../../settings/settings.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { esc, layoutNamed, refused as refusedLine, t, toast, type Page } from "../html.ts";
 import { saysLine } from "../pages.ts";
-import { agentsPane, agentsStatus, comboOf } from "./agents.ts";
+import { agentsNeed, agentsPane, comboOf } from "./agents.ts";
 import { withPresetDraft } from "./draft.ts";
-import { formGroups, refusedSetting, shownValue, advancedGroups } from "./fields.ts";
-import { formPane, householdOn } from "./forms.ts";
+import { formGroups, refusedSetting } from "./fields.ts";
+import { formPane } from "./forms.ts";
 import { keysPane, machinesPane } from "./places.ts";
-import { peoplePane, peopleStatus } from "./people.ts";
+import { peopleNeed, peoplePane } from "./people.ts";
 import { TABS, type SettingsView, type Tab } from "./view.ts";
 
-// Settings as seven tabs, each at its own address (BD06): below 900 pixels /settings is an index of the tabs with a
-// status line each, and a tab is its own page with a link back; from 900 pixels the same list is a rail beside the tab.
+// Settings as seven tabs, each at its own address (BD06): below 900 pixels /settings is an index of the tabs
+// by name, and a tab is its own page with a link back; from 900 pixels the same list is a rail beside the tab.
 // One response serves both, so no script is needed. A press is answered at its own route with the tab it belongs to,
 // and its line lands where the press was, as the tab draws it.
 
@@ -56,53 +56,18 @@ export function placeOf(v: SettingsView): Place {
   return { tab: tab ?? "agents", ...(v.sub ? { sub: v.sub } : {}) };
 }
 
-/** One tab's status line, for the rail and the phone's index; needs marks a tab that waits on a person. */
-interface Status { text: string; needs: boolean }
-
-function statusOf(page: Page, v: SettingsView, tab: Tab): Status {
-  const s = v.settings;
-  switch (tab) {
-    case "agents": return agentsStatus(page, v);
-    case "people": return peopleStatus(page, v);
-    case "chats": {
-      const kept = t(page, s.keptRunning === "kept" ? "railChatsKept" : "railChatsPerMessage");
-      return { text: `${kept}, ${t(page, s.whileWorking === "card" ? "railChatsCard" : "railChatsReaction")}`, needs: false };
-    }
-    case "machines": {
-      const list = v.machines;
-      if (v.panes?.machinesNeed) return { text: t(page, "railMachinesNeed"), needs: true };
-      if (!list) return { text: t(page, "railUnreadable"), needs: false };
-      const at = (m: string) => v.panes?.slots?.[m] ?? 5;
-      if (list.length === 1) return { text: t(page, "railMachinesOne", { machine: list[0]!.name, chats: at(list[0]!.machine) }), needs: false };
-      return { text: t(page, "railMachinesMany", { n: list.length, chats: list.reduce((n, m) => n + at(m.machine), 0) }), needs: false };
-    }
-    case "keys": {
-      const unset = v.panes?.keysUnset;
-      if (unset === undefined) return { text: t(page, "railUnreadable"), needs: false };
-      return unset === 0 ? { text: t(page, "railKeysSet"), needs: false } : { text: t(page, unset === 1 ? "railKeysOne" : "railKeysMany", { n: unset }), needs: true };
-    }
-    case "household": {
-      const { on, total } = householdOn(s);
-      return { text: on === total ? t(page, "railHouseholdAll", { zone: s.timeZone }) : t(page, "railHousehold", { zone: s.timeZone, on, total }), needs: false };
-    }
-    case "advanced": {
-      const n = advancedGroups().flatMap((g) => g.keys).filter((k) => shownValue(k, s) !== shownValue(k, DEFAULTS_ONCE())).length;
-      return { text: n === 0 ? t(page, "railAdvancedNone") : t(page, n === 1 ? "railAdvancedOne" : "railAdvancedMany", { n }), needs: false };
-    }
-  }
+/** Whether a tab waits on a person, for the dot beside its name. */
+function needs(page: Page, v: SettingsView, tab: Tab): boolean {
+  if (tab === "agents") return agentsNeed(v);
+  if (tab === "people") return peopleNeed(page, v);
+  if (tab === "machines") return v.panes?.machinesNeed === true;
+  return tab === "keys" && (v.panes?.keysUnset ?? 0) > 0;
 }
 
-let defaults: ReturnType<typeof DEFAULTS> | null = null;
-/** The registry's defaults, read once; the time zone's default follows the machine, which a save never changes. */
-const DEFAULTS_ONCE = () => (defaults ??= DEFAULTS());
-
-/** The rail: the seven tabs with their status lines. On /settings it is the index a phone opens on. */
+/** The rail: the seven tabs by name, a dot on one that waits on a person. On /settings it is the index a phone opens on. */
 function rail(page: Page, v: SettingsView, current: Tab, index: boolean): string {
-  const rows = TABS.map((tab) => {
-    const st = statusOf(page, v, tab);
-    return `<a class="rail-i" href="/settings/${tab}"${tab === current ? ` aria-current="page"` : ""}><span class="ri-n">${tabName(page, tab)}</span>` +
-      `<span class="ri-s${st.needs ? " needs" : ""}">${st.needs ? `<span class="sr-only">${t(page, "railNeedsYou")} </span>` : ""}${st.text}</span></a>`;
-  }).join("");
+  const rows = TABS.map((tab) => `<a class="rail-i" href="/settings/${tab}"${tab === current ? ` aria-current="page"` : ""}><span class="ri-n">${tabName(page, tab)}</span>` +
+    `${needs(page, v, tab) ? `<span class="ring" title="${t(page, "railNeedsYou")}"></span><span class="sr-only">${t(page, "railNeedsYou")}</span>` : ""}</a>`).join("");
   const heading = index ? `<h1 class="rail-h">${t(page, "navSettings")}</h1>` : `<p class="rail-h">${t(page, "navSettings")}</p>`;
   return `<nav class="rail" aria-label="${t(page, "settingsRailLabel")}">${heading}${rows}</nav>`;
 }

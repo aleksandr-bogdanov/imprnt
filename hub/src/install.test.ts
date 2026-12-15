@@ -106,7 +106,7 @@ test("[X13][IH07][X18] install names its paid default and asks for an OpenRouter
 test("[X13][IH07] install without a model key explains that the setup still needs one on the Board", async () => {
   const t = testHome();
   const r = await t.install();
-  expect(r.said).toContain("install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent setup.");
+  expect(r.said).toContain("install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent preset.");
   expect(readValue(t.home, "keys/openrouter")).toBeNull();
 }, SLOW);
 
@@ -122,7 +122,7 @@ async function installAnswering(t: TestHome, answer: (question: string) => strin
 }
 
 const KEY_ASK = "Paste an OpenRouter key";
-const NO_KEY = "install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent setup.";
+const NO_KEY = "install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent preset.";
 
 test("[IH19][IH07][X07] a rerun that saves the missing model key says the install changed, and the run after it changes nothing", async () => {
   const t = testHome();

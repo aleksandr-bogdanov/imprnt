@@ -64,8 +64,10 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const name = existing === undefined ? wanted : await freeName(deps.sql, existing);
   const brief = (typeof p.brief === "string" && p.brief.trim()) || line("lineBriefOnlyName", { chat: name });
   const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), model: model ?? preset.model, engine: preset.engine, brief };
+  // The brief stands apart as a quote; the empty line closes it, so what follows is not read as part of it.
+  const quoted = (text: string) => `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n`;
   const shows = [
-    line("lineChatPreview", { name, machine, setup: presetName(preset), model: subject.model, effort: preset.effort, brief }),
+    line("lineChatPreview", { name, machine, setup: presetName(preset), model: subject.model, effort: preset.effort, brief: quoted(brief) }),
     ...(existing !== undefined ? [line("lineNameUsed", { name: existing, other: name })] : []),
     line("lineChatPreviewAsk"),
   ].join("\n");
@@ -75,6 +77,12 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
 registerKind("new-chat", {
   ownTool: true,
   build: buildNew,
+  /** The preview's own message follows the chat: being made, then there to open (CH07). */
+  settled(q) {
+    const n = q.subject as unknown as NewChat & { place?: string };
+    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: `<#${n.place}>`, machine: n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machine });
+    return q.state === "withdrawn" ? line("lineChatNotMade", { chat: n.name }) : null;
+  },
   /** Still free, and its setup still there: else the yes is stale and nothing is made (AP19). */
   async current(deps, s) {
     const n = s as unknown as NewChat;
@@ -95,7 +103,7 @@ registerKind("new-chat", {
       if (!made[0]) { await tx`update questions set state = 'stale' where id = ${mine.id}`; return; }
       const chat = Number(made[0].id);
       for (const [i, step] of STEPS.entries()) {
-        await tx`insert into chat_steps (chat, step, ordinal, asked_from, result) values (${chat}, ${step}, ${i}, ${n.from}, ${step === "brief" ? { brief: n.brief } : null})`;
+        await tx`insert into chat_steps (chat, step, ordinal, asked_from, result) values (${chat}, ${step}, ${i}, ${n.from}, ${step === "brief" ? { brief: n.brief, question: mine.id } : null})`;
       }
     });
   },

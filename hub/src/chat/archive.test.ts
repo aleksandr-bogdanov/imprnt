@@ -26,7 +26,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   // Discord does not let a person write there any more; the bot still does.
   expect(h.discord.write(recipes.place, "111", "one more thing")).toBeNull();
   expect(h.discord.effective(recipes.place, h.discord.bot.id) & SEND).toBe(SEND);
-  expect(await until(h, () => read(h, recipes.place).includes("Recipes is archived. The agent is stopped and the chat is read only. Its history is kept, and you can reopen it any time."))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes("Recipes is archived. You can reopen it any time."))).toBe(true);
   // While it is archived, the server's owner gives Sam a grant there: no archive made it, so the reopen leaves it.
   const sams = { id: "222", type: 1, allow: String(1n << 10n), deny: "0" };
   channel.permission_overwrites.push(sams);
@@ -38,7 +38,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   expect(JSON.stringify(channel.permission_overwrites.filter((o) => o.id !== "222"))).toBe(before);
   expect(channel.permission_overwrites.find((o) => o.id === "222")).toEqual(sams);
   expect(h.discord.write(recipes.place, "111", "back again")).not.toBeNull();
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is open again. Messages that waited will be handled now."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is open again."))).toBe(true);
 }, SLOW);
 
 test("[CH17][CH15] an archive stops the agent and every job the chat started, a worker of a later unit too; it is done only once they have stopped, says why until then, and the archived line names them", async () => {
@@ -60,10 +60,10 @@ test("[CH17][CH15] an archive stops the agent and every job the chat started, a 
   expect(await until(h, () => asked)).toBe(true);
   await h.run(12, ["turn"]);
   expect((await chatNamed(h, "Recipes"))!.state).toBe("archiving");
-  expect(read(h, mara.discord!.place)).toContain("Archiving Recipes has not finished: the worker Plan meals have not stopped yet. Until it is sorted out the chat stays as it is and the agent takes no new work.");
+  expect(read(h, mara.discord!.place)).toContain("Recipes is not archived yet: the worker Plan meals have not stopped yet.");
   letGo();
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is archived. The agent is stopped and the chat is read only. Stopped with it: the worker Plan meals. Its history is kept, and you can reopen it any time."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is archived. Stopped with it: the worker Plan meals. You can reopen it any time."))).toBe(true);
   expect((await h.sql`select kind from jobs where stopped_at is null`)).toEqual([]);
   expect((await h.message(m.id)).outcome).toBe("stopped");
   expect(await until(h, async () => ((await h.card(m.id))?.text ?? "").includes("the chat was archived"))).toBe(true);
@@ -147,7 +147,7 @@ test("[CH17][CH29] results that arrive for an archived chat are kept, General is
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
   await storeBackground(h.sql, recipes.id, "The worker found three soup recipes", h.t.clock.now());
   await storeBackground(h.sql, recipes.id, "The council chose the pumpkin soup", h.t.clock.now());
-  const told = "2 results arrived for Recipes, which is archived. They are kept, and the agent will read them if you reopen the chat.";
+  const told = "2 results arrived for Recipes, which is archived. Reopen it and the agent reads them.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(told))).toBe(true);
   await h.run(5, ["turn"]);
   expect(read(h, mara.discord!.place).filter((l) => l === told).length).toBe(1);
@@ -254,7 +254,7 @@ for (const mode of ["requested", "moved by hand", "move refused"]) test(`[CH11][
   await h.run(35);
   expect((await chatNamed(h, "Recipes"))!.state).toBe("archived");
   expect(puts()).toBe(before);
-  expect(read(h, recipes.place).join("\n")).toContain(mode === "move refused" ? "Discord refused to move its channel into Archive" : "channel is in Archive, but Discord refused to make it read only");
+  expect(read(h, recipes.place).join("\n")).toContain(mode === "move refused" ? "Discord would not move its channel into Archive" : "Discord would not make its channel read only");
   expect(read(h, recipes.place).join("\n")).not.toContain("Discord did not move");
   expect(JSON.stringify(await h.sql`select what from warnings where kind = 'bot-feature-rights'`)).toContain("Create Private Threads");
   await request(h.sql, { chat: recipes.id, kind: "reopen", person: mara.id, at: h.t.clock.now() });

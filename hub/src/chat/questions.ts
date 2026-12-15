@@ -68,6 +68,8 @@ export interface Kind {
   /** Decisions consumed later by this kind's lifecycle, after the press has committed. */
   pendingStates?: QuestionState[];
   leads?: { pending: LineKey; done: LineKey; failed: LineKey };
+  /** The one line its message becomes once decided, in place of the whole question, for a kind whose question is long. */
+  settled?(q: QuestionRow): Line | null;
 }
 
 const KINDS = new Map<string, Kind>();
@@ -342,6 +344,9 @@ registerKind("machine-setting", {
   },
 });
 
+/** The whole answer of an agent whose preview already says it all: it posts nothing. */
+export const QUIET = "NO_REPLY";
+
 // ---- Showing questions ----
 
 /** What a question's message shows now: the question, its result above it once decided, its buttons only while open (AP15). */
@@ -349,7 +354,11 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const folded = q.details ? { folded: q.details } : {};
   const when = q.decided_at ? shownTime(new Date(q.decided_at), zone) : "";
   const by = q.by_name ?? "";
-  const above = (text: string, lead?: string) => ({ text: `${text}\n${q.shows}`, ...(lead ? { lead } : {}), ...folded, buttons: [] as Button[] });
+  // Its small last line says what to press, which a decided question no longer has.
+  const shows = q.shows.replace(/\n+-# [^\n]*$/, "");
+  const above = (text: string, lead?: string) => ({ text: `${text}\n${shows}`, ...(lead ? { lead } : {}), ...folded, buttons: [] as Button[] });
+  const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
+  if (settled) return { text: settled, buttons: [] };
   switch (q.state) {
     case "open": return { text: q.shows, ...folded, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain" })) };
     case "approved": {

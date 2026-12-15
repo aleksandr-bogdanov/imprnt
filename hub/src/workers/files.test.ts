@@ -673,7 +673,7 @@ test("[WK27][CH23][CH28] a delete erases a worker's conversation its record alon
   await h.run(10);
   expect((await h.sql`select 1 from chats where id = ${recipes.id}`).length).toBe(1);
   expect(existsSync(join(projects, "session-loft.jsonl"))).toBe(true);
-  const waits = "Deleting the chat Recipes is not finished: still waiting to hear that its agent's saved conversation on loft was erased. It is not complete until then.";
+  const waits = "Recipes is not fully deleted yet: waiting for its agent's saved conversation on loft.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(waits), 10)).toBe(true);
   const loft = await otherMachine(h, "loft");
   for (let i = 0; i < 60 && (await h.sql`select 1 from chats where id = ${recipes.id}`).length; i++) await loft.run(1);

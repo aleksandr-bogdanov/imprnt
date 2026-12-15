@@ -66,7 +66,7 @@ for (const moved of [false, true]) test(`[CH20][X35] a reopen Discord refuses fo
   if (moved) h.discord.channels.get(chat.place)!.parent_id = h.folders!.chats;
   else await request(h.sql, { chat: chat.id, kind: "reopen", from: mara.discord!.id, at: h.t.clock.now() });
   const where = moved ? chat.place : mara.discord!.place;
-  const text = "Recipes stays archived, because Discord refused to unlock or move its channel (Missing Permissions)";
+  const text = "Recipes stays archived: Discord refused to unlock or move its channel (Missing Permissions)";
   expect(await until(h, () => read(h, where).some(s => s.includes(text)))).toBe(true);
   const before = writes(h, chat.place);
   await h.run(35);
@@ -109,7 +109,7 @@ for (const kind of ["archive", "reopen"] as const) test(`[CH15][CH20][CH37] ${ki
   const parent = h.discord.channels.get(chat.place)!.parent_id;
   denyBot(h, chat.place, VIEW);
   await request(h.sql, { chat: chat.id, kind, at: h.t.clock.now() });
-  const text = kind === "archive" ? "Its channel was not moved into Archive, because the Hub's bot cannot view it in Discord." : "Recipes stays archived, because the Hub's bot cannot view its channel in Discord.";
+  const text = kind === "archive" ? "Its channel did not move, because the bot cannot see it." : "Recipes stays archived: the Hub's bot cannot view its channel in Discord.";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   expect((await chatNamed(h, "Recipes"))?.state).toBe("archived");
   const before = reads(h, chat.place);
@@ -201,7 +201,7 @@ test("[CH20][CH15][X35] a reopen whose move Discord refuses for Manage Channels 
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.state === "archived")).toBe(true);
   denyBot(h, chat.place, MANAGE_CHANNELS);
   await request(h.sql, { chat: chat.id, kind: "reopen", from: mara.discord!.id, at: h.t.clock.now() });
-  const text = "Recipes stays archived, because Discord refused to unlock or move its channel (Missing Permissions)";
+  const text = "Recipes stays archived: Discord refused to unlock or move its channel (Missing Permissions)";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   const before = writes(h, chat.place);
   await h.run(30);
@@ -223,7 +223,7 @@ test("[CH15][CH11] an archive Discord refuses with another permanent answer than
   // The full Archive's successor cannot be made: Discord answers 400.
   h.discord.failingChannels = { status: 400, times: 1 };
   await request(h.sql, { chat: chat.id, kind: "archive", from: mara.discord!.id, at: h.t.clock.now() });
-  const text = "Discord refused to move its channel into Archive";
+  const text = "Discord would not move its channel into Archive";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   expect((await chatNamed(h, "Recipes"))?.state).toBe("archived");
   const posts = () => h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith("/channels")).length;

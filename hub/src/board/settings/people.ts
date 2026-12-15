@@ -40,17 +40,9 @@ function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: string; 
 
 const appLine = (page: Page, p: PersonRow) => p.server_name ? t(page, "discordServerName", { server: p.server_name }) : p.app === "telegram" ? t(page, "appTelegram") : p.app === "discord" ? t(page, "appDiscord") : "";
 
-export function peopleStatus(page: Page, v: SettingsView): { text: string; needs: boolean } {
-  const people = v.people;
-  if (people === undefined) return { text: t(page, "railUnreadable"), needs: false };
-  if (!people.length) return { text: t(page, "railPeopleNone"), needs: true };
-  const none = people.filter((p) => runsOnLine(page, v, p).none || p.zone_join).length;
-  const own = people.filter((p) => ownSetup(v, p.id)).length;
-  const names = people.length < 4 ? listed(people.map((p) => p.name)) : null;
-  if (none) return { text: names ? t(page, "railPeopleNeedNamed", { names, k: none }) : t(page, "railPeopleNeed", { n: people.length, k: none }), needs: true };
-  if (!own) return { text: names ? t(page, "railPeopleAllHousehold", { names }) : t(page, "railPeopleMany", { n: people.length, k: own }), needs: false };
-  return { text: names ? t(page, "railPeopleSome", { names, k: own }) : t(page, "railPeopleMany", { n: people.length, k: own }), needs: false };
-}
+/** Whether the tab waits on a person: nobody added, or someone whose new chats have nothing to run on. */
+export const peopleNeed = (page: Page, v: SettingsView): boolean =>
+  v.people !== undefined && (!v.people.length || v.people.some((p) => runsOnLine(page, v, p).none || p.zone_join));
 
 const hiddenOf = (v: SettingsView) => `<input type="hidden" name="version" value="${esc(v.version)}">` +
   (v.people ?? []).map((p) => `<input type="hidden" name="person-label-${p.id}" value="${esc(p.name)}">`).join("") +

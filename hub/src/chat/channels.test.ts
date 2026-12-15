@@ -37,7 +37,7 @@ test("[CH37][CH30][CH53] a channel deleted in Discord erases nothing and the age
   expect((await h.sql`select count(*)::int as n from jobs where chat = ${recipes.id} and kind in ('harvest', 'handover')`)[0].n).toBe(0);
   expect((await h.sql`select count(*)::int as n from requests where chat = ${recipes.id} and kind = 'compact' and done_at is null`)[0].n).toBe(1);
   expect((await h.sql`select count(*)::int as n from questions where chat = ${recipes.id}`)[0].n).toBe(0);
-  const asked = "The channel of Recipes was deleted in Discord. Nothing was erased: its agent and history are still here, and the agent takes no new work.";
+  const asked = "The channel of Recipes was deleted in Discord. Its agent and history are still here.";
   expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith(asked)))).toBe(true);
   const q = (await h.sql`select * from questions where kind = 'channel-gone'`)[0];
   expect(h.discord.buttons(q.platform_id).map((b) => b.label)).toEqual(["Reconnect", "Delete", "❌ Withdraw"]);
@@ -50,7 +50,7 @@ test("[CH37][CH30][CH53] a channel deleted in Discord erases nothing and the age
   expect(back.place).not.toBe(recipes.place);
   expect(h.discord.channels.get(back.place)).toMatchObject({ name: "Recipes", parent_id: h.folders!.chats });
   expect(back.session).toBe(session);
-  expect(await until(h, () => read(h, back.place).includes("Recipes is reconnected in a new channel, and its agent goes on where it stopped. The messages of the old channel were deleted with it."))).toBe(true);
+  expect(await until(h, () => read(h, back.place).includes("Recipes is back in a new channel. The old channel's messages are gone."))).toBe(true);
   h.script({ steps: [{ text: "Still soup." }] });
   const next = h.discord.say(back.place, "111", "and tomorrow?");
   expect(await until(h, async () => !!(await h.message(next.id))?.delivered_at)).toBe(true);
@@ -102,7 +102,7 @@ test("[CH09][CH56] a channel made by hand in the chats' folder becomes a chat of
     .toEqual({ person: Number(mara.id), place: plain.id, state: "open", engine: "claude-code", preset: presetId(hers as never), model: "haiku" });
   expect(h.discord.channels.get(used.id)!.name).toBe("🍲-recipes 2");
   expect(await h.sql`select * from questions`).toEqual([]);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("The channel 🍲-recipes has the same name as the chat Recipes, so it is now called 🍲-recipes 2."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("There is already a chat called Recipes, so the channel 🍲-recipes is now 🍲-recipes 2."))).toBe(true);
   h.script({ steps: [{ text: "Tomatoes." }] });
   const m = h.discord.say(plain.id, "111", "what to plant?");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
@@ -174,7 +174,7 @@ test("[CH52] a channel renamed in Discord renames the chat with no question; ren
   h.discord.channels.get(plans.place)!.name = "recipes";
   expect(await until(h, async () => !!(await chatNamed(h, "recipes 2")), 40)).toBe(true);
   expect(h.discord.channels.get(plans.place)!.name).toBe("recipes 2");
-  expect(await until(h, () => read(h, mara.discord!.place).includes("weekly-plans was renamed recipes in Discord, which another chat already uses, so it is now called recipes 2."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("You renamed weekly-plans to recipes, which is taken, so it is now recipes 2."))).toBe(true);
   expect(await h.sql`select * from questions`).toEqual([]);
   // An emoji added is a rename too, though the name compares as before.
   h.discord.channels.get(plans.place)!.name = "🍲-recipes 2";

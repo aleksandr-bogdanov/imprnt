@@ -39,7 +39,7 @@ test("[CH56][X35] a channel made by hand whose rename was refused becomes a chat
   const byHand = h.discord.channel("Recipes", 0, h.folders!.chats, "111");
   // The bot may not rename this one channel.
   byHand.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
-  const text = "The channel Recipes has the same name as the chat Recipes, and Discord refused to rename it (Missing Permissions), so it was not connected to the Hub. Rename the channel in Discord to a name no other chat uses.";
+  const text = "The channel Recipes has the same name as the chat Recipes, and Discord would not rename it (Missing Permissions). Rename it yourself to connect it.";
   expect(await until(h, () => read(h, mara.discord!.place).includes(text), 40)).toBe(true);
   // The other chat gives the name up: its channel is renamed by hand, and the chat with it.
   h.discord.channels.get(recipes.place)!.name = "Cooking";
@@ -214,7 +214,7 @@ test("[CH02][X35] a channel a deleted Chats left that Discord refuses to move sa
   const channel = h.discord.channels.get(recipes.place)!;
   channel.permission_overwrites = [...(channel.permission_overwrites ?? []), { id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
   h.discord.removeChannel(h.folders!.chats);
-  const text = "Recipes's channel was left with no category when its Chats category was deleted, and Discord refused to move it into Chats (Missing Permissions). It still works where it is; move it into Chats in Discord to tidy it.";
+  const text = "Recipes has no category in Discord: Discord refused to move it into Chats (Missing Permissions). It still works. Move it into Chats to tidy up.";
   expect(await until(h, () => read(h, general).includes(text), 40)).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${recipes.place}`)).length;
   const tries = patches();

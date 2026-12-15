@@ -7,7 +7,7 @@ import { rmSync } from "node:fs";
 import type { ChatRow } from "../chat/posts.ts";
 import { runTurn, type TurnDeps } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
-import { findPreset, presetNamedBy, presetId, type Agents, type Preset } from "../engines/presets.ts";
+import { findPreset, presetNamedBy, presetId, seesImages, type Agents, type Preset } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
 import type { Settings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
@@ -23,7 +23,7 @@ import { refusedEffort } from "../engines/efforts.ts";
  */
 export function imageReader(agents: Agents, s: Settings, at = new Date()): Preset | Line | null {
   if (!s.imageReader) {
-    const candidates = agents.presets.filter((p) => p.images === true);
+    const candidates = agents.presets.filter(seesImages);
     const cost = (p: Preset) => {
       if (p.pays === "plan") return 0;
       const price = priceOn(agents.prices, p.model, at);
@@ -34,7 +34,7 @@ export function imageReader(agents: Agents, s: Settings, at = new Date()): Prese
   const found = presetNamedBy(agents, s.imageReader);
   const named = findPreset(agents, s.imageReader) ?? ("preset" in found ? found.preset : null);
   if (!named) return line("readerUnknown", { reader: s.imageReader });
-  return named.images === true ? named : line("readerNoImages", { reader: s.imageReader });
+  return seesImages(named) ? named : line("readerNoImages", { reader: s.imageReader });
 }
 
 /** Default choice uses the person's actual plan room and credential availability. Explicit choices wait on their own gate. */
@@ -43,7 +43,7 @@ export async function photoReader(turn: TurnDeps, chat: ChatRow, s: Settings, ki
   const at = turn.clock.now();
   if (s.imageReader) return imageReader(agents, s, at);
   const available: Preset[] = [];
-  for (const p of agents.presets.filter((p) => p.images)) {
+  for (const p of agents.presets.filter(seesImages)) {
     const setup = { id: presetId(p), base: p, preset: p, model: p.model };
     const chosen = withLogin(agents, setup, setup, String(chat.person));
     if (await admit({ ...turn, machine: chat.machine }, chosen, kind, "look")) available.push(p);

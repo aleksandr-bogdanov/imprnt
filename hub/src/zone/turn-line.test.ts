@@ -128,7 +128,7 @@ releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, t
   for (let i = 0; i < 200 && !shown("Saved: Rent").includes("Undo failed"); i++) await h.run(1);
   expect(existsSync(join(vault, "wiki/life/rent.md"))).toBe(true);
   expect(shown("Saved: Rent")).toBe("**Undo failed:** the change could not be taken back as it is now. Nothing was changed.\nSaved: Rent (new, in your notes)");
-  expect(h.discord.posts(g.place).join("\n")).not.toContain("changed since this was asked");
+  expect(h.discord.posts(g.place).join("\n")).not.toContain("changed in the meantime");
   const [chat] = await h.sql`select id, harvested_to from chats where place = ${g.place}`;
   const failure = "the change could not be taken back as it is now. Nothing was changed.";
   const harvested = (await talkOf(h.sql, chat)).find(t => t.source && "question" in t.source && t.source.question === Number(rent.id));

@@ -94,7 +94,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   expect(retryStart(h)).toBe(30);
   expect(await claim(h.sql, id, "setting", h.t.clock.now())).toBeNull();
   const before = readSettings(h.t.home.settings).settings;
-  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   q = await shown(h, id);
   expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 60?");
@@ -122,7 +122,7 @@ test("[AP01][AP16] on Telegram, in a private chat and in a group, the same two b
   await h.run(2);
   expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 45?");
   expect((await shown(h, yes)).raw.entities).toEqual([{ type: "bold", offset: 0, length: "Approved".length }]);
-  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00. Nothing of this will be done.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Longest post retry from 15 to 20?");
   expect((await shown(h, no)).buttons).toEqual([]);
   expect(retryStart(h)).toBe(45);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
@@ -133,9 +133,9 @@ test("[AP04][AP16][AP20] someone else's Approve or Withdraw does nothing, and on
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   const q = await shown(h, id);
-  const note = "Only Mara Lind, who asked, can answer this, so your press does nothing.";
+  const note = "Only Mara Lind can answer this.";
   for (const b of q.buttons) {
-    expect(await h.discord.press(q.id, "222", b.id)).toEqual({ answered: true, response: { type: 6 } });
+    expect(await h.discord.press(q.id, "222", b.id)).toMatchObject({ answered: true, response: { type: 7 } });
     for (let i = 0; i < 100 && h.discord.followups.length < q.buttons.indexOf(b) + 1; i++) await Bun.sleep(10);
     expect(h.discord.followups.at(-1)).toEqual({ content: note, flags: 64, allowed_mentions: { parse: [] } });
   }
@@ -173,7 +173,7 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   await h.start();
   await h.run(2);
   expect(await stateOf(h, preview)).toBe("expired");
-  expect((await shown(h, preview)).text).toBe("This question expired, so nothing of it was done.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Longest post retry from 15 to 20?");
   expect((await shown(h, preview)).buttons).toEqual([]);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
   // One that expires by itself, with no press, says so too; a late Approve does nothing either.
@@ -202,7 +202,7 @@ test("[AP14][AP07] a corrected request edits the same message, never a second on
   const next = settingQuestion(mara.discord!.id, mara.id, "retryStart", "90");
   expect(await correct(kinds(h), id, next)).toBe(true);
   // A press made on the older version, as the message was being edited.
-  expect(await h.discord.press(old.id, "111", old.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(old.id, "111", old.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   expect(await stateOf(h, id)).toBe("open");
   expect(retryStart(h)).toBe(30);
@@ -245,7 +245,7 @@ releaseTest("[AP17] with the Hub offline a press on Discord fails where the pers
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(20);
   expect(h.telegram.answers.get(press)).toEqual({});
   expect(await stateOf(h, dq)).toBe("open");
-  expect(await h.discord.press(d.id, "111", d.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(d.id, "111", d.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   expect(retryStart(h)).toBe(60);
   // A press whose id no store holds is answered and changes nothing, and the read goes on past it.
@@ -266,7 +266,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(q.id, "111", q.buttons[0]!.id);
   await h.run(2);
   expect(retryStart(h)).toBe(45);
-  expect(await shown(h, id)).toMatchObject({ text: "Not done: First post retry changed since this was asked. A new question follows.\nChange First post retry from 30 to 60?", buttons: [] });
+  expect(await shown(h, id)).toMatchObject({ text: "Not done: First post retry changed in the meantime.\nChange First post retry from 30 to 60?", buttons: [] });
   // The one who asked asks again: the new question shows the setting as it is now, and keeps that same value.
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
@@ -283,7 +283,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(n.id, "111", n.buttons[0]!.id);
   await h.run(1);
   expect(await stateOf(h, note)).toBe("stale");
-  expect((await shown(h, note)).text).toBe("Not done: the note Recipes changed since this was asked. A new question follows.\nRename the note Recipes?");
+  expect((await shown(h, note)).text).toBe("Not done: the note Recipes changed in the meantime.\nRename the note Recipes?");
 }, SLOW);
 
 test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns under one lock: both changes are kept, and a yes that a save overtook runs nothing; Discord has its answer within its 3 seconds meanwhile", async () => {
@@ -297,8 +297,8 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   const board = b.post("/settings", { version: readSettings(h.t.home.settings).version, fileWait: "90" });
   await lock.waiting(1);
   // Someone else's press still gets its note, and the asker's press its answer, though the work waits.
-  expect(await h.discord.press(q.id, "222", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 6 } });
-  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(q.id, "222", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
+  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await lock.waiting(2);
   // Nothing is written while the lock is held.
   expect(readSettings(h.t.home.settings).settings).toMatchObject({ fileWait: 60, retryStart: 30 });
@@ -314,14 +314,14 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   lock = await holdSettings(h);
   const save = b.post("/settings", { version: readSettings(h.t.home.settings).version, retryMost: "25" });
   await lock.waiting(1);
-  expect(await h.discord.press(r.id, "111", r.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(r.id, "111", r.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await lock.waiting(2);
   await lock.release();
   expect((await save).text).toContain("Saved");
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");
-  expect((await shown(h, second)).text).toStartWith("Not done: Longest post retry changed since this was asked.");
+  expect((await shown(h, second)).text).toStartWith("Not done: Longest post retry changed in the meantime.");
   // Nothing is asked in its place by the Hub: the one who asked asks again with what is there now.
   expect(await h.sql`select shows from questions where id > ${second}`).toEqual([]);
 }, SLOW);
@@ -553,7 +553,7 @@ test("[AP01][AP17] a gateway connection whose heartbeat gets no ACK is closed an
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   const q = await shown(h, id);
-  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
+  expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   expect(retryStart(h)).toBe(60);
   // The chats stop while the gateway's address is on its way: once it comes, no connection opens.
@@ -659,9 +659,22 @@ test("[AP17][PC30] Discord acknowledges Stop before its database connection beco
   await ready;
   try {
     expect(await h.discord.press(q.id, "111", "stop:999999", { waitMs: 500 })).toEqual({ answered: true, response: { type: 6 } });
-    expect(await h.discord.press(q.id, "111", q.buttons[0]!.id, { waitMs: 500 })).toEqual({ answered: true, response: { type: 6 } });
+    expect(await h.discord.press(q.id, "111", q.buttons[0]!.id, { waitMs: 500 })).toMatchObject({ answered: true, response: { type: 7 } });
     expect(retryStart(h)).toBe(30);
   } finally { release(); await busy; }
   await h.run(2);
   expect(retryStart(h)).toBe(60);
 }, SLOW);
+
+test("[AP17] a press shows at once that it was taken, before the store is asked; one that decides nothing gets its buttons back, and so does one that failed", async () => {
+  const { h, mara } = await household();
+  await ask(kinds(h), { chat: mara.discord!.id, person: mara.id, kind: "test", shows: "Go on?" }, h.t.clock.now());
+  await h.run(2);
+  const q = h.discord.messages.find((m) => m.content.startsWith("Go on?"))!;
+  const before = h.discord.buttons(q.id);
+  // Someone else's press.
+  expect(await h.discord.press(q.id, "999", before[0]!.id)).toMatchObject({ answered: true, response: { type: 7, data: { components: [{ components: [{ label: "⏳ Working on it", disabled: true }, { disabled: true }] }] } } });
+  for (let i = 0; i < 20 && h.discord.buttons(q.id)[0]!.label !== before[0]!.label; i++) { await h.run(1); await Bun.sleep(20); }
+  expect(h.discord.buttons(q.id)).toEqual(before);
+  expect((await h.sql`select state from questions`)[0].state).toBe("open");
+}, 180_000);

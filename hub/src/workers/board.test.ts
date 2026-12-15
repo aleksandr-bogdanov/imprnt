@@ -106,7 +106,7 @@ test("[WK33] Stop on the Board ends a worker with no agent, also while its chat'
   for (let i = 0; i < 60 && !(await reportOf(h, w)).answer; i++) await attic.run(1);
   expect((await reportOf(h, w)).answer).toBe("It was stopped on the Board.");
   // One line for one cause: the report, never the Board's own line about a job besides.
-  expect(read(h, recipes.place).filter((l) => l.includes("was stopped on the Board. What it already did stays."))).toEqual([]);
+  expect(read(h, recipes.place).filter((l) => l.includes("was stopped on the Board."))).toEqual([]);
 }, SLOW);
 
 test("[WK27] when its chat is deleted the worker ends, and its records go with the chat", async () => {
@@ -185,7 +185,7 @@ test("[WK15][X03] the Workers page names each worker's setup in words: the one i
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
   expect(page.text).toContain(`On the chat's effort Recipes · ${ran.name} · Claude Code opus · ${h.t.machine} · Done`);
-  expect(page.text).toContain("Never ran Recipes · recipes-gone · a setup no longer in the settings · attic · Waiting to start");
+  expect(page.text).toContain("Never ran Recipes · recipes-gone · a preset no longer in the settings · attic · Waiting to start");
   expect(page.text).not.toMatch(/[0-9a-f]{16}/);
   expect((await b.get(`/workers/${ran.id}`)).text).not.toMatch(/[0-9a-f]{16}/);
 }, SLOW);

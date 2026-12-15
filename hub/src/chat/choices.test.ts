@@ -111,7 +111,7 @@ test("[PC27] with Reaction only, the card still shows for a wait with a reason a
   const w = h.discord.say(attic.place, "111", "Anyone there?");
   await h.run(2);
   expect((await h.card(w.id))!.text).toStartWith("-# waiting · ");
-  expect((await h.card(w.id))!.text).toContain("attic, which runs this chat, is not in touch with the Hub");
+  expect((await h.card(w.id))!.text).toContain("attic is off or offline");
   // A stopped turn shows its whole card.
   driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
   const m = h.discord.say(dc!.place, "111", "Long job");
@@ -121,7 +121,7 @@ test("[PC27] with Reaction only, the card still shows for a wait with a reason a
   await h.sql`update cards set stop_asked = true where message = (select id from messages where platform_id = ${m.id})`;
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
   await h.run(2);
-  expect((await h.card(m.id))!.text).toStartWith("-# **Interrupted, your message is held.**");
+  expect((await h.card(m.id))!.text).toStartWith("-# **Interrupted.**");
 }, SLOW);
 
 test("[PC29] during quiet hours the card of a person's own message comes through with its answer, and so does the whole card of an undelivered answer", async () => {
@@ -171,7 +171,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   expect(alive(sleeper)).toBe(false);
   await h.run(2);
   const stopped = (await h.card(m.id))!;
-  expect(stopped.text).toStartWith("-# **Interrupted, your message is held.** Stop was pressed.");
+  expect(stopped.text).toStartWith("-# **Interrupted.** Stop was pressed.");
   expect(stopped.buttons).toEqual([]);
   expect((await h.sql`select ended from turns order by id desc limit 1`)[0].ended).toBe("stopped");
   // Telegram: the press is a callback query.

@@ -14,7 +14,7 @@ export const BOARD_PAGES_LINES = {
   workerResultMore: board("Show the whole result"),
   workerFactTask: board("Task"),
   workerFactChat: board("Chat"),
-  workerFactSetup: board("Setup"),
+  workerFactSetup: board("Preset"),
   workerFactMachine: board("Machine"),
   workerFactCost: board("Cost"),
   workerFactTokens: board("Tokens"),

@@ -50,8 +50,8 @@ export const BOARD_SETTINGS_LINES = {
   keptPerMessage: board("Start per message"),
   keptKept: board("Keep running"),
 
-  // Agent setups and people.
-  personModelSetup: board("{model} (the setup's own)"),
+  // Agent presets and people.
+  personModelSetup: board("{model} (the preset's own)"),
   personMachineMain: board("The main machine"),
   personQuietNone: board("No quiet hours"),
   personLimitsAbout: board("How long before a chat's status card says why a reply is late"),
@@ -60,7 +60,7 @@ export const BOARD_SETTINGS_LINES = {
   personLimitStep: board("No progress"),
   personLimitDelivery: board("Answer not delivered"),
   personLimitTranscribe: board("Voice note not written out"),
-  councilsNamesHint: board("Setups to name: {setups}. Machines: {machines}."),
+  councilsNamesHint: board("Presets to name: {setups}. Machines: {machines}."),
   personVaultLabel: board("Vault they already have"),
   personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
   retireChoicesAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. It was lost or broken: its card then offers Retire as lost, without that sync. What it had not synced is lost"),
@@ -119,7 +119,7 @@ export const BOARD_SETTINGS_LINES = {
   helpGrafanaMemory: board("The most memory Grafana may use."),
   helpGrafanaFrontMemory: board("The most memory Grafana's front may use."),
 
-  // A plan setup's three lines, by what each does.
+  // A pla preset's three lines, by what each does.
   planLineBackground: board("Pause background work at"),
   planLineNotice: board("Tell everyone at"),
   planLineHold: board("Hold all messages at"),
@@ -133,9 +133,9 @@ export const BOARD_SETTINGS_LINES = {
 
   // What a closed section holds, beside its name.
   councilSeatsPlaceholder: board("Empty: {n} seats"),
-  personCouncilAbout: board("One seat per line: setup | machine | angle. The machine and the angle may be left out."),
-  personCouncilsAbout: board("One council per line: its name, a colon, then its seats as setup | machine | angle, separated by semicolons."),
-  personSeatsAbout: board("How many seats of their own default setup sit when they have no default council."),
+  personCouncilAbout: board("One seat per line: preset | machine | angle. The machine and the angle may be left out."),
+  personCouncilsAbout: board("One council per line: its name, a colon, then its seats as preset | machine | angle, separated by semicolons."),
+  personSeatsAbout: board("How many seats of their own default preset sit when they have no default council."),
   retireGoneAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. Retire as lost: for a lost or broken machine. What it had not synced is lost"),
   presetRoomAboutBoard: board("How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"),
 

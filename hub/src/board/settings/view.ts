@@ -51,6 +51,10 @@ export interface SettingsView {
   engineOffers?: Partial<Record<Engine, string>>;
   /** The efforts each engine, on the versions the household's machines run, listed for its models: the only choices Add a setup offers, by engine (EN25). */
   efforts?: { engine: string; effort: string }[];
+  /** The models each engine has run here, which its preset's Model offers (EN26). */
+  ranModels?: { engine: string; model: string }[];
+  /** The models OpenRouter lists, for a preset that pays it (EN26). */
+  listedModels?: { id: string }[];
   /** The line a save answered with. */
   notice?: Line;
   /** After Show current values: the current values, with what was typed next to them (BD56). */

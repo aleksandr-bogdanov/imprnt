@@ -97,11 +97,11 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | While the turn runs | button **Stop** | `PC30` |
 | Keep the card, Latest step | done · 1m 10s · 3 tool calls, and under it: last: running shell command | `PC12` |
 | Reaction only, Telegram | ⏳ (a message of its own, deleted after the answer) | `PC11` |
-| Turn stopped ([`CT`](206-cut-off-turn.md)) | **Interrupted, your message is held.** {cause}. Nothing runs again until you decide: see the recovery notice. | `PC16` |
+| Turn stopped ([`CT`](206-cut-off-turn.md)) | **Interrupted.** {cause}. Pick what to do next below. | `PC16` |
 | Turn over, outcome unknown ([`CT`](206-cut-off-turn.md)) | **No longer active.** The outcome is not confirmed here · {time} | `PC16` |
 | Session gone ([`CT`](206-cut-off-turn.md)) | **not running right now** · waiting to be picked up again · {time} | `PC16` |
 | Carrying on ([`CT`](206-cut-off-turn.md)) | continuation authorized · starts when it can | `PC02` |
-| Answer not delivered | **Answer not delivered yet.** The answer is kept in the Hub and it keeps being tried · {time} | [`MS21`](201-message.md) |
+| Answer not delivered | **Answer not delivered yet.** Still trying · {time} | [`MS21`](201-message.md) |
 
 ## Settings
 

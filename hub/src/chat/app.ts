@@ -85,6 +85,8 @@ export interface Press {
   account: string;
   /** The button's id. */
   data: string;
+  /** Discord's own rows of buttons under the message, as they were when one was pressed. */
+  components?: unknown[];
 }
 
 export interface Read {
@@ -166,6 +168,10 @@ export interface ChatApp {
   react(place: string, id: string, emoji: string, on: boolean): Promise<Done>;
   /** Answers a press: quietly, or with a note only the person who pressed sees (AP04). */
   answerPress(press: Press, note?: string): Promise<void>;
+  /** Answers a press by showing it taken: its button says so and no other can be pressed, with nothing read first. */
+  takePress?(press: Press): Promise<void>;
+  /** The buttons as they were before a press that could not be carried out. */
+  givePressBack?(press: Press): Promise<void>;
   /** Posts a file, with one line beside it. */
   postFile(place: string, name: string, text: string, line: string): Promise<Posted>;
   /** Posts a file a chat sends, with an optional line beside it (VN26). */

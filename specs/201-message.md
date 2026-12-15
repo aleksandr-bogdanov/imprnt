@@ -116,35 +116,35 @@ Each wait reason shows on the status card, after the time. The first that holds 
 
 | When | The line | ID |
 |---|---|---|
-| Chat paused on the Board | this chat is paused on the Board. Press Resume on its page to let it answer. | `MS15` |
+| Chat paused on the Board | this chat is paused. Press Resume on its Board page | `MS15` |
 | Chat moving 🔲 | this chat is moving to {machine}, and your message is kept and answered when the move ends. | `MS15` |
 | Hub update 🔲 | the Hub is updating. Your message is kept and I answer right after, usually within {minutes} min. | `MS15` |
-| Chat being archived ([`CH`](204-chats.md)) | this chat is being archived, so this message will not be answered here. | `MS15` |
+| Chat being archived ([`CH`](204-chats.md)) | this chat is being archived, so no answer comes here | `MS15` |
 | Work paused ([`CT`](206-cut-off-turn.md)) 🔲 | work in this chat is paused ({cause}). Your message is kept and answered when it resumes. | `MS15` |
-| Machine out of touch ⚠️ | {machine}, which runs this chat, is not in touch with the Hub: it is off, asleep or cannot reach it over the network. Your message is kept and answered once {machine} is back. Button **Withdraw** ⚠️ | `MS24` `MS32` |
+| Machine out of touch ⚠️ | {machine} is off or offline. I answer once  {machine} is back Button **Withdraw** ⚠️ | `MS24` `MS32` |
 | Session starting again 🔲 | this chat is not running on {machine} now, and the Hub there is starting it again. Your message is kept. | `MS10` |
-| Card, withdrawn ✅ | **Withdrawn.** This message will not reach the agent. | `MS32` |
-| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Pick one of: {efforts} on the Board. · Choose default (no effort) on the Board. · Change the setup's effort on the Board. {efforts} never holds the refused effort.) | `MS15` `MS25` |
-| Login refused, a plan ([`LG`](208-logins-and-usage.md)) | the model login was refused. Someone needs to sign in again. | `MS15` `MS25` |
-| Key refused, a key ([`LG`](208-logins-and-usage.md)) | the model provider refused the key. Set the key again on the Board. | `MS15` `MS25` |
-| Plan used up ([`LG`](208-logins-and-usage.md)) | the plan's usage window is used up. It resumes {date}. | `MS15` `MS25` |
-| Out of credit ([`LG40`](208-logins-and-usage.md)) | the key's account has no credit left. Your message is kept and answered once credit is back. | `MS15` `MS25` |
-| Last try failed ([`CT`](206-cut-off-turn.md)) | the last attempt failed: {cause}. Next try in {seconds} s. | `MS15` |
+| Card, withdrawn ✅ | **Withdrawn.** The agent will not see this message. | `MS32` |
+| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Pick one of: {efforts} on the Board. · Choose default (no effort) on the Board. · Change the preset's effort, under Settings, Agent presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |
+| Login refused, a plan ([`LG`](208-logins-and-usage.md)) | signed out. Sign in again on the Board | `MS15` `MS25` |
+| Key refused, a key ([`LG`](208-logins-and-usage.md)) | the provider refused the key. Set it again on the Board | `MS15` `MS25` |
+| Plan used up ([`LG`](208-logins-and-usage.md)) | the plan is used up until {date} | `MS15` `MS25` |
+| Out of credit ([`LG40`](208-logins-and-usage.md)) | the key is out of credit. Top it up and I answer | `MS15` `MS25` |
+| Last try failed ([`CT`](206-cut-off-turn.md)) | {cause}. Trying again in {seconds} s | `MS15` |
 | Machine full ([`SL19`](205-slots.md)) | the machine that runs this chat is already answering as many chats as it can ({count}): {holders}. Your message is kept. | `MS15` |
 | Session starting ([`SL06`](205-slots.md)) 🔲 | this chat is starting, up to a minute. | `MS15` |
-| Compacting first ([`CH`](204-chats.md)) | this chat is being saved to the vault and compacted first. | `MS15` |
-| Session has it | the Hub took it in and no answer is recorded yet. | `MS15` |
-| Earlier message first | still answering your previous message in this chat. | `MS08` |
-| Nothing explains it | nothing recorded says why yet. It stays queued and is answered in order, and this line updates when it moves. | `MS17` |
-| Empty answer | the agent returned an empty answer. Please try again. | `MS19` |
-| A file is still missing ✅ | {kind} has not downloaded yet, so your message went on without it. I keep trying. | `MS30` |
-| A missing file arrived ✅ | {kind} has arrived now. It goes to the chat with your next message. | `MS30` |
+| Compacting first ([`CH`](204-chats.md)) | saving this chat to the vault and compacting it first | `MS15` |
+| Session has it | the agent is thinking | `MS15` |
+| Earlier message first | still on your previous message | `MS08` |
+| Nothing explains it | starting the agent | `MS17` |
+| Empty answer | the agent said nothing. Please try again. | `MS19` |
+| A file is still missing ✅ | {kind} is still downloading, so your message went without it. | `MS30` |
+| A missing file arrived ✅ | {kind} has arrived. It goes with your next message. | `MS30` |
 | To the agent, a file missing ✅ | [{kind} {name} not downloaded yet. It comes with a later message.] | `MS30` |
 | To the agent, a late file ✅ | [{kind} {name} from an earlier message, downloaded late] | `MS30` |
 | To the agent, a reply ✅ | [a reply to {sender}, {time}: {text}] and its files | `MS31` |
-| General, after a long outage ✅ | the Hub was down from {start} to {end}. Telegram keeps unread messages for 24 hours only, so messages you sent on Telegram between {start} and {lost until} may be lost. Please send them again. | `MS27` |
-| 5 failed tries | I have not got the answer through in {chat} yet: {cause}. I keep trying. | `MS21` |
-| 5 tries, the post may have landed | delivery in {chat} is unconfirmed: {cause}. I keep trying; check the chat, as it may show twice. | `MS21` |
+| General, after a long outage ✅ | The Hub was down from {start} to {end}. Telegram messages you sent between {start} and {lost until} may be lost, so send them again. | `MS27` |
+| 5 failed tries | An answer in {chat} is stuck: {cause}. Still trying. | `MS21` |
+| 5 tries, the post may have landed | An answer in {chat} may show twice: {cause}. | `MS21` |
 | Card, not delivered | **Answer not delivered yet.** the answer is kept in the Hub and it keeps being tried | `MS21` |
 | Board, late stamp | **A late message**: A message has waited longer than its person's limit. | `MS07` |
 | Board, no reason | **A wait with no known reason**: A message is waiting and the Hub found no known reason for it. | `MS17` |

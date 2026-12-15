@@ -96,11 +96,11 @@ test("[X03][X19][BD46][BD56] retained empty setup selections keep their valid op
   const current = await b.post("/settings/current", currentFields(refused.html));
   expect(current.text).toContain("You typed: Household default, now");
   expect(current.text).toContain("You typed: Wait for it to reset");
-  expect(current.text).not.toContain("A setup that was removed");
+  expect(current.text).not.toContain("A preset that was removed");
   const householdRefused = await b.post("/presets/household", { version, preset: "" });
   const shown = await b.post("/settings/current", currentFields(householdRefused.html));
   expect(shown.text).toContain("You typed: None");
-  expect(shown.text).not.toContain("A setup that was removed");
+  expect(shown.text).not.toContain("A preset that was removed");
   // The comparison remains readable if that person's form has disappeared too.
   const [departed] = await h.sql`insert into people (name, added_at) values ('Nora Vale', ${h.t.clock.now()}) returning id`;
   const draft = await b.post("/presets/person", { version, person: String(departed.id), preset: "", fallback: "" });
@@ -108,7 +108,7 @@ test("[X03][X19][BD46][BD56] retained empty setup selections keep their valid op
   const missing = await b.post("/settings/current", currentFields(draft.html));
   expect(missing.text).toContain("You typed: Household default");
   expect(missing.text).toContain("You typed: None");
-  expect(missing.text).not.toContain("A setup that was removed");
+  expect(missing.text).not.toContain("A preset that was removed");
 }, SLOW);
 
 test("[BD59] Restart ends an idle kept-running engine and its replacement answers", async () => {
@@ -161,7 +161,7 @@ test("[BD46][BD56] stale preset fields survive refusal and Show current values",
   const b = await testBoard(h.t);
   const version = readSettings(h.t.home.settings).version;
   await b.post("/settings", { version, checkEvery: "15" });
-  const typed = { engine: "codex", model: "gpt-5.2", provider: "openai", effort: "high", pays: "plan", description: 'Draft <text> $& "kept"', room: "250000", images: "yes" };
+  const typed = { engine: "codex", model: "gpt-5.2", provider: "openai", effort: "high", pays: "plan", description: 'Draft <text> $& "kept"', room: "250000" };
   const refused = await b.post("/presets/add", { version, ...typed });
   expect(refused.text).toContain("Not saved: someone changed these settings");
   // The combination chosen on the first page rides along hidden; the second page shows it by name.
@@ -169,7 +169,6 @@ test("[BD46][BD56] stale preset fields survive refusal and Show current values",
   expect(refused.html).toContain('name="engine" value="codex"');
   expect(refused.text).toContain("Codex on a ChatGPT plan");
   expect(refused.html).toContain('value="Draft &lt;text&gt; $&amp; &quot;kept&quot;"');
-  expect(refused.html).toMatch(/name="images" value="yes"[^>]* checked>/);
   expect(refused.html).toContain('name="draft-model" value="gpt-5.2"');
   const fields = Object.fromEntries(Object.entries(typed).map(([k, v]) => [`draft-${k}`, v]));
   const current = await b.post("/settings/current", { "draft-action": "/presets/add", ...fields });
@@ -185,13 +184,13 @@ test("[BD41] a slow answer includes the status card waits that the person saw", 
   const b = await testBoard(h.t);
   await b.post(`/chats/${c.id}/pause`, {});
   const message = h.discord.say(c.place, "111", "Please plan dinner");
-  expect(await until(h, async () => (await h.card(message.id))?.text.includes("paused on the Board") ?? false)).toBe(true);
+  expect(await until(h, async () => (await h.card(message.id))?.text.includes("this chat is paused") ?? false)).toBe(true);
   h.script({ steps: [{ text: "Soup." }] });
   await b.post(`/chats/${c.id}/resume`, {});
   expect(await until(h, async () => !!(await h.message(message.id))?.delivered_at)).toBe(true);
   const page = await b.get(`/chats/${c.id}`);
   const slow = page.text.slice(page.text.indexOf("Slowest answers"));
-  expect(slow).toContain("paused on the Board");
+  expect(slow).toContain("this chat is paused");
 }, SLOW);
 
 

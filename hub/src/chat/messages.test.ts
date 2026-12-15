@@ -151,8 +151,8 @@ test("[MS02][X15] a stranger writing to the bot gets no answer and reaches no ch
   expect(alarm).toBeGreaterThan(-1);
   expect(alarm).toBeLessThan(board.indexOf("came twice"));
   // Every person is told, whoever added whom: no admin among them (X15).
-  expect((await h.said("discord", mara!.place))).toEqual(["-# **Alarm:** someone who is not one of the household's people wrote to the bot on Discord: Night Visitor. They got no answer, and their message reaches no chat."]);
-  expect((await h.said("telegram", 502))).toEqual(["Alarm: someone who is not one of the household's people wrote to the bot on Discord: Night Visitor. They got no answer, and their message reaches no chat."]);
+  expect((await h.said("discord", mara!.place))).toEqual(["-# **Alarm:** Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
+  expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
   // A second attempt is logged too, and the alarm already raised adds no line.
   h.discord.say(mara!.place, "999", "hello again");
   // The channel had no message of a person's lately, so it is read at the slow pace.
@@ -409,10 +409,10 @@ test("[MS31][MS30] a file of a reply's original that has not come within the fil
   expect(h.t.engines.calls()).toEqual([]);
   await h.run(3);
   expect(prompts(h)[0]).toContain("[a reply to Mara Lind, 2026-10-02 12:00: The tent's packing list]\n[file list.pdf not downloaded yet. It comes with a later message.]");
-  expect((await h.said("discord", dc!.place)).filter((p) => p.includes("not downloaded")).length).toBe(1);
+  expect((await h.said("discord", dc!.place)).filter((p) => p.includes("is still downloading")).length).toBe(1);
   h.discord.fileFails(before.attachments[0]!.id, 0);
   await h.run(61);
-  expect((await h.said("discord", dc!.place)).at(-1)).toBe("-# the file has arrived now. It goes to the chat with your next message.");
+  expect((await h.said("discord", dc!.place)).at(-1)).toBe("-# the file has arrived. It goes with your next message.");
   h.discord.say(dc!.place, "111", "and now?");
   await h.run(3);
   const [file] = await h.sql`select path from files`;
@@ -482,12 +482,12 @@ test("[MS30] send a photo whose download fails, then a text: nothing is answered
   expect((await h.message(String(photo.message_id))).files_missing).toBe(true);
   expect(prompts(h)[0]).toContain(`[photo photo-${photo.message_id}.jpg not downloaded yet. It comes with a later message.]`);
   expect(prompts(h)[1]).toContain("is it ripe?");
-  expect((await h.said("telegram", 501))[0]).toBe("the photo has not downloaded yet, so your message went on without it. I keep trying.");
-  expect((await h.said("telegram", 501)).filter((p) => p.includes("not downloaded")).length).toBe(1);
+  expect((await h.said("telegram", 501))[0]).toBe("the photo is still downloading, so your message went without it.");
+  expect((await h.said("telegram", 501)).filter((p) => p.includes("is still downloading")).length).toBe(1);
   // The download works at the next try.
   h.telegram.files.get(`photo-${photo.message_id}`)!.fail = 0;
   await h.run(61);
-  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived now. It goes to the chat with your next message.");
+  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
   expect(h.t.engines.calls().length).toBe(2);
   h.telegram.say(501, 501, "and now?");
   await h.run(3);
@@ -505,7 +505,7 @@ test("[MS30][MS25] a late photo taken by a turn its login refused stays that mes
   expect((await h.message(String(photo.message_id))).files_missing).toBe(true);
   h.telegram.files.get(`photo-${photo.message_id}`)!.fail = 0;
   await h.run(61);
-  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived now. It goes to the chat with your next message.");
+  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
   const late = `[photo photo-${photo.message_id}.jpg from an earlier message, downloaded late: `;
   // The engine takes the prompt, then its login is refused: the message waits for the login (MS25).
   h.script({ steps: [{ refuse: { claude: "authentication_failed" } }] });
@@ -609,7 +609,7 @@ test("[MS30] the file wait decides only when the message goes on: a download slo
   done();
   await h.run(2);
   expect((await h.sql`select tries, saved_at from files where name = 'big.mov'`)[0]).toMatchObject({ tries: 1 });
-  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# the file has arrived now. It goes to the chat with your next message.");
+  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# the file has arrived. It goes with your next message.");
   // A download that fails, then its address expires: the next try reads the message for a new one, and it comes.
   const late = h.discord.say(general!.place, "111", "the plan", { files: [{ name: "plan.pdf", type: "application/pdf", fail: 1 }] });
   await h.run(2);
@@ -719,7 +719,7 @@ test("[MS27] when the main machine comes back, each chat's messages sent meanwhi
   await h.run(2);
   const stored = await h.sql`select platform_id from messages where chat = ${fresh.id} order by id` as { platform_id: string }[];
   expect(stored.map((r) => r.platform_id)).toEqual(many.map((m) => m.id));
-  expect((await h.said("telegram", 502))).toEqual(["the Hub was down from 2026-11-30 09:00 to 2026-12-01 15:00. Telegram keeps unread messages for 24 hours only, so messages you sent on Telegram between 2026-11-30 09:00 and 2026-11-30 15:00 may be lost. Please send them again."]);
+  expect((await h.said("telegram", 502))).toEqual(["The Hub was down from 2026-11-30 09:00 to 2026-12-01 15:00. Telegram messages you sent between 2026-11-30 09:00 and 2026-11-30 15:00 may be lost, so send them again."]);
   // Only people on Telegram are told.
   expect((await h.said("discord", general!.place)).every((p) => !p.includes("was down"))).toBe(true);
 }, SLOW);
@@ -777,8 +777,8 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
   await h.start();
   h.discord.say(dc!.place, "111", "the link?");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["The link:", "-# This part of the answer is too long for one message here without cutting it, so it comes as a file.", "That is it."]);
-  expect(h.discord.postedFiles(dc!.place)).toEqual([{ name: "answer.txt", text: link, caption: "-# This part of the answer is too long for one message here without cutting it, so it comes as a file." }]);
+  expect((await h.said("discord", dc!.place))).toEqual(["The link:", "-# Too long for one message, so here it is as a file.", "That is it."]);
+  expect(h.discord.postedFiles(dc!.place)).toEqual([{ name: "answer.txt", text: link, caption: "-# Too long for one message, so here it is as a file." }]);
   // The answer's own post, whether the turn's status card was first posted before it or after it.
   const lastPost = async () => {
     const cards = new Set((await h.sql`select platform_id from cards` as { platform_id: string | null }[]).map((r) => r.platform_id));
@@ -814,7 +814,7 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
   h.telegram.say(501, 501, "and?");
   await h.run(3);
   const line = (await lastPost());
-  expect(line).toMatchObject({ text: "the agent returned an empty answer. Please try again." });
+  expect(line).toMatchObject({ text: "the agent said nothing. Ask again." });
   expect(line.entities).toBeUndefined();
 }, SLOW);
 
@@ -825,7 +825,7 @@ test("[MS19] an empty answer becomes a line that says so", async () => {
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent returned an empty answer. Please try again."]);
+  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent said nothing. Ask again."]);
   expect((await h.message(m.id)).delivered_at).not.toBeNull();
 }, SLOW);
 
@@ -854,7 +854,7 @@ for (const preset of [
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect(await h.said("discord", dc!.place)).toEqual(["-# the agent returned an empty answer. Please try again."]);
+  expect(await h.said("discord", dc!.place)).toEqual(["-# the agent said nothing. Ask again."]);
   expect(stampsOf(await h.message(m.id)).map((x) => x !== null)).toEqual([true, true, false, false, false]);
   expect(h.t.engines.calls()).toHaveLength(1);
 }, SLOW);
@@ -890,7 +890,7 @@ releaseTest("[MS21] after 5 failed tries one line tells the person in their entr
   h.discord.failing = { status: 403, times: 1000, message: "Missing Permissions", channel: recipes.place };
   h.discord.say(recipes.place, "111", "soup?");
   await h.run(30 + 60 + 120 + 240 + 6);
-  expect((await h.said("discord", general!.place))).toEqual(["-# I have not got the answer through in recipes yet: 403 Missing Permissions. I keep trying."]);
+  expect((await h.said("discord", general!.place))).toEqual(["-# An answer in recipes is stuck: 403 Missing Permissions. Still trying."]);
   const [post] = await h.sql`select tries from posts where chat = ${recipes.id} and kind = 'answer'`;
   expect(post.tries).toBe(5);
   await h.run(480);
@@ -901,7 +901,7 @@ releaseTest("[MS21] after 5 failed tries one line tells the person in their entr
   h.discord.failing = { status: 502, times: 1000, message: "Bad Gateway", channel: garden.place };
   h.discord.say(garden.place, "111", "frost tonight?");
   await h.run(30 + 60 + 120 + 240 + 6);
-  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# delivery in garden is unconfirmed: 502 Bad Gateway. I keep trying; check the chat, as it may show twice.");
+  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# An answer in garden may show twice: 502 Bad Gateway.");
 }, SLOW);
 
 test("[MS22] parts arrive in order, and nothing overtakes a part not delivered yet", async () => {
@@ -930,8 +930,8 @@ test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold le
   h.discord.say(dc!.place, "111", "hi");
   h.telegram.say(501, 501, "hi");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent returned an empty answer. Please try again."]);
-  expect((await h.said("telegram", 501))).toEqual(["the agent returned an empty answer. Please try again."]);
+  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent said nothing. Ask again."]);
+  expect((await h.said("telegram", 501))).toEqual(["the agent said nothing. Ask again."]);
   h.discord.say(dc!.place, "777", "who are you");
   await h.run(2);
   expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** someone who is not one of the household's people");
@@ -991,12 +991,12 @@ test("[X26] quiet hours and important line types are set per person on the Board
   await storeBackground(h.sql, mara!.id, "Write the weekly report", h.t.clock.now());
   await h.run(3);
   expect((await h.said("discord", mara!.place))).toEqual(["Yes, at ten."]);
-  expect((await h.said("telegram", 502))).toEqual(["Alarm: someone who is not one of the household's people wrote to the bot on Discord: user666. They got no answer, and their message reaches no chat.", "For Sam: the bins go out tonight."]);
+  expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: user666. They got no answer.", "For Sam: the bins go out tonight."]);
   h.t.clock.advance(5 * 60_000);
   await h.run(2);
   expect((await h.said("discord", mara!.place))).toEqual([
     "Yes, at ten.",
-    "-# **Alarm:** someone who is not one of the household's people wrote to the bot on Discord: user666. They got no answer, and their message reaches no chat.",
+    "-# **Alarm:** Someone outside the household wrote to the bot on Discord: user666. They got no answer.",
     "The weekly report.",
   ]);
 }, SLOW);
@@ -1010,7 +1010,7 @@ releaseTest("[X35] one cause, one line: when Discord fails for several of a pers
   h.discord.failing = { status: 503, times: 10_000 };
   for (const c of chats) h.discord.say(c.place, "111", `a question for ${c.name}`);
   await h.run(30 + 60 + 120 + 240 + 6);
-  expect((await h.said("telegram", 501))).toEqual(["delivery in recipes, garden and taxes is unconfirmed: 503 Service Unavailable. I keep trying; check the chat, as it may show twice."]);
+  expect((await h.said("telegram", 501))).toEqual(["An answer in recipes, garden and taxes may show twice: 503 Service Unavailable."]);
   // The outage goes on: another chat reaches its fifth failed try well after the line, and nobody is told again.
   const later = await h.chat(mara, "discord", "holidays");
   h.discord.say(later.place, "111", "where to in May?");
@@ -1037,6 +1037,6 @@ test("[X40] General gets only what needs the person and cannot wait: a warning t
   await expect(toGeneral(h.sql, {}, mara, "lineFileMissing", { kind: "the photo" }, h.t.clock.now())).rejects.toThrow("stays on the Board");
   h.telegram.say(-100777, 999, "let me in");
   await h.run(3);
-  expect((await h.said("telegram", 501)).at(-1)).toStartWith("Alarm: someone who is not one of the household's people wrote to the bot on Telegram");
+  expect((await h.said("telegram", 501)).at(-1)).toStartWith("Alarm: Someone outside the household wrote to the bot on Telegram");
   expect(general).toBeDefined();
 }, SLOW);

@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { ask, correct, QuestionRefused, type QuestionRow } from "../chat/questions.ts";
+import { ask, correct, QUIET, QuestionRefused, type QuestionRow } from "../chat/questions.ts";
 import { chatOf, request, type RequestKind } from "../chat/lifecycle.ts";
 import { turnIn } from "../chat/asker.ts";
 import { nameKey } from "../chat/names.ts";
@@ -78,10 +78,10 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
           const q = (await sql`select * from questions where id = ${Number(args.question)}` as QuestionRow[])[0];
           if (!q || q.kind !== "new-chat" || Number(q.chat) !== Number(ctx.chat) || Number(q.person) !== Number(person) || q.state !== "open") return text(line("questionUnknownKind", { kind: "new-chat" }), true);
           await correct(deps, q.id, { proposal });
-          return text(line("mcpNewAsked", { question: q.id }));
+          return text(line("mcpNewAsked", { question: q.id, quiet: QUIET }));
         }
         const id = await ask(deps, { chat: ctx.chat, person, kind: "new-chat", proposal }, at);
-        return text(line("mcpNewAsked", { question: id }));
+        return text(line("mcpNewAsked", { question: id, quiet: QUIET }));
       } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
     }
     const chat = await target(sql, ctx, person, args.chat);
@@ -110,7 +110,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
       case "chat_delete":
         try {
           await ask(deps, { chat: ctx.chat, person, kind: "delete", proposal: { chat: chat.id } }, at);
-          return text(line("mcpDeleteAsked"));
+          return text(line("mcpDeleteAsked", { quiet: QUIET }));
         } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
       case "chat_change": return await change(sql, ctx, chat, person, args, at);
     }

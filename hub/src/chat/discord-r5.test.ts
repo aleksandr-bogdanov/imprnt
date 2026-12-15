@@ -116,7 +116,7 @@ for (const to of ["Garden", "#12"]) test(`[CH52][X35] a rename back Discord refu
   denyBot(h, chat.place, MANAGE_CHANNELS);
   h.discord.channels.get(chat.place)!.name = to;
   const why = to === "#12" ? "which is how a message names an agent by its number" : "which another chat already uses";
-  const text = `Recipes was renamed ${to} in Discord, ${why}, but Discord refused to change the channel's name (Missing Permissions). The chat keeps the name Recipes until its channel gets a name it can have.`;
+  const text = `You renamed Recipes to ${to}, ${why}. Discord would not change it back (Missing Permissions), so here it stays Recipes.`;
   expect(await until(h, () => read(h, mara.discord!.place).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${chat.place}`)).length;
   expect(patches()).toBe(1);
@@ -138,7 +138,7 @@ test("[CH32][X35] a General Discord refuses to move out of Archive says so once,
   const general = mara.discord!.place;
   denyBot(h, general, MANAGE_CHANNELS);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
-  const text = "General is a General, which is never archived, but Discord refused to move its channel out of Archive (Missing Permissions). Move it out of Archive in Discord.";
+  const text = "General cannot be archived, but Discord refused to move its channel out of Archive (Missing Permissions). Move it out of Archive in Discord.";
   expect(await until(h, () => read(h, general).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${general}`)).length;
   expect(patches()).toBe(1);
@@ -223,7 +223,7 @@ test("[CH11][X35] a channel a deleted Archive left, whose move Discord refuses f
   const before = patches();
   denyBot(h, chat.place, MANAGE_CHANNELS);
   h.discord.removeChannel(h.folders!.archive);
-  const text = "Discord refused to move its channel into Archive";
+  const text = "Discord would not move its channel into Archive";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   expect(patches() - before).toBe(1);
   await h.run(20);

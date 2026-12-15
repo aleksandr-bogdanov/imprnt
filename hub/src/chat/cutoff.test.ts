@@ -208,8 +208,8 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   // The message's card: PC's "Turn stopped" line with what broke, though the chat shows no card while it works.
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain("Interrupted, your message is held.");
-  expect((await h.card(m.id))!.text).toContain("It was cut off: the Hub or the machine stopped while it worked. Nothing runs again until you decide: see the recovery notice.");
+  expect((await h.card(m.id))!.text).toContain("Interrupted.");
+  expect((await h.card(m.id))!.text).toContain("It was cut off: the Hub or the machine stopped while it worked. Pick what to do next below.");
   // Nothing runs until a press.
   await h.run(10);
   expect(prompts(h).length).toBe(1);
@@ -305,7 +305,7 @@ test("[CT05][CT09] a turn carries on by itself at most once in a row: cut off ag
   expect(prompts(h).length).toBe(2);
   // The carry-on has no card of its own: the person's message's card says the turn stopped, and why (CT09).
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain("Interrupted, your message is held.");
+  expect((await h.card(m.id))!.text).toContain("Interrupted.");
   expect((await h.card(m.id))!.text).toContain("It was cut off: the Hub or the machine stopped while it worked.");
 }, SLOW);
 
@@ -750,7 +750,7 @@ test("[CT09] an engine that ends with its own error after a tool action is a cut
   h.script({ steps: [{ fail: "the model refused the request" }] });
   const refused = h.discord.say(recipes.place, "111", "Hello");
   expect(await until(h, async () => (await h.message(refused.id))?.outcome === "failed")).toBe(true);
-  expect(await until(h, async () => (await said(h, recipes.place)).includes("this message got no answer: its model provider could not complete the request: “the model refused the request”"))).toBe(true);
+  expect(await until(h, async () => (await said(h, recipes.place)).includes("No answer: the model provider had an error: “the model refused the request”"))).toBe(true);
   h.script({ steps: [{ tool: "Write", input: { file_path: "plan.md" } }, { fail: "overloaded" }] });
   const worked = h.discord.say(recipes.place, "111", "Write the plan");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);

@@ -36,5 +36,5 @@ export const SESSION_LINES = {
   sessionFileRefused: board("a link was left in its working folder where the Hub writes its own file, so its agent does not start"),
   sessionHomeRefused: board("its engine's login folder is behind a link, so its agent does not start"),
   sessionConfigRefused: board("its engine's login folder holds a settings file the Hub did not write, which a kept-running agent would read, so it does not start: remove that file"),
-  sessionEndsTodo: board("Look at the engine's sign-in and setup for {chat} on its Board page, or switch it to Start per message."),
+  sessionEndsTodo: board("Look at the engine's sign-in and preset for {chat} on its Board page, or switch it to Start per message."),
 } as const satisfies Record<string, Entry>;

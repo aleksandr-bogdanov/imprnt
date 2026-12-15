@@ -1,4 +1,4 @@
-import { presetName, type Agents } from "../../engines/presets.ts";
+import { presetName, seesImages, type Agents } from "../../engines/presets.ts";
 import { compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { imageReader } from "../../voice/images.ts";
@@ -124,7 +124,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
     // Empty is the cheapest setup that sees images, which the option names (VN20).
     const cheapest = s.imageReader ? imageReader(a, { ...s, imageReader: null }) : imageReader(a, s);
     const now = cheapest && typeof cheapest !== "string" ? presetName(cheapest) : null;
-    const readers = a.presets.filter((p) => p.images === true).map((p) => presetName(p));
+    const readers = a.presets.filter(seesImages).map((p) => presetName(p));
     const options = [["", now ? t(page, "imageReaderCheapestNow", { setup: now }) : t(page, "imageReaderCheapest")] as [string, string], ...readers.map((r) => [r, esc(r)] as [string, string])];
     if (value && !readers.includes(value)) options.push([value, esc(value)]);
     return { group: false, control: `<select id="imageReader" name="imageReader">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${l}</option>`).join("")}</select>` };

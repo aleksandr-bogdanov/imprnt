@@ -65,7 +65,7 @@ flowchart TD
 - A login may serve **every person**, or each person may have **their own**. ⚠️ `LG02`
 - A person logs a machine in **from the phone**, through **General and the Board**. Nobody types a command or connects to the machine. ⚠️ `LG03`
 - The engine's **own login** runs on that machine. The login lands **where that machine keeps it**, and is never copied, exported or moved. ✅ `LG04`
-- The login **finishes when the browser sign-in finishes**. ⚠️ `LG05`
+- The login **finishes when the browser sign-in finishes**. The Board's page **follows it by itself**: the link, the code being checked and the result appear without a reload, and a half-typed code stays. ⚠️ `LG05`
 - **When** a person presses **Cancel**, the login stops, a plan's or a tool's, and nothing of it is kept. ✅ `LG06`
 - A login link and its code, for a plan or a tool, work for **15 minutes**. ✅ `LG07`
 - The Hub shows a login link **only if it points to the provider's own site**. ⚠️ `LG26`
@@ -150,15 +150,15 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | No login yet | {provider} on {machine} has no login. Open the Board {address} and press {button}. | `LG11` |
 | After the press, ChatGPT | {provider} on {machine} needs a new sign-in. Open {link} and enter the code {code}. The code works for 15 minutes. | `LG04` |
 | After the press, Claude ⚠️ | {provider} on {machine} needs a new sign-in. Open {link}, approve it, and paste the code it shows on the Board {address}. The link works for 15 minutes. | `LG05` |
-| Works again | {provider} login on {machine} works again. | `LG13` |
-| First login | {provider} on {machine} is signed in and works. | `LG13` |
-| Notice line | {provider}: the plan window is {percent}% used. Proactive work is paused and your messages still go first. | `LG23` |
+| Works again | {provider} on {machine} works again. | `LG13` |
+| First login | {provider} on {machine} is signed in. | `LG13` |
+| Notice line | {provider} plan: {percent}% used. Background work is paused. | `LG23` |
 | Hold line ⚠️ | {provider}: the plan's usage window is used up. Messages are waiting and nothing is lost. I try again every {n} s and will say when it works. To go on now, change the chat's agent setup on its Board page, or set a fallback setup ([`EN32`](207-engines-and-presets.md)). | `LG16` |
 | Out of credit ✅ | {provider}: the key's account is out of credit, so messages in {chats} wait. Nothing is lost. Add credit on {provider}'s site, or change the chat's agent setup on its Board page. I try again every {n} min. | `LG40` |
-| Credit back ✅ | {provider} has credit again. The waiting messages are answered now. | `LG40` |
+| Credit back ✅ | {provider} has credit again. Answering now. | `LG40` |
 | Board, out of credit ✅ | out of credit since {time} · add credit on the provider's site | `LG40` |
-| Key refused | {provider}: the key was refused, so messages in {chats} wait. Set the key again on the Board. Nothing is lost. | `LG11` |
-| Key works again | {provider}: the key works again. The waiting messages are answered now. | `LG13` |
+| Key refused | {provider} refused the key, so messages in {chats} wait. Set it again on the Board. | `LG11` |
+| Key works again | {provider} key works again. Answering now. | `LG13` |
 | Board, key refused | {provider}: the key was refused. Under it: Set the key again under Settings, Keys and logins. | `LG11` |
 | Board, a provider failing | {provider}: {count} failed tries in a row. Last cause: {cause}. · after 1: {provider}: 1 failed try. Last cause: {cause}. Under it: The Hub tries again every {minutes} min. | `LG28` |
 | Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Not working since {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |

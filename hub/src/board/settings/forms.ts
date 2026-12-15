@@ -9,12 +9,6 @@ import type { SettingsView, Tab } from "./view.ts";
 // there. Advanced folds each group, its summary counting what differs from the defaults; a group opens by itself when a
 // save there was refused or a value typed there is kept.
 
-/** How many of the Household tab's permissions are on, for its status line. */
-export function householdOn(s: Settings): { on: number; total: number } {
-  const keys = HOUSEHOLD_GROUPS.filter((g) => g.id === "permissions" || g.id === "housekeeping").flatMap((g) => g.keys);
-  return { on: keys.filter((k) => shownValue(k, s) === "on").length, total: keys.length };
-}
-
 /** The page's save bar: its count and Discard need the script; Save changes always posts the form. */
 const saveBar = (page: Page) => `<div class="savebar" role="region" aria-label="${t(page, "saveBarRegion")}"><span class="sb-t" data-count data-one="${t(page, "saveBarOne")}" data-many="${t(page, "saveBarMany", { n: "{n}" })}"></span>` +
   `<button type="button" class="quiet js-only" data-discard>${t(page, "saveBarDiscard")}</button><button type="submit" class="pri" formnovalidate>${t(page, "saveBarSave")}</button></div>`;

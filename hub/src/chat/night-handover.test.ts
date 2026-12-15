@@ -28,7 +28,7 @@ for (const stage of ['harvest', 'handover', 'admission']) test(`[X04][EN22][EN32
   const pass = async () => { const runs: Promise<unknown>[] = []; await compactions(d, (_key, fn) => { runs.push(fn()); }); await Promise.all(runs); };
   await pass();
   const lines = async () => await h.sql`select text from posts where chat = ${chat.id} and kind = 'lineSetupChangeHeld'`;
-  expect((await lines()).map((x: { text: string }) => x.text).join('\n')).toContain('model login was refused');
+  expect((await lines()).map((x: { text: string }) => x.text).join('\n')).toContain('signed out. Sign in again');
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('open');
   await pass(); await pass();
   expect(await lines()).toHaveLength(1);

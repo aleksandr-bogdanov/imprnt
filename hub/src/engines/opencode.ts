@@ -19,16 +19,12 @@ export const OPENCODE_KEY_VARIABLE = "HUB_OPENCODE_API_KEY";
 /**
  * The permissions, deny by default, last matching rule winning: files and shell, web pages, every MCP server handed
  * over (EN19 EN11), its own helpers denied by the one switch `task`, which OpenCode 2.1.4 reads as its `subagent`
- * action (EN10), and file edits denied in the Hub's home as one tree (EN29). OpenCode matches a path outside the
- * working folder by its absolute path as written, never through its links (2.1.4, core/src/file-access.ts), `*`
- * standing for anything, so the home is denied under each of its names. Its shell has no sandbox of its own, so the
- * shell is not held by these rules. Nothing is left to ask: a headless turn that asks waits for nobody.
+ * action (EN10). Files and the shell reach whatever the Hub's account can (EN29). Nothing is left to ask: a headless
+ * turn that asks waits for nobody.
  */
-export function openCodePermissions(servers: string[], homeNames: string[]): Record<string, unknown> {
-  const edit: Record<string, string> = { "*": "allow" };
-  for (const n of homeNames) { edit[n] = "deny"; edit[`${n}/*`] = "deny"; }
+export function openCodePermissions(servers: string[]): Record<string, unknown> {
   const permission: Record<string, unknown> = {
-    "*": "deny", bash: "allow", read: { "*": "allow" }, list: "allow", glob: "allow", grep: "allow", edit, webfetch: "allow",
+    "*": "deny", bash: "allow", read: { "*": "allow" }, list: "allow", glob: "allow", grep: "allow", edit: "allow", webfetch: "allow",
   };
   for (const s of servers) permission[`${s}_*`] = "allow";
   for (const k of ["task", "skill", "question", "doom_loop", "todowrite", "websearch"]) permission[k] = "deny";
@@ -116,7 +112,7 @@ export const opencodeDriver: Driver = {
       provider: { [l.preset.provider]: { options: { apiKey: `{env:${OPENCODE_KEY_VARIABLE}}` } } },
       default_agent: "build",
       // Read only: every tool denied (OpenCode docs, Permissions: `"*": "deny"`).
-      permission: l.readOnly ? { "*": "deny" } : openCodePermissions(l.mcp.map((s) => s.name), l.homeNames),
+      permission: l.readOnly ? { "*": "deny" } : openCodePermissions(l.mcp.map((s) => s.name)),
       mcp: { servers: mcp },
       plugin: plugin ? [[plugin, { servers: own, waitMs: READY_WAIT_MS }]] : [],
       autoupdate: false,

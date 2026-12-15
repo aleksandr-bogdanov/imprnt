@@ -46,7 +46,7 @@ test("[MS13][MS14][MS07] each sender's own late limits, also in another person's
   await h.run(Math.round((came + 4000 - h.t.clock.now().getTime()) / 1000));
   expect(await h.card(s.id)).toBeNull();
   await h.run(1);
-  expect((await h.card(s.id))!.text).toMatch(/^waiting · 5s · nothing recorded says why yet\. It stays queued and is answered in order, and this line updates when it moves\.$/);
+  expect((await h.card(s.id))!.text).toMatch(/^waiting · 5s · starting the agent$/);
   // Only the card: no other line in the chat.
   expect(await h.said("telegram", group.place)).toEqual([]);
   await h.stop();
@@ -58,7 +58,7 @@ test("[MS13][MS14][MS07] each sender's own late limits, also in another person's
   await h.run(Math.round((came + 19_000 - h.t.clock.now().getTime()) / 1000), ["turn"]);
   expect((await h.card(s.id))!.text).toMatch(/^working · \d+s$/);
   await h.run(1, ["turn"]);
-  expect((await h.card(s.id))!.text).toMatch(/^working · \d+s · the Hub took it in and no answer is recorded yet\.$/);
+  expect((await h.card(s.id))!.text).toMatch(/^working · \d+s · the agent is thinking$/);
   // After the first step, only a stretch of Sam's 15 s with no step.
   writeFileSync(step, JSON.stringify([{ tool: "Bash", input: { command: "make" } }, { wait: join(h.t.root, "end.json") }]));
   // Waited for on the wall clock: the step is stamped at the Hub's time it came, which must not move meanwhile.
@@ -68,7 +68,7 @@ test("[MS13][MS14][MS07] each sender's own late limits, also in another person's
   expect((await h.card(s.id))!.text).not.toContain("the Hub took it in");
   expect(await warningsOf(h, "late-message")).toEqual([]);
   await h.run(2, ["turn"]);
-  expect((await h.card(s.id))!.text).toMatch(/^running shell command · \d+s · the Hub took it in and no answer is recorded yet\.$/);
+  expect((await h.card(s.id))!.text).toMatch(/^running shell command · \d+s · the agent is thinking$/);
   // The Board counts as the card does: no step for Sam's step limit is a late message too.
   expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "family group", stamp: { key: "stampStep" } } }]);
   writeFileSync(join(h.t.root, "end.json"), JSON.stringify([{ text: "Hi." }]));
@@ -93,7 +93,7 @@ test("[MS15][MS24][MS32] the reason is the first of the fixed list that holds, a
   // session has and for the one behind it, the machine coming first of what holds.
   sleep(true);
   await h.run(11, ["turn"]);
-  const machine = "attic, which runs this chat, is not in touch with the Hub";
+  const machine = "attic is off or offline";
   expect((await h.card(one.id))!.text).toMatch(new RegExp(`^-# working · \\d+s · ${machine}`));
   expect((await h.card(two.id))!.text).toMatch(new RegExp(`^-# waiting · \\d+s · ${machine}`));
   // Withdraw is only for a message nobody took: the one the session has gets none.
@@ -102,9 +102,9 @@ test("[MS15][MS24][MS32] the reason is the first of the fixed list that holds, a
   // attic back: what holds next shows, the earlier message for the second, the session for the first.
   sleep(false);
   await h.run(20, ["turn"]);
-  expect((await h.card(two.id))!.text).toMatch(/^-# waiting · 3\ds · still answering your previous message in this chat\.$/);
+  expect((await h.card(two.id))!.text).toMatch(/^-# waiting · 3\ds · still on your previous message$/);
   await h.run(30, ["turn"]);
-  expect((await h.card(one.id))!.text).toMatch(/^-# working · [^·]+ · the Hub took it in and no answer is recorded yet\.$/);
+  expect((await h.card(one.id))!.text).toMatch(/^-# working · [^·]+ · the agent is thinking$/);
   // attic falls asleep a second time: the machine is said again at once, with Withdraw again for the one nobody took.
   sleep(true);
   await h.run(11, ["turn"]);
@@ -123,7 +123,7 @@ test("[MS16] each limit speaks once per message, also after a restart: no second
   const m = h.discord.say(dc!.place, "111", "Hello?");
   await h.run(31);
   const card = (await h.card(m.id))!;
-  expect(card.text).toContain("nothing recorded says why yet");
+  expect(card.text).toContain("starting the agent");
   // The posting side restarts: the card stays the one it was, and nothing is posted again.
   await h.stop();
   await h.start({ parts: { read: true, turns: false, post: true } });
@@ -138,7 +138,7 @@ test("[MS16] each limit speaks once per message, also after a restart: no second
   await h.start();
   await runUntil(h, m.id, (r) => r.started_at !== null);
   await h.run(11, ["turn"]);
-  expect((await h.card(m.id))!.text).toContain("the Hub took it in and no answer is recorded yet.");
+  expect((await h.card(m.id))!.text).toContain("the agent is thinking");
   writeFileSync(go, JSON.stringify([{ tool: "Bash", input: { command: "b" } }, { wait: join(h.t.root, "go2.json") }]));
   for (let i = 0; i < 300 && !(await h.sql`select 1 from cards where events @> '[{"name": "Bash", "input": {"command": "b"}}]'::jsonb`).length; i++) await Bun.sleep(10);
   await h.run(15, ["turn"]);
@@ -155,7 +155,7 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   await h.start({ parts: { read: true, turns: false, post: true } });
   const m = h.discord.say(dc!.place, "111", "Hello?");
   await h.run(62);
-  expect((await h.card(m.id))!.text).toContain("nothing recorded says why yet. It stays queued and is answered in order, and this line updates when it moves.");
+  expect((await h.card(m.id))!.text).toContain("starting the agent");
   expect((await warningsOf(h, "unknown-wait")).map((w) => w.what)).toEqual([{ key: "unknownWaitWhat", slots: { chat: "General" } }]);
   expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General", stamp: { key: "stampAcked" } } }]);
   const status = (await b.get("/")).text;
@@ -206,18 +206,18 @@ test("[MS24][MS32] a chat whose machine is out of touch says so on the card at o
   const m = h.discord.say(away.place, "111", "Water the plants at 6", { files: [{ name: "plants.jpg", type: "image/jpeg" }] });
   await h.run(2);
   const card = (await h.card(m.id))!;
-  expect(card.text).toMatch(/^-# waiting · [0-2]s · attic, which runs this chat, is not in touch with the Hub: it is off, asleep or cannot reach it over the network\. Your message is kept and answered once attic is back\.$/);
+  expect(card.text).toMatch(/^-# waiting · [0-2]s · attic is off or offline\. I answer once attic is back$/);
   const row = await h.message(m.id);
   expect(card.buttons).toEqual([{ label: "Withdraw", id: `withdraw:${row.id}` }]);
   // Someone else's press does nothing; only they see a note.
   expect(await h.discord.press(card.id, "222", card.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
   for (let i = 0; i < 100 && !h.discord.followups.length; i++) await Bun.sleep(10);
-  expect(h.discord.followups).toEqual([{ content: "Only Mara Lind, who asked, can answer this, so your press does nothing.", flags: 64, allowed_mentions: { parse: [] } }]);
+  expect(h.discord.followups).toEqual([{ content: "Only Mara Lind can answer this.", flags: 64, allowed_mentions: { parse: [] } }]);
   expect((await h.message(m.id)).outcome).toBeNull();
   expect(await h.discord.press(card.id, "111", card.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
   await h.run(2);
   expect((await h.message(m.id)).outcome).toBe("withdrawn");
-  expect((await h.card(m.id))!).toEqual({ id: card.id, text: "-# **Withdrawn.** This message will not reach the agent.", buttons: [] });
+  expect((await h.card(m.id))!).toEqual({ id: card.id, text: "-# **Withdrawn.** The agent will not see this message.", buttons: [] });
   // A second message, deleted in Discord instead: the Hub never follows a delete, so it is answered once attic is back.
   const n = h.discord.say(away.place, "111", "Feed the cat");
   await h.run(2);
@@ -263,7 +263,7 @@ test("[MS32] a file that comes late for a withdrawn message never reaches the ag
   expect(row).toMatchObject({ files_missing: true, taken: false, acked_at: null });
   expect((await h.sql`select missed_by from files`)[0].missed_by).toBe(row.id);
   // Mara withdraws it; then the photo arrives, the engine is back, and she writes again.
-  const line = h.telegram.sent.find((x) => x.text.includes("has not downloaded yet"))!;
+  const line = h.telegram.sent.find((x) => x.text.includes("is still downloading"))!;
   h.telegram.press(501, line.message_id, 501, `withdraw:${row.id}`);
   await h.run(2);
   expect((await h.message(String(photo.message_id))).outcome).toBe("withdrawn");

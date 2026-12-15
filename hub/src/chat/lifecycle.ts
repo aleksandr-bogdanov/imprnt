@@ -559,6 +559,8 @@ async function briefStep(d: LifeDeps, chat: ChatRow, s: StepRow): Promise<void> 
              on conflict (chat, platform_id) do nothing`;
     await storeLine(tx, d.apps[chat.platform], chat, "lineBrief", { brief }, at);
     await stepDone(tx, s, {});
+    // The preview's message turns into the link as soon as the chat is there to open, never after its agent's whole first answer.
+    if (s.result?.question) await tx`update questions set subject = subject || ${{ place: chat.place }}::jsonb, version = version + 1 where id = ${Number(s.result.question)} and state = 'approved'`;
   });
 }
 
@@ -596,7 +598,6 @@ export async function agentRan(d: { sql: SQL; apps: LifeDeps["apps"]; clock: Clo
       await stepDone(tx, s, { starting: false });
       await tx`update chats set state = 'open' where id = ${chat.id} and state = 'making'`;
     });
-    await say(d, s.asked_from, "lineChatMade", { chat: chat.name, machine: chat.machine });
     return;
   }
   const t = (await d.sql`select reason from turns where chat = ${chat.id} order by id desc limit 1` as { reason: string | null }[])[0];

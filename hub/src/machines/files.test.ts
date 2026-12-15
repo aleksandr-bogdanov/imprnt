@@ -106,7 +106,7 @@ test("[IH10][PC30][MS30] Stop ends a turn whose copy stalls, and the turn ends s
   expect(await x.until(async () => (await x.h.sql`select 1 from jobs where chat = ${loft.id} and kind = 'file' and stopped_at is null`).length === 0, 70)).toBe(true);
   expect(await delivered(x, next.id)).toBe(true);
   expect(x.a.engines.calls().at(-1)!.stdin).toContain("[photo fern.jpg not downloaded yet. It comes with a later message.]");
-  expect(said(x, loft.place)).toContain("the photo has not downloaded yet, so your message went on without it. I keep trying.");
+  expect(said(x, loft.place)).toContain("the photo is still downloading, so your message went without it.");
 }, SLOW);
 
 test("[IH10][MS30][VN16] a copy that failed is tried again in the background, and once here goes with the person's next message", async () => {
@@ -124,11 +124,11 @@ test("[IH10][MS30][VN16] a copy that failed is tried again in the background, an
   // The shown cause is the fixed line for a refusing machine, never the Board's own words (X03).
   expect(row.copy_cause).toBe(line("copyUnavailable"));
   expect(row.copy_next_try_at).not.toBeNull();
-  expect(said(x, loft.place)).toContain("the photo has not downloaded yet, so your message went on without it. I keep trying.");
+  expect(said(x, loft.place)).toContain("the photo is still downloading, so your message went without it.");
   // The Board answers again: the copy comes at its next try, and the person is told it goes with their next message.
   boardFor(x, real);
   expect(await x.until(async () => (await x.h.sql`select copy_path from files`)[0].copy_path !== null, 70)).toBe(true);
-  expect(await x.until(() => said(x, loft.place).includes("the photo has arrived now. It goes to the chat with your next message."), 5)).toBe(true);
+  expect(await x.until(() => said(x, loft.place).includes("the photo has arrived. It goes with your next message."), 5)).toBe(true);
   const [f] = await x.h.sql`select id, copy_path from files`;
   x.a.engines.script({ steps: [{ text: "Now I see it." }] });
   const next = x.h.discord.say(loft.place, "111", "and now?");
@@ -187,7 +187,7 @@ test("[IH10][MS30] a file the main machine saves late, for a chat on the added m
   expect(x.a.engines.calls()[0]!.stdin).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
   release();
   expect(await x.until(async () => (await x.h.sql`select copy_path from files`)[0].copy_path !== null, 10)).toBe(true);
-  const arrived = "the photo has arrived now. It goes to the chat with your next message.";
+  const arrived = "the photo has arrived. It goes with your next message.";
   expect(await x.until(() => said(x, loft.place).includes(arrived), 5)).toBe(true);
   await x.run(3);
   expect(said(x, loft.place).split(arrived).length - 1).toBe(1);

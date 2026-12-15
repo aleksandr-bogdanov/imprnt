@@ -92,13 +92,22 @@ test("[LG10][LG03][LG04] a provider's page lists every machine that can hold its
 test("[LG05][LG09] a Claude login finishes when the browser sign-in does: the code its approval page shows is pasted on the Board and written to the login; it reads \"not verified yet\" until a real reply proves it, then \"logged in\"", async () => {
   const { h, b, general } = await setUp(OPUS);
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=abc", paste: true, then: "finish" } });
-  await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
+  // Until the machine has the link, the page reads itself again.
+  expect((await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" })).html).toContain(`http-equiv="refresh" content="3; url=/providers/claude-code"`);
   const line = `Claude on ${h.t.machine} needs a new sign-in. Open https://claude.ai/oauth/authorize?code=true&state=abc, approve it, and paste the code it shows on the Board http://${h.t.machine}:${b.port}. The link works for 15 minutes.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const [row] = await loginRows(h);
-  expect((await b.get("/providers/claude-code")).text).toContain("The code the approval page shows");
+  const waits = await b.get("/providers/claude-code");
+  expect(waits.text).toContain("The code the approval page shows");
+  // With a code to paste, the page's script watches the sign-in instead, so nothing typed is lost.
+  const watch = `data-watch="${row.id}:waiting"`;
+  expect(waits.html).toContain(watch);
+  expect(waits.html).not.toContain("http-equiv=\"refresh\"");
   const code = madeUp("pasted-");
-  await b.post("/providers/claude-code/code", { id: String(row.id), code });
+  const sent = await b.post("/providers/claude-code/code", { id: String(row.id), code });
+  expect(sent.text).toContain("Checking the code");
+  expect(sent.html).toContain(watch);
+  expect(sent.text).not.toContain("The code the approval page shows");
   expect(await until(h, async () => (await loginRows(h))[0].state === "done")).toBe(true);
   // The login got a code; which one, the test of the hand-over shows, as no record of the fake's holds it.
   expect(readFileSync(join(h.t.engines.dir, "pasted"), "utf8")).toBe("received");
@@ -107,7 +116,9 @@ test("[LG05][LG09] a Claude login finishes when the browser sign-in does: the co
   expect((await h.sql`select count(*)::int as n from secrets where name like 'codes/%'`)[0].n).toBe(0);
   expect(await copiesOf(h.t.root, [h.t.home], h.sql, code)).toEqual([]);
   expect(existsSync(join(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), ".credentials.json"))).toBe(true);
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not checked yet`);
+  const done = await b.get("/providers/claude-code");
+  expect(done.text).toContain(`${h.t.machine}: Not checked yet`);
+  expect(done.html).not.toContain("data-watch");
   h.script({});
   const m = h.discord.say(general, "111", "hello");
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
@@ -248,7 +259,7 @@ test("[LG08][LG13] a missing login is noticed by itself at a start: the engine r
   fakeLogin(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");
   h.t.clock.advance(5 * 60_000);
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect(await until(h, async () => (await lines(h, general)).includes(`Claude on ${h.t.machine} is signed in and works.`))).toBe(true);
+  expect(await until(h, async () => (await lines(h, general)).includes(`Claude on ${h.t.machine} is signed in.`))).toBe(true);
 }, SLOW);
 
 

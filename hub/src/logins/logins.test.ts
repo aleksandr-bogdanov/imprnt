@@ -96,7 +96,7 @@ for (const engine of ["codex", "opencode"] as const) test(`[LG08][LG28][MS15] ${
   await h.start();
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(8);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("key was refused"))).toEqual([`openrouter: the key was refused, so messages in ${md!.name} wait. Set the key again on the Board. Nothing is lost.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("refused the key"))).toEqual([`openrouter refused the key, so messages in ${md!.name} wait. Set it again on the Board.`]);
   const side = await h.chat(id, "discord", "shopping");
   const other = h.discord.say(side.place, "111", "also hello");
   await h.run(8);
@@ -113,7 +113,7 @@ for (const engine of ["codex", "opencode"] as const) test(`[LG08][LG28][MS15] ${
   await b.post("/secrets/set", { name: "keys/openrouter", value: "invented-replacement-key" });
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, other.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("key was refused"))).toHaveLength(1);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("refused the key"))).toHaveLength(1);
 }, SLOW);
 
 for (const recovery of [false, true]) test(`[LG08][LG11][LG13][X35] key ${recovery ? "recovery" : "warning"} and its marker survive a failed post together (review M1)`, async () => {
@@ -153,7 +153,7 @@ test("[X03][X18] provider error with an endpoint URL is catalog text in chat (ni
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(10);
   const row = (await h.sql`select reason from turns order by id limit 1`)[0];
-  expect(row.reason).toBe("its model provider could not complete the request: “No endpoints found that support tool use”");
+  expect(row.reason).toBe("the model provider had an error: “No endpoints found that support tool use”");
   expect((await h.card(m.id))!.text).not.toContain("openrouter.ai");
 }, SLOW);
 
@@ -236,7 +236,7 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   // No message is dropped: they wait, none failed, and the card says why.
   for (const x of [m, n]) expect((await h.message(x.id)).outcome).toBeNull();
   expect((await h.message(m.id)).held ?? (await h.message(n.id)).held).toBe("login");
-  expect((await h.card(m.id) ?? await h.card(n.id))!.text).toContain("the model login was refused. Someone needs to sign in again.");
+  expect((await h.card(m.id) ?? await h.card(n.id))!.text).toContain("signed out. Sign in again on the Board");
   expect((await h.sql`select state from logins`)[0].state).toBe("broken");
   // Nothing runs to test the login: no engine start until the retry is due.
   const starts = h.t.engines.calls().length;
@@ -248,7 +248,7 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, n.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  const works = `Claude login on ${h.t.machine} works again.`;
+  const works = `Claude on ${h.t.machine} works again.`;
   expect((await lines(h, md!.place)).filter((l) => l === works)).toEqual([works]);
   expect((await lines(h, sd!.place)).filter((l) => l === works)).toEqual([works]);
   expect((await h.sql`select state from logins`)[0].state).toBe("works");
@@ -276,8 +276,8 @@ test("[LG40] a key whose provider says the account has no credit: the message wa
   await h.run(8);
   for (const x of [m, o]) expect((await h.message(x.id)).outcome).toBeNull();
   const told = (await lines(h, md!.place)).filter((l) => l.includes("out of credit"));
-  expect(told).toEqual(["openrouter: the key's account is out of credit, so messages in keyed and other wait. Nothing is lost. Add credit on openrouter's site, or change the chat's agent setup on its Board page. I try again every 2 min."]);
-  expect((await h.card(m.id))!.text).toContain("the key's account has no credit left. Your message is kept and answered once credit is back.");
+  expect(told).toEqual(["openrouter key is out of credit, so messages in keyed and other wait. Top it up or switch preset. I check every 2 min."]);
+  expect((await h.card(m.id))!.text).toContain("the key is out of credit. Top it up and I answer");
   const [w] = await h.sql`select * from warnings where kind = 'out-of-credit'`;
   expect<string>(said(w.what)).toBe("openrouter: out of credit since 30 Nov 2026 at 09:00.");
   const b = await testBoard(h.t);
@@ -298,7 +298,7 @@ test("[LG40] a key whose provider says the account has no credit: the message wa
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, o.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("credit again"))).toEqual(["openrouter has credit again. The waiting messages are answered now."]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("credit again"))).toEqual(["openrouter has credit again. Answering now."]);
   expect(await h.sql`select * from warnings where kind = 'out-of-credit'`).toEqual([]);
 }, SLOW);
 
@@ -351,7 +351,7 @@ releaseTest("[MS15][LG28] a provider that fails is told only on its second failu
   expect(await h.sql`select * from warnings where kind = 'out-of-credit'`).toEqual([]);
   // The first failure: nobody hears of it.
   expect(await h.sql`select * from warnings where kind = 'provider-failing'`).toEqual([]);
-  expect((await h.card(m.id))?.text ?? "").toContain("last attempt failed");
+  expect((await h.card(m.id))?.text ?? "").toContain("Trying again in");
   expect(h.t.engines.calls().length).toBe(1);
   // OpenCode's own free-usage limit is the provider failing too (to-session-error.ts: provider.free-limit).
   h.script({ steps: [{ refuse: { opencode: { type: "provider.free-limit", message: "Free usage limit reached" } } }] });
@@ -359,8 +359,8 @@ releaseTest("[MS15][LG28] a provider that fails is told only on its second failu
   expect(h.t.engines.calls().length).toBe(2);
   await h.run(3);
   const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-  expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: its model provider could not complete the request: “Free usage limit reached”.");
-  expect((await h.card(m.id))!.text).toMatch(/the last attempt failed: its model provider could not complete the request: “Free usage limit reached”\. Next try in \d+ s\./);
+  expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: the model provider had an error: “Free usage limit reached”.");
+  expect((await h.card(m.id))!.text).toMatch(/the model provider had an error: “Free usage limit reached”\. Trying again in \d+ s/);
   h.script({});
   await h.run(5 * 60);
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
@@ -442,7 +442,7 @@ releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pi
   await h.run(5 * 60);
   for (const m of [c, x]) expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("works again")).sort()).toEqual([`ChatGPT login on ${h.t.machine} works again.`, `Claude login on ${h.t.machine} works again.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("works again")).sort()).toEqual([`ChatGPT on ${h.t.machine} works again.`, `Claude on ${h.t.machine} works again.`]);
   // Codex's "Connection failed: ..." (protocol/src/error.rs, ConnectionFailed) is the provider failing: the message waits.
   h.script({ steps: [{ die: "Connection failed: error sending request for url (https://chatgpt.com/backend-api/codex/responses)" }] });
   const f = h.discord.say(codex.place, "111", "again");
@@ -505,7 +505,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   await h.run(6);
   expect(harvester.runs).toEqual([]);
   expect(h.t.engines.calls().length).toBe(starts);
-  expect((await lines(h, md!.place)).some((l) => l.includes("the plan's usage window is used up"))).toBe(true);
+  expect((await lines(h, md!.place)).some((l) => l.includes("the plan is used up until"))).toBe(true);
   // Released: the compact asked again runs, and its handover runs in Mara's own login's home.
   await h.sql`delete from windows`;
   rmSync(join(engineHome(h.t.home, "claude-code", `person-${mara}`), ".credentials.json"));
@@ -517,7 +517,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   expect(handover.env.CLAUDE_CONFIG_DIR).toBe(engineHome(h.t.home, "claude-code", `person-${mara}`));
   // Its login refused: the login's state says so, as a turn's would, and the compact, which cannot run now, says why.
   expect((await h.sql`select state from logins where login = ${`person-${mara}`}`)[0].state).toBe("broken");
-  expect((await lines(h, md!.place)).some((l) => l.includes("the model login was refused"))).toBe(true);
+  expect((await lines(h, md!.place)).some((l) => l.includes("signed out. Sign in again on the Board"))).toBe(true);
   // A message meanwhile waits on the refused login, and is answered once the login works again.
   const w = h.discord.say(md!.place, "111", "still there?");
   await h.run(4);
@@ -597,8 +597,8 @@ test("[EN32][LG40][MS15] a chat on its fallback is the fallback's: a key out of 
   await h.run(6);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(CODEX_KEY));
   expect((await h.message(m.id)).held).toBe("credit");
-  expect((await cardUntil(h, m.id, (t) => t.includes("credit")))).toContain("the key's account has no credit left.");
-  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([`openai: the key's account is out of credit, so messages in General wait. Nothing is lost. Add credit on openai's site, or change the chat's agent setup on its Board page. I try again every 30 min.`]);
+  expect((await cardUntil(h, m.id, (t) => t.includes("credit")))).toContain("the key is out of credit.");
+  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([`openai key is out of credit, so messages in General wait. Top it up or switch preset. I check every 30 min.`]);
 }, SLOW);
 
 /** OpenAI's error body for an organization with no prepaid credit left (OpenAI API docs, Error codes). */
@@ -615,8 +615,8 @@ test("[LG40] OpenAI's 429 `credit_balance_exhausted` is out of credit, read befo
   const m = h.discord.say(md!.place, "111", "plan the week");
   await h.run(6);
   expect((await h.message(m.id)).held).toBe("credit");
-  expect((await h.card(m.id))!.text).toContain("the key's account has no credit left.");
-  const credit = (who: string) => `openai: the key's account is out of credit, so messages in ${who} wait. Nothing is lost. Add credit on openai's site, or change the chat's agent setup on its Board page. I try again every 30 min.`;
+  expect((await h.card(m.id))!.text).toContain("the key is out of credit.");
+  const credit = (who: string) => `openai key is out of credit, so messages in ${who} wait. Top it up or switch preset. I check every 30 min.`;
   expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General")]);
   // Sam's chat is on the key, and nothing of his waits: nobody tells him his chats wait.
   expect((await lines(h, sd!.place)).filter((l) => l.includes("out of credit"))).toEqual([]);
@@ -664,9 +664,9 @@ releaseTest("[LG28] OpenCode invalid provider output is held and told on its sec
     expect((await runUntil(h, m.id, (r) => r.held !== null)).held).toBe("provider");
     expect((await h.message(m.id)).outcome).toBeNull();
     await h.run(5 * 60);
-    expect(await cardUntil(h, m.id, (t) => t.includes("last attempt failed"))).toContain("the last attempt failed: its model provider could not complete the request: “The provider's answer could not be read”.");
+    expect(await cardUntil(h, m.id, (t) => t.includes("Trying again in"))).toContain("the model provider had an error: “The provider's answer could not be read”.");
     const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-    expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: its model provider could not complete the request: “The provider's answer could not be read”.");
+    expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: the model provider had an error: “The provider's answer could not be read”.");
     h.script({});
     await h.run(5 * 60);
     expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
@@ -715,7 +715,7 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   const m = h.discord.say(chat!.place, "111", "Hello");
   await h.run(5);
   expect((await h.message(m.id)).held).toBe("provider");
-  expect((await h.card(m.id))?.text ?? "").toContain("last attempt failed");
+  expect((await h.card(m.id))?.text ?? "").toContain("Trying again in");
   // The retry streams a reply and then waits on its model: the provider has not yet answered a try.
   const release = join(h.t.root, "retry-result.json");
   h.script({ steps: [{ text: "Trying again." }, { wait: release }] });
@@ -725,9 +725,9 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   expect(await cardUntil(h, m.id, (text) => text.includes("writing a reply"), 20)).toContain("writing a reply");
   expect((await h.message(m.id)).held).toBeNull();
   await h.run(3, ["turn"]);
-  expect((await h.card(m.id))!.text).toContain("the last attempt failed: its model provider could not complete the request: “Rate limited upstream”");
+  expect((await h.card(m.id))!.text).toContain("the model provider had an error: “Rate limited upstream”");
   writeFileSync(release, JSON.stringify([{ text: "Recovered." }]));
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await h.card(m.id))?.text ?? "").not.toContain("last attempt failed");
+  expect((await h.card(m.id))?.text ?? "").not.toContain("Trying again in");
 }, SLOW);

@@ -482,7 +482,7 @@ for (const kept of [false, true]) test(`[MS19] OpenCode thinking text never beco
     const m = h.discord.say(chat.place, "111", "Remember or recall the note");
     expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
     expect((await h.message(m.id)).answer).toBe(expected);
-    expect((await h.said("discord", chat.place)).at(-1)).toBe(expected || "-# the agent returned an empty answer. Please try again.");
+    expect((await h.said("discord", chat.place)).at(-1)).toBe(expected || "-# the agent said nothing. Ask again.");
   }
   expect(h.t.engines.calls()).toHaveLength(kept ? 1 : 7);
 }, SLOW);

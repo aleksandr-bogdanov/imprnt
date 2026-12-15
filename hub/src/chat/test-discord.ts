@@ -93,6 +93,8 @@ export class FakeDiscord {
   sessions = new Map<string, { events: any[] }>();
   /** Get Gateway Bot answered only once this resolves. */
   holdGateway: Promise<void> | null = null;
+  /** The message each press was under, by the press. */
+  private readonly pressedUnder = new Map<string, string>();
   private waitingPresses = new Map<string, { resolve(): void; expires: number }>();
   private seq = 0;
   /** The platform's clock: a message's id and time are taken from it. A test hands it the Hub's pinned clock. */
@@ -292,6 +294,7 @@ export class FakeDiscord {
     const user = this.users.get(account) ?? { id: account, username: `user${account}`, global_name: null };
     const id = this.id();
     const token = `interaction-token-${id}`;
+    this.pressedUnder.set(id, message);
     const d = {
       id, token, type: 3, application_id: this.application.id, channel_id: m.channel_id, message: this.shown(m, false),
       data: { custom_id: customId, component_type: 2 }, ...(opts.dm ? { user } : { guild_id: this.channels.get(m.channel_id)!.guild_id, member: { user, roles: this.servers.get(this.channels.get(m.channel_id)!.guild_id)!.members.get(account) ?? [] } }),
@@ -515,6 +518,9 @@ export class FakeDiscord {
     if ((m = p.match(/^\/interactions\/(\d+)\/([^/]+)\/callback$/)) && req.method === "POST") {
       if (!this.waitingPresses.has(m[1]!) || this.waitingPresses.get(m[1]!)!.expires <= this.now().getTime() || m[2] !== `interaction-token-${m[1]}`) return this.json({ message: "Unknown interaction", code: 10062 }, 404);
       this.interactions.set(m[1]!, body);
+      // UPDATE_MESSAGE edits the message the pressed button is under.
+      const under = body.type === 7 ? this.messages.find((x) => x.id === this.pressedUnder.get(m![1]!)) : undefined;
+      if (under && body.data?.components) under.components = body.data.components;
       this.waitingPresses.get(m[1]!)!.resolve();
       return new Response(null, { status: 204 });
     }

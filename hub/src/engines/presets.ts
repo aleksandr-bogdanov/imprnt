@@ -22,6 +22,23 @@ export function effortNamed(_engine: Engine, effort: unknown): effort is string 
 
 const EFFORT = /^[A-Za-z0-9_-]{1,32}$/;
 
+/**
+ * The efforts each engine takes before one of its runs listed its own for a model (EN25): Claude Code's are the values of
+ * its --effort, Codex's those of model_reasoning_effort, and OpenCode's depend on the model, so only its default is known.
+ */
+const ENGINE_EFFORTS: Record<Engine, readonly string[]> = {
+  "claude-code": ["low", "medium", "high", "xhigh", "max"], codex: ["low", "medium", "high", "xhigh"], opencode: ["default"],
+};
+
+const EFFORT_ORDER = ["default", "minimal", "low", "medium", "high", "xhigh", "max"];
+
+/** The efforts the Board offers for an engine, least first: what its runs listed, else what it is known to take, and always the one set now. */
+export function effortsOf(engine: Engine, listed: readonly string[] = [], now?: string): string[] {
+  const rank = (e: string) => { const i = EFFORT_ORDER.indexOf(e); return i < 0 ? EFFORT_ORDER.length : i; };
+  const all = new Set([...(engine === "opencode" ? ["default"] : []), ...(listed.length ? listed : ENGINE_EFFORTS[engine]), ...(now ? [now] : [])]);
+  return [...all].sort((a, b) => rank(a) - rank(b));
+}
+
 /** Who pays for each engine (EN02): Claude Code on a Claude plan, Codex on a ChatGPT plan or a key, OpenCode on a key. */
 export const PAYS: Record<Engine, readonly ("plan" | "key")[]> = { "claude-code": ["plan"], codex: ["plan", "key"], opencode: ["key"] };
 
@@ -53,7 +70,7 @@ export interface Preset {
   background?: number;
   notice?: number;
   hold?: number;
-  /** Its model sees images: a chat on it gets a photo as a file, never a reader's description of it (VN20). Not part of the ID. */
+  /** Set by the Board from the model's own listing when the preset is saved, never by a person: an OpenCode model sees images (VN20). Not part of the ID. */
   images?: boolean;
 }
 
@@ -107,6 +124,12 @@ export function presetId(p: Pick<Preset, (typeof PRESET_SETTINGS)[number]>): str
 export function presetName(p: Preset): string {
   return p.description ?? line("presetNamed", { engine: line(ENGINE_NAMES[p.engine]), model: p.model });
 }
+
+/**
+ * Whether a preset's model sees images, so a chat on it gets a photo as a file, never a reader's description (VN20).
+ * Every Claude and Codex model does; for a model of OpenCode's providers the Board keeps what the provider lists.
+ */
+export const seesImages = (p: Pick<Preset, "engine" | "images">): boolean => p.images ?? p.engine !== "opencode";
 
 /** The models a chat on this preset may run: its own first, then the ones it offers (EN26). Nothing is added by code (EN06). */
 export function modelsOf(p: Preset): string[] {
@@ -469,23 +492,45 @@ export function setLines(a: Agents, id: string, typed: Partial<Record<"backgroun
   return checked({ ...a, presets: a.presets.map((x) => (presetId(x) === id ? next : x)) });
 }
 
+/** Every place the settings name a preset by its ID, moved to the ID that takes its place. */
+function renamed(a: Agents, from: string, to: Preset): Agents {
+  const id = presetId(to);
+  const seat = (x: SeatSetting): SeatSetting => {
+    if (x.setup !== from) return x;
+    const { model, ...rest } = x;
+    return { ...rest, setup: id, ...(model !== undefined && modelFor(to, model) !== null ? { model } : {}) };
+  };
+  const people = Object.fromEntries(Object.entries(a.people).map(([person, s]) => {
+    const own: PersonSetup = { ...s };
+    if (own.preset === from) { own.preset = id; if (own.model !== undefined && modelFor(to, own.model) === null) delete own.model; }
+    if (own.fallback === from) own.fallback = id;
+    if (own.council) own.council = own.council.map(seat);
+    if (own.councils) own.councils = Object.fromEntries(Object.entries(own.councils).map(([name, seats]) => [name, seats.map(seat)]));
+    return [person, own];
+  }));
+  return { ...a, household: a.household === from ? id : a.household, people };
+}
+
 /**
- * Changes what a setup has beyond its ID in one press (EN04): its name, its key, the models a chat may pick, whether its
- * model sees images, its room and, on a plan, its three lines. An empty name, room or line goes back to its default.
+ * Changes a preset in one press (EN04): its model and effort, its name, its key, the models a chat may pick, its room and,
+ * on a plan, its three lines. An empty name, room or line goes back to its default. Another model or effort gives it
+ * another ID, so everything in the settings that named it names the new one; its chats are moved by the caller.
  */
-export function editPreset(a: Agents, id: string, typed: { description: string; key?: string; models?: string[]; images: boolean; room: string; background?: string; notice?: string; hold?: string }): Changed {
+export function editPreset(a: Agents, id: string, typed: { model?: string; effort?: string; description: string; key?: string; models?: string[]; images?: boolean; room: string; background?: string; notice?: string; hold?: string }): Changed {
   const p = findPreset(a, id);
   if (!p) return { refused: line("presetGone") };
   const next: Preset = { ...p };
+  if (typed.model?.trim()) next.model = typed.model.trim();
+  if (typed.effort?.trim()) next.effort = typed.effort.trim();
   const name = typed.description.trim();
   if (name) next.description = name; else delete next.description;
   if (p.pays === "key" && typed.key?.trim()) next.key = typed.key.trim();
   if (typed.models !== undefined) {
-    // The setup's own model is always offered; it is not repeated in the list.
-    const others = typed.models.filter((m) => m && m !== p.model);
-    if (others.length) next.models = [p.model, ...others]; else delete next.models;
+    // The preset's own model is always offered; it is not repeated in the list.
+    const others = typed.models.filter((m) => m && m !== next.model);
+    if (others.length) next.models = [next.model, ...others]; else delete next.models;
   }
-  if (typed.images) next.images = true; else delete next.images;
+  if (typed.images) next.images = true; else if (typed.images === false) delete next.images;
   const room = typed.room.replace(/[\s,_]/g, "");
   if (room) next.room = /^\d+$/.test(room) ? Number(room) : NaN; else delete next.room;
   for (const k of ["background", "notice", "hold"] as const) {
@@ -494,7 +539,10 @@ export function editPreset(a: Agents, id: string, typed: { description: string; 
   }
   const why = presetProblem(next);
   if (why) return { refused: line("defaultNotSaved", { reason: why }) };
-  return checked({ ...a, presets: a.presets.map((x) => (presetId(x) === id ? next : x)) });
+  const to = presetId(next);
+  if (to !== id && findPreset(a, to)) return { refused: line("presetThere", { preset: presetName(findPreset(a, to)!) }) };
+  const presets = a.presets.map((x) => (presetId(x) === id ? next : x));
+  return checked(to === id ? { ...a, presets } : renamed({ ...a, presets }, id, next));
 }
 
 /**

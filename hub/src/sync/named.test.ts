@@ -101,18 +101,6 @@ test("[IH26] a named folder is used only when it is a full path to a Core vault 
   expect(await onMain(t, pushed)).toEqual({ reason: line("vaultSetting", { setting: "remote.origin.uploadpack" }) });
 });
 
-test("[X33][IH26] an engine may write neither the Hub's home nor a vault a person named: only Core writes a vault", () => {
-  const t = testHome();
-  mkdirSync(t.home.people, { recursive: true });
-  const notes = handVault(join(t.fakeHome, "notes"));
-  nameVault(t.home, 1, notes);
-  let names: string[] = [];
-  const input = { preset: { engine: "claude-code" }, prompt: "", person: "1", vault: notes, bare: true } as unknown as Parameters<typeof startOf>[1];
-  startOf({ home: t.home, programs: t.programs, hub: { bun: process.execPath, cli: "" } }, input, { start: (l) => { names = l.homeNames; return {} as ReturnType<Parameters<typeof startOf>[2]["start"]>; } }, "model", null);
-  expect(names).toContain(t.home.root);
-  expect(names).toContain(notes);
-});
-
 test("[BD49][IH26][SY07][SY01][BD60] Add a person with a vault they have: it is used where it is and joined to the shared notes there, nothing is made in the Hub's home, and its own first commit is the one the sync records; a folder refused adds nobody; Rename reaches it where it is", async () => {
   const r = await syncRig();
   const h = r.h;

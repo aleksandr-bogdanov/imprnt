@@ -264,6 +264,18 @@ export class Discord implements ChatApp {
     this.acknowledged.add(press);
   }
 
+  /** UPDATE_MESSAGE (7) edits the message in the answer itself, so the person sees the press land whatever the Hub is busy with. */
+  async takePress(press: Press): Promise<void> {
+    const rows = (press.components ?? []).map((row: any) => ({ ...row, components: (row.components ?? []).map((b: any) => ({ ...b, disabled: true, ...(b.custom_id === press.data ? { label: line("buttonWorking") } : {}) })) }));
+    if (!rows.length) { await this.answerPress(press); return; }
+    await this.call("POST", `/interactions/${press.id}/${press.token}/callback`, { type: 7, data: { components: rows } });
+    this.acknowledged.add(press);
+  }
+
+  async givePressBack(press: Press): Promise<void> {
+    if (press.components?.length) await this.call("PATCH", `/channels/${press.place}/messages/${press.message}`, { components: press.components });
+  }
+
   private gatewaySession: { id: string; url: string; token: string } | null = null;
   private sequence: number | null = null;
 
@@ -328,7 +340,7 @@ export class Discord implements ChatApp {
           const d = m.d;
           // `member` comes with a press in a server, `user` with one in a private chat (Discord's interaction object).
           const account = String(d.member?.user?.id ?? d.user?.id ?? "");
-          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.custom_id ?? "") }).catch(() => {});
+          void onPress({ id: String(d.id), token: String(d.token), application: String(d.application_id), place: String(d.channel_id ?? d.message?.channel_id ?? ""), message: String(d.message?.id ?? ""), account, data: String(d.data?.custom_id ?? ""), components: d.message?.components ?? [] }).catch(() => {});
         }
       };
       ws.onclose = (event) => {

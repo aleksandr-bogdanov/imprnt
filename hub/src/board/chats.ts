@@ -7,7 +7,7 @@ import { compactionText, parseCompaction, readSettings, type Settings } from "..
 import { engineName, resolveChange, setupEffortUnlisted, setupOf, type Asked } from "../chat/setup.ts";
 import { hubProgram, startOf } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
-import { findPreset, modelsOf, presetId, presetName, type Agents } from "../engines/presets.ts";
+import { effortsOf, findPreset, modelsOf, presetId, presetName, type Agents } from "../engines/presets.ts";
 import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { join } from "node:path";
@@ -380,7 +380,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
   // yet applied is said above it.
   const presetOptions = a.presets.map((p) => `<option value="${esc(presetId(p))}"${setup && presetId(setup.base) === presetId(p) ? " selected" : ""}>${esc(presetName(p))}</option>`).join("");
   const listed = setup ? d.listed?.[`${setup.preset.engine}/${setup.preset.provider}/${setup.model}`] ?? [] : [];
-  const efforts = setup ? [...new Set([...listed, setup.preset.effort])] : [];
+  const efforts = setup ? effortsOf(setup.preset.engine, listed, setup.preset.effort) : [];
   const options = (values: string[]) => values.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
   const asked = d.pending ? resolveChange(a, c, d.pending) : null;
   const pending = asked && !("refused" in asked) ? `<p class="note">${t(page, "chatChangePending", { parts: asked.parts })}</p>` : "";

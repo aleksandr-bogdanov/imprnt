@@ -50,10 +50,10 @@ test("[LG14][LG16][MS25] a used-up plan window is handled like a broken login: a
   await h.run(6);
   for (const x of [m, n]) expect((await h.message(x.id)).outcome).toBeNull();
   expect((await h.message(m.id)).held).toBe("plan");
-  expect((await h.card(m.id))!.text).toContain("the plan's usage window is used up. It resumes 30 Nov 2026 at 12:00.");
-  const hold = "Claude: the plan's usage window is used up. Messages are waiting and nothing is lost. I try again every 300 s and will say when it works. To go on now, change the chat's agent setup on its Board page, or set a fallback setup.";
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan"))).toEqual([hold]);
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude: the plan"))).toEqual([hold]);
+  expect((await h.card(m.id))!.text).toContain("the plan is used up until 30 Nov 2026 at 12:00");
+  const hold = "Claude plan is used up, so messages wait. I check every 300 s. To go on now, switch the chat to another preset.";
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([hold]);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([hold]);
   // Nothing tries before the reset.
   const starts = h.t.engines.calls().length;
   h.script({});
@@ -63,8 +63,8 @@ test("[LG14][LG16][MS25] a used-up plan window is handled like a broken login: a
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, n.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("works again"))).toEqual([`Claude login on ${h.t.machine} works again.`]);
-  expect((await lines(h, sd!.place)).filter((l) => l.includes("works again"))).toEqual([`Claude login on ${h.t.machine} works again.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("works again"))).toEqual([`Claude on ${h.t.machine} works again.`]);
+  expect((await lines(h, sd!.place)).filter((l) => l.includes("works again"))).toEqual([`Claude on ${h.t.machine} works again.`]);
 }, SLOW);
 
 test("[LG14][LG23] the three lines are each chat's own preset's: two presets in use with different lines and an unused lower one, and exactly the people and chats each line holds are told and held", async () => {
@@ -84,8 +84,8 @@ test("[LG14][LG23] the three lines are each chat's own preset's: two presets in 
   await answered(sd!.place, "222");
   await h.run(2);
   // 85%: past Mara's notice line of 80, under Sam's 92; under every hold line in use.
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude:"))).toEqual(["Claude: the plan window is 85% used. Proactive work is paused and your messages still go first."]);
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude:"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan:"))).toEqual(["Claude plan: 85% used. Background work is paused."]);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan:"))).toEqual([]);
   // 96%: Mara's chats are at their hold line of 95 and wait; Sam's are past his notice line and still answer.
   await reading(96);
   const held = h.discord.say(md!.place, "111", "still there?");
@@ -93,7 +93,7 @@ test("[LG14][LG23] the three lines are each chat's own preset's: two presets in 
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan's usage"))).toHaveLength(1);
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude:"))).toEqual(["Claude: the plan window is 96% used. Proactive work is paused and your messages still go first."]);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan:"))).toEqual(["Claude plan: 96% used. Background work is paused."]);
 }, SLOW);
 
 test("[LG14][LG16][MS15] each Claude window keeps its own name: a model's own weekly limit holds only that model; a chat waits until every window over its preset's hold line has reset, and its card names that time", async () => {
@@ -117,7 +117,7 @@ test("[LG14][LG16][MS15] each Claude window keeps its own name: a model's own we
   await h.run(4);
   expect((await h.message(opus.id)).held === "plan" && (await h.message(opus.id)).acked_at === null).toBe(true);
   // Opus's own week is over the hold line of 95 too: the chat resumes when it resets, a day after the 5 hours.
-  expect((await cardUntil(h, opus.id, (t) => t.includes("It resumes")))).toContain("the plan's usage window is used up. It resumes 1 Dec 2026 at 12:00.");
+  expect((await cardUntil(h, opus.id, (t) => t.includes("It resumes")))).toContain("the plan is used up until 1 Dec 2026 at 12:00");
   // The opus week, used up, does not hold sonnet; the 5 hours, at sonnet's hold line of 100, does. The sonnet chat's
   // message is read from Discord on its own tick, so the test waits until the Hub has stored and held it.
   expect(await runUntil(h, other.id, (r) => r.held === "plan")).toMatchObject({ held: "plan", acked_at: null });
@@ -157,13 +157,13 @@ test("[LG23] at the notice line each person who uses the plan gets one line and 
   const m = h.discord.say(md!.place, "111", "hello");
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  const notice = "Claude: the plan window is 91% used. Proactive work is paused and your messages still go first.";
-  expect((await lines(h, md!.place)).filter((l) => l.includes("plan window"))).toEqual([notice]);
+  const notice = "Claude plan: 91% used. Background work is paused.";
+  expect((await lines(h, md!.place)).filter((l) => l.includes("Claude plan:"))).toEqual([notice]);
   h.script({ rateLimits: [fiveHours("allowed_warning", 0.94)] });
   const n = h.discord.say(md!.place, "111", "again");
   expect((await runUntil(h, n.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("plan window"))).toEqual([notice]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("Claude plan:"))).toEqual([notice]);
   const [w] = await h.sql`select * from warnings where kind = 'plan-notice'`;
   expect<string>(said(w.what)).toBe("Claude: the plan window is 94% used.");
   expect((await b.get("/")).text).toContain("Claude: the plan window is 94% used.");
@@ -257,24 +257,24 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   for (const x of [m, g]) expect((await runUntil(h, x.id, (r) => r.delivered_at !== null, 90)).delivered_at).not.toBeNull();
   // Each chat harvested on the fallback, as its plan cannot run, then a handover the person sees, then the message.
   expect(harvester.runs.map((r) => [r.chat, r.engine])).toEqual([[Number(recipes.id), "opencode"], [Number(md!.id), "opencode"]].sort((x, y) => x[0] as number - (y[0] as number)));
-  for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} goes on in a fresh conversation from this handover:`))).toBe(true);
+  for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toBe(true);
   expect(h.t.engines.calls().slice(2).map((c) => c.engine)).toEqual(["opencode", "opencode", "opencode", "opencode"]);
   await h.run(3);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual(["Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General and recipes run on OpenCode qwen/qwen3-coder."]);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual(["Claude plan is used up until 30 Nov 2026 at 12:00. Until then General and recipes run on OpenCode qwen/qwen3-coder."]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([]);
   expect((await h.message(s.id)).acked_at).toBeNull();
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude: the plan"))).toHaveLength(1);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
   // After the reset each chat moves back: a harvest and a handover on the fallback, which can run, then its own again.
   const before = harvester.runs.length;
   await jump(h, 3 * 60 * 60);
   await h.run(10);
   expect(harvester.runs.slice(before).map((r) => r.engine)).toEqual(["opencode", "opencode"]);
   // Each move showed its own handover: one in, one back.
-  for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} goes on in a fresh conversation from this handover:`))).toHaveLength(2);
+  for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toHaveLength(2);
   expect((await h.sql`select fallback from chats where id in (${md!.id}, ${recipes.id})`).map((r: any) => r.fallback)).toEqual([null, null]);
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual([
-    "Your plan for Claude is used up. Until 30 Nov 2026 at 12:00, messages in General and recipes run on OpenCode qwen/qwen3-coder.",
-    "Your plan for Claude is back. Messages in General and recipes run on their chat's own setup again.",
+    "Claude plan is used up until 30 Nov 2026 at 12:00. Until then General and recipes run on OpenCode qwen/qwen3-coder.",
+    "Claude plan is back. General and recipes run on their own preset again.",
   ]);
   expect((await runUntil(h, s.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await answer(recipes.place, "111", "and now?");
@@ -299,7 +299,7 @@ test("[EN32] a move to the fallback whose harvest fails leaves the engine as it 
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBeNull();
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual([]);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan"))).toHaveLength(1);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
 }, SLOW);
 
 test("[LG16] at the hold line a person changes the chat's agent setup to a key on its Board page: the change runs on the key, never on the used-up plan, and the waiting message is answered on the key before the reset", async () => {
@@ -385,12 +385,12 @@ test("[EN32][EN22] a move back whose harvest fails leaves the engine as it was a
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["opencode"]);
   // The failed move says why, as any engine change does, once: tried again every Retry, it says nothing more (EN22).
-  const refused = "The change to General was not made: the harvest did not save its talk to the vault. Nothing was changed. Ask again.";
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("The change to"))).toEqual([refused]);
+  const refused = "General did not change: saving it to the vault failed.";
+  expect((await lines(h, md!.place)).filter((l) => l.includes(" did not change:"))).toEqual([refused]);
   await jump(h, 6 * 60);
   await h.run(3);
   expect(harvester.runs.length).toBeGreaterThan(1);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("The change to"))).toEqual([refused]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes(" did not change:"))).toEqual([refused]);
 }, SLOW);
 
 /** A Claude plan's 5-hour window used up until noon, or at a share of it, as its engine reported it. */
@@ -473,8 +473,8 @@ test("[EN32][EN12] a chat whose fallback is gone from the settings waits and say
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(8);
   expect((await h.message(m.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("is not started"))).toEqual([
-    "General is not started: the setup it was approved on was removed, and it never moves to another by itself. Pick its setup on its Board page, or ask in another of your chats.",
+  expect((await lines(h, md!.place)).filter((l) => l.includes("is stopped:"))).toEqual([
+    "General is stopped: its preset was removed. Pick another on its Board page.",
   ]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe("claude-code/sonnet/plan/gone");
   expect(harvester.runs).toEqual([]);
@@ -509,12 +509,12 @@ test("[EN32][X35] the move back is told once per person per hold: one chat back 
   await h.run(8);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBe(presetId(KEYED));
   const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Your plan for Claude is back"));
-  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General run on their chat's own setup again."]);
+  expect(await back()).toEqual(["Claude plan is back. General run on their own preset again."]);
   harvester.failFor.clear();
   await jump(h, 6 * 60);
   await h.run(5);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBeNull();
-  expect(await back()).toEqual(["Your plan for Claude is back. Messages in General run on their chat's own setup again."]);
+  expect(await back()).toEqual(["Claude plan is back. General run on their own preset again."]);
 }, SLOW);
 
 test("[LG16] a window with a new reset never carries the old percentage: a reading that names no percent leaves it unknown, and nothing holds on it", async () => {

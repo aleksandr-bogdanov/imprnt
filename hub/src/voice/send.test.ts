@@ -81,7 +81,7 @@ test("[VN28] a file too big for the platform is sent as an archive in parts, eac
   const parts = h.discord.messages.filter((m) => m.channel_id === dc!.place && m.posted).flatMap((m) => m.posted!.map((p) => ({ ...p, caption: m.content, bytes: (p as any).bytes as Uint8Array })));
   expect(parts.map((p) => p.name)).toEqual(["holiday.mov.zip.001", "holiday.mov.zip.002", "holiday.mov.zip.003"]);
   for (const p of parts) expect(p.bytes.length).toBeLessThanOrEqual(20 * 1024 * 1024);
-  expect(parts.map((p) => p.caption)).toEqual(["-# holiday.mov is 41 MB, more than Discord takes, so it comes in 3 parts. Open the first part to join them.", "", ""]);
+  expect(parts.map((p) => p.caption)).toEqual(["-# holiday.mov is 41 MB, too big for Discord, so it comes in 3 parts. Open the first one to join them.", "", ""]);
   // Joined in order, the parts are a ZIP that holds the file as it was.
   const dir = mkdtempSync("/tmp/imprnt-zip-");
   try {

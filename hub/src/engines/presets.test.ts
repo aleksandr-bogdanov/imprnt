@@ -191,7 +191,7 @@ test("[EN25][MS25] the latest engine choices include its held effort even withou
     expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === effort)).toBe(true);
   }
   // The first run on deep ends without an answer, after the engine took the effort.
-  h.script({ steps: [{ die: "engine closed unexpectedly" }] });
+  h.script({ steps: [{ die: "the engine closed unexpectedly" }] });
   const first = h.discord.say(deep.place, "111", "hello");
   expect(await until(h, async () => !!(await h.message(first.id))?.outcome || (await h.message(first.id))?.held === "setup")).toBe(true);
   expect((await h.message(first.id)).held).toBeNull();
@@ -289,7 +289,7 @@ test("[EN25] an effort missing from the engine's latest list is refused as a set
   await h.sql`insert into engine_programs (machine, engine) values ('attic', 'opencode')`;
   expect((await b.post("/presets/add", { ...form, version: readSettings(h.t.home.settings).version })).text).toContain(`Not added: ${said}`);
   expect(readFileSync(h.t.home.settings, "utf8")).toBe(before);
-  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort: "none" })).text).toContain(`The change to Budget was not made: ${said}.`);
+  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort: "none" })).text).toContain(`Budget did not change: ${said}.`);
   expect(await h.sql`select 1 from requests where chat = ${c.id}`).toHaveLength(0);
   // A run on the listed default effort brings the engine's latest list, which names none.
   const first = h.discord.say(c.place, "111", "hello");
@@ -534,8 +534,8 @@ for (const engine of ["opencode", "codex"] as const) for (const override of [fal
     expect(saved).toBe(override ? effort : null);
     expect(saved ?? preset.effort).toBe(effort);
     expect(fields.effort).toBe(effort);
-    // Nothing is listed for the model yet: the effort it runs on is the one choice, never a fixed list (EN25).
-    expect([...form.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1])).toEqual([effort]);
+    // Nothing is listed for the model yet: what the engine is known to take is offered, with the effort it runs on (EN25).
+    expect([...form.match(/<datalist[^>]*>([\s\S]*?)<\/datalist>/)![1]!.matchAll(/<option value="([^"]*)"/g)].map((o) => o[1])).toContain(effort);
   }, SLOW);
 }
 
@@ -567,7 +567,7 @@ test("[EN25] an effort name is 1 to 32 letters, digits, - or _: any other is ref
   const { h, mara } = await household({ preset: OPUS });
   const c = await h.chat(mara.id, "discord", "Budget");
   const b = await testBoard(h.t);
-  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(OPUS), model: "opus", effort: "x".repeat(33) })).text).toContain(`The change to Budget was not made: ${why}.`);
+  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(OPUS), model: "opus", effort: "x".repeat(33) })).text).toContain(`Budget did not change: ${why}.`);
   expect(await h.sql`select 1 from requests where chat = ${c.id}`).toHaveLength(0);
 }, SLOW);
 
@@ -579,7 +579,7 @@ test("[EN23] a preset has a one-line description, shown where it is set up; with
   await press("/presets/add", OPUS_FORM);
   const page = (await b.settings()).text;
   expect(page).toContain("Opus on your Claude plan");
-  expect(page).toContain(`OpenCode ${DEFAULT_MODEL}`);
+  expect(page).toContain(`${DEFAULT_MODEL} on OpenRouter`);
   // Nobody reads or types an ID.
   expect(page).not.toContain(presetId(OPUS));
 }, SLOW);
@@ -590,9 +590,9 @@ test("[EN24] a chat names a preset in plain words, by its description or a model
   const a: Agents = { ...DEFAULT_AGENTS(), presets: [OPUS, CODEX_KEY, sonnetKey, sonnetPlan] };
   expect<unknown>(presetNamedBy(a, "Opus on your claude plan")).toEqual({ id: presetId(OPUS), preset: OPUS });
   expect<unknown>(presetNamedBy(a, "gpt-5.5")).toEqual({ id: presetId(CODEX_KEY), preset: CODEX_KEY });
-  expect<unknown>(presetNamedBy(a, "sonnet")).toEqual({ refused: "sonnet fits an agent setup on a plan and one on a key, so none is picked: OpenCode anthropic/sonnet, Claude Code sonnet. Name one by its description." });
+  expect<unknown>(presetNamedBy(a, "sonnet")).toEqual({ refused: "sonnet fits an agent preset on a plan and one on a key, so none is picked: OpenCode anthropic/sonnet, Claude Code sonnet. Name one by its description." });
   expect<unknown>(presetNamedBy(a, "Claude Code sonnet")).toEqual({ id: presetId(sonnetPlan), preset: sonnetPlan });
-  expect<unknown>(presetNamedBy(a, "gemini")).toEqual({ refused: "gemini names no agent setup. The household has: Opus on your Claude plan, Codex gpt-5.5, OpenCode anthropic/sonnet, Claude Code sonnet." });
+  expect<unknown>(presetNamedBy(a, "gemini")).toEqual({ refused: "gemini names no agent preset. The household has: Opus on your Claude plan, Codex gpt-5.5, OpenCode anthropic/sonnet, Claude Code sonnet." });
 });
 
 test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, and the preset ID stays", () => {
@@ -602,7 +602,7 @@ test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, 
   expect(modelFor(offering, "sonnet")).toBe("sonnet");
   expect(modelFor(offering, "gpt-5.5")).toBeNull();
   expect(presetId(offering)).toBe(presetId(OPUS));
-  expect(presetProblem({ ...CODEX_KEY, models: ["gpt-5.5-mini"] })).toBe("only a Claude Code setup can let chats switch models");
+  expect(presetProblem({ ...CODEX_KEY, models: ["gpt-5.5-mini"] })).toBe("only a Claude Code preset can let chats switch models");
   // A person's default model is one their preset offers.
   const a: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, offering] };
   const picked = setPerson(a, "Mara Lind", { preset: presetId(offering), model: "haiku" });
@@ -617,8 +617,8 @@ test("[EN27] removing a preset that a person's default or the household's defaul
   await press("/presets/add", OPUS_FORM);
   await press("/presets/person", { person: rossi!, preset: presetId(OPUS), model: "", machine: "" });
   const before = readFileSync(t.home.settings, "utf8");
-  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: Dr Rossi's new chats still use Opus on your Claude plan. Move them to another setup first");
-  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household default still use OpenCode ${DEFAULT_MODEL}. Move them to another setup first`);
+  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: Dr Rossi's new chats still use Opus on your Claude plan. Move them to another preset first");
+  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household default still use OpenCode ${DEFAULT_MODEL}. Move them to another preset first`);
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   // Once nothing names it, it goes.
   await press("/presets/person", { person: rossi!, preset: "", model: "", machine: "" });

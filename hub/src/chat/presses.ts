@@ -25,22 +25,35 @@ async function ownerOf(sql: SQL, kind: string, id: number): Promise<{ person: nu
 }
 
 export async function handlePress(deps: PressDeps, platform: Platform, press: Press): Promise<void> {
-  const { sql, clock } = deps;
   const app = deps.apps[platform];
   if (!app) return;
-  if (platform === "discord") await app.answerPress(press);
+  const question = press.data.startsWith("q:");
+  if (platform === "discord") await (question && app.takePress ? app.takePress(press) : app.answerPress(press));
+  try {
+    const decided = await pressed(deps, platform, app, press);
+    // A press that decided nothing, such as someone else's or one on an older version: the question's message is edited back to its buttons.
+    if (question && app.takePress && !decided) await deps.sql`update questions set shown = null where id = ${Number(press.data.split(":")[1]) || 0} and platform_id = ${press.message}`;
+  } catch (e) {
+    if (question) await app.givePressBack?.(press).catch(() => {});
+    throw e;
+  }
+}
+
+/** Carries a press out; true when it decided its question. */
+async function pressed(deps: PressDeps, platform: Platform, app: ChatApp, press: Press): Promise<boolean> {
+  const { sql, clock } = deps;
   const [kind, ...rest] = press.data.split(":");
   const ids = rest.map(Number);
   // Only the Hub's own button ids, numbers the store holds after their kind; anything else is answered and changes
   // nothing, so no press can fail every time and hold Telegram's read position for good.
-  if (!rest.length || rest.some((x) => !/^\d{1,15}$/.test(x)) || !["stop", "withdraw", "q", "secret"].includes(kind!)) { await app.answerPress(press); return; }
+  if (!rest.length || rest.some((x) => !/^\d{1,15}$/.test(x)) || !["stop", "withdraw", "q", "secret"].includes(kind!)) { await app.answerPress(press); return false; }
   const person = await personOf(sql, platform, press.account);
   const owner = await ownerOf(sql, kind!, ids[0]!);
   // Stop and a secret's Show are any household person's (PC30 SE13); Withdraw and a question's buttons only their
   // owner's, and a message with no person has none.
   const theirs = kind === "stop" || kind === "secret" ? person !== null : owner !== null && Number(owner.person) === person;
   if (platform !== "discord" || (!theirs && owner)) await app.answerPress(press, theirs ? undefined : owner ? line("questionNotYours", { person: owner.name }) : undefined);
-  if (!theirs) return;
+  if (!theirs) return false;
   if (kind === "secret") await pressShow(sql, ids[0]!, person!, press);
   else if (kind === "stop") {
     // Any of the household's people may stop a turn: the card belongs to the chat (PC30). The turn's machine ends it.
@@ -60,5 +73,7 @@ export async function handlePress(deps: PressDeps, platform: Platform, press: Pr
     const out = await decide(kinds, ids[0]!, ids[1]!, ids[2]!, person, clock.now());
     if (out.decided && out.approve) await follow(kinds, out.row);
     else if (!out.decided && out.look) await lookAt(kinds, out.look);
+    return out.decided;
   }
+  return false;
 }

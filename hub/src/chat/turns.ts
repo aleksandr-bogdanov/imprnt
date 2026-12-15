@@ -1,5 +1,6 @@
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
+import { QUIET } from "./questions.ts";
 import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Clock } from "../clock.ts";
@@ -8,7 +9,7 @@ import { DRIVERS, SESSIONS } from "../engines/engines.ts";
 import { folderOf as sessionFolderOf, runSessionTurn, runOnce, type Sessions } from "../engines/session.ts";
 import { askerOf } from "./asker.ts";
 import { refusedEffort } from "../engines/efforts.ts";
-import { ENGINE_NAMES, presetName, roomOf, type Preset } from "../engines/presets.ts";
+import { ENGINE_NAMES, presetName, roomOf, seesImages, type Preset } from "../engines/presets.ts";
 import { linkFree, vaultPath } from "../home.ts";
 import type { Log } from "../log.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -226,7 +227,7 @@ async function ready(deps: TurnLoopDeps, chat: ChatRow, message: MessageRow): Pr
     // A message its image reader's effort holds is not taken again, so its card stays without Stop and no engine
     // starts, until the reader's setup changes (EN25 MS25).
     const readerKey = warningKey(deps.machine, "effort-refused", readerSubject(chat.id));
-    if (message.held === "setup" && !runs.preset.images && (await sql`select 1 from warnings where key = ${readerKey}`).length) {
+    if (message.held === "setup" && !seesImages(runs.preset) && (await sql`select 1 from warnings where key = ${readerKey}`).length) {
       const reader = await photoReader(deps.turn, chat, settings.settings, kind);
       if (reader && typeof reader !== "string" && (await refusedEffort(sql, reader, reader.model, deps.machine))) return "waits";
     }
@@ -458,13 +459,18 @@ export async function settle(deps: Pick<TurnLoopDeps, "sql" | "clock" | "apps">,
   const kind = (await sql`select coalesce(o.kind, m.kind) as kind from messages m left join messages o on o.id = m.carry_of where m.id = ${message}` as { kind: string }[])[0]?.kind;
   await sql.begin(async (tx) => {
     if (r.reported) await newVersion(tx, preset, presetId, r.model, r.reported, at);
-    const text = r.text.trim();
+    const said = r.text.trim();
+    // An answer that is only the quiet word beside a preview posts nothing: the preview is the reply (CH03).
+    const quiet = said === QUIET && (await tx`select 1 from questions q join messages m on m.id = ${message} where q.chat = ${chat.id}
+                                              and q.kind in ('new-chat', 'delete') and (q.state = 'open' or q.asked_at >= m.received_at) limit 1`).length > 0;
+    const text = said === QUIET ? "" : said;
     await tx`update messages set answer = ${text} where id = ${message}`;
     // Answered follows started: a run with no real step stamps nothing, and its answer still goes out (MS04 MS19).
     await tx`update messages set answered_at = ${at} where id = ${message} and answered_at is null and started_at is not null`;
     // An empty answer becomes a line that says so (MS19); a turn on another chat's message that writes nothing in its chat
     // leaves the message itself showing there, and nothing more (AM27).
     if (text) await storeAnswer(tx, chat, message, text, app?.limit ?? 2000, at, "answer", true);
+    else if (quiet) await tx`update messages set delivered_at = ${at} where id = ${message} and answered_at is not null and delivered_at is null`;
     else if (!isAgentMessage(kind)) await tx`insert into posts (chat, message, kind, text, stored_at, next_try_at)
                   values (${chat.id}, ${message}, 'answer', ${app ? app.hubLine(line("lineEmptyAnswer")) : line("lineEmptyAnswer")}, ${at}, ${at})`;
     // The files the agent sent with Send a file go out after the answer's words, as parts of it (VN26).
@@ -559,7 +565,7 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const { message, files } = next;
   const handover: Handover = { files: [], words: [] };
   // A photo for a model that cannot see images is read by the image reader (VN20).
-  const r: Reading = { deps, chat, message: message.id, reader: preset.images ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
+  const r: Reading = { deps, chat, message: message.id, reader: seesImages(preset) ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
   const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
   if (fresh) out.push(line("agentHubNotYours"));

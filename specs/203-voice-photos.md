@@ -110,17 +110,17 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|
 | Card, transcribing | transcribing your voice note · {time} | `VN21` |
 | Card, downloading | downloading what you sent · {time} | `VN21` |
-| Recognizer fails | the transcriber is not answering. Your voice note is kept and nothing is lost. I try again every {n} s, and its words go with your next message once it works. | `VN07` |
+| Recognizer fails | Transcription is down. I try again every {n} s. | `VN07` |
 | To the agent, words coming ✅ | [voice note, words not ready yet. They come with a later message.] {words so far} | `VN36` |
-| Recognizer works again | transcription works again. Voice notes waiting: {count}. | `VN08` |
-| No words in the note | I could not make out the voice note: it sounds like silence or no words. Please type it. | `VN10` |
-| Voice window over ⚠️ | I could not transcribe your voice note after {hours} h. It is saved and I keep trying, or you can type it. | `VN11` |
-| Late words ✅ | your voice note from {time} is transcribed now. Its words go to the chat with your next message. | `VN34` |
+| Recognizer works again | Transcription works again. Voice notes waiting: {count}. | `VN08` |
+| No words in the note | I heard no words in that voice note. Please type it. | `VN10` |
+| Voice window over ⚠️ | Your voice note is still not transcribed after {hours} h. Type it if it is urgent. | `VN11` |
+| Late words ✅ | Your voice note from {time} is transcribed. It goes with your next message. | `VN34` |
 | Words missing in the middle (to the agent) | [... {seconds} s not transcribed] | `VN11` |
-| No recognizer | voice notes are not transcribed yet, please type it. | `VN23` |
-| Download slow | I could not save {kind} ({cause}) yet. I keep trying, or send it again. | `VN16` |
-| Too big | I could not save {kind}: it is over {mb} MB, and {platform} does not let a bot fetch files bigger than that. Send a smaller one or a link to it. | `VN17` |
-| A file too big to send ✅ | {name} is {mb} MB, more than {platform} takes, so it comes in {n} parts. Open the first part to join them. | `VN28` |
+| No recognizer | Voice notes are not set up yet. Please type it. | `VN23` |
+| Download slow | I cannot download {kind} yet ({cause}). Still trying. | `VN16` |
+| Too big | {kind} is over {mb} MB, too big for a bot on {platform}. Send a smaller one or a link. | `VN17` |
+| A file too big to send ✅ | {name} is {mb} MB, too big for {platform}, so it comes in {n} parts. Open the first one to join them. | `VN28` |
 | Board, recognizer ⚠️ | Voice transcription has failed for {age}; check its unit | `VN09` |
 | Board, lost message ⚠️ | **A lost message**: A voice note or attachment never reached the agent: it was not transcribed or not downloaded. Ask the person to send it again. The warning stays until the media is fetched or you press Seen. | `VN18` |
 | Board, download still trying ✅ | Still downloading: {kind} from {time}, {attempts} tries, last: {cause}. | `VN35` |

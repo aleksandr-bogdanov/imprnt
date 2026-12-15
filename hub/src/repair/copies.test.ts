@@ -341,7 +341,7 @@ test("[SR08][X42] Core's programs are never put or run behind a link: a vault ma
   // Sam's vault is there, and Core on it would run from the linked folder: it is not run.
   const ran = await runCore({ home, programs: r.h.t.programs, bun: process.execPath, clock: r.h.t.clock }, sam, ["check", "--vault", vaultPath(home, sam)]);
   expect(ran.code).toBe(2);
-  expect(ran.err).toBe("imprnt Core is not on its machine, so the chat would have no vault tools");
+  expect(ran.err).toBe("imprnt Core is not installed on its machine");
 }, SLOW);
 
 test("[SR10][SR20] Core's rules edited: Core's own repair restores them as one commit, its line with Undo in the person's General, and Undo reverts it; any other Vault Check finding is one loud warning with Fix with an agent", async () => {

@@ -91,7 +91,7 @@ test("[MS20][MS21][PC16] five Discord 429 deliveries count, notify once and show
     h.t.clock.advance(1);
   }
   await postChat(deps, mara.discord!.id);
-  expect(h.discord.posts(mara.discord!.place)).toEqual(["-# I have not got the answer through in Recipes yet: 429 You are being rate limited.. I keep trying."]);
+  expect(h.discord.posts(mara.discord!.place)).toEqual(["-# An answer in Recipes is stuck: 429 You are being rate limited.. Still trying."]);
   await postChat(deps, chat.id);
   await keepCards(deps, chat.id);
   expect((await h.message(message.id)).delivered_at).not.toBeNull();

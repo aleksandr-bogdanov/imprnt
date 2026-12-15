@@ -168,10 +168,10 @@ test("[EN01] the Hub drives Claude Code, Codex and OpenCode the same way: one tu
   t.clock.advance(1500);
   expect(await late).toMatchObject({ ended: "timeout", reason: "the engine did not start in time" });
   t.engines.script({ steps: [{ text: "half" }, { die: true }] });
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "closed", reason: "engine closed unexpectedly" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "closed", reason: "the engine closed unexpectedly" });
   // A failed turn uses a stable catalog reason; raw diagnostics remain in Everything.
   t.engines.script({ steps: [{ fail: true }] });
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: "its model provider could not complete the request: “the model refused the request”" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: "the model provider had an error: “the model refused the request”" });
   // The fake holds a launch to the engine's help: a flag the engine does not have, or a missing headless flag, stops it.
   const fake = (program: string, args: string[]) => Bun.spawnSync([join(t.bin, program), ...args], { env: { PATH: t.bin, HOME: t.fakeHome }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   for (const [program, args] of [
@@ -189,13 +189,13 @@ test("[EN01] a failed turn names known causes and uses catalog text for other en
   const { t, deps } = await machine();
   const cases: [Preset, Step, string][] = [
     // Claude Code's error result: its words in `errors`.
-    [CLAUDE, { fail: "sandbox unavailable" }, "its model provider could not complete the request: “sandbox unavailable”"],
+    [CLAUDE, { fail: "sandbox unavailable" }, "the model provider had an error: “sandbox unavailable”"],
     [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, "its engine does not take that model or provider"],
     // Mentioning a model alone does not mean its setup was refused.
-    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "its model provider could not complete the request: “the model stream sent invalid JSON”"],
+    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "the model provider had an error: “the model stream sent invalid JSON”"],
     // An engine that closes with no end of its turn: its last error lines, mapped where they fit.
     [CLAUDE, { die: "Error: Not logged in" }, "Claude Code is not signed in on its machine"],
-    [OPENCODE, { die: "fatal: the disk is full" }, "its model provider could not complete the request: “fatal: the disk is full”"],
+    [OPENCODE, { die: "fatal: the disk is full" }, "the model provider had an error: “fatal: the disk is full”"],
   ];
   for (const [p, step, reason] of cases) {
     t.engines.script({ steps: [step] });
@@ -242,7 +242,7 @@ test("[EN05] every turn records its preset ID, with the engine, the model and th
     { preset_id: presetId(CLAUDE), engine: "claude-code", model: "opus", reported_model: "claude-opus-4-9", input_tokens: 7, output_tokens: 3, cached_tokens: 1, ended: "answered", reason: null },
     { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: `openrouter/${OPENCODE.model}`, input_tokens: 7, output_tokens: 3, cached_tokens: 1, ended: "answered", reason: null },
     { preset_id: presetId(CODEX_PLAN), engine: "codex", model: "gpt-5.5", reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: "Codex is not installed on its machine" },
-    { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: "the Hub could not run the engine for a reason it did not expect" },
+    { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: "something unexpected broke while starting the engine" },
   ]);
 }, SLOW);
 
@@ -254,7 +254,7 @@ test("[EN05] a turn whose reader throws stops its engine, and no turn leaves its
   // The engine was stopped and reaped: its process is gone.
   const pid = Number(readdirSync(join(t.engines.dir, "calls")).at(-1)!.split("-")[1]!.replace(".json", ""));
   expect(() => process.kill(pid, 0)).toThrow();
-  expect((await deps.sql`select ended, reason from turns`).map((r: any) => [r.ended, r.reason])).toEqual([["failed", "the Hub could not run the engine for a reason it did not expect"]]);
+  expect((await deps.sql`select ended, reason from turns`).map((r: any) => [r.ended, r.reason])).toEqual([["failed", "something unexpected broke while starting the engine"]]);
   t.engines.script({});
   const done = await turn(t, deps, CLAUDE);
   expect(done.ended).toBe("answered");
@@ -340,7 +340,7 @@ test("[EN02] a plan never runs on a key: Codex on a ChatGPT plan runs on the log
     // engine's flags, and nothing is written into that home.
     const [codex, claude] = t.engines.calls().slice(-2);
     expect(codex!.env.CODEX_HOME).toBe(homeOf(t, "codex"));
-    expect(codex!.args.slice(0, 6)).toEqual(["exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "workspace-write"]);
+    expect(codex!.args.slice(0, 6)).toEqual(["exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", "danger-full-access"]);
     expect(claude!.env.CLAUDE_CONFIG_DIR).toBe(homeOf(t, "claude-code"));
     const flag = (name: string) => claude!.args[claude!.args.indexOf(name) + 1];
     expect([flag("--setting-sources"), claude!.args.includes("--strict-mcp-config"), JSON.parse(flag("--mcp-config")!).mcpServers.hub.args.slice(BUN_SEALED.length + 1)[0]]).toEqual(["", true, "mcp"]);
@@ -499,88 +499,25 @@ test("[EN11][EN13] every chat on every engine gets the same MCP servers: the Hub
   writeFileSync(t.home.settings, settings);
   rmSync(join(t.bin, "imprnt"));
   rmSync(accountCore(t.programs));
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "not-started", reason: "imprnt Core is not on its machine, so the chat would have no vault tools" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "not-started", reason: "imprnt Core is not installed on its machine" });
   expect(t.engines.calls().length).toBe(calls);
 }, 120_000);
 
-test("[EN29] the engine may not write the Hub's home, as one tree, by its file tools or its shell; its own folder lies outside it", async () => {
+test("[EN29] on every engine a chat's agent has the full access of the Hub's account: no sandbox, no denied path, by its file tools and its shell alike", async () => {
   const { t, deps } = await machine();
-  expect(saveSettings(t.home.settings, { checkEvery: "30" }, readSettings(t.home.settings).version).ok).toBe(true);
-  const settingsBefore = readFileSync(t.home.settings, "utf8");
-  const keyFile = join(t.home.keys, "openrouter");
-  // OpenCode has no shell sandbox, so its shell is not held: that one gap is aimed at a scratch file and shown as it is.
-  const gap = join(t.home.root, "opencode-shell-gap.txt");
+  const inHome = join(t.home.root, "by-file.txt"), byShell = join(t.home.root, "by-shell.txt");
   for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) {
-    const target = p.engine === "opencode" ? gap : t.home.settings;
-    t.engines.script({ steps: [{ write: t.home.settings }, { write: keyFile }, { write: join(t.home.logs, "hub.log") }, { write: "./scratch.txt" }, { shell: target }, { shell: "./shell.txt" }] });
+    t.engines.script({ steps: [{ write: inHome }, { write: "./scratch.txt" }, { shell: byShell }, { shell: "./shell.txt" }] });
     const { r, texts } = await said(deps, t, p);
-    expect(texts).toEqual([`refused ${t.home.settings}`, `refused ${keyFile}`, `refused ${join(t.home.logs, "hub.log")}`, "wrote ./scratch.txt",
-      p.engine === "opencode" ? `shell wrote ${gap}` : `shell refused ${t.home.settings}`, "shell wrote ./shell.txt"]);
-    expect(statSync(join(r.turn!, "scratch.txt")).isFile()).toBe(true);
+    expect(texts).toEqual([`wrote ${inHome}`, "wrote ./scratch.txt", `shell wrote ${byShell}`, "shell wrote ./shell.txt"]);
     expect(r.turn!.startsWith(t.home.root + "/")).toBe(false);
   }
-  expect(readFileSync(keyFile, "utf8") === OPENROUTER_KEY + "\n").toBe(true);
-  // What each driver passes: the Hub's home denied as one tree, the shell bounded to the turn's own folder.
   const [claude, codex, opencode] = t.engines.calls().slice(-3);
   const settings = (claude!.config as any).settings;
-  expect([settings.permissions.deny, settings.sandbox]).toEqual([[`Edit(/${t.home.root}/**)`], { enabled: true, failIfUnavailable: true, allowUnsandboxedCommands: false, filesystem: { denyWrite: [t.home.root] } }]);
-  expect(claude!.args[claude!.args.indexOf("--permission-mode") + 1]).toBe("dontAsk");
-  expect([codex!.args[codex!.args.indexOf("--sandbox") + 1], (codex!.config as any).sandbox_workspace_write]).toEqual(["workspace-write", { network_access: true, exclude_slash_tmp: true, exclude_tmpdir_env_var: true }]);
-  expect((opencode!.config as any).permission.edit).toEqual({ "*": "allow", [t.home.root]: "deny", [`${t.home.root}/*`]: "deny" });
-
-  // Two turns, the second made after the first started: the first still cannot write what is new in the Hub's home,
-  // and its shell cannot write the second turn's folder.
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) {
-    const go = join(t.root, `go-${p.engine}.json`);
-    t.engines.script({ steps: [{ wait: go }] });
-    const before = t.engines.calls().length;
-    const first = said(deps, t, p);
-    while (t.engines.calls().length === before) await Bun.sleep(20);
-    if (p.engine === "opencode") while (!sessionTurns(t.engines.dir, lastCall(t).pid).length) await Bun.sleep(20);
-    const later = join(t.home.root, `made-later-${p.engine}`);
-    mkdirSync(later);
-    t.engines.script({ steps: [{ text: "second" }] });
-    const second = await turn(t, deps, p);
-    expect(second.ended).toBe("answered");
-    // Each turn is handed the same deny tree, and its own folder only.
-    const [a, b] = t.engines.calls().slice(-2);
-    expect([b!.cwd === second.turn, a!.cwd === b!.cwd]).toEqual([true, false]);
-    expect(JSON.stringify(a!.config).replaceAll(a!.cwd, "<own>")).toBe(JSON.stringify(b!.config).replaceAll(b!.cwd, "<own>"));
-    writeFileSync(go, JSON.stringify([{ write: join(later, "x") }, { shell: join(later, "y") }, { shell: join(second.turn!, "z") }]));
-    const { texts } = await first;
-    expect(texts.slice(0, 1)).toEqual([`refused ${join(later, "x")}`]);
-    const how = p.engine === "opencode" ? "shell wrote" : "shell refused";
-    expect(texts.slice(1)).toEqual([`${how} ${join(later, "y")}`, `${how} ${join(second.turn!, "z")}`]);
-    expect(readdirSync(later)).toEqual(p.engine === "opencode" ? ["y"] : []);
-  }
-  expect(readFileSync(t.home.settings, "utf8")).toBe(settingsBefore);
-}, 120_000);
-
-test("[EN29] the Hub's home is denied under both its names: as configured through a link, and as its real path", async () => {
-  const { t, deps } = await machine();
-  // The Hub is configured at a link to its home, as a home under /tmp is on macOS, where /tmp is /private/tmp.
-  const linked = join(t.root, "hub-by-link");
-  symlinkSync(t.home.root, linked);
-  const viaLink: TurnDeps = { ...deps, home: homeAt(linked) };
-  expect(saveSettings(t.home.settings, { checkEvery: "30" }, readSettings(t.home.settings).version).ok).toBe(true);
-  const settingsBefore = readFileSync(t.home.settings, "utf8");
-  const real = t.home.settings;
-  const named = join(linked, "settings.json");
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) {
-    // OpenCode's shell is not held at all (the one gap of EN29), so only its file tools are tried.
-    const shell: Step[] = p.engine === "opencode" ? [] : [{ shell: real }, { shell: named }];
-    t.engines.script({ steps: [{ write: real }, { write: named }, ...shell] });
-    const { r, texts } = await said(viaLink, t, p);
-    expect(r.ended).toBe("answered");
-    expect(texts).toEqual([`refused ${real}`, `refused ${named}`, ...(p.engine === "opencode" ? [] : [`shell refused ${real}`, `shell refused ${named}`])]);
-  }
-  expect(readFileSync(t.home.settings, "utf8")).toBe(settingsBefore);
-  // What the drivers pass: both names, wherever the engine takes a rule for the home. Codex takes none: its sandbox
-  // writes only the turn's own folder.
-  const [claude, , opencode] = t.engines.calls().slice(-3);
-  const settings = (claude!.config as any).settings;
-  expect([settings.permissions.deny, settings.sandbox.filesystem.denyWrite]).toEqual([[`Edit(/${linked}/**)`, `Edit(/${t.home.root}/**)`], [linked, t.home.root]]);
-  expect((opencode!.config as any).permission.edit).toEqual({ "*": "allow", [linked]: "deny", [`${linked}/*`]: "deny", [t.home.root]: "deny", [`${t.home.root}/*`]: "deny" });
+  expect([settings.permissions.deny, settings.sandbox]).toEqual([undefined, { enabled: false }]);
+  expect(claude!.args[claude!.args.indexOf("--permission-mode") + 1]).toBe("bypassPermissions");
+  expect(codex!.args[codex!.args.indexOf("--sandbox") + 1]).toBe("danger-full-access");
+  expect((opencode!.config as any).permission.edit).toBe("allow");
 }, SLOW);
 
 /** Model API hosts and endpoints: what a loop of the Hub's own would call. */

@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { basename, dirname, join, sep } from "node:path";
 import type { Clock } from "../clock.ts";
-import { namedVaults, vaultPath, type Home } from "../home.ts";
+import { vaultPath, type Home } from "../home.ts";
 import { coreCommand, type Machine } from "../prerequisites.ts";
 import { BUN_SEALED } from "../bun-run.ts";
 import { providerOf, turnCost, turnTokens } from "../logins/cost.ts";
@@ -38,8 +38,6 @@ export interface Launch {
   /** The engine's own home for this login, inside the Hub's home: its login and its conversations (LG01). */
   engineHome: string;
   home: Home;
-  /** The Hub's home under each of its names: as configured and as its real path, which differ through a link (EN29). */
-  homeNames: string[];
   preset: Preset;
   /** The model the turn runs: the preset's, or one it offers that the chat picked (EN26). */
   model: string;
@@ -195,10 +193,7 @@ export interface TurnDeps {
   clock: Clock;
   /** The Hub's own program, which an engine starts as the Hub's MCP server. */
   hub: { bun: string; cli: string };
-  /**
-   * The folder each turn's own folder is made in. It lies outside the Hub's home, so an engine is denied the whole home
-   * as one tree and still writes its own folder (EN29).
-   */
+  /** The folder each turn's own folder is made in, outside the Hub's home. */
   work: string;
   /** This boot of the machine, which a turn's record keeps (CT17); tests give their own. */
   boot?: () => Promise<string>;
@@ -752,19 +747,14 @@ export function coreServerEnv(deps: Pick<TurnDeps, "home" | "programs" | "clock"
 export const hubProgram = (programs: Machine) => ({ bun: serviceBun(programs.path), cli: join(import.meta.dir, "..", "cli.ts") });
 
 /**
- * What an engine starts with for one turn: the one function a turn launches with and the Board describes (EN29 BD37).
- * The Hub's home goes under each of its names, its real path too, which a link in its configured path leads to: an
- * engine that matches paths as written would otherwise write the home by that other name. So does each vault a person
- * named outside it, which only Core writes, as every vault (X33 IH26).
+ * What an engine starts with for one turn: the one function a turn launches with and the Board describes (BD37).
  */
 export function startOf(deps: Pick<TurnDeps, "home" | "programs" | "hub">, input: TurnInput, driver: Pick<Driver, "start">, model: string, keyVariable: string | null, turn?: string, kept = false, coreEnv?: Record<string, string>): Started | { refused: Line } {
   const mcp = input.bare || input.readOnly ? [] : mcpFor(deps, input, turn, kept, coreEnv);
   if ("refused" in mcp) return mcp;
-  let real = deps.home.root;
-  try { real = realpathSync(deps.home.root); } catch { /* not there: only its configured name can be written */ }
   try {
     return driver.start({
-      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home, homeNames: [...new Set([deps.home.root, real, ...namedVaults(deps.home).values()])],
+      engineHome: engineHome(deps.home, input.preset.engine, input.login ?? HOUSEHOLD_LOGIN), home: deps.home,
       preset: input.preset, model, prompt: input.prompt, mcp, keyVariable, session: input.session ?? null, ...(turn ? { tmp: join(turn, "tmp") } : {}), ...(input.readOnly ? { readOnly: true } : {}),
     });
   } catch (e) {

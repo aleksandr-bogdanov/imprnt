@@ -47,7 +47,7 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   const m = h.discord.say(recipes.place, "111", "hi");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   page = await b.get(`/chats/${recipes.id}`);
-  for (const part of [`Machine ${h.t.machine}`, "Setup Claude Code", "Model opus", "Model of the last answer claude-opus-4-5-20251101", "How hard it thinks high", "Platform Discord", "Provider anthropic"]) expect(page.text).toContain(part);
+  for (const part of [`Machine ${h.t.machine}`, "Preset Claude Code", "Model opus", "Model of the last answer claude-opus-4-5-20251101", "Effort high", "Platform Discord", "Provider anthropic"]) expect(page.text).toContain(part);
   expect(page.text).toContain("allowed: mcp__hub__*");
   expect(page.text).toContain("allowed: mcp__notes__*");
   expect(page.text).toContain("Tool servers its engine starts with hub imprnt notes");
@@ -82,7 +82,7 @@ test("[BD38][BD40][BD57] a chat's page pauses and resumes it, and shows its hist
   const m = h.discord.say(recipes.place, "111", "dinner?");
   await h.run(35, ["turn"]);
   expect((await h.message(m.id)).acked_at).toBeNull();
-  expect((await h.card(m.id))?.text).toContain("this chat is paused on the Board. Press Resume on its page to let it answer.");
+  expect((await h.card(m.id))?.text).toContain("this chat is paused. Press Resume on its Board page");
   await b.post(`/chats/${recipes.id}/resume`, {});
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
 }, SLOW);
@@ -123,7 +123,7 @@ test("[BD52][BD53] the Workers page stops a worker and a council with no word fr
   expect(page.text).toContain("the council on soups, of Recipes Stop");
   for (const id of [...page.html.matchAll(/action="(\/jobs\/\d+\/stop)"/g)].map((x) => x[1]!)) await b.post(id, {});
   expect(await until(h, () => stopped.length === 2)).toBe(true);
-  expect(await until(h, () => read(h, recipes.place).includes("the worker Plan meals was stopped on the Board. What it already did stays.") && read(h, recipes.place).includes("the council on soups was stopped on the Board. What it already did stays."))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes("the worker Plan meals was stopped on the Board.") && read(h, recipes.place).includes("the council on soups was stopped on the Board."))).toBe(true);
   expect((await b.get("/workers")).text).toContain("No workers yet.");
 }, SLOW);
 
@@ -135,8 +135,8 @@ test("[BD54][EN15] a chat's page changes its setup with no word from its agent; 
   const page = await b.get(`/chats/${recipes.id}`);
   const preset = page.html.match(/<select name="preset"><option value="([^"]+)" selected>/)![1]!;
   const said = await b.post(`/chats/${recipes.id}/setup`, { preset, model: "opus", effort: "max" });
-  expect(said.text).toContain("Asked: setup of Recipes changes to effort max, from its next reply.");
-  expect(await until(h, () => read(h, recipes.place).includes("Setup of Recipes changed: effort max. It applies from the chat's next reply."))).toBe(true);
+  expect(said.text).toContain("Asked: preset of Recipes changes to effort max, from its next reply.");
+  expect(await until(h, () => read(h, recipes.place).includes("Recipes now runs on effort max, from the next reply."))).toBe(true);
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(recipes.place, "111", "hi");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
@@ -154,11 +154,11 @@ test("[BD54][EN12] a chat whose approved preset was removed waits, and its page 
   // The household drops the chat's preset; its default is now another one.
   setting(h, { presets: [sonnet], household: presetId(sonnet) });
   const m = h.discord.say(recipes.place, "111", "hi");
-  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is not started: the setup it was approved on was removed")))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is stopped: its preset was removed")))).toBe(true);
   expect((await h.message(m.id)).outcome).toBeNull();
   const b = await testBoard(h.t);
   const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet), model: "sonnet", effort: "high" });
-  expect(said.text).toContain("Asked: setup of Recipes changes to");
+  expect(said.text).toContain("Asked: preset of Recipes changes to");
   h.script({ steps: [{ text: "Hello from sonnet." }] });
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   expect((await chatNamed(h, "Recipes"))!.preset).toBe(presetId(sonnet));

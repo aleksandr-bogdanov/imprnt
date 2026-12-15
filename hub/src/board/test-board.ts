@@ -27,7 +27,7 @@ export async function testBoard(t: TestHome, more: Partial<BoardDeps> = {}): Pro
   const r = readSettings(t.home.settings);
   const saved = saveSettings(t.home.settings, { port: String(port) }, r.version);
   if (!saved.ok) throw new Error(saved.line);
-  const board = await startBoard({ home: t.home, tailscale: t.tailscale, clock: t.clock, machine: t.machine, log: t.log, programs: t.programs, ...more });
+  const board = await startBoard({ home: t.home, tailscale: t.tailscale, clock: t.clock, machine: t.machine, log: t.log, programs: t.programs, models: async () => [], ...more });
   onDone(() => board.stop());
   const base = `http://127.0.0.1:${port}`;
   const answer = async (res: Response) => { const html = await res.text(); return { status: res.status, html, text: textOf(html) }; };

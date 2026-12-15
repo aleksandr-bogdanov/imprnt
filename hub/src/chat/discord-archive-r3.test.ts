@@ -29,7 +29,7 @@ for (const refusal of ["protection", "creation"] as const) test(`[CH53][CH15][IH
   }
   const id = await request(h.sql, { chat: chat.id, kind: "reconnect", from: mara.discord!.id, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select state from requests where id = ${id}`)[0].state === "done")).toBe(true);
-  const text = refusal === "protection" ? "Discord refused to finish its archive protection" : "Discord refused to reconnect Recipes";
+  const text = refusal === "protection" ? "Discord would not protect its channel" : "Discord would not reconnect Recipes";
   // The line is said once, and the rights check names the right that refused the making (IH15).
   const stored = async () => (await h.sql`select text from posts where kind = ${refusal === "protection" ? "lineReconnectUnprotected" : "lineReconnectRefused"}`).length;
   expect(await until(h, async () => await stored() === 1)).toBe(true);
@@ -65,7 +65,7 @@ test("[CH15][CH17][CH18][IH15] an Archive hidden from the bot is named so, ends 
   archive.permission_overwrites = [...archive.permission_overwrites.filter(o => o.id !== h.discord.bot.id), { id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 10n) }];
   const id = await request(h.sql, { chat: chat.id, kind: "archive", from: mara.discord!.id, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select state from requests where id = ${id}`)[0].state === "done")).toBe(true);
-  const gone = "because the Hub's bot cannot view the Archive category in Discord";
+  const gone = "because the bot cannot see the Archive category";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(gone) && s.includes("Stopped with it: the worker Plan meals.")))).toBe(true);
   expect(read(h, mara.discord!.place).join("\n")).not.toContain("deleted");
   // A hidden category may have room: no other is made beside it, and it stops no chat on the server (IH15).
@@ -123,11 +123,11 @@ test("[CH09][X35] a refused hand-made channel tells its maker once and waits for
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~(1n << 28n));
   const channel = h.discord.channel("Garden", 0, h.folders!.chats, "111");
   const puts = () => h.discord.requests.filter(r => r.method === "PUT" && r.path.includes(`/channels/${channel.id}/`)).length;
-  expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes("Discord refused to make Garden private")))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes("Discord would not let me make Garden private")))).toBe(true);
   const before = puts();
   await h.run(35);
   expect(puts()).toBe(before);
-  expect(read(h, mara.discord!.place).filter(s => s.includes("Discord refused to make Garden private"))).toHaveLength(1);
+  expect(read(h, mara.discord!.place).filter(s => s.includes("Discord would not let me make Garden private"))).toHaveLength(1);
   expect(await chatNamed(h, "Garden")).toBeUndefined();
   for (const [id, permissions] of roles) h.discord.roles.get(id)!.permissions = permissions;
   expect(await until(h, async () => !!await chatNamed(h, "Garden"))).toBe(true);

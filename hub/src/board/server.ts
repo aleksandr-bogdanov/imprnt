@@ -17,8 +17,10 @@ import { linkFree, machineLogin, type Home } from "../home.ts";
 import { listening, widerParts, type Listening } from "../listen.ts";
 import type { Log } from "../log.ts";
 import type { Machine } from "../prerequisites.ts";
-import { addPreset, editPreset, setRoom, modelsOf, presetProblem, removePreset, setHousehold, setLines, setLogin, setPerson, setPrice, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
+import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, setHousehold, setLines, setLogin, setPerson, setPrice, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
+import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
+import { followPreset, switchChats } from "../chat/switch-chats.ts";
 import { readSettings, saveAgents, saveSettings, SETTING_KEYS, SETTINGS, underSettingsLock, type SettingKey } from "../settings/settings.ts";
 import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
@@ -90,6 +92,8 @@ export interface BoardDeps {
   clock: Clock;
   machine: string;
   log: Log;
+  /** The models OpenRouter lists, the real list unless a test hands a fake (EN26 VN20). */
+  models?: () => Promise<ListedModel[]>;
   /** Where this machine's programs are, for the check's look at the engine programs (IH16). */
   programs: Machine;
   /** The machines' vault copies, which Retire machine waits for (IH30): the sync's own unless a test hands a fake. */
@@ -164,13 +168,12 @@ function presetOfForm(text: (name: string) => string, all: (name: string) => str
   // Room is a number of tokens; what is typed that is no whole number is kept as typed, and refused as no room.
   const room = text("room").replace(/[\s,_]/g, "");
   if (room) p.room = /^\d+$/.test(room) ? Number(room) : (room as unknown as number);
-  // Whether its model sees images (VN20): a ticked box posts yes before its off marker.
-  if (text("images") === "yes") p.images = true;
   return p as Partial<Preset>;
 }
 
 export async function startBoard(deps: BoardDeps): Promise<Board> {
   const { home, clock, machine, log } = deps;
+  const models = deps.models ?? openRouterModels;
   // Only the main machine serves the Board (IH10).
   if (joinedTo(home)) throw new HubError("NOT_MAIN", line("boardOnAdded"));
   // What a stopped Board's git requests left on disk, a push's body or a fetch's answer; nothing else removes it (BD03).
@@ -420,6 +423,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         select distinct l.engine, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
         where l.version in (select v.version from v where v.engine = l.engine) or (l.version = '' and not exists (select 1 from v where v.engine = l.engine))
         order by l.engine, effort` as { engine: string; effort: string }[]);
+      base.ranModels = await read(async sql => await sql`select distinct engine, model from model_efforts order by engine, model` as { engine: string; model: string }[]);
+      // The page never waits long on another company's list: without it a model is typed.
+      if (r.agents.presets.some((p) => p.provider === "openrouter") || place.sub?.endsWith("-key")) base.listedModels = await Promise.race([models(), Bun.sleep(1_500).then(() => [])]);
     }
     if (place.tab === "machines") {
       // Each machine's working chats on its card (SL10 SL28).
@@ -498,11 +504,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   };
 
   /** A provider's page, from the store; not found for a provider the settings do not set up (LG10 LG20). */
-  const providerView = async (id: string, notice?: string) => {
+  const providerView = async (id: string, notice?: string, sent?: number) => {
     const page = pageOf();
     const at = up;
     if (at) page.charts = frame(page, at, FRAMED.provider);
-    const body = await read((q) => providerPage(q, page, readSettings(home.settings), machine, id, clock.now(), notice));
+    const body = await read((q) => providerPage(q, page, readSettings(home.settings), machine, id, clock.now(), notice, sent));
     if (body === undefined) return html(emptyPage(page, "providersHeading", "storeUnreadable"), page);
     if (body === null) return missing();
     return html(body, page);
@@ -791,7 +797,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const said = await read((q) => providerPress(q, home, readSettings(home.settings), machine, press[1]!, press[2]!, form, clock.now()));
       if (said === undefined) return await providerView(press[1]!, line("storeUnreadable"));
       if (said === null) return missing();
-      return await providerView(press[1]!, said);
+      return await providerView(press[1]!, said, press[2] === "code" && said === line("loginSent") ? Number(form.get("id")) : undefined);
     }
     // A secret's Set, Change, Show or Remove (SE06 SE13 SE14 SE15).
     const secret = path.match(/^\/secrets\/(set|show|remove)$/);
@@ -1041,12 +1047,18 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const names = Object.fromEntries((people ?? []).map((p) => [String(p.id), p.name]));
       // A new setup on an effort its engine's latest list for one of its models lacks is refused in the engine's terms (EN25).
       const adding = path === "/presets/add" ? presetOfForm(text, (name) => form.getAll(name).map(String)) : null;
+      // Whether an OpenCode model sees images is what its provider lists, kept with the preset; unknown keeps what it had (VN20).
+      const seen = async (p: Partial<Preset> | undefined) => p?.engine === "opencode" && p.provider === "openrouter" ? (await models()).find((m) => m.id === p.model)?.images : undefined;
+      if (adding && await seen(adding)) adding.images = true;
+      const old = path === "/presets/edit" ? findPreset(readSettings(home.settings).agents, text("preset")) : undefined;
+      const edited = old && { ...old, model: text("model-other") || text("model") || old.model, effort: text("effort") || old.effort };
+      const editImages = await seen(edited);
+      const editUnlisted = edited && presetId(edited) !== presetId(old) ? await read((q) => effortUnlisted(q, edited, [edited.model])) : null;
       const unlisted = adding && !presetProblem(adding) ? await read((q) => effortUnlisted(q, adding as Preset, modelsOf(adding as Preset))) : null;
       const changes: Record<string, (a: Agents) => Changed> = {
         "/presets/add": (a) => unlisted ? { refused: line("presetNotAdded", { reason: unlisted }) } : addPreset(a, adding),
         "/presets/room": (a) => setRoom(a, text("preset"), text("room")),
-        // Everything a setup has beyond its ID, in one press (EN04).
-        "/presets/edit": (a) => editPreset(a, text("preset"), { description: text("description"), key: text("key"), images: text("images") === "yes", room: text("room"),
+        "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, description: text("description"), key: text("key"), images: editImages, room: text("room"),
           background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
         "/presets/remove": (a) => removePreset(a, text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
@@ -1065,16 +1077,24 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (!change) return missing();
       // A person's own default is kept by their id, and only for one of the household's people in the store.
       if ((path === "/presets/person" || path === "/presets/tool" || path === "/presets/councils") && !names[text("person")]) return missing();
+      let switched: Awaited<ReturnType<typeof switchChats>> | null = null as Awaited<ReturnType<typeof switchChats>> | null;
       // A tool's login made for an address the saved settings no longer give it is retired under the same lock (LG29).
       const saved = await read((q) => underSettingsLock(q, async (tx) => {
         const done = saveAgents(home.settings, text("version"), change);
-        if (done.ok) await retireUnbound(tx, home, readSettings(home.settings).agents, clock.now());
+        if (done.ok) {
+          const now = readSettings(home.settings).agents;
+          await retireUnbound(tx, home, now, clock.now());
+          if (old && edited) await followPreset(tx, now, presetId(old), presetId(edited), clock.now());
+          if (path === "/presets/household" && text("chats") === "all") switched = await switchChats(tx, now, text("preset"), clock.now());
+        }
         return done;
       }));
       if (saved === undefined) return settingsView({ notice: line("settingsNoStore"), press: pressOf(path, form) });
       if (saved.ok) log.write("info", "logAgentsSaved", { what: saved.said });
-      return settingsView({ notice: saved.ok ? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
-        ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); if (path === "/presets/add" || path === "/presets/edit") d.fields.images ??= ""; return d; })() } : {}) });
+      const chosen = findPreset(readSettings(home.settings).agents, text("preset"));
+      const said = switched && chosen ? line(switched.cannot ? "chatsSwitchedSome" : "chatsSwitched", { n: switched.asked, k: switched.cannot, setup: presetName(chosen) }) : undefined;
+      return settingsView({ notice: saved.ok ? said ?? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
+        ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); return d; })() } : {}) });
     }
     return missing();
   };

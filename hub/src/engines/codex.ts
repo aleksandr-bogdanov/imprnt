@@ -64,9 +64,6 @@ function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permis
     model_reasoning_effort: l.preset.effort,
     ...paid,
     approval_policy: "never",
-    // The shell and file changes write only the turn's own folder, its working root, with its temp folder inside it:
-    // /tmp and TMPDIR, which workspace-write adds by default, are left out (EN29 EN19).
-    sandbox_workspace_write: { network_access: true, exclude_slash_tmp: true, exclude_tmpdir_env_var: true },
     web_search: "disabled",
     // Its own helpers are off (EN10).
     agents: { enabled: false },
@@ -77,8 +74,8 @@ function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permis
   const overrides = Object.entries(config).flatMap(([k, v]) => ["-c", `${k}=${toml(v)}`]);
   return {
     overrides, servers: l.mcp.map((s) => s.name),
-    permissions: [line("permRule", { tool: "sandbox", rule: "workspace-write" }),
-      ...(["approval_policy", "sandbox_workspace_write", "web_search"] as const).map((k) => line("permRule", { tool: k, rule: toml(config[k]) }))],
+    permissions: [line("permRule", { tool: "sandbox", rule: "danger-full-access" }),
+      ...(["approval_policy", "web_search"] as const).map((k) => line("permRule", { tool: k, rule: toml(config[k]) }))],
   };
 }
 
@@ -99,7 +96,7 @@ export const codexDriver: Driver = {
       // `exec resume <id>` goes on with a conversation; the options stay before the subcommand, as exec's usage puts them.
       // Read only: the read-only sandbox writes nothing and reaches no network (Codex docs, Sandbox and approvals), and the
       // shell tool is off (`features.shell_tool`).
-      args: ["exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", l.readOnly ? "read-only" : "workspace-write", ...overrides,
+      args: ["exec", "--json", "--skip-git-repo-check", "--ignore-user-config", "--sandbox", l.readOnly ? "read-only" : "danger-full-access", ...overrides,
         ...(l.readOnly ? ["-c", "features.shell_tool=false"] : []), ...(l.session ? ["resume", l.session] : []), "-"],
       env: { CODEX_HOME: l.engineHome },
       stdin: l.prompt,
@@ -256,7 +253,7 @@ export const codexSession: SessionDriver = {
      * back to: every preset on it names one (EN25).
      */
     const thread0 = (o: Opening) => ({
-      cwd: o.cwd, approvalPolicy: "never", sandbox: "workspace-write",
+      cwd: o.cwd, approvalPolicy: "never", sandbox: "danger-full-access",
       model: o.model, modelProvider: codexProvider(o.preset, o.keyed), config: { model_reasoning_effort: o.preset.effort },
     });
     /** The thread an open names, and the model Codex says it runs (ThreadStartResponse and ThreadResumeResponse `model`). */

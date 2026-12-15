@@ -4,7 +4,7 @@
 (() => {
   const root = document.documentElement;
   root.classList.add("js");
-  const shell = document.querySelector(".set-shell");
+  const shell = document.querySelector(".set-shell, [data-page]");
   // A press answers at its own address; the page it drew is the tab's, so a reload or a shared link opens that tab.
   const url = shell && shell.getAttribute("data-url");
   if (url && location.pathname !== url) history.replaceState(null, "", url + location.hash);
@@ -84,7 +84,23 @@
     }
   });
 
-  // The name a new setup gets when Name is left empty, as the choices made so far give it.
+  // A sign-in on its way: the page is read again every two seconds and drawn anew once the machine moved it on.
+  const watched = [...document.querySelectorAll("[data-watch]")].map((el) => el.getAttribute("data-watch"));
+  if (watched.length) {
+    const look = setInterval(async () => {
+      try {
+        const r = await fetch(url, { headers: { accept: "text/html" } });
+        if (!r.ok) return;
+        const now = await r.text();
+        if (watched.every((w) => now.includes(`data-watch="${w}"`))) return;
+        clearInterval(look);
+        leaving = true;
+        location.replace(url);
+      } catch { /* The Board is out of reach for a moment; the next look asks again. */ }
+    }, 2000);
+  }
+
+  // The name a new preset gets when Name is left empty, as the choices made so far give it.
   const name = document.querySelector("input[data-name]");
   if (name) {
     const form = name.form;

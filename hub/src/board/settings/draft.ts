@@ -80,7 +80,7 @@ export function withPresetDraft(page: Page, html: string, draft?: PresetDraft, c
   const labels: Record<string, LineKey> = {
     preset: "personDefault", fallback: "personFallback", engine: "presetEngine", model: "presetModel", provider: "presetProvider", effort: "presetEffort",
     pays: "presetPays", key: "presetKey", description: "presetDescription", models: "presetModels", room: "presetRoom", name: "personNameLabel",
-    images: "presetSeesImages", background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold", machine: "personMachine",
+    background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold", machine: "personMachine",
   };
   const lost = Object.entries(draft.fields).filter(([name]) => Object.hasOwn(labels, name) && !shown.has(name))
     .map(([name, value]) => `<p>${t(page, labels[name]!)}: ${t(page, "settingsTyped", { value: shownValue(name, value) })}</p>`).join("");

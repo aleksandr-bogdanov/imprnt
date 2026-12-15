@@ -72,6 +72,8 @@ flowchart TD
 - **When** a request is corrected before anyone answers, the Hub **edits that same message**. It never posts a second one. ✅ `AP14`
 - **Approve** and **Withdraw** work only for the **person who asked**. Anyone else's press does nothing, and only they see a short note that the question is not theirs. ✅ `AP04`
 - **After the first press** the Hub **removes both buttons** and edits the message to show the result: **approved** or **withdrawn**, by whom, and when. So a second press is impossible. An **Undo** button's line never says approved: it says **Undoing...** by whom and when while the undo runs, also while another machine's copy has not run it yet, then **Undone**, or **Undo failed:** with why and that nothing was changed. It never says something changed since it was asked unless that is why. If the final edit fails, the question stays live until the shown state and version match the current decision, even when its action is complete and its decision harvested. ⚠️ `AP15`
+- On Discord a press **shows at once**: the Hub's first answer to it, sent before anything is read from the store, greys out the buttons and turns the pressed one into **⏳ Working on it**, so a busy machine never looks like a dead button. A press that decides nothing gives the buttons back. ✅ `AP17`
+- A **new-chat preview** is long, so once decided its whole text becomes one line that follows the chat ([`CH07`](204-chats.md)). ✅ `AP15`
 - A question waits for a press with **no time limit**. The exception is a **delete** preview, which works for the Delete preview time ([`CH60`](204-chats.md)), 1 hour by default. A move's **handoff** would work for the Handoff time ([`MV39`](220-move-a-chat.md)), but moving a chat is not built. ⚠️ `AP05`
 - **When** a question expires, the Hub **removes its buttons** and edits it to say it expired. A press that reaches the Hub after that, such as a late one from Telegram, does nothing. ✅ `AP18`
 - The **person who asked** can **withdraw** any question nobody answered yet, a delete preview and a setup change included, with the **Withdraw** button. A withdrawn question **approves nothing**. A new request is a new question. ✅ `AP16`
@@ -95,10 +97,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Undo pressed, while it runs, edited in place over the line ([`X32`](000-everywhere.md)) ⚠️ | **Undoing...** by {person}, {time}. | `AP15` |
 | Undo done, edited in place ⚠️ | **Undone** by {person}, {time}. | `AP15` |
 | Undo could not be done, edited in place ⚠️ | **Undo failed:** {reason}. Nothing was changed. ({reason}: {person} changed {note} since · the change could not be taken back as it is now) | `AP15` |
-| Withdrawn, edited in place ⚠️ | **Withdrawn** by {person}, {time}. Nothing of this will be done. | `AP15` `AP16` |
+| Withdrawn, edited in place ⚠️ | **Withdrawn** by {person}, {time}. | `AP15` `AP16` |
 | Expired, edited in place ✅ | the flow's own expired line, such as [`CH60`](204-chats.md)'s | `AP18` |
-| Someone else presses a button, only they see it ✅ | Only {person}, who asked, can answer this, so your press does nothing. | `AP04` `AP16` |
-| Approve, but it changed since ✅ | Not done: {what} changed since this was asked. A new question follows. | `AP19` |
+| Someone else presses a button, only they see it ✅ | Only {person} can answer this. | `AP04` `AP16` |
+| Approve, but it changed since ✅ | Not done: {what} changed in the meantime. | `AP19` |
 | An agent asks ✅ | {question} Buttons: one per choice, or **✅ Approve** **❌ Withdraw** | `AP21` |
 
 ## Settings

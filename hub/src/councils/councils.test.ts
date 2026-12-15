@@ -174,7 +174,7 @@ test("[CO03] a council the chat proposes by itself shows its whole setup; Approv
   const q = await press(h, "council", "✅ Approve");
   expect(q.shows).toContain("A council is proposed.\nQuestion: Which soup for Friday?\nContext: Six people.\nParticipants:\nSeat 1 · opus · ");
   expect(q.shows).toContain("Seat 3 · opus · ");
-  expect(q.shows).toContain("Debate: on\nPress Approve to start this council. Otherwise it does not start.");
+  expect(q.shows).toContain("Debate: on\nPress Approve to start it.");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 150)).toBe(true);
   // Whoever pressed Approve asked for it.
   expect(Number((await councils(h))[0].asker)).toBe(mara.id);
@@ -322,7 +322,7 @@ test("[CO07] with no seats named the person's default council sits; without one,
   const sam = await h.person("Sam Berg", { discord: "333" });
   const samChat = await h.chat(sam.id, "discord", "Sheds");
   const none = await tool(await ownTurn(h, samChat.id, sam.id), "hub_council", { action: "start", question: "Q5" });
-  expect(none).toEqual({ text: "No council started: no default agent setup and no default council are set for Sam Berg", refused: true });
+  expect(none).toEqual({ text: "No council started: no default agent preset and no default council are set for Sam Berg", refused: true });
 }, SLOW);
 
 test("[CO09] a person asks for a named council by its name", async () => {
@@ -1467,7 +1467,7 @@ test("[CO39] Finish pressed while the chat's Carry on is still running does noth
   expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
   const q = await press(h, "council-finish", "Finish from saved answers");
   expect(await until(h, async () => (await h.sql`select state, shown from questions where id = ${q.id}`)[0]?.shown === "open:" + q.version, 20)).toBe(true);
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("Finish from saved answers");
+  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === "Finish from saved answers"), 20)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   writeFileSync(go, JSON.stringify([{ text: "  " }]));
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);

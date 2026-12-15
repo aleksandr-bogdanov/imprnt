@@ -37,7 +37,7 @@ for (const kind of ["retry", "reconnect", "delete"] as const) for (const audit o
       const row = await chatNamed(h, "Recipes");
       return kind === "delete" ? !row : kind === "retry" ? row?.state === "open" : row?.gone_at === null;
     }, 100)).toBe(true);
-    const lines = () => read(h, mara.discord!.place).filter(s => s.includes("treating it as not made"));
+    const lines = () => read(h, mara.discord!.place).filter(s => s.includes("never confirmed the channel"));
     expect(await until(h, () => lines().length === 1)).toBe(true);
     expect(auditReads() - before).toBe(1);
     await h.run(10);
@@ -56,7 +56,7 @@ test("[CH53][X35] a reconnect whose creations keep getting no answer says once t
   await request(h.sql, { chat: chat.id, kind: "reconnect", at: h.t.clock.now() });
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.gone_at === null, 150)).toBe(true);
   expect(h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith("/channels")).length).toBeGreaterThanOrEqual(4);
-  expect(read(h, mara.discord!.place).filter(s => s.includes("treating it as not made"))).toHaveLength(1);
+  expect(read(h, mara.discord!.place).filter(s => s.includes("never confirmed the channel"))).toHaveLength(1);
   expect([...h.discord.channels.values()].filter(c => c.name === "Recipes")).toHaveLength(1);
 }, SLOW);
 
@@ -94,7 +94,7 @@ test("[CH53] an open chat's recovered channel whose move Discord refuses is boun
   made.parent_id = null;
   made.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 4n) }];
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.place === made.id, 60)).toBe(true);
-  expect(await until(h, () => read(h, made.id).some(s => s.includes("Recipes is reconnected in a new channel")))).toBe(true);
+  expect(await until(h, () => read(h, made.id).some(s => s.includes("Recipes is back in a new channel")))).toBe(true);
   expect([...read(h, made.id), ...read(h, mara.discord!.place)].join("\n")).not.toContain("archive protection");
   expect((await chatNamed(h, "Recipes"))?.state).toBe("open");
 }, SLOW);
@@ -120,7 +120,7 @@ for (const kind of ["reconnect", "delete"] as const) test(`[CH61][CH53][CH25] ${
   made.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 10n) }];
   if (kind === "delete") await request(h.sql, { chat: chat.id, kind, at: h.t.clock.now() });
   const auditReads = () => h.discord.requests.filter(r => r.path.includes("audit-logs")).length;
-  const text = kind === "reconnect" ? "a channel the Hub made for it is in Discord, but the Hub's bot cannot view it" : "its Discord channel, which stays there because the Hub's bot cannot view it;";
+  const text = kind === "reconnect" ? "the bot cannot see the channel it made for it" : "its Discord channel, which stays there because the Hub's bot cannot view it;";
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)), 100)).toBe(true);
   const before = auditReads();
   await h.run(20);
@@ -128,6 +128,6 @@ for (const kind of ["reconnect", "delete"] as const) test(`[CH61][CH53][CH25] ${
   expect(read(h, mara.discord!.place).filter(s => s.includes(text))).toHaveLength(1);
   const row = await chatNamed(h, "Recipes");
   // One line for the delete: the channel kept is part of it, not a line of its own (X35).
-  if (kind === "delete") { expect(row).toBeUndefined(); expect(read(h, mara.discord!.place).filter(s => s.includes("is deleted from what the Hub can erase"))).toHaveLength(1); }
+  if (kind === "delete") { expect(row).toBeUndefined(); expect(read(h, mara.discord!.place).filter(s => s.includes("Recipes is deleted, except"))).toHaveLength(1); }
   else expect(row?.place).not.toBe(made.id);
 }, SLOW);

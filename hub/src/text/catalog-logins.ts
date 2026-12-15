@@ -1,7 +1,7 @@
 import { board, type Entry } from "./entry.ts";
 
 // The catalog's lines of page 208 (plan logins, keys, plan windows, credit and cost) and the waits and the fallback
-// setup it leads to (pages 201 and 207): part of the one text catalog, which spreads them into its own (X18).
+// preset it leads to (pages 201 and 207): part of the one text catalog, which spreads them into its own (X18).
 
 export const LOGIN_LINES = {
   // The plans and keys as a person reads them.
@@ -12,15 +12,15 @@ export const LOGIN_LINES = {
   lineLoginMissing: board("{provider} on {machine} has no login. Open the Board {address} and press {button}."),
   lineLoginLinkCode: board("{provider} on {machine} needs a new sign-in. Open {link} and enter the code {code}. The code works for 15 minutes."),
   lineLoginLinkPaste: board("{provider} on {machine} needs a new sign-in. Open {link}, approve it, and paste the code it shows on the Board {address}. The link works for 15 minutes."),
-  lineLoginWorks: board("{provider} login on {machine} works again."),
-  lineLoginFirst: board("{provider} on {machine} is signed in and works."),
-  linePlanNotice: board("{provider}: the plan window is {percent}% used. Proactive work is paused and your messages still go first."),
-  linePlanHold: board("{provider}: the plan's usage window is used up. Messages are waiting and nothing is lost. I try again every {n} s and will say when it works. To go on now, change the chat's agent setup on its Board page, or set a fallback setup."),
-  lineOutOfCredit: board("{provider}: the key's account is out of credit, so messages in {chats} wait. Nothing is lost. Add credit on {provider}'s site, or change the chat's agent setup on its Board page. I try again every {n} min."),
-  lineCreditBack: board("{provider} has credit again. The waiting messages are answered now."),
-  // Page 207's fallback setup (EN32).
-  lineFallbackOn: board("Your plan for {provider} is used up. Until {reset}, messages in {chats} run on {fallback}."),
-  lineFallbackOff: board("Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again."),
+  lineLoginWorks: board("{provider} on {machine} works again."),
+  lineLoginFirst: board("{provider} on {machine} is signed in."),
+  linePlanNotice: board("{provider} plan: {percent}% used. Background work is paused."),
+  linePlanHold: board("{provider} plan is used up, so messages wait. I check every {n} s. To go on now, switch the chat to another preset."),
+  lineOutOfCredit: board("{provider} key is out of credit, so messages in {chats} wait. Top it up or switch preset. I check every {n} min."),
+  lineCreditBack: board("{provider} has credit again. Answering now."),
+  // Page 207's fallback preset (EN32).
+  lineFallbackOn: board("{provider} plan is used up until {reset}. Until then {chats} run on {fallback}."),
+  lineFallbackOff: board("{provider} plan is back. {chats} run on their own preset again."),
   // Each line's type, as a person marks it important for their quiet hours (X26).
   typeLoginBroken: board("A login needs a new sign-in"),
   typeLoginMissing: board("A machine has no login yet"),
@@ -37,16 +37,17 @@ export const LOGIN_LINES = {
   typeFallbackOn: board("Chats switched while a plan is used up"),
   typeFallbackOff: board("Chats switched back after a plan reset"),
   // Page 201's waits on a card (MS15 MS25).
-  waitKey: board("the model provider refused the key. Set the key again on the Board."),
-  waitLogin: board("the model login was refused. Someone needs to sign in again."),
-  waitPlan: board("the plan's usage window is used up. It resumes {date}."),
-  waitCredit: board("the key's account has no credit left. Your message is kept and answered once credit is back."),
-  waitLastTry: board("the last attempt failed: {cause}. Next try in {seconds} s."),
+  waitKey: board("the provider refused the key. Set it again on the Board"),
+  waitLogin: board("signed out. Sign in again on the Board"),
+  waitPlan: board("the plan is used up until {date}"),
+  waitCredit: board("the key is out of credit. Top it up and I answer"),
+  waitLastTry: board("{cause}. Trying again in {seconds} s"),
   // The Board's rows (LG09 LG17 LG18 LG40).
   loginRowNone: board("Sign in"),
   loginCancelFailed: board("The sign-in could not be cancelled: {why}. It may still be signed in"),
   loginRowFailed: board("Sign-in failed: {why}"),
   loginRowAsked: board("Sign-in starting"),
+  loginRowChecking: board("Checking the code"),
   loginRowWaiting: board("Waiting for your sign-in"),
   loginRowBroken: board("Not working since {time}: {why}"),
   loginRowOffline: board("Not checked: machine offline"),
@@ -84,7 +85,7 @@ export const LOGIN_LINES = {
   loginBrokenWhat: board("{provider} on {machine} has no working login: {why}."),
   loginBrokenTodo: board("Open the provider below and press Sign in."),
   creditWhat: board("{provider}: out of credit since {time}."),
-  creditTodo: board("Add credit on the provider's site, or change the chat's agent setup on its Board page."),
+  creditTodo: board("Add credit on the provider's site, or change the chat's agent preset on its Board page."),
   failingWhat: board("{provider}: {count} failed tries in a row. Last cause: {cause}."),
   failingWhatOne: board("{provider}: 1 failed try. Last cause: {cause}."),
   failingTodo: board("The Hub tries again every {minutes} min."),
@@ -122,8 +123,8 @@ export const LOGIN_LINES = {
   priceCachedEntry: board("{model}: ${input} in, ${output} out, ${cached} cached per million tokens, from {from}"),
   keyRefusedWhat: board("{provider}: the key was refused."),
   keyRefusedTodo: board("Set the key again under Settings, Keys and logins."),
-  lineKeyRefused: board("{provider}: the key was refused, so messages in {chats} wait. Set the key again on the Board. Nothing is lost."),
-  lineKeyWorks: board("{provider}: the key works again. The waiting messages are answered now."),
+  lineKeyRefused: board("{provider} refused the key, so messages in {chats} wait. Set it again on the Board."),
+  lineKeyWorks: board("{provider} key works again. Answering now."),
   priceFrom: board("Valid from"),
   settingRemove: board("Remove"),
   badDays: board("needs whole days, from {min} to {max} days"),
@@ -131,5 +132,5 @@ export const LOGIN_LINES = {
   badLogins: board("the plan logins are not set up the way the Hub reads them"),
   badPrices: board("the prices are not set up the way the Hub reads them"),
   usesFallback: board("{person}'s chats when the plan is used up"),
-  personFallback: board("Fallback setup"),
+  personFallback: board("Fallback preset"),
 } as const satisfies Record<string, Entry>;
