@@ -246,7 +246,7 @@ test("[VU43][VU05] a long note is split on a yes: it keeps its path and links wi
   expect(findings().filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
-test("[VU43][VU24] a long note is replaced by the shorter body on a yes, and the proposal shows no more than a set size of it", () => {
+test("[VU43][VU22][VU24][RL26] a long note is replaced by the shorter body on a yes, and the proposal shows no more than a set size of it", () => {
   set({ oversizedNoteWords: 20 });
   const before = plain("Log", `${MARA}\n\n${Array.from({ length: 300 }, (_, i) => `- Day ${i}: nothing happened.`).join("\n")}`);
   k.put("wiki/life/log.md", before);

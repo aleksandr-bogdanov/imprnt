@@ -68,7 +68,7 @@ function plainAt(line: string, name: string): number {
   return hit < 0 ? -1 : at + hit;
 }
 
-/** The body with the first plain mention of a name made a link to the note, its words kept as the link's words (SZ38). */
+/** The body with the first plain mention of a name made a link to the note, its words kept as the link's words (SZ36). */
 export function linkFirst(body: string, name: string, target: string): string {
   let done = false;
   return outsideCodeLines(body, (line, table) => {

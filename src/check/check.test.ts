@@ -65,7 +65,7 @@ test("[VC15] a note with no tags, or only tags without a letter or digit, is rep
   expect(read(".imprnt/review.md")).not.toContain("Attic");
 });
 
-test("[VC16] tags that look like one tag are reported to the caller, not the review list, until a synonym joins them", () => {
+test("[VC16][IG25] tags that look like one tag are reported to the caller, not the review list, until a synonym joins them", () => {
   put("wiki/life/a.md", note("Attic", { tags: "[finance, tax-2024, cars, house, x12a, steuer-٢٠٢٤, jahr-٢٠٢٤]" }));
   put("wiki/life/b.md", note("Basement", { tags: "[finances, tax-2025, car, health, healthy, healthcare, horse, x12ab, steuer-2025, jahr-٢٠٢٥]" }));
   const r = run();

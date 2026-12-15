@@ -246,16 +246,6 @@ export function markdownLines(text: string): MarkdownLine[] {
 
 const INLINE_CODE = /(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
 
-/** Change only text between code spans, preserving every byte of each span. */
-export function mapInlineText(line: string, change: (text: string) => string): string {
-  let at = 0, out = "";
-  for (const m of line.matchAll(INLINE_CODE)) {
-    out += change(line.slice(at, m.index)) + m[0];
-    at = m.index! + m[0].length;
-  }
-  return out + change(line.slice(at));
-}
-
 /** The text with code blocks removed and inline code masked out, since a link inside code is not a link (VC11). */
 export function outsideCode(text: string): string {
   return markdownLines(text).map((l) => (l.code ? "" : l.line.replace(INLINE_CODE, "\u0000"))).join("\n");

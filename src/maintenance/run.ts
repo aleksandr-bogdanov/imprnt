@@ -299,7 +299,11 @@ export function endRun(h: RunHandle, req: EndRequest = {}): EndAnswer {
     ];
     const more = r.more + r.candidates.length;
     return { status: "done", changes, listed, more, text: W.tidied(basename(vault), changes.map((c) => c.what), more), around: around.filter(hasAround) };
-  }, () => req.modelRefused !== undefined ? [W.modelRefused(req.modelRefused.trim() || "no reason given")] : null);
+  }, () => {
+    if (req.modelRefused !== undefined) return [W.modelRefused(req.modelRefused.trim() || "no reason given")];
+    // A vault that cannot be read fails with the reason, before its settings are read for the shared folder.
+    try { requireReadable(vault); return null; } catch (e) { return [(e as Error).message]; }
+  });
   if (out.status === "done") dropBranch(vault, first);
   return out;
 }
