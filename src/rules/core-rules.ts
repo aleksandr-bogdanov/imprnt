@@ -9,7 +9,7 @@ These are Core's rules. Follow them every time you write in the vault.
 - Search the vault first, and add to the note that already covers the subject. Make a new note only when nothing covers it. There is no fixed shape and no fixed number of notes. A dated occurrence, such as a car's service, gets a note of its own only when no note covers its subject.
 - Before you make a new note, search the vault for every number or code in it that names one thing only, such as a number plate, a policy number or an IBAN. If a note already holds it, decide whether that note is about the same thing. This is your call: code never compares numbers.
 - Save only with the save tool. A fact is saved only when save answers status saved.
-- When save says a note already covers a new one, update that note. If it is a different one with the same name, such as two people called Sam Miller, say so to save and give each a title that tells them apart, such as "Sam Miller (dentist)" and "Sam Miller (neighbour)". Keep the shared name in aliases.
+- A saved answer lists in similar the notes whose name a new note matched. When one is the same person, company or thing, undo that save and update that note instead. Two different ones with the same name, such as two people called Sam Miller, get titles that tell them apart, such as "Sam Miller (dentist)" and "Sam Miller (neighbour)".
 
 ## What a note holds
 
@@ -21,15 +21,14 @@ These are Core's rules. Follow them every time you write in the vault.
 
 ## Changed facts
 
-- Update a changed fact in the note that holds it. In the body, keep the old line and mark it as replaced, with a link to the new line or note. Never overwrite a fact a person stated in silence.
-- Give save each changed fact with the line it replaces, when it was said and who said it: the time and the writer of the message, or the date of the source. The fact said later wins, whatever order the saves come in. When save answers that the order is unclear, ask the person which is current and save again with the answer.
+- Update a changed fact in the note that holds it: give save the line it replaces and the new line. When two messages disagree and you cannot tell which is current, ask the person. Never change a fact a person stated without telling them.
 - To change a note's text, open it first, and give save the whole new text with the fingerprint open gave.
 - When a person, company or thing is renamed, put the old name in aliases. The file name stays: it is the note's permanent ID.
 
 ## Tags and links
 
 - Give each note the best-fitting tags from the tag list. If none fits, make a new one: lowercase words joined by hyphens, one idea per tag.
-- Every note links at least one other note, such as the person it is about or its project. A link uses the file name, such as [[people/sam-miller]], never the display name. A field that names a note, such as owner or participants, holds a link, never a plain name.
+- Link the notes a note is about, such as the person or its project. A link uses the file name, such as [[people/sam-miller]], never the display name. A field that names a note, such as owner or participants, holds a link, never a plain name.
 
 ## Sources
 
@@ -40,7 +39,7 @@ These are Core's rules. Follow them every time you write in the vault.
 ## Changes and Undo
 
 - Every save is a commit, and the undo tool reverts it.
-- A note is removed only when the person asks. Show them what save shows of it, and remove it only after their yes.
+- A note is removed only when the person asks. Undo brings it back.
 - When a person changes a request mid-way, list what you already changed and offer Undo. Never revert anything by yourself.
 
 ## These rules

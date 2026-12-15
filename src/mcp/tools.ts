@@ -5,6 +5,7 @@
 import { readRules } from "../rules/rules.ts";
 import { saveChecks } from "../save/shape.ts";
 import { settingsOrDefaults } from "../settings/settings.ts";
+import { zoneOf } from "../zone/zone.ts";
 
 export type Schema = {
   type?: "object" | "array" | "string" | "number" | "integer" | "boolean";
@@ -41,13 +42,10 @@ export const EVERGREEN_RULE =
 const FACT = obj({
   replaces: text("The line or table row of the note this fact changes, as the note holds it."),
   line: text("The new line or table row."),
-  said: text("When it was said, such as 2026-11-12 15:30."),
-  by: text("Who said it: the writer of the message, or the source."),
   told: { type: "boolean", description: "A fact the writer tells about another household member: save writes who said it and when." },
   field: text("The frontmatter field that holds this fact's current value."),
   value: { description: "That field's new value." },
-  current: { type: "string", enum: ["new", "old"], description: "The person's answer when the order cannot be told." },
-}, ["replaces", "line", "said", "by"]);
+}, ["replaces", "line"]);
 
 const UPDATE = obj({
   id: text("The note's ID, such as people/a-person."),
@@ -59,15 +57,13 @@ const UPDATE = obj({
 const NOTE = obj({
   text: text("A new note, whole: its frontmatter and body."),
   area: text("The area folder of a new note of type note, such as health."),
-  different: texts("The notes this new one is not, though a name matched."),
-  where: { type: "string", enum: ["shared", "own"], description: "With the household's shared notes: where a new note goes, by the zone's rules save gives you." },
+  where: { type: "string", enum: ["shared", "own"], description: "With the household's shared notes: where a new note goes, by the shared notes' rules at the end of this description. Left out, it is the person's own." },
   names: texts("A shared note: the IDs of the person's own notes it names in plain words; each gets the link to it."),
   told: texts("The lines of the text that are facts the writer tells about another household member: save writes who said each and when."),
   id: text("For a note that exists: its ID."),
   read: UPDATE.properties!.read!,
   facts: UPDATE.properties!.facts!,
   remove: { type: "boolean", description: "Remove the note with this ID. Only when the person asked." },
-  yes: { type: "boolean", description: "The person's explicit yes on the removal." },
 });
 
 const HARVEST = text("The harvest this call belongs to, as harvest start named it.");
@@ -112,8 +108,10 @@ export const TOOLS: Tool[] = [
       "and body, or for a note that exists its ID with its new text and the fingerprint open gave, or with its changed facts. One save " +
       "may hold several notes and at most one source: text, a file on this machine, or a voice note's audio with its transcript. " +
       "Code checks every note and writes all of them as one commit, or none. A fact is saved only when save answers status saved. " +
-      "When it refuses, fix each reason it names and save again. The answer's commit is what undo takes. In a harvest, name the harvest. " +
-      "With the household's shared notes, a new note says where it goes, shared or own, by the zone's rules that save gives you when it asks. " +
+      "When it refuses, it names every reason at once: fix them all and save again. The answer's commit is what undo takes. " +
+      "A saved answer lists in similar the notes whose names a new note matched: when one is the same person, company or thing, " +
+      "merge the new note into it. In a harvest, name the harvest. " +
+      "With the household's shared notes, a new note says where it goes, shared or own, by their rules at the end of this description. " +
       "A shared note never links the person's own notes: name such a note in plain words and list it in names. A fact the writer tells about " +
       "another household member records who said it and when, next to the fact: mark it with told.",
     inputSchema: obj({
@@ -203,7 +201,6 @@ export const TOOLS: Tool[] = [
           madeFrom: texts("A bundle: the cards of the documents in it, in their order."),
           replaces: text("The card of the document this one replaces."),
           read: text("The fingerprint open gave for the card of this same file, to update it."),
-          different: texts("The notes this card is not, though a name matched."),
           where: { type: "string", enum: ["shared", "own"], description: "With the household's shared notes: where a new card and its file go, by the zone's rules, as for any new note." },
         }, ["document"]),
       },
@@ -255,10 +252,12 @@ export const TOOLS: Tool[] = [
 
 /**
  * The tools as one vault's session lists them: the save tool's description ends with what save checks, its limits
- * from the vault's settings, and the whole Vault Rules as the file holds them, so a model has them before its first
- * write with no call of its own (RL02 RL05 IG04).
+ * from the vault's settings, the whole Vault Rules as the file holds them, and the shared notes' rules when the vault
+ * has them, so a model has them before its first write with no call of its own (RL02 RL05 IG04 SZ08).
  */
 export function toolsFor(vault: string): Tool[] {
   const settings = settingsOrDefaults(vault);
-  return TOOLS.map((t) => t.name !== "save" ? t : { ...t, description: `${t.description}\n\n${saveChecks(settings)}\n\n# The Vault Rules\n\n${readRules(vault)}` });
+  const zone = zoneOf(vault, settings)?.rules;
+  const end = `${saveChecks(settings)}\n\n# The Vault Rules\n\n${readRules(vault)}${zone ? `\n\n# The shared notes' rules\n\n${zone}` : ""}`;
+  return TOOLS.map((t) => t.name !== "save" ? t : { ...t, description: `${t.description}\n\n${end}` });
 }

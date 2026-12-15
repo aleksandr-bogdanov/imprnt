@@ -39,9 +39,9 @@ function items(notes: Args[]): SaveItem[] {
   return notes.map((n) => {
     if (n.id === undefined) {
       if (typeof n.text !== "string") throw new CoreError("BAD_ARGUMENTS", "notes: a new note needs its text, or a note that exists needs its id.");
-      return { text: n.text, area: n.area, different: n.different, where: n.where, names: n.names, told: n.told };
+      return { text: n.text, area: n.area, where: n.where, names: n.names, told: n.told };
     }
-    if (n.remove) return { id: n.id, remove: true, yes: n.yes === true };
+    if (n.remove) return { id: n.id, remove: true };
     return { id: n.id, text: n.text, read: n.read, facts: n.facts as Fact[] | undefined, names: n.names, told: n.told };
   });
 }

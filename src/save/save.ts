@@ -3,7 +3,7 @@ import { spanOf } from "../notes/time.ts";
 import { wikiLink } from "../notes/links.ts";
 import { existsSync } from "node:fs";
 import { basename, join } from "node:path";
-import { edgeBreaks, findingKey, isNamed, linksTo, recordsNamedBy, sameTitle, see, type WikiNoteRead } from "../check/findings.ts";
+import { edgeBreaks, findingKey, linksTo, see, type WikiNoteRead } from "../check/findings.ts";
 import { fingerprintOf, linksIn, parseNote, valuesOf, withFields, type Field } from "../notes/note.ts";
 import { slug } from "../notes/slug.ts";
 import { readRules, splitRules } from "../rules/rules.ts";
@@ -15,13 +15,12 @@ import type { FileWrite } from "../vault/write.ts";
 import { commitAround, NOT_A_BREAK, type Around } from "./around.ts";
 import { applyFacts, factProblem, markTold, type Fact } from "./facts.ts";
 import { matchesOf, nameForms, type Named } from "./match.ts";
-import { nameKey, ownName } from "./names.ts";
 import { reasonOf, REASONS, type Reason } from "./reasons.ts";
 import { shapeReasons, typeOf } from "./shape.ts";
 import { CARD_FIELDS, TYPES } from "./types.ts";
 import { cardOfBytes, cardReasons } from "../documents/cards.ts";
 import { appended } from "../notes/note.ts";
-import { isShared, isZoneRecord, toldAt, ZONE_FILES, ZONE_RAW, zoneOf, type Zone } from "../zone/zone.ts";
+import { isShared, toldAt, ZONE_FILES, ZONE_RAW, zoneOf, type Zone } from "../zone/zone.ts";
 import { ownNoteOf } from "../check/findings.ts";
 import { holdingBoth, writePair } from "../zone/write.ts";
 import { unlink } from "../maintenance/links.ts";
@@ -31,12 +30,10 @@ export interface NewNote {
   text: string;
   /** The area folder a `note` goes in, when it names no project (IG20). */
   area?: string;
-  /** The notes the model says are a different one than this, though a name matched (IG12 IG47). */
-  different?: string[];
   /**
    * Where a new note goes when the vault has the shared zone: the household's shared notes or the writer's own. Code
    * settles it for a new person, company or thing a shared note links; the model decides every other by the zone's
-   * rules, which a save without it is refused with (SZ08 SZ26).
+   * rules, and a note it says nothing about is the writer's own (SZ08 SZ26).
    */
   where?: "shared" | "own";
   /** A shared note: the writer's own notes it names in plain words, each of which gets the link to it (SZ13). */
@@ -60,7 +57,10 @@ export interface NoteUpdate {
   told?: string[];
 }
 
-/** A note the person asked to remove. It is removed only with their yes on its preview (X11 X10). */
+/**
+ * A note the person asked to remove; Undo brings it back (X11). A document's card waits for the person's yes on what
+ * goes, given only through the documents tool (DC12).
+ */
 export interface NoteRemoval { id: string; remove: true; yes?: boolean }
 
 export type SaveItem = NewNote | NoteUpdate | NoteRemoval;
@@ -106,12 +106,17 @@ export type SaveAnswer =
     /** The zone's commit of this save, which the vault's commit's Undo reverts with it (SZ17); null when it wrote no shared note. */
     zoneCommit?: string | null;
     notes: SavedNote[];
-    /** Where the source is kept, which every note made from it names (IG28 IG31). */
+    /** Where the source is kept, which every note made from it names (IG28). */
     kept: string[];
+    /** Notes whose title, file name or other name a new note of this save matched: the model judges whether one is a duplicate (IG09). */
+    similar?: Similar[];
     around: Around;
   }
-  | { status: "refused"; reasons: Reason[]; around: Around; zoneRules?: string }
+  | { status: "refused"; reasons: Reason[]; around: Around }
   | { status: "ask"; remove: { id: string; title: string; summary: string }[]; around: Around };
+
+/** A new note's name that an existing note carries too, and by which of its names (IG09). */
+export interface Similar { note: string; other: string; by: string }
 
 export type Say = (code: Reason["code"], rule: string, note: string, words: string) => void;
 
@@ -180,16 +185,9 @@ export interface CardWrite {
  */
 export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = []): SaveAnswer {
   const now = req.now;
-  const refused = (reasons: Reason[]): SaveAnswer => ({
-    status: "refused", reasons, around,
-    // The zone's rule text comes with a refusal that asks the model where a note goes, as the file holds it (SZ08 RL22).
-    ...(reasons.some((r) => r.code === "NO_WHERE") && zone?.rules ? { zoneRules: zone.rules } : {}),
-  });
-  let zone: Zone | null = null;
-
   const rules = readRules(vault);
   const settings = readSettings(vault);
-  zone = zoneOf(vault, settings);
+  const zone = zoneOf(vault, settings);
   const shapes = readShapes(splitRules(rules).own).shapes;
   // Vault Check's reading of the vault before the save: its notes, and its findings to tell a new problem by (IG05).
   const base = see(vault, now);
@@ -228,8 +226,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   // where decides only the rest (SZ08).
   const forced = mandatory(zone, notes, plans, news.map(([, item]) => item));
   for (const [i, item] of news) {
-    const where = forced.has(item) ? "shared" : whereOf(item, zone);
-    if (where === "ask") { say("NO_WHERE", "SZ08", parseNote(item.text).title ?? `note ${i + 1}`, REASONS.noWhere()); continue; }
+    const where = forced.has(item) || (zone?.rules && item.where === "shared") ? "shared" : "own";
     const placed = placeNew(item, settings, notes, req.notes, say, `note ${i + 1}`, cards?.of.get(item), where === "shared" ? zone : null);
     const unread = placed && base.findings.find((f) => f.kind === "unreadable" && f.about.some((p) => placed.path.toLowerCase() === p.toLowerCase() || placed.path.startsWith(`${p}/`)));
     if (unread) { say("PROBLEM", "X05", placed!.id, `${unread.about[0]} ${UNREADABLE}.`); continue; }
@@ -293,10 +290,11 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     }
   }
 
-  // The source is kept once, and every note made from it names it in `source` (IG28 IG31 IG30).
+  // The source is kept once, and every note made from it names it in `source` (IG28 IG30). A source refused above is
+  // not planned, and the rest of the save is still checked, so the refusal names every reason at once (RL27).
   const writes: FileWrite[] = [];
   const kept: string[] = [];
-  if (source && !reasons.length) {
+  if (source && sourceFits(source, settings) && !source.document && !holder) {
     // A save whose notes are all shared keeps its source in the zone, with them (SZ22).
     const made = plans.filter((p) => p.after !== null && p.item);
     const into = zone?.rules && made.length && made.every((p) => isShared(zone, p.id)) ? zone : null;
@@ -314,6 +312,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   };
   // The frontmatter is written again only when a record joins its source, so a note sent as it is stays byte for byte (IG06).
   const nameRecords = (p: Planned, records: string[]) => {
+    if (parseNote(p.after!).problem) return;
     const fields = parseNote(p.after!).fields;
     const named = naming(fields, records);
     if (named !== fields) rewrite(p, named);
@@ -336,9 +335,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
       if (!after.problem && before.title && after.title && before.title !== after.title && !valuesOf(after.fields.aliases).includes(before.title)) {
         rewrite(p, { ...after.fields, aliases: [...valuesOf(after.fields.aliases), before.title] });
       }
-      // A record the note was made from stays named, even when the new text leaves its source out (IG31).
-      const records = valuesOf(before.fields.source).flatMap(linksIn).filter((l) => l.startsWith("raw/") || l.startsWith("files/") || isZoneRecord(zone, l));
-      if (!parseNote(p.after).problem) nameRecords(p, records);
       // A note never turns into a card: a new card comes only from Documents, in its folder (IG29 IG49).
       if (typeOf(before) !== "document" && typeOf(parseNote(p.after)) === "document") say("DOCUMENT", "IG29", p.id, REASONS.document());
       // What code recorded on a card changes only through Documents: a save that leaves a field out keeps it, and one
@@ -368,34 +364,38 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     const old = new Set(cardReasons(p.id, fieldsBefore, zone?.id).map((r) => r.words));
     reasons.push(...cardReasons(p.id, fieldsAfter, zone?.id).filter((r) => !old.has(r.words)));
   }
-  if (!reasons.length) reasons.push(...namesakes(plans, new Map([...notes].filter(([id]) => !vacated.has(id))), zone));
-  if (reasons.length) return refused(reasons);
+  const others = new Map([...notes].filter(([id]) => !vacated.has(id)));
+  reasons.push(...pathsTaken(plans, others));
 
-  // What Vault Check would find after the save and not before is refused, so a save leaves no new problem (IG05).
+  // What Vault Check would find after the save and not before is refused, so a save leaves no new problem (IG05). It
+  // reads whatever the save planned, even when another reason refuses it already, so one refusal names every reason
+  // (RL27).
   for (const p of plans) if (p.after !== p.before || p.from) writes.push({ path: p.path, bytes: p.after });
   // A moved card leaves its old path, unless a card of this save takes it (DC27 DC12).
   for (const p of plans) if (p.from && !plans.some((q) => q.path === `wiki/${p.from}.md`)) writes.push({ path: `wiki/${p.from}.md`, bytes: null });
   writes.push(...also);
   const old = new Set(base.findings.map(findingKey));
-  // A record a note this save removes named is left unnamed by the removal the person asked for: no break (IG05 X08).
-  const leftByRemoval = new Set(plans.filter((p) => p.after === null && p.before !== null).flatMap((p) => recordsNamedBy(parseNote(p.before!))));
   const after = see(vault, now, writes);
-  const fresh = after.findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind) && f.kind !== "shared-links-private" && !(f.kind === "unused-record" && isNamed(leftByRemoval, f.about[0]!))
-    // A note left linking nothing because a shared note it linked was removed is no reason to refuse the removal (SZ38).
-    && !(f.kind === "unlinked" && worded.has(f.about[0]!)));
+  const fresh = after.findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind) && f.kind !== "shared-links-private");
   // No shared note links a private note once the save is written: one this save writes, a link there already or to a
   // note that cannot be read included, and any other shared note a link of which this save turns private. The edge rule
   // is read off the notes themselves, never off what Vault Check adds (SZ10).
   fresh.unshift(...edgeBreaks(zone, after, new Set(plans.filter((p) => p.after !== null).map((p) => p.id)), base));
-  if (fresh.length) {
-    const person = base.notes.filter((n) => /^people\/[^/]+$/.test(n.id) || (!!zone && /^[^/]+\/people\/[^/]+$/.test(n.id) && isShared(zone, n.id))).sort((a, b) => a.id < b.id ? -1 : 1).find((n) => n.title === settings.person)?.id;
-    // A shared note is never told to link the vault's own person, a private note (SZ18).
-    return refused(fresh.map((f) => reasonOf(f, isShared(zone, f.about[0] ?? "") ? undefined : person)));
+  // A problem the note's own checks named already is named once.
+  const named = new Set(reasons.map((r) => `${r.note}\u0000${r.code}`));
+  const seen = new Set(reasons.map((r) => `${r.note}\u0000${r.words}`));
+  for (const f of fresh) {
+    const r = reasonOf(f);
+    const same = SAME_AS[f.kind];
+    if (seen.has(`${r.note}\u0000${r.words}`) || (same && named.has(`${r.note}\u0000${same}`))) continue;
+    seen.add(`${r.note}\u0000${r.words}`);
+    reasons.push(r);
   }
+  if (reasons.length) return { status: "refused", reasons, around };
 
-  // A removal waits for the person's yes on what it removes, even when they asked in words; the preview comes only
-  // for a save that would go through (X11 X10).
-  const unconfirmed = plans.filter((p) => isRemoval(p.item) && !p.item.yes);
+  // A document is deleted only on the person's yes on what goes; the preview comes only for a removal that would go
+  // through (DC12).
+  const unconfirmed = cards ? plans.filter((p) => isRemoval(p.item) && !p.item.yes) : [];
   if (unconfirmed.length) {
     return {
       status: "ask", around, remove: unconfirmed.map((p) => {
@@ -405,6 +405,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     };
   }
 
+  const similar = namesakes(plans, others, zone);
   const changed = plans.filter((p) => p.after !== p.before);
   const titles = changed.map((p) => (p.after === null ? notes.get(p.id)!.title : parseNote(p.after).title) ?? basename(p.id));
   const message = req.message?.trim() || `${changed.length && changed.every((p) => p.after === null) ? "Deleted" : "Saved"} ${titles.join(", ")}`;
@@ -415,9 +416,13 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     ...(result.zone ? { zoneCommit: result.zone } : {}),
     notes: plans.map((p) => ({ id: p.id, path: p.path, change: p.after === p.before && !p.from ? "unchanged" : p.after === null ? "removed" : p.before === null ? "new" : "changed", ...(p.from ? { from: p.from } : {}), ...(worded.has(p.id) && p.item === null ? { repair: true as const } : {}) })),
     kept,
+    ...(similar.length ? { similar } : {}),
     around,
   };
 }
+
+/** The Vault Check findings a note's own checks name already, under their code there. */
+const SAME_AS: Partial<Record<string, Reason["code"]>> = { untagged: "NO_TAGS_OR_TITLE", unparsed: "UNPARSED", shape: "MISSING_FIELDS" };
 
 /** A source holds text or a binary, never empty, and its text is no longer than the largest source (IG04 IG28). */
 const sourceFits = (s: SaveSource, settings: Settings) =>
@@ -438,15 +443,6 @@ function keep(vault: string, source: Parameters<typeof planSource>[1], now: Date
   const path = k.path.startsWith("raw/") ? `${zone.folder}/${ZONE_RAW}/${k.path.slice("raw/".length)}` : `${zone.folder}/${ZONE_FILES}/${basename(k.path)}`;
   writes.push({ path, bytes: typeof source.bytes === "string" ? source.bytes : Buffer.from(source.bytes) });
   return path.slice("wiki/".length);
-}
-
-/**
- * Where a new note goes that code does not settle (SZ08): with no zone's rules there is no zone to write, so its own
- * notes, as it always was (SZ21); else the model's answer, and without one the model has to say, by the zone's rules.
- */
-function whereOf(item: NewNote, zone: Zone | null): "shared" | "own" | "ask" {
-  if (!zone?.rules) return item.where === "shared" ? "shared" : "own";
-  return item.where ?? "ask";
 }
 
 /**
@@ -484,7 +480,7 @@ function mandatory(zone: Zone | null, notes: Map<string, WikiNoteRead>, plans: P
   return out;
 }
 
-/** The fields with every kept path in `source`, after what it named already (IG31). */
+/** The fields with every kept path in `source`, after what it named already (IG28). */
 function naming(fields: Record<string, Field>, kept: string[]): Record<string, Field> {
   const has = valuesOf(fields.source);
   const named = new Set(has.flatMap((v) => linksIn(v)));
@@ -566,78 +562,41 @@ function updatedText(item: NoteUpdate, n: WikiNoteRead, say: Say, teller: { pers
 }
 
 /**
- * Look before you write: a new note that a note already covers, in the vault or earlier in this save, by its title,
- * file name or other names, is refused, naming that note and what matched, unless the model says it is a different one.
- * A different one never carries another note's title, both carry words that tell them apart, and both keep the shared
- * name in their other names. A new note never takes the path of a note with other content (IG09 IG12 IG47 IG07).
+ * A new note never takes the path of a note with other content, and two notes of one save never share a path: nothing
+ * is overwritten, and the answer names both (IG07).
  */
-function namesakes(plans: Planned[], notes: Map<string, WikiNoteRead>, zone: Zone | null = null): Reason[] {
+function pathsTaken(plans: Planned[], notes: Map<string, WikiNoteRead>): Reason[] {
   const out: Reason[] = [];
-  const named = (id: string, text: string): Named => {
-    const n = parseNote(text);
-    return { id, title: n.title, aliases: valuesOf(n.fields.aliases) };
-  };
-  const others = nameForms([...notes.values()].map((n) => ({ id: n.id, title: n.title, aliases: valuesOf(n.fields.aliases) })));
-  const finalTitle = (id: string) => {
-    const p = plans.find((q) => q.id === id && q.after !== null);
-    return p ? parseNote(p.after!).title : notes.get(id)?.title ?? null;
-  };
-  const shared: [string, string][] = [];
   for (const p of plans) {
-    if (!isNew(p.item) || p.after === null) continue;
-    // Saving a note as the vault already holds it writes nothing (IG06).
-    if (p.before === p.after) continue;
-    const note = parseNote(p.after);
-    const title = note.title!;
-    const different = new Set(p.item.different ?? []);
-    const mine: string[] = [];
-    for (const m of matchesOf({ title, fileName: basename(p.id), aliases: valuesOf(note.fields.aliases) }, others)) {
-      // The note under this very path is refused below, whatever its name says.
-      if (m.id === p.id) continue;
-      // A private note that links the shared note it matches is the writer's own note about it (SZ27 IG44).
-      if (ownNoteOf(zone, { id: p.id, body: note.body, fields: note.fields }, { id: m.id })) continue;
-      const otherTitle = finalTitle(m.id) ?? basename(m.id);
-      if (!different.has(m.id) || sameTitle(otherTitle) === sameTitle(title)) {
-        out.push({ code: "COVERED", rule: different.has(m.id) ? "IG47" : "IG12", note: p.id, covering: m.id, words: REASONS.covered(`${otherTitle} (${m.id})`, m.by) });
-        continue;
-      }
-      const sharedName = ownName(m.name);
-      if (nameKey(title) === nameKey(sharedName)) out.push({ code: "APART", rule: "IG47", note: p.id, words: REASONS.apart(`${title} (${p.id})`, sharedName) });
-      if (nameKey(otherTitle) === nameKey(sharedName)) out.push({ code: "APART", rule: "IG47", note: m.id, words: REASONS.apart(`${otherTitle} (${m.id})`, sharedName) });
-      shared.push([m.id, sharedName]);
-      if (!mine.includes(sharedName) && nameKey(title) !== nameKey(sharedName)) mine.push(sharedName);
-    }
-    const aliases = valuesOf(note.fields.aliases);
-    const add = mine.filter((a) => !aliases.includes(a));
-    if (add.length) {
-      const next = withFields(p.after, { ...note.fields, aliases: [...aliases, ...add] });
-      if (next === null) out.push({ code: "UNPARSED", rule: "IG48", note: p.id, words: REASONS.unwritable() });
-      else p.after = next;
-    }
-    // The path is taken by a note with other content: nothing is overwritten, and the answer names both (IG07).
-    if (p.before !== null && p.before !== p.after) out.push({ code: "NAME_TAKEN", rule: "IG07", note: p.id, covering: p.id, words: REASONS.nameTaken(`${notes.get(p.id)!.title ?? p.id} (${p.id})`, title) });
-    // A later new note of this save is compared with this one too.
-    others.push(...nameForms([named(p.id, p.after)]));
+    if (!isNew(p.item) || p.after === null || p.before === null || p.before === p.after) continue;
+    out.push({ code: "NAME_TAKEN", rule: "IG07", note: p.id, words: REASONS.nameTaken(`${notes.get(p.id)?.title ?? p.id} (${p.id})`, parseNote(p.after).title ?? p.id) });
   }
   const paths = plans.map((p) => p.path);
   for (const [i, p] of plans.entries()) {
     if (paths.indexOf(p.path) !== i) out.push({ code: "NAME_TAKEN", rule: "IG07", note: p.id, words: REASONS.nameTaken(p.id, "another note of this save") });
   }
-  if (out.length) return out;
-  // The shared name stays in the other names of both, the note that was there too (IG47).
-  for (const [id, name] of shared) {
-    let p = plans.find((q) => q.id === id && q.after !== null);
-    if (!p) {
-      const n = notes.get(id)!;
-      p = { id, path: n.path, before: n.text, after: n.text, item: null };
-      plans.push(p);
+  return out;
+}
+
+/**
+ * The notes a new note's title, file name or other names match, in the vault or earlier in this save, for the model to
+ * judge: a duplicate is a question of meaning, so a match never refuses a save (IG09).
+ */
+function namesakes(plans: Planned[], notes: Map<string, WikiNoteRead>, zone: Zone | null = null): Similar[] {
+  const out: Similar[] = [];
+  const others = nameForms([...notes.values()].map((n) => ({ id: n.id, title: n.title, aliases: valuesOf(n.fields.aliases) })));
+  for (const p of plans) {
+    if (!isNew(p.item) || p.after === null || p.before === p.after) continue;
+    const note = parseNote(p.after);
+    const title = note.title ?? basename(p.id);
+    for (const m of matchesOf({ title, fileName: basename(p.id), aliases: valuesOf(note.fields.aliases) }, others)) {
+      if (m.id === p.id) continue;
+      // A private note that links the shared note it matches is the writer's own note about it (SZ27 IG44).
+      if (ownNoteOf(zone, { id: p.id, body: note.body, fields: note.fields }, { id: m.id })) continue;
+      out.push({ note: p.id, other: m.id, by: m.by });
     }
-    const n = parseNote(p.after!);
-    const aliases = valuesOf(n.fields.aliases);
-    if (n.problem || aliases.includes(name) || n.title === name) continue;
-    const next = withFields(p.after!, { ...n.fields, aliases: [...aliases, name] });
-    if (next === null) out.push({ code: "UNPARSED", rule: "IG48", note: id, words: REASONS.unwritable() });
-    else p.after = next;
+    // A later new note of this save is compared with this one too.
+    others.push(...nameForms([{ id: p.id, title: note.title, aliases: valuesOf(note.fields.aliases) } satisfies Named]));
   }
   return out;
 }

@@ -49,8 +49,6 @@ export interface DocumentPart {
   replaces?: string;
   /** The fingerprint Open gave for the card of this same file, kept already, so this card text updates it (DC07 X17). */
   read?: string;
-  /** The notes the model says this card is a different one than, though a name matched (IG12 IG47). */
-  different?: string[];
   /** With the household's shared notes, where a new card goes, as for any new note: its card and file go there (SZ08 SZ22). */
   where?: "shared" | "own";
 }
@@ -270,7 +268,7 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
         fields.file = evergreenValue(id, extname(file), planned.fingerprint.slice(0, settings.fingerprintLength));
         writes = [{ path: file, bytes: part.file }];
       }
-      const item: NewNote = { text, ...(part.different ? { different: part.different } : {}), ...(where ? { where } : {}) };
+      const item: NewNote = { text, ...(where ? { where } : {}) };
       items.push(item);
       of.set(item, { dir, ...(name ? { name } : {}), fields, writes });
       answer.kept.push({ part: i, card: id, file });

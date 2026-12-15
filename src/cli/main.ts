@@ -180,7 +180,6 @@ function saveCommand(argv: string[]): number {
     return 0;
   }
   if (a.status === "refused") out.push(...a.reasons.map((r) => (r.note ? line("refusedNote", { note: r.note, words: r.words }) : line("refused", { words: r.words }))));
-  if (a.status === "refused" && a.zoneRules) out.push(a.zoneRules.trimEnd());
   show("out", ...out);
   return FOUND;
 }
