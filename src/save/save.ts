@@ -140,13 +140,14 @@ const isNew = (i: SaveItem | null): i is NewNote => !!i && !("id" in i);
  * The Save tool: the only way a note gets into the vault, in one call that a search finds next (IG02). It commits what
  * was written around it first (X39 IG43), checks every note before it writes any, and writes all of them, their source
  * included, as one commit, or nothing (IG03 IG39). A refusal carries every reason, each naming its rule (RL27).
+ * `placed` receives the ID each new note gets, refused or not, so a harvest knows which later save redoes it (HV19).
  */
-export function save(folder: string, req: SaveRequest): SaveAnswer {
+export function save(folder: string, req: SaveRequest, placed?: Map<SaveItem, string>): SaveAnswer {
   const vault = openVault(folder);
   // The zone is held with the vault from the first read to the last write, so no sync changes it in between (SZ17 SY18).
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return saveIn(vault, { ...req, now }, commitAround(vault, now));
+    return saveIn(vault, { ...req, now }, commitAround(vault, now), undefined, [], placed);
   });
 }
 
@@ -183,7 +184,7 @@ export interface CardWrite {
  * `also` goes into the same write, such as the removal of the unknown item a note is made from, so one Undo brings it
  * back (VU40 VU29).
  */
-export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = []): SaveAnswer {
+export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = [], ids?: Map<SaveItem, string>): SaveAnswer {
   const now = req.now;
   const rules = readRules(vault);
   const settings = readSettings(vault);
@@ -226,8 +227,9 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   // where decides only the rest (SZ08).
   const forced = mandatory(zone, notes, plans, news.map(([, item]) => item));
   for (const [i, item] of news) {
-    const where = forced.has(item) || (zone?.rules && item.where === "shared") ? "shared" : "own";
+    const where = forced.has(item) || item.where === "shared" ? "shared" : "own";
     const placed = placeNew(item, settings, notes, req.notes, say, `note ${i + 1}`, cards?.of.get(item), where === "shared" ? zone : null);
+    if (placed) ids?.set(item, placed.id);
     const unread = placed && base.findings.find((f) => f.kind === "unreadable" && f.about.some((p) => placed.path.toLowerCase() === p.toLowerCase() || placed.path.startsWith(`${p}/`)));
     if (unread) { say("PROBLEM", "X05", placed!.id, `${unread.about[0]} ${UNREADABLE}.`); continue; }
     // On a disk that ignores case, a note whose ID differs only in case holds this path: writing it would overwrite that note (IG07).

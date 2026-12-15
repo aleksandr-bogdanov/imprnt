@@ -99,11 +99,11 @@ const WORDS = {
  * area, any other's written once into `files/` with its card in the archive, all in one commit through the Save tool's
  * checks and its one write (DC07 DC08 DC26 DC27 DC28 IG29). A refused call writes nothing.
  */
-export function add(folder: string, req: AddRequest): DocumentsAnswer {
+export function add(folder: string, req: AddRequest, placed?: Map<SaveItem, string>): DocumentsAnswer {
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return addIn(vault, req.parts, req, now, commitAround(vault, now));
+    return addIn(vault, req.parts, req, now, commitAround(vault, now), placed);
   });
 }
 
@@ -120,7 +120,7 @@ const codeFields = (c: CardRead): Record<string, Field> => Object.fromEntries(CA
 /** What a bundle's card records it is, whether the model made it or it was received (DC20). */
 const BUNDLE = "yes";
 
-function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string }, now: Date, around: Around): DocumentsAnswer {
+function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string }, now: Date, around: Around, placed?: Map<SaveItem, string>): DocumentsAnswer {
   const settings = readSettings(vault);
   const zone = zoneOf(vault, settings);
   const cards = readCards(vault);
@@ -300,7 +300,7 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
   const kept = answer.kept.length + answer.updated.length + answer.already.length;
   const done = { ...answer, split: parts.length > 1 ? kept : null, around };
   if (!items.length) return { status: "saved", commit: null, ...done, notes: [] };
-  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of });
+  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of }, [], placed);
   if (saved.status !== "saved") return saved;
   const written = (d: KeptDocument) => saved.notes.some((n) => n.id === d.card);
   return { status: "saved", commit: saved.commit, ...(saved.zoneCommit ? { zoneCommit: saved.zoneCommit } : {}), ...done, kept: done.kept.filter(written), updated: done.updated.filter(written), notes: saved.notes };

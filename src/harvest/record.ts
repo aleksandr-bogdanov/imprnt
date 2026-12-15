@@ -9,7 +9,8 @@ export interface HarvestHandle { vault: string; id: string }
  * It stays outstanding from a refusal until a later saved call writes or keeps that target (HV19). One with
  * no key, such as a call that names nothing it saves, never clears.
  */
-export interface Item { key: string; what: string }
+/** `covering`: the ID a refused new note would have; a later save of that note redoes it (HV19). */
+export interface Item { key: string; what: string; covering?: string }
 
 /**
  * What core records of a running harvest, beside its branch's working copy, so `finish` decides from it and the vault,

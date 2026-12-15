@@ -25,11 +25,18 @@ export type HarvestSaveAnswer = SaveAnswer & { leftOut: Reason[] };
 export const newNoteItem = (title: string): Item => ({ key: `title:${sameTitle(title)}`, what: title });
 export const noteItem = (id: string): Item => ({ key: `note:${id}`, what: `the new text of ${id}` });
 
-/** Targets of a save: a new note's title or an existing note's ID. A bare ID saves nothing. */
-export function itemsOf(req: Pick<SaveRequest, "notes">, answer?: Answer): Item[] {
+/**
+ * Targets of a save: a new note's title, with the ID Save placed it at, or an existing note's ID. A bare ID saves
+ * nothing.
+ */
+export function itemsOf(req: Pick<SaveRequest, "notes">, answer?: Answer, placed = new Map<SaveItem, string>()): Item[] {
   return req.notes.flatMap((i): Item[] => {
     if (!i || typeof i !== "object" || "remove" in i) return [];
-    if (!("id" in i)) return typeof i.text === "string" ? [newNoteItem(parseNote(i.text).title ?? "a new note")] : [];
+    if (!("id" in i)) {
+      if (typeof i.text !== "string") return [];
+      const covering = placed.get(i);
+      return [{ ...newNoteItem(parseNote(i.text).title ?? "a new note"), ...(covering ? { covering } : {}) }];
+    }
     return (i.text !== undefined && (!answer || answer.status !== "saved" || wrote(answer, i.id))) || i.facts?.length ? [noteItem(i.id)] : [];
   });
 }
@@ -49,8 +56,9 @@ export function harvestSave(h: HarvestHandle, request: SaveRequest | (() => Save
       out.push({ code: "HARVEST_NO_DELETE", rule: "HV34", note: i.id, words: HARVEST_WORDS.noDelete() });
       return false;
     });
-    const answer = notes.length ? save(tree, { ...req, notes }) : { status: "refused" as const, reasons: out, around: { commit: null, broken: [], files: [] } };
-    return { answer: { ...answer, leftOut: out }, items: itemsOf(req, answer), skip: !notes.length };
+    const placed = new Map<SaveItem, string>();
+    const answer = notes.length ? save(tree, { ...req, notes }, placed) : { status: "refused" as const, reasons: out, around: { commit: null, broken: [], files: [] } };
+    return { answer: { ...answer, leftOut: out }, items: itemsOf(req, answer, placed), skip: !notes.length };
   }, items ?? (typeof request === "function" ? [] : itemsOf(request)));
 }
 
@@ -68,11 +76,16 @@ export function harvestAdd(h: HarvestHandle, request: () => AddRequest, items: I
     const replacements = (answer?: DocumentsAnswer) => req.parts.flatMap((p) => p.replaces && (answer?.status !== "saved" || wrote(answer, p.replaces)) ? [noteItem(p.replaces)] : []);
     // Once the source is resolved, even an exception belongs to the card's stable ID.
     items.splice(0, items.length, ...itemsOf({ notes: [...partNotes.filter((n): n is SaveItem => n !== null), ...(req.updates ?? [])] }), ...replacements());
-    const answer = add(tree, req);
+    const placed = new Map<SaveItem, string>();
+    const answer = add(tree, req, placed);
+    // Documents builds its own Save items for new cards, so a card's planned ID is found by its title.
+    const plannedId = (card: string) => [...placed].find(([n]) => !("id" in n) && parseNote(n.text).title === parseNote(card).title)?.[1];
     const recorded = req.parts.flatMap((p, i) => {
       if (!p.card || (answer.status === "saved" && ![...answer.kept, ...answer.updated].some((d) => d.part === i))) return [];
       const target = partNotes[i]!;
-      return [...itemsOf({ notes: [target] }, answer), ...(answer.status === "saved" && "id" in target ? [newNoteItem(parseNote(p.card).title!)] : [])];
+      const id = "id" in target ? undefined : plannedId(p.card);
+      const items = itemsOf({ notes: [target] }, answer).map((x) => (id ? { ...x, covering: id } : x));
+      return [...items, ...(answer.status === "saved" && "id" in target ? [newNoteItem(parseNote(p.card).title!)] : [])];
     });
     return { answer, items: [...recorded, ...replacements(answer), ...itemsOf({ notes: req.updates ?? [] }, answer)] };
   }, items);
@@ -119,7 +132,9 @@ function noted(h: HarvestHandle, a: Answer, items: Item[]): void {
   if (a.status === "saved") {
     const written = (a.notes ?? []).filter((n) => n.change !== "unchanged");
     const keys = new Set([...items.map((i) => i.key), ...written.map((n) => noteItem(n.id).key)].filter(Boolean));
-    rec.outstanding = rec.outstanding.filter((x) => !keys.has(x.key));
+    // A written note redoes a refusal about it, including one first requested as a new note at its path (HV19).
+    const touched = new Set([...written.map((n) => n.id), ...items.flatMap((i) => /^note:(.*)/.exec(i.key)?.[1] ?? [])]);
+    rec.outstanding = rec.outstanding.filter((x) => !keys.has(x.key) && !(x.covering && touched.has(x.covering)));
   } else if (a.status === "refused" && a.reasons?.length) {
     const fresh = items.length ? items : [{ key: "", what: a.reasons.map((x) => x.words).join(" ") }];
     rec.outstanding.push(...fresh.filter((i) => !i.key || !rec.outstanding.some((x) => x.key === i.key)));

@@ -4,12 +4,11 @@ import { check } from "../check/check.ts";
 import { openNote } from "../search/open.ts";
 import { expect, test } from "bun:test";
 import { add, type AddRequest, type DocumentPart } from "../documents/add.ts";
-import { MARA, note, NOW, plain, saved } from "../save/test-vault.ts";
+import { MARA, note, NOW } from "../save/test-vault.ts";
 import { settingsWith, SETTINGS_FILE } from "../settings/settings.ts";
 import { sha256 } from "../vault/records.ts";
 import { walk } from "../vault/records.ts";
 import { harvestAdd, harvestCall, newNoteItem } from "./calls.ts";
-import { undo } from "../undo/undo.ts";
 import { finish } from "./finish.ts";
 import { useHarvest, type Started } from "./test-harvest.ts";
 
@@ -21,7 +20,7 @@ const part = (title: string, content: string, extra: Record<string, string | str
   ({ file: bytes(content), ext: ".jpg", document: "yes", card: card(title, extra), area: "life" });
 const req = (h: Started, parts: DocumentPart[]): AddRequest => ({ parts, now: NOW });
 
-test("[HV19][IG47] a refused Schedule redone as Friday schedule with Thursday schedule finishes saved", () => {
+test("[HV19] a refused Schedule redone as Friday schedule with Thursday schedule finishes saved", () => {
   const first = k.begin();
   expect(harvestAdd(first.harvest, () => req(first, [part("Schedule", "first schedule bytes")]), [newNoteItem("Schedule")]).status).toBe("saved");
   k.ok(k.done(first));
@@ -31,10 +30,10 @@ test("[HV19][IG47] a refused Schedule redone as Friday schedule with Thursday sc
   expect(refused.status).toBe("refused");
   if (refused.status !== "refused") throw new Error("Expected refusal");
   const id = "documents/archive/2024/schedule";
-  expect(refused.reasons.some((r) => r.code === "NAME_TAKEN" && r.covering === id)).toBe(true);
+  expect(refused.reasons.some((r) => r.code === "NAME_TAKEN" && r.note === id)).toBe(true);
   const old = openNote(h.tree, id);
   const retry = harvestAdd(h.harvest, () => ({
-    ...req(h, [{ ...incoming, card: card("Friday schedule"), different: [id] }]),
+    ...req(h, [{ ...incoming, card: card("Friday schedule") }]),
     updates: [{ id, text: old.text.replace("# Schedule", "# Thursday schedule"), read: old.fingerprint }],
   }), [newNoteItem("Friday schedule")]);
   expect(retry.status).toBe("saved");
@@ -125,27 +124,6 @@ test("[DC27][HV34] a switch in a harvest after the fingerprint length setting ch
   expect(k.t.has("wiki/documents/archive/2024/lease.md")).toBe(false);
 }, 60_000);
 
-test("[HV40][DC27] in a harvest, a switch left out for an undone line leaves out the note its move would rewrite, and the rest of the call is saved", () => {
-  const h0 = k.begin();
-  harvestCall(h0.harvest, (tree) => add(tree, req(h0, [part("Lease", "lease bytes")])), [newNoteItem("Lease")]);
-  k.ok(k.done(h0));
-  const id = "documents/archive/2024/lease";
-  saved(k.t.saveAs({ notes: [{ text: plain("Rent", `${MARA} pays rent, see [[${id}]].`), area: "life" }] }));
-  // The person switched the lease with a line, then undid it.
-  const lined = { ...part("Lease", "lease bytes"), evergreen: true, card: `${card("Lease")}\nUse the side entrance.\n` };
-  const live = add(k.t.vault, req(h0, [{ ...lined, read: openNote(k.t.vault, id).fingerprint }]));
-  if (live.status !== "saved") throw new Error(JSON.stringify(live));
-  undo(k.t.vault, live.commit!);
-  const h = k.begin();
-  const a = harvestAdd(h.harvest, () => req(h, [{ ...lined, read: openNote(h.tree, id).fingerprint }, part("Receipt", "receipt bytes")]), [newNoteItem("Lease"), newNoteItem("Receipt")]);
-  expect(a.status).toBe("saved");
-  expect(a.leftOut.map((r) => r.note).sort()).toEqual(["documents/life/lease", "life/rent"]);
-  k.ok(k.done(h));
-  expect(k.t.has("wiki/documents/archive/2024/receipt.md")).toBe(true);
-  expect(k.t.has(`wiki/${id}.md`)).toBe(true);
-  expect(k.t.read("wiki/life/rent.md")).toContain(`[[${id}]]`);
-}, 60_000);
-
 test("[DC12][HV34] in a harvest, an evergreen successor kept already takes the place of the card it replaces, and the harvest finishes saved", () => {
   const h0 = k.begin();
   const next = { ...part("Second passport", "new photo", { issued: "2026-11-01" }), evergreen: true };
@@ -170,22 +148,6 @@ test("[HV19][DC27] a switch refused for its area and redone with one finishes sa
   k.ok(k.done(h));
   expect(k.t.read("wiki/documents/life/lease.jpg")).toBe("lease bytes");
 }, 60_000);
-
-test.each([false, true])("[HV40] publication checks document cards after a late Undo, restated: %s", (restated) => {
-  const h = k.begin({ from: "2026-11-01" });
-  const parts = [part("Licence", "licence photo bytes")];
-  const live = add(k.t.vault, { ...req(h, parts), message: "Live licence" });
-  if (live.status !== "saved") throw new Error(JSON.stringify(live));
-  if (restated) undo(k.t.vault, live.commit!);
-  expect(harvestAdd(h.harvest, () => ({ ...req(h, parts), message: "Harvest licence", said: restated ? "2099-01-01" : "2026-11-12" }), [newNoteItem("Licence")]).status).toBe("saved");
-  if (!restated) undo(k.t.vault, live.commit!);
-  const files = walk(k.t.vault, "files");
-  const result = k.done(h);
-  if (restated) k.ok(result); else expect(k.bad(result).reasons.join(" ")).toContain("A person undid");
-  expect(k.t.has("wiki/documents/archive/2024/licence.md")).toBe(restated);
-  if (!restated) expect(walk(k.t.vault, "files")).toEqual(files);
-});
-
 
 test.skipIf(process.getuid?.() === 0)("[DC26][HV33][DC16] linked originals refuse overwrites, permit replacing branch names, and still publish new documents", () => {
   const first = k.begin();

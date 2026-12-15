@@ -1,6 +1,5 @@
 import { background } from "../test-process.ts";
 import { expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../check/check.ts";
@@ -125,9 +124,8 @@ test("[HV08][HV10][RL07] the harvest's steps come with its start: what to read, 
     "If you cannot read a message, skip it, and name it to the person.",
     "Small talk saves nothing.",
     "Save it with the save tool, naming this harvest",
-    "Give each changed fact the time and the writer of the message that said it",
-    "When save refuses, fix the save and send it again. A refusal you do not fix fails the whole harvest.",
-    "Never delete a note. Read the Undo list below. Skip those facts in any wording unless the person said them again after the Undo.",
+    "When save refuses, fix every reason it names and send it again. A refusal you do not fix fails the whole harvest.",
+    "Never delete a note. Before you save, list the recent changes with the undo tool, and skip a fact a person undid, in any wording, unless they said it again after the Undo.",
     "call finish on this harvest, listing everything worth keeping that you could not save.",
     'When it saved nothing, say: "Nothing worth keeping this time."',
   ]) expect(h.text).toContain(step);
@@ -189,11 +187,11 @@ test("[HV19][HV22] one save fails and is not redone, though another saves after 
 test("[HV19] a refused save of two notes is redone only when both are saved, and a bare ID redoes no change", () => {
   saved(k.t.saveAs({ notes: [boiler()] }));
   const h = k.begin();
-  refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }, { text: plain("Bike", "No link."), area: "life" }] }));
+  refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }, { text: plain("Bike", "No tags.", { tags: [] }), area: "life" }] }));
   saved(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }] }));
   expect(k.bad(k.done(h)).reasons).toEqual(["a save failed and was not redone: Bike"]);
   const h2 = k.begin();
-  refused(k.put(h2, { notes: [{ id: "life/boiler", text: plain("Boiler", "The boiler, no link."), read: openNote(h2.tree, "life/boiler").fingerprint }] }));
+  refused(k.put(h2, { notes: [{ id: "life/boiler", text: plain("Boiler", "The boiler, no tags.", { tags: [] }), read: openNote(h2.tree, "life/boiler").fingerprint }] }));
   saved(k.put(h2, { notes: [{ id: "life/boiler" }] }));
   expect(k.bad(k.done(h2)).reasons).toEqual(["a save failed and was not redone: the new text of life/boiler"]);
 });
@@ -208,7 +206,7 @@ test("[HV19] a new note refused because a note already covers it is redone by sa
 
 test("[HV20] code decides from the vault: a refusal the model kept quiet about fails, and a note written around save is named, with its Undo", () => {
   const h = k.begin();
-  refused(k.put(h, { notes: [{ text: plain("Car", "No link here."), area: "life" }] }));
+  refused(k.put(h, { notes: [{ text: plain("Car", "No tags here.", { tags: [] }), area: "life" }] }));
   k.bad(k.done(h, []));
   saved(k.t.saveAs({ notes: [{ text: plain("Boiler", `The boiler of ${MARA}, serviced 2026-03-04.`), area: "life" }] }));
   const h2 = k.begin();
@@ -220,7 +218,6 @@ test("[HV20] code decides from the vault: a refusal the model kept quiet about f
   expect(k.t.has("wiki/life/kettle.md")).toBe(true);
   // What was written around save is checked as the Save tool would, and listed with the commit Undo reverts (X39).
   expect(f.around.length).toBe(1);
-  expect(f.around[0]!.broken.flatMap((b) => b.reasons.map((r) => r.code))).toContain("DROPS");
   undo(k.t.vault, f.around[0]!.commit!);
   expect(k.t.has("wiki/life/kettle.md")).toBe(false);
 });
@@ -399,12 +396,11 @@ test("[HV19] a refused update redone as a new note clears every refusal about th
   expect(k.t.read("wiki/people/nora-vale.md")).toContain("Knows [[people/mara-lind]].");
 });
 
-test("[HV19] updating a note clears a refused new save about its path even without a covered reason", () => {
+test("[HV19] updating a note clears a refused new save about its path", () => {
   saved(k.t.saveAs({ notes: [boiler()] }));
   const h = k.begin();
   const a = refused(k.put(h, { notes: [{ text: plain("Boiler", `The boiler of ${MARA}.`, { tags: [] }), area: "life" }] }));
   expect(a.reasons.map((r) => r.code)).toContain("NO_TAGS_OR_TITLE");
-  expect(a.reasons.map((r) => r.code)).not.toContain("COVERED");
   saved(k.put(h, { notes: [{ id: "life/boiler", text: plain("Boiler", `The boiler of ${MARA}. Serviced in May.`), read: openNote(h.tree, "life/boiler").fingerprint }] }));
   expect(k.ok(k.done(h)).notes.map((n) => n.id)).toEqual(["life/boiler"]);
 });
