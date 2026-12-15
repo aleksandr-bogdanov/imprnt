@@ -107,7 +107,8 @@ export function headingFixes(tree: string, seen: Base): Change[] {
     const titles = marks.map((l, i) => (l.heading?.level === 1 ? i : -1)).filter((i) => i >= 0);
     if (titles.length < 2) continue;
     const lines = body.split("\n");
-    for (const i of titles.slice(1)) lines[i] = lines[i]!.replace(/^(\s{0,3})#/, "$1##");
+    // Each later title becomes a heading, and the sections under it go one level down with it, so they stay its own.
+    for (let i = titles[1]!; i < marks.length; i++) if (marks[i]!.heading && marks[i]!.heading!.level < 6) lines[i] = lines[i]!.replace(/^(\s{0,3})#/, "$1##");
     const text = headOf(n) + lines.join("\n");
     out.push({ key: `heading:${n.id}`, what: W.headingMade(titleOf(n)), small: true, writes: [{ path: n.path, text }], rests: titles.slice(1).map((i) => marks[i]!.line), reads: [] });
   }

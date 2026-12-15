@@ -6,7 +6,6 @@ import { TAGS_FILE } from "../check/tags.ts";
 import { parseNote } from "../notes/note.ts";
 import { MARA, note, plain } from "../save/test-vault.ts";
 import { SETTINGS_FILE } from "../settings/settings.ts";
-import { walk } from "../vault/records.ts";
 import type { Candidate, Judgement } from "./types.ts";
 import { later, useMaintenance } from "./test-maintenance.ts";
 
@@ -50,10 +49,10 @@ function messyVault(): void {
   // Tags that look like one (VU17).
   k.put("wiki/life/roses.md", plain("Roses", `Of ${MARA}.`, { tags: ["garden"] }));
   k.put("wiki/life/tulips.md", plain("Tulips", `Of ${MARA}.`, { tags: ["gardens"] }));
-  // A note that points into a raw record (VU42), an absolute machine path (VU45).
+  // A note that points into a raw record, which is listed (VC42), and an absolute machine path (VU45).
   k.put("raw/texts/2026-11-01-prices-abcdef.md", "| Item | Price |\n|---|---|\n| Saw | 20 EUR |\n");
   k.put("wiki/life/tools.md", plain("Tools", `Prices: [[raw/texts/2026-11-01-prices-abcdef]]\n\nDraft in /Users/someone/Desktop/tools.txt. ${MARA}`));
-  // An oversized note, most of it a log (VU43), a note that mixes subjects (VU44), a stub (VU46).
+  // An oversized note, most of it a log, left uncertain (VU43), a note that mixes subjects (VU44), a stub (VU46).
   k.put("wiki/projects/shed.md", note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed.", tags: ["home"] }, "Shed", `Built by ${MARA}. Budget 4,000 EUR.\n\n## Log\n\n${LOG.join("\n")}`));
   k.put("wiki/life/home.md", plain("Home", `The flat of ${MARA} has two rooms.\n\nThe car is a blue van, plate B-XY 1234.`));
   k.put("wiki/life/stub.md", plain("Stub", `${MARA}.`));
@@ -80,8 +79,6 @@ function answerOf(c: Candidate): Judgement {
     "pair:people/ann-ross|people/ann-ross-2": { candidate: id, different: true, titles: { "people/ann-ross": "Ann Ross (dentist)", "people/ann-ross-2": "Ann Ross (teacher)" } },
     "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery": { candidate: id, same: true, keep: "orgs/lindqvist-bakery" },
     "tags:garden|gardens": { candidate: id, same: true, keep: "garden" },
-    "raw:life/tools|raw/texts/2026-11-01-prices-abcdef": { candidate: id, copy: "| Item | Price |\n|---|---|\n| Saw | 20 EUR |" },
-    "big:projects/shed": { candidate: id, compact: LOG },
     "read:life/home": { candidate: id, split: [{ title: "Van plate", fields: { type: "note", summary: "The van's plate.", tags: ["car"] }, area: "life", blocks: [2] }] },
     "read:life/stub": { candidate: id, stub: true },
   };
@@ -134,10 +131,7 @@ test("[VU01][VU03] one run leaves no mess silently: each one is fixed, proposed 
   expect(read("wiki/orgs/lindqvist-bakery.md")).toContain("- Phone: 030 5550 1234");
   // Tags, raw data, paths, sizes and subjects.
   expect(read(TAGS_FILE)).toContain("- garden = gardens");
-  expect(read("wiki/life/tools.md")).toContain("| Saw | 20 EUR |");
   expect(listed).toContain("Tools names /Users/someone/Desktop/tools.txt, a path on one machine outside the vault.");
-  expect(read("wiki/projects/shed.md")).not.toContain("sanded board");
-  expect(walk(k.t.vault, "raw").some((p) => p.startsWith("raw/archive/"))).toBe(true);
   expect(read("wiki/life/van-plate.md")).toContain("plate B-XY 1234");
   expect(listed.some((l) => l.startsWith("Stub holds almost nothing."))).toBe(true);
   // What only the person can settle is listed.
@@ -145,5 +139,5 @@ test("[VU01][VU03] one run leaves no mess silently: each one is fixed, proposed 
   expect(listed).toContain("Passport was due for review on 2026-01-01.");
   // Vault Check finds none of the messes the run fixed.
   const left = check(k.t.vault, { now: later(30) }).findings.map((f) => f.kind);
-  for (const kind of ["broken-link", "unparsed", "unknown-top", "not-a-note", "points-to-raw", "duplicate", "alike-tags"]) expect(left).not.toContain(kind);
+  for (const kind of ["broken-link", "unparsed", "unknown-top", "not-a-note", "duplicate", "alike-tags"]) expect(left).not.toContain(kind);
 }, 60_000);

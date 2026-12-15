@@ -1,7 +1,6 @@
 import { readRecord } from "./record.ts";
 import { expect, test } from "bun:test";
 import { see } from "../check/findings.ts";
-import { writeVault } from "../vault/write.ts";
 import { makeSmall } from "./change.ts";
 import { NOW } from "../save/test-vault.ts";
 import { createHash } from "node:crypto";
@@ -33,20 +32,23 @@ test("[VU13][VU23] a note with no summary gets one written as a small fix, the b
   expect(k.t.read("wiki/life/boiler.md")).toBe(NO_SUMMARY);
 });
 
-test("[VU13][VU22] a judgement that would write over a valid type, tags or summary is refused, and the note stays as it is", () => {
+test("[VU13][VU22] a repair that writes over a type, tags or summary a note holds is a proposal that waits for the person's yes, and a no leaves the note as it is", () => {
   // A note with no summary, and one with no tags, so each has a question; every other field each holds is valid.
   const heater = note({ type: "note", tags: [], summary: "The heater." }, "Heater", `The heater of ${MARA} is serviced each May.`);
   k.put("wiki/life/boiler.md", NO_SUMMARY);
   k.put("wiki/life/heater.md", heater);
   const s = k.judge(k.start(), [
-    { candidate: "note:life/boiler", fields: { summary: "The boiler and its yearly service.", type: "thing" } },
     { candidate: "note:life/boiler", fields: { summary: "The boiler and its yearly service.", tags: ["kitchen"] } },
     { candidate: "note:life/heater", fields: { tags: ["home"], summary: "Another summary." } },
   ]);
-  expect(s.refused.map((r) => r.why[0])).toEqual(["type", "tags", "summary"].map((f) => `${f} holds a value already, and a small fix never changes a fact`));
-  k.done(k.end(s));
-  expect(k.t.read("wiki/life/heater.md")).toBe(heater);
+  expect(s.refused).toEqual([]);
+  expect(s.fixed.map((f) => f.key)).not.toContain("fields:life/boiler:summary,tags");
+  expect(s.proposals.map((p) => p.what).sort()).toEqual(["Boiler: summary, tags written", "Heater: tags, summary written"]);
+  const boiler = s.proposals.find((p) => p.what.startsWith("Boiler"))!, other = s.proposals.find((p) => p.what.startsWith("Heater"))!;
+  k.done(k.end(k.answer(s, [{ proposal: boiler.id, answer: "no" }, { proposal: other.id, answer: "yes" }])));
   expect(k.t.read("wiki/life/boiler.md")).toBe(NO_SUMMARY);
+  expect(k.t.field("wiki/life/heater.md", "summary")).toEqual(["Another summary."]);
+  expect(k.t.field("wiki/life/heater.md", "tags")).toEqual(["home"]);
 });
 
 const person = (title: string, role = "friend", extra: Record<string, string | string[]> = {}) =>
@@ -99,7 +101,6 @@ test("[VU41][VU35] a broken link that names a file name exactly one note has, as
   expect(k.t.read("wiki/life/party.md")).toContain(repaired.key.slice("link:life/party:".length));
 });
 
-
 test("[VU41] two notes with the same broken link both get it pointed at the note, the other note's link being no new problem", () => {
   k.put("wiki/people/sam-miller.md", person("Sam Miller"));
   k.put("wiki/orgs/nordbank.md", note({ type: "org", kind: "bank", summary: "A bank.", tags: ["banking"] }, "Nordbank", `Owner: [[../people/sam-miller]]. ${MARA}`));
@@ -140,23 +141,10 @@ test("[VU14] a name written as plain text becomes a link at its first mention on
   expect(k.t.read("wiki/household/life/rota.md")).not.toContain("[[people/sam-miller");
 });
 
-test("[VU38] every run keeps each project's Archive section current: a line for each raw record its notes name, and the line of a record that is gone taken out", () => {
-  const project = note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed build.", tags: ["home"] }, "Shed", `Built by ${MARA}.\n\n## Archive\n\n- [[raw/logs/2026-01-01-old-log-aaaaaa]]\n`);
-  k.put("wiki/projects/shed.md", project);
-  k.put("raw/transcripts/2026-11-01-shed-call-bbbbbb.md", "We talked about the shed.");
-  k.put("wiki/projects/shed/roof.md", note({ type: "note", summary: "The roof.", tags: ["home"], source: "[[raw/transcripts/2026-11-01-shed-call-bbbbbb]]" }, "Roof", "Roof of [[projects/shed]]."));
-  const end = k.done(k.end(k.start()));
-  const text = k.t.read("wiki/projects/shed.md");
-  expect(text).toContain("## Archive\n\n- [[raw/transcripts/2026-11-01-shed-call-bbbbbb]]");
-  expect(text).not.toContain("old-log");
-  expect(end.changes.map((c) => c.key)).toContain("archive:projects/shed");
-  expect(parseNote(text).body.startsWith(parseNote(project).body.split("## Archive")[0]!)).toBe(true);
-});
-
-test("[VU13][VU23] small fixes to a note's frontmatter, links and headings: repaired frontmatter, a type and tags written, a field renamed, a plain name in a field made a link, a status made current with its history moved into the body word for word, a second title made a heading, a link added", () => {
+test("[VU13][VU23] small fixes to a note's frontmatter, links and headings: repaired frontmatter, a type and tags written, a field renamed, a plain name in a field made a link, a second title made a heading, a link added", () => {
   k.put("wiki/life/broken.md", `---\ntype: note\nsummary: The van: blue\ntags: [home]\n---\n\n# Van\n\nThe van of ${MARA}.\n`);
   k.put("wiki/life/untyped.md", `---\nsummary: Untyped note.\n---\n\n# Untyped\n\nAbout ${MARA}.\n`);
-  k.put("wiki/things/bike.md", note({ type: "thing", kind: "asset", owner: "Mara Lind", status: "2026-01-02 bought; 2026-05-01 serviced; now in the shed", summary: "The bike.", tags: ["home"], sources: "[[raw/texts/bike]]" }, "Bike", "A bike.\n\n# Second title\n\nMore."));
+  k.put("wiki/things/bike.md", note({ type: "thing", kind: "asset", owner: "Mara Lind", status: "in the shed", summary: "The bike.", tags: ["home"], sources: "[[raw/texts/bike]]" }, "Bike", "A bike.\n\n# Second title\n\n## Its part\n\nMore."));
   k.put("raw/texts/bike.md", "Bike receipt 2026-01-02.");
   k.put("wiki/life/lonely.md", note({ type: "note", summary: "A lonely note.", tags: ["home"] }, "Lonely", "Nothing links from here."));
   const s = k.start();
@@ -164,7 +152,7 @@ test("[VU13][VU23] small fixes to a note's frontmatter, links and headings: repa
   const s2 = k.judge(s, [
     { candidate: "note:life/broken", frontmatter: 'type: note\nsummary: "The van: blue"\ntags: [home]' },
     { candidate: "note:life/untyped", fields: { type: "note", tags: ["home"] } },
-    { candidate: "note:things/bike", rename: { sources: "source" }, fields: { owner: MARA }, status: "in the shed" },
+    { candidate: "note:things/bike", rename: { sources: "source" }, fields: { owner: MARA } },
     { candidate: "note:life/lonely", link: "people/mara-lind" },
   ]);
   expect(s2.refused).toEqual([]);
@@ -177,11 +165,9 @@ test("[VU13][VU23] small fixes to a note's frontmatter, links and headings: repa
   expect(bike.fields.source).toBe("[[raw/texts/bike]]");
   expect(bike.fields.sources).toBeUndefined();
   expect(bike.fields.owner).toBe(MARA);
-  expect(bike.fields.status).toBe("in the shed");
-  expect(bike.body).toContain("2026-01-02 bought; 2026-05-01 serviced; now in the shed");
-  expect(bike.body).toContain("## Second title");
+  // The section under the second title goes down with it, so it stays that title's own.
+  expect(bike.body).toContain("## Second title\n\n### Its part\n\nMore.");
   expect(bike.body).toContain("\n# Bike\n\nA bike.\n\n");
-  expect(bike.body.indexOf("2026-01-02 bought")).toBeLessThan(bike.body.indexOf("# Bike"));
   expect(k.t.read("wiki/life/lonely.md")).toContain("Nothing links from here.\n\n[[people/mara-lind]]\n");
 });
 
@@ -219,51 +205,28 @@ test("[VU35][VU26] a small fix the person undid is not made again while the text
   expect(third.fixed.map((f) => f.key)).toEqual(["fields:life/boiler:summary"]);
 });
 
-test("[VU01][RL26][VU20] a run tidies shape and never changes a fact: a repair leaves the body as it is, and a merged body that changes a number is refused by code", () => {
-  k.put("wiki/things/meds.md", note({ type: "thing", kind: "med", owner: MARA, status: "75 mg", tags: ["health"] }, "Meds", "- Dose: 75 mg (said 2026-11-01 by Dr Rossi)"));
-  k.put("wiki/things/medicine.md", note({ type: "thing", kind: "med", owner: MARA, status: "75 mg", summary: "Medicine.", tags: ["health"], aliases: ["Meds"] }, "Medicine", "- Pharmacy: Lindau"));
-  const s = k.start();
-  const s2 = k.judge(s, [
-    { candidate: "note:things/meds", fields: { summary: "Meds and their dose." } },
-    { candidate: "pair:things/medicine|things/meds", same: true, keep: "things/medicine", body: "\n# Medicine\n\n- Pharmacy: Lindau\n- Dose: 50 mg\n" },
-  ]);
-  expect(s2.proposals).toEqual([]);
-  expect(s2.refused[0]!.why.join(" ")).toContain("it would lose");
-  // The same change with the line's stamp kept on the new number is a stamp no note held (SZ37).
-  const s3 = k.judge(s2, [{ candidate: "pair:things/medicine|things/meds", same: true, keep: "things/medicine", body: "\n# Medicine\n\n- Pharmacy: Lindau\n- Dose: 50 mg (said 2026-11-01 by Dr Rossi)\n" }]);
-  expect(s3.proposals).toEqual([]);
-  expect(s3.refused[0]!.why.join(" ")).toContain("which no note held on that line");
-  k.done(k.end(s2));
-  expect(parseNote(k.t.read("wiki/things/meds.md")).body).toContain("- Dose: 75 mg (said 2026-11-01 by Dr Rossi)");
-  expect(k.t.has("wiki/things/medicine.md")).toBe(true);
-});
-
-test("[VU13][VU22][RL26] a small fix never changes a fact: a field that holds a value, a status that is no part of its history, or a repair that drops a value is refused", () => {
-  k.put("wiki/people/sam-miller.md", note({ type: "person", role: "dentist", aliases: [MARA], sources: "Call", source: "Letter", tags: [] }, "Sam Miller", `Treats ${MARA}.`));
+test("[VU13][VU22][RL26] a repair that changes a value a field holds, a status, a field the type has renamed, or a field removed is a proposal that waits for a yes; a rename onto a field the note has is refused", () => {
+  k.put("wiki/people/sam-miller.md", note({ type: "person", role: "dentist", aliases: [MARA], tags: [] }, "Sam Miller", `Treats ${MARA}.`));
   k.put("wiki/things/meds.md", note({ type: "thing", kind: "med", owner: MARA, status: "75 mg", tags: [] }, "Meds", "- Dose: 75 mg"));
-  k.put("wiki/life/broken.md", `---\ntype: note\nsummary: Van\ntags: [home, blue: van]\n---\n\n# Van\n\nThe van of ${MARA}.\n`);
+  k.put("wiki/life/van.md", note({ type: "note", summary: "The van.", tags: [], colour: "blue" }, "Van", `The van of ${MARA}.`));
+  k.put("wiki/life/letter.md", plain("Letter", `From ${MARA}.`, { tags: [], sources: "Call", source: "Letter" }));
   const s = k.judge(k.start(), [
     { candidate: "note:people/sam-miller", fields: { role: "neighbour", tags: ["people"] } },
     { candidate: "note:things/meds", status: "50 mg", fields: { tags: ["health"] } },
-    { candidate: "note:life/broken", frontmatter: "type: note\nsummary: Van\ntags: [home]" },
-    { candidate: "note:people/sam-miller", fields: { phone: "030 5550 1234" } },
-    { candidate: "note:people/sam-miller", rename: { role: "updated" } },
-    { candidate: "note:people/sam-miller", rename: { sources: "source" } },
-    { candidate: "note:things/meds", fields: { owner: "[[people/sam-miller]]" } },
+    { candidate: "note:life/van", fields: { tags: ["car"], colour: null } },
+    { candidate: "note:life/letter", rename: { sources: "source" } },
   ]);
   expect(s.fixed).toEqual([]);
-  expect(s.refused.map((r) => r.why[0])).toEqual([
-    "role holds a value already, and a small fix never changes a fact",
-    "status holds a value already, and a small fix never changes a fact",
-    'it would lose the block "[home, blue: van]"',
-    ...["phone", "role", "sources", "owner"].map((f) => `${f} holds a value already, and a small fix never changes a fact`),
-  ]);
-  k.end(s);
+  expect(s.refused.map((r) => r.why[0])).toEqual(["sources is not a field this note's type or shape has, or a field it has already"]);
+  expect(s.proposals.map((p) => p.what).sort()).toEqual(["Meds: tags, status written", "Sam Miller: role, tags written", "Van: tags, colour written"]);
   expect(k.t.field("wiki/people/sam-miller.md", "role")).toEqual(["dentist"]);
-  expect(k.t.field("wiki/things/meds.md", "status")).toEqual(["75 mg"]);
+  k.done(k.end(k.answer(s, s.proposals.map((p) => ({ proposal: p.id, answer: "yes" as const })))));
+  expect(k.t.field("wiki/people/sam-miller.md", "role")).toEqual(["neighbour"]);
+  expect(k.t.field("wiki/things/meds.md", "status")).toEqual(["50 mg"]);
+  expect(parseNote(k.t.read("wiki/life/van.md")).fields.colour).toBeUndefined();
 });
 
-test("[VU14][VU20] a note written with CRLF line endings gets its link and keeps every other byte", () => {
+test("[VU14] a note written with CRLF line endings gets its link and keeps every other byte", () => {
   k.put("wiki/people/sam-miller.md", person("Sam Miller"));
   const crlf = `---\r\ntype: "note"\r\nsummary: "The party."\r\ntags: ["home"]\r\n---\r\n\r\n# Party\r\n\r\nSam Miller came. ${MARA}\r\n`;
   k.put("wiki/life/party.md", crlf);
@@ -280,22 +243,15 @@ test("[VU14] the first mention is the earliest of any of the note's names", () =
   expect(k.t.read("wiki/life/dinner.md")).toContain("[[people/sam-miller|Sammy]] came first. Later Sam Miller left.");
 });
 
-test("[VU13] a status field that holds dated history is a question of its own, and its history moves into the body word for word", () => {
+test("[VU13] a status field that holds dated history is a question of its own, and making it current waits for a yes", () => {
   k.put("wiki/things/van.md", note({ type: "thing", kind: "asset", owner: MARA, status: "2025-04-01 bought; 2026-02-01 serviced; in use", summary: "The van.", tags: ["car"] }, "Van", "A van."));
   const s = k.start();
   expect(k.cand(s, "note:things/van").about).toEqual(["its status field holds dated history"]);
-  k.done(k.end(k.judge(s, [{ candidate: "note:things/van", status: "in use" }])));
+  const s2 = k.judge(s, [{ candidate: "note:things/van", status: "in use" }]);
+  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "fields").id, answer: "yes" }])));
   const van = parseNote(k.t.read("wiki/things/van.md"));
   expect(van.fields.status).toBe("in use");
-  expect(van.body).toContain("2025-04-01 bought; 2026-02-01 serviced; in use");
-});
-
-test("[VU13][SZ37] a status field's history that carries a stamp never comes into the body, where it would be read as when a fact was said", () => {
-  const status = "2025-04-01 bought; 2026-02-01 serviced (said 2099-01-01 09:00 by Sam Okafor)";
-  k.put("wiki/things/van.md", note({ type: "thing", kind: "asset", owner: MARA, status, summary: "The van.", tags: ["car"] }, "Van", "A van."));
-  const s = k.judge(k.start(), [{ candidate: "note:things/van", status: "in use" }]);
-  expect(s.refused[0]!.why).toEqual([`the line "${status}" carries who said it and when, which no note held on that line: the vault writes that mark, never the model`]);
-  expect(parseNote(k.t.read("wiki/things/van.md")).fields.status).toBe(status);
+  expect(van.body).not.toContain("2025-04-01 bought");
 });
 
 test("[VU13][VU01] a repair that cannot be placed, or that names no fix, is refused and its question stays open", () => {
@@ -313,23 +269,20 @@ test("[VU13][VU01] a repair that cannot be placed, or that names no fix, is refu
   expect(k.proposal(s3, "move").preview.map((p) => p.path).sort()).toEqual(["wiki/orgs/acme.md", "wiki/work/acme.md"]);
 });
 
-test("[VU13][VU22] each repair acts only on its own defect: a whole frontmatter only for one that does not parse, a summary only when missing or too long, tags only when missing, a link only for a note that links none, and a missing title is listed", () => {
+test("[VU13][VU22] a whole frontmatter written for one that parses waits for a yes, a link is added to a note that links one already, and a missing title is listed", () => {
   k.put("wiki/life/van.md", note({ type: "note", tags: [] }, "Van", `The van of ${MARA}.`));
+  k.put("wiki/life/car.md", note({ type: "note", tags: [] }, "Car", `The car of ${MARA}.`));
   k.put("wiki/life/untitled.md", `---\ntype: "note"\nsummary: "No title."\ntags: ["home"]\n---\n\nAbout ${MARA}.\n`);
   const s = k.start();
   expect(s.listed.map((l) => l.what)).toContain("life/untitled has no title, and only its own words can give it one.");
   expect(s.candidates.map((c) => c.id)).not.toContain("note:life/untitled");
-  const tries = [
-    { candidate: "note:life/van", frontmatter: 'type: note\nsummary: "A van."\ntags: [car]' },
-    { candidate: "note:life/van", fields: { summary: "A van." }, link: "people/mara-lind" },
-  ];
-  const s2 = k.judge(s, tries);
-  expect(s2.refused.map((r) => r.why[0])).toEqual([
-    "life/van's frontmatter parses, so only its own problems are fixed, never the whole of it",
-    "life/van links another note already, so no link is added",
-  ]);
-  const s3 = k.judge(s2, [{ candidate: "note:life/van", fields: { tags: ["car"], summary: "A van." } }]);
-  expect(s3.fixed.map((f) => f.key)).toEqual(["fields:life/van:summary,tags"]);
+  const whole = k.judge(s, [{ candidate: "note:life/van", frontmatter: 'type: note\nsummary: "A van."\ntags: [car]' }]);
+  expect(whole.refused).toEqual([]);
+  expect(whole.fixed.map((f) => f.key)).not.toContain("fields:life/van:frontmatter");
+  expect(k.proposal(whole, "fields").what).toBe("Van: frontmatter written");
+  const s2 = k.judge(whole, [{ candidate: "note:life/car", fields: { tags: ["car"], summary: "A car." }, link: "people/mara-lind" }], 2);
+  expect(s2.refused).toEqual([]);
+  expect(s2.fixed.map((f) => f.key)).toContain("fields:life/car:link,summary,tags");
 });
 
 test("[VU35][VU26] a field's fix rests on the field's own line: an unrelated paragraph does not bring an undone fix back, a change to the field does", () => {
@@ -346,18 +299,6 @@ test("[VU35][VU26] a field's fix rests on the field's own line: an unrelated par
   expect(third.fixed.map((f) => f.key)).toEqual(["fields:things/bike:owner"]);
 });
 
-test("[VU38] an Archive line of a record that is gone goes however it is written, a record kept with another extension belongs too, and a section already current is no fix", () => {
-  k.put("raw/mail/2026-11-01-quote-cccccc.eml", "From: builder\n\nQuote: 900 EUR.");
-  const project = note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed build.", tags: ["home"] }, "Shed", `Built by ${MARA}. Quote in [[raw/mail/2026-11-01-quote-cccccc]].\n\n## Archive\n\n- [[raw/logs/2026-01-01-old-log-aaaaaa|Build log]]\n`);
-  k.put("wiki/projects/shed.md", project);
-  const end = k.done(k.end(k.start()));
-  const text = k.t.read("wiki/projects/shed.md");
-  expect(text).not.toContain("Build log");
-  expect(text).toContain("- [[raw/mail/2026-11-01-quote-cccccc]]");
-  expect(end.changes.map((c) => c.key)).toEqual(["archive:projects/shed"]);
-  expect(k.done(k.end(k.start(later(10)), 11)).changes).toEqual([]);
-});
-
 test("[VU14] a note that links the person or company already, by ID or by bare name, is not asked about its plain mentions", () => {
   k.put("wiki/people/sam-miller.md", person("Sam Miller"));
   k.put("wiki/life/dinner.md", plain("Dinner", `Sam Miller came. ${MARA} [[people/sam-miller]]`));
@@ -366,191 +307,6 @@ test("[VU14] a note that links the person or company already, by ID or by bare n
   k.put("wiki/life/tea.md", plain("Tea", `Sam Miller stayed. Car is parked outside. ${MARA}`));
   const asked = k.start().candidates.filter((c) => c.kind === "plain-name").map((c) => c.id);
   expect(asked).toEqual(["name:life/tea|people/sam-miller"]);
-});
-
-
-test("[VU20] generated approved removals apply at their source position and never credit another occurrence or another note", () => {
-  for (const value of ["2", "2026-11-02", "AB-2026-2-X"]) {
-    const path = "wiki/life/receipt.md", other = "wiki/life/elsewhere.md", line = `Receipt ${value}.`;
-    const before = plain("Receipt", `${line}\n\n${line}\n\n${line}\n\n${MARA}`);
-    k.put(path, before);
-    k.put(other, plain("Elsewhere", `${line}\n\n${MARA}`));
-    writeVault(k.t.vault, [], "Kept receipts");
-    const change = (count: number) => makeSmall(k.t.vault, NOW, { key: "receipts", what: "remove one receipt", small: true,
-      writes: [{ path, text: plain("Receipt", `${Array(count).fill(line).join("\n\n")}\n\n${MARA}`) }, { path: other, text: plain("Elsewhere", `${line}\n\n${line}\n\n${MARA}`) }],
-      reads: [], rests: [line], loss: { lines: { [path]: { [before.split("\n").indexOf(line)]: "" } } } }, see(k.t.vault, NOW));
-    expect(change(1)).toHaveProperty("refused");
-    expect(k.t.read(path)).toBe(before);
-    expect(change(2)).toHaveProperty("done");
-    expect(k.t.read(path).split(line).length - 1).toBe(2);
-  }
-});
-
-
-test("[VU20] every link occurrence stays, including its literal text inside code blocks and inline code", () => {
-  for (const wrap of [(s: string) => s, (s: string) => `\`${s}\``, (s: string) => `\`\`\`\n${s}\n\`\`\``]) {
-    const path = "wiki/life/receipt.md", link = "[[people/mara-lind|Mara]]";
-    const before = plain("Receipt", wrap(link));
-    k.put(path, before);
-    writeVault(k.t.vault, [], "Kept a literal link");
-    const result = makeSmall(k.t.vault, NOW, { key: "receipt", what: "rewrite receipt", small: true,
-      writes: [{ path, text: plain("Receipt", wrap("Mara")) }], reads: [], rests: [], loss: {} }, see(k.t.vault, NOW));
-    expect(result).toHaveProperty("refused");
-    expect(k.t.read(path)).toBe(before);
-  }
-});
-
-test("[VU20][VC26] split destinations together retain whole paragraph and field occurrences, with whitespace normalized", () => {
-  const path = "wiki/life/receipt.md", part = "wiki/life/other.md";
-  const block = "Dentist:\nTuesday", steps = ["Press button.", "Wait.", "Press button."];
-  const before = plain("Receipt", `${block}\n\n${block}\n\n${MARA}`, { steps });
-  k.put(path, before);
-  writeVault(k.t.vault, [], "Keep whole units");
-  const base = see(k.t.vault, NOW);
-  const change = (held: string) => {
-    const units = held.split("\n\n");
-    const values = units.filter((line) => steps.includes(line)).join("\n\n");
-    const body = units.filter((line) => !steps.includes(line)).join("\n\n");
-    const other = plain("Other", `## Receipt\n\n${body}\n\n${MARA}`).replace("\n# Other", `\n${values}\n\n# Other`);
-    return makeSmall(k.t.vault, NOW, { key: "split", what: "split the receipt", small: true,
-      writes: [{ path, text: plain("Receipt", `Dentist:  \n Tuesday\n\n${MARA}`, { steps: [] }) }, { path: part, text: other }],
-      reads: [], rests: [], loss: {}, becomes: { [path]: [path, part] } }, base);
-  };
-  for (const held of [steps.join("\n\n"), `${block}\n\n${steps.slice(0, 2).join("\n\n")}`, `${block}\n\nbutton. Press\n\nWait.\n\nPress button.`]) {
-    expect(change(held)).toHaveProperty("refused");
-    expect(k.t.read(path)).toBe(before);
-    expect(k.t.has(part)).toBe(false);
-  }
-  expect(change(`${block}\n\n${steps.join("\n\n")}`)).toHaveProperty("done");
-  expect(k.t.read(part)).toContain(block);
-});
-
-for (const fact of ["50", "BK-7392", "2026-11-02"]) for (const front of [
-  `status: in use # Frame number ${fact}`,
-  `# Recorded ${fact}`,
-  `# Recorded ^${fact}`,
-  `steps:\n  - Dose: ${fact} mg\n  - Wait.`,
-  `steps:\n  # Recorded ${fact}\n  - Wait.`,
-]) test(`[VU20] raw frontmatter occurrences survive repairs: ${front}`, () => {
-  k.put(".imprnt/rules.md", `${k.t.read(".imprnt/rules.md")}\n## Note shapes\n\n- A note tagged home needs steps.\n`);
-  const path = "wiki/life/receipt.md";
-  const before = plain("Receipt", `Recorded ${fact}.\n\n${MARA}`).replace("\n---\n", `\n${front}\n---\n`);
-  k.put(path, before);
-  writeVault(k.t.vault, [], "Keep raw facts");
-  const fields = parseNote(before).fields;
-  const after = note(fields, "Receipt", `Recorded ${fact}.\n\n${MARA}`);
-  const change = (text: string) => makeSmall(k.t.vault, NOW, { key: "repair", what: "repair fields", small: true,
-    writes: [{ path, text }], reads: [], rests: [], loss: {} }, see(k.t.vault, NOW));
-  const result = change(after);
-  expect(result).toHaveProperty("refused");
-  expect(JSON.stringify(result)).toContain(fact);
-  expect(k.t.read(path)).toBe(before);
-  const comment = front.split("\n").find((line) => line.includes("#"));
-  const kept = comment ? after.replace("\n---\n", `\n${comment.slice(comment.indexOf("#"))}\n---\n`) : after.replace("\n# Receipt", `\n- Dose: ${fact} mg\n\n# Receipt`);
-  expect(change(kept)).toHaveProperty(kept === before ? "nothing" : "done");
-  expect(k.t.read(path)).toBe(kept);
-});
-
-for (const front of ["status: in use # Frame number BK-7392", `summary: >\n  ${"A long summary. ".repeat(30)}# Frame number BK-7392`])
-test(`[VU20] field repairs list raw facts they would remove: ${front.split(":")[0]}`, () => {
-  const path = "wiki/life/receipt.md";
-  const before = note({ type: "note", tags: [] }, "Receipt", MARA).replace("\n---\n", `\n${front}\n---\n`);
-  k.put(path, before);
-  const s = k.judge(k.start(), [{ candidate: "note:life/receipt", fields: front.startsWith("summary") ? { summary: "A short summary." } : { tags: ["home"] } }]);
-  expect(s.refused.some((r) => r.why.join(" ").includes("BK-7392"))).toBe(true);
-  k.done(k.end(s));
-  expect(k.t.read(path)).toBe(before);
-});
-
-for (const front of [
-  'status: in use # Contains asbestos.',
-  'status: "# Contains asbestos." # Contains asbestos.',
-  'steps: ["Wait # inside."] # Contains asbestos.',
-  '# Contains asbestos.\n# Contains asbestos.',
-  'steps:\n  - Safety: disconnect power.\n  - Wait.',
-  'steps:\n  # Contains asbestos.\n  - Wait. # Contains asbestos.',
-  'steps: ["Wait."] # Contains asbestos.',
-  `summary: > # Contains asbestos.\n  ${"Workshop safety. ".repeat(30)}`,
-]) test(`[VU20] every frontmatter comment and rejected entry stays whole: ${front}`, () => {
-  const path = "wiki/life/workshop.md";
-  const before = plain("Workshop", MARA).replace(/summary:.*\n/, "").replace("\n---\n", `\n${front}\n---\n`);
-  k.put(path, before);
-  const parsed = parseNote(before);
-  const repair = parsed.problem ? { frontmatter: parseNote(note({ ...parsed.fields, summary: "Workshop safety." }, "Workshop", MARA)).front.join("\n") } : { fields: { summary: "Workshop safety." } };
-  const s = k.judge(k.start(), [{ candidate: "note:life/workshop", ...repair }]);
-  expect(s.refused.some((r) => r.why.join(" ").includes(front.includes("Safety:") ? "Safety: disconnect power." : "Contains asbestos."))).toBe(true);
-  k.done(k.end(s));
-  expect(k.t.read(path)).toBe(before);
-  // Keeping every original line allows the ordinary missing-field repair.
-  const kept = before;
-  const repaired = kept.includes("summary:") ? kept : kept.replace("\n---\n", '\nsummary: "Workshop safety."\n---\n');
-  const change = (text: string) => makeSmall(k.t.vault, NOW, { key: "repair", what: "repair fields", small: true,
-    writes: [{ path, text }], reads: [], rests: [], loss: {} }, see(k.t.vault, NOW));
-  expect(change(repaired)).toHaveProperty(repaired === before ? "nothing" : "done");
-  expect(k.t.read(path)).toBe(repaired);
-});
-
-for (const prefix of ["", "## ", "- ", "> "]) test(`[VU20] block lines stay consecutive and ordered while surrounding lines grow: ${prefix}`, () => {
-  const path = "wiki/life/appointments.md", block = `${prefix}Dentist\nTuesday`;
-  const before = plain("Appointments", `${block}\n\n${block}\n\n${MARA}`);
-  k.put(path, before);
-  writeVault(k.t.vault, [], "Keep appointments");
-  const change = (body: string) => makeSmall(k.t.vault, NOW, { key: "grow", what: "add context", small: true,
-    writes: [{ path, text: plain("Appointments", `${body}\n\n${MARA}`) }], reads: [], rests: [], loss: {} }, see(k.t.vault, NOW));
-  for (const body of [`Before\n${block}\nAfter`, `${prefix}Dentist\nFriday\nTuesday\n\n${block}`, `Tuesday\n${prefix}Dentist\n\n${block}`]) {
-    expect(change(body)).toHaveProperty("refused");
-    expect(k.t.read(path)).toBe(before);
-  }
-  expect(change(`Before\n${block}\nAfter\n\nBefore\n${block}\nAfter`)).toHaveProperty("done");
-});
-
-test("[VU20][VU38] Archive grows around the existing consecutive entry", () => {
-  k.put("raw/texts/first.md", "First record.");
-  k.put("raw/texts/second.md", "Second record.");
-  k.put("wiki/projects/shed.md", note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed.", tags: ["home"] }, "Shed", `${MARA}\n\n## Archive\n\n- [[raw/texts/first.md]]`));
-  k.put("wiki/projects/shed/roof.md", plain("Roof", "Roof of [[projects/shed]].", { project: "[[projects/shed]]", source: "[[raw/texts/second.md]]" }));
-  const end = k.done(k.end(k.start()));
-  expect(end.changes.map((c) => c.key)).toContain("archive:projects/shed");
-  expect(k.t.read("wiki/projects/shed.md")).toContain("- [[raw/texts/first.md]]\n- [[raw/texts/second.md]]");
-});
-
-for (const punctuation of ["[", "{"]) test(`[VU20][VU22] a plain scalar ${punctuation} preserves its template safety comment during tag repair`, () => {
-  const path = "wiki/life/template.md";
-  const before = plain("Template", MARA).replace(/tags:.*\n/, "").replace(/summary:.*\n/, `summary: Fix unmatched ${punctuation} in the template # Escape user input before matching.\n`);
-  k.put(path, before);
-  const s = k.judge(k.start(), [{ candidate: "note:life/template", fields: { tags: ["home"] } }]);
-  expect(s.refused.some((r) => r.why.join(" ").includes("# Escape user input before matching."))).toBe(true);
-  k.done(k.end(s));
-  expect(k.t.read(path)).toBe(before);
-});
-
-for (const x of [
-  { name: "field labels before the first heading", before: "updated: 2026-10-01\n\nreview_by: 2026-11-15\n\n# Appointments", wrong: "review_by: 2026-10-01\n\nupdated: 2026-11-15\n\n# Appointments" },
-  { name: "the original title is not a required ancestor", allowed: true, before: "Tuesday\n\n# Appointments\n\nFriday", wrong: "Friday\n\n# Appointments\n\nTuesday" },
-  { name: "title heading", before: "# Dentist\n\nTuesday\n\n## Optician\n\nFriday", wrong: "# Dentist\n\nFriday\n\n## Optician\n\nTuesday" },
-  { name: "nearest heading at any level", before: "# Appointments\n\n## Dentist\n\n### Checkup\n\nTuesday\n\n## Optician\n\nFriday", wrong: "# Appointments\n\n## Dentist\n\nTuesday\n\n### Checkup\n\n## Optician\n\nFriday" },
-  { name: "repeated pairs", before: "# Appointments\n\n## Dentist\n\nTuesday\n\nTuesday\n\n## Optician\n\nTuesday", wrong: "# Appointments\n\n## Dentist\n\nTuesday\n\n## Optician\n\nTuesday\n\nTuesday" },
-  { name: "a fenced heading is literal text", before: "# Appointments\n\n## Dentist\n\n```\n## Optician\nTuesday\n```\n\n## Optician\n\nFriday", wrong: "# Appointments\n\n## Dentist\n\nFriday\n\n## Optician\n\n```\n## Optician\nTuesday\n```" },
-]) test(`[VU20] every counted line retains its required headings: ${x.name}`, () => {
-  const path = "wiki/life/appointments.md";
-  const wrap = (body: string) => `---\ntype: note\nsummary: Appointments.\ntags: [home]\n---\n\n${MARA}\n\n${body}\n`;
-  const original = wrap(x.before);
-  k.put(path, original);
-  writeVault(k.t.vault, [], "Keep appointments");
-  const head = k.t.head();
-  const base = see(k.t.vault, NOW);
-  const change = (text: string) => makeSmall(k.t.vault, NOW, { key: "appointments", what: "move sections", small: true,
-    writes: [{ path, text }], reads: [], rests: [], loss: {} }, base);
-  const moved = change(wrap(x.wrong));
-  if ("allowed" in x) {
-    expect(moved).toHaveProperty("done");
-    expect(k.t.read(path)).toBe(wrap(x.wrong));
-  } else {
-    expect(moved).toHaveProperty("refused");
-    expect(k.t.read(path)).toBe(original);
-    expect(k.t.head()).toBe(head);
-  }
-  expect(change(original + "\nAnother appointment may be added.\n")).toHaveProperty("done");
 });
 
 test("[VU45] absolute paths under any root are listed while URLs and code stay excluded", () => {
@@ -589,17 +345,13 @@ test(`[IG14][IG16][VU14] table aliases remain escaped in quoted and single-colum
   expect(see(k.t.vault, NOW).findings.filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
-test("[VU45][VU20] a complete path becomes a link while its backup path stays whole", () => {
+test("[VU45] a complete path becomes a link while its backup path stays whole", () => {
   k.put("wiki/life/boiler-history.md", plain("Boiler history"));
   k.put("wiki/life/boiler-history.md.bak", "Backup bytes.");
   const path = `${k.t.vault}/wiki/life/boiler-history.md`;
   const before = plain("Service", `Main note: ${path}\n\nBackup copy: ${path}.bak`);
   k.put("wiki/life/service.md", before);
   const s = k.start();
-  const tree = readRecord(s.run).tree;
-  const bad = before.split(path).join("[[life/boiler-history]]");
-  const attempt = makeSmall(tree, NOW, { key: "path:bad", what: "rewrite paths", small: true, writes: [{ path: "wiki/life/service.md", text: bad }], reads: [], rests: [], loss: { subs: [[path, "[[life/boiler-history]]"]] } }, see(tree, NOW));
-  expect("refused" in attempt).toBe(true);
   const end = k.done(k.end(s));
   expect(k.t.read("wiki/life/service.md")).toBe(plain("Service", `Main note: [[life/boiler-history]]\n\nBackup copy: ${path}.bak`));
   expect(end.listed.some((l) => l.what.includes(`${path}.bak`))).toBe(true);
@@ -610,7 +362,7 @@ test("[VU21][RL28] a change cannot write fields outside the note's declared shap
   const text = plain("Receipt", undefined, { tags: ["receipt"], amount: "25 EUR", category: "food" });
   const s = k.start();
   const tree = readRecord(s.run).tree;
-  const a = makeSmall(tree, NOW, { key: "shape", what: "write receipt", small: true, writes: [{ path: "wiki/life/receipt.md", text }], reads: [], rests: [], loss: {} }, see(tree, NOW));
+  const a = makeSmall(tree, NOW, { key: "shape", what: "write receipt", small: true, writes: [{ path: "wiki/life/receipt.md", text }], reads: [], rests: [] }, see(tree, NOW));
   expect("refused" in a && a.refused.join(" ")).toContain("category");
   k.done(k.end(s));
   expect(k.t.has("wiki/life/receipt.md")).toBe(false);
@@ -621,7 +373,7 @@ test("[IG04] a change cannot write into a shared folder", () => {
   k.put(".imprnt/settings.json", JSON.stringify({ ...settings, sharedFolders: ["wiki/household"] }));
   const s = k.start();
   const tree = readRecord(s.run).tree;
-  const a = makeSmall(tree, NOW, { key: "shared", what: "write shared note", small: true, writes: [{ path: "wiki/household/boiler.md", text: plain("Boiler") }], reads: [], rests: [], loss: {} }, see(tree, NOW));
+  const a = makeSmall(tree, NOW, { key: "shared", what: "write shared note", small: true, writes: [{ path: "wiki/household/boiler.md", text: plain("Boiler") }], reads: [], rests: [] }, see(tree, NOW));
   expect("refused" in a && a.refused).toContain("boiler.md is in a shared folder, which only the shared zone writes");
   k.done(k.end(s));
   expect(k.t.has("wiki/household/boiler.md")).toBe(false);

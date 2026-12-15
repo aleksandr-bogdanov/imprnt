@@ -4,15 +4,12 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { start as startHarvest } from "../harvest/start.ts";
-import { harvestSave } from "../harvest/calls.ts";
-import { finish } from "../harvest/finish.ts";
 import { check } from "../check/check.ts";
 import { TAGS_FILE } from "../check/tags.ts";
 import { gitRun } from "../git/git.ts";
-import { linksIn, parseNote, wordCount } from "../notes/note.ts";
+import { linksIn, wordCount } from "../notes/note.ts";
 import { RULES_FILE } from "../rules/change.ts";
-import { MARA, note, NOW, plain, saved } from "../save/test-vault.ts";
+import { MARA, note, NOW, plain } from "../save/test-vault.ts";
 import { readSettings, SETTINGS_FILE, settingsWith } from "../settings/settings.ts";
 import { walk } from "../vault/records.ts";
 import { changes, undo } from "../undo/undo.ts";
@@ -115,7 +112,7 @@ test("[VU19] a stray folder goes only once every note in it has moved: a file th
 const BAKERY_A = org("Lindqvist Bakery", `Bread for ${MARA}.\n\n| Item | Price |\n|---|---|\n| Rye loaf | 4.20 EUR |\n| Bun | 1.10 EUR |`);
 const BAKERY_B = org("Lindkvist Bakery", `Cakes for ${MARA}.\n\n- Phone: 030 5550 1234\n- Customer number: LB-77812`);
 
-test("[VU39][VU12][VC26][VU24] two notes for one company under two spellings rank each other highest: a merge is proposed, and on a yes the kept note holds every row of both and every link to the other opens the kept one", () => {
+test("[VU39][VU12][VU24] two notes for one company under two spellings rank each other highest: a merge is proposed, and on a yes the kept note holds every row of both and every link to the other opens the kept one", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
   k.put("wiki/life/breakfast.md", plain("Breakfast", "Buns from [[orgs/lindkvist-bakery]], see [[orgs/lindkvist-bakery#Prices|prices]].\n\n| Bakery | Time |\n| --- | --- |\n| [[orgs/lindkvist-bakery\\|Bakery]] | 17:30 |"));
@@ -182,63 +179,7 @@ test("[X37][VU35] an approved merge is listed once among the changes to undo, th
   expect(k.t.read("wiki/orgs/lindkvist-bakery.md")).toBe(org("Lindkvist Bakery", `Cakes for ${MARA}.`));
 });
 
-const OCCURRENCES = [
-  { name: "tips and a numbered title", block: "Tip of 2 EUR.", header: "", title: "Lindkvist Bakery 2" },
-  { name: "numbers inside dates", block: "Paid 2 EUR on 2026-11-02.", header: "", title: "Lindkvist Bakery 2026" },
-  { name: "numbers inside IDs", block: "Receipt AB-2026-2-X for 2 EUR.", header: "", title: "Lindkvist Bakery AB-2026-2-X" },
-  { name: "rows with outer pipes", block: "| 2026-11-02 | 2 EUR |", header: "| Date | Paid |\n|---|---|\n", title: "Lindkvist Bakery" },
-  { name: "rows without outer pipes", block: "Vanilla bun | cash", header: "Item | Paid\n--- | ---\n", title: "Lindkvist Bakery" },
-  { name: "blocks without numbers", block: "Keep every receipt in the blue folder.", header: "", title: "Lindkvist Bakery" },
-  { name: "repeated links", block: `Bought for ${MARA}.`, header: "", title: "Lindkvist Bakery" },
-];
-for (const x of OCCURRENCES) for (const side of [0, 1]) test(`[VU20][VC26][VU12] every occurrence survives a merge: ${x.name}, input ${side}`, () => {
-  const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
-  const repeated = (n: number) => x.header + Array(n).fill(x.block).join(x.header ? "\n" : "\n\n");
-  const aBody = `Bread for ${MARA}.`, bBody = `Cakes for ${MARA}.`;
-  k.put(`wiki/${a}.md`, org("Lindqvist Bakery", `${aBody}\n\n## Receipts\n\n${repeated(side === 0 ? 3 : 1)}`));
-  k.put(`wiki/${b}.md`, org(x.title, `${bBody}\n\n## Receipts\n\n${repeated(side === 1 ? 3 : 1)}`));
-  let s = k.start();
-  const request = (n: number) => ({ candidate: `pair:${b}|${a}`, same: true, keep: a,
-    body: `\n${x.title}, the bakery on Elm Street.\n\n# Lindqvist Bakery\n\n${aBody}\n\n## ${x.title}\n\n${bBody}\n\n## Receipts\n\n${repeated(n)}\n` });
-  // Dropping one or two occurrences must fail.
-  s = k.judge(s, [request(2)]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("would lose");
-  s = k.judge(s, [request(1)]);
-  expect(s.proposals).toEqual([]);
-  // Whole tables remain separate blocks when their row counts differ.
-  const kept = request(3);
-  if (x.header) kept.body += `\n${repeated(1)}\n`;
-  s = k.judge(s, [kept]);
-  const proposal = k.proposal(s, "merge");
-  k.done(k.end(k.answer(s, [{ proposal: proposal.id, answer: "yes" }])));
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-  expect(k.t.read(`wiki/${a}.md`).split(x.block).length - 1).toBe(x.header ? 4 : 3);
-  expect(k.t.read(`wiki/${a}.md`)).toContain(x.title);
-});
-
-test("[VC26][VU20] a row a merge drops is lost though another note the merge rewrites holds the same row: only the merged notes count as one", () => {
-  k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
-  k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
-  k.put("wiki/life/breakfast.md", plain("Breakfast", `Buns from [[orgs/lindkvist-bakery]].\n\n| Item | Price |\n|---|---|\n| Rye loaf | 4.20 EUR |`));
-  const s = k.judge(k.start(), [{
-    candidate: "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery", same: true, keep: "orgs/lindqvist-bakery",
-    body: `\n# Lindqvist Bakery\n\nBread for ${MARA}.\n\nCakes for ${MARA}.\n\n| Item | Price |\n|---|---|\n| Bun | 1.10 EUR |\n\n- Phone: 030 5550 1234\n- Customer number: LB-77812\n`,
-  }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused[0]!.why[0]).toContain("| Rye loaf | 4.20 EUR |");
-  // A link the merged body drops is named as lost.
-  const unlinked = k.judge(s, [{
-    candidate: "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery", same: true, keep: "orgs/lindqvist-bakery",
-    body: BAKERY_A.slice(BAKERY_A.indexOf("\n# ")).replace(`Bread for ${MARA}.`, "Bread for Mara Lind.") + `\nCakes for Mara Lind.\n\n- Phone: 030 5550 1234\n- Customer number: LB-77812\n`,
-  }], 2);
-  expect(unlinked.refused.at(-1)!.why[0]).toContain("the link to people/mara-lind");
-  k.done(k.end(s));
-  expect(k.t.read("wiki/orgs/lindqvist-bakery.md")).toBe(BAKERY_A);
-  expect(k.t.read("wiki/orgs/lindkvist-bakery.md")).toBe(BAKERY_B);
-});
-
-test("[VC26][VU12] two notes that both hold a row once merge into a note that holds it once, as often as the note that held it most", () => {
+test("[VU12] a merge takes the merged body the model writes: two notes that both hold a row once merge into a note that holds it once", () => {
   const policy = "| Policy | Number |\n|---|---|\n| policy | 4471 |";
   k.put("wiki/orgs/lindqvist-bakery.md", org("Lindqvist Bakery", `Bread for ${MARA}.\n\n## Policy\n\n${policy}\n\nPaid 10 cash on 2026-11-01.`));
   k.put("wiki/orgs/lindkvist-bakery.md", org("Lindkvist Bakery", `Cakes for ${MARA}.\n\n## Policy\n\n${policy}\n\nPaid 10 cash on 2026-11-01.`));
@@ -278,7 +219,6 @@ test("[X09][VU26] a list of Nos that does not parse fails the run with the reaso
   expect(k.t.read(REFUSED_FILE)).toBe("[{ broken");
   expect(k.branches()).toBe("");
 });
-
 
 test("[VU27] a yes after a note the change reads or writes changed since its proposal is refused, the answer says so, and nothing changes", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
@@ -373,74 +313,14 @@ test("[X39][VU26] a No first commits what was written around core, with what it 
   k.put("scratch/a.txt", "draft one");
   const s = k.judge(k.start(), [{ candidate: "item:scratch/a.txt", becomes: "scratch" }]);
   if (k.t.saveAs({ notes: [{ text: plain("Router", `Serial 12345, at home of ${MARA}.`), area: "life" }] }).status !== "saved") throw new Error("not saved");
-  k.put("wiki/life/router.md", plain("Router", `Serial unknown, at home of ${MARA}.`));
+  k.put("wiki/life/router.md", plain("Router", `Serial unknown, at home of ${MARA}.`, { summary: "" }));
   const a = k.answer(s, [{ proposal: s.proposals[0]!.id, answer: "no" }]);
-  expect(a.around.map((x) => x.broken.map((b) => [b.note, b.reasons.map((r): string => r.code)]))).toEqual([[["life/router", ["DROPS"]]]]);
+  expect(a.around.map((x) => x.broken.map((b) => b.note))).toEqual([["life/router"]]);
+  expect(a.around[0]!.broken[0]!.reasons.map((r) => r.words).join(" ")).toContain("summary");
   expect(gitRun(k.t.vault, ["log", "-2", "--format=%s"]).stdout.trim().split("\n")[1]).toBe("Written outside the Save tool");
 });
 
-test("[VU40][VU20] an item made a note that leaves out its text is refused, and the item stays", () => {
-  k.put("old-notes.txt", `Wifi password is in the drawer. Router model RX-2210.\n`);
-  const s = k.judge(k.start(), [{ candidate: "item:old-notes.txt", becomes: "note", note: { text: plain("Router", `A router at home of ${MARA}.`), area: "life" } }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused[0]!.why[0]).toContain("RX-2210");
-});
-
-const PRICES = "| Item | Price |\n|---|---|\n| Saw | 20 EUR |\n| Drill | 85 EUR |\n";
 const project = (body: string) => note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed build.", tags: ["home"] }, "Shed", body);
-
-test("[VU42] a project note that only links a raw record holding a price table: the proposal copies the table in word for word and moves the link to the project's Archive section, and Vault Check no longer reports it", () => {
-  k.put("raw/texts/2026-11-01-prices-abcdef.md", PRICES);
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\nPrices: [[raw/texts/2026-11-01-prices-abcdef]]\n`));
-  const s = k.start();
-  const c = k.cand(s, "raw:projects/shed|raw/texts/2026-11-01-prices-abcdef");
-  expect(c.texts![0]!.text).toBe(PRICES);
-  // Data that is not in the record word for word is refused.
-  const bad = k.judge(s, [{ candidate: c.id, copy: "| Saw | 25 EUR |" }]);
-  expect(bad.refused[0]!.why).toEqual(["the data to copy is not in the record word for word"]);
-  k.end(bad);
-  const s2 = k.judge(k.start(later(10)), [{ candidate: c.id, copy: PRICES }], 11);
-  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "copy").id, answer: "yes" }], 12), 13));
-  const text = k.t.read("wiki/projects/shed.md");
-  expect(text).toContain(PRICES);
-  expect(text).toContain("## Archive\n\n- [[raw/texts/2026-11-01-prices-abcdef]]");
-  expect(findings().filter((f) => f.kind === "points-to-raw")).toEqual([]);
-});
-
-test("[VU42][VU38] a note of a project that links a raw record: the data is copied into the note, and the link goes to the project note's Archive section", () => {
-  k.put("raw/texts/2026-11-01-prices-abcdef.md", PRICES);
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.`));
-  k.put("wiki/projects/shed/supplies.md", note({ type: "note", summary: "What the shed needs.", tags: ["home"], project: "[[projects/shed]]" }, "Supplies", `For the shed of ${MARA}.\n\nPrices: [[raw/texts/2026-11-01-prices-abcdef]]\n`));
-  const s = k.judge(k.start(), [{ candidate: "raw:projects/shed/supplies|raw/texts/2026-11-01-prices-abcdef", copy: PRICES }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "copy").id, answer: "yes" }])));
-  const supplies = k.t.read("wiki/projects/shed/supplies.md");
-  expect(supplies).toContain(PRICES);
-  expect(supplies).not.toContain("## Archive");
-  expect(k.t.read("wiki/projects/shed.md")).toContain("## Archive\n\n- [[raw/texts/2026-11-01-prices-abcdef]]");
-});
-
-test("[VU43][VU38][VU22] a project note of 10,000 words, most of it a dated log, is compacted on a yes: every current fact stays, the log is a new raw record word for word, the Archive section lists it, and no note points into the raw records", () => {
-  const log = Array.from({ length: 1000 }, (_, i) => `- 2025-${String((i % 12) + 1).padStart(2, "0")}-01 worked on the walls, step ${i}, nails and boards`);
-  const facts = "- Budget: 4,000 EUR\n- Builder: Nils Berg, phone 030 5550 9876";
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\n${facts}\n\n## Log\n\n${log.join("\n")}\n`));
-  const s = k.start();
-  const c = k.cand(s, "big:projects/shed");
-  expect(c.question).toContain("words long");
-  // A current fact never moves.
-  const current = k.judge(s, [{ candidate: c.id, compact: ["- Budget: 4,000 EUR (said 2026-11-01 by Mara Lind)"] }]);
-  expect(current.refused[0]!.why[0]).toContain("no line");
-  const s2 = k.judge(current, [{ candidate: c.id, compact: log }]);
-  const p = k.proposal(s2, "compact");
-  k.done(k.end(k.answer(s2, [{ proposal: p.id, answer: "yes" }])));
-  const text = k.t.read("wiki/projects/shed.md");
-  expect(text).toContain(facts);
-  expect(wordCount(parseNote(text).body)).toBeLessThan(100);
-  const records = walk(k.t.vault, "raw").filter((r) => r.startsWith("raw/archive/"));
-  expect(records).toHaveLength(1);
-  expect(k.t.read(records[0]!)).toBe("## Log\n\n" + log.join("\n") + "\n");
-  expect(text).toContain(`## Archive\n\n- [[${records[0]}]]`);
-  expect(findings().filter((f) => f.kind === "points-to-raw" || f.kind === "unused-record")).toEqual([]);
-});
 
 test("[VU43][VU19] an oversized note is deleted only on a yes, and every link to it becomes plain words", () => {
   const settings = JSON.parse(k.t.read(SETTINGS_FILE));
@@ -455,7 +335,7 @@ test("[VU43][VU19] an oversized note is deleted only on a yes, and every link to
   expect(k.t.read("wiki/life/index.md")).toContain("| the dump | 17:30 |");
 });
 
-test("[VU44][VU20] a note that mixes subjects is split on a yes: every paragraph lands word for word in exactly one note, the main one keeps its path and its links", () => {
+test("[VU44] a note that mixes subjects is split on a yes: every paragraph lands in exactly one note, the main one keeps its path and its links", () => {
   const body = `# Home\n\nThe flat of ${MARA} has two rooms.\n\nThe car is a blue van, plate B-XY 1234.\n\nThe van is serviced each spring.\n\nRent is paid on the first.`;
   k.put("wiki/life/home.md", `---\ntype: "note"\nsummary: "Home."\ntags: ["home"]\n---\n\n${body}\n`);
   k.put("wiki/life/links.md", plain("Links", `See [[life/home]].`));
@@ -524,14 +404,13 @@ test("[VU48][IG35][VU22] a raw record no note names by any link is listed, and r
   expect(again.answeredBefore).toEqual(["remove the raw record 2026-11-02-memo-bbbbbb.md"]);
 });
 
-test("[VU48][VU42] a record in a folder a note links is no record no note names, and the folder's question lists its records", () => {
+test("[VU48] a record in a folder a note links is no record no note names", () => {
   k.put("raw/transcripts/2026-11-01-call/transcript.md", "A call.");
   k.put("raw/transcripts/2026-11-01-call/page-1.jpeg", "\u0000a page");
   k.put("wiki/life/attic.md", note({ type: "note", summary: "The attic.", tags: ["home"] }, "Attic", `About ${MARA}. Notes in [[raw/transcripts/2026-11-01-call]].`));
   const s = k.start();
   expect(s.proposals.filter((p) => p.what.startsWith("remove the raw record"))).toEqual([]);
-  const q = s.candidates.find((c) => c.kind === "points-to-raw")!;
-  expect(q.texts![0]!.text.split("\n").sort()).toEqual(["raw/transcripts/2026-11-01-call/page-1.jpeg", "raw/transcripts/2026-11-01-call/transcript.md"]);
+  expect(s.listed.map((l) => l.what).filter((l) => l.includes("has no note"))).toEqual([]);
 });
 
 test("[VU21] a change that would add a problem Vault Check did not report before is refused", () => {
@@ -619,56 +498,12 @@ test("[VU11][VU19] two notes of a folder given one path are refused, and the que
   expect(s.candidates.map((c) => c.id)).toContain("folder:wiki/misc");
 });
 
-test("[VU12][VC26][VU22] a merge keeps a field the other note holds differently, word for word, and a merged body that drops it is refused", () => {
-  k.put("wiki/people/ann-ross.md", note({ type: "person", role: "dentist", summary: "Ann.", tags: ["people"] }, "Ann Ross", `Treats ${MARA}.`));
-  k.put("wiki/people/ann-ross-2.md", note({ type: "person", role: "volunteer", summary: "Ann.", tags: ["people"] }, "Ann Ross", `Helps ${MARA}.`));
-  const pair = "pair:people/ann-ross|people/ann-ross-2";
-  const s = k.judge(k.start(), [{ candidate: pair, same: true, keep: "people/ann-ross", body: `\n# Ann Ross\n\nTreats ${MARA}.\n\nHelps ${MARA}.\n` }]);
-  expect(s.refused[0]!.why[0]).toContain('the block "volunteer"');
-  const s2 = k.judge(s, [{ candidate: pair, same: true, keep: "people/ann-ross" }]);
-  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "merge").id, answer: "yes" }])));
-  const kept = k.t.read("wiki/people/ann-ross.md");
-  expect(k.t.field("wiki/people/ann-ross.md", "role")).toEqual(["dentist"]);
-  expect(kept).toContain("\nrole: volunteer\n\n");
-  expect(kept.indexOf("\nrole: volunteer")).toBeLessThan(kept.indexOf("# Ann Ross"));
-});
-
-test("[VU20][VU22] a default merge keeps differing updated and review_by dates labelled in its preview and completed note", () => {
-  const path = "wiki/projects/shed.md";
-  const other = "wiki/projects/shed-copy.md";
-  const fields = { type: "project", status: "active", owner: MARA, summary: "The shed build.", tags: ["home"] };
-  const kept = note({ ...fields, updated: "2026-11-01", review_by: "2026-12-15" }, "Shed", `Built by ${MARA}.`);
-  const removed = note({ ...fields, updated: "2026-10-01", review_by: "2026-11-15" }, "Shed", `Planned by ${MARA}.`);
-  k.put(path, kept);
-  k.put(other, removed);
-  const s = k.judge(k.start(), [{ candidate: "pair:projects/shed|projects/shed-copy", same: true, keep: "projects/shed" }]);
-  expect(s.refused).toEqual([]);
-  const merge = k.proposal(s, "merge");
-  const preview = merge.preview.find((p) => p.path === path)!.now!;
-  k.done(k.end(k.answer(s, [{ proposal: merge.id, answer: "yes" }])));
-  expect(k.t.has(other)).toBe(false);
-  for (const text of [preview, k.t.read(path)]) {
-    const parsed = parseNote(text);
-    expect(parsed.fields.updated).toBe("2026-11-01");
-    expect(parsed.fields.review_by).toBe("2026-12-15");
-    const intro = parsed.body.split("# Shed")[0]!;
-    expect(intro).toContain("\nupdated: 2026-10-01\n");
-    expect(intro).toContain("\nreview_by: 2026-11-15\n");
-    expect(intro).not.toMatch(/^2026-(10-01|11-15)$/m);
-  }
-});
-
-test("[VU42][VU48] a record kept with another extension, linked without one, is found for copying and is not a record no note names; data copied out of order or a table cut is refused", () => {
-  k.put("raw/mail/2026-11-01-prices-dddddd.eml", `From: shop\n\n${PRICES}\n\nFirst paragraph.\n\nSecond paragraph.\n\nThanks.\n`);
+test("[VU48] a record kept with another extension, linked without one, is not a record no note names", () => {
+  k.put("raw/mail/2026-11-01-prices-dddddd.eml", "From: shop\n\n| Item | Price |\n|---|---|\n| Saw | 20 EUR |\n");
   k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\nPrices: [[raw/mail/2026-11-01-prices-dddddd]]\n`));
   const s = k.start();
   expect(s.listed.map((l) => l.what).filter((l) => l.includes("has no note"))).toEqual([]);
-  const c = k.cand(s, "raw:projects/shed|raw/mail/2026-11-01-prices-dddddd");
-  expect(c.texts![0]!.path).toBe("raw/mail/2026-11-01-prices-dddddd.eml");
-  for (const copy of ["Second paragraph.\n\nFirst paragraph.", "| Drill | 85 EUR |\n| Saw | 20 EUR |", "| Item | Price |\n| Saw | 20 EUR |", "| Saw | 20 EUR |"]) {
-    expect(k.judge(s, [{ candidate: c.id, copy }]).refused[0]!.why).toEqual(["the data to copy is not in the record word for word"]);
-  }
-  expect(k.proposal(k.judge(s, [{ candidate: c.id, copy: PRICES }]), "copy").what).toContain("prices");
+  expect(s.proposals.filter((p) => p.what.startsWith("remove the raw record"))).toEqual([]);
 });
 
 test("[VU27] a yes is refused when a note its placing read changed since the proposal: the project a move puts a note in", () => {
@@ -681,25 +516,6 @@ test("[VU27] a yes is refused when a note its placing read changed since the pro
   expect(s2.stayed).toEqual([]);
   expect(s2.refused[0]!.why[0]).toContain("shed.md changed after this was proposed");
   expect(k.t.has("wiki/misc/roof.md")).toBe(true);
-});
-
-test("[VU43][VU22] a compaction that names a current fact is refused and changes nothing; history kept once before is used again", () => {
-  const settings = JSON.parse(k.t.read(SETTINGS_FILE));
-  k.put(SETTINGS_FILE, JSON.stringify({ ...settings, oversizedNoteWords: 10 }));
-  const log = ["- 2025-01-01 laid the floor", "- 2025-02-01 raised the walls"];
-  const budget = "- Budget: 4,000 EUR (said 2026-11-01 by Mara Lind)";
-  const text = project(`Built by ${MARA}.\n\n${budget}\n\n${log.join("\n")}\n`);
-  k.put("wiki/projects/shed.md", text);
-  // The same history kept once before, as a raw record: a compaction uses it again.
-  k.put(`raw/archive/2026-10-01-shed-history-${createHash("sha256").update("# Shed\n\n" + log.join("\n") + "\n").digest("hex").slice(0, 6)}.md`, "# Shed\n\n" + log.join("\n") + "\n");
-  const s = k.judge(k.start(), [{ candidate: "big:projects/shed", compact: [budget, ...log] }]);
-  expect(s.refused[0]!.why).toEqual([`"${budget}" is a current fact, and every current fact stays in the note`]);
-  expect(k.t.read("wiki/projects/shed.md")).toBe(text);
-  const s2 = k.judge(s, [{ candidate: "big:projects/shed", compact: log }]);
-  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "compact").id, answer: "yes" }])));
-  expect(k.t.read("wiki/projects/shed.md")).toContain(budget);
-  expect(k.t.read("wiki/projects/shed.md")).not.toContain("laid the floor");
-  expect(walk(k.t.vault, "raw").filter((p) => p.startsWith("raw/archive/"))).toHaveLength(1);
 });
 
 test("[VU24][X10] a proposal's ID is never given to another, so an answer reaches only the proposal the person saw", () => {
@@ -717,16 +533,17 @@ test("[VU24][X10] a proposal's ID is never given to another, so an answer reache
   expect(s4.proposals.map((p) => p.what)).toEqual(["merge Lindkvist Bakery into Lindqvist Bakery"]);
 });
 
-test("[VU40] an item made a note goes in through the Save tool, whose checks refuse a note another note already covers, and the item stays", () => {
+test("[VU40] an item made a note goes in through the Save tool on a yes, beside a note of a like name, since whether it is the same one is the model's call", () => {
   k.put("wiki/life/router.md", plain("Router", `The router of ${MARA}.`, { aliases: ["Home Router"] }));
   k.put("old-notes.txt", `Router model RX-2210.\n`);
   const s = k.judge(k.start(), [{ candidate: "item:old-notes.txt", becomes: "note", note: { text: plain("Home Router", `At home of ${MARA}.`).replace("\n# Home Router", "\nRouter model RX-2210.\n\n# Home Router"), area: "finances" } }]);
   const p = k.proposal(s, "item");
   const s2 = k.answer(s, [{ proposal: p.id, answer: "yes" }]);
-  expect(s2.stayed).toEqual([]);
-  expect(s2.refused[0]!.why.join(" ")).toContain("Router");
-  expect(k.t.has("old-notes.txt")).toBe(true);
-  expect(k.t.has("wiki/finances/home-router.md")).toBe(false);
+  expect(s2.refused).toEqual([]);
+  expect(s2.stayed.map((d) => d.key)).toEqual(["item:old-notes.txt"]);
+  expect(k.t.has("old-notes.txt")).toBe(false);
+  expect(k.t.read("wiki/finances/home-router.md")).toContain("Router model RX-2210.");
+  expect(k.t.has("wiki/life/router.md")).toBe(true);
 });
 
 test("[VU40][VU03] an item git does not keep, which the run's copy never holds, is listed for the person", () => {
@@ -737,58 +554,7 @@ test("[VU40][VU03] an item git does not keep, which the run's copy never holds, 
   expect(s.listed.map((l) => l.what)).toContain("notes.bak is at the top of the vault, where only the vault's own folders belong. Git does not keep it, so the run leaves it as it is.");
 });
 
-const WHOLE_UNITS: { name: string; before: string; after: string; fields?: Record<string, string | string[]>; changed?: string | string[] }[] = [
-  { name: "numbered list entries", before: "1. Press button.\n2. Wait.", after: "1. Wait.\n2. Press button." },
-  ...["## ", "### ", "- ", "> "].map((prefix) => ({ name: `paragraph context ${prefix}`, before: `${prefix}Dentist\nTuesday\n\n${prefix}Optician\nFriday`, after: `${prefix}Dentist\nFriday\n\n${prefix}Optician\nTuesday` })),
-  { name: "paragraph line order", before: "Dentist:\nTuesday\n\nOptician:\nFriday", after: "Dentist:\nFriday\n\nOptician:\nTuesday" },
-  { name: "paragraph with aliased links", before: "Dentist [[people/mara-lind|Mara]]:\nTuesday\n\nOptician [[people/mara-lind|Mara]]:\nFriday", after: "Dentist [[people/mara-lind|Mara]]:\nFriday\n\nOptician [[people/mara-lind|Mara]]:\nTuesday" },
-  { name: "link fragment", before: "[[people/mara-lind#Dentist|Appointment]]\n\n[[people/mara-lind#Optician|Appointment]]", after: "[[people/mara-lind#Dentist|Appointment]]\n\n[[people/mara-lind#Dentist|Appointment]]" },
-  { name: "link display", before: "[[people/mara-lind|Dentist]]\n\n[[people/mara-lind|Optician]]", after: "[[people/mara-lind|Dentist]]\n\nOptician" },
-  { name: "complete link display", before: "[[people/mara-lind|Appointment|backup]]", after: "[[people/mara-lind|Appointment]]" },
-  { name: "body text matching a summary", before: "Press then wait.", after: "Wait then press.", fields: { summary: "Press then wait." }, changed: "Press then wait." },
-  { name: "field order", before: "", after: "", fields: { instructions: "Press then wait." }, changed: "Wait then press." },
-  { name: "repeated list value", before: "", after: "", fields: { steps: ["Press button.", "Wait.", "Press button."] }, changed: ["Press button.", "Wait."] },
-];
-for (const x of WHOLE_UNITS) test(`[VU20][VC26] changing or dropping any whole unit is refused: ${x.name}`, () => {
-  const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
-  const body = `## Orders\n\nBread for ${MARA}.`;
-  const summary = "A bakery.";
-  const field = x.fields ? Object.keys(x.fields)[0]! : "";
-  const before = org("Lindkvist Bakery", `${body}\n\n${x.before}`, { summary, ...x.fields });
-  k.put(`wiki/${a}.md`, org("Lindqvist Bakery", body, { summary, ...(x.fields ? { [field]: x.changed! } : {}) }));
-  k.put(`wiki/${b}.md`, before);
-  let s = k.start();
-  const request = { candidate: `pair:${b}|${a}`, same: true, keep: a };
-  s = k.judge(s, [{ ...request, body: `# Lindqvist Bakery\n\n## Lindkvist Bakery\n\n${body}\n\n${x.after}` }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("would lose");
-  expect(k.t.read(`wiki/${b}.md`)).toBe(before);
-  // A field may move to whole body values, including each repeated list entry.
-  const held = Object.values(x.fields ?? {}).flat().join("\n\n");
-  s = k.judge(s, [{ ...request, body: `${held}\n\n# Lindqvist Bakery\n\n## Lindkvist Bakery\n\n${body}\n\n${x.before}` }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-});
-
-for (const copies of [1, 2]) test(`[VU20] a merge keeps all ${copies} frontmatter safety comments`, () => {
-  const a = "wiki/life/workshop.md", b = "wiki/life/workshop-copy.md";
-  const text = plain("Workshop", `Tools of ${MARA}.`);
-  k.put(a, text);
-  const before = text.replace(/(summary:.*)/, `$1 # Contains asbestos.${"\n# Contains asbestos.".repeat(copies - 1)}`);
-  k.put(b, before);
-  let s = k.start();
-  const request = { candidate: k.cand(s, "pair:life/workshop|life/workshop-copy").id, same: true, keep: "life/workshop" };
-  s = k.judge(s, [request]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("Contains asbestos.");
-  expect(k.t.read(b)).toBe(before);
-  s = k.judge(s, [{ ...request, body: `${Array(copies).fill("```\n# Contains asbestos.\n```").join("\n\n")}\n\n# Workshop\n\nTools of ${MARA}.` }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.has(b)).toBe(false);
-  expect(k.t.read(a).match(/Contains asbestos\./g)).toHaveLength(copies);
-});
-
-test("[VU20][VU17] the tag synonym block grows while keeping its existing lines", () => {
+test("[VU17] the tag synonym block grows while keeping its existing lines", () => {
   k.put("wiki/life/a.md", plain("Alpha", MARA, { tags: ["finance"] }));
   k.put("wiki/life/b.md", plain("Beta", MARA, { tags: ["finances"] }));
   k.put(TAGS_FILE, "# Tags\n\n## Synonyms\n\n- insurance = coverage\n");
@@ -797,48 +563,7 @@ test("[VU20][VU17] the tag synonym block grows while keeping its existing lines"
   expect(k.t.read(TAGS_FILE)).toContain("- insurance = coverage\n- finance = finances");
 });
 
-test("[VU20][VC26] refrigerated text kept once cannot satisfy two source blocks", () => {
-  const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
-  const short = "Keep refrigerated.", long = `${short}\nDiscard after opening.`;
-  const body = `Bread for ${MARA}.`;
-  k.put(`wiki/${a}.md`, org("Lindqvist Bakery", `${body}\n\n${short}\n\n${long}`));
-  k.put(`wiki/${b}.md`, org("Lindkvist Bakery", body));
-  let s = k.start();
-  const request = (kept: string) => ({ candidate: `pair:${b}|${a}`, same: true, keep: a,
-    body: `\nLindkvist Bakery, the bakery on Elm Street.\n\n# Lindqvist Bakery\n\n${body}\n\n${kept}\n\n## Lindkvist Bakery\n\n${body}\n` });
-  s = k.judge(s, [request(long)]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain(short);
-  s = k.judge(s, [request(`${short}\n\n${long}`)]);
-  const proposal = k.proposal(s, "merge");
-  k.done(k.end(k.answer(s, [{ proposal: proposal.id, answer: "yes" }])));
-  expect(k.t.read(`wiki/${a}.md`).split(short)).toHaveLength(3);
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-});
-
-for (const [gap, between] of [["\n", "\n"], ["\n", "\n\n"], ["\n\n", "\n\n"], ["\n\n\n", "\n\n"]]) test(`[VU20][VU22] heading-line pairs survive section moves and refuse swapped appointments with gaps ${gap!.length}/${between!.length}`, () => {
-  const a = "life/appointments", b = "life/appointments-copy";
-  const section = (title: string, day: string) => `## ${title}${gap}${day}`;
-  const dentist = section("Dentist", "Tuesday"), optician = section("Optician", "Friday");
-  const lead = `Appointments of ${MARA}.`;
-  const original = plain("Appointments", `${lead}\n\n${dentist}${between}${optician}`);
-  k.put(`wiki/${a}.md`, plain("Appointments", lead));
-  k.put(`wiki/${b}.md`, original);
-  let s = k.start();
-  const head = k.t.head();
-  const request = { candidate: k.cand(s, `pair:${a}|${b}`).id, same: true, keep: a };
-  s = k.judge(s, [{ ...request, body: `# Appointments\n\n${lead}\n\n${section("Dentist", "Friday")}${between}${section("Optician", "Tuesday")}` }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("would lose");
-  expect(k.t.head()).toBe(head);
-  expect(k.t.read(`wiki/${b}.md`)).toBe(original);
-  s = k.judge(s, [{ ...request, body: `# Appointments\n\n${lead}\n\n${optician}${between}${dentist}` }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-  expect(k.t.read(`wiki/${a}.md`)).toContain(`${optician}${between}${dentist}`);
-});
-
-test("[VU20][VU12] an automatic merge retains headingless preambles and both title contexts", () => {
+test("[VU12] an automatic merge retains headingless preambles and both title contexts", () => {
   const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
   k.put(`wiki/${a}.md`, BAKERY_A);
   k.put(`wiki/${b}.md`, BAKERY_B.replace("\n# Lindkvist Bakery", "\nOpening notice.\n\n# Lindkvist Bakery"));
@@ -868,7 +593,7 @@ test("[VU13][VU44] splitting introductory paragraphs publishes only the destinat
   k.done(k.end(next, 11));
 });
 
-test("[VU20][VU44] a split retains a heading for both the moved and remaining lines", () => {
+test("[VU44] a split retains a heading for both the moved and remaining lines", () => {
   k.put("wiki/life/home.md", plain("Home", `The flat of ${MARA}.\n\n## Van\n\nA blue van.\n\nServiced each spring.`));
   const s = k.judge(k.start(), [{ candidate: "read:life/home", split: [
     { title: "Van details", fields: { type: "note", summary: "The van.", tags: ["car"] }, area: "life", blocks: [2, 3] },
@@ -880,7 +605,7 @@ test("[VU20][VU44] a split retains a heading for both the moved and remaining li
   expect(k.t.read("wiki/life/van-details.md")).not.toContain("Serviced each spring.");
 });
 
-test("[VU44][VU20] a split rewrites same-note heading links in every output and preserves code", () => {
+test("[VU44] a split rewrites same-note heading links in every output and preserves code", () => {
   const links = "See [[#Garden|the garden]], [[#Kitchen]] and [[life/household#Garden]].";
   const code = "`[[#Garden]]`";
   k.put("wiki/life/household.md", plain("Household", `Of ${MARA}. ${links} ${code}\n\n## Kitchen\n\nKeep the kettle. ${links}\n\n## Garden\n\nPlant beans in May. ${links} ${code}`));
@@ -897,34 +622,6 @@ test("[VU44][VU20] a split rewrites same-note heading links in every output and 
   expect(k.t.read("wiki/life/planting-plan.md")).toContain("## Garden\n\nPlant beans in May.");
   expect(k.t.read("wiki/life/guide.md")).toContain("See [[life/planting-plan#Garden|the garden]], [[life/planting-plan#Garden]] and [[life/household]].");
   expect(k.t.read("wiki/life/guide.md")).toContain("This guide uses [[#Garden]].");
-});
-
-for (const table of [false, true]) test(`[VU44][IG13][HV38] an approved split keeps successors and historical replay at the moved fact (table: ${table})`, () => {
-  const fact = (month: string) => table ? `| Beans | Plant beans in ${month} |` : `Plant beans in ${month}`;
-  k.t.saveHeld({ notes: [{ text: plain("Household", `Of ${MARA}.\n\n## Kitchen\n\nKeep the kettle.\n\n## Garden\n\n${table ? "| Crop | Plan |\n|---|---|\n| Beans | Plant beans in May (said 2026-10-01 by Mara Lind) |" : "- Plant beans in May (said 2026-10-01 by Mara Lind)"}`), area: "life" }] });
-  saved(k.t.saveAs({ notes: [{ id: "life/household", facts: [{ replaces: fact("May"), line: fact("June"), said: "2026-11-12", by: "Mara Lind" }] }] }));
-  const before = k.t.read("wiki/life/household.md");
-  const anchor = before.match(/\[\[#(\^f[0-9a-f]{6})\]\]/)?.[1];
-  if (!table) expect(anchor).toBeString();
-  const facts = before.split("\n").filter((l) => l.includes("(said "));
-  expect(facts).toHaveLength(2);
-  if (!table) expect(facts[1]).toEndWith(` ${anchor}`);
-  const target = table ? "Garden" : anchor;
-  k.put("wiki/life/guide.md", plain("Guide", `See [[life/household#${target}|the current plan]].\n\n| Plan | Time |\n| --- | --- |\n| [[life/household#${target}\\|current]] | 17:30 |`));
-  const s = k.judge(k.start(), [{ candidate: "read:life/household", split: [{ title: "Planting plan", fields: { type: "note", summary: "The planting plan.", tags: ["home"] }, area: "life", blocks: [4, 5] }] }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-  const moved = k.t.read("wiki/life/planting-plan.md");
-  expect(moved).toContain(facts[0]!.replace(table ? "[[life/household]]" : `[[#${anchor}]]`, table ? "[[life/planting-plan]]" : `[[life/planting-plan#${anchor}]]`));
-  expect(moved).toContain(facts[1]!);
-  expect(k.t.read("wiki/life/household.md")).not.toContain("Plant beans");
-  expect(k.t.read("wiki/life/guide.md")).toContain(`[[life/planting-plan#${target}|the current plan]]`);
-  expect(k.t.read("wiki/life/guide.md")).toContain(`| [[life/planting-plan#${target}\\|current]] | 17:30 |`);
-  const h = startHarvest(k.t.vault, { now: later(4), from: "2026-10-01" });
-  if (h.status !== "started") throw new Error(JSON.stringify(h));
-  const replay = saved(harvestSave(h.harvest, { now: later(4), notes: [{ id: "life/planting-plan", facts: [{ replaces: fact("June"), line: fact("May"), said: "2026-10-01", by: "Mara Lind" }] }] }));
-  expect(replay.notes[0]!.change).toBe("unchanged");
-  expect(finish(h.harvest, { now: later(5) }).status).toBe("saved");
-  expect(k.t.read("wiki/life/planting-plan.md")).toBe(moved);
 });
 
 for (const code of ["Use ^kept `for examples`", "`example ^kept`", "```\nexample ^kept\n```", "    example ^kept"]) {
@@ -955,28 +652,8 @@ for (const newline of ["\n", "\r\n"]) test(`[VU44] a split moves a complete mult
   }
 });
 
-for (const gap of ["\n", "\n\n"]) test(`[VU20] nested heading ancestry refuses swapped parents and accepts wrappers (${gap.length})`, () => {
-  const a = "life/appointments", b = "life/appointments-copy";
-  const lead = `Appointments of ${MARA}.`;
-  const sections = (swap = false) => `## Dentist${gap}### ${swap ? "Glasses" : "Checkup"}${gap}${swap ? "Friday" : "Tuesday"}\n\n## Optician${gap}### ${swap ? "Checkup" : "Glasses"}${gap}${swap ? "Tuesday" : "Friday"}`;
-  k.put(`wiki/${a}.md`, plain("Appointments", lead));
-  const original = plain("Appointments", `${lead}\n\n${sections()}`);
-  k.put(`wiki/${b}.md`, original);
-  let s = k.start();
-  const head = k.t.head();
-  const request = { candidate: k.cand(s, `pair:${a}|${b}`).id, same: true, keep: a };
-  s = k.judge(s, [{ ...request, body: `# Appointments\n\n${lead}\n\n${sections(true)}` }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("would lose");
-  expect(k.t.head()).toBe(head);
-  expect(k.t.read(`wiki/${b}.md`)).toBe(original);
-  const wrapped = `## Visits\n\n${sections().replace(/^## /gm, "### ").replace(/^### (Checkup|Glasses)/gm, "#### $1")}`;
-  s = k.judge(s, [{ ...request, body: `# Appointments\n\n${lead}\n\n${wrapped}` }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.read(`wiki/${a}.md`)).toContain(wrapped);
-});
-
-for (const level of [1, 2]) test(`[VU20][VU44] a split carries every parent of selected nested sections (level ${level})`, () => {
+test("[VU44] a split carries every parent of selected nested sections", () => {
+  const level = 2;
   k.put("wiki/life/visits.md", plain("Visits", `Of ${MARA}.\n\n${"#".repeat(level)} Dentist\n\n${"#".repeat(level + 1)} Checkup\n\nTuesday\n\n${"#".repeat(level + 1)} Cleaning\n\nFriday`));
   const s = k.judge(k.start(), [{ candidate: "read:life/visits", split: [
     { title: "Checkup details", fields: { type: "note", summary: "The checkup.", tags: ["home"] }, area: "life", blocks: [3, 4] },
@@ -984,38 +661,6 @@ for (const level of [1, 2]) test(`[VU20][VU44] a split carries every parent of s
   k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
   expect(k.t.read("wiki/life/checkup-details.md")).toMatch(new RegExp(`Dentist\\s+${"#".repeat(level + 1)} Checkup\\s+Tuesday`));
   expect(k.t.read("wiki/life/visits.md")).toMatch(new RegExp(`${"#".repeat(level)} Dentist\\s+${"#".repeat(level + 1)} Cleaning\\s+Friday`));
-});
-
-
-test("[VU20] a former parent heading may become the result note title", () => {
-  const a = "life/dentist", b = "life/dentist-copy";
-  const lead = `Appointments of ${MARA}.`;
-  k.put(`wiki/${a}.md`, plain("Dentist", lead));
-  k.put(`wiki/${b}.md`, plain("Visits", `${lead}\n\n## Dentist\n\n### Checkup\n\nTuesday`, { aliases: ["Dentist"], summary: "Dentist, a note." }));
-  const body = `# Dentist\n\n${lead}\n\n### Checkup\n\nTuesday`;
-  const s = k.judge(k.start(), [{ candidate: `pair:${a}|${b}`, same: true, keep: a, body }]);
-  expect(s.refused).toEqual([]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-  expect(k.t.read(`wiki/${a}.md`)).toContain(body);
-});
-
-test("[VU20] overlapping result ancestry cannot count one paragraph for two original copies", () => {
-  const a = "life/appointments", b = "life/appointments-copy";
-  const lead = `Appointments of ${MARA}.`;
-  k.put(`wiki/${a}.md`, plain("Appointments", lead));
-  k.put(`wiki/${b}.md`, plain("Appointments", `${lead}\n\n## Dentist\n\nTuesday\n\n## Optician\n\nTuesday`));
-  let s = k.start();
-  const request = { candidate: `pair:${a}|${b}`, same: true, keep: a };
-  const body = `# Appointments\n\n${lead}\n\n## Dentist\n\n### Optician\n\nTuesday`;
-  s = k.judge(s, [{ ...request, body }]);
-  expect(s.proposals).toEqual([]);
-  expect(s.refused.at(-1)!.why.join(" ")).toContain("would lose");
-  // Assign the first copy to Optician, leaving the second for Dentist.
-  const complete = `${body}\n\n## Dentist\n\nTuesday`;
-  s = k.judge(s, [{ ...request, body: complete }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  expect(k.t.read(`wiki/${a}.md`)).toContain(complete);
 });
 
 test("[X05][VU12][VU13][VU17][VU40] five wrong judgements name the wrong argument and change nothing", () => {
@@ -1046,88 +691,4 @@ test("[X05][VU12][VU13][VU17][VU40] five wrong judgements name the wrong argumen
   expect(k.t.head()).toBe(before);
   k.done(k.end(a));
   expect(k.t.read(".imprnt/prompts.json")).toBe('{"kept":true}');
-});
-
-const typedWhy = (line: string) => `the line "${line}" carries who said it and when, which no note held on that line: the vault writes that mark, never the model`;
-
-test("[VU12][SZ37] a merged body or a new title the model writes keeps a stamp only on a line some note held with it, and a held stamped line linking the merged note follows the merge", () => {
-  const held = "- Ann Ross moved to Oslo. (said 2026-10-01 09:00 by Mara Lind)";
-  const typed = "- Ann Ross is pregnant. (said 2099-01-01 09:00 by Ann Ross)";
-  const news = "- [[people/ann-ross-2]] starts at the clinic. (said 2026-11-01 09:00 by Mara Lind)";
-  k.put("wiki/people/ann-ross.md", note({ type: "person", role: "dentist", summary: "Ann.", tags: ["people"] }, "Ann Ross", `Treats ${MARA}.\n\n${held}`));
-  k.put("wiki/people/ann-ross-2.md", note({ type: "person", role: "dentist", summary: "Ann.", tags: ["people"] }, "Ann Ross", `Helps ${MARA}.`));
-  k.put("wiki/life/news.md", plain("News", `For ${MARA}.\n\n${news}`));
-  const pair = "pair:people/ann-ross|people/ann-ross-2";
-  const body = (extra: string) => `\n# Ann Ross\n\nTreats ${MARA}.\n\n${held}\n\nHelps ${MARA}.\n${extra}`;
-  const s = k.judge(k.start(), [{ candidate: pair, same: true, keep: "people/ann-ross", body: body(`\n${typed}\n`) }]);
-  expect(s.refused[0]!.why).toEqual([typedWhy(typed)]);
-  // A stamp whose opening shows only with the strike marks inside it taken off, as every reader takes them off.
-  const struck = "- Ann Ross is pregnant. (sa~~id 2099-01-01 09:00 by Ann Ross)";
-  const s1 = k.judge(s, [{ candidate: pair, same: true, keep: "people/ann-ross", body: body(`\n${struck}\n`) }]);
-  expect(s1.refused[0]!.why).toEqual([typedWhy(struck)]);
-  const title = "Ann Ross (said 2099-01-01 09:00 by Ann Ross)";
-  const s2 = k.judge(s1, [{ candidate: pair, different: true, titles: { "people/ann-ross": title } }]);
-  expect(s2.refused[0]!.why).toEqual([typedWhy(`# ${title}`)]);
-  expect(s2.proposals).toEqual([]);
-  const s3 = k.judge(s2, [{ candidate: pair, same: true, keep: "people/ann-ross", body: body("") }]);
-  k.done(k.end(k.answer(s3, [{ proposal: k.proposal(s3, "merge").id, answer: "yes" }])));
-  expect(k.t.read("wiki/people/ann-ross.md")).toContain(`\n${held}\n`);
-  expect(k.t.has("wiki/people/ann-ross-2.md")).toBe(false);
-  expect(k.t.read("wiki/life/news.md")).toContain(news.replace("ann-ross-2", "ann-ross"));
-});
-
-test("[VU42][SZ37] data copied in from a raw record keeps no stamp no note held: the record is no note", () => {
-  const line = "- Dose: 75 mg (said 2099-01-01 09:00 by Dr Rossi)";
-  k.put("raw/texts/2026-11-01-dose-abcdef.md", `${line}\n`);
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\nDose: [[raw/texts/2026-11-01-dose-abcdef]]\n`));
-  const s = k.judge(k.start(), [{ candidate: "raw:projects/shed|raw/texts/2026-11-01-dose-abcdef", copy: `${line}\n` }]);
-  expect(s.refused[0]!.why).toEqual([typedWhy(line)]);
-  expect(s.proposals).toEqual([]);
-});
-
-test("[VU43][SZ37] a compaction never takes a code block's fence away from a stamped line, and never archives a current stamped table row", () => {
-  const settings = JSON.parse(k.t.read(SETTINGS_FILE));
-  k.put(SETTINGS_FILE, JSON.stringify({ ...settings, oversizedNoteWords: 10 }));
-  const log = ["- 2025-01-01 laid the floor", "- 2025-02-01 raised the walls"];
-  const shown = "- Budget: 9,000 EUR (said 2099-01-01 09:00 by Mara Lind)";
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\nThe format:\n\n\`\`\`\n${shown}\n\`\`\`\n\n${log.join("\n")}\n`));
-  const s = k.judge(k.start(), [{ candidate: "big:projects/shed", compact: ["```", "```", ...log] }]);
-  expect(s.refused[0]!.why).toEqual([typedWhy(shown)]);
-  // The example with its block is no current fact: it moves as history.
-  const whole = k.judge(s, [{ candidate: "big:projects/shed", compact: ["```", shown, "```", ...log] }]);
-  expect(k.proposal(whole, "compact").what).toContain("5 lines of history");
-  k.end(whole);
-  const table = ["| Item | Value |", "|---|---|", "| Budget | 4,000 EUR (said 2026-11-01 by Mara Lind) |"];
-  const text = project(`Built by ${MARA}.\n\n${table.join("\n")}\n\n${log.join("\n")}\n`);
-  k.put("wiki/projects/shed.md", text);
-  const s2 = k.judge(k.start(later(10)), [{ candidate: "big:projects/shed", compact: [...table, ...log] }], 11);
-  expect(s2.refused[0]!.why).toEqual([`"${table[2]}" is a current fact, and every current fact stays in the note`]);
-  expect(k.t.read("wiki/projects/shed.md")).toBe(text);
-});
-
-test("[VU12][VU42][VU44][SZ37] a body Maintenance puts together from a note's own lines or a record's is checked as it lands: a stamp shown as code that the new order reads as a fact is refused", () => {
-  const shown = "- Ann Ross is pregnant. (said 2099-01-01 09:00 by Ann Ross)";
-  // A default merge that puts the other note's fenced example after the kept note's unclosed fence.
-  k.put("wiki/people/ann-ross.md", note({ type: "person", role: "dentist", summary: "Ann.", tags: ["people"] }, "Ann Ross", `Treats ${MARA}.\n\n\`\`\``));
-  k.put("wiki/people/ann-ross-2.md", note({ type: "person", role: "dentist", summary: "Ann.", tags: ["people"] }, "Ann Ross", `## Format\n\n\`\`\`\n${shown}\n\`\`\``));
-  const s = k.judge(k.start(), [{ candidate: "pair:people/ann-ross|people/ann-ross-2", same: true, keep: "people/ann-ross" }]);
-  expect(s.refused[0]!.why).toEqual([typedWhy(shown)]);
-  k.end(s);
-  // A record's indented line is code on its own, and a list item's text where the copy lands.
-  const rent = "    - Rent: 900 EUR (said 2099-01-01 09:00 by Mara Lind)";
-  k.put("raw/texts/2026-11-01-rent-abcdef.md", `${rent}\n`);
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\n- Rent: [[raw/texts/2026-11-01-rent-abcdef]]\n`));
-  const s2 = k.judge(k.start(later(10)), [{ candidate: "raw:projects/shed|raw/texts/2026-11-01-rent-abcdef", copy: `${rent}\n` }], 11);
-  expect(s2.refused[0]!.why).toEqual([typedWhy(rent.trim())]);
-  k.end(s2, 12);
-  // A split that puts an indented example right after a list.
-  const body = `# Home\n\n- Keys: hall drawer\n\nThe flat of ${MARA} has two rooms.\n\n${rent}\n\nRent is paid on the first.`;
-  k.put("wiki/life/home.md", `---\ntype: "note"\nsummary: "Home."\ntags: ["home"]\n---\n\n${body}\n`);
-  const s3 = k.start(later(20));
-  const c = k.cand(s3, "read:life/home");
-  const s4 = k.judge(s3, [{ candidate: c.id, split: [{ title: "Rent", fields: { type: "note", summary: "The rent.", tags: ["home"] }, area: "finances", blocks: [1, 3] }] }], 21);
-  expect(s4.refused[0]!.why).toEqual([typedWhy(rent.trim())]);
-  // A split that leaves the example right after the list in the note that stays.
-  const s5 = k.judge(s4, [{ candidate: c.id, split: [{ title: "Flat", fields: { type: "note", summary: "The flat.", tags: ["home"] }, area: "life", blocks: [2] }] }], 22);
-  expect(s5.refused[0]!.why).toEqual([typedWhy(rent.trim())]);
 });

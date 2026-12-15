@@ -292,7 +292,7 @@ for (const recentOnly of [false, true]) test(`[VU37] a sweep rechecks ${recentOn
   await other.call("rules", {});
   const saved = await other.call("save", { notes: [{ text: plain("Evidence", `Original evidence: ${held.file.split("/").pop()}. ${MARA}`), area: "life" }] }) as { status: string };
   expect(saved.status).toBe("saved");
-  if (recentOnly) expect((await other.call("save", { notes: [{ id: "life/evidence", remove: true, yes: true }] }) as { status: string }).status).toBe("saved");
+  if (recentOnly) expect((await other.call("save", { notes: [{ id: "life/evidence", remove: true }] }) as { status: string }).status).toBe("saved");
   const end = k.done(endRun(s.run, { now: new Date() }));
   expect(k.t.has(held.file)).toBe(true);
   expect(k.t.has(gone.file)).toBe(false);

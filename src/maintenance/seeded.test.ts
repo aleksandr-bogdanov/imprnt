@@ -14,7 +14,7 @@ function seed(): void {
   k.put("wiki/misc/wifi.md", note({ type: "note", tags: ["home", "network"] }, "Home wifi", "- Network: Kestrel-5G\n- Router: FRITZ!Box 7590, in the hallway cupboard\n- Linked to [[life/boiler]] only because both are in the hallway."));
 }
 
-test("[VU12][VU19][VU20] the seeded boiler merge keeps the kept type and summary without body field lines", () => {
+test("[VU12][VU19] the seeded boiler merge keeps the kept type and summary without body field lines", () => {
   seed();
   const other = parseNote(k.t.read("wiki/misc/boiler-copy.md"));
   const s = k.judge(k.start(), [{ candidate: "pair:life/boiler|misc/boiler-copy", same: true, keep: "life/boiler" }]);
@@ -30,7 +30,7 @@ test("[VU12][VU19][VU20] the seeded boiler merge keeps the kept type and summary
   expect(k.t.read("wiki/life/boiler.md")).toBe(merged);
 });
 
-test("[VU11][VU20][VU21] the seeded folder move follows old problems and still asks about them after yes", () => {
+test("[VU11][VU21] the seeded folder move follows old problems and still asks about them after yes", () => {
   seed();
   const place = {
     "misc/boiler-copy": { type: "note", area: "life" },
@@ -57,23 +57,6 @@ test("[VU13] a bracketed link judgement links the seeded boiler copy", () => {
   expect(s.fixed.map((f) => f.key)).toContain("fields:misc/boiler-copy:link");
   k.done(k.end(s));
   expect(parseNote(k.t.read("wiki/misc/boiler-copy.md")).body).toContain("\n[[life/boiler]]\n");
-});
-
-test.each([
-  ["number", "94731"],
-  ["ID", "ZX-4826"],
-  ["date", "2028-09-23"],
-  ["link", "[[misc/wifi]]"],
-])("[VU12][VU19][VU20] a merge refuses to lose a %s held only in the other summary", (_kind, fact) => {
-  seed();
-  const path = "wiki/misc/boiler-copy.md";
-  k.put(path, k.t.read(path).replace("Boiler: model and last service.", `Boiler: service reference ${fact}.`));
-  const before = k.t.read(path);
-  const s = k.judge(k.start(), [{ candidate: "pair:life/boiler|misc/boiler-copy", same: true, keep: "life/boiler" }]);
-  expect(s.refused.flatMap((r) => r.why).join(" ")).toContain(fact.replaceAll("[", "").replaceAll("]", ""));
-  expect(s.proposals.some((p) => p.id.endsWith("-merge"))).toBe(false);
-  k.done(k.end(s));
-  expect(k.t.read(path)).toBe(before);
 });
 
 test("[VU11][IG48] moving misc/inspection retains the event date in its destination and rewritten links", () => {

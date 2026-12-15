@@ -137,7 +137,7 @@ test("[VU11] a folder question after an internal merge moves the surviving boile
   expect(k.t.read("wiki/life/boiler.md")).toBe(merged);
 });
 
-test.each([false, true])("[VU11][VU20] a folder question after a merge keeps the merged boiler; another note to move: %s", (another) => {
+test.each([false, true])("[VU11] a folder question after a merge keeps the merged boiler; another note to move: %s", (another) => {
   k.put("wiki/misc/boiler.md", plain("Boiler", `Service code: BX-4471. Owned by ${MARA}.`));
   k.put("wiki/life/boiler.md", plain("Boiler", `Serviced each May for ${MARA}.`));
   if (another) k.put("wiki/misc/pancakes.md", plain("Pancakes"));
@@ -177,7 +177,7 @@ test.each([false, true])("[VU11][VU20] a folder question after a merge keeps the
   expect(k.t.read("wiki/life/boiler.md")).toBe(merged);
 });
 
-test("[VU12][VU20] a pair already merged into one note closes without another merge", () => {
+test("[VU12] a pair already merged into one note closes without another merge", () => {
   for (const id of ["a", "b", "c"]) k.put(`wiki/life/${id}.md`, plain("Recipe", `Recipe ${id.toUpperCase()} for ${MARA}.`));
   let s = k.start();
   const pair = (a: string, b: string) => s.candidates.find((c) => c.kind === "same-title" && c.notes.some((n) => n.id === `life/${a}`) && c.notes.some((n) => n.id === `life/${b}`))!;
