@@ -34,7 +34,6 @@ export type ErrorCode =
   | "UNKNOWN_SETTING"
   | "UNDO_CHANGED"
   | "MOVE_REFUSED"
-  | "SPLIT_REFUSED"
   | "ZONE_CHANGED"
   | "PAIR_MISSING"
   | "NOTE_CHANGED";

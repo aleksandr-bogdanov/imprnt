@@ -253,43 +253,24 @@ releaseTest("[SZ34][SZ30][AP19] a Share question carries the model's excerpt and
   expect([readFileSync(join(x.zone("Mara Lind"), "life/car-policy.md"), "utf8"), readFileSync(join(x.vault("Mara Lind"), "wiki/life/car-policy.md"), "utf8")]).toEqual([halves.shared, halves.own]);
 }, SLOW);
 
-test("[SZ30][X35] a refused split says what its halves lose and add, never that the note links notes in your own notes; a share refused for its links says that", async () => {
+test("[SZ30][X35] a share refused for its links says that the note links notes in your own notes", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   writeFileSync(join(x.h.t.root, "diary.md"), note("Diary", `Notes of [[${card(x, "Mara Lind")}]].`));
-  const paid = "Paid 101 102 103 104 105 106 107 108 109 110 111 112.";
-  const table = "| Month | Paid |\n|---|---|\n| Jan | 320 |";
-  writeFileSync(join(x.h.t.root, "policy.md"), note("Car policy", `Policy 4471-A, with [[household/life/heating]].\n\n${paid}\n\n${table}\n\nMy own claim 88, in my [[life/diary]].`));
+  writeFileSync(join(x.h.t.root, "policy.md"), note("Car policy", "Policy 4471-A, with [[household/life/heating]].\n\nMy own claim 88, in my [[life/diary]]."));
   expect((await x.core("Mara Lind", ["save", "--note", join(x.h.t.root, "diary.md"), "--area", "life", "--where", "own", "--note", join(x.h.t.root, "policy.md"), "--area", "life", "--where", "own"])).code).toBe(0);
-  const halves = { shared: note("Car policy", `Policy 4471-A, with [[household/life/heating]].\n\n${paid}\n\n${table}`), own: note("Car policy", "My own claim 89, in my [[life/diary]], see [[household/life/car-policy]].") };
-  await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy", split: halves }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: its halves leave out 88, which the note holds; its halves add 89, which the note does not hold.");
-  // Twelve numbers dropped, the table cut in two and no link to the shared half: the first ten named, every cause said.
-  const cut = { shared: note("Car policy", "Policy 4471-A, with [[household/life/heating]].\n\n| Month | Paid |\n|---|---|\n\nPaid in Jan: 320."), own: note("Car policy", "My own claim 88, in my [[life/diary]].") };
-  await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy", split: cut }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: its halves leave out 101, 102, 103, 104, 105, 106, 107, 108, 109, 110 and 2 more, which the note holds; each table and each block mark must land whole in one of its halves; its own half does not link its shared half.");
-  // Shared whole, it links the diary in Mara's own notes: that is the reason the line gives.
   await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy" }), "Mara Lind");
   expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: it links notes in your own notes, or what it was made from also feeds them. Share those too, or name them in plain words.");
   expect(existsSync(join(x.zone("Mara Lind"), "life/car-policy.md"))).toBe(false);
 }, SLOW);
 
-test("[SZ30][SZ37][X35] a split kept fewer times names the counts, a line with a stamp the model typed, told or not, is refused by its own line, and its told lines reach the zone marked with who said them and when", async () => {
+test("[SZ30][SZ37][X35] a split's told lines reach the zone marked with who said them and when", async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   writeFileSync(join(x.h.t.root, "policy.md"), note("Car policy", `Premium 320 EUR, with [[household/life/heating]].\n\nPaid 320 EUR in May. Sam Okafor drives it to work.\n\nMy own claim 88, for [[${card(x, "Mara Lind")}]].`));
   expect((await x.core("Mara Lind", ["save", "--note", join(x.h.t.root, "policy.md"), "--area", "life", "--where", "own"])).code).toBe(0);
   const own = note("Car policy", `My own claim 88, for [[${card(x, "Mara Lind")}]], see [[household/life/car-policy]].`);
-  const fewer = { shared: note("Car policy", "Premium 320 EUR, paid in May, with [[household/life/heating]]. Sam Okafor drives it to work."), own };
-  await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy", split: fewer }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: its halves hold 320 1 of the 2 and EUR 1 of the 2 times the note's body does.");
   const told = "Sam Okafor drives it to work.";
-  // A told line with a stamp the model typed, every digit of it in the note: Core writes that mark, never the model.
-  const typed = note("Car policy", `Premium 320 EUR, with [[household/life/heating]].\n\nPaid 320 EUR in May.\n\n${told} (said 320 by Mara Lind)`);
-  for (const named of [[told], []]) {
-    await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy", split: { shared: typed, own, told: named } }), "Mara Lind");
-    expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: a line of its shared half says who said it and when, which no note held on that line.");
-  }
   const shared = note("Car policy", `Premium 320 EUR, with [[household/life/heating]].\n\nPaid 320 EUR in May.\n\n${told}`);
   await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy", split: { shared, own, told: [told] } }), "Mara Lind");
   const zoned = readFileSync(join(x.zone("Mara Lind"), "life/car-policy.md"), "utf8");

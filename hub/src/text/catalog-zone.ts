@@ -19,14 +19,6 @@ export const ZONE_LINES = {
   zoneNoRecords: board("no raw records"),
   zoneRecords: board("{n} raw records and files"),
   zoneReasonRefused: board("it links notes in your own notes, or what it was made from also feeds them. Share those too, or name them in plain words."),
-  // A split Core refused, by what is wrong with its halves (SZ30); the values are the note's own numbers and IDs.
-  zoneReasonSplitLost: board("its halves leave out {values}, which the note holds."),
-  zoneReasonSplitFewer: board("its halves hold {counts} times the note's body does."),
-  zoneSplitCount: board("{value} {halves} of the {note}"),
-  zoneSplitMore: board("{n} more"),
-  zoneReasonSplitAdded: board("its halves add {values}, which the note does not hold."),
-  zoneReasonSplitDivided: board("each table and each block mark must land whole in one of its halves."),
-  zoneReasonSplitUnlinked: board("its own half does not link its shared half."),
   // A move Core refused for another reason, each its own, never the links line (SZ14 SZ30 SZ34 SZ37).
   zoneReasonNoZone: board("your notes are not joined to the shared notes."),
   zoneReasonSplitNotShared: board("a note is split only as it is shared."),
@@ -39,7 +31,6 @@ export const ZONE_LINES = {
   zoneReasonUnreadable: board("some of your own notes cannot be read, and one of them may use what it was made from."),
   zoneReasonToldNoPerson: board("your notes name no person, so who told its facts cannot be written."),
   zoneReasonToldMissing: board("a fact it marks as told is not a line of its shared half."),
-  zoneReasonStampTyped: board("a line of its shared half says who said it and when, which no note held on that line."),
   zoneReasonGone: board("it is no longer there."),
   zoneReasonChanged: board("it changed since you were asked."),
   zoneReasonFailed: board("the move did not run."),

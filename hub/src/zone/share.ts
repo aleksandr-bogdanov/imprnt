@@ -97,8 +97,7 @@ registerKind("zone-share", {
       const s = row.subject as ShareSubject;
       if (a?.status !== "moved") {
         // Core's reason by its code, in the catalog's words: its own words name notes by their IDs (X03 X18).
-        const reason = a?.code === "SPLIT_REFUSED" ? splitReason(a)
-          : a?.code === "RETIRED" ? line("zoneReasonRetired", { machine: String(a.machine) })
+        const reason = a?.code === "RETIRED" ? line("zoneReasonRetired", { machine: String(a.machine) })
           : line(a?.code === "MOVE_REFUSED" ? REFUSED[String(a.why)] ?? "zoneReasonFailed" : a?.code === "NOT_FOUND" ? "zoneReasonGone" : a?.code === "NOTE_CHANGED" ? "zoneReasonChanged" : "zoneReasonFailed");
         await storeLine(tx, undefined, chat, "zoneMoveFailed", { note: s.what, reason }, deps.clock.now());
         return;
@@ -255,31 +254,7 @@ const REFUSED: Record<string, LineKey> = {
   "no-zone": "zoneReasonNoZone", "split-not-shared": "zoneReasonSplitNotShared", there: "zoneReasonThere", reserved: "zoneReasonReserved",
   taken: "zoneReasonTaken", "needs-yes": "zoneReasonNeedsYes", "needs-excerpt": "zoneReasonNeedsExcerpt", excerpt: "zoneReasonExcerpt",
   unreadable: "zoneReasonUnreadable", links: "zoneReasonRefused", "told-no-person": "zoneReasonToldNoPerson", "told-missing": "zoneReasonToldMissing",
-  "stamp-typed": "zoneReasonStampTyped",
 };
-
-/** How many lost or added numbers and IDs a refused split's line names before it counts the rest. */
-const SPLIT_NAMED = 10;
-
-/**
- * Why Core refused a split, each cause in the catalog's words with the numbers and IDs it names, so the person and the
- * model see what to fix in the halves (SZ30 X35).
- */
-function splitReason(a: Record<string, unknown>): string {
-  const values = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
-  const counts = (v: unknown) => (Array.isArray(v) ? v : []).flatMap((f) => (f && typeof f.value === "string" ? [line("zoneSplitCount", { value: f.value, halves: Number(f.halves), note: Number(f.note) })] : []));
-  // A long table's worth of numbers names the first few, so the line stays one chat message.
-  const named = (all: string[]) => listed(all.length > SPLIT_NAMED ? [...all.slice(0, SPLIT_NAMED), line("zoneSplitMore", { n: all.length - SPLIT_NAMED })] : all);
-  const parts = [
-    ...(values(a.lost).length ? [line("zoneReasonSplitLost", { values: named(values(a.lost)) })] : []),
-    ...(counts(a.fewer).length ? [line("zoneReasonSplitFewer", { counts: named(counts(a.fewer)) })] : []),
-    ...(values(a.added).length ? [line("zoneReasonSplitAdded", { values: named(values(a.added)) })] : []),
-    ...(a.divided === true ? [line("zoneReasonSplitDivided")] : []),
-    ...(a.unlinked === true ? [line("zoneReasonSplitUnlinked")] : []),
-  ];
-  if (!parts.length) return line("zoneReasonFailed");
-  return parts.map((p, i) => (i < parts.length - 1 ? p.replace(/\.$/, ";") : p)).join(" ");
-}
 
 /** The trailer Core marks the commits of one change with (SZ17). */
 const PAIR = "Imprnt-Pair";
