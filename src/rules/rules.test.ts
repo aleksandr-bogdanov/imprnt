@@ -38,14 +38,12 @@ test("[RL01][RL14] the Vault Rules are one file in the hidden .imprnt/ folder, k
   expect(rulesFile()).toBe(before);
 });
 
-test("[RL03][SZ30] the Vault Brief is plain commands within its size setting, names only core's tools and no command", () => {
+test("[RL03] the Vault Brief is plain commands within its size setting, names only core's tools and no command", () => {
   expect(VAULT_BRIEF.length).toBeLessThanOrEqual(DEFAULTS.vaultBriefChars);
   expect(VAULT_BRIEF).toContain("has a vault");
   expect(VAULT_BRIEF).toContain("Before you say you do not know something about the person, call search.");
-  expect(VAULT_BRIEF).toContain("Before you write anything in the vault, call rules");
+  expect(VAULT_BRIEF).toContain("To remember a fact, call save, and follow the Vault Rules its description holds.");
   expect(VAULT_BRIEF).toContain("A fact is saved only when save answers status saved.");
-  // A split's halves are checked by code only for what it can tell; the model keeps every other value (SZ30).
-  expect(VAULT_BRIEF).toContain("When you split a note in two, keep every identifier, number and field value of it in one of the halves.");
   const tools = ["save", "search", "rules", "check", "harvest", "documents", "undo", "maintenance"];
   for (const m of VAULT_BRIEF.matchAll(/\bcall (\w+)/g)) expect(tools).toContain(m[1]!);
   expect(VAULT_BRIEF).not.toMatch(/imprnt [a-z]|--|`/);

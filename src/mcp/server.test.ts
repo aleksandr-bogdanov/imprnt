@@ -64,7 +64,7 @@ test("[SU16] the server serves the machine's vault, or the one --vault names for
   await b.close();
 });
 
-test("[RL02] a session starts with the Vault Brief as the server's instructions, and none of the Vault Rules", async () => {
+test("[RL02] a session starts with the Vault Brief as the server's instructions, and the save tool's description carries the whole Vault Rules", async () => {
   made();
   const srv = server(box);
   const init = await srv.request("initialize", { protocolVersion: "2025-06-18" });
@@ -72,11 +72,10 @@ test("[RL02] a session starts with the Vault Brief as the server's instructions,
   const rules = readFileSync(join(vault, ".imprnt", "rules.md"), "utf8");
   const ruleLines = rules.split("\n").filter((l) => l.trim().length > 30);
   expect(ruleLines.length).toBeGreaterThan(3);
-  const list = JSON.stringify((await srv.request("tools/list")).result);
-  for (const l of ruleLines) {
-    expect(init.result.instructions).not.toContain(l.trim());
-    expect(list).not.toContain(l.trim());
-  }
+  const tools = (await srv.request("tools/list")).result.tools as { name: string; description: string }[];
+  const save = tools.find((t) => t.name === "save")!.description;
+  expect(save).toEndWith(`# The Vault Rules\n\n${rules}`);
+  for (const l of ruleLines) expect(init.result.instructions).not.toContain(l.trim());
   await srv.close();
 });
 
@@ -296,7 +295,7 @@ test("[HV34] a harvest's documents remove is left out with the answer a removal 
   writeFileSync(scan, new Uint8Array([0xff, 0xd8, 0xff, 0x00, 0x13]));
   const card = (await srv.tool("documents", { action: "add", parts: [{ file: scan, document: "yes", card: CARD, area: "life" }] })).answer.kept[0].card;
   const h = (await srv.tool("harvest", { action: "start" })).answer;
-  const bySave = (await srv.tool("save", { harvest: h.harvest, notes: [{ id: card, remove: true, yes: true }] })).answer;
+  const bySave = (await srv.tool("save", { harvest: h.harvest, notes: [{ id: card, remove: true }] })).answer;
   const byDocuments = (await srv.tool("documents", { harvest: h.harvest, action: "remove", id: card, yes: true })).answer;
   expect(bySave.reasons.map((r: { code: string }) => r.code)).toEqual(["HARVEST_NO_DELETE"]);
   expect(byDocuments).toEqual(bySave);

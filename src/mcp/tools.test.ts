@@ -1,7 +1,11 @@
-import { expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { VAULT_BRIEF } from "../rules/brief.ts";
 import { CORE_RULES } from "../rules/core-rules.ts";
-import { TOOLS } from "./tools.ts";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { readRules } from "../rules/rules.ts";
+import { testVault, withZone, ZONE_RULES_TEXT, type TestVault } from "../save/test-vault.ts";
+import { TOOLS, toolsFor } from "./tools.ts";
 
 // What the tool descriptions must tell a model, asserted in the exact text `tools/list` ships.
 const said = (name: string) => TOOLS.find((t) => t.name === name)!.description;
@@ -41,4 +45,31 @@ test("[VU02] the Maintenance tool's description says to show each proposal to th
   expect(said("maintenance")).toContain("call end before it, once you have judged what you can");
   // A reply shows a page at a time, and the model is told more waits behind it (VU49).
   expect(said("maintenance")).toContain("waiting counts what comes in the next replies");
+});
+
+let t: TestVault | undefined;
+afterEach(() => { t?.s.done(); t = undefined; });
+
+test("[RL02][IG04] tools/list gives a save description that ends with what save checks, from the vault's settings, and the whole Vault Rules", () => {
+  t = testVault();
+  const settings = join(t.vault, ".imprnt/settings.json");
+  writeFileSync(settings, JSON.stringify({ ...JSON.parse(t.read(".imprnt/settings.json")), longestSummary: 120, areaFolders: ["garden", "kitchen"] }));
+  const d = toolsFor(t.vault).find((x) => x.name === "save")!.description;
+  expect(d).toStartWith(said("save"));
+  expect(d).toContain("# What save checks");
+  expect(d).toContain("summary is one line of at most 120 characters");
+  expect(d).toContain("one of garden, kitchen");
+  expect(d).toContain("The file name comes from the title and is at most 250 bytes.");
+  expect(d).toEndWith(`# The Vault Rules\n\n${readRules(t.vault)}`);
+  expect(d).not.toContain("# The shared notes' rules");
+  // The other tools' descriptions are the same in every vault.
+  expect(toolsFor(t.vault).filter((x) => x.name !== "save")).toEqual(TOOLS.filter((x) => x.name !== "save"));
+});
+
+test("[SZ08][RL02] with the household's shared notes, the save tool's description carries their rules too, up front", () => {
+  t = testVault();
+  withZone(t);
+  const d = toolsFor(t.vault).find((x) => x.name === "save")!.description;
+  expect(d).toEndWith(`# The shared notes' rules\n\n${ZONE_RULES_TEXT}`);
+  expect(d).toContain(`# The Vault Rules\n\n${readRules(t.vault)}`);
 });
