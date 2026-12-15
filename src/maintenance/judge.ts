@@ -219,6 +219,8 @@ function repair(ctx: Ctx, n: WikiNoteRead, j: Judgement, cand: Candidate): Made 
   const rests: string[] = [];
   // Whether every part only fills what was missing or broken; any other part is a fact changed, for a person's yes.
   let small = true;
+  // Every part that cannot be made, named in one refusal.
+  const why: string[] = [];
   const lineOf = (f: string) => n.front.filter((l) => l.startsWith(`${f}:`));
   if (j.frontmatter !== undefined) {
     if (!n.problem) small = false;
@@ -235,7 +237,7 @@ function repair(ctx: Ctx, n: WikiNoteRead, j: Judgement, cand: Candidate): Made 
   const shapes = readShapes(splitRules(readRules(ctx.tree)).own).shapes;
   const allowed = new Set([...COMMON_FIELDS, ...(t?.needs ?? []), ...(t?.may ?? []), ...shapes.flatMap((s) => s.needs)]);
   for (const [from, to] of Object.entries(j.rename ?? {})) {
-    if (!(from in fields) || to in fields || !allowed.has(to)) return refuse(W.notAFix(from));
+    if (!(from in fields) || to in fields || !allowed.has(to)) { why.push(W.notAFix(from)); continue; }
     if (allowed.has(from)) small = false;
     fields = Object.fromEntries(Object.entries(fields).map(([k, v]) => [k === from ? to : k, v]));
     changed.push(to);
@@ -258,11 +260,12 @@ function repair(ctx: Ctx, n: WikiNoteRead, j: Judgement, cand: Candidate): Made 
   }
   if (j.link !== undefined) {
     const link = /^\[\[([^\[\]\n]+)\]\]$/.exec(j.link)?.[1] ?? j.link;
-    if (!ctx.seen.notes.some((o) => o.id === link && o.id !== n.id)) return refuse(W.notALink(j.link));
-    body = appended(body.replace(/\n*$/, "\n"), `${wikiLink(link)}\n`);
+    if (!ctx.seen.notes.some((o) => o.id === link && o.id !== n.id)) why.push(W.notALink(j.link));
+    else body = appended(body.replace(/\n*$/, "\n"), `${wikiLink(link)}\n`);
     changed.push("link");
     rests.push(n.body);
   }
+  if (why.length) return refuse(...why);
   if (!changed.length) return noChoice(cand);
   const text = withFields(`---\n---\n${body.startsWith("\n") || body.startsWith("\r\n") ? body : `\n${body}`}`, fields);
   if (text === null) return refuse(W.unwritable(n.id));
