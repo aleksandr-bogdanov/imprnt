@@ -64,7 +64,7 @@ test("[SU16] the server serves the machine's vault, or the one --vault names for
   await b.close();
 });
 
-test("[RL02] a session starts with the Vault Brief as the server's instructions, and the save tool's description carries the whole Vault Rules", async () => {
+test("[RL02] a session starts with the Vault Brief as the server's instructions, and the rules tool gives the whole Vault Rules", async () => {
   made();
   const srv = server(box);
   const init = await srv.request("initialize", { protocolVersion: "2025-06-18" });
@@ -74,7 +74,8 @@ test("[RL02] a session starts with the Vault Brief as the server's instructions,
   expect(ruleLines.length).toBeGreaterThan(3);
   const tools = (await srv.request("tools/list")).result.tools as { name: string; description: string }[];
   const save = tools.find((t) => t.name === "save")!.description;
-  expect(save).toEndWith(`# The Vault Rules\n\n${rules}`);
+  expect(save).not.toContain("# The Vault Rules");
+  expect((await srv.tool("rules", {})).answer.rules).toBe(rules);
   for (const l of ruleLines) expect(init.result.instructions).not.toContain(l.trim());
   await srv.close();
 });

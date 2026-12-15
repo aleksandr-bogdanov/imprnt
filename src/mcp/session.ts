@@ -24,7 +24,7 @@ import { settingsOrDefaults } from "../settings/settings.ts";
 import { holdingBoth } from "../zone/write.ts";
 import { zoneOf } from "../zone/zone.ts";
 import { checkedArgs } from "./args.ts";
-import { TOOLS, type Tool } from "./tools.ts";
+import { TOOLS, type Tool, rulesFor } from "./tools.ts";
 
 // One session of core's server, for one vault (SU16): each tool call turns its arguments into a call of the plain
 // function that does the work, and that function's answer is the tool's answer. The writing functions commit what was
@@ -170,7 +170,7 @@ export class Session {
   }
 
   private rules(): unknown {
-    return { rules: readRules(this.vault) };
+    return { rules: rulesFor(this.vault) };
   }
 
   private harvest(a: Args): unknown {

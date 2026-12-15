@@ -42,7 +42,7 @@ test("[RL03] the Vault Brief is plain commands within its size setting, names on
   expect(VAULT_BRIEF.length).toBeLessThanOrEqual(DEFAULTS.vaultBriefChars);
   expect(VAULT_BRIEF).toContain("has a vault");
   expect(VAULT_BRIEF).toContain("Before you say you do not know something about the person, call search.");
-  expect(VAULT_BRIEF).toContain("To remember a fact, call save, and follow the Vault Rules its description holds.");
+  expect(VAULT_BRIEF).toContain("Before your first write, call rules once and follow what it gives.");
   expect(VAULT_BRIEF).toContain("A fact is saved only when save answers status saved.");
   const tools = ["save", "search", "rules", "check", "harvest", "documents", "undo", "maintenance"];
   for (const m of VAULT_BRIEF.matchAll(/\bcall (\w+)/g)) expect(tools).toContain(m[1]!);

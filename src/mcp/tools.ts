@@ -104,14 +104,14 @@ export const TOOLS: Tool[] = [
     name: "save",
     description:
       "Save notes into the person's vault. This is the only way a note gets in: never write the vault's files any other way. " +
-      "Follow the Vault Rules at the end of this description. Give each new note whole, its frontmatter " +
+      "Follow the Vault Rules the rules tool gives. Give each new note whole, its frontmatter " +
       "and body, or for a note that exists its ID with its new text and the fingerprint open gave, or with its changed facts. One save " +
       "may hold several notes and at most one source: text, a file on this machine, or a voice note's audio with its transcript. " +
       "Code checks every note and writes all of them as one commit, or none. A fact is saved only when save answers status saved. " +
       "When it refuses, it names every reason at once: fix them all and save again. The answer's commit is what undo takes. " +
       "A saved answer lists in similar the notes whose names a new note matched: when one is the same person, company or thing, " +
       "merge the new note into it. In a harvest, name the harvest. " +
-      "With the household's shared notes, a new note says where it goes, shared or own, by their rules at the end of this description. " +
+      "With the household's shared notes, a new note says where it goes, shared or own, by their rules, which the rules tool gives. " +
       "A shared note never links the person's own notes: name such a note in plain words and list it in names. A fact the writer tells about " +
       "another household member records who said it and when, next to the fact: mark it with told.",
     inputSchema: obj({
@@ -150,7 +150,8 @@ export const TOOLS: Tool[] = [
   {
     name: "rules",
     description:
-      "Give the whole Vault Rules: how to write in this vault, as the vault holds them now. The save tool's description holds them too.",
+      "Give the whole Vault Rules: how to write in this vault, as the vault holds them now, with the shared notes' rules when the " +
+      "vault has them. Read them once before your first write in a session; save does not check that you did.",
     inputSchema: obj({}),
   },
   {
@@ -251,13 +252,17 @@ export const TOOLS: Tool[] = [
 ];
 
 /**
- * The tools as one vault's session lists them: the save tool's description ends with what save checks, its limits
- * from the vault's settings, the whole Vault Rules as the file holds them, and the shared notes' rules when the vault
- * has them, so a model has them before its first write with no call of its own (RL02 RL05 IG04 SZ08).
+ * The tools as one vault's session lists them: the save tool's description ends with what save checks, with the
+ * vault's own limits, so a model knows them before its first write (RL05 IG04). The Vault Rules come from the rules
+ * tool, never in a description: clients cut a long description, and the rules alone outgrow their limit.
  */
 export function toolsFor(vault: string): Tool[] {
-  const settings = settingsOrDefaults(vault);
-  const zone = zoneOf(vault, settings)?.rules;
-  const end = `${saveChecks(settings)}\n\n# The Vault Rules\n\n${readRules(vault)}${zone ? `\n\n# The shared notes' rules\n\n${zone}` : ""}`;
+  const end = saveChecks(settingsOrDefaults(vault));
   return TOOLS.map((t) => t.name !== "save" ? t : { ...t, description: `${t.description}\n\n${end}` });
+}
+
+/** The Vault Rules as the rules tool gives them: the vault's file, and the shared notes' rules when it has them (RL05 SZ08). */
+export function rulesFor(vault: string): string {
+  const zone = zoneOf(vault, settingsOrDefaults(vault))?.rules;
+  return `${readRules(vault)}${zone ? `\n\n# The shared notes' rules\n\n${zone}` : ""}`;
 }
