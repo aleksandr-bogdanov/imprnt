@@ -54,7 +54,6 @@ const UPDATE = obj({
   text: text("Its whole new text."),
   read: text("The fingerprint search's open gave for the text this one was made from."),
   facts: { type: "array", items: FACT, description: "Its changed facts, instead of a whole new text." },
-  removes: texts("The numbers, IDs and table rows the person asked to remove."),
 }, ["id"]);
 
 const NOTE = obj({
@@ -67,7 +66,6 @@ const NOTE = obj({
   id: text("For a note that exists: its ID."),
   read: UPDATE.properties!.read!,
   facts: UPDATE.properties!.facts!,
-  removes: UPDATE.properties!.removes!,
   remove: { type: "boolean", description: "Remove the note with this ID. Only when the person asked." },
   yes: { type: "boolean", description: "The person's explicit yes on the removal." },
 });
@@ -87,7 +85,7 @@ const JUDGEMENT = obj({
   different: flag("Two notes or tags are about different ones."),
   titles: named("With different: each note's ID and its new title."),
   place: named("A stray folder's notes: each note's ID and its type, area or project."),
-  fields: named("A note that breaks the rules: the fields to set, null to remove one."),
+  fields: named("A note that breaks the rules: the fields to set, null to remove one. Changing or removing a value a field holds waits for the person's yes."),
   rename: named("A note that breaks the rules: each field to rename and its new name."),
   frontmatter: text("A note that breaks the rules: its repaired frontmatter."),
   status: text("A note that breaks the rules: its current status."),
@@ -95,9 +93,6 @@ const JUDGEMENT = obj({
   means: flag("A plain name: whether it means that note."),
   becomes: { type: "string", enum: ["note", "file", "control", "scratch"], description: "An unknown item: what it becomes." },
   note: obj({ text: text("The note's whole text."), area: text("Its area.") }, ["text"], "An unknown item made a note: its text and area."),
-  holds: flag("A note that points into a raw record already holds its data."),
-  copy: text("A note that points into a raw record: the data to copy in, word for word."),
-  compact: texts("An oversized note: the history lines to move into the raw archive."),
   split: {
     type: "array", description: "A note to split: each new note's title, fields, area and the paragraphs that move into it.",
     items: obj({ title: text("Its title."), fields: named("Its fields."), area: text("Its area."), blocks: { type: "array", items: { type: "integer" }, description: "The paragraphs, by their numbers." } }, ["title", "fields", "blocks"]),
@@ -132,7 +127,6 @@ export const TOOLS: Tool[] = [
       }, ["what"], "At most one source: what the notes were made from."),
       message: text("What was saved, in your words: the commit's message."),
       harvest: HARVEST,
-      said: text("In a harvest: the time of the newest message this save comes from."),
     }, ["notes"]),
   },
   {
@@ -173,8 +167,7 @@ export const TOOLS: Tool[] = [
     name: "harvest",
     description:
       "Save what this conversation learned into the vault. Call it with action start, and from when the person named a start point; " +
-      "it answers with the harvest, the steps to follow, the Vault Rules and the Undo commits since the start point, with when and what each removed. " +
-      "Skip those facts in any wording unless the person said them again after the Undo. Save with the save tool, naming the harvest. Then call it " +
+      "it answers with the harvest, the steps to follow and the Vault Rules. Save with the save tool, naming the harvest. Then call it " +
       "with action finish and the harvest, listing in unsaved everything worth keeping that you could not save. Code decides whether " +
       "it worked: tell the person what finish answers.",
     inputSchema: obj({
@@ -214,7 +207,6 @@ export const TOOLS: Tool[] = [
           where: { type: "string", enum: ["shared", "own"], description: "With the household's shared notes: where a new card and its file go, by the zone's rules, as for any new note." },
         }, ["document"]),
       },
-      said: text("In a harvest: the time of the newest message these documents and updates come from."),
       updates: { type: "array", items: UPDATE, description: "Changes to other notes in the same commit." },
       message: text("What was kept, in your words: the commit's message."),
       question: text("With find: the question, as words."),

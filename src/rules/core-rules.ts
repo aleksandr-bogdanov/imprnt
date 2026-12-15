@@ -40,7 +40,6 @@ These are Core's rules. Follow them every time you write in the vault.
 ## Changes and Undo
 
 - Every save is a commit, and the undo tool reverts it.
-- An update never drops a number, an ID or a table row. Name in the save only what the person asked to remove.
 - A note is removed only when the person asks. Show them what save shows of it, and remove it only after their yes.
 - When a person changes a request mid-way, list what you already changed and offer Undo. Never revert anything by yourself.
 

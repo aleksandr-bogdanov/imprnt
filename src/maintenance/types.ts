@@ -1,10 +1,9 @@
 import type { Field } from "../notes/note.ts";
-import type { LossRules } from "./loss.ts";
 
 /** What code can only suspect, for the model to judge (VU03 VU04). */
 export type CandidateKind =
   | "stray-folder" | "same-title" | "shared-name" | "ranked-pair" | "rule-break" | "plain-name" | "alike-tags"
-  | "unknown-item" | "points-to-raw" | "oversized" | "read" | "rules-over";
+  | "unknown-item" | "oversized" | "read" | "rules-over";
 
 /** One question for the model, with only the notes and texts it is about (VU04). */
 export interface Candidate {
@@ -24,7 +23,7 @@ export interface SplitPart { title: string; fields: Record<string, Field>; area?
 /**
  * The model's answer to one question. It names its choice, never a path or a file to write: code makes the change
  * (VU04 VU05). Where a choice is text, such as a summary, a merged body or the shorter rules, code checks it before
- * anything is written (VU20 VU21). `uncertain` proposes nothing and lists the question for the person (VU04).
+ * anything is written (VU21). `uncertain` proposes nothing and lists the question for the person (VU04).
  */
 export interface Judgement {
   candidate: string;
@@ -49,11 +48,7 @@ export interface Judgement {
   /** An unknown item: what it becomes, and for a note or a file the note's text and area (VU40). */
   becomes?: "note" | "file" | "control" | "scratch";
   note?: { text: string; area?: string };
-  /** A note that points into a raw record: it holds the data already, or the data to copy in word for word (VU42). */
-  holds?: boolean;
-  copy?: string;
-  /** An oversized note: the history lines to move into the raw archive, a split, or its deletion (VU43). */
-  compact?: string[];
+  /** An oversized note: a split, or its deletion (VU43). */
   split?: SplitPart[];
   remove?: boolean;
   /** A note read for its subjects and its use: a stub, or nothing to change (VU44 VU46). */
@@ -66,7 +61,7 @@ export interface Judgement {
 /** A file a change writes, kept in the run's record: text, binary bytes, or a removal. */
 export interface StoredWrite { path: string; text?: string; base64?: string; remove?: true }
 
-/** One change, as code prepared it: what it writes, what it rests on, and how its loss check reads it (VU20). */
+/** One change, as code prepared it: what it writes, what it rests on, and what it reads. */
 export interface Change {
   /** Which change it is, by its kind and what it is about, without the model's words (VU26 VU35). */
   key: string;
@@ -79,16 +74,13 @@ export interface Change {
   rests: string[];
   /** Paths it reads besides those it writes, which must not change before a yes (VU27). */
   reads: string[];
-  loss: LossRules;
-  /** Where each original moves when split, archived or made a note; other originals compare with themselves (VU20). */
-  becomes?: Record<string, string[]>;
+  /** The notes a move or a merge sends elsewhere, by their old ID or bare name, so the findings follow them (VU11 VU12 VU21). */
+  moved?: Record<string, string>;
   /**
    * A note made from an unknown item, which goes into the notes through the Save tool on the yes: its text and area,
    * the binary it keeps, and the planned writes Save makes itself (VU40).
    */
   save?: { text: string; area?: string; file?: { base64: string; what: string; ext?: string }; leaves: string[] };
-  /** Paths whose text a person's yes lets go whole: a note deleted, an item removed, the rules shortened (VU19 VU43 VU40 RL20). */
-  letGo?: string[];
   /** A line the commit carries besides its trailers, such as the words a change to the Vault Rules added and removed (RL19). */
   line?: string;
 }
@@ -108,5 +100,5 @@ export interface Done { key: string; what: string; commit: string | null }
 /** Something left for the person: listed, never fixed by the run (VU01). */
 export interface Listed { what: string; about: string[] }
 
-/** A change that was refused, and why: it would lose data, add a problem, or came too late (VU20 VU21 VU27). */
+/** A change that was refused, and why: it would add a problem, or came too late (VU21 VU27). */
 export interface Refused { what: string; why: string[] }

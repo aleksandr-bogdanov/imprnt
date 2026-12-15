@@ -13,7 +13,7 @@ import { openVault } from "../vault/locate.ts";
 import { planSource } from "../vault/records.ts";
 import type { FileWrite } from "../vault/write.ts";
 import { commitAround, NOT_A_BREAK, type Around } from "./around.ts";
-import { applyFacts, dropped, factProblem, heldIn, markTold, typedStamps, type Fact, type FactOutcome } from "./facts.ts";
+import { applyFacts, factProblem, markTold, type Fact } from "./facts.ts";
 import { matchesOf, nameForms, type Named } from "./match.ts";
 import { nameKey, ownName } from "./names.ts";
 import { reasonOf, REASONS, type Reason } from "./reasons.ts";
@@ -47,7 +47,7 @@ export interface NewNote {
 
 /**
  * The change to a note that exists, by its ID: its whole new text, with the fingerprint of the text it was read from,
- * or its changed facts, which apply to the note as the vault holds it (IG02 IG13 IG45 X17).
+ * or its changed facts, which apply to the note as the vault holds it (IG02 IG45 X17).
  */
 export interface NoteUpdate {
   id: string;
@@ -55,8 +55,6 @@ export interface NoteUpdate {
   /** The fingerprint Open gave for the note this text was made from. */
   read?: string;
   facts?: Fact[];
-  /** The numbers, IDs and table rows the person asked to remove, each as often as it is to go (IG14 X11). */
-  removes?: string[];
   /** As a new note's: the own notes a shared note names in plain words, and the lines told about another member (SZ13 SZ37). */
   names?: string[];
   told?: string[];
@@ -110,14 +108,8 @@ export type SaveAnswer =
     notes: SavedNote[];
     /** Where the source is kept, which every note made from it names (IG28 IG31). */
     kept: string[];
-    /** The changed facts applied, each current or kept as replaced because it was said earlier (IG45). */
-    facts: FactOutcome[];
-    /** The changed facts whose order cannot be told: nothing changed for them; ask the person which is current (IG45). */
-    unclear: FactOutcome[];
     around: Around;
   }
-  /** Only changed facts whose order cannot be told: nothing was applied or written; ask the person which is current (IG45). */
-  | { status: "unclear"; unclear: FactOutcome[]; around: Around }
   | { status: "refused"; reasons: Reason[]; around: Around; zoneRules?: string }
   | { status: "ask"; remove: { id: string; title: string; summary: string }[]; around: Around };
 
@@ -139,24 +131,17 @@ const isUpdate = (i: SaveItem | null): i is NoteUpdate => !!i && "id" in i && !(
 const isRemoval = (i: SaveItem | null): i is NoteRemoval => !!i && "id" in i && "remove" in i && (i as NoteRemoval).remove === true;
 const isNew = (i: SaveItem | null): i is NewNote => !!i && !("id" in i);
 
-/** A harvest checks the fully planned note before any bytes are written (HV40). */
-export interface CheckNote {
-  (plan: Planned, facts: FactOutcome[]): Reason | undefined;
-  /** Every omitted item, including companions whose planning failed (HV19 HV33 HV40). */
-  omitted?: (item: SaveItem, reason: Reason) => void;
-}
-
 /**
  * The Save tool: the only way a note gets into the vault, in one call that a search finds next (IG02). It commits what
  * was written around it first (X39 IG43), checks every note before it writes any, and writes all of them, their source
  * included, as one commit, or nothing (IG03 IG39). A refusal carries every reason, each naming its rule (RL27).
  */
-export function save(folder: string, req: SaveRequest, check?: CheckNote): SaveAnswer {
+export function save(folder: string, req: SaveRequest): SaveAnswer {
   const vault = openVault(folder);
   // The zone is held with the vault from the first read to the last write, so no sync changes it in between (SZ17 SY18).
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return saveIn(vault, { ...req, now }, commitAround(vault, now), undefined, [], check);
+    return saveIn(vault, { ...req, now }, commitAround(vault, now));
   });
 }
 
@@ -167,8 +152,6 @@ export function save(folder: string, req: SaveRequest, check?: CheckNote): SaveA
 export interface Cards {
   /** For a card in this save: its folder when it is new, the fields code sets on it, and its original's write (IG49 DC26). */
   of: Map<SaveItem, CardWrite>;
-  /** A card and the replacement it records are omitted together (HV40 DC12). */
-  groups?: SaveItem[][];
 }
 
 export interface CardWrite {
@@ -195,7 +178,7 @@ export interface CardWrite {
  * `also` goes into the same write, such as the removal of the unknown item a note is made from, so one Undo brings it
  * back (VU40 VU29).
  */
-export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = [], check?: CheckNote): SaveAnswer {
+export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = []): SaveAnswer {
   const now = req.now;
   const refused = (reasons: Reason[]): SaveAnswer => ({
     status: "refused", reasons, around,
@@ -223,9 +206,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   if (holder) say("DOCUMENT", "IG29", "", REASONS.document(holder));
 
   const plans: Planned[] = [];
-  const facts: FactOutcome[] = [];
-  // The stamped lines of every note as the save found them, read once and only when a line's stamp is not its own note's.
-  const heldInVault = heldIn(() => [...notes.values()].map((n) => n.text));
   // The cards this save moves away: a new card may take the path one leaves, and none covers a name there (DC12 DC27).
   const vacated = new Set(req.notes.filter(isUpdate).filter((i) => cards?.of.get(i)?.to).map((i) => i.id));
   const news: [number, NewNote][] = [];
@@ -236,7 +216,7 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     // A document is deleted only with the Documents tool, on the person's yes, so a harvest never deletes one (DC12).
     if (isRemoval(item) && !cards && typeOf(n) === "document") { say("DOCUMENT", "DC12", item.id, REASONS.documentRemoval()); continue; }
     if (isRemoval(item)) { plans.push({ id: item.id, path: n.path, before: n.text, after: null, item }); continue; }
-    const updated = updatedText(item, n, facts, say, { person: settings.person, at: toldAt(now) }, heldInVault);
+    const updated = updatedText(item, n, say, { person: settings.person, at: toldAt(now) });
     const to = cards?.of.get(item)?.to;
     // A card moves only to a path no other note holds: nothing is overwritten, and the refusal names both (IG07 DC12).
     const taken = to && !vacated.has(to) ? notes.get(to) ?? [...notes.values()].find((o) => o.path.toLowerCase() === `wiki/${to}.md`.toLowerCase()) : undefined;
@@ -268,25 +248,16 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   for (const p of plans) {
     if (!zone?.rules && settings.sharedFolders.some((f) => p.path.startsWith(`${f}/`))) say("SHARED_FOLDER", "IG04", p.id, REASONS.sharedFolder());
   }
-  // Who said each told fact and when, next to it (SZ37), checked on the text the model gave, before the links to a
-  // removed shared note become words below: that rewrite is Core's, never a mark the model typed.
+  // Who said each told fact and when, next to it, on the text the model gave, before the links to a removed shared
+  // note become words below (SZ37).
   for (const p of plans) {
     if (p.after === null || !p.item || "remove" in p.item) continue;
     const item = p.item as NewNote | NoteUpdate;
-    // A note's text the model gave whole, shared or own, carries no stamp no note held on that line: the vault writes
-    // that mark, so an own note never takes a typed one into the zone by a later move.
-    const whole = item.text !== undefined;
-    if (item.told?.length || whole) {
-      if (item.told?.length && !settings.person) say("BAD_TOLD", "SZ37", p.id, REASONS.noPerson());
-      else {
-        const out = markTold(p.after, item.told ?? [], `${toldAt(now)}`, settings.person ?? "", p.before ?? "", whole, heldInVault);
-        if (typeof out === "string") p.after = out;
-        else {
-          for (const l of out.missing) say("BAD_TOLD", "SZ37", p.id, REASONS.toldMissing(l));
-          for (const l of out.stamped) say("BAD_STAMP", "SZ37", p.id, REASONS.stampTyped(l));
-        }
-      }
-    }
+    if (!item.told?.length || item.text === undefined) continue;
+    if (!settings.person) { say("BAD_TOLD", "SZ37", p.id, REASONS.noPerson()); continue; }
+    const out = markTold(p.after, item.told, toldAt(now), settings.person);
+    if (typeof out === "string") p.after = out;
+    else for (const l of out.missing) say("BAD_TOLD", "SZ37", p.id, REASONS.toldMissing(l));
   }
   // Removing a shared note is never refused for the links to it: in this vault and the zone they become its words, in
   // the same save. Other people's own notes are in their vaults, which a save never opens (SZ38 X36).
@@ -380,8 +351,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
           rewrite(p, { ...upd.fields, ...Object.fromEntries(CARD_FIELDS.filter((f) => before.fields[f] !== undefined).map((f) => [f, before.fields[f]!])) });
         }
       }
-      const lost = dropped(before.body, parseNote(p.after).body, p.item.removes);
-      if (lost.length) say("DROPS", "IG14", p.id, REASONS.drops(lost));
     }
     // A note only mended for a removal holds the removed note's name where its link was, in a field that takes a link
     // too: that is the removal's plain words, and its shape is not this save's to judge (SZ38).
@@ -400,26 +369,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     reasons.push(...cardReasons(p.id, fieldsAfter, zone?.id).filter((r) => !old.has(r.words)));
   }
   if (!reasons.length) reasons.push(...namesakes(plans, new Map([...notes].filter(([id]) => !vacated.has(id))), zone));
-  if (check) {
-    const omitted = new Map<SaveItem, Reason>();
-    const out: Reason[] = [];
-    for (const p of plans) {
-      const reason = check(p, facts.filter((f) => isUpdate(p.item) && p.item.facts?.includes(f.fact)));
-      if (reason) { out.push(reason); for (const item of p.item ? [p.item] : req.notes) omitted.set(item, reason); }
-    }
-    for (const group of cards?.groups ?? []) {
-      const reason = group.map((i) => omitted.get(i)).find(Boolean);
-      if (reason) group.forEach((i) => omitted.set(i, omitted.get(i) ?? reason));
-    }
-    if (omitted.size) {
-      for (const [item, reason] of omitted) {
-        const id = plans.find((p) => p.item === item)?.id ?? ("id" in item ? item.id : parseNote(item.text).title ?? "a new note");
-        check.omitted?.(item, { ...reason, note: id });
-      }
-      const notes = req.notes.filter((i) => !omitted.has(i));
-      return notes.length ? saveIn(vault, { ...req, notes }, around, cards, also, check) : refused(out);
-    }
-  }
   if (reasons.length) return refused(reasons);
 
   // What Vault Check would find after the save and not before is refused, so a save leaves no new problem (IG05).
@@ -457,8 +406,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   }
 
   const changed = plans.filter((p) => p.after !== p.before);
-  const unclear = facts.filter((f) => f.is === "unclear");
-  if (unclear.length && !changed.length && !writes.length) return { status: "unclear", unclear, around };
   const titles = changed.map((p) => (p.after === null ? notes.get(p.id)!.title : parseNote(p.after).title) ?? basename(p.id));
   const message = req.message?.trim() || `${changed.length && changed.every((p) => p.after === null) ? "Deleted" : "Saved"} ${titles.join(", ")}`;
   const result = writePair(vault, zone, writes, message, settings.person);
@@ -468,8 +415,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
     ...(result.zone ? { zoneCommit: result.zone } : {}),
     notes: plans.map((p) => ({ id: p.id, path: p.path, change: p.after === p.before && !p.from ? "unchanged" : p.after === null ? "removed" : p.before === null ? "new" : "changed", ...(p.from ? { from: p.from } : {}), ...(worded.has(p.id) && p.item === null ? { repair: true as const } : {}) })),
     kept,
-    facts: facts.filter((f) => f.is !== "unclear"),
-    unclear,
     around,
   };
 }
@@ -595,29 +540,25 @@ export function placeNew(item: NewNote, settings: Settings, notes: Map<string, W
 /**
  * An update's new text. Changed facts apply to the note as the vault holds it, never to a text the model sends with
  * them. A whole text names the fingerprint of the note it was read from, so it never writes over a change it did not
- * read (IG13 IG45 X17).
+ * read; a stale text is still checked, so its refusal names every reason at once (IG45 X17 RL27).
  */
-function updatedText(item: NoteUpdate, n: WikiNoteRead, outcomes: FactOutcome[], say: Say, teller: { person?: string; at: string }, vault: () => Set<string>): string | null {
+function updatedText(item: NoteUpdate, n: WikiNoteRead, say: Say, teller: { person?: string; at: string }): string | null {
   const bad = (why: string) => say("BAD_FACT", "IG45", item.id, REASONS.badFact(why));
   if (item.text !== undefined && item.facts?.length) { bad("give either the note's whole new text or its changed facts, not both"); return null; }
   if (item.text !== undefined) {
-    if (item.read !== fingerprintOf(n.text)) { say("STALE", "X17", item.id, REASONS.stale()); return null; }
+    if (item.read !== fingerprintOf(n.text)) say("STALE", "X17", item.id, REASONS.stale());
     return item.text;
   }
   if (!item.facts?.length) return n.text;
   // A fact the writer tells about another member is said by the vault's person, now (SZ37).
-  if (item.facts.some((f) => f.told) && !teller.person) { say("BAD_TOLD", "SZ37", item.id, REASONS.noPerson()); return null; }
-  for (const f of item.facts) if (f.told) { f.said = teller.at; f.by = teller.person!; }
+  const noPerson = item.facts.some((f) => f.told) && !teller.person;
+  if (noPerson) say("BAD_TOLD", "SZ37", item.id, REASONS.noPerson());
   const problems = item.facts.map(factProblem).filter((p): p is string => p !== null);
-  if (problems.length) { problems.forEach(bad); return null; }
+  problems.forEach(bad);
+  if (noPerson || problems.length) return null;
   if (n.problem) return n.text;
-  const applied = applyFacts(n.id, n.body, item.facts);
+  const applied = applyFacts(n.body, item.facts, teller.person ? { person: teller.person, at: teller.at } : null);
   if (applied.missing.length) { for (const m of applied.missing) bad(`the note holds no line ${JSON.stringify(m)} to replace`); return null; }
-  // The body as put together, the lines Save wrote aside, reads no stamp the note did not hold, such as one shown in a
-  // code block that a new line took out of it (SZ37).
-  const typed = typedStamps(applied.body, vault, n.text, applied.wrote);
-  if (typed.length) { for (const l of typed) say("BAD_STAMP", "SZ37", item.id, REASONS.stampTyped(l)); return null; }
-  outcomes.push(...applied.outcomes);
   if (applied.body === n.body && !Object.keys(applied.fields).length) return n.text;
   const out = withFields(`---\n---\n${applied.body}`, { ...n.fields, ...applied.fields });
   if (out === null) { say("UNPARSED", "IG48", item.id, REASONS.unwritable()); return null; }

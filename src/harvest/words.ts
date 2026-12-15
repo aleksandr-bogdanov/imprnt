@@ -12,8 +12,6 @@ export const HARVEST_WORDS = {
   failed: (reasons: string[]) => `The harvest has failed because ${reasons.join("; ")}. Nothing was saved.`,
   reading: (point: string | null, model: string | null) =>
     `Start point: ${point ?? "none, read the conversation from its first message"}.${model ? ` Model: ${model}.` : ""}`,
-  undone: (what: string, at: string) => `A person undid ${what} on ${at}, so it is left out. Save it only if they said it again after that, with that time.`,
-  unclear: (old: string, said: string) => `The note says ${old}, and this conversation said ${said}. Ask the person which is current.`,
   noDelete: () => "A harvest never deletes a note. Leave the removal out: a note is deleted only when a person asks for it.",
 };
 

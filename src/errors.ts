@@ -59,24 +59,10 @@ export class ChangedSince extends CoreError {
  * or an excerpt, or whose excerpt is not word for word; own notes that cannot be read; links or records the move would
  * break; no person to stamp a told fact with, or a told line the shared half does not hold.
  */
-export type MoveWhy = "no-zone" | "split-not-shared" | "there" | "reserved" | "taken" | "needs-yes" | "needs-excerpt" | "excerpt" | "unreadable" | "links" | "told-no-person" | "told-missing" | "stamp-typed";
+export type MoveWhy = "no-zone" | "split-not-shared" | "there" | "reserved" | "taken" | "needs-yes" | "needs-excerpt" | "excerpt" | "unreadable" | "links" | "told-no-person" | "told-missing";
 
 export class MoveRefused extends CoreError {
   constructor(readonly why: MoveWhy, message: string) {
     super("MOVE_REFUSED", message);
-  }
-}
-
-/** A number or ID the halves of a split hold fewer times than the note's body: the two counts compared (SZ30). */
-export interface Fewer { value: string; note: number; halves: number }
-
-/**
- * A split refused (SZ30), by what is wrong with its halves, so a program can say the true reason: the numbers and IDs
- * the halves leave out, those they hold fewer times than the note's body, those they add, whether a table or a block
- * mark is not whole in exactly one half, whether the own half does not link the shared one.
- */
-export class SplitRefused extends CoreError {
-  constructor(readonly lost: string[], readonly fewer: Fewer[], readonly added: string[], readonly divided: boolean, readonly unlinked: boolean, message: string) {
-    super("SPLIT_REFUSED", message);
   }
 }

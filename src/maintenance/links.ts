@@ -1,4 +1,4 @@
-import { appended, linksIn, markdownLines } from "../notes/note.ts";
+import { markdownLines } from "../notes/note.ts";
 import { readLink, wikiLink } from "../notes/links.ts";
 import { tableRows } from "../save/facts.ts";
 
@@ -94,37 +94,4 @@ export function linkFirst(body: string, name: string, target: string): string {
     done = true;
     return `${line.slice(0, at)}${wikiLink(target, name, table)}${line.slice(at + name.length)}`;
   });
-}
-
-/**
- * The body with these links listed in its Archive section, one line each, added after the section's last line, or in
- * a new section at the end; `drop` takes out the lines of records that are gone (VU38 VU42 VU43 IG50).
- */
-export function withArchive(body: string, add: string[], drop: string[] = [], removed?: number[]): string {
-  const lines = body.split("\n");
-  const marks = markdownLines(body);
-  // A line goes when its link names a record that is gone, however its words are written.
-  const gone = (l: string) => linksIn(l).some((t) => drop.includes(t));
-  let start = -1;
-  let level = 0;
-  let end = lines.length;
-  for (let i = 0; i < marks.length; i++) {
-    const h = marks[i]!.heading;
-    if (!h) continue;
-    if (start >= 0 && h.level <= level) { end = i; break; }
-    if (start < 0 && h.text.toLowerCase() === "archive") { start = i; level = h.level; }
-  }
-  const listed = new Set(linksIn(start < 0 ? "" : lines.slice(start, end).join("\n")).map((t) => t.replace(/\.md$/, "")));
-  const items = add.filter((t) => !listed.has(t.replace(/\.md$/, ""))).map((t) => `- ${wikiLink(t)}`);
-  if (start < 0) return items.length ? appended(body.replace(/\n*$/, "\n"), `## Archive\n\n${items.join("\n")}\n`) : body;
-  const section = lines.slice(start, end).filter((l, i) => {
-    if (i === 0 || !gone(l)) return true;
-    removed?.push(start + i);
-    return false;
-  });
-  let last = section.length - 1;
-  while (last > 0 && !section[last]!.trim()) last--;
-  const head = section.slice(0, last + 1);
-  if (head.length === 1) head.push("");
-  return [...lines.slice(0, start), ...head, ...items, ...section.slice(last + 1), ...lines.slice(end)].join("\n");
 }

@@ -4,7 +4,7 @@ import { CoreError } from "../errors.ts";
 import { appended, fingerprintOf, parseNote, valuesOf, withFields } from "../notes/note.ts";
 import { commitAround } from "../save/around.ts";
 import { REASONS } from "../save/reasons.ts";
-import { saveIn, type CheckNote, type CardWrite, type SaveAnswer, type SaveItem } from "../save/save.ts";
+import { saveIn, type CardWrite, type SaveAnswer, type SaveItem } from "../save/save.ts";
 import { search, type SearchOptions, type SearchResult } from "../search/search.ts";
 import { openNote, type Opened } from "../search/open.ts";
 import { vaultPath } from "../vault/layout.ts";
@@ -54,7 +54,7 @@ export interface SentRequest {
  * Records a sending on the card: one line, to whom, when and through which chat, added after what the card holds. It
  * is the proof of what was sent and stays when the chat is gone; each sending adds its own line (DC24 DC14).
  */
-export function sent(folder: string, req: SentRequest, check?: CheckNote): SaveAnswer {
+export function sent(folder: string, req: SentRequest): SaveAnswer {
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.at ?? new Date();
@@ -67,7 +67,7 @@ export function sent(folder: string, req: SentRequest, check?: CheckNote): SaveA
     const day = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     const line = `Sent to ${req.to} on ${day} at ${pad(now.getHours())}:${pad(now.getMinutes())}, through ${req.chat}.\n`;
     const text = appended(card.text, line);
-    return saveIn(vault, { notes: [{ id: card.id, text, read: fingerprintOf(card.text) }], message: `Sent ${parseNote(card.text).title ?? card.id} to ${req.to}`, now }, around, { of: new Map() }, [], check);
+    return saveIn(vault, { notes: [{ id: card.id, text, read: fingerprintOf(card.text) }], message: `Sent ${parseNote(card.text).title ?? card.id} to ${req.to}`, now }, around, { of: new Map() });
   });
 }
 

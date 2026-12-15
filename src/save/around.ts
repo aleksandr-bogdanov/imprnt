@@ -3,16 +3,13 @@ import { findingKey, see, type Finding, type WikiNoteRead } from "../check/findi
 import { cardReasons } from "../documents/cards.ts";
 import { commitOutside, git, head, showBytes, showEach } from "../git/git.ts";
 import { isDocumentFile } from "../documents/cards.ts";
-import { parseNote, valuesOf } from "../notes/note.ts";
 import { noteIdOf } from "../notes/wiki.ts";
 import { readRules, splitRules } from "../rules/rules.ts";
 import { readShapes } from "../rules/shapes.ts";
 import { readSettings } from "../settings/settings.ts";
 import { locked } from "../vault/lock.ts";
 import type { FileWrite } from "../vault/write.ts";
-import { dropped } from "./facts.ts";
-import { matchesOf, nameForms } from "./match.ts";
-import { reasonOf, REASONS, type Reason } from "./reasons.ts";
+import { reasonOf, type Reason } from "./reasons.ts";
 import { shapeReasons } from "./shape.ts";
 
 export interface Around {
@@ -62,9 +59,8 @@ export function commitAround(vault: string, now: Date): Around {
 
     const shapes = readShapes(splitRules(readRules(vault)).own).shapes;
     let cardFields: Map<string, WikiNoteRead["fields"]> | undefined;
-    // What Vault Check read is what the commit holds: each note's text and names are taken from there, made once.
+    // What Vault Check read is what the commit holds: each note's text is taken from there.
     const read = new Map(after.notes.map((o) => [o.path, o]));
-    const forms = nameForms(after.notes.map((o) => ({ id: o.id, title: o.title, aliases: valuesOf(o.fields.aliases) })));
     for (const { path, status } of changed) {
       const id = noteIdOf(path);
       if (status === "D" || id === null) continue;
@@ -72,20 +68,8 @@ export function commitAround(vault: string, now: Date): Around {
       const said = new Set((byNote.get(id) ?? []).map((r) => r.words));
       // Vault Check may have named the missing tags already; each reason is listed once.
       for (const r of shapeReasons(settings, shapes, id, text, basename(id))) if (!said.has(r.words)) add(r);
-      // A new note is looked for in the others by its names, as the Save tool does (IG09).
-      if (status === "A") {
-        const n = parseNote(text);
-        const others = forms.filter((f) => f.n.id !== id);
-        if (n.title) for (const m of matchesOf({ title: n.title, fileName: basename(id), aliases: valuesOf(n.fields.aliases) }, others)) {
-          add({ code: "COVERED", rule: "IG09", note: id, words: REASONS.covered(`${others.find((f) => f.n.id === m.id)!.n.title ?? m.id} (${m.id})`, m.by) });
-        }
-      }
       // A card written around Documents still names exactly one original, which no other card names (DC02 DC21).
       for (const r of cardReasons(id, cardFields ??= new Map(after.notes.map((o) => [o.id, o.fields])))) add(r);
-      if (status === "M") {
-        const lost = dropped(parseNote(was.get(path) ?? "").body, parseNote(text).body);
-        if (lost.length) add({ code: "DROPS", rule: "IG14", note: id, words: REASONS.drops(lost) });
-      }
     }
     return { commit, broken: [...byNote].map(([note, reasons]) => ({ note, reasons })), files };
   });

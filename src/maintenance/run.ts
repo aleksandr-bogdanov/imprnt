@@ -14,7 +14,7 @@ import { openVault, realPlace } from "../vault/locate.ts";
 import { locked } from "../vault/lock.ts";
 import { approve, makeSmall, movedInVault, propose, type Base } from "./change.ts";
 import { findAll, RUN_TRAILER, UNREAD_TRAILER } from "./candidates.ts";
-import { archiveFixes, brokenLinkFixes, headingFixes, pathFixes, sweepFixes } from "./fixes.ts";
+import { brokenLinkFixes, headingFixes, pathFixes, sweepFixes } from "./fixes.ts";
 import { judge } from "./judge.ts";
 import { endRecord, readRecord, runningRecords, writeRecord, type RunHandle, type RunRecord } from "./record.ts";
 import { recordNo, refusedBefore } from "./refused.ts";
@@ -137,7 +137,6 @@ function fixAndFind(vault: string, r: RunRecord, now: Date, around: Around, inVa
   small((s) => pathFixes(r.tree, vault, s).changes);
   r.listed.push(...pathFixes(r.tree, vault, seen).listed);
   small((s) => headingFixes(r.tree, s));
-  small((s) => archiveFixes(r.tree, s));
   const swept = sweepFixes(r.tree, seen, now, readSettings(r.tree).fileSweepDays);
   small(() => swept);
   const found = findAll(r.tree, seen, inVault, now);
@@ -216,7 +215,7 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
     }
     const c = made.change;
     if (isRefused(c)) { close(); before.push(c.what); continue; }
-    // A change the checks refuse leaves its question open too, for a judgement that loses nothing (VU20 VU21).
+    // A change the checks refuse leaves its question open too, for a judgement that adds no problem (VU21).
     if (!c.small) {
       if (offer(vault, r, c, ctx.seen, now, open, before, isRefused)) close();
       continue;
@@ -253,7 +252,7 @@ function answerIn(vault: string, r: RunRecord, req: AnswerRequest, now: Date): R
       r.written[w.path] = t === null ? null : fingerprintOf(t);
     }
     // What the vault held when the run started, as the approved change left it: a note it moved is the same note (VU21).
-    const map = p.change.loss.links ?? {};
+    const map = p.change.moved ?? {};
     // A deferred question follows the note an approved move or merge left behind.
     for (const c of r.candidates) for (const n of c.notes) if (map[n.id]) {
       n.id = map[n.id]!;

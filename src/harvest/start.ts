@@ -12,7 +12,6 @@ import { locked } from "../vault/lock.ts";
 import { lastUntil } from "./point.ts";
 import { endRecord, HARVEST_RECORD, readRecord, writeRecord, type HarvestHandle } from "./record.ts";
 import { HARVEST_STEPS } from "./steps.ts";
-import { undoList } from "./undone.ts";
 import { FAILURE, HARVEST_WORDS, why } from "./words.ts";
 
 export interface StartRequest {
@@ -84,13 +83,13 @@ export function start(folder: string, req: StartRequest = {}): StartAnswer {
     }
     writeRecord(vault, {
       ...b, started: now.toISOString(), limitMinutes: readSettings(vault).harvestTimeLimitMinutes,
-      conversation, point, until: now.toISOString(), findings: keys, outstanding: [], unclear: [],
+      conversation, point, until: now.toISOString(), findings: keys, outstanding: [],
     });
     return { id, tree: b.tree, around };
   });
   if ("status" in made) return made;
 
   const rules = readRules(made.tree);
-  const text = `${HARVEST_STEPS}\n## This harvest\n\n- Harvest: ${made.id}\n- ${HARVEST_WORDS.reading(point, model)}\n\n## What the person undid\n\n${undoList(made.tree, point)}\n\n## The Vault Rules\n\n${rules}`;
+  const text = `${HARVEST_STEPS}\n## This harvest\n\n- Harvest: ${made.id}\n- ${HARVEST_WORDS.reading(point, model)}\n\n## The Vault Rules\n\n${rules}`;
   return { status: "started", harvest: { vault, id: made.id }, tree: made.tree, text, rules, point, model, around: made.around };
 }

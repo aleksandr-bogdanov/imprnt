@@ -9,7 +9,6 @@ import { changedBy } from "../undo/changed.ts";
 import { moveCommand } from "./move.ts";
 import { serve, vaultToServe } from "../mcp/server.ts";
 import type { Around } from "../save/around.ts";
-import type { FactOutcome } from "../save/facts.ts";
 import { save, type NewNote, type SaveSource } from "../save/save.ts";
 import { fileSource, readNamedFile } from "../save/source-file.ts";
 import { openNamed } from "../search/open.ts";
@@ -173,15 +172,13 @@ function saveCommand(argv: string[]): number {
   const vault = vaultOf(p);
   const a = save(vault, { notes, source, message: valueOf(p, "--message") });
   const out: Line[] = aroundLines(a.around);
-  const unclear = (u: FactOutcome[]) => u.map((f) => line("factUnclear", { old: f.is === "unclear" ? f.old : "", line: f.fact.line }));
   if (a.status === "saved") {
     if (a.commit === null) out.push(line("savedNothing"));
     else out.push(line("saved", { notes: a.notes.map((n) => n.id).join(", "), commit: a.commit }), ...a.notes.map((n) => line("savedNote", { change: n.change, note: n.id })));
-    out.push(...a.kept.map((path) => line("keptSource", { path })), ...unclear(a.unclear));
+    out.push(...a.kept.map((path) => line("keptSource", { path })));
     show("out", ...out);
     return 0;
   }
-  if (a.status === "unclear") out.push(...unclear(a.unclear));
   if (a.status === "refused") out.push(...a.reasons.map((r) => (r.note ? line("refusedNote", { note: r.note, words: r.words }) : line("refused", { words: r.words }))));
   if (a.status === "refused" && a.zoneRules) out.push(a.zoneRules.trimEnd());
   show("out", ...out);

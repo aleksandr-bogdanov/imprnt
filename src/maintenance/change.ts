@@ -12,13 +12,12 @@ import { shapeReasons } from "../save/shape.ts";
 import { readSettings } from "../settings/settings.ts";
 import { locked } from "../vault/lock.ts";
 import { writeVault, type FileWrite } from "../vault/write.ts";
-import { lost } from "./loss.ts";
 import { recordAt } from "./fixes.ts";
 import type { Change, Done, Proposal, StoredWrite } from "./types.ts";
 import { MAINTENANCE_WORDS as W } from "./words.ts";
 
-// Every change of a run goes through here: code computes it whole, compares before and after, and writes it once, as
-// its own commit, or refuses it and writes nothing (VU19 VU20 VU21 VU29).
+// Every change of a run goes through here: code computes it whole, checks what it would break, and writes it once, as
+// its own commit, or refuses it and writes nothing (VU19 VU21 VU29).
 
 /** The trailers of every commit a run makes, so an Undo of one is found in the history (VU35). */
 export const CHANGE_TRAILER = "Maintenance-Change";
@@ -37,8 +36,8 @@ const toWrites = (ws: StoredWrite[]): FileWrite[] =>
 export type Base = ReturnType<typeof see>;
 
 /**
- * Normalize a change, then return null if already settled, or its refusal reasons (empty when allowed): lost text
- * (VU20) or new problems (VU21). A kept record is never replaced: the one write helper refuses it.
+ * Normalize a change, then return null if already settled, or its refusal reasons (empty when allowed): every new
+ * problem it would add, all at once (VU21). A kept record is never replaced: the one write helper refuses it.
  */
 function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir): string[] | null {
   // A move or merge can already be settled: a path being written must never also be removed.
@@ -52,24 +51,9 @@ function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir)
   // A shared folder is its own repository, which only the hub's shared zone writes (IG04 VU31).
   const shared = readSettings(dir).sharedFolders;
   for (const w of c.writes) if (shared.some((f) => w.path.startsWith(`${f}/`))) out.push(W.sharedFolder(basename(w.path)));
-  const missing: string[] = [];
-  const writes = c.writes.filter((w) => !w.path.startsWith("files/") && w.base64 === undefined);
-  const after = new Map(writes.filter((w) => !w.remove).map((w) => [w.path, w.text!]));
-  const destinations = new Map(Object.entries(c.loss.links ?? {}).map(([from, to]) => [`wiki/${from}.md`, `wiki/${to}.md`]));
-  // Comparing each merge input separately with its destination enforces the maximum of their counts (VC26).
-  for (const w of writes) {
-    const was = readText(dir, w.path);
-    if (was === null || c.letGo?.includes(w.path)) continue;
-    const target = destinations.get(w.path) ?? w.path;
-    const paths = c.becomes?.[w.path] ?? [target];
-    const becomes = paths.map((p) => after.get(p) ?? (writes.some((w) => w.path === p && w.remove) ? "" : readText(dir, p) ?? ""));
-    missing.push(...lost(was.split("\n").map((l, i) => c.loss.lines?.[w.path]?.[i] ?? l).join("\n"), becomes, c.loss, c.loss.fields?.[w.path]));
-  }
-  if (missing.length) out.push(W.loses([...new Set(missing)]));
-
   // Duplicate pairs follow both notes, even when only the second moves. Link targets follow only
   // the findings of notes this change writes: an untouched note still holds its old link.
-  const map = (s: string) => c.loss.links?.[s] ?? s;
+  const map = (s: string) => c.moved?.[s] ?? s;
   const written = new Set(c.writes.map((w) => noteIdOf(w.path)));
   const old = new Set(base.findings.map((f) => findingKey((f.kind === "duplicate" || written.has(f.about[0]!)) ? { ...f, about: f.about.map(map) } : f)));
   const fresh = see(checkDir, now, toWrites(c.writes)).findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind));
@@ -78,7 +62,7 @@ function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir)
   // The Save tool's checks of each note it writes, against what that note, or the note it came from, broke before.
   const settings = readSettings(dir);
   const shapes = readShapes(splitRules(readRules(dir)).own).shapes;
-  const from = new Map(Object.entries(c.loss.links ?? {}).filter(([a]) => base.notes.some((n) => n.id === a)).map(([a, b]) => [b, a]));
+  const from = new Map(Object.entries(c.moved ?? {}).filter(([a]) => base.notes.some((n) => n.id === a)).map(([a, b]) => [b, a]));
   for (const w of c.writes) {
     const id = noteIdOf(w.path);
     if (w.remove || id === null) continue;

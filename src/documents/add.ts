@@ -4,11 +4,10 @@ import { followLinks } from "../maintenance/links.ts";
 import { wikiLink } from "../notes/links.ts";
 import { fingerprintOf, linksIn, parseNote, valuesOf, withFields, type Field } from "../notes/note.ts";
 import { listWiki } from "../notes/wiki.ts";
-import { dataOf } from "../save/facts.ts";
 import { slug } from "../notes/slug.ts";
 import { commitAround, type Around } from "../save/around.ts";
 import { REASONS, type Reason } from "../save/reasons.ts";
-import { saveIn, type CheckNote, type CardWrite, type NewNote, type NoteUpdate, type SaveAnswer, type SaveItem } from "../save/save.ts";
+import { saveIn, type CardWrite, type NewNote, type NoteUpdate, type SaveAnswer, type SaveItem } from "../save/save.ts";
 import { ARCHIVE, BUNDLES, readSettings, settingsOrDefaults } from "../settings/settings.ts";
 import { openVault } from "../vault/locate.ts";
 import { holdingBoth } from "../zone/write.ts";
@@ -85,11 +84,8 @@ export type DocumentsAnswer =
     notKept: { part: number; why: string }[];
     /** How many documents a file of several parts was split into, or null for one part (DC08). */
     split: number | null;
-    /** Cards and companions actually written or kept by Save (HV19 HV40). */
+    /** Cards and companions actually written or kept by Save (HV19). */
     notes: Extract<SaveAnswer, { status: "saved" }>["notes"];
-    /** Applied and unresolved companion facts, as answered by Save (IG45 HV19 HV37). */
-    facts: Extract<SaveAnswer, { status: "saved" }>["facts"];
-    unclear: Extract<SaveAnswer, { status: "saved" }>["unclear"];
     around: Around;
   }
   | Exclude<SaveAnswer, { status: "saved" }>;
@@ -105,11 +101,11 @@ const WORDS = {
  * area, any other's written once into `files/` with its card in the archive, all in one commit through the Save tool's
  * checks and its one write (DC07 DC08 DC26 DC27 DC28 IG29). A refused call writes nothing.
  */
-export function add(folder: string, req: AddRequest, check?: CheckNote): DocumentsAnswer {
+export function add(folder: string, req: AddRequest): DocumentsAnswer {
   const vault = openVault(folder);
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return addIn(vault, req.parts, req, now, commitAround(vault, now), check);
+    return addIn(vault, req.parts, req, now, commitAround(vault, now));
   });
 }
 
@@ -126,7 +122,7 @@ const codeFields = (c: CardRead): Record<string, Field> => Object.fromEntries(CA
 /** What a bundle's card records it is, whether the model made it or it was received (DC20). */
 const BUNDLE = "yes";
 
-function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string }, now: Date, around: Around, check?: CheckNote): DocumentsAnswer {
+function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate[]; message?: string }, now: Date, around: Around): DocumentsAnswer {
   const settings = readSettings(vault);
   const zone = zoneOf(vault, settings);
   const cards = readCards(vault);
@@ -134,7 +130,6 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
   const say = (code: Reason["code"], rule: string, note: string, words: string) => reasons.push({ code, rule, note, words });
   const items: SaveItem[] = [...(req.updates ?? [])];
   const of = new Map<SaveItem, CardWrite>();
-  const groups: SaveItem[][] = [];
   const moves: Move[] = [];
   const answer = { kept: [] as KeptDocument[], updated: [] as KeptDocument[], already: [] as (KeptDocument & { fingerprint: string })[], notKept: [] as { part: number; why: string }[] };
   const titles: string[] = [];
@@ -164,7 +159,6 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
   };
 
   for (const [i, part] of parts.entries()) {
-    const start = items.length;
     const label = `part ${i + 1}`;
     // Pasted text is never a document; a file is one when the model says so or is unsure, or the person said keep (DC19).
     if (part.text !== undefined) { answer.notKept.push({ part: i, why: WORDS.pasted }); continue; }
@@ -244,7 +238,7 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
           if (year && dirname(owner.id) !== at) write.to = `${at}/${basename(owner.id)}`;
         }
         if (write.to) {
-          moves.push({ from: owner.id, to: write.to, taken: false, group: groups.length });
+          moves.push({ from: owner.id, to: write.to, taken: false });
           id = write.to;
         }
         items.push(item);
@@ -296,23 +290,22 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
         write.to = `${placeOf(old)}${archiveDir(old.fields, now)}/${basename(old.id)}`;
         write.fields.file = wikiLink(kept.link);
         write.writes = [...(kept.write ? [kept.write] : []), ...(original.path === file || !isDocumentFile(original.path, zone?.folder) ? [] : [{ path: original.path, bytes: null }])];
-        moves.push({ from: old.id, to: write.to, taken: !!takes, group: groups.length });
+        moves.push({ from: old.id, to: write.to, taken: !!takes });
       }
       items.push(upd);
       of.set(upd, write);
     }
-    groups.push(items.slice(start));
   }
   if (reasons.length) return { status: "refused", reasons, around };
-  followMoves(vault, moves, items, of, groups, cards);
+  followMoves(vault, moves, items, of, cards);
 
   const kept = answer.kept.length + answer.updated.length + answer.already.length;
   const done = { ...answer, split: parts.length > 1 ? kept : null, around };
-  if (!items.length) return { status: "saved", commit: null, ...done, notes: [], facts: [], unclear: [] };
-  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of, groups }, [], check);
+  if (!items.length) return { status: "saved", commit: null, ...done, notes: [] };
+  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of });
   if (saved.status !== "saved") return saved;
   const written = (d: KeptDocument) => saved.notes.some((n) => n.id === d.card);
-  return { status: "saved", commit: saved.commit, ...(saved.zoneCommit ? { zoneCommit: saved.zoneCommit } : {}), ...done, kept: done.kept.filter(written), updated: done.updated.filter(written), notes: saved.notes, facts: saved.facts, unclear: saved.unclear };
+  return { status: "saved", commit: saved.commit, ...(saved.zoneCommit ? { zoneCommit: saved.zoneCommit } : {}), ...done, kept: done.kept.filter(written), updated: done.updated.filter(written), notes: saved.notes };
 }
 
 /** The year a card's `issued` field names, or undefined (DC28). */
@@ -321,8 +314,8 @@ const issuedYear = (fields: Record<string, Field>) => /^(\d{4})/.exec(valuesOf(f
 /** The archive's folder for a card: the year it was issued, else the year it is added (DC28). */
 const archiveDir = (fields: Record<string, Field>, now: Date) => `documents/${ARCHIVE}/${issuedYear(fields) ?? now.getFullYear()}`;
 
-/** A card this call moves: its old ID and its new one, whether a successor takes the old place, and its part's group (DC12 DC27). */
-interface Move { from: string; to: string; taken: boolean; group: number }
+/** A card this call moves: its old ID and its new one, and whether a successor takes the old place (DC12 DC27). */
+interface Move { from: string; to: string; taken: boolean }
 
 /** The pointers code records on cards, which follow the card they name wherever it moves (DC12 DC14). */
 const POINTERS = ["replaced_by", "parts"];
@@ -330,10 +323,9 @@ const POINTERS = ["replaced_by", "parts"];
 /**
  * Every note's links and pointers to the cards this call moves, followed once by one map, over the vault's notes with
  * this call's updates as it leaves them (DC27 DC12). A link follows its card unless a successor took the card's old place, which the link then
- * opens; a pointer as the vault holds it follows its card always, and one this call sets names its card already. A
- * rewritten link is no data the note dropped (IG14). A note a move rewrites is omitted with that move's part (HV40).
+ * opens; a pointer as the vault holds it follows its card always, and one this call sets names its card already.
  */
-function followMoves(vault: string, moves: Move[], items: SaveItem[], of: Map<SaveItem, CardWrite>, groups: SaveItem[][], cards: CardRead[]): void {
+function followMoves(vault: string, moves: Move[], items: SaveItem[], of: Map<SaveItem, CardWrite>, cards: CardRead[]): void {
   if (!moves.length) return;
   const links = new Map(moves.filter((m) => !m.taken).map((m) => [m.from, m.to]));
   const pointers = new Map(moves.map((m) => [m.from, m.to]));
@@ -354,17 +346,11 @@ function followMoves(vault: string, moves: Move[], items: SaveItem[], of: Map<Sa
       .map((f) => [f, valuesOf(fields[f]).map(point)]).filter(([f, v]) => JSON.stringify(v) !== JSON.stringify(valuesOf(fields[f as string]))));
     const text = followed.get(n) ?? n.text;
     if (text === n.text && !Object.keys(moved).length) continue;
-    const was = dataOf(parseNote(n.text).body), now = dataOf(parseNote(text).body);
-    const removes = [...was].flatMap(([k, c]) => Array<string>(Math.max(0, c - (now.get(k) ?? 0))).fill(k));
     const item = n.item ?? { id: n.id, read: fingerprintOf(n.disk) };
-    Object.assign(item, { text, ...(removes.length ? { removes: [...(item.removes ?? []), ...removes] } : {}) });
+    Object.assign(item, { text });
     // A card's frontmatter links change only through Documents, so its rewrite carries the fields code sets (DC02).
     if (write) Object.assign(write.fields, moved);
     else if (card || !n.item) of.set(item, { fields: { ...fields, ...moved } });
-    if (!n.item) {
-      items.push(item);
-      const named = new Set(linksIn(n.text));
-      for (const m of moves) if (named.has(m.from)) groups[m.group]!.push(item);
-    }
+    if (!n.item) items.push(item);
   }
 }

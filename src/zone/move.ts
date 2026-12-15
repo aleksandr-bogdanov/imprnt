@@ -2,11 +2,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { edgeBreaks, findingKey, linksTo, namesRecord, recordsNamedBy, see, type WikiNoteRead } from "../check/findings.ts";
 import { cardFile } from "../documents/cards.ts";
-import { CoreError, MoveRefused, SplitRefused, type Fewer, type MoveWhy } from "../errors.ts";
+import { CoreError, MoveRefused, type MoveWhy } from "../errors.ts";
 import { linkFirst, rewriteLinks, unlink } from "../maintenance/links.ts";
 import { wikiLink } from "../notes/links.ts";
-import { linksIn, parseNote, valuesOf, withFields } from "../notes/note.ts";
-import { heldIn, markTold, noteData, type NoteData } from "../save/facts.ts";
+import { appended, linksIn, parseNote, valuesOf, withFields } from "../notes/note.ts";
+import { markTold } from "../save/facts.ts";
 import { readSettings } from "../settings/settings.ts";
 import { openVault } from "../vault/locate.ts";
 import { sha256, walk } from "../vault/records.ts";
@@ -112,14 +112,12 @@ function planAndMove(vault: string, zone: Zone, person: string | undefined, req:
   destinationFree(vault, zone, notes, to);
   const title = n.title ?? basename(n.id);
   const answer: MoveAnswer = { status: "plan", from: n.id, to, title, kind, commit: null, zoneCommit: null, mark: null, records: [], needsYes: [], needsExcerpt: [] };
-  if (req.split) splitChecked(n.text, req.split, to);
 
   const writes: FileWrite[] = [];
-  // What goes to the new place, and for a split what stays at the old one.
-  // Both halves are the model's text, so each keeps a stamp only where a note held it on that line (SZ37).
-  const held = heldIn(() => [...notes.values()].map((o) => o.text));
-  let moved = req.split ? toldMarked(req.split.shared, req.split.told ?? [], person, now, n.text, held) : n.text;
-  const stays = req.split ? toldMarked(req.split.own, [], person, now, n.text, held) : null;
+  // What goes to the new place, and for a split what stays at the old one: the own half links the shared half, which
+  // code adds when the model's half lacks it (SZ30).
+  let moved = req.split ? toldMarked(req.split.shared, req.split.told ?? [], person, now) : n.text;
+  const stays = !req.split ? null : linksIn(req.split.own).includes(to) ? req.split.own : appended(req.split.own, `Shared part: ${wikiLink(to)}.\n`);
   const records = new Map<string, string>();
   if (into || back) planRecords();
   if (n.fields.type === "document") planCardFile();
@@ -242,49 +240,14 @@ function destinationFree(vault: string, zone: Zone, notes: Map<string, WikiNoteR
 }
 
 /**
- * The halves keep every number and ID of the whole note, invent no number, and land each table and block mark whole in
- * exactly one half, and the own half links the shared one (SZ30). A number or ID of the body stays as often as the body
- * holds it, in the halves' bodies and their fields but the summary; one of a field at least once anywhere, since each
- * half writes its own summary. Only a run with a digit counts as added: a name, a unit or a label such as GmbH, EUR or
- * ID is the rewording a split needs. Each refusal says what is wrong, with the counts it compared, so the model can fix
- * the halves it wrote.
- */
-function splitChecked(whole: string, split: { shared: string; own: string }, to: string): void {
-  const all = noteData(whole);
-  const halves = [noteData(split.shared), noteData(split.own)] as const;
-  const inHalves = (pick: (d: NoteData) => Map<string, number>, k: string) => (pick(halves[0]).get(k) ?? 0) + (pick(halves[1]).get(k) ?? 0);
-  const held = (k: string) => inHalves((d) => d.body, k) + inHalves((d) => d.fields, k);
-  const kept = (k: string) => inHalves((d) => d.body, k) + inHalves((d) => d.stated, k);
-  const values = [...new Set([...all.body.keys(), ...all.fields.keys()])];
-  const lost = values.filter((k) => held(k) === 0);
-  const fewer: Fewer[] = values.filter((k) => held(k) > 0 && kept(k) < (all.body.get(k) ?? 0)).map((k) => ({ value: k, note: all.body.get(k)!, halves: kept(k) }));
-  const added = [...new Set(halves.flatMap((h) => [...h.body.keys(), ...h.fields.keys()]))].filter((k) => /\p{N}/u.test(k) && !all.body.has(k) && !all.fields.has(k));
-  const divided = [...new Set([all, ...halves].flatMap((d) => [...d.once.keys()]))].filter((k) => (all.once.get(k) ?? 0) !== inHalves((d) => d.once, k))
-    .map((k) => k.startsWith("table ") ? `the table under ${k.slice(6).split("\n")[0]}` : k);
-  const unlinked = !linksIn(split.own).includes(to);
-  if (!lost.length && !fewer.length && !added.length && !divided.length && !unlinked) return;
-  const words = [
-    lost.length ? `The halves leave out ${lost.join(", ")}: each number and ID of the note stays in at least one half.` : "",
-    fewer.length ? `The halves hold ${fewer.map((f) => `${f.value} ${f.halves} of the ${f.note} times`).join(", ")} the note's body does: each number and ID stays as often as the body holds it.` : "",
-    added.length ? `The halves add ${added.join(", ")}, which the note does not hold.` : "",
-    divided.length ? `Each table and each block mark lands whole in exactly one half: ${divided.join(", ")}.` : "",
-    unlinked ? `The own half links the shared half, ${wikiLink(to)}.` : "",
-  ].filter(Boolean);
-  throw new SplitRefused(lost, fewer, added, divided.length > 0, unlinked, `${words.join(" ")} Nothing was moved.`);
-}
-
-/**
  * A half of a split with who told each told line and when, the vault's person and its clock to the minute, as Save
- * writes it; only the shared half names told lines (SZ37). The model never writes that mark, so a line of either half
- * keeps a stamp only where the note, or another note of the vault, held it on that line, told or not, and a split that
- * added it would add numbers the note does not hold.
+ * writes it; only the shared half names told lines (SZ37).
  */
-function toldMarked(text: string, told: string[], person: string | undefined, now: Date, note: string, vault: () => Set<string>): string {
+function toldMarked(text: string, told: string[], person: string | undefined, now: Date): string {
   if (told.length && !person) throw refuse("told-no-person", "The vault names no person, so who told a fact cannot be written. Name the vault's person first. Nothing was moved.");
-  const out = markTold(text, told, toldAt(now), person ?? "", note, true, vault);
+  const out = markTold(text, told, toldAt(now), person ?? "");
   if (typeof out === "string") return out;
-  if (out.missing.length) throw refuse("told-missing", `The shared half holds no line ${out.missing.map((l) => JSON.stringify(l)).join(", ")} to mark as told. Give each told fact as the line the half holds. Nothing was moved.`);
-  throw refuse("stamp-typed", `The line ${out.stamped.map((l) => JSON.stringify(l)).join(", ")} carries who said it and when, which no note held on that line: the vault writes that mark, never the model. Give the line without it, or keep the line the note held word for word. Nothing was moved.`);
+  throw refuse("told-missing", `The shared half holds no line ${out.missing.map((l) => JSON.stringify(l)).join(", ")} to mark as told. Give each told fact as the line the half holds. Nothing was moved.`);
 }
 
 /**

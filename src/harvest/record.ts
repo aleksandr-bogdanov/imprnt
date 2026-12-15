@@ -1,4 +1,3 @@
-import type { Statement } from "./undone.ts";
 import { CoreError } from "../errors.ts";
 import { dropRecord, loadRecord, saveRecord, type Branch } from "../vault/branch.ts";
 
@@ -9,9 +8,8 @@ export interface HarvestHandle { vault: string; id: string }
  * One target a call of the harvest was to save: a new note by its title, or an existing note or card by its ID.
  * It stays outstanding from a refusal until a later saved call writes or keeps that target (HV19). One with
  * no key, such as a call that names nothing it saves, never clears.
- * `covering`: the ID a refused new note would have, or the note that already covers it; a later save of it redoes it.
  */
-export interface Item { key: string; what: string; covering?: string }
+export interface Item { key: string; what: string }
 
 /**
  * What core records of a running harvest, beside its branch's working copy, so `finish` decides from it and the vault,
@@ -28,10 +26,6 @@ export interface HarvestRecord extends Branch {
   /** Vault Check's findings before it started, to tell a new problem by (VC09 HV35). */
   findings: string[];
   outstanding: Item[];
-  /** Exact additions said again after Undo, for the publication check (HV40). */
-  restated?: Statement[];
-  /** The changed facts whose order could not be told, by their line, for the person to settle; no failure (HV37). */
-  unclear: { key: string; words: string }[];
 }
 
 /** The file a running harvest's record is kept in, beside its working copy. */

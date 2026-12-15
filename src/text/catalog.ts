@@ -118,7 +118,6 @@ const EN = {
     "  --vault <folder>          the vault for this start",
   // An answer for a program, such as the Hub, as one JSON object on one line.
   json: "{json}",
-  factUnclear: "the order is unclear, so nothing changed: the note says {old}, and this save says {line}. Ask which is current and save again with the answer.",
   savedNote: "{change}: {note}",
   keptSource: "kept the source at {path}.",
   refused: "refused: {words}",

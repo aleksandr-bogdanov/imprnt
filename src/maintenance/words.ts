@@ -4,7 +4,6 @@
 const list = (items: string[]) => items.join(", ");
 
 export const MAINTENANCE_WORDS = {
-  loses: (what: string[]) => `it would lose ${list(what.slice(0, 8))}${what.length > 8 ? ` and ${what.length - 8} more` : ""}`,
   newProblem: (words: string) => `it would add a problem: ${words.replace(/\.$/, "")}`,
   sharedFolder: (file: string) => `${file} is in a shared folder, which only the shared zone writes`,
   refusedChange: (what: string, why: string[]) => `Refused: ${what}, because ${why.join("; ")}.`,
@@ -12,7 +11,6 @@ export const MAINTENANCE_WORDS = {
   waitingFor: (changes: string[]) => `waiting for an answer to ${list(changes)}; answer the proposal before this small fix`,
   tooLate: (files: string[]) => `${list(files)} changed after this was proposed. Nothing changed. The next Vault Maintenance run checks it again.`,
   binary: (path: string) => `(the file ${path})`,
-  cut: (path: string) => `(cut here: the search tool's open reads the rest of ${path})`,
   keptFolder: (folder: string) => `keep ${folder} as an area folder`,
   noTitle: (id: string) => `${id} has no title, and only its own words can give it one.`,
   statusHistory: () => `its status field holds dated history`,
@@ -25,7 +23,6 @@ export const MAINTENANCE_WORDS = {
   linkFixed: (note: string, from: string, to: string) => `${note}: the link to ${from} points at ${to}`,
   pathLinked: (note: string, path: string) => `${note}: the path ${path} became a link`,
   headingMade: (note: string) => `${note}: a second title became a heading`,
-  archiveKept: (project: string) => `${project}: its Archive section lists its raw records`,
   swept: (file: string, days: number) => `removed ${file}, which no record has named for ${days} days`,
 
   // The questions for the model.
@@ -36,16 +33,13 @@ export const MAINTENANCE_WORDS = {
   askName: (note: string, name: string, target: string) => `${note} names ${name} in plain text. Does it mean ${target}?`,
   askTags: (a: string, b: string) => `The tags ${a} and ${b} look like one tag. Are they the same tag (which stays), or different?`,
   askItem: (item: string) => `${item} is not part of the vault. What does it become: a note, a file with a note, a control file, or scratch to remove?`,
-  askRaw: (note: string, record: string) => `${note} points to ${record} for its data. Does the note alone answer what the record answers? If not, give the data to copy in, word for word.`,
-  askBig: (note: string, words: number) => `${note} is ${words} words long. Compact it (the history lines to move), split it, or delete it?`,
+  askBig: (note: string, words: number) => `${note} is ${words} words long. Split it, or delete it?`,
   askRead: (note: string) => `Read ${note}: does it mix subjects (split it), hold too little to be useful (a stub), or neither?`,
   askShorter: (words: number, limit: number) => `The Vault Rules are ${words} words, over the limit of ${limit}. Write a shorter version of the vault's own part: the same rules in fewer words. Core's part stays.`,
 
   // What a judgement cannot be made into.
   noChoice: (question: string) => `the answer names no choice this question takes, so it stays open: ${question}`,
-  parsesAlready: (id: string) => `${id}'s frontmatter parses, so only its own problems are fixed, never the whole of it`,
-  linksAlready: (id: string) => `${id} links another note already, so no link is added`,
-  notAFix: (field: string) => `${field} holds a value already, and a small fix never changes a fact`,
+  notAFix: (field: string) => `${field} is not a field this note's type or shape has, or a field it has already`,
   noQuestion: (id: string) => `there is no question ${id} in this run`,
   notOfPair: (id: string) => `${id} is not one of the two notes`,
   needsPlace: (id: string) => `${id} needs its type, area or project`,
@@ -53,10 +47,6 @@ export const MAINTENANCE_WORDS = {
   titlesApart: () => `two different notes need titles that tell them apart`,
   unwritable: (id: string) => `${id}'s frontmatter cannot be written as given`,
   notALink: (target: string) => `${target} is not a note to link`,
-  notWordForWord: () => `the data to copy is not in the record word for word`,
-  notALine: (line: string) => `the note holds no line "${line}"`,
-  stampTyped: (line: string) => `the line "${line}" carries who said it and when, which no note held on that line: the vault writes that mark, never the model`,
-  currentFact: (line: string) => `"${line}" is a current fact, and every current fact stays in the note`,
   badBlocks: () => `each paragraph moves into exactly one note, and the title stays`,
   notShorter: () => `the shorter version must hold fewer words and keep Core's part as it is`,
 

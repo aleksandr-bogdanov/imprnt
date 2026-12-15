@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { CoreError, MoveRefused, SplitRefused } from "../errors.ts";
+import { CoreError, MoveRefused } from "../errors.ts";
 import { line } from "../text/catalog.ts";
 import { show } from "../text/out.ts";
 import { locateVault } from "../vault/locate.ts";
@@ -43,7 +43,7 @@ export function moveCommand(argv: string[]): number {
     return 0;
   } catch (e) {
     if (!json || !(e instanceof CoreError)) throw e;
-    show("out", line("json", { json: JSON.stringify({ status: "refused", code: e.code, words: e.message, ...(e instanceof SplitRefused ? { lost: e.lost, fewer: e.fewer, added: e.added, divided: e.divided, unlinked: e.unlinked } : {}), ...(e instanceof MoveRefused ? { why: e.why } : {}) }) }));
+    show("out", line("json", { json: JSON.stringify({ status: "refused", code: e.code, words: e.message, ...(e instanceof MoveRefused ? { why: e.why } : {}) }) }));
     return REFUSED;
   }
 }

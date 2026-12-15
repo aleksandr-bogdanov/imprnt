@@ -4,7 +4,7 @@ import { gitRun, showEach } from "../git/git.ts";
 import { markdownLines, parseNote, valuesOf } from "../notes/note.ts";
 import { noteIdOf } from "../notes/wiki.ts";
 import { changedPaths } from "../save/around.ts";
-import { isReplaced, isSeparator, lineFact, REPLACED, strikeless, successorOf, tableRows } from "../save/facts.ts";
+import { isSeparator, tableRows } from "../save/facts.ts";
 import { settingsOrDefaults } from "../settings/settings.ts";
 import { readText } from "../check/findings.ts";
 import { openVault } from "../vault/locate.ts";
@@ -18,8 +18,7 @@ import { commitOf } from "./undo.ts";
 // writes nothing.
 
 export interface NoteChange { id: string; title: string; change: "new" | "changed" | "removed"; shared: boolean; removed: number }
-/** `older`: a value added already replaced, as Save writes a fact said before the one the note holds (IG45). */
-export interface FactChange { note: string; fact: string | null; was: string | null; now: string; older?: true }
+export interface FactChange { note: string; fact: string | null; was: string | null; now: string }
 /** One step's change of a fact; `now` null where the step took it out. */
 type Delta = Omit<FactChange, "now"> & { now: string | null };
 export interface Changed { notes: NoteChange[]; facts: FactChange[] }
@@ -99,17 +98,22 @@ function composed(list: Delta[]): Delta[] {
   return out;
 }
 
-/** A line as a reader compares it: its words without strike marks, a replaced line's link, its block mark, its time or a heading's mark. */
-const plain = (line: string, row: boolean): string => lineFact(strikeless(line).replace(REPLACED, ""), row)?.text.replace(/^#{1,6}\s+/, "") ?? "";
+/** A line as a reader compares it: its words without a list mark, block mark, who-said-it mark or heading mark, a row's cells joined. */
+function plain(line: string, row: boolean): string {
+  let l = line.replace(/\r$/, "").replace(/ \^[A-Za-z0-9-]+[ \t]*(?=\|?[ \t]*$)/, "");
+  if (row) l = l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim()).join(" | ");
+  l = l.replace(/ ?\(said [0-9][0-9 T:.Z+-]*? by [^()]*\)(?=\s*(?:\|\s*)*$)/, "");
+  return l.trim().replace(/^(?:>\s*)+/, "").replace(/^(?:[-*+]|\d+[.)])[ \t]+/, "").replace(/^#{1,6}\s+/, "").replace(/\s+/g, " ").trim();
+}
 
 /**
- * How many words the body before has that the body after does not, a fact now struck through counting as kept: the
- * lines both hold are set aside, then the words of the rest are compared, each as often as it stands there.
+ * How many words the body before has that the body after does not: the lines both hold are set aside, then the words
+ * of the rest are compared, each as often as it stands there.
  */
 function removedWords(before: string, after: string): number {
   // A link counts as the words it shows, so a link the save turned into its note's name takes nothing out.
   const shown = (l: string) => l.replace(/\[\[([^\]|\n]+)(?:\|([^\]\n]*))?\]\]/g, (_, target: string, words?: string) => words?.trim() || basename(target.split("#")[0]!).replace(/-/g, " "));
-  // Save's marks and stamps go before a link is read as its words, which would leave the words of its mark behind.
+  // Save's marks go before a link is read as its words, which would leave the words of its mark behind.
   const read = (body: string) => body.split("\n").map((l) => shown(plain(l, /^\s*\|/.test(l)))).filter(Boolean);
   const left = new Map<string, number>();
   for (const k of read(parseNote(after).body)) left.set(k, (left.get(k) ?? 0) + 1);
@@ -136,24 +140,21 @@ function named(text: string): { fact: string | null; value: string } {
 }
 
 /**
- * A body's lines as facts are read from them: which are table rows, and which lines hold one. Every line of words does,
- * as the Save tool may replace any of them; a heading, a table's header and separator rows and a code block are the
- * note's frame, no fact (IG45).
+ * A body's lines as facts are read from them: which are table rows, and which lines hold one. Every line of words does;
+ * a heading, a table's header and separator rows and a code block are the note's frame, no fact (IG45).
  */
 function readBody(body: string) {
   const lines = body.split("\n");
   const code = markdownLines(body).map((l) => l.code);
   const rows = tableRows(lines);
   const frame = (i: number) => /^ {0,3}#{1,6}(?:\s|$)/.test(lines[i]!) || isSeparator(lines[i]!) || (rows.has(i) && i + 1 < lines.length && isSeparator(lines[i + 1]!));
-  return { lines, rows, code, isFact: (i: number) => !code[i] && !frame(i), text: (i: number) => plain(lines[i]!, rows.has(i)) };
+  return { lines, isFact: (i: number) => !code[i] && !frame(i), text: (i: number) => plain(lines[i]!, rows.has(i)) };
 }
 
 /**
- * Each fact one step added, changed or took out: a frontmatter value that changed, a line that is new or gone, a line
- * the step struck through with the line Save's mark says took its place, followed through every line that replaced it
- * in the step, the old value next to the new, and a line added struck through already, as Save adds a fact said before
- * the one the note holds. Which line replaced which is only ever what Save marked, whatever the line's form, a heading
- * included.
+ * Each fact one step added, changed or took out: a frontmatter value that changed, and a line that is new or gone. A
+ * line gone and a line new that name the same fact, such as "Dose: 50 mg" and "Dose: 75 mg", are one change, the old
+ * value next to the new.
  */
 function factsOf(title: string, before: string | null, after: string): Delta[] {
   const out: Delta[] = [];
@@ -169,54 +170,24 @@ function factsOf(title: string, before: string | null, after: string): Delta[] {
     const old = valuesOf(value).join(", ");
     if (!NOT_FACTS.has(key) && !Object.hasOwn(a.fields, key) && old) out.push({ note: title, fact: key, was: old, now: null });
   }
-  const bb = readBody(b?.body ?? "");
   // Lines are matched as often as each stands there, never as a set: a second payment row the same as the first is a
-  // fact of its own (VU20).
-  const count = (texts: string[]) => texts.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
-  const take = (m: Map<string, number>, t: string) => ((m.get(t) ?? 0) > 0 ? (m.set(t, m.get(t)! - 1), true) : false);
-  // Any line Save can replace was current, a heading too; only lines of words are facts of their own.
-  const live = count(bb.lines.flatMap((l, i) => (!bb.code[i] && !isReplaced(l) ? [bb.text(i)] : [])));
-  const struck = count(bb.lines.flatMap((l, i) => (!bb.code[i] && isReplaced(l) ? [bb.text(i)] : [])));
-  const ab = readBody(a.body);
-  const kept = count(ab.lines.flatMap((_, i) => (ab.code[i] ? [] : [ab.text(i)])));
-  for (let i = 0; i < bb.lines.length; i++) {
-    const text = bb.text(i);
-    if (bb.code[i] || !text || take(kept, text)) continue;
-    if (bb.isFact(i) && !isReplaced(bb.lines[i]!)) { const o = named(text); out.push({ note: title, fact: o.fact, was: o.value, now: null }); }
+  // fact of its own.
+  const factTexts = (r: ReturnType<typeof readBody>) => r.lines.flatMap((_, i) => (r.isFact(i) && r.text(i) ? [r.text(i)] : []));
+  const left = new Map<string, number>();
+  for (const t of factTexts(readBody(a.body))) left.set(t, (left.get(t) ?? 0) + 1);
+  const gone: string[] = [];
+  for (const t of factTexts(readBody(b?.body ?? ""))) {
+    if ((left.get(t) ?? 0) > 0) left.set(t, left.get(t)! - 1);
+    else gone.push(t);
   }
-  // A line struck through now is first one that was struck already, then one that was current and the step replaced,
-  // whichever copy stands where; any other was added struck. Each takes its match before the current lines do.
-  const was = new Map(ab.lines.flatMap((l, i) => {
-    if (!ab.isFact(i) || !isReplaced(l) || !ab.text(i)) return [];
-    return [[i, take(struck, ab.text(i)) ? "struck" : take(live, ab.text(i)) ? "current" : "added"] as const];
-  }));
-  const used = new Set<number>();
-  for (let i = 0; i < ab.lines.length; i++) {
-    if (used.has(i) || !ab.isFact(i)) continue;
-    const text = ab.text(i);
-    if (!text) continue;
-    if (isReplaced(ab.lines[i]!)) {
-      // A line added already struck through is a value from before the one the note holds, added with that status.
-      if (was.get(i) !== "current") {
-        const o = named(text);
-        if (was.get(i) === "added") out.push({ note: title, fact: o.fact, was: null, now: o.value, older: true });
-        continue;
-      }
-      // A fact that was current before the step and is struck through now: the line at the end of its replacements is its value now.
-      let at = successorOf(ab.lines, i, ab.rows);
-      for (let n = 0; at !== null && isReplaced(ab.lines[at]!) && n < ab.lines.length; n++) { used.add(at); at = successorOf(ab.lines, at, ab.rows); }
-      if (at === null) continue;
-      used.add(at);
-      const next = ab.text(at);
-      if (!next || next === text) continue;
-      const o = named(text);
-      const n = named(next);
-      out.push(o.fact !== null && o.fact === n.fact ? { note: title, fact: n.fact, was: o.value, now: n.value } : { note: title, fact: null, was: text, now: next });
-      continue;
-    }
-    if (take(live, text)) continue;
-    const n = named(text);
-    out.push({ note: title, fact: n.fact, was: null, now: n.value });
+  const added = factTexts(readBody(a.body)).filter((t) => (left.get(t) ?? 0) > 0 && (left.set(t, left.get(t)! - 1), true));
+  const pending = gone.map(named);
+  for (const t of added) {
+    const n = named(t);
+    const at = n.fact === null ? -1 : pending.findIndex((o) => o.fact === n.fact);
+    if (at >= 0) { out.push({ note: title, fact: n.fact, was: pending[at]!.value, now: n.value }); pending.splice(at, 1); }
+    else out.push({ note: title, fact: n.fact, was: null, now: n.value });
   }
+  for (const o of pending) out.push({ note: title, fact: o.fact, was: o.value, now: null });
   return out;
 }

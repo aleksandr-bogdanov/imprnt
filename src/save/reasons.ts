@@ -5,7 +5,7 @@ import type { Finding } from "../check/findings.ts";
 
 export type ReasonCode =
   | "UNPARSED" | "BAD_TYPE" | "UNKNOWN_FIELD" | "BAD_SUMMARY" | "NO_TAGS_OR_TITLE" | "MISSING_FIELDS" | "NOT_A_LINK"
-  | "BROKEN_LINK" | "UNLINKED" | "COVERED" | "DROPS" | "NAME_TOO_LONG" | "SHAPE" | "SHARED_LINKS_PRIVATE" | "DOCUMENT"
+  | "BROKEN_LINK" | "UNLINKED" | "COVERED" | "NAME_TOO_LONG" | "SHAPE" | "SHARED_LINKS_PRIVATE" | "DOCUMENT"
   | "BAD_SOURCE" | "NAME_TAKEN"
   // Reasons the fixed list has no line for, each from the rule named with it.
   | "PROBLEM" | "SHARED_FOLDER" | "STALE" | "NO_AREA" | "NOT_FOUND" | "APART" | "BAD_FACT" | "NO_NOTE"
@@ -41,7 +41,6 @@ export const REASONS = {
     ? `The note links no other note. Link the note it is about, such as the person it is about, or [[${person}]] for the vault's own person.`
     : "The note links no other note. Link the note it is about, such as a person or its project.",
   covered: (note: string, by: string) => `A note already covers this: ${note}, found by ${by}. Update that note instead, or say it is a different one and give this note a title that tells them apart.`,
-  drops: (items: string[]) => `The update drops ${list(items)}, which the person did not ask to remove. Keep them, mark a changed line as replaced, or name what the person asked to remove.`,
   nameTooLong: (name: string, most: number) => `The file name the title gives is longer than the file system takes, ${most} bytes: ${name}. It is never cut: give the note a shorter title.`,
   shape: (words: string) => `The note breaks a note shape the Vault Rules declare: ${words}`,
   sharedLinksPrivate: (words: string) => `A shared note links a private note: ${words}`,

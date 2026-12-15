@@ -1,10 +1,9 @@
 import { INDEX_FILE, REVIEW_FILE } from "../check/control.ts";
 import { TAGS_FILE } from "../check/tags.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { CoreError } from "../errors.ts";
-import { holdsName } from "../notes/mentions.ts";
-import { fingerprintIn } from "../vault/records.ts";
+import { linksIn } from "../notes/note.ts";
 import { isDocumentFile } from "../vault/layout.ts";
 import { listWiki, noteIdOf } from "../notes/wiki.ts";
 import { readSettings, SETTINGS_FILE, settingsOrDefaults } from "../settings/settings.ts";
@@ -30,8 +29,8 @@ export interface UndoResult {
 /**
  * Reverts any earlier commit of the vault, not only the last, as a new commit (X37). A revert that does not apply
  * cleanly is refused and leaves the vault as it was. Files in `files/` are outside git, so they stay, and so does a raw
- * record another note still names (IG46). A change that touched the shared zone is undone in both repositories or
- * neither (SZ17).
+ * record a note still links, so no link breaks (IG46). A change that touched the shared zone is undone in both
+ * repositories or neither (SZ17).
  */
 export function undo(folder: string, commit: string, now: Date = new Date(), mark?: string): UndoResult {
   const vault = openVault(folder);
@@ -74,7 +73,7 @@ export function commitOf(vault: string, commit: string): string {
 /**
  * The tree the vault would hold with `sha` reverted on top of `tip`, a commit or a tree, computed without changing
  * HEAD, the index or working files; and the raw records the revert would remove that must stay, because a note there
- * still names them (IG46). It refuses what cannot be undone, with nothing changed.
+ * still links them (IG46). It refuses what cannot be undone, with nothing changed.
  */
 export function previewRevert(vault: string, sha: string, tip: string): { tree: string; stays: string[] } {
   if (!gitRun(vault, ["rev-parse", "--verify", "-q", `${sha}^`]).ok || madeTheVault(vault).has(sha)) {
@@ -83,30 +82,20 @@ export function previewRevert(vault: string, sha: string, tip: string): { tree: 
   if (gitRun(vault, ["rev-parse", "--verify", "-q", `${sha}^2`]).ok) {
     throw new CoreError("JOIN_COMMIT", `${sha.slice(0, 7)} joins a harvest or a Vault Maintenance run into the vault, which is undone by its own changes. Nothing was changed. Undo those, as the list of changes names them.`);
   }
-  // References are checked in the revert's tree, after the note changes, and every protected record is kept (IG46).
+  // Links are read in the revert's tree, after the note changes (IG46).
   const preview = gitRun(vault, ["merge-tree", "--write-tree", `--merge-base=${sha}`, tip, `${sha}^`]);
   if (!preview.ok) throw new CoreError("UNDO_CONFLICT", `cannot undo ${sha.slice(0, 7)}: a later change touched the same lines. Nothing was changed. Undo the later change first, or change the note by a new save.`);
   const tree = preview.stdout.trim().split("\n")[0]!;
   const changed = git(vault, ["diff", "--no-renames", "--name-only", "-z", tip, tree]).split("\0").filter(Boolean);
   const gone = git(vault, ["diff", "--no-renames", "--name-only", "--diff-filter=D", "-z", tip, tree, "--", "raw"]).split("\0").filter(Boolean);
-  // An evergreen file is a binary in git, no text that names a record (DC26).
-  const retained = new Set(gone.filter((p) => !fingerprintIn(p.toLowerCase()) ||
-    git(vault, ["log", "-1", "--diff-filter=A", "--format=%H", "--", p]).trim() !== sha));
-  // The whole tree's text is read only when the undo would remove a raw record: nothing else can be kept by a mention.
-  const paths = gone.length ? git(vault, ["ls-tree", "-r", "--name-only", "-z", tree, "--", "wiki", "raw"]).split("\0").filter((p) => p && !isDocumentFile(p)) : [];
+  // The notes' text is read only when the undo would remove a raw record; an evergreen file is a binary, no note (DC26).
+  const paths = gone.length ? git(vault, ["ls-tree", "-r", "--name-only", "-z", tree, "--", "wiki"]).split("\0").filter((p) => p && !isDocumentFile(p)) : [];
   const listed = new Set(paths);
   // Shared repositories are unchanged by this revert and are not in the private repository's tree.
   const other = gone.length ? listWiki(vault, settingsOrDefaults(vault).sharedFolders).notes
     .filter((n) => !listed.has(n.path) && !changed.includes(n.path)).map((n) => readFileSync(join(vault, n.path), "utf8")) : [];
-  const texts = gone.length ? [...showEach(vault, tree, paths), ...other] : [];
-  const before = showEach(vault, tip, gone);
-  // Records that stay are part of the reference set too. Follow their mentions until the plan stops changing.
-  for (let count = gone.length ? -1 : 0; count !== retained.size;) {
-    count = retained.size;
-    const held = holdsName([...texts, ...before.filter((_, i) => retained.has(gone[i]!))]);
-    for (const p of gone) if (held(basename(p).replace(/\.[^.]*$/, ""))) retained.add(p);
-  }
-  const stays = [...retained];
+  const linked = new Set([...showEach(vault, tree, paths), ...other].flatMap(linksIn));
+  const stays = gone.filter((p) => linked.has(p) || linked.has(p.replace(/\.[^./]*$/, "")));
   if (changed.length && changed.every((p) => stays.includes(p)))
     throw new CoreError("UNDO_RECORDS_STAY", `${sha.slice(0, 7)} would change only raw records that must stay. Nothing was changed. Remove a raw record with a yes.`);
   if (!changed.length) throw new CoreError("ALREADY_UNDONE", `${sha.slice(0, 7)} is undone already: undoing it again changes nothing. Nothing was changed.`);

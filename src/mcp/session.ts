@@ -12,7 +12,7 @@ import type { Judgement } from "../maintenance/types.ts";
 import { parseNote } from "../notes/note.ts";
 import { readRules } from "../rules/rules.ts";
 import type { Fact } from "../save/facts.ts";
-import { save, type CheckNote, type SaveItem, type SaveRequest, type SaveSource } from "../save/save.ts";
+import { save, type SaveItem, type SaveRequest, type SaveSource } from "../save/save.ts";
 import { fileSource, readNamedFile } from "../save/source-file.ts";
 import { openNamed } from "../search/open.ts";
 import { search } from "../search/search.ts";
@@ -42,7 +42,7 @@ function items(notes: Args[]): SaveItem[] {
       return { text: n.text, area: n.area, different: n.different, where: n.where, names: n.names, told: n.told };
     }
     if (n.remove) return { id: n.id, remove: true, yes: n.yes === true };
-    return { id: n.id, text: n.text, read: n.read, facts: n.facts as Fact[] | undefined, removes: n.removes, names: n.names, told: n.told };
+    return { id: n.id, text: n.text, read: n.read, facts: n.facts as Fact[] | undefined, names: n.names, told: n.told };
   });
 }
 
@@ -129,10 +129,10 @@ export class Session {
     // A harvest never deletes, by the Documents tool either: its remove is a save's removal, which is left out (HV34).
     if (tool.name === "documents" && g.action === "remove") return harvestSave(h, () => ({ notes: [{ id: String(args().id), remove: true, yes: true }] }));
     if (tool.name === "save") {
-      return harvestSave(h, () => ({ ...this.saveRequest(args()), said: g.said }), itemsOf({ notes: Array.isArray(g.notes) ? g.notes : [] }));
+      return harvestSave(h, () => this.saveRequest(args()), itemsOf({ notes: Array.isArray(g.notes) ? g.notes : [] }));
     }
     if (g.action === "add") return harvestAdd(h, () => this.addRequest(args()), documentItems(g));
-    return harvestCall(h, (tree, check) => this.documents(tree, args(), check), documentItems(g), g.said);
+    return harvestCall(h, (tree) => this.documents(tree, args()), documentItems(g));
   }
 
   /** Where a read looks: a harvest's working copy when it names one, else the vault. */
@@ -197,13 +197,13 @@ export class Session {
     return openDocument(folder, a.id);
   }
 
-  private addRequest(a: Args): AddRequest & { said?: string } {
+  private addRequest(a: Args): AddRequest {
     needs(a.parts, "parts", "add");
-    return { parts: partsOf(a.parts), updates: a.updates ? items(a.updates) as AddRequest["updates"] : undefined, message: a.message, now: this.now(), said: a.said };
+    return { parts: partsOf(a.parts), updates: a.updates ? items(a.updates) as AddRequest["updates"] : undefined, message: a.message, now: this.now() };
   }
 
   /** A documents call that writes, into the vault or a harvest's working copy. */
-  private documents(folder: string, a: Args, check?: CheckNote): unknown {
+  private documents(folder: string, a: Args): unknown {
     const now = this.now();
     switch (a.action) {
       case "add":
@@ -212,7 +212,7 @@ export class Session {
         needs(a.id, "the card's id", "sent");
         needs(a.to, "to", "sent");
         needs(a.chat, "chat", "sent");
-        return sent(folder, { id: a.id, to: a.to, chat: a.chat, at: now }, check);
+        return sent(folder, { id: a.id, to: a.to, chat: a.chat, at: now });
       default:
         needs(a.id, "the card's id", "remove");
         return remove(folder, { id: a.id, yes: a.yes === true, now });

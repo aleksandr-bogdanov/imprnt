@@ -1,5 +1,5 @@
 import { findingKey } from "../check/findings.ts";
-import { git, head, showEach } from "../git/git.ts";
+import { git, head } from "../git/git.ts";
 import { parseNote } from "../notes/note.ts";
 import { noteIdOf } from "../notes/wiki.ts";
 import { changedPaths, hasAround, commitAround, NOT_A_BREAK, type Around } from "../save/around.ts";
@@ -12,7 +12,6 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { harvestTrailers } from "./point.ts";
 import { endRecord, readRecord, type HarvestHandle, type HarvestRecord } from "./record.ts";
-import { leftOut } from "./undone.ts";
 import { requireReadable } from "../vault/readable.ts";
 import { readSettings } from "../settings/settings.ts";
 import { catchUpZone, takeView, zoneSaved } from "../zone/staged.ts";
@@ -36,8 +35,6 @@ export type FinishAnswer =
     notes: HarvestedNote[];
     /** Each save's commit, which the Undo tool reverts (HV13 X37). */
     commits: string[];
-    /** The changed facts whose order could not be told: ask the person which is current. No failure (HV37). */
-    unclear: string[];
     /** What was written around core's tools, in the harvest's copy and in the vault, with what it breaks and its Undo (X39). */
     around: Around[];
   }
@@ -121,15 +118,6 @@ function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fa
       try { joined = joinBranch(vault, r, { message, keepEmpty: !!trailers, now }); } catch (e) { return fail([FAILURE.checkUnfinished(why(e))]); }
       // The vault's side stays: a clash on a note fails the harvest, and the vault is not touched (HV33).
       if ("clashes" in joined) return fail([FAILURE.sameLines(joined.clashes.map(idOf))]);
-      const paths = changedPaths(r.tree, head(vault)!, joined.tip).map((c) => c.path).filter((p) => noteIdOf(p) !== null);
-      const live = showEach(vault, head(vault)!, paths);
-      const next = showEach(r.tree, joined.tip, paths);
-      const { check } = leftOut(vault, undefined, r.point, r.restated);
-      const undone = paths.flatMap((path, i) => {
-        const reason = check({ id: idOf(path), path, before: live[i]!, after: next[i]!, item: null }, []);
-        return reason ? [reason.words] : [];
-      });
-      if (undone.length) return fail(undone);
       const before = new Set(r.findings);
       const added = joined.findings.filter((f) => !before.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind));
       if (added.length) return fail([FAILURE.problems(added.map((f) => f.words))]);
@@ -156,9 +144,8 @@ function merged(vault: string, r: HarvestRecord, now: Date, around: Around[], fa
     }
     const updated = saved.filter((n) => n.change === "changed").map((n) => n.title);
     const made = saved.filter((n) => n.change === "new").map((n) => n.title);
-    const unclear = r.unclear.map((u) => u.words);
-    const text = [saved.length ? HARVEST_WORDS.saved(updated, made) : HARVEST_WORDS.nothing, ...unclear].join("\n");
-    return { status: "saved", text, notes: saved, commits, unclear, around: around.filter(hasAround) };
+    const text = saved.length ? HARVEST_WORDS.saved(updated, made) : HARVEST_WORDS.nothing;
+    return { status: "saved", text, notes: saved, commits, around: around.filter(hasAround) };
   });
 }
 

@@ -2,16 +2,15 @@ import { ABSOLUTE, replacePath } from "../notes/paths.ts";
 import { wikiLink } from "../notes/links.ts";
 import { readFileSync, statSync } from "node:fs";
 import { basename, join, posix, win32 } from "node:path";
-import { recordsNamedBy, type WikiNoteRead } from "../check/findings.ts";
+import type { WikiNoteRead } from "../check/findings.ts";
 import { fileOfCard } from "../documents/cards.ts";
 import { git, showEach } from "../git/git.ts";
 import { holdsName, namesChanged } from "../notes/mentions.ts";
-import { linksIn, outsideCode, markdownLines, parseNote, splitArchive, valuesOf } from "../notes/note.ts";
-import { typeOf } from "../save/shape.ts";
+import { linksIn, outsideCode, markdownLines, parseNote, valuesOf } from "../notes/note.ts";
 import { openRecord } from "../search/open.ts";
 import { readSettings } from "../settings/settings.ts";
 import { fingerprintIn, walk } from "../vault/records.ts";
-import { rewriteLinks, withArchive } from "./links.ts";
+import { rewriteLinks } from "./links.ts";
 import type { Base } from "./change.ts";
 import type { Change, Listed } from "./types.ts";
 import { MAINTENANCE_WORDS as W } from "./words.ts";
@@ -63,7 +62,7 @@ export function brokenLinkFixes(tree: string, seen: Base): Change[] {
       const to = one[0]!;
       const text = rewriteLinks(n.text, (x) => (x === t ? to : null));
       if (text === n.text) continue;
-      out.push({ key: `link:${n.id}:${t}`, what: W.linkFixed(titleOf(n), t, to), small: true, writes: [{ path: n.path, text }], rests: linesWith(n.text, t), reads: [], loss: { links: { [t]: to } } });
+      out.push({ key: `link:${n.id}:${t}`, what: W.linkFixed(titleOf(n), t, to), small: true, writes: [{ path: n.path, text }], rests: linesWith(n.text, t), reads: [], moved: { [t]: to } });
     }
   }
   return out;
@@ -91,7 +90,7 @@ export function pathFixes(tree: string, vault: string, seen: Base): { changes: C
       if (target === null) { listed.push({ what: rel?.startsWith("raw/") ? W.rawPath(titleOf(n), p) : W.outsidePath(titleOf(n), p), about: [n.id, p] }); continue; }
       const link = wikiLink(target);
       const text = lines.map((l, i) => (code[i] ? l : replacePath(l, p, link))).join("\n");
-      changes.push({ key: `path:${n.id}:${p}`, what: W.pathLinked(titleOf(n), p), small: true, writes: [{ path: n.path, text }], rests: linesWith(n.text, p), reads: [], loss: { subs: [[p, link]] } });
+      changes.push({ key: `path:${n.id}:${p}`, what: W.pathLinked(titleOf(n), p), small: true, writes: [{ path: n.path, text }], rests: linesWith(n.text, p), reads: [] });
     }
   }
   return { changes, listed };
@@ -110,7 +109,7 @@ export function headingFixes(tree: string, seen: Base): Change[] {
     const lines = body.split("\n");
     for (const i of titles.slice(1)) lines[i] = lines[i]!.replace(/^(\s{0,3})#/, "$1##");
     const text = headOf(n) + lines.join("\n");
-    out.push({ key: `heading:${n.id}`, what: W.headingMade(titleOf(n)), small: true, writes: [{ path: n.path, text }], rests: titles.slice(1).map((i) => marks[i]!.line), reads: [], loss: {} });
+    out.push({ key: `heading:${n.id}`, what: W.headingMade(titleOf(n)), small: true, writes: [{ path: n.path, text }], rests: titles.slice(1).map((i) => marks[i]!.line), reads: [] });
   }
   return out;
 }
@@ -121,39 +120,6 @@ export function projectOf(n: Pick<WikiNoteRead, "id" | "fields">): string | null
   if (linked) return linked;
   const m = n.id.match(/^projects\/([^/]+)\//);
   return m ? `projects/${m[1]}` : null;
-}
-
-/**
- * Each project note's Archive section kept current: a line for each raw record a note of the project names that the
- * section does not list, and the line of a listed record that is gone taken out (VU38 IG50).
- */
-export function archiveFixes(tree: string, seen: Base): Change[] {
-  const { all: notes, own } = notesOf(tree, seen);
-  const out: Change[] = [];
-  for (const p of own) {
-    if (typeOf(p) !== "project") continue;
-    const members = notes.filter((n) => n.id === p.id || projectOf(n) === p.id);
-    // Each record by the path it is kept under, however a link names it.
-    const named = new Map<string, string>();
-    for (const n of members) {
-      for (const t of [...recordsNamedBy(n), ...linksIn(n.body)]) {
-        const at = recordAt(tree, t);
-        if (at && !named.has(at)) named.set(at, t);
-      }
-    }
-    const listed = linksIn(splitArchive(p.body).archive).filter((t) => t.startsWith("raw/"));
-    const has = new Set(listed.map((t) => recordAt(tree, t)).filter(Boolean));
-    const add = [...named].filter(([at]) => !has.has(at)).map(([, t]) => t);
-    const gone = listed.filter((t) => recordAt(tree, t) === null);
-    const removed: number[] = [];
-    const body = withArchive(bodyOf(p), add, gone, removed);
-    if (body === bodyOf(p)) continue;
-    const text = headOf(p) + body;
-    const offset = headOf(p).split("\n").length - 1;
-    const lines = Object.fromEntries(removed.map((i) => [offset + i, ""]));
-    out.push({ key: `archive:${p.id}`, what: W.archiveKept(titleOf(p)), small: true, writes: [{ path: p.path, text }], rests: [...add, ...gone], reads: [], loss: { lines: { [p.path]: lines } } });
-  }
-  return out;
 }
 
 /**
@@ -175,7 +141,7 @@ export function sweepFixes(tree: string, seen: Base, now: Date, days: number, pe
   return files.filter((f) => changed.has(f) && changed.get(f)! < cutoff.getTime()
     && !mentioned(basename(f))).map((f) => ({
       key: `sweep:${f}`, what: W.swept(basename(f), days), small: true,
-      writes: [{ path: f, remove: true }], rests: [f], reads: [], loss: {},
+      writes: [{ path: f, remove: true }], rests: [f], reads: [],
     }));
 }
 
