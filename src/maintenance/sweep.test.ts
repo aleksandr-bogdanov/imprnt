@@ -42,7 +42,7 @@ function deleteCard(id: string, days: number): void {
   dated(days, () => expect(remove(k.t.vault, { id, yes: true, now: NOW }).status).toBe("saved"));
 }
 
-test("[DC02][VU12] two document cards that share a name are never merged: the pair is listed, and each card keeps its own file", () => {
+test("[DC02][VU12] two document cards that share a name are never merged: no question pairs them, and each card keeps its own file", () => {
   const add2 = (title: string, bytes: string) => {
     const a = add(k.t.vault, { parts: [{ file: new TextEncoder().encode(bytes), ext: ".jpg", document: "yes", card: card(title), area: "life" }], now: NOW });
     if (a.status !== "saved" || !("kept" in a)) throw new Error(JSON.stringify(a));
@@ -55,7 +55,6 @@ test("[DC02][VU12] two document cards that share a name are never merged: the pa
   const scan = add2("Warranty scan", "scan bytes");
   const s = k.start();
   expect(s.candidates.filter((c) => c.notes.some((n) => n.id === original.card) && c.notes.some((n) => n.id === scan.card))).toEqual([]);
-  expect(s.listed.filter((l) => l.about.includes(original.card) && l.about.includes(scan.card))).toHaveLength(1);
   k.done(k.end(s));
   expect(k.t.has(`wiki/${original.card}.md`)).toBe(true);
   expect(k.t.has(`wiki/${scan.card}.md`)).toBe(true);
@@ -81,7 +80,7 @@ test("[VU37][DC22][IG35] the sweep counts from when a record last named a file, 
   // A file a record names is never swept, so no removal of one is even tried.
   expect(s.refused).toEqual([]);
   // The sweep needs no yes: its removals are no proposals.
-  expect(s.proposals.map((p) => p.what)).toEqual(["remove the raw record 2026-11-01-list-aaaaaa.md"]);
+  expect(s.proposals.map((p) => p.what)).toEqual([]);
   expect(s.fixed.map((f) => f.key).sort()).toEqual([`sweep:${old.file}`]);
   expect(k.t.has(old.file)).toBe(true);
   const end = k.done(endRun(s.run, { now: new Date() }));

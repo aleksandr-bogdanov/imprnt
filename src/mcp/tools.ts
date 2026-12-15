@@ -69,34 +69,23 @@ const NOTE = obj({
 const HARVEST = text("The harvest this call belongs to, as harvest start named it.");
 
 const flag = (description: string): Schema => ({ type: "boolean", description });
-const named = (description: string): Schema => ({ type: "object", description });
 
 /** The model's answer to one question of a Vault Maintenance run: only the fields its question asks for (VU04). */
 const JUDGEMENT = obj({
   candidate: text("The question's ID, as the run gave it."),
-  uncertain: flag("The evidence is thin: nothing is proposed, and the question goes to the person."),
-  same: flag("Two notes or tags are about the same one."),
-  keep: text("With same: the note or tag that stays."),
-  body: text("With same: the merged body, when you write it."),
-  different: flag("Two notes or tags are about different ones."),
-  titles: named("With different: each note's ID and its new title."),
-  place: named("A stray folder's notes: each note's ID and its type, area or project."),
-  fields: named("A note that breaks the rules: the fields to set, null to remove one. Changing or removing a value a field holds waits for the person's yes."),
-  rename: named("A note that breaks the rules: each field to rename and its new name."),
-  frontmatter: text("A note that breaks the rules: its repaired frontmatter."),
-  status: text("A note that breaks the rules: its current status."),
-  link: text("A note that breaks the rules: a link to add."),
-  means: flag("A plain name: whether it means that note."),
-  becomes: { type: "string", enum: ["note", "file", "control", "scratch"], description: "An unknown item: what it becomes." },
-  note: obj({ text: text("The note's whole text."), area: text("Its area.") }, ["text"], "An unknown item made a note: its text and area."),
-  split: {
-    type: "array", description: "A note to split: each new note's title, fields, area and the paragraphs that move into it.",
-    items: obj({ title: text("Its title."), fields: named("Its fields."), area: text("Its area."), blocks: { type: "array", items: { type: "integer" }, description: "The paragraphs, by their numbers." } }, ["title", "fields", "blocks"]),
-  },
-  remove: flag("An oversized note: delete it."),
-  stub: flag("A note read for its use holds almost nothing."),
-  fine: flag("A note read for its use needs no change."),
-  rules: text("The Vault Rules over their limit: the whole shorter file."),
+  same: flag("Duplicate: the two notes are about the same one."),
+  keep: text("With same: the ID of the note that stays."),
+  body: text("With same: the merged body with its title, when you write it. Left out, the kept note gets both bodies."),
+  different: flag("Duplicate: the two notes are about different ones."),
+  uncertain: flag("Duplicate: too little to tell. The person is told, and nothing is proposed."),
+  split: obj({
+    body: text("The long note's own new body, with its title."),
+    notes: { type: "array", minItems: 1, items: obj({ text: text("A new note, whole: its frontmatter and body, with a link to the note it came from."), area: text("The area folder of a new note of type note.") }, ["text"]) },
+  }, ["body", "notes"], "Length: split the note into itself and these new notes."),
+  trim: text("Length: the note's whole shorter body, with its title."),
+  remove: flag("Length: delete the note."),
+  fine: flag("Length: leave the note as it is."),
+  summary: text("Summary: the new, shorter summary."),
 }, ["candidate"]);
 
 export const TOOLS: Tool[] = [
@@ -232,12 +221,14 @@ export const TOOLS: Tool[] = [
   {
     name: "maintenance",
     description:
-      "Tidy the vault with Vault Maintenance, when the person asks. start begins a run and answers with what code fixed, the questions " +
-      "for you to judge and the proposals waiting for the person. answer takes your judgements and the person's answers. Show each " +
-      "proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them. end ends the run, and " +
-      "only then do its fixes reach the vault. Each reply shows a page of what is open, and waiting counts what comes in the " +
-      "next replies, as you answer. A run has a time limit: call end before it, once you have judged what you can, even with " +
-      "questions or proposals still waiting, since the next run asks them again.",
+      "Tidy the whole vault with Vault Maintenance. Run it only when the person asks to tidy the vault, never to change one note: " +
+      "save does that. start begins a run. It answers with what code fixed and a small batch of questions, the worst first, and more " +
+      "counts those left for the next run. A question is about two notes that may be duplicates, a note that is too long, or a summary " +
+      "that is too long. It carries titles and summaries only: open a note with search when you need its text. answer takes your " +
+      "judgements and the person's answers. A new summary goes in by itself; a merge, a split, a shorter body or a deletion is a " +
+      "proposal. Show each proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them. " +
+      "end ends the run, and only then do its small fixes reach the vault. A run has a time limit: call end before it, even with " +
+      "questions or proposals still open, since the next run asks them again.",
     inputSchema: obj({
       action: { type: "string", enum: ["start", "answer", "end"] },
       run: text("With answer and end: the run, as start named it."),

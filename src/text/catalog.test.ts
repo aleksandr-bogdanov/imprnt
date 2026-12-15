@@ -9,7 +9,7 @@ import { CATALOG, line } from "./catalog.ts";
 
 test("[X18] the catalog and model instructions capitalize Core and Hub as product names, keeping CLI words", () => {
   for (const text of [
-    ...Object.values(CATALOG.en), REASONS.sharedFolder(), MAINTENANCE_WORDS.notShorter(),
+    ...Object.values(CATALOG.en), REASONS.sharedFolder(), MAINTENANCE_WORDS.newNote(),
     JSON.stringify(TOOLS), VAULT_BRIEF, CORE_RULES, README,
   ]) {
     // The command a person types keeps its lowercase CLI word; only prose must say Core and Hub.

@@ -1117,9 +1117,11 @@
   },
   "VC38": {
     "page": "103-vault-check.md",
-    "heading": "What does it find?",
-    "unit": 2,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VC39": {
     "page": "103-vault-check.md",
@@ -1690,9 +1692,11 @@
   },
   "RL20": {
     "page": "107-rules.md",
-    "heading": "How do the rules stay small?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "RL22": {
     "page": "107-rules.md",
@@ -1806,27 +1810,31 @@
   },
   "VU11": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU12": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
+    "heading": "What does it ask about?",
     "unit": 7,
     "test": "auto"
   },
   "VU13": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
+    "heading": "What does code fix by itself?",
     "unit": 7,
     "test": "auto"
   },
   "VU14": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU15": {
     "page": "109-vault-maintenance.md",
@@ -1842,15 +1850,19 @@
   },
   "VU17": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU18": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU19": {
     "page": "109-vault-maintenance.md",
@@ -1892,9 +1904,11 @@
   },
   "VU25": {
     "page": "109-vault-maintenance.md",
-    "heading": "With the Hub",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU26": {
     "page": "109-vault-maintenance.md",
@@ -1958,13 +1972,13 @@
   },
   "VU36": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it do with raw records and files?",
+    "heading": "What does the legacy pass do?",
     "unit": "later",
     "test": "auto"
   },
   "VU37": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it do with raw records and files?",
+    "heading": "What does code fix by itself?",
     "unit": 7,
     "test": "auto"
   },
@@ -1978,19 +1992,21 @@
   },
   "VU39": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
+    "heading": "What does it ask about?",
     "unit": 7,
     "test": "auto"
   },
   "VU40": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU41": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
+    "heading": "What does code fix by itself?",
     "unit": 7,
     "test": "auto"
   },
@@ -2004,43 +2020,59 @@
   },
   "VU43": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
+    "heading": "What does it ask about?",
     "unit": 7,
     "test": "auto"
   },
   "VU44": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU45": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU46": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU47": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU48": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it do with raw records and files?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU49": {
     "page": "109-vault-maintenance.md",
     "heading": "When does it run?",
+    "unit": 7,
+    "test": "auto"
+  },
+  "VU50": {
+    "page": "109-vault-maintenance.md",
+    "heading": "What does it ask about?",
     "unit": 7,
     "test": "auto"
   },

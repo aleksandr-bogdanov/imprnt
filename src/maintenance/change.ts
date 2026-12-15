@@ -2,17 +2,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { findingKey, readText, see } from "../check/findings.ts";
 import { gitRun } from "../git/git.ts";
-import { fingerprintOf, linksIn } from "../notes/note.ts";
+import { fingerprintOf, parseNote, wordCount } from "../notes/note.ts";
 import { noteIdOf } from "../notes/wiki.ts";
 import { readRules, splitRules } from "../rules/rules.ts";
 import { readShapes } from "../rules/shapes.ts";
-import { commitAround, NOT_A_BREAK } from "../save/around.ts";
-import { saveIn } from "../save/save.ts";
+import { NOT_A_BREAK } from "../save/around.ts";
 import { shapeReasons } from "../save/shape.ts";
 import { readSettings } from "../settings/settings.ts";
-import { locked } from "../vault/lock.ts";
 import { writeVault, type FileWrite } from "../vault/write.ts";
-import { recordAt } from "./fixes.ts";
 import type { Change, Done, Proposal, StoredWrite } from "./types.ts";
 import { MAINTENANCE_WORDS as W } from "./words.ts";
 
@@ -27,28 +24,25 @@ export const RESTS_TRAILER = "Maintenance-Rests";
 export const restsOf = (lines: string[]) =>
   fingerprintOf([...new Set(lines.map((l) => l.replace(/\s+/g, " ").trim()))].sort().join("\n"));
 
-const messageOf = (c: Change) => `Vault Maintenance: ${c.what}\n\n${c.line ? `${c.line}\n\n` : ""}${CHANGE_TRAILER}: ${c.key}\n${RESTS_TRAILER}: ${restsOf(c.rests)}`;
+const messageOf = (c: Change) => `Vault Maintenance: ${c.what}\n\n${CHANGE_TRAILER}: ${c.key}\n${RESTS_TRAILER}: ${restsOf(c.rests)}`;
 
 const toWrites = (ws: StoredWrite[]): FileWrite[] =>
-  ws.map((w) => ({ path: w.path, bytes: w.remove ? null : w.base64 !== undefined ? Buffer.from(w.base64, "base64") : w.text! }));
+  ws.map((w) => ({ path: w.path, bytes: w.remove ? null : w.text! }));
 
 /** Vault Check's reading of a folder before a change, which every change of one call compares with (VU21). */
 export type Base = ReturnType<typeof see>;
 
 /**
- * Normalize a change, then return null if already settled, or its refusal reasons (empty when allowed): every new
- * problem it would add, all at once (VU21). A kept record is never replaced: the one write helper refuses it.
+ * Why a change is refused, empty when it is allowed, or null when the folder already holds it: every new
+ * problem it would add, all at once (VU21).
  */
 function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir): string[] | null {
-  // A move or merge can already be settled: a path being written must never also be removed.
-  const kept = new Set(c.writes.filter((w) => !w.remove).map((w) => w.path));
-  c.writes = c.writes.filter((w) => !w.remove || !kept.has(w.path));
   if (toWrites(c.writes).every((w) => {
     const path = join(dir, w.path);
     return w.bytes === null ? !existsSync(path) : existsSync(path) && readFileSync(path).equals(Buffer.from(w.bytes));
   })) return null;
   const out: string[] = [];
-  // A shared folder is its own repository, which only the hub's shared zone writes (IG04 VU31).
+  // A shared folder is its own repository, which only the hub's shared zone writes (IG04).
   const shared = readSettings(dir).sharedFolders;
   for (const w of c.writes) if (shared.some((f) => w.path.startsWith(`${f}/`))) out.push(W.sharedFolder(basename(w.path)));
   // Duplicate pairs follow both notes, even when only the second moves. Link targets follow only
@@ -59,17 +53,15 @@ function refusals(dir: string, now: Date, c: Change, base: Base, checkDir = dir)
   const fresh = see(checkDir, now, toWrites(c.writes)).findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind));
   out.push(...fresh.map((f) => W.newProblem(f.words)));
 
-  // The Save tool's checks of each note it writes, against what that note, or the note it came from, broke before.
+  // The Save tool's checks of each note it writes, against what that note broke before.
   const settings = readSettings(dir);
   const shapes = readShapes(splitRules(readRules(dir)).own).shapes;
-  const from = new Map(Object.entries(c.moved ?? {}).filter(([a]) => base.notes.some((n) => n.id === a)).map(([a, b]) => [b, a]));
   for (const w of c.writes) {
     const id = noteIdOf(w.path);
     if (w.remove || id === null) continue;
     const was = readText(dir, w.path);
-    const source = was ?? (from.has(id) ? readText(dir, `wiki/${from.get(id)}.md`) : null);
     const name = was === null ? basename(id) : "";
-    const known = new Set(source === null ? [] : shapeReasons(settings, shapes, id, source, name).map((r) => r.words));
+    const known = new Set(was === null ? [] : shapeReasons(settings, shapes, id, was, name).map((r) => r.words));
     for (const r of shapeReasons(settings, shapes, id, w.text!, name)) if (!known.has(r.words)) out.push(W.newProblem(r.words));
   }
   return out;
@@ -100,7 +92,7 @@ export function movedInVault(vault: string, base: string, paths: string[], writt
     const r = gitRun(vault, ["show", `${base}:${path}`]);
     return r.ok ? fingerprintOf(r.stdout) : null;
   };
-  return paths.filter((p) => !p.startsWith("files/") && fpAt(vault, p) !== expected(p));
+  return paths.filter((p) => fpAt(vault, p) !== expected(p));
 }
 
 const pathsOf = (c: Change) => [...new Set([...c.writes.map((w) => w.path), ...c.reads])];
@@ -117,48 +109,42 @@ export function propose(vault: string, tree: string, base: string, written: Reco
   const moved = movedInVault(vault, base, pathsOf(c), written);
   if (moved.length) return { refused: [W.changedDuringRun(moved.map((p) => basename(p)))] };
   const read = pathsOf(c).map((path) => ({ path, tree: fpAt(tree, path) }));
-  const preview = c.writes.map((w) => ({
-    path: w.path,
-    was: w.base64 !== undefined ? null : readText(tree, w.path),
-    now: w.remove ? null : w.base64 !== undefined ? W.binary(w.path) : w.text!,
-  }));
-  return { proposal: { id, change: c, preview, read } };
+  return { proposal: { id, change: c, preview: c.writes.map((w) => shown(w.path, readText(tree, w.path), w.remove ? null : w.text!)), read } };
+}
+
+/** The most characters of changed lines a preview shows on each side of one file. */
+const MOST_SHOWN = 1000;
+
+/**
+ * One file of a proposal, small enough to read: each side starts with the note's title, then holds only the lines that
+ * side alone has. A note that goes is its title, and a new one its title and size (VU24).
+ */
+function shown(path: string, was: string | null, now: string | null): Proposal["preview"][number] {
+  const heading = (text: string) => `# ${parseNote(text).title ?? basename(path, ".md")}`;
+  if (was === null || now === null) return { path, was: was === null ? null : heading(was), now: now === null ? null : `${heading(now)}\n${W.size(wordCount(now))}` };
+  const side = (text: string, other: string) => {
+    const there = new Set(other.split("\n"));
+    const lines = text.split("\n").filter((l) => l.trim() && !there.has(l) && l !== heading(text)).join("\n");
+    return [heading(text), lines.slice(0, MOST_SHOWN), ...(lines.length > MOST_SHOWN ? [W.cut(lines.length - MOST_SHOWN)] : [])].filter(Boolean).join("\n");
+  };
+  return { path, was: side(was, now), now: side(now, was) };
 }
 
 /**
  * Applies a change the person said yes to, on its own: refused when any path it reads or writes changed since the
  * proposal (VU27), checked against the run's copy, then committed in the vault, where it stays whatever the run does
- * (VU30), and the same on the run's copy, so its branch joins the vault with no clash. A note made from an unknown item
- * goes into the notes through the Save tool, with its checks, and the item goes in that same commit (VU40 VU29).
+ * (VU30), and the same on the run's copy, so its branch joins the vault with no clash.
  */
 export function approve(vault: string, tree: string, base: string, written: Record<string, string | null>, now: Date, p: Proposal): { done: Done } | { refused: string[] } | { nothing: true } {
   const late = [...movedInVault(vault, base, p.read.map((r) => r.path), written), ...p.read.filter((r) => fpAt(tree, r.path) !== r.tree).map((r) => r.path)].map((p) => basename(p));
   if (late.length) return { refused: [W.tooLate(late)] };
   const c = p.change;
   const seen = see(vault, now);
-  // Another session can name an unused record after its removal was proposed. The approval holds the vault lock.
-  if (c.key.startsWith("unrecord:")) {
-    const record = c.key.slice("unrecord:".length);
-    const linked = seen.notes.filter((n) => linksIn(n.text).some((target) => recordAt(vault, target) === record));
-    if (linked.length) return { refused: [W.tooLate(linked.map((n) => basename(n.path)))] };
-  }
   // Preserve the proposal's branch text, but check its writes against every note now in the live vault.
   const why = refusals(tree, now, c, seen, vault);
   if (why === null) return { nothing: true };
   if (why.length) return { refused: why };
-  let commit: string | null = null;
-  for (const dir of [vault, tree]) {
-    if (!c.save) {
-      const r = writeVault(dir, toWrites(c.writes), messageOf(c));
-      commit ??= r.commit;
-      continue;
-    }
-    // The note goes in through the Save tool, and the item's removal in the same commit (VU29).
-    const s = c.save;
-    const req = { notes: [{ text: s.text, area: s.area }], ...(s.file ? { source: { what: s.file.what, file: Buffer.from(s.file.base64, "base64"), ext: s.file.ext } } : {}), message: messageOf(c), now };
-    const a = locked(dir, () => saveIn(dir, req, commitAround(dir, now), undefined, toWrites(c.writes.filter((w) => !s.leaves.includes(w.path)))));
-    if (a.status !== "saved") return { refused: a.status === "refused" ? a.reasons.map((r) => r.words) : [W.unwritable(s.text.slice(0, 40))] };
-    commit ??= a.commit;
-  }
+  const { commit } = writeVault(vault, toWrites(c.writes), messageOf(c));
+  writeVault(tree, toWrites(c.writes), messageOf(c));
   return { done: { key: c.key, what: c.what, commit } };
 }

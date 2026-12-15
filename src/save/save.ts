@@ -147,7 +147,7 @@ export function save(folder: string, req: SaveRequest, placed?: Map<SaveItem, st
   // The zone is held with the vault from the first read to the last write, so no sync changes it in between (SZ17 SY18).
   return holdingBoth(vault, zoneOf(vault, settingsOrDefaults(vault)), () => {
     const now = req.now ?? new Date();
-    return saveIn(vault, { ...req, now }, commitAround(vault, now), undefined, [], placed);
+    return saveIn(vault, { ...req, now }, commitAround(vault, now), undefined, placed);
   });
 }
 
@@ -181,10 +181,8 @@ export interface CardWrite {
 
 /**
  * The Save tool's checks and its one write, inside the vault's lock and after the commit of what was written around it.
- * `also` goes into the same write, such as the removal of the unknown item a note is made from, so one Undo brings it
- * back (VU40 VU29).
  */
-export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, also: FileWrite[] = [], ids?: Map<SaveItem, string>): SaveAnswer {
+export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: Around, cards?: Cards, ids?: Map<SaveItem, string>): SaveAnswer {
   const now = req.now;
   const rules = readRules(vault);
   const settings = readSettings(vault);
@@ -375,7 +373,6 @@ export function saveIn(vault: string, req: SaveRequest & { now: Date }, around: 
   for (const p of plans) if (p.after !== p.before || p.from) writes.push({ path: p.path, bytes: p.after });
   // A moved card leaves its old path, unless a card of this save takes it (DC27 DC12).
   for (const p of plans) if (p.from && !plans.some((q) => q.path === `wiki/${p.from}.md`)) writes.push({ path: `wiki/${p.from}.md`, bytes: null });
-  writes.push(...also);
   const old = new Set(base.findings.map(findingKey));
   const after = see(vault, now, writes);
   const fresh = after.findings.filter((f) => !old.has(findingKey(f)) && !NOT_A_BREAK.has(f.kind) && f.kind !== "shared-links-private");

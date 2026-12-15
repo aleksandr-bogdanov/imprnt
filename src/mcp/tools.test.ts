@@ -38,13 +38,15 @@ test("[DC27] the Documents tool's description carries the rule for evergreen or 
   expect(part.evergreen.description).toContain("false or left out keeps it in the archive");
 });
 
-test("[VU02] the Maintenance tool's description says to show each proposal to the person and pass their explicit yes or no", () => {
+test("[VU02][VU49] the Maintenance tool's description says when to run it, that a run is a small batch, and to pass the person's explicit yes or no", () => {
   expect(TOOLS.map((t) => t.name)).toContain("maintenance");
   expect(said("maintenance")).toContain("Show each proposal to the person, with what it changes, and pass their explicit yes or no; never answer for them.");
   // A run left open past its time limit fails, and none of its fixes merges (VU30), so the model is told to end it.
-  expect(said("maintenance")).toContain("call end before it, once you have judged what you can");
-  // A reply shows a page at a time, and the model is told more waits behind it (VU49).
-  expect(said("maintenance")).toContain("waiting counts what comes in the next replies");
+  expect(said("maintenance")).toContain("call end before it");
+  expect(said("maintenance")).toContain("Run it only when the person asks to tidy the vault, never to change one note");
+  expect(said("maintenance")).toContain("a small batch of questions");
+  // A client may cut a description at 4,096 characters.
+  expect(said("maintenance").length).toBeLessThan(2000);
 });
 
 let t: TestVault | undefined;

@@ -82,7 +82,7 @@ export function writeVault(vault: string, files: FileWrite[], message: string): 
  */
 export function prepare(vault: string, files: FileWrite[], zone: Zone | null = null): Prepared {
   const side = zone ? zoneSide(zone) : vaultSide(vault);
-  const planned = files.map((f) => ({ path: f.path, full: vaultPath(vault, f.path, { removal: f.bytes === null }), bytes: toBytes(f.bytes) }));
+  const planned = files.map((f) => ({ path: f.path, full: vaultPath(vault, f.path), bytes: toBytes(f.bytes) }));
   if (zone) {
     const git = lstatSync(join(zone.root, ".git"), { throwIfNoEntry: false });
     if (!git?.isDirectory()) throw new CoreError("OUTSIDE_VAULT", `cannot write the shared notes: ${zone.folder}/.git is not a git folder of its own inside the vault.`);
@@ -174,7 +174,7 @@ export const asPerson = (person: string | undefined): string[] =>
   person ? ["-c", `user.name=${person}`, "-c", `user.email=${ZONE_EMAIL}`] : [];
 
 /**
- * A folder a removal left empty goes too, and the one holding it, so a folder whose last note moved is gone (VU11 VU19).
+ * A folder a removal left empty goes too, and the one holding it, so a folder whose last note moved is gone (SZ14).
  * The vault's own top folders stay, and so does the zone's own folder.
  */
 export function emptyFoldersGo(side: Side, dir: string): void {

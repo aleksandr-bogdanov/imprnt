@@ -52,7 +52,7 @@ export const UNITS: Record<string, UnitMapping> = {
   // 103 Vault Check
   VC01: u(8), VC02: u(2), VC03: u(2), VC04: u(8), VC05: u(2), VC07: u(8), VC09: u(6), VC10: u(2), VC11: u(2), VC12: u(2),
   VC15: u(2), VC16: u(2), VC17: u(2), VC18: u(2), VC19: u(2), VC20: u(2), VC21: u(2), VC23: u(8), VC24: u(2), VC26: u(7),
-  VC31: u(2), VC32: u(2), VC33: u(2), VC35: u(2), VC36: u(2), VC37: u(2), VC38: u(2), VC39: u(2), VC40: u(2),
+  VC31: u(2), VC32: u(2), VC33: u(2), VC35: u(2), VC36: u(2), VC37: u(2), VC39: u(2), VC40: u(2),
   VC42: u(2), VC43: u(2), VC44: u(2),
 
   // 104 Harvest
@@ -67,7 +67,7 @@ export const UNITS: Record<string, UnitMapping> = {
 
   // 107 Rules the agent reads
   RL01: u(2), RL02: u(8), RL03: u(2), RL05: u(2), RL07: u(6), RL08: u(6), RL09: u(2), RL10: u(2), RL11: u(2),
-  RL12: u(2), RL13: u(2), RL14: u(2), RL15: u(2), RL16: u(2), RL17: u(2), RL18: u(2), RL19: u(2), RL20: u(7),
+  RL12: u(2), RL13: u(2), RL14: u(2), RL15: u(2), RL16: u(2), RL17: u(2), RL18: u(2), RL19: u(2),
   RL25: manual(2, "a statement that rules alone protect nothing; each protection is tested under its own rule ID"),
   RL26: u(7),
   RL27: u(4), RL28: u(2),
@@ -77,10 +77,10 @@ export const UNITS: Record<string, UnitMapping> = {
   // 109 Vault Maintenance
   VU01: u(7), VU02: u(8), VU03: u(7), VU04: u(7), VU05: u(7),
   VU06: manual(7, "about when an agent starts a run and asks the person first; core starts one only when its function is called and has nothing that runs by itself, which no test can observe"),
-  VU09: u(7), VU10: u(7), VU11: u(7), VU12: u(7),
-  VU13: u(7), VU14: u(7), VU17: u(7), VU18: u(7), VU19: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
+  VU09: u(7), VU10: u(7), VU12: u(7),
+  VU13: u(7), VU19: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
   VU26: u(7), VU27: u(7), VU29: u(7), VU30: u(7), VU35: u(7), VU36: u("later"), VU37: u(7), VU39: u(7),
-  VU40: u(7), VU41: u(7), VU43: u(7), VU44: u(7), VU45: u(7), VU46: u(7), VU47: u(7), VU48: u(7), VU49: u(7),
+  VU41: u(7), VU43: u(7), VU49: u(7), VU50: u(7),
 
   // 200 Install the Hub: single rules that need a later unit than their section (the people and their vaults need a chat app)
   IH16: u("H2"), IH15: u("H3"), IH26: u("H3"), IH27: u("H3"), IH28: u("H3"),

@@ -1,88 +1,52 @@
-import type { Field } from "../notes/note.ts";
+/** What a run asks about: whether two notes are one, what to do with a note over the size limit, a shorter summary. */
+export type CandidateKind = "duplicate" | "length" | "summary";
 
-/** What code can only suspect, for the model to judge (VU03 VU04). */
-export type CandidateKind =
-  | "stray-folder" | "same-title" | "shared-name" | "ranked-pair" | "rule-break" | "plain-name" | "alike-tags"
-  | "unknown-item" | "oversized" | "read" | "rules-over";
-
-/** One question for the model, with only the notes and texts it is about (VU04). */
+/** One question for the model. It never carries a note's body: the agent opens a note with the search tool (VU04). */
 export interface Candidate {
   id: string;
   kind: CandidateKind;
   question: string;
-  notes: { id: string; text: string }[];
-  /** A raw record's, an item's or the Vault Rules' text, when the question is about one. */
-  texts?: { path: string; text: string }[];
-  /** The note's problems a rule-break question names; the tags, the name or the folder another one is about. */
-  about?: string[];
+  notes: { id: string; title: string; summary: string; words?: number }[];
 }
 
-/** How the model splits a note: each new note's title, fields, area and the paragraphs of the body that move into it (VU44). */
-export interface SplitPart { title: string; fields: Record<string, Field>; area?: string; blocks: number[] }
-
 /**
- * The model's answer to one question. It names its choice, never a path or a file to write: code makes the change
- * (VU04 VU05). Where a choice is text, such as a summary, a merged body or the shorter rules, code checks it before
- * anything is written (VU21). `uncertain` proposes nothing and lists the question for the person (VU04).
+ * The model's answer to one question (VU04 VU05). Where a choice is text, such as a merged body, code checks it before
+ * anything is written (VU21).
  */
 export interface Judgement {
   candidate: string;
-  uncertain?: boolean;
-  /** Two notes about the same one: which note stays, and the merged body when the model writes it (VU12 VU39). */
+  /** Two notes about the same one: which note stays, and the merged body when the model writes it (VU12). */
   same?: boolean;
   keep?: string;
   body?: string;
-  /** Two notes about different ones: each one's new title (VU12). */
+  /** Two notes about different ones, or too little to tell. */
   different?: boolean;
-  titles?: Record<string, string>;
-  /** A stray folder's notes: each one's type, area or project, from which code picks the path (VU11). */
-  place?: Record<string, { type?: string; area?: string; project?: string }>;
-  /** A note that breaks the rules: fields to set (null removes), fields to rename, repaired frontmatter, a current status, a link to add (VU13). */
-  fields?: Record<string, Field | null>;
-  rename?: Record<string, string>;
-  frontmatter?: string;
-  status?: string;
-  link?: string;
-  /** A plain name: whether it means that note (VU14). */
-  means?: boolean;
-  /** An unknown item: what it becomes, and for a note or a file the note's text and area (VU40). */
-  becomes?: "note" | "file" | "control" | "scratch";
-  note?: { text: string; area?: string };
-  /** An oversized note: a split, or its deletion (VU43). */
-  split?: SplitPart[];
+  uncertain?: boolean;
+  /** A long note split: its own new body, and each new note whole, with the area of one of type note (VU43). */
+  split?: { body: string; notes: { text: string; area?: string }[] };
+  /** A long note's whole shorter body, its deletion, or nothing to change (VU43). */
+  trim?: string;
   remove?: boolean;
-  /** A note read for its subjects and its use: a stub, or nothing to change (VU44 VU46). */
-  stub?: boolean;
   fine?: boolean;
-  /** The Vault Rules over their limit: the whole shorter file (RL20). */
-  rules?: string;
+  /** The new, shorter summary (VU50). */
+  summary?: string;
 }
 
-/** A file a change writes, kept in the run's record: text, binary bytes, or a removal. */
-export interface StoredWrite { path: string; text?: string; base64?: string; remove?: true }
+/** A file a change writes, kept in the run's record: its text, or its removal. */
+export interface StoredWrite { path: string; text?: string; remove?: true }
+
+/** What is remembered of an answer: what it is about, and the lines it rests on (VU26 VU35). */
+export interface Settled { key: string; rests: string[]; what: string }
 
 /** One change, as code prepared it: what it writes, what it rests on, and what it reads. */
-export interface Change {
-  /** Which change it is, by its kind and what it is about, without the model's words (VU26 VU35). */
-  key: string;
-  /** One line that names it, the first line of its commit (VU29). */
-  what: string;
+export interface Change extends Settled {
   /** A small fix goes in by itself; anything else waits for a yes (VU23). */
   small: boolean;
   writes: StoredWrite[];
-  /** The lines it rests on: while they stay as they are, a no or an Undo keeps it from coming back (VU26 VU35). */
-  rests: string[];
   /** Paths it reads besides those it writes, which must not change before a yes (VU27). */
   reads: string[];
-  /** The notes a move or a merge sends elsewhere, by their old ID or bare name, so the findings follow them (VU11 VU12 VU21). */
+  /** The note a merge sends elsewhere, or the target a broken link is pointed away from, so the findings follow (VU12 VU21). */
   moved?: Record<string, string>;
-  /**
-   * A note made from an unknown item, which goes into the notes through the Save tool on the yes: its text and area,
-   * the binary it keeps, and the planned writes Save makes itself (VU40).
-   */
-  save?: { text: string; area?: string; file?: { base64: string; what: string; ext?: string }; leaves: string[] };
-  /** A line the commit carries besides its trailers, such as the words a change to the Vault Rules added and removed (RL19). */
-  line?: string;
 }
 
 /** A change waiting for the person's yes, with what changes, was and now (VU24), and what it read (VU27). */
@@ -97,7 +61,7 @@ export interface Proposal {
 /** A change made: a small fix on the branch, or an approved change in the vault, with the commit the Undo tool reverts. */
 export interface Done { key: string; what: string; commit: string | null }
 
-/** Something left for the person: listed, never fixed by the run (VU01). */
+/** Something left for the person at the end of a run (VU01). */
 export interface Listed { what: string; about: string[] }
 
 /** A change that was refused, and why: it would add a problem, or came too late (VU21 VU27). */

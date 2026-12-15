@@ -15,8 +15,9 @@ export interface RunRecord extends Branch {
   limitMinutes: number;
   /** Vault Check's findings on the vault when it started, to tell a new problem by when the branch joins (VU09 VU21). */
   findings: string[];
-  /** The questions for the model, each with only the notes it is about (VU04). */
+  /** The batch's questions still open, and how many more the next run has (VU04 VU49). */
   candidates: Candidate[];
+  more: number;
   /** The changes waiting for the person's yes (VU23 VU24). */
   proposals: Proposal[];
   /** The number of the next proposal, which only grows, so an answer never reaches another proposal (X10 VU24). */

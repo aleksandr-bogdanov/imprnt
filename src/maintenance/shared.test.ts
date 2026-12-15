@@ -8,7 +8,7 @@ import { later, useMaintenance } from "./test-maintenance.ts";
 
 const k = useMaintenance();
 
-test("[VU09][VU31] a run in a vault with shared notes reads them: a private note's link to one is no broken link, the run joins, and no shared note changes", () => {
+test("[VU09][IG04] a run in a vault with shared notes reads them: a private note's link to one is no broken link, the run joins, and no shared note changes", () => {
   const zone = withZone(k.t);
   saved(k.t.saveAs({ notes: [
     { text: plain("Car insurance", "Insured by [[household/orgs/allsure]]."), area: "life", where: "shared" },

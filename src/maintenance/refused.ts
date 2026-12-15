@@ -4,10 +4,9 @@ import { CoreError } from "../errors.ts";
 import { git, history, reverts } from "../git/git.ts";
 import { writeVault } from "../vault/write.ts";
 import { CHANGE_TRAILER, RESTS_TRAILER, restsOf } from "./change.ts";
-import type { Change } from "./types.ts";
-import { MAINTENANCE_WORDS as W } from "./words.ts";
+import type { Settled } from "./types.ts";
 
-/** Every No a person gave a proposal, in the vault's control files next to the review list, in git (VU26). */
+/** Every No of a person and every answer that leaves the notes as they are, in the vault's control files, in git (VU26). */
 export const REFUSED_FILE = ".imprnt/refused.json";
 
 interface No { key: string; rests: string; what: string; at: string }
@@ -22,10 +21,10 @@ function readNos(vault: string): No[] {
   return list as No[];
 }
 
-/** Records a person's No in the vault itself, so it holds whatever the run does (VU26). */
-export function recordNo(vault: string, c: Change, now: Date): string | null {
-  const list = [...readNos(vault), { key: c.key, rests: restsOf(c.rests), what: c.what, at: now.toISOString() }];
-  return writeVault(vault, [{ path: REFUSED_FILE, bytes: JSON.stringify(list, null, 1) + "\n" }], W.noCommit(c.what)).commit;
+/** Records settled answers in the vault itself, so they hold whatever the run does (VU26). */
+export function recordSettled(vault: string, settled: Settled[], now: Date, message: string): void {
+  const list = [...readNos(vault), ...settled.map((s) => ({ key: s.key, rests: restsOf(s.rests), what: s.what, at: now.toISOString() }))];
+  writeVault(vault, [{ path: REFUSED_FILE, bytes: JSON.stringify(list, null, 1) + "\n" }], message);
 }
 
 /** The changes of earlier runs the Undo tool took back, read from the vault's history as it is now (VU35). */
@@ -41,10 +40,10 @@ function undone(vault: string): { key: string; rests: string }[] {
 }
 
 /**
- * Whether a change was refused before, by a No or by an Undo of it, while the lines it rests on are the same lines as
- * then: an edit elsewhere in the note does not bring it back, a change to those lines does (VU26 VU35).
+ * Whether a question or a change was settled before, by an answer, a No or an Undo, while the lines it rests on are the
+ * same lines as then (VU26 VU35).
  */
-export function refusedBefore(vault: string): (c: Change) => boolean {
+export function settledBefore(vault: string): (s: Pick<Settled, "key" | "rests">) => boolean {
   const seen = new Set([...readNos(vault), ...undone(vault)].map((n) => `${n.key}\u0000${n.rests}`));
   return (c) => seen.has(`${c.key}\u0000${restsOf(c.rests)}`);
 }

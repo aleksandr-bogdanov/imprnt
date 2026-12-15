@@ -355,30 +355,26 @@ test("[IG01][X05] a source file of text is kept in the raw records, in git; only
 test("[VU02] through the Maintenance tool the person's yes applies a proposal and their no changes nothing; any other answer is refused", async () => {
   made();
   mkdirSync(join(vault, "wiki", "life"), { recursive: true });
-  for (const [f, title, tag] of [["a", "Alpha", "garden"], ["b", "Beta", "gardens"], ["c", "Gamma", "contact"], ["d", "Delta", "contract"]]) {
-    writeFileSync(join(vault, "wiki", "life", `${f}.md`), plain(title!, `About ${MARA}.`, { tags: [tag!] }));
+  for (const [f, title] of [["a", "Roses"], ["b", "Roses"], ["c", "Boiler"], ["d", "Boiler"]]) {
+    writeFileSync(join(vault, "wiki", "life", `${f}.md`), plain(title!, `About ${MARA}, ${f}.`));
   }
   const srv = server(box);
   await srv.tool("check");
-  const tags = () => readFileSync(join(vault, ".imprnt", "tags.md"), "utf8");
   const m = (await srv.tool("maintenance", { action: "start" })).answer;
   const judged = (await srv.tool("maintenance", { action: "answer", run: m.run, judgements: [
-    { candidate: "tags:garden|gardens", same: true, keep: "garden" },
-    { candidate: "tags:contact|contract", same: true, keep: "contact" },
+    { candidate: "pair:life/a|life/b", same: true, keep: "life/a" },
+    { candidate: "pair:life/c|life/d", same: true, keep: "life/c" },
   ] })).answer;
-  const [join1, join2] = judged.proposals;
+  const [merge1, merge2] = judged.proposals;
   expect(judged.proposals.length).toBe(2);
-  const bad = await srv.tool("maintenance", { action: "answer", run: m.run, answers: [{ proposal: join1.id, answer: "maybe" }] });
+  const bad = await srv.tool("maintenance", { action: "answer", run: m.run, answers: [{ proposal: merge1.id, answer: "maybe" }] });
   expect(bad.answer.error).toEqual({ code: "BAD_ARGUMENTS", message: "answer: must be one of yes, no." });
-  const wrong = await srv.tool("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "tags:garden|gardens", same: "yes" }] });
+  const wrong = await srv.tool("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "pair:life/a|life/b", same: "yes" }] });
   expect(wrong.answer.error.code).toBe("BAD_ARGUMENTS");
-  const before = tags();
-  await srv.tool("maintenance", { action: "answer", run: m.run, answers: [{ proposal: join1.id, answer: "yes" }, { proposal: join2.id, answer: "no" }] });
+  await srv.tool("maintenance", { action: "answer", run: m.run, answers: [{ proposal: merge1.id, answer: "yes" }, { proposal: merge2.id, answer: "no" }] });
   expect((await srv.tool("maintenance", { action: "end", run: m.run })).answer.status).toBe("done");
   await srv.close();
-  expect(tags()).not.toBe(before);
-  expect(tags()).toContain(join1.what.includes("garden") ? "- garden = gardens" : "- contact = contract");
-  expect(tags()).not.toContain(join1.what.includes("garden") ? "contact =" : "garden =");
+  expect(["a", "b", "c", "d"].filter((f) => existsSync(join(vault, "wiki", "life", `${f}.md`)))).toEqual(["a", "c", "d"]);
 });
 
 test("[SU19] a harvest another session started saves from this one", async () => {

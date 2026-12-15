@@ -18,6 +18,9 @@ export function useMaintenance(): Kit {
   return k;
 }
 
+/** A summary over the longest one the settings allow. */
+export const LONG = "The boiler, its service, its parts and its bills. ".repeat(7).trim();
+
 export const later = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
 
 function kit(t: TestVault) {

@@ -41,11 +41,11 @@ test("[X39] Maintenance No and end report a between-call binary change without a
   const added = await call("documents", { action: "add", parts: [{ file: file("appointment.pdf", "appointment bytes"), document: "yes", card: card("Appointment"), area: "life" }] });
   expect(added.status).toBe("saved");
   saved(t.saveAs({ notes: [
-    { text: plain("Roses", undefined, { tags: ["garden"] }), area: "life" },
-    { text: plain("Tulips", undefined, { tags: ["gardens"] }), area: "life" },
+    { text: plain("Roses", `Red ones for ${MARA}.`, { aliases: ["Flowers"] }), area: "life" },
+    { text: plain("Tulips", `Yellow ones for ${MARA}.`, { aliases: ["Flowers"] }), area: "life" },
   ] }));
   const m = await call("maintenance", { action: "start" });
-  const judged = await call("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "tags:garden|gardens", same: true, keep: "garden" }] });
+  const judged = await call("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "pair:life/roses|life/tulips", same: true, keep: "life/roses" }] });
   expect(judged.proposals).toHaveLength(1);
   const stored = added.kept[0].file;
   permissions(join(t.vault, stored), 0o644); // Deliberate tampering clears the original's read-only attribute.
@@ -79,27 +79,24 @@ test("[X39] failed Maintenance end returns the audit of a conflicting hand edit 
   expect(t.read("wiki/life/boiler.md")).toBe(before);
 });
 
-test.each([false, true])("[VU27][VU48] raw removal refuses a new Archive reference from another session, new note %s", async (newNote) => {
-  const record = "raw/texts/estimate-abcdef.md";
-  mkdirSync(join(t.vault, "raw/texts"), { recursive: true });
-  writeFileSync(join(t.vault, record), "Estimate: 85 EUR.\n");
-  if (!newNote) saved(t.saveAs({ notes: [{ text: plain("Estimate"), area: "life" }] }));
+test("[VU27] a merge's yes is refused once another session changed one of its notes", async () => {
+  saved(t.saveAs({ notes: [
+    { text: plain("Roses", `Red ones for ${MARA}.`, { aliases: ["Flowers"] }), area: "life" },
+    { text: plain("Tulips", `Yellow ones for ${MARA}.`, { aliases: ["Flowers"] }), area: "life" },
+  ] }));
   const m = await call("maintenance", { action: "start" });
-  const proposal = m.proposals.find((p: { id: string }) => p.id.endsWith("-unrecord"));
-  expect(proposal).toBeDefined();
+  const judged = await call("maintenance", { action: "answer", run: m.run, judgements: [{ candidate: "pair:life/roses|life/tulips", same: true, keep: "life/roses" }] });
+  const [proposal] = judged.proposals;
   const other = new Session(t.vault, () => NOW);
   await other.call("rules", {});
-  const text = plain("Estimate") + "\n## Archive\n\n[[raw/texts/estimate-abcdef|Estimate]]\n";
-  const result = await other.call("save", { notes: [newNote ? { text, area: "life" } : t.upd("life/estimate", text)] }) as { status: string };
-  expect(result.status).toBe("saved");
+  const text = plain("Tulips", `Yellow and white ones for ${MARA}.`, { aliases: ["Flowers"] });
+  expect((await other.call("save", { notes: [t.upd("life/tulips", text)] }) as { status: string }).status).toBe("saved");
   const before = t.head();
   const answer = await call("maintenance", { action: "answer", run: m.run, answers: [{ proposal: proposal.id, answer: "yes" }] });
   expect(answer.refused).toEqual([{ what: proposal.what, why: [expect.stringContaining("changed after this was proposed")] }]);
-  expect(answer.stayed).toEqual([]);
-  expect(t.head()).toBe(before);
+  expect([answer.stayed, t.head()]).toEqual([[], before]);
   expect((await call("maintenance", { action: "end", run: m.run })).status).toBe("done");
-  expect(t.read(record)).toBe("Estimate: 85 EUR.\n");
-  expect(t.read("wiki/life/estimate.md")).toBe(text);
+  expect(t.read("wiki/life/tulips.md")).toBe(text);
 });
 
 test("[X11][DC12] save removes a note the person asked to remove; documents removes a document only with the person's yes", async () => {

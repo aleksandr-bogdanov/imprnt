@@ -1,38 +1,24 @@
-import { ABSOLUTE, replacePath } from "../notes/paths.ts";
-import { wikiLink } from "../notes/links.ts";
-import { readFileSync, statSync } from "node:fs";
-import { basename, join, posix, win32 } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import type { WikiNoteRead } from "../check/findings.ts";
 import { fileOfCard } from "../documents/cards.ts";
 import { git, showEach } from "../git/git.ts";
 import { holdsName, namesChanged } from "../notes/mentions.ts";
-import { linksIn, outsideCode, markdownLines, parseNote, valuesOf } from "../notes/note.ts";
-import { openRecord } from "../search/open.ts";
+import { markdownLines, parseNote } from "../notes/note.ts";
 import { readSettings } from "../settings/settings.ts";
 import { fingerprintIn, walk } from "../vault/records.ts";
 import { rewriteLinks } from "./links.ts";
 import type { Base } from "./change.ts";
-import type { Change, Listed } from "./types.ts";
+import type { Change } from "./types.ts";
 import { MAINTENANCE_WORDS as W } from "./words.ts";
 
 // What code fixes for certain, with no model: each a small fix of its own (VU23). Each fixer reads the run's copy as
 // Vault Check last read it, so a fix sees the fixes made before it.
 
-/** The vault's notes and its own notes, without a shared folder's, which only the hub's shared zone tidies (VU31 IG04). */
-function notesOf(dir: string, seen: Base): { all: WikiNoteRead[]; own: WikiNoteRead[] } {
+/** The vault's own notes, without the shared folder's, which a run reads and never changes (VU09 IG04). */
+export function ownNotes(dir: string, seen: Base): WikiNoteRead[] {
   const shared = readSettings(dir).sharedFolders;
-  return { all: seen.notes, own: seen.notes.filter((n) => !shared.some((f) => n.path.startsWith(`${f}/`))) };
-}
-
-/**
- * The raw record a link names, with or without its extension, as Open finds it, or null (VU38 VU42 VU48). A link to a
- * folder of raw records names the folder, which stands for every record in it (VC17).
- */
-export function recordAt(dir: string, target: string): string | null {
-  if (!target.startsWith("raw/")) return null;
-  try { return openRecord(dir, target).path; } catch { /* a folder, or nothing */ }
-  const folder = target.replace(/\/+$/, "");
-  try { return statSync(join(dir, folder)).isDirectory() ? folder : null; } catch { return null; }
+  return seen.notes.filter((n) => !shared.some((f) => n.path.startsWith(`${f}/`)));
 }
 
 /** The text before a note's body, as written, so a change to the body keeps every other byte. */
@@ -48,13 +34,12 @@ const linesWith = (text: string, s: string) => text.split("\n").filter((l) => l.
  * a folder path or with its extension: each is pointed at that note (VU41).
  */
 export function brokenLinkFixes(tree: string, seen: Base): Change[] {
-  const { all: notes, own } = notesOf(tree, seen);
   const byName = new Map<string, string[]>();
-  for (const n of notes) byName.set(basename(n.id), [...(byName.get(basename(n.id)) ?? []), n.id]);
+  for (const n of seen.notes) byName.set(basename(n.id), [...(byName.get(basename(n.id)) ?? []), n.id]);
   const broken = new Map<string, Set<string>>();
   for (const f of seen.findings) if (f.kind === "broken-link") broken.set(f.about[0]!, (broken.get(f.about[0]!) ?? new Set()).add(f.about[1]!));
   const out: Change[] = [];
-  for (const n of own) {
+  for (const n of ownNotes(tree, seen)) {
     for (const t of broken.get(n.id) ?? []) {
       const name = basename(t.replace(/\/+$/, "").replace(/\.md$/, ""));
       const one = byName.get(name);
@@ -68,40 +53,10 @@ export function brokenLinkFixes(tree: string, seen: Base): Change[] {
   return out;
 }
 
-/**
- * Absolute paths of a machine in a note's body: one that points into the vault becomes a link, any other is listed
- * for the person (VU45).
- */
-export function pathFixes(tree: string, vault: string, seen: Base): { changes: Change[]; listed: Listed[] } {
-  const { all: notes, own } = notesOf(tree, seen);
-  const ids = new Set(notes.map((n) => n.id));
-  const changes: Change[] = [];
-  const listed: Listed[] = [];
-  for (const n of own) {
-    const code = markdownLines(n.text).map((l) => l.code);
-    const lines = n.text.split("\n");
-    const paths = new Set([...outsideCode(n.text).matchAll(ABSOLUTE)].map((m) => m[0].replace(/[.:]+$/, "")));
-    for (const p of paths) {
-      const style = /^[A-Za-z]:[\\/]|^\\\\/.test(vault) ? win32 : posix;
-      const from = style.relative(vault, p);
-      const rel = from && !style.isAbsolute(from) && from !== ".." && !from.startsWith(`..${style.sep}`) ? from.split(style.sep).join("/") : null;
-      // A body link into the raw records is itself a finding (VC42), so a path to a record is listed, not linked.
-      const target = rel === null ? null : rel.startsWith("wiki/") && rel.endsWith(".md") && ids.has(rel.slice(5, -3)) ? rel.slice(5, -3) : rel.startsWith("files/") && exists(tree, rel) ? rel : null;
-      if (target === null) { listed.push({ what: rel?.startsWith("raw/") ? W.rawPath(titleOf(n), p) : W.outsidePath(titleOf(n), p), about: [n.id, p] }); continue; }
-      const link = wikiLink(target);
-      const text = lines.map((l, i) => (code[i] ? l : replacePath(l, p, link))).join("\n");
-      changes.push({ key: `path:${n.id}:${p}`, what: W.pathLinked(titleOf(n), p), small: true, writes: [{ path: n.path, text }], rests: linesWith(n.text, p), reads: [] });
-    }
-  }
-  return { changes, listed };
-}
-
-const exists = (dir: string, p: string) => { try { return statSync(join(dir, p)).isFile(); } catch { return false; } };
-
 /** A note with a second title: each `# ` heading after the first becomes a `## ` heading (VU13). */
 export function headingFixes(tree: string, seen: Base): Change[] {
   const out: Change[] = [];
-  for (const n of notesOf(tree, seen).own) {
+  for (const n of ownNotes(tree, seen)) {
     const body = bodyOf(n);
     const marks = markdownLines(body);
     const titles = marks.map((l, i) => (l.heading?.level === 1 ? i : -1)).filter((i) => i >= 0);
@@ -113,14 +68,6 @@ export function headingFixes(tree: string, seen: Base): Change[] {
     out.push({ key: `heading:${n.id}`, what: W.headingMade(titleOf(n)), small: true, writes: [{ path: n.path, text }], rests: titles.slice(1).map((i) => marks[i]!.line), reads: [] });
   }
   return out;
-}
-
-/** A project note's project, by the note's `project` link or the project folder it sits in. */
-export function projectOf(n: Pick<WikiNoteRead, "id" | "fields">): string | null {
-  const linked = valuesOf(n.fields.project).flatMap(linksIn)[0];
-  if (linked) return linked;
-  const m = n.id.match(/^projects\/([^/]+)\//);
-  return m ? `projects/${m[1]}` : null;
 }
 
 /**
