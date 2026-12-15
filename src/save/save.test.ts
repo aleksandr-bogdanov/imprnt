@@ -146,8 +146,15 @@ test("[IG05] a save that would leave a new problem is refused with the list; wit
   expect(a.notes.map((n) => n.change)).toEqual(["new", "new", "new"]);
 });
 
-test("[IG05] reminders never refuse a save: a fact due for review, or a tag that looks like another", () => {
-  saved(t.saveAs({ notes: [{ text: plain("Passport", `Of ${MARA}.`, { review_by: "2026-01-01", tags: ["finance"] }), area: "life" }] }));
+test("[IG48] a note that still carries a review_by date saves and is reported nowhere", () => {
+  saved(t.saveAs({ notes: [{ text: plain("Passport", `Of ${MARA}.`, { review_by: "2026-01-01" }), area: "life" }] }));
+  const a = saved(t.saveAs({ notes: [t.upd("life/passport", plain("Passport", `The passport of ${MARA}.`, { review_by: "2026-01-01" }))] }));
+  expect(a.around.broken).toEqual([]);
+  expect(check(t.vault, { now: NOW }).findings).toEqual([]);
+});
+
+test("[IG05] a reminder never refuses a save: a tag that looks like another", () => {
+  saved(t.saveAs({ notes: [{ text: plain("Passport", `Of ${MARA}.`, { tags: ["finance"] }), area: "life" }] }));
   saved(t.saveAs({ notes: [{ text: plain("Budget", `Of ${MARA}.`, { tags: ["finances"] }), area: "finances" }] }));
   expect(t.has("wiki/life/passport.md") && t.has("wiki/finances/budget.md")).toBe(true);
 });

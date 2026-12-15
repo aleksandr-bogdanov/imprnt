@@ -16,13 +16,14 @@ These are Core's rules. Follow them every time you write in the vault.
 - The data is the note. Tables stay tables and lists stay lists. Copy numbers, IDs, dates, prices, doses, contact details, account and contract numbers, and contract text exactly, in full. Never round them or retell them. The summary, tags and links add to the note and never replace its data.
 - The lookup test: a question about the data, such as "what is the policy number" or "which plan is this account on", must be answered from the note alone. Search never reads the raw records, so data left only in a source is lost to every later question.
 - A note states what the source says. Mark only the exceptions: {inferred} after what you concluded, {ambiguous} after what is unclear and needs a person. A line with no mark comes straight from the source.
-- Every note has these frontmatter fields: type (what it is), summary (one line a reader uses to decide whether to open the note) and tags. The first # heading is its title. A note may also have aliases (other names), updated (when it last changed), review_by (when a fact may be out of date) and source (a link to what it was made from). Keep the frontmatter lean: it holds the current state, and the history stays in the body.
+- Every note has these frontmatter fields: type (what it is), summary (one line a reader uses to decide whether to open the note) and tags. The first # heading is its title. A note may also have aliases (other names), updated (when it last changed) and source (a link to what it was made from). Keep the frontmatter lean: it holds the current state, and the history stays in the body.
 - The types are person, org, thing, project, note, mistake, event and document. A thing is something someone owns and follows over time, such as a policy, a medicine and its dose, or an account and its balance. Something with no state to follow is a note.
 
 ## Changed facts
 
 - Update a changed fact in the note that holds it: give save the line it replaces and the new line. When two messages disagree and you cannot tell which is current, ask the person. Never change a fact a person stated without telling them.
 - To change a note's text, open it first, and give save the whole new text with the fingerprint open gave.
+- When you change a note, check that its title and summary still fit.
 - When a person, company or thing is renamed, put the old name in aliases. The file name stays: it is the note's permanent ID.
 
 ## Tags and links

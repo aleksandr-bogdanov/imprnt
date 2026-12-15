@@ -14,12 +14,12 @@ export interface Note {
   title: string | null;
   /** Everything after the frontmatter. */
   body: string;
-  /** Why the frontmatter does not parse, naming the first line that does not, or null when it parses (IG48 VU13). */
+  /** Why the frontmatter does not parse, naming the first line that does not, or null when it parses (IG48). */
   problem: string | null;
   /**
    * The frontmatter's lines as written, and where the text after them starts in the text as given, line endings and
    * all, so a change to the body keeps every other byte. Frontmatter with no closing line runs to the title, the first
-   * `# ` line, so a repair can tell what it was meant to hold (VU13).
+   * `# ` line.
    */
   front: string[];
   bodyAt: number;
@@ -245,16 +245,6 @@ export function markdownLines(text: string): MarkdownLine[] {
 }
 
 const INLINE_CODE = /(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)/g;
-
-/** Change only text between code spans, preserving every byte of each span. */
-export function mapInlineText(line: string, change: (text: string) => string): string {
-  let at = 0, out = "";
-  for (const m of line.matchAll(INLINE_CODE)) {
-    out += change(line.slice(at, m.index)) + m[0];
-    at = m.index! + m[0].length;
-  }
-  return out + change(line.slice(at));
-}
 
 /** The text with code blocks removed and inline code masked out, since a link inside code is not a link (VC11). */
 export function outsideCode(text: string): string {

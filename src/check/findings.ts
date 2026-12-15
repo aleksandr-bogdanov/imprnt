@@ -22,7 +22,7 @@ import { isShared, isZoneRecord, ZONE_FILES, ZONE_RAW, ZONE_TOP_SKIPPED, zoneOf 
 /** Every kind of finding, in the order findings are listed. */
 const KINDS = [
   "broken-link", "unlinked", "untagged", "alike-tags", "unused-record", "source-gone", "shared-links-private",
-  "shared-private-record", "clash", "unparsed", "unknown-top", "not-a-note", "review-due", "file-missing", "file-changed",
+  "shared-private-record", "clash", "unparsed", "unknown-top", "not-a-note", "file-missing", "file-changed",
   "file-unnamed", "card-no-file", "file-no-card", "shape", "shape-unread", "points-to-raw", "duplicate", "core-rules", "rules-over", "model-memory",
   "setting-below", "unreadable",
 ] as const;
@@ -160,7 +160,6 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
   const named = new Set<string>();
   const tagList = readTagList(readText(vault, TAGS_FILE));
   const tagsInUse: string[] = [];
-  const today = isoDate(now);
   const rules = readRules(vault);
   const { shapes, unread } = readShapes(splitRules(rules).own);
 
@@ -195,9 +194,6 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
 
     if (/^(?:<{7}|>{7})(?: |\r?$)/m.test(n.text)) add("clash", [n.id], line("clash", { note: title }));
     if (n.problem) add("unparsed", [n.id], line("unparsed", { note: title, reason: n.problem.replace(/\.$/, "") }), { reason: n.problem.replace(/\.$/, "") });
-
-    const due = valuesOf(n.fields.review_by)[0]?.trim();
-    if (due && /^\d{4}-\d{2}-\d{2}$/.test(due) && due < today) add("review-due", [n.id], line("reviewDue", { note: title, date: due }));
 
     for (const shape of shapes) {
       const missing = shapeMissing(shape, n, n.id);
@@ -394,5 +390,3 @@ export function readText(vault: string, path: string): string | null {
   if (!statSync(p).isFile()) throw new CoreError("NAME_TAKEN", `${path} is not a file. Remove or rename it, then check again`);
   return readFileSync(p, "utf8");
 }
-
-const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

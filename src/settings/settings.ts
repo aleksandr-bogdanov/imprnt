@@ -57,12 +57,10 @@ export interface Settings {
   harvestTimeLimitMinutes: number;
   /** A Vault Maintenance run that goes on longer than this many minutes after its start stops and fails (VU10 VU30). */
   maintenanceTimeLimitMinutes: number;
-  /** The most kilobytes of questions, proposals and listed items one running reply of Vault Maintenance shows (VU49). */
-  maintenanceReplyKB: number;
-  /** A note whose body holds more words than this is listed for a compaction, a split or deletion (VU43). */
+  /** The most questions one Vault Maintenance run asks; the rest wait for the next run (VU49). */
+  maintenanceQuestions: number;
+  /** A note whose body holds more words than this is asked about: split, trim or remove it (VU43). */
   oversizedNoteWords: number;
-  /** A project marked active whose note has not changed for this many days is listed for the person (VU47). */
-  quietProjectDays: number;
   /** A file in `files/` that no record has named for this many days is removed (VU37). */
   fileSweepDays: number;
   /** How many findings of one kind the CLI's check shows before it counts the rest (X02). */
@@ -94,9 +92,8 @@ export const DEFAULTS: Settings = {
   largestSource: 2000000,
   harvestTimeLimitMinutes: 60,
   maintenanceTimeLimitMinutes: 60,
-  maintenanceReplyKB: 60,
+  maintenanceQuestions: 20,
   oversizedNoteWords: 8000,
-  quietProjectDays: 90,
   fileSweepDays: 30,
   findingLinesPerKind: 25,
 };
@@ -115,7 +112,7 @@ const COUNTS: [keyof Settings, number][] = [
   ["shortestTagCompared", 1], ["longestTagStart", 0], ["lettersApart", 0], ["rulesLimit", 1],
   ["longestParagraph", 1], ["longestQuestion", 1], ["nearnessWindow", 1], ["longestSummary", 1],
   ["largestSource", 1], ["harvestTimeLimitMinutes", 1],
-  ["maintenanceTimeLimitMinutes", 1], ["maintenanceReplyKB", 1], ["oversizedNoteWords", 1], ["quietProjectDays", 1], ["fileSweepDays", 1], ["findingLinesPerKind", 1],
+  ["maintenanceTimeLimitMinutes", 1], ["maintenanceQuestions", 1], ["oversizedNoteWords", 1], ["fileSweepDays", 1], ["findingLinesPerKind", 1],
 ];
 
 /**

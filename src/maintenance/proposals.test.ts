@@ -1,113 +1,20 @@
-import { findAll } from "./candidates.ts";
-import { see } from "../check/findings.ts";
 import { expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { check } from "../check/check.ts";
-import { TAGS_FILE } from "../check/tags.ts";
 import { gitRun } from "../git/git.ts";
-import { linksIn, wordCount } from "../notes/note.ts";
-import { RULES_FILE } from "../rules/change.ts";
-import { MARA, note, NOW, plain } from "../save/test-vault.ts";
-import { readSettings, SETTINGS_FILE, settingsWith } from "../settings/settings.ts";
-import { walk } from "../vault/records.ts";
+import { MARA, note, plain } from "../save/test-vault.ts";
+import { SETTINGS_FILE, settingsWith, type Settings } from "../settings/settings.ts";
 import { changes, undo } from "../undo/undo.ts";
 import { REFUSED_FILE } from "./refused.ts";
-import { gitOut, refusal } from "../test-scratch.ts";
-import { later, useMaintenance } from "./test-maintenance.ts";
+import { refusal } from "../test-scratch.ts";
+import { later, LONG, useMaintenance } from "./test-maintenance.ts";
 
 const k = useMaintenance();
 
 const org = (title: string, body: string, extra: Record<string, string | string[]> = {}) =>
   note({ type: "org", kind: "vendor", summary: "The bakery on Elm Street.", tags: ["food"], ...extra }, title, body);
 const findings = () => check(k.t.vault, { now: later(30) }).findings;
-
-test("[VU11][VU05] a stray folder's notes move to the folders their type or area gives once the person says yes: code picks the path, every link follows, and the folder goes", () => {
-  k.put("wiki/misc/sam-ross.md", note({ type: "note", summary: "Sam.", tags: ["people"] }, "Sam Ross", `Friend of ${MARA}.`));
-  k.put("wiki/misc/budget.md", plain("Budget", `Kept by ${MARA}. See [[misc/sam-ross]].`));
-  k.put("wiki/life/party.md", plain("Party", `With [[misc/sam-ross]] and [[misc/budget|the budget]].`));
-  const s = k.start();
-  const c = k.cand(s, "folder:wiki/misc");
-  expect(c.notes.map((n) => n.id).sort()).toEqual(["misc/budget", "misc/sam-ross"]);
-  const s2 = k.judge(s, [{ candidate: c.id, place: { "misc/sam-ross": { type: "person" }, "misc/budget": { area: "finances" } } }]);
-  // A person needs a role: code refuses the move rather than add a problem.
-  expect(s2.refused[0]!.why.join(" ")).toContain("role");
-  k.put("wiki/misc/sam-ross.md", note({ type: "note", summary: "Sam.", tags: ["people"], role: "friend" }, "Sam Ross", `Friend of ${MARA}.`));
-  k.end(s2);
-  const s3 = k.start(later(10));
-  const s4 = k.judge(s3, [{ candidate: "folder:wiki/misc", place: { "misc/sam-ross": { type: "person" }, "misc/budget": { area: "finances" } } }], 11);
-  const move = k.proposal(s4, "folder");
-  expect(s4.proposals.some((p) => p.id.endsWith("-keep"))).toBe(true);
-  // A folder moved is no folder to keep.
-  const s5 = k.answer(s4, [{ proposal: move.id, answer: "yes" }], 12);
-  expect(s5.proposals).toEqual([]);
-  k.done(k.end(s5, 13));
-  expect(k.t.field("wiki/people/sam-ross.md", "type")).toEqual(["person"]);
-  expect(k.t.has("wiki/finances/budget.md")).toBe(true);
-  expect(existsSync(join(k.t.vault, "wiki/misc"))).toBe(false);
-  expect(k.t.read("wiki/life/party.md")).toContain("With [[people/sam-ross]] and [[finances/budget|the budget]].");
-  expect(k.t.read("wiki/finances/budget.md")).toContain("See [[people/sam-ross]].");
-  expect(findings().filter((f) => f.kind === "broken-link")).toEqual([]);
-});
-
-test("[VU11][VU24] Keep this folder is the person's own answer, with the area list was and now: it adds the folder to the areas, and the next run does not propose it", () => {
-  k.put("wiki/garden/roses.md", plain("Roses"));
-  const s = k.start();
-  const keep = k.proposal(s, "keep");
-  const was = k.t.read(SETTINGS_FILE);
-  expect(keep.preview).toEqual([{ path: SETTINGS_FILE, was, now: expect.stringContaining('"garden"') }]);
-  k.done(k.end(k.answer(s, [{ proposal: keep.id, answer: "yes" }])));
-  expect(readSettings(k.t.vault).areaFolders).toContain("garden");
-  expect(k.t.has("wiki/garden/roses.md")).toBe(true);
-  expect(k.start(later(10)).candidates.map((c) => c.id)).not.toContain("folder:wiki/garden");
-});
-
-test("[VU01][VU11] at the end, a proposal not answered and a question not judged are listed for the person; a project's own folder beside its note is no stray folder", () => {
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.`));
-  k.put("wiki/projects/shed/supplies.md", plain("Supplies", `For the shed of ${MARA}.`));
-  k.put("wiki/projects/barn/plan.md", plain("Plan", `For the barn of ${MARA}.`));
-  k.put("wiki/garden/roses.md", plain("Roses"));
-  k.put("wiki/documents/bundles/pack.md", plain("Pack"));
-  k.put("wiki/private/inside.md", plain("Inside"));
-  const beforeNested = see(k.t.vault, NOW);
-  gitOut(join(k.t.vault, "wiki/private"), "init", "-q");
-  const s = k.start();
-  // Discovery rechecks folders even when a repository was initialized after Check read its notes.
-  const local = findAll(k.t.vault, beforeNested, [], NOW);
-  expect(local.candidates.filter((c) => c.kind === "stray-folder").map((c) => c.id)).not.toContain("folder:wiki/private");
-  const folders = s.candidates.filter((c) => c.kind === "stray-folder").map((c) => c.id);
-  expect(folders.sort()).toEqual(["folder:wiki/garden", "folder:wiki/projects/barn"]);
-  const end = k.done(k.end(s));
-  expect(end.listed.map((l) => l.what)).toContain("Proposed, and not answered: keep wiki/garden as an area folder");
-  expect(end.listed.some((l) => l.what.startsWith("Not judged in this run: ") && l.what.includes("wiki/projects/barn"))).toBe(true);
-});
-
-test("[VU11][DC28][DC26] the archive's year folders are the layout, no stray folder; a card in a stray folder never leaves its file behind: its move is refused, and both stay", () => {
-  k.put("wiki/documents/archive/2024/payslip.md", plain("Payslip"));
-  k.put("wiki/documents/archive/misc/old.md", plain("Old"));
-  const photo = "passport photo";
-  const fp = createHash("sha256").update(photo).digest("hex").slice(0, 6);
-  k.put("wiki/documents/papers/passport.jpg", photo);
-  k.put("wiki/documents/papers/passport.md", note({ type: "document", summary: "Passport.", tags: ["papers"], owner: MARA, issuer: "City of Lindau", issued: "2024-03-01", file: `[[documents/papers/passport.jpg]] (${fp})` }, "Passport", `Of ${MARA}.`));
-  const s = k.start();
-  expect(s.candidates.filter((c) => c.kind === "stray-folder").map((c) => c.id).sort()).toEqual(["folder:wiki/documents/archive/misc", "folder:wiki/documents/papers"]);
-  const s2 = k.judge(s, [{ candidate: "folder:wiki/documents/papers", place: { "documents/papers/passport": { area: "life" } } }]);
-  expect(s2.proposals.filter((p) => p.id.endsWith("-folder"))).toEqual([]);
-  k.done(k.end(s2));
-  expect(k.t.has("wiki/documents/papers/passport.md")).toBe(true);
-  expect(k.t.has("wiki/documents/papers/passport.jpg")).toBe(true);
-  expect(k.t.has("wiki/documents/life/passport.md")).toBe(false);
-});
-
-test("[VU19] a stray folder goes only once every note in it has moved: a file that is not a note keeps it", () => {
-  k.put("wiki/misc/budget.md", plain("Budget"));
-  k.put("wiki/misc/scan.pdf", "pdf bytes");
-  const s = k.judge(k.start(), [{ candidate: "folder:wiki/misc", place: { "misc/budget": { area: "finances" } } }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "folder").id, answer: "yes" }])));
-  expect(k.t.has("wiki/finances/budget.md")).toBe(true);
-  expect(k.t.has("wiki/misc/scan.pdf")).toBe(true);
-});
+const set = (changed: Partial<Settings>) => k.put(SETTINGS_FILE, settingsWith(k.t.vault, changed));
+const PAIR = "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery";
 
 const BAKERY_A = org("Lindqvist Bakery", `Bread for ${MARA}.\n\n| Item | Price |\n|---|---|\n| Rye loaf | 4.20 EUR |\n| Bun | 1.10 EUR |`);
 const BAKERY_B = org("Lindkvist Bakery", `Cakes for ${MARA}.\n\n- Phone: 030 5550 1234\n- Customer number: LB-77812`);
@@ -118,13 +25,25 @@ test("[VU39][VU12][VC26][VU24] two notes for one company under two spellings ran
   k.put("wiki/life/breakfast.md", plain("Breakfast", "Buns from [[orgs/lindkvist-bakery]], see [[orgs/lindkvist-bakery#Prices|prices]].\n\n| Bakery | Time |\n| --- | --- |\n| [[orgs/lindkvist-bakery\\|Bakery]] | 17:30 |"));
   const s = k.start();
   const c = k.cand(s, "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery");
-  expect(c.kind).toBe("ranked-pair");
+  expect(c).toMatchObject({ kind: "duplicate", notes: [
+    { id: "orgs/lindkvist-bakery", title: "Lindkvist Bakery", summary: "The bakery on Elm Street." },
+    { id: "orgs/lindqvist-bakery", title: "Lindqvist Bakery", summary: "The bakery on Elm Street." },
+  ] });
+  // A question carries no body: the agent opens a note with the search tool (VU04).
+  expect(JSON.stringify(s.candidates)).not.toContain("Cakes for");
   const s2 = k.judge(s, [{ candidate: c.id, same: true, keep: "orgs/lindqvist-bakery" }]);
   const merge = k.proposal(s2, "merge");
   // The proposal says what changes, was and now (VU24).
   expect(merge.what).toBe("merge Lindkvist Bakery into Lindqvist Bakery");
-  expect(merge.preview.find((x) => x.path === "wiki/orgs/lindqvist-bakery.md")!.was).toBe(BAKERY_A);
-  expect(merge.preview.find((x) => x.path === "wiki/orgs/lindkvist-bakery.md")).toEqual({ path: "wiki/orgs/lindkvist-bakery.md", was: BAKERY_B, now: null });
+  const [kept0, gone, link] = merge.preview;
+  expect(kept0!.path).toBe("wiki/orgs/lindqvist-bakery.md");
+  // Only the lines each side alone has, under the note's title: the rows both hold are not repeated.
+  expect(kept0!.was).toStartWith("# Lindqvist Bakery");
+  expect(kept0!.now).toContain("- Phone: 030 5550 1234");
+  expect(kept0!.now).not.toContain("| Rye loaf | 4.20 EUR |");
+  expect(gone).toEqual({ path: "wiki/orgs/lindkvist-bakery.md", was: "# Lindkvist Bakery", now: null });
+  expect(link!.path).toBe("wiki/life/breakfast.md");
+  expect(link!.now).not.toContain("| Bakery | Time |");
   k.done(k.end(k.answer(s2, [{ proposal: merge.id, answer: "yes" }])));
   const kept = k.t.read("wiki/orgs/lindqvist-bakery.md");
   for (const row of ["| Rye loaf | 4.20 EUR |", "| Bun | 1.10 EUR |", "- Phone: 030 5550 1234", "- Customer number: LB-77812", "Cakes for"]) expect(kept).toContain(row);
@@ -144,7 +63,7 @@ test("[VU39] only notes of the same type are listed as a pair that ranks each ot
   for (const n of [1, 2, 3, 4, 5, 6]) {
     k.put(`wiki/orgs/budapest-colleagues-${n}.md`, note({ type: "org", kind: "vendor", summary: `Ines Varga and Ines Vargova, colleagues from Budapest, firm ${n}.`, tags: ["work"] }, `Ines Varga Ines Vargova colleagues Budapest ${n}`, `Hires ${MARA}.`));
   }
-  const pairs = k.start().candidates.filter((c) => c.kind === "ranked-pair" && c.id.includes("people/")).map((c) => c.id);
+  const pairs = k.start().candidates.filter((c) => c.id.includes("people/")).map((c) => c.id);
   expect(pairs).toEqual(["pair:people/ines-varga|people/ines-vargova"]);
 });
 
@@ -152,7 +71,7 @@ test("[VU39] pairs of every type that rank each other highest are listed, two pl
   const plainNote = (title: string) => note({ type: "note", summary: `${title}, a note.`, tags: ["home"] }, title, `The boiler repair cost 100 euros. ${MARA}`);
   k.put("wiki/life/a.md", plainNote("Boiler cost"));
   k.put("wiki/life/b.md", plainNote("Heating cost"));
-  const pairs = k.start().candidates.filter((c) => c.kind === "ranked-pair").map((c) => c.id);
+  const pairs = k.start().candidates.map((c) => c.id);
   expect(pairs).toEqual(["pair:life/a|life/b"]);
 });
 
@@ -161,16 +80,17 @@ test("[VU39] a pair is listed only when both notes rank each other highest: one 
   k.put("wiki/orgs/oak.md", firm("Oak", "Acorn orchard"));
   k.put("wiki/orgs/oak-harbor.md", firm("Oak Harbor", "Harbor shipping pier boats"));
   k.put("wiki/orgs/harbor-shipping.md", firm("Harbor shipping pier boats", "Harbor shipping pier boats"));
-  const pairs = k.start().candidates.filter((c) => c.kind === "ranked-pair").map((c) => c.id);
+  const pairs = k.start().candidates.map((c) => c.id);
   expect(pairs).toEqual(["pair:orgs/harbor-shipping|orgs/oak-harbor"]);
 });
 
 test("[X37][VU35] an approved merge is listed once among the changes to undo, though the vault and the run's copy each made it, and its Undo takes it back", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", org("Lindqvist Bakery", `Bread for ${MARA}.`));
   k.put("wiki/orgs/lindkvist-bakery.md", org("Lindkvist Bakery", `Cakes for ${MARA}.`));
-  // Notes the run fixes or lists, so its branch holds commits of its own beside the merge.
-  k.put("wiki/life/untagged.md", plain("Untagged", `About ${MARA}.`, { tags: [] }));
-  k.put("wiki/life/untitled.md", "---\ntype: note\nsummary: H.\ntags: [home]\n---\n\nno title here [[people/mara-lind]]\n");
+  // A note the run fixes, so its branch holds a commit of its own beside the merge.
+  k.put("wiki/life/bike.md", plain("Bike", `Of ${MARA}.
+
+# Repairs`));
   const s = k.judge(k.start(), [{ candidate: "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery", same: true, keep: "orgs/lindqvist-bakery" }]);
   k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
   const merges = changes(k.t.vault).filter((c) => c.words.startsWith("Vault Maintenance: merge"));
@@ -194,6 +114,18 @@ test("[VU12] a merge takes the merged body the model writes: two notes that both
   expect(kept.split("Paid 10 cash on 2026-11-01.").length - 1).toBe(1);
 });
 
+test("[VU12] an automatic merge retains headingless preambles and both title contexts", () => {
+  const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
+  k.put(`wiki/${a}.md`, BAKERY_A);
+  k.put(`wiki/${b}.md`, BAKERY_B.replace("\n# Lindkvist Bakery", "\nOpening notice.\n\n# Lindkvist Bakery"));
+  const s = k.judge(k.start(), [{ candidate: `pair:${b}|${a}`, same: true, keep: a }]);
+  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
+  const kept = k.t.read(`wiki/${a}.md`);
+  expect(kept.indexOf("Opening notice.")).toBeLessThan(kept.indexOf("# Lindqvist Bakery"));
+  expect(kept).toContain(`## Lindkvist Bakery\n\nCakes for ${MARA}.`);
+  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
+});
+
 test("[VU26] a person's no is recorded in the vault's control files, and the same proposal does not come again after an edit to an unrelated paragraph", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
@@ -203,15 +135,14 @@ test("[VU26] a person's no is recorded in the vault's control files, and the sam
   expect(JSON.parse(k.t.read(REFUSED_FILE))[0].key).toBe("merge:orgs/lindkvist-bakery|orgs/lindqvist-bakery");
   expect(k.t.has("wiki/orgs/lindkvist-bakery.md")).toBe(true);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B.replace("Cakes for", "Cakes and tarts for"));
-  const again = k.judge(k.start(later(10)), [{ candidate: pair, same: true, keep: "orgs/lindqvist-bakery" }], 11);
-  expect(again.proposals).toEqual([]);
-  expect(again.answeredBefore).toEqual(["merge Lindkvist Bakery into Lindqvist Bakery"]);
+  const again = k.start(later(10));
+  expect(again.candidates).toEqual([]);
   // A change to the lines it rested on, a title, brings it back.
   k.end(again, 12);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B.replace("# Lindkvist Bakery", "# Lindkvist Bakery Shop"));
-  const third = k.judge(k.start(later(20)), [{ candidate: pair, same: true, keep: "orgs/lindqvist-bakery" }], 21);
-  expect(third.proposals.map((p) => p.what)).toEqual(["merge Lindkvist Bakery Shop into Lindqvist Bakery"]);
+  expect(k.start(later(20)).candidates.map((c) => c.id)).toEqual([pair]);
 });
+
 test("[X09][VU26] a list of Nos that does not parse fails the run with the reason, and is never read as empty or written over", () => {
   k.put(REFUSED_FILE, "[{ broken");
   const e = refusal(() => k.start());
@@ -233,86 +164,10 @@ test("[VU27] a yes after a note the change reads or writes changed since its pro
   expect(k.t.read("wiki/orgs/lindqvist-bakery.md")).toBe(BAKERY_A);
 });
 
-test("[VU17][VU29][X37][IG25] tags that look like one are joined by a synonym only on the person's yes; code never joins them, and no note changes", () => {
-  k.put("wiki/life/a.md", plain("Alpha", `About ${MARA}.`, { tags: ["garden"] }));
-  k.put("wiki/life/b.md", plain("Beta", `About ${MARA}.`, { tags: ["gardens"] }));
-  k.put("wiki/life/c.md", plain("Gamma", `About ${MARA}.`, { tags: ["contact"] }));
-  k.put("wiki/life/d.md", plain("Delta", `About ${MARA}.`, { tags: ["contract"] }));
-  // Vault Check writes the tag list, with its Synonyms section.
-  check(k.t.vault, { now: later(0) });
-  expect(k.t.read(TAGS_FILE)).toContain("## Synonyms");
-  const s = k.start();
-  expect(s.proposals).toEqual([]);
-  const notes = () => walk(k.t.vault, "wiki").map((p) => readFileSync(join(k.t.vault, p), "utf8")).join("\n");
-  const before = notes();
-  const s2 = k.judge(s, [
-    { candidate: "tags:garden|gardens", same: true, keep: "garden" },
-    { candidate: "tags:contact|contract", different: true },
-  ]);
-  expect(s2.proposals.map((p) => p.what)).toEqual(["join the tags gardens and garden"]);
-  expect(k.t.read(TAGS_FILE)).not.toContain("garden = gardens");
-  k.done(k.end(k.answer(s2, [{ proposal: s2.proposals[0]!.id, answer: "yes" }])));
-  expect(k.t.read(TAGS_FILE)).toContain("- garden = gardens");
-  expect(k.t.read(TAGS_FILE)).not.toContain("contact =");
-  expect(notes()).toBe(before);
-  expect(changes(k.t.vault, { limit: 100 }).filter((c) => c.words.includes("join the tags gardens and garden"))).toHaveLength(1);
-  expect(findings().filter((f) => f.kind === "alike-tags").map((f) => f.about)).toEqual([["contact", "contract"]]);
-});
-
-test("[VU40] unknown items become what the model proposes on a yes: a note, a file with a note that names it, a control file, or scratch removed", () => {
-  k.put("old-notes.txt", `Wifi password is in the drawer. Router model RX-2210.\n`);
-  k.put("scan.png", new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]));
-  k.put("prompts.json", `{"prompt": "be brief"}\n`);
-  k.put("scratch/a.txt", "draft one");
-  k.put("scratch/b.txt", "draft two");
-  k.put("wiki/draft.tmp", "\u0000\u0001junk");
-  // A system's folder file is no item: nothing asks about it, and it stays where the system put it.
-  k.put("wiki/.DS_Store", "\u0000junk");
-  const s = k.start();
-  const items = s.candidates.filter((c) => c.kind === "unknown-item").map((c) => c.id).sort();
-  // An unknown folder is asked about file by file.
-  expect(items).toEqual(["item:old-notes.txt", "item:prompts.json", "item:scan.png", "item:scratch/a.txt", "item:scratch/b.txt", "item:wiki/draft.tmp"]);
-  expect(k.cand(s, "item:old-notes.txt").texts![0]!.text).toContain("RX-2210");
-  const s2 = k.judge(s, [
-    { candidate: "item:old-notes.txt", becomes: "note", note: { text: plain("Router", `At home of ${MARA}.`).replace("\n# Router", "\nWifi password is in the drawer. Router model RX-2210.\n\n# Router"), area: "life" } },
-    { candidate: "item:scan.png", becomes: "file", note: { text: plain("Scan", `A scan of ${MARA}'s letter.`), area: "life" } },
-    { candidate: "item:prompts.json", becomes: "control" },
-    { candidate: "item:scratch/a.txt", becomes: "scratch" },
-    { candidate: "item:scratch/b.txt", becomes: "scratch" },
-    { candidate: "item:wiki/draft.tmp", becomes: "scratch" },
-  ]);
-  expect(s2.refused).toEqual([]);
-  expect(s2.proposals).toHaveLength(6);
-  expect(k.t.has("old-notes.txt")).toBe(true);
-  k.done(k.end(k.answer(s2, s2.proposals.map((p) => ({ proposal: p.id, answer: "yes" as const })))));
-  expect(k.t.read("wiki/life/router.md")).toContain("Router model RX-2210.");
-  const scan = k.t.field("wiki/life/scan.md", "source")[0]!;
-  const file = linksIn(scan)[0]!;
-  expect(file.startsWith("files/")).toBe(true);
-  expect([...readFileSync(join(k.t.vault, file))]).toEqual([0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 3]);
-  expect(k.t.read(".imprnt/prompts.json")).toBe(`{"prompt": "be brief"}\n`);
-  for (const gone of ["old-notes.txt", "scan.png", "prompts.json", "scratch", "wiki/draft.tmp"]) expect(existsSync(join(k.t.vault, gone))).toBe(false);
-  expect(existsSync(join(k.t.vault, "wiki/.DS_Store"))).toBe(true);
-  expect(findings().filter((f) => f.kind === "unknown-top" || f.kind === "not-a-note")).toEqual([]);
-}, 20_000);
-
-test("[VU40][VU29] an item made a note is one commit, the note and the item's removal together, so its Undo brings the item back", () => {
-  k.put("old-notes.txt", `Wifi password is in the drawer. Router model RX-2210.\n`);
-  const s = k.judge(k.start(), [{ candidate: "item:old-notes.txt", becomes: "note", note: { text: plain("Router", `At home of ${MARA}.`).replace("\n# Router", "\nWifi password is in the drawer. Router model RX-2210.\n\n# Router"), area: "life" } }]);
-  const a = k.answer(s, [{ proposal: s.proposals[0]!.id, answer: "yes" }]);
-  const commit = a.stayed[0]!.commit!;
-  const touched = gitRun(k.t.vault, ["show", "--name-status", "--format=", commit]).stdout.trim().split("\n").sort();
-  expect(touched).toEqual(["A\twiki/life/router.md", "D\told-notes.txt"]);
-  k.done(k.end(a));
-  undo(k.t.vault, commit, later(10));
-  expect(k.t.read("old-notes.txt")).toContain("RX-2210");
-  expect(k.t.has("wiki/life/router.md")).toBe(false);
-});
-
 test("[X39][VU26] a No first commits what was written around core, with what it breaks, then records the No", () => {
-  k.put("scratch/a.txt", "draft one");
-  const s = k.judge(k.start(), [{ candidate: "item:scratch/a.txt", becomes: "scratch" }]);
-  if (k.t.saveAs({ notes: [{ text: plain("Router", `Serial 12345, at home of ${MARA}.`), area: "life" }] }).status !== "saved") throw new Error("not saved");
+  k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
+  k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
+  const s = k.judge(k.start(), [{ candidate: PAIR, same: true, keep: "orgs/lindqvist-bakery" }]);
   k.put("wiki/life/router.md", plain("Router", `Serial unknown, at home of ${MARA}.`, { summary: "" }));
   const a = k.answer(s, [{ proposal: s.proposals[0]!.id, answer: "no" }]);
   expect(a.around.map((x) => x.broken.map((b) => b.note))).toEqual([["life/router"]]);
@@ -320,14 +175,11 @@ test("[X39][VU26] a No first commits what was written around core, with what it 
   expect(gitRun(k.t.vault, ["log", "-2", "--format=%s"]).stdout.trim().split("\n")[1]).toBe("Written outside the Save tool");
 });
 
-const project = (body: string) => note({ type: "project", status: "active", owner: MARA, updated: "2026-11-01", summary: "The shed build.", tags: ["home"] }, "Shed", body);
-
 test("[VU43][VU19] an oversized note is deleted only on a yes, and every link to it becomes plain words", () => {
-  const settings = JSON.parse(k.t.read(SETTINGS_FILE));
-  k.put(SETTINGS_FILE, JSON.stringify({ ...settings, oversizedNoteWords: 10 }));
-  k.put("wiki/life/dump.md", plain("Old dump", `${MARA} pasted a long dump here once, many words of nothing much at all.`));
+  set({ oversizedNoteWords: 15 });
+  k.put("wiki/life/dump.md", plain("Old dump", `${MARA} pasted a long dump here once, many words of nothing much at all, and then some more.`));
   k.put("wiki/life/index.md", plain("Index", `See [[life/dump]] and [[life/dump|the dump]]. ${MARA}\n\n| Note | Time |\n| --- | --- |\n| [[life/dump\\|the dump]] | 17:30 |`));
-  const s = k.judge(k.start(), [{ candidate: "big:life/dump", remove: true }]);
+  const s = k.judge(k.start(), [{ candidate: "length:life/dump", remove: true }]);
   expect(k.t.has("wiki/life/dump.md")).toBe(true);
   k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "delete").id, answer: "yes" }])));
   expect(k.t.has("wiki/life/dump.md")).toBe(false);
@@ -335,360 +187,116 @@ test("[VU43][VU19] an oversized note is deleted only on a yes, and every link to
   expect(k.t.read("wiki/life/index.md")).toContain("| the dump | 17:30 |");
 });
 
-test("[VU44] a note that mixes subjects is split on a yes: every paragraph lands in exactly one note, the main one keeps its path and its links", () => {
-  const body = `# Home\n\nThe flat of ${MARA} has two rooms.\n\nThe car is a blue van, plate B-XY 1234.\n\nThe van is serviced each spring.\n\nRent is paid on the first.`;
-  k.put("wiki/life/home.md", `---\ntype: "note"\nsummary: "Home."\ntags: ["home"]\n---\n\n${body}\n`);
-  k.put("wiki/life/links.md", plain("Links", `See [[life/home]].`));
+test("[VU49][VU03] a run asks one batch, the worst first and the kinds in turn, and counts the rest for the next run", () => {
+  set({ maintenanceQuestions: 4, oversizedNoteWords: 20 });
+  // Three types, so no two of them make a pair.
+  const types = { a: { type: "note" }, b: { type: "thing", kind: "asset" }, c: { type: "org", kind: "vendor" } };
+  for (const [f, n] of [["a", 30], ["b", 50], ["c", 40]] as const) k.put(`wiki/life/${f}.md`, note({ ...types[f], summary: `${f} log.`, tags: ["home"] }, `Log ${f}`, `${MARA} ${`${f}word `.repeat(n)}`));
+  k.put("wiki/people/ann-ross.md", note({ type: "person", role: "dentist", summary: "Treats teeth.", tags: ["people"] }, "Ann Ross", `Knows ${MARA}.`));
+  k.put("wiki/people/ann-ross-2.md", note({ type: "person", role: "teacher", summary: LONG, tags: ["people"] }, "Ann Ross", `Teaches ${MARA}.`));
   const s = k.start();
-  const c = k.cand(s, "read:life/home");
-  const bad = k.judge(s, [{ candidate: c.id, split: [{ title: "Van", fields: { type: "thing", kind: "asset", owner: MARA, status: "in use", summary: "The van.", tags: ["car"] }, blocks: [0, 2] }] }]);
-  expect(bad.refused[0]!.why).toEqual(["each paragraph moves into exactly one note, and the title stays"]);
-  // A paragraph given to two notes is refused too.
-  const part = { title: "Van", fields: { type: "thing", kind: "asset", owner: MARA, status: "in use", summary: "The van.", tags: ["car"] }, blocks: [2] };
-  const twice = k.judge(bad, [{ candidate: c.id, split: [part, { ...part, title: "Van service", blocks: [2, 3] }] }]);
-  expect(twice.refused.at(-1)!.why).toEqual(["each paragraph moves into exactly one note, and the title stays"]);
-  const s2 = k.judge(bad, [{ candidate: c.id, split: [{ title: "Van", fields: { type: "thing", kind: "asset", owner: MARA, status: "in use", summary: "The van.", tags: ["car"] }, blocks: [2, 3] }] }]);
-  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "split").id, answer: "yes" }])));
-  const home = k.t.read("wiki/life/home.md");
-  const van = k.t.read("wiki/things/van.md");
-  for (const block of ["The car is a blue van, plate B-XY 1234.", "The van is serviced each spring."]) {
-    expect(van).toContain(block);
-    expect(home).not.toContain(block);
-  }
-  for (const block of [`The flat of ${MARA} has two rooms.`, "Rent is paid on the first."]) expect(home).toContain(block);
-  expect(k.t.read("wiki/life/links.md")).toContain("[[life/home]]");
+  expect(s.candidates.map((c) => c.id)).toEqual(["pair:people/ann-ross|people/ann-ross-2", "length:life/b", "summary:people/ann-ross-2", "length:life/c"]);
+  expect(s.candidates[1]!.notes).toEqual([{ id: "life/b", title: "Log b", summary: "b log.", words: 53 }]);
+  expect(s.more).toBe(1);
+  const end = k.done(k.end(k.judge(s, [{ candidate: "length:life/b", fine: true }])));
+  expect(end.more).toBe(4);
+  expect(end.text).toEndWith("4 more questions next time.");
 });
 
-test("[VU46] a note the model reads as a stub is listed for the person with what links to it, and never written into", () => {
-  k.put("wiki/life/stub.md", plain("Stub", `${MARA}.`));
-  k.put("wiki/life/a.md", plain("Alpha", `See [[life/stub]].`));
-  const text = k.t.read("wiki/life/stub.md");
-  const s = k.judge(k.start(), [{ candidate: "read:life/stub", stub: true }]);
-  expect(s.listed.map((l) => l.what)).toContain("Stub holds almost nothing. 1 notes link it: Alpha.");
-  k.done(k.end(s));
-  expect(k.t.read("wiki/life/stub.md")).toBe(text);
-});
-
-test("[VU47] facts due for review and projects marked active but quiet for the set time are listed for the person, a paused one and a fresh one are not, and no fact is rewritten", () => {
-  const proj = (title: string, status: string) => note({ type: "project", status, owner: MARA, updated: "2026-11-01", summary: `The ${title.toLowerCase()} build.`, tags: ["home"] }, title, `Built by ${MARA}.`);
-  const commitAt = (at: Date) => {
-    process.env.GIT_COMMITTER_DATE = at.toISOString();
-    try { gitRun(k.t.vault, ["add", "-A"]); gitRun(k.t.vault, ["commit", "-q", "-m", "by hand"]); } finally { delete process.env.GIT_COMMITTER_DATE; }
-  };
-  const day = 86_400_000;
-  k.put("wiki/life/passport.md", plain("Passport", `Of ${MARA}.`, { review_by: "2026-01-01" }));
-  k.put("wiki/projects/shed.md", proj("Shed", "active"));
-  k.put("wiki/projects/barn.md", proj("Barn", "paused"));
-  commitAt(NOW);
-  k.put("wiki/projects/coop.md", proj("Coop", "active"));
-  commitAt(new Date(NOW.getTime() + 89 * day));
-  const text = k.t.read("wiki/life/passport.md");
-  const listed = k.start(new Date(NOW.getTime() + 91 * day)).listed.map((l) => l.what);
-  expect(listed).toContain("Passport was due for review on 2026-01-01.");
-  expect(listed.filter((l) => l.includes("is marked active"))).toEqual([expect.stringMatching(/^Shed is marked active and has not changed since 2026-11-12/)]);
-  expect(k.t.read("wiki/life/passport.md")).toBe(text);
-});
-
-test("[VU48][IG35][VU22] a raw record no note names by any link is listed, and removed only on the person's yes; a no keeps it and is not asked again", () => {
-  k.put("raw/texts/2026-11-01-call-aaaaaa.md", "A call nobody wrote down.");
-  k.put("raw/texts/2026-11-02-memo-bbbbbb.md", "A memo.");
+test("[VU26][VU43] different, uncertain and fine are remembered: the question comes again only once one of its notes changes", () => {
+  set({ oversizedNoteWords: 10 });
+  const log = plain("Log", `${MARA} ${"word ".repeat(20)}`);
+  k.put("wiki/life/log.md", log);
+  k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A.replace("| Bun | 1.10 EUR |", "| Bun | 1.10 EUR |\n\n# Second title"));
+  k.put("wiki/orgs/lindkvist-bakery.md", org("Lindkvist Bakery", `Cakes for ${MARA}.`));
+  set({ oversizedNoteWords: 20 });
   const s = k.start();
-  expect(s.listed.map((l) => l.what)).toContain("2026-11-01-call-aaaaaa.md has no note. Make a note from it with the Save tool, or remove it with a yes.");
-  const call = s.proposals.find((p) => p.what.includes("call"))!;
-  const memo = s.proposals.find((p) => p.what.includes("memo"))!;
-  k.done(k.end(k.answer(s, [{ proposal: call.id, answer: "yes" }, { proposal: memo.id, answer: "no" }])));
-  expect(k.t.has("raw/texts/2026-11-01-call-aaaaaa.md")).toBe(false);
-  expect(k.t.read("raw/texts/2026-11-02-memo-bbbbbb.md")).toBe("A memo.");
+  // The run's own small fix of one of the two does not bring the question back.
+  expect(s.fixed.map((f) => f.key)).toEqual(["heading:orgs/lindqvist-bakery"]);
+  const s2 = k.judge(s, [{ candidate: PAIR, different: true }, { candidate: "length:life/log", fine: true }]);
+  expect([s2.refused, s2.proposals, s2.candidates.filter((c) => c.id === PAIR || c.id === "length:life/log")]).toEqual([[], [], []]);
+  k.done(k.end(s2));
   const again = k.start(later(10));
-  expect(again.proposals).toEqual([]);
-  expect(again.answeredBefore).toEqual(["remove the raw record 2026-11-02-memo-bbbbbb.md"]);
+  expect(again.candidates.map((c) => c.id)).not.toContain(PAIR);
+  expect(again.candidates.map((c) => c.id)).not.toContain("length:life/log");
+  k.end(again, 11);
+  k.put("wiki/orgs/lindkvist-bakery.md", org("Lindkvist Bakery", `Cakes and tarts for ${MARA}.`));
+  k.put("wiki/life/log.md", `${log}\nOne more line.\n`);
+  expect(k.start(later(20)).candidates.map((c) => c.id)).toEqual(expect.arrayContaining([PAIR, "length:life/log"]));
 });
 
-test("[VU48] a record in a folder a note links is no record no note names", () => {
-  k.put("raw/transcripts/2026-11-01-call/transcript.md", "A call.");
-  k.put("raw/transcripts/2026-11-01-call/page-1.jpeg", "\u0000a page");
-  k.put("wiki/life/attic.md", note({ type: "note", summary: "The attic.", tags: ["home"] }, "Attic", `About ${MARA}. Notes in [[raw/transcripts/2026-11-01-call]].`));
-  const s = k.start();
-  expect(s.proposals.filter((p) => p.what.startsWith("remove the raw record"))).toEqual([]);
-  expect(s.listed.map((l) => l.what).filter((l) => l.includes("has no note"))).toEqual([]);
+test("[VU43][VU05] a long note is split on a yes: it keeps its path and links with the body the model gives it, and code places each new note", () => {
+  set({ oversizedNoteWords: 20 });
+  k.put("wiki/life/home.md", plain("Home", `${MARA} lives here. ${"The boiler was serviced. ".repeat(8)}`));
+  k.put("wiki/life/index.md", plain("Index", `See [[life/home]]. ${MARA}`));
+  const text = plain("Boiler history", `Serviced each May. From [[life/home]]. ${MARA}`);
+  const bad = k.judge(k.start(), [{ candidate: "length:life/home", split: { body: "# Home", notes: [{ text, area: "nowhere" }, { text: plain("Index", "Taken."), area: "life" }] } }]);
+  expect(bad.proposals).toEqual([]);
+  expect(bad.refused[0]!.why).toEqual([expect.stringContaining("area"), "wiki/life/index.md is taken by another note"]);
+  const s = k.judge(bad, [{ candidate: "length:life/home", split: { body: `# Home\n\n${MARA} lives here. See [[life/boiler-history]].`, notes: [{ text, area: "life" }] } }]);
+  const p = k.proposal(s, "split");
+  expect(p.what).toBe("split Home into 2 notes");
+  expect(p.preview[1]).toEqual({ path: "wiki/life/boiler-history.md", was: null, now: expect.stringMatching(/^# Boiler history\n\(\d+ words\)$/) });
+  expect(k.t.has("wiki/life/boiler-history.md")).toBe(false);
+  k.done(k.end(k.answer(s, [{ proposal: p.id, answer: "yes" }])));
+  expect(k.t.read("wiki/life/boiler-history.md")).toBe(text);
+  expect(k.t.read("wiki/life/home.md")).toContain("lives here. See [[life/boiler-history]].\n");
+  expect(k.t.field("wiki/life/home.md", "summary")).not.toEqual([]);
+  expect(k.t.read("wiki/life/index.md")).toContain("[[life/home]]");
+  expect(findings().filter((f) => f.kind === "broken-link")).toEqual([]);
 });
 
-test("[VU21] a change that would add a problem Vault Check did not report before is refused", () => {
-  k.put("wiki/things/boiler.md", note({ type: "thing", kind: "asset", status: "working", summary: "The boiler.", tags: ["home"] }, "Boiler", `About ${MARA}.`));
-  const s = k.judge(k.start(), [{ candidate: "note:things/boiler", fields: { owner: "[[people/nobody]]" } }]);
-  expect(s.fixed).toEqual([]);
-  expect(s.refused[0]!.why.join(" ")).toContain("Boiler links people/nobody, which has no note");
+test("[VU43][VU22][VU24][RL26] a long note is replaced by the shorter body on a yes, and the proposal shows no more than a set size of it", () => {
+  set({ oversizedNoteWords: 20 });
+  const before = plain("Log", `${MARA}\n\n${Array.from({ length: 300 }, (_, i) => `- Day ${i}: nothing happened.`).join("\n")}`);
+  k.put("wiki/life/log.md", before);
+  const s = k.judge(k.start(), [{ candidate: "length:life/log", trim: `# Log\n\n${MARA}\n\nNothing happened for 300 days.` }]);
+  const p = s.proposals[0]!;
+  expect(p.what).toBe("shorten Log");
+  expect(p.preview[0]!.was!.length).toBeLessThan(1100);
+  expect(p.preview[0]!.was).toEndWith("more characters)");
+  expect(p.preview[0]!.now).toBe("# Log\nNothing happened for 300 days.");
+  expect(k.t.read("wiki/life/log.md")).toBe(before);
+  k.done(k.end(k.answer(s, [{ proposal: p.id, answer: "yes" }])));
+  expect(k.t.read("wiki/life/log.md")).toEndWith(`---\n\n# Log\n\n${MARA}\n\nNothing happened for 300 days.\n`);
 });
 
-test("[RL20][VU18] Vault Rules over their limit: the model's shorter version is proposed with was and now, nothing changes before a yes, and the commit says how many words changed", () => {
-  const rules = k.t.read(RULES_FILE);
-  const own = "\n## My rules\n\n- Always write the date of a call in full, with the day, the month and the year, every single time it is written.\n";
-  k.put(RULES_FILE, rules + own);
-  const settings = JSON.parse(k.t.read(SETTINGS_FILE));
-  k.put(SETTINGS_FILE, JSON.stringify({ ...settings, rulesLimit: wordCount(rules) + 10 }));
-  const s = k.start();
-  const c = k.cand(s, "rules");
-  const shorter = rules + "\n## My rules\n\n- Write a call's date in full.\n";
-  const longer = k.judge(s, [{ candidate: c.id, rules: rules + own + "- More.\n" }]);
-  expect(longer.refused[0]!.why).toEqual(["the shorter version must hold fewer words and keep Core's part as it is"]);
-  const cut = k.judge(s, [{ candidate: c.id, rules: shorter.replace(/^[-*] .+\n/m, "") }]);
-  expect(cut.refused[0]!.why).toEqual(["the shorter version must hold fewer words and keep Core's part as it is"]);
-  expect(cut.proposals).toEqual([]);
-  k.end(longer);
-  const s2 = k.judge(k.start(later(10)), [{ candidate: "rules", rules: shorter }], 11);
-  const p = k.proposal(s2, "rules");
-  expect(p.preview).toEqual([{ path: RULES_FILE, was: rules + own, now: shorter }]);
-  expect(k.t.read(RULES_FILE)).toBe(rules + own);
-  const end = k.done(k.end(k.answer(s2, [{ proposal: p.id, answer: "yes" }], 12), 13));
-  expect(k.t.read(RULES_FILE)).toBe(shorter);
-  const commit = end.changes.find((d) => d.key === "rules")!.commit!;
-  expect(gitRun(k.t.vault, ["log", "-1", "--format=%B", commit]).stdout).toMatch(/changed: \d+ words added, \d+ removed/);
-});
-
-test("[VU44] the notes read for mixed subjects are those changed since the last run that joined, and every note on a first run", () => {
-  k.put("wiki/life/a.md", plain("Alpha"));
-  k.put("wiki/life/b.md", plain("Beta"));
-  const first = k.start();
-  const read = first.candidates.filter((c) => c.kind === "read").map((c) => c.id);
-  expect(read.sort()).toEqual(["read:life/a", "read:life/b", "read:people/mara-lind"]);
-  k.done(k.end(k.judge(first, read.map((candidate) => ({ candidate, fine: true })))));
-  k.put("wiki/life/b.md", plain("Beta", `About ${MARA}, changed.`));
-  const next = k.start(later(10));
-  expect(next.candidates.filter((c) => c.kind === "read").map((c) => c.id)).toEqual(["read:life/b"]);
-});
-
-test("[VU49] a running reply shows a page no larger than the reply size and counts the rest; a note left unread is read in the next run", () => {
-  k.put(SETTINGS_FILE, settingsWith(k.t.vault, { maintenanceReplyKB: 2 }));
-  const long = (n: number) => `${MARA} ${"word ".repeat(n)}`;
-  for (const x of ["a", "b", "c", "d", "e"]) k.put(`wiki/life/${x}.md`, plain(x.toUpperCase(), long(120)));
-  k.put("wiki/life/huge.md", plain("Huge", long(2000)));
-  const first = k.start();
-  const reads = (s: { candidates: { kind: string; id: string }[] }) => s.candidates.filter((c) => c.kind === "read").map((c) => c.id);
-  expect(first.candidates.length).toBeGreaterThan(0);
-  expect(first.waiting.questions).toBeGreaterThan(0);
-  // One question larger than the page still comes, alone, so a large note never stops a run.
-  expect(first.candidates.length === 1 || Buffer.byteLength(JSON.stringify(first.candidates)) <= 2048).toBe(true);
-  const shown = new Set(reads(first));
-  // Answering the shown questions brings the next page.
-  const answer = (s: { candidates: { kind: string; id: string }[] }) => s.candidates.map((c) => ({ candidate: c.id, ...(c.kind === "read" ? { fine: true } : { uncertain: true }) }));
-  const next = k.judge(first, answer(first));
-  expect(next.candidates.some((c) => first.candidates.some((f) => f.id === c.id))).toBe(false);
-  expect(next.waiting.questions + next.candidates.length).toBe(first.waiting.questions);
-  const judged = new Set([...shown]);
-  const end = k.done(k.end(next));
-  expect(end.listed.some((l) => /not judged in this run/i.test(l.what))).toBe(true);
-  // Nothing changed since, yet the notes handed out and not judged are read again; the judged ones are not.
-  const again = k.start(later(10));
-  const all: string[] = [];
-  for (let s = again; ; ) {
-    all.push(...reads(s));
-    if (!s.waiting.questions) break;
-    s = k.judge(s, answer(s), 20);
-  }
-  expect(all.length).toBeGreaterThan(0);
-  expect(all.some((id) => judged.has(id))).toBe(false);
-});
-
-test("[VU11][VU19] two notes of a folder given one path are refused, and the question stays open", () => {
-  k.put("wiki/misc/sam.md", plain("Sam", `Sam knows ${MARA}.`));
-  k.put("wiki/misc/old/sam.md", plain("Sam", `Sam once met ${MARA}.`));
-  const s = k.judge(k.start(), [{ candidate: "folder:wiki/misc", place: { "misc/sam": { area: "life" }, "misc/old/sam": { area: "life" } } }]);
-  expect(s.proposals.filter((p) => !p.id.endsWith("-keep"))).toEqual([]);
-  expect(s.refused[0]!.why[0]).toBe("wiki/life/sam.md is taken by another note");
-  expect(s.candidates.map((c) => c.id)).toContain("folder:wiki/misc");
-});
-
-test("[VU48] a record kept with another extension, linked without one, is not a record no note names", () => {
-  k.put("raw/mail/2026-11-01-prices-dddddd.eml", "From: shop\n\n| Item | Price |\n|---|---|\n| Saw | 20 EUR |\n");
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.\n\nPrices: [[raw/mail/2026-11-01-prices-dddddd]]\n`));
-  const s = k.start();
-  expect(s.listed.map((l) => l.what).filter((l) => l.includes("has no note"))).toEqual([]);
-  expect(s.proposals.filter((p) => p.what.startsWith("remove the raw record"))).toEqual([]);
-});
-
-test("[VU27] a yes is refused when a note its placing read changed since the proposal: the project a move puts a note in", () => {
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}.`));
-  k.put("wiki/misc/roof.md", plain("Roof", `The roof of [[projects/shed]].`));
-  const s = k.judge(k.start(), [{ candidate: "folder:wiki/misc", place: { "misc/roof": { project: "projects/shed" } } }]);
-  const move = k.proposal(s, "folder");
-  k.put("wiki/projects/shed.md", project(`Built by ${MARA}, slowly.`));
-  const s2 = k.answer(s, [{ proposal: move.id, answer: "yes" }]);
-  expect(s2.stayed).toEqual([]);
-  expect(s2.refused[0]!.why[0]).toContain("shed.md changed after this was proposed");
-  expect(k.t.has("wiki/misc/roof.md")).toBe(true);
+test("[VU21] a change that would add a problem Vault Check did not report before is refused, and its question stays open", () => {
+  set({ oversizedNoteWords: 10 });
+  k.put("wiki/life/log.md", plain("Log", `${MARA} ${"word ".repeat(20)}`));
+  const s = k.judge(k.start(), [{ candidate: "length:life/log", trim: "# Log\n\nOf [[people/nobody]]." }]);
+  expect(s.proposals).toEqual([]);
+  expect(s.refused[0]!.why.join(" ")).toContain("Log links people/nobody, which has no note");
+  expect(s.candidates.map((c) => c.id)).toContain("length:life/log");
 });
 
 test("[VU24][X10] a proposal's ID is never given to another, so an answer reaches only the proposal the person saw", () => {
+  set({ oversizedNoteWords: 20 });
+  for (const f of ["a", "b"]) k.put(`wiki/life/${f}.md`, plain(`Log ${f}`, `${MARA} ${`${f}word `.repeat(30)}`));
+  const s = k.judge(k.start(), [{ candidate: "length:life/a", remove: true }]);
+  const first = s.proposals[0]!;
+  const s2 = k.judge(k.answer(s, [{ proposal: first.id, answer: "no" }]), [{ candidate: "length:life/b", remove: true }], 3);
+  expect(s2.proposals.map((p) => p.what)).toEqual(["delete Log b"]);
+  expect(s2.proposals[0]!.id).not.toBe(first.id);
+});
+
+test("[VU12] a question about a note an approved merge removed is dropped", () => {
+  for (const id of ["a", "b", "c"]) k.put(`wiki/life/${id}.md`, plain("Recipe", `Recipe ${id.toUpperCase()} for ${MARA}.`));
+  const s = k.judge(k.start(), [{ candidate: "pair:life/a|life/b", same: true, keep: "life/a" }]);
+  expect(s.candidates.map((c) => c.id).sort()).toEqual(["pair:life/a|life/c", "pair:life/b|life/c"]);
+  const s2 = k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }]);
+  expect(s2.candidates.map((c) => c.id)).toEqual(["pair:life/a|life/c"]);
+  k.done(k.end(s2));
+});
+
+test("[X05][VU12][VU04] a judgement with no choice its question takes, or of no question of the run, is refused and changes nothing", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
-  k.put("raw/texts/2026-11-01-call-aaaaaa.md", "A call.");
-  k.put("raw/texts/2026-11-02-memo-bbbbbb.md", "A memo.");
   const s = k.start();
-  const [call, memo] = s.proposals;
-  const s2 = k.answer(s, [{ proposal: call!.id, answer: "no" }]);
-  const s3 = k.judge(s2, [{ candidate: "pair:orgs/lindkvist-bakery|orgs/lindqvist-bakery", same: true, keep: "orgs/lindqvist-bakery" }], 3);
-  const ids = s3.proposals.map((p) => p.id);
-  expect(new Set([...ids, call!.id]).size).toBe(ids.length + 1);
-  const s4 = k.answer(s3, [{ proposal: memo!.id, answer: "no" }], 4);
-  expect(s4.proposals.map((p) => p.what)).toEqual(["merge Lindkvist Bakery into Lindqvist Bakery"]);
-});
-
-test("[VU40] an item made a note goes in through the Save tool on a yes, beside a note of a like name, since whether it is the same one is the model's call", () => {
-  k.put("wiki/life/router.md", plain("Router", `The router of ${MARA}.`, { aliases: ["Home Router"] }));
-  k.put("old-notes.txt", `Router model RX-2210.\n`);
-  const s = k.judge(k.start(), [{ candidate: "item:old-notes.txt", becomes: "note", note: { text: plain("Home Router", `At home of ${MARA}.`).replace("\n# Home Router", "\nRouter model RX-2210.\n\n# Home Router"), area: "finances" } }]);
-  const p = k.proposal(s, "item");
-  const s2 = k.answer(s, [{ proposal: p.id, answer: "yes" }]);
-  expect(s2.refused).toEqual([]);
-  expect(s2.stayed.map((d) => d.key)).toEqual(["item:old-notes.txt"]);
-  expect(k.t.has("old-notes.txt")).toBe(false);
-  expect(k.t.read("wiki/finances/home-router.md")).toContain("Router model RX-2210.");
-  expect(k.t.has("wiki/life/router.md")).toBe(true);
-});
-
-test("[VU40][VU03] an item git does not keep, which the run's copy never holds, is listed for the person", () => {
-  k.put(".gitignore", `${k.t.read(".gitignore")}notes.bak\n`);
-  k.put("notes.bak", "old");
-  const s = k.start();
-  expect(s.candidates.map((c) => c.id)).not.toContain("item:notes.bak");
-  expect(s.listed.map((l) => l.what)).toContain("notes.bak is at the top of the vault, where only the vault's own folders belong. Git does not keep it, so the run leaves it as it is.");
-});
-
-test("[VU17] the tag synonym block grows while keeping its existing lines", () => {
-  k.put("wiki/life/a.md", plain("Alpha", MARA, { tags: ["finance"] }));
-  k.put("wiki/life/b.md", plain("Beta", MARA, { tags: ["finances"] }));
-  k.put(TAGS_FILE, "# Tags\n\n## Synonyms\n\n- insurance = coverage\n");
-  const s = k.judge(k.start(), [{ candidate: "tags:finance|finances", same: true, keep: "finance" }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "synonym").id, answer: "yes" }])));
-  expect(k.t.read(TAGS_FILE)).toContain("- insurance = coverage\n- finance = finances");
-});
-
-test("[VU12] an automatic merge retains headingless preambles and both title contexts", () => {
-  const a = "orgs/lindqvist-bakery", b = "orgs/lindkvist-bakery";
-  k.put(`wiki/${a}.md`, BAKERY_A);
-  k.put(`wiki/${b}.md`, BAKERY_B.replace("\n# Lindkvist Bakery", "\nOpening notice.\n\n# Lindkvist Bakery"));
-  const s = k.judge(k.start(), [{ candidate: `pair:${b}|${a}`, same: true, keep: a }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "merge").id, answer: "yes" }])));
-  const kept = k.t.read(`wiki/${a}.md`);
-  expect(kept.indexOf("Opening notice.")).toBeLessThan(kept.indexOf("# Lindqvist Bakery"));
-  expect(kept).toContain(`## Lindkvist Bakery\n\nCakes for ${MARA}.`);
-  expect(k.t.has(`wiki/${b}.md`)).toBe(false);
-});
-
-test("[VU13][VU44] splitting introductory paragraphs publishes only the destination title", () => {
-  const intro = "A blue van.\n\nServiced each spring.";
-  k.put("wiki/life/home.md", plain("Home", `${intro}\n\nThe flat of ${MARA}.`));
-  const s = k.judge(k.start(), [{ candidate: "read:life/home", split: [
-    { title: "Van", fields: { type: "note", summary: "The van.", tags: ["car"] }, area: "life", blocks: [1, 2] },
-  ] }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-  const van = k.t.read("wiki/life/van.md"), home = k.t.read("wiki/life/home.md");
-  expect(van.match(/^# .+$/gm)).toEqual(["# Van"]);
-  expect(van).toContain(intro);
-  expect(home).not.toContain("A blue van.");
-  expect(home).not.toContain("Serviced each spring.");
-  expect(home).toContain(`The flat of ${MARA}.`);
-  const next = k.start(later(10));
-  expect(next.fixed.map((f) => f.key)).not.toContain("heading:life/van");
-  k.done(k.end(next, 11));
-});
-
-test("[VU44] a split retains a heading for both the moved and remaining lines", () => {
-  k.put("wiki/life/home.md", plain("Home", `The flat of ${MARA}.\n\n## Van\n\nA blue van.\n\nServiced each spring.`));
-  const s = k.judge(k.start(), [{ candidate: "read:life/home", split: [
-    { title: "Van details", fields: { type: "note", summary: "The van.", tags: ["car"] }, area: "life", blocks: [2, 3] },
-  ] }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-  expect(k.t.read("wiki/life/home.md")).toMatch(/## Van\s+Serviced each spring\./);
-  expect(k.t.read("wiki/life/van-details.md")).toMatch(/## Van\s+A blue van\./);
-  expect(k.t.read("wiki/life/home.md")).not.toContain("A blue van.");
-  expect(k.t.read("wiki/life/van-details.md")).not.toContain("Serviced each spring.");
-});
-
-test("[VU44] a split rewrites same-note heading links in every output and preserves code", () => {
-  const links = "See [[#Garden|the garden]], [[#Kitchen]] and [[life/household#Garden]].";
-  const code = "`[[#Garden]]`";
-  k.put("wiki/life/household.md", plain("Household", `Of ${MARA}. ${links} ${code}\n\n## Kitchen\n\nKeep the kettle. ${links}\n\n## Garden\n\nPlant beans in May. ${links} ${code}`));
-  k.put("wiki/life/guide.md", plain("Guide", "See [[life/household#Garden|the garden]], [[life/household#Garden]] and [[life/household]].\n\n## Garden\n\nThis guide uses [[#Garden]]."));
-  const s = k.start();
-  const s2 = k.judge(s, [{ candidate: k.cand(s, "read:life/household").id, split: [{ title: "Planting plan", fields: { type: "note", summary: "The planting plan.", tags: ["home"] }, area: "life", blocks: [4, 5] }] }]);
-  k.done(k.end(k.answer(s2, [{ proposal: k.proposal(s2, "split").id, answer: "yes" }])));
-  const rewritten = "See [[life/planting-plan#Garden|the garden]], [[life/household#Kitchen]] and [[life/planting-plan#Garden]].";
-  for (const path of ["wiki/life/household.md", "wiki/life/planting-plan.md"]) {
-    expect(k.t.read(path)).toContain(rewritten);
-    expect(k.t.read(path)).toContain(code);
-  }
-  expect(k.t.read("wiki/life/household.md")).not.toContain("## Garden");
-  expect(k.t.read("wiki/life/planting-plan.md")).toContain("## Garden\n\nPlant beans in May.");
-  expect(k.t.read("wiki/life/guide.md")).toContain("See [[life/planting-plan#Garden|the garden]], [[life/planting-plan#Garden]] and [[life/household]].");
-  expect(k.t.read("wiki/life/guide.md")).toContain("This guide uses [[#Garden]].");
-});
-
-for (const code of ["Use ^kept `for examples`", "`example ^kept`", "```\nexample ^kept\n```", "    example ^kept"]) {
-  test(`[VU44] a split ignores block IDs in code: ${JSON.stringify(code)}`, () => {
-    k.put("wiki/life/household.md", plain("Household", `Of ${MARA}. ^kept\n\n## Garden\n\nSee [[#^kept]].\n\n${code}`));
-    const s = k.judge(k.start(), [{ candidate: "read:life/household", split: [{ title: "Planting plan", fields: { type: "note", summary: "The planting plan.", tags: ["home"] }, area: "life", blocks: [2, 3, 4] }] }]);
-    k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-    expect(k.t.read("wiki/life/planting-plan.md")).toContain("[[life/household#^kept]]");
-    expect(k.t.read("wiki/life/planting-plan.md")).toContain(code);
-    expect(k.t.read("wiki/life/household.md")).toContain(`Of ${MARA}. ^kept`);
-  });
-}
-
-for (const newline of ["\n", "\r\n"]) test(`[VU44] a split moves a complete multiline table with ${JSON.stringify(newline)} newlines`, () => {
-  const table = "| Tool | Price |\n|---|---|\n| Saw | 71 |\n| Plane | 83 |\n| `(replaced by [[life/workshop]])` | literal |";
-  k.put("wiki/life/workshop.md", plain("Workshop", `Owned by ${MARA}.\n\n${table}\n\nOpen on Tuesdays.`).replace(/\n/g, newline));
-  const s = k.judge(k.start(), [{ candidate: "read:life/workshop", split: [{ title: "Tools", area: "life", fields: { type: "note", summary: "Tool prices.", tags: ["home"] }, blocks: [2] }] }]);
-  expect(s.refused).toEqual([]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-  const original = k.t.read("wiki/life/workshop.md").replace(/\r\n/g, "\n");
-  const moved = k.t.read("wiki/life/tools.md").replace(/\r\n/g, "\n");
-  expect(moved).toContain(table);
-  expect(original).not.toContain("| Saw |");
-  expect(original).not.toContain("| `(replaced by [[life/workshop]])` | literal |");
-  for (const block of [`Owned by ${MARA}.`, "Open on Tuesdays."]) {
-    expect(original).toContain(block);
-    expect(moved).not.toContain(block);
-  }
-});
-
-test("[VU44] a split carries every parent of selected nested sections", () => {
-  const level = 2;
-  k.put("wiki/life/visits.md", plain("Visits", `Of ${MARA}.\n\n${"#".repeat(level)} Dentist\n\n${"#".repeat(level + 1)} Checkup\n\nTuesday\n\n${"#".repeat(level + 1)} Cleaning\n\nFriday`));
-  const s = k.judge(k.start(), [{ candidate: "read:life/visits", split: [
-    { title: "Checkup details", fields: { type: "note", summary: "The checkup.", tags: ["home"] }, area: "life", blocks: [3, 4] },
-  ] }]);
-  k.done(k.end(k.answer(s, [{ proposal: k.proposal(s, "split").id, answer: "yes" }])));
-  expect(k.t.read("wiki/life/checkup-details.md")).toMatch(new RegExp(`Dentist\\s+${"#".repeat(level + 1)} Checkup\\s+Tuesday`));
-  expect(k.t.read("wiki/life/visits.md")).toMatch(new RegExp(`${"#".repeat(level)} Dentist\\s+${"#".repeat(level + 1)} Cleaning\\s+Friday`));
-});
-
-test("[X05][VU12][VU13][VU17][VU40] five wrong judgements name the wrong argument and change nothing", () => {
-  k.put("wiki/life/alpha.md", plain("Alpha", undefined, { tags: ["garden"] }));
-  k.put("wiki/life/beta.md", plain("Beta", undefined, { tags: ["gardens"] }));
-  k.put("wiki/orgs/first.md", org("Bakery", `Bread for ${MARA}.`));
-  k.put("wiki/orgs/second.md", org("Bakery", `Cakes for ${MARA}.`));
-  k.put("wiki/life/unlinked.md", plain("Unlinked", "No links here."));
-  k.put("prompts.json", "{}");
-  k.put(".imprnt/prompts.json", "{\"kept\":true}");
-  const s = k.start();
-  const pair = s.candidates.find((c) => c.kind === "same-title")!;
   const before = k.t.head();
-  const a = k.judge(s, [
-    { candidate: "tags:garden|gardens", same: true, keep: "other" },
-    { candidate: pair.id, same: true, keep: "orgs/other" },
-    { candidate: pair.id, different: true, titles: { "orgs/first": "Same", "orgs/second": "Same" } },
-    { candidate: "note:life/unlinked", link: "people/nobody" },
-    { candidate: "item:prompts.json", becomes: "control" },
-  ]);
-  expect(a.refused).toHaveLength(5);
+  const a = k.judge(s, [{ candidate: PAIR, same: true, keep: "orgs/other" }, { candidate: PAIR, summary: "A bakery." }, { candidate: "pair:a|b", different: true }]);
   expect(a.refused.map((r) => r.why.join(" "))).toEqual([
-    expect.stringContaining("other is not one of"), expect.stringContaining("orgs/other is not one of"),
-    expect.stringContaining("titles"), expect.stringContaining("people/nobody is not a note to link"), expect.stringContaining(".imprnt/prompts.json"),
+    "orgs/other is not one of the two notes", expect.stringContaining("names no choice this question takes"), "there is no question pair:a|b in this run",
   ]);
-  expect(a.fixed).toEqual([]);
-  expect(a.proposals).toEqual(s.proposals);
-  expect(k.t.head()).toBe(before);
-  k.done(k.end(a));
-  expect(k.t.read(".imprnt/prompts.json")).toBe('{"kept":true}');
+  expect([a.fixed, a.proposals, a.candidates, k.t.head()]).toEqual([[], [], s.candidates, before]);
 });

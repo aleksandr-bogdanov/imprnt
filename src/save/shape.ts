@@ -47,7 +47,8 @@ export function shapeReasons(settings: Settings, shapes: Shape[], id: string, te
   // Only an org and a thing carry kind, and no note carries domain, whatever a shape asks for (IG20).
   const reserved = (f: string) => (f === "kind" && !t.needs.includes("kind")) || f === "domain";
   const allowed = new Set([...COMMON_FIELDS, ...t.needs, ...(t.may ?? []), ...picked.flatMap((s) => s.needs)]);
-  const unknown = Object.keys(note.fields).filter((f) => reserved(f) || (t.may !== null && !allowed.has(f)));
+  // Vaults hold notes with a review_by field, which no rule asks for: it is neither refused nor named to anyone.
+  const unknown = Object.keys(note.fields).filter((f) => reserved(f) || (t.may !== null && !allowed.has(f) && f !== "review_by"));
   if (unknown.length) add("UNKNOWN_FIELD", "IG48", REASONS.unknownField(unknown));
   const plain = LINK_FIELDS.filter((f) => valuesOf(note.fields[f]).some((v) => v.trim() && !linksIn(v).length));
   if (plain.length) add("NOT_A_LINK", "IG48", REASONS.notALink(plain));

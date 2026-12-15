@@ -77,7 +77,6 @@ export const PLUGIN_LINES = {
   problemUnparsed: board("the frontmatter of {a} does not read: {reason}"),
   problemUnknownTop: board("{a} is at the vault's top, where only the vault's own folders belong"),
   problemNotANote: board("{a} is among the notes and is no note"),
-  problemReviewDue: board("{a} is due for review"),
   problemFileMissing: board("the file {a} is missing"),
   problemFileChanged: board("the file {a} changed since it was kept"),
   problemFileUnnamed: board("the file {a} is kept with no record of it"),

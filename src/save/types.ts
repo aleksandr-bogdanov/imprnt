@@ -29,7 +29,7 @@ export const TYPES: Record<string, NoteType> = {
 export const CARD_FIELDS = ["file", "bundle", "parts", "replaced_by"];
 
 /** The fields every note has or may have (IG19). */
-export const COMMON_FIELDS = ["type", "summary", "tags", "aliases", "updated", "review_by", "source"];
+export const COMMON_FIELDS = ["type", "summary", "tags", "aliases", "updated", "source"];
 
 /** The fields that name another note, so each holds a link, never a plain name (IG26 IG48). */
 export const LINK_FIELDS = ["owner", "participants", "project", "parts", "replaced_by"];

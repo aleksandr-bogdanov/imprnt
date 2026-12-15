@@ -3,7 +3,7 @@ import { readLink, wikiLink } from "../notes/links.ts";
 import { tableRows } from "../save/facts.ts";
 
 // How code rewrites links and names in a note's text, byte for byte everywhere else, so a link follows a note that
-// moved or merged (VU11 VU12), a broken link points at its note (VU41) and a plain name becomes a link (VU14).
+// moved or merged (VU12 SZ14), a broken link points at its note (VU41) and a plain name becomes a link.
 
 /** A link outside code or a span of inline code, which is left as it is. */
 const PIECE = /(`+)[^`]*?\1|\[\[([^\]\n]+?)\]\]/g;
@@ -16,24 +16,23 @@ function outsideCodeLines(text: string, fn: (line: string, table: boolean) => st
 
 /**
  * The text with each link's target that `to` answers pointed elsewhere, its heading part and its words kept; a target
- * `to` answers null for stays. `to` is given an empty target for a same-note link, and the heading it names, if any. Code and inline code are left as they are.
+ * `to` answers null for stays. Code and inline code are left as they are.
  */
-export function rewriteLinks(text: string, to: (target: string, heading: string | null) => string | null): string {
+export function rewriteLinks(text: string, to: (target: string) => string | null): string {
   return outsideCodeLines(text, (line, table) => line.replace(PIECE, (whole, tick: string | undefined, inner: string | undefined) => {
     if (tick || inner === undefined) return whole;
     const { path: left, alias, escaped } = readLink(inner);
     const hash = left.indexOf("#");
-    const target = (hash < 0 ? left : left.slice(0, hash)).trim();
-    const next = to(target, hash < 0 ? null : left.slice(hash + 1).trim());
+    const next = to((hash < 0 ? left : left.slice(0, hash)).trim());
     return next === null ? whole : wikiLink(next + (hash < 0 ? "" : left.slice(hash)), alias, table || escaped);
   }));
 }
 
 /**
  * Every note's links to notes that moved pointed at their new IDs at once, by one map from old ID to new: the notes
- * whose text changed, each with its new text, so every link follows a move, a merge or a switch (VU11 VU12 DC27 DC12).
+ * whose text changed, each with its new text, so every link follows a move, a merge or a switch (VU12 DC27 DC12).
  */
-export function followLinks<N extends { id: string; text: string }>(notes: N[], to: (target: string, heading: string | null) => string | null, skip = new Set<string>()): { note: N; text: string }[] {
+export function followLinks<N extends { id: string; text: string }>(notes: N[], to: (target: string) => string | null, skip = new Set<string>()): { note: N; text: string }[] {
   return notes.flatMap((note) => {
     if (skip.has(note.id)) return [];
     const text = rewriteLinks(note.text, to);
@@ -42,7 +41,7 @@ export function followLinks<N extends { id: string; text: string }>(notes: N[], 
 }
 
 /**
- * The text with every link to a note made plain words: its own words, or the note's title (VU43 VU20). `target` is the
+ * The text with every link to a note made plain words: its own words, or the note's title (VU43). `target` is the
  * note's ID, or which link targets reach it, such as a bare name that stands for it (SZ16 SZ38).
  */
 export function unlink(text: string, target: string | ((target: string) => boolean), title: string): string {
@@ -69,22 +68,7 @@ function plainAt(line: string, name: string): number {
   return hit < 0 ? -1 : at + hit;
 }
 
-/**
- * The first mention of any of these names as plain text in a body, outside code and headings: the earliest one, and
- * the line it stands on, or null (VU14).
- */
-export function firstPlain(body: string, names: string[]): { name: string; line: string } | null {
-  for (const l of markdownLines(body)) {
-    if (l.code || l.heading) continue;
-    const hits = names.map((name) => ({ name, at: plainAt(l.line, name) })).filter((h) => h.at >= 0);
-    // The earliest place, and at one place the longest name, so "Sam Miller" wins over "Sam".
-    hits.sort((a, b) => a.at - b.at || b.name.length - a.name.length);
-    if (hits.length) return { name: hits[0]!.name, line: l.line };
-  }
-  return null;
-}
-
-/** The body with the first plain mention of a name made a link to the note, its words kept as the link's words (VU14). */
+/** The body with the first plain mention of a name made a link to the note, its words kept as the link's words (SZ36). */
 export function linkFirst(body: string, name: string, target: string): string {
   let done = false;
   return outsideCodeLines(body, (line, table) => {

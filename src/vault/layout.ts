@@ -23,13 +23,11 @@ const outside = (path: string, why: string) =>
  * Checks a path handed to core (by a model or a program) and returns its absolute place in the vault. The vault is one
  * folder (SU24): an absolute path, a `..`, a name outside the layout, or a link anywhere on the way is refused.
  */
-export function vaultPath(vault: string, path: string, opts: { removal?: boolean } = {}): string {
+export function vaultPath(vault: string, path: string): string {
   if (!path || isAbsolute(path) || path.includes("\\") || path.includes("\0")) throw outside(path, "it is not a plain relative path");
   const parts = path.split("/");
   if (parts.some((p) => p === "" || p === "." || p === "..")) throw outside(path, "it has an empty, . or .. part");
-  // An item at the top that is no part of a vault may be removed, on a person's yes, but never git's own folder (VU40).
-  const known = (TOP_NAMES as readonly string[]).includes(parts[0]!);
-  if (!known && !(opts.removal && parts[0] !== ".git")) throw outside(path, `${parts[0]} is not part of a vault`);
+  if (!(TOP_NAMES as readonly string[]).includes(parts[0]!)) throw outside(path, `${parts[0]} is not part of a vault`);
   if (parts.length === 1 && (parts[0] === "wiki" || parts[0] === "raw" || parts[0] === "files" || parts[0] === ".imprnt")) {
     throw outside(path, "it names a folder, not a file");
   }

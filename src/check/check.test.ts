@@ -65,7 +65,7 @@ test("[VC15] a note with no tags, or only tags without a letter or digit, is rep
   expect(read(".imprnt/review.md")).not.toContain("Attic");
 });
 
-test("[VC16] tags that look like one tag are reported to the caller, not the review list, until a synonym joins them", () => {
+test("[VC16][IG25] tags that look like one tag are reported to the caller, not the review list, until a synonym joins them", () => {
   put("wiki/life/a.md", note("Attic", { tags: "[finance, tax-2024, cars, house, x12a, steuer-٢٠٢٤, jahr-٢٠٢٤]" }));
   put("wiki/life/b.md", note("Basement", { tags: "[finances, tax-2025, car, health, healthy, healthcare, horse, x12ab, steuer-2025, jahr-٢٠٢٥]" }));
   const r = run();
@@ -207,14 +207,6 @@ test("[VC37] an unknown item at the top of the vault or among the notes is repor
   expect(gitOut(vault, "show", "--name-only", "--format=", r.commit!)).not.toContain("wiki/stray");
 });
 
-test("[VC38] a note whose review_by date has passed is due for review, and its text is unchanged", () => {
-  const past = note("Passport", { fm: ["review_by: 2026-11-10"] });
-  put("wiki/life/passport.md", past);
-  put("wiki/life/visa.md", note("Visa", { fm: ["review_by: 2026-11-11"] }));
-  expect(of(run(), "review-due")).toEqual(["Passport was due for review on 2026-11-10."]);
-  expect(read("wiki/life/passport.md")).toBe(past);
-});
-
 test("[VC39][DC16] a file that is missing, changed or unrecorded is reported once each; a file a record named before is not", () => {
   const [a, b, c, d] = ["contract a", "contract b", "photo c", "photo d"];
   put(`files/2026/11/a-${fp(a)}.pdf`, a);
@@ -354,7 +346,7 @@ test("[IG19] frontmatter is read in the forms notes use: comments, null, quoted 
   put(RULES_FILE, read(RULES_FILE) + "\n## Note shapes\n\n- A note tagged transaction needs an amount.\n");
   const fm = (title: string, lines: string[]) => ["---", ...lines, "---", "", `# ${title}`, "", `${BODY} [[people/mara-lind]]`, ""].join("\n");
   put("wiki/life/attic.md", fm("Attic", ["type: note # a comment", "summary: >-", "  Folded over", "  two lines.", "tags: [] # none yet"]));
-  put("wiki/finances/rent.md", fm("Rent", ["type: note", "summary: |", "  Kept as written.", "tags:", "  # the money tag", "  - transaction # money", "  - 'c#'", "amount: null", "review_by: 2026-11-10 # passport"]));
+  put("wiki/finances/rent.md", fm("Rent", ["type: note", "summary: |", "  Kept as written.", "tags:", "  # the money tag", "  - transaction # money", "  - 'c#'", "amount: null"]));
   put("wiki/finances/fee.md", fm("Fee", ["type: note", 'summary: "A fee, paid: yearly." # quoted', "tags: [transaction, c#]", "amount: ~"]));
   put("wiki/finances/salary.md", fm("Salary", ["type: note", "summary: Salary", "tags: [transaction]", "amount: 100 # gross", "owner: [[people/mara-lind]]", "participants: [[[people/mara-lind]], [[people/mara-lind#Contact]]]", "aliases: [Mara's pay, 'the salary']"]));
   const r = run();
@@ -363,7 +355,6 @@ test("[IG19] frontmatter is read in the forms notes use: comments, null, quoted 
     'Fee breaks the rule A note tagged transaction needs an amount: no amount.',
     'Rent breaks the rule A note tagged transaction needs an amount: no amount.',
   ]);
-  expect(of(r, "review-due")).toEqual(["Rent was due for review on 2026-11-10."]);
   expect(of(r, "broken-link")).toEqual([]);
   const index = read(".imprnt/index.md");
   expect(index).toContain("- [[life/attic]] Folded over two lines.\n");

@@ -241,7 +241,7 @@ const PROBLEMS: Record<string, LineKey> = {
   "broken-link": "problemBrokenLink", unlinked: "problemUnlinked", untagged: "problemUntagged", "alike-tags": "problemAlikeTags",
   "unused-record": "problemUnusedRecord", "source-gone": "problemSourceGone", "shared-links-private": "problemSharedPrivate",
   "shared-private-record": "problemSharedPrivateRecord", clash: "problemClash", unparsed: "problemUnparsed", "unknown-top": "problemUnknownTop",
-  "not-a-note": "problemNotANote", "review-due": "problemReviewDue", "file-missing": "problemFileMissing", "file-changed": "problemFileChanged",
+  "not-a-note": "problemNotANote", "file-missing": "problemFileMissing", "file-changed": "problemFileChanged",
   "file-unnamed": "problemFileUnnamed", "card-no-file": "problemCardNoFile", "file-no-card": "problemFileNoCard", shape: "problemShape",
   "shape-unread": "problemShapeUnread", "points-to-raw": "problemPointsToRaw", duplicate: "problemDuplicate", "core-rules": "problemCoreRules",
   "rules-over": "problemRulesOver", "model-memory": "problemModelMemory", "setting-below": "problemSettingBelow", unreadable: "problemUnreadable",

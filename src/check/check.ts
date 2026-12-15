@@ -15,7 +15,7 @@ import { tagListWith, TAGS_FILE } from "./tags.ts";
 import { line } from "../text/catalog.ts";
 
 export interface CheckOptions {
-  /** The moment the check runs, for `review_by` dates (VC38); the clock when not given. */
+  /** The moment the check runs; the clock when not given. */
   now?: Date;
 }
 

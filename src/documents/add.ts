@@ -300,7 +300,7 @@ function addIn(vault: string, parts: DocumentPart[], req: { updates?: NoteUpdate
   const kept = answer.kept.length + answer.updated.length + answer.already.length;
   const done = { ...answer, split: parts.length > 1 ? kept : null, around };
   if (!items.length) return { status: "saved", commit: null, ...done, notes: [] };
-  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of }, [], placed);
+  const saved = saveIn(vault, { notes: items, message: req.message?.trim() || `Kept ${titles.join(", ")}`, now }, around, { of }, placed);
   if (saved.status !== "saved") return saved;
   const written = (d: KeptDocument) => saved.notes.some((n) => n.id === d.card);
   return { status: "saved", commit: saved.commit, ...(saved.zoneCommit ? { zoneCommit: saved.zoneCommit } : {}), ...done, kept: done.kept.filter(written), updated: done.updated.filter(written), notes: saved.notes };

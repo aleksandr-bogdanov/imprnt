@@ -46,7 +46,6 @@ const EN = {
   settingBelowLeast: "The setting {name} is {was} in the settings file, below the least Core takes now, so {least} is used. Set it to {least} or more.",
   unknownTop: "{item} is at the top of the vault, where only the vault's own folders belong.",
   notANote: "{item} is among the notes, but is not a note.",
-  reviewDue: "{note} was due for review on {date}.",
   fileMissing: "{record} names {file}, which is not there.",
   fileChanged: "{file} is not the file {record} kept.",
   fileUnnamed: "{file} is kept, but no record has ever named it.",

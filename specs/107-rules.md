@@ -7,7 +7,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 - The **Vault Rules** say how to put a note in the vault: where it goes, what it holds, how it links. They live in **one file** in the vault's hidden `.imprnt/` folder, and a model reads them **with Core's rules tool**, once before its first write. `RL01` `RL05`
 - **Every session starts** with the **Vault Brief**: a few plain commands that Core's server sends with its tools, one of them to read the Vault Rules with the rules tool before the first write. **The save tool's description carries every limit save checks**, so a model never learns one from a refusal. Nothing gates a write on having read the rules.
 - **Core keeps its part of the rules current in the vault**, and **repairs** it when it is missing, old or edited. **An Undo of Core's update holds**: Core never writes that version again. **An older Core never overwrites a newer one's part**: it asks for its own update. The vault's own part is never touched. `RL09` `RL10` `RL11` `RL12`
-- **The rules never grow without a limit.** Past the limit, Vault Check says so and **Vault Maintenance proposes a shorter version**. Nothing is cut before a yes. `RL15` `RL16` `RL20`
+- **The rules never grow without a limit.** Past the limit, Vault Check says so. `RL15` `RL16`
 - **Only a person adds a rule.** A model puts what it learns in a note and never proposes a rule. `RL17`
 - A vault may declare **note shapes**, such as "a note tagged transaction needs an amount and a category". The Save tool refuses a note that breaks one, and Vault Check reports it. `RL28`
 - **Rules steer a model. Code enforces what matters**: a tool refuses, Vault Check finds the break, and the Undo tool reverts it. A skill's instructions never contradict Core's. `RL25` `RL26` `RL27` `RL30`
@@ -41,7 +41,6 @@ flowchart TD
 > - `RL07` only the harvest's steps come with a tool's answer.
 > - `RL17` nothing but Core's part stops a model from writing the rules file.
 > - `RL04` no start limit exists, and the Board shows no warning.
-> - `RL16` the Hub has no **Shorten** button for Vault Rules over their limit.
 > - `RL11` the Hub posts no line when Core updates its part of the Vault Rules.
 > - `RL23` code settles a note's place apart from the person's own instructions only where [`SZ08`](221-shared-zone.md) says. For any other new note the place is the model's call.
 
@@ -81,7 +80,6 @@ flowchart TD
 - **Only a person adds a rule.** A model never adds one by itself and **never proposes one**: what a model learns is a fact, and it goes into a note. A rule is added, changed or removed **only when a person asks** ([`X11`](000-everywhere.md)). ⚠️ `RL17`
 - A changed rule is **edited in its own line**, never followed by a second line that corrects it. The old line stays in git ([`X31`](000-everywhere.md)). The supersede mark of [`X17`](000-everywhere.md) is for facts in notes, not for rules. ✅ `RL18`
 - **Every change** to the Vault Rules is one commit with a line, and the Undo tool can revert it ([`X37`](000-everywhere.md)), whoever made it. ✅ `RL19`
-- **When** the Vault Rules are over their limit, **Vault Maintenance proposes a shorter version** ([`VU`](109-vault-maintenance.md)): the same rules in fewer words, rules that say the same thing merged, a rule that another rule replaced removed. The preview shows each change, was and now. **Nothing changes before a yes** ([`X08`](000-everywhere.md)). ✅ `RL20`
 
 ## What may a vault declare?
 
@@ -94,7 +92,7 @@ flowchart TD
 ## What does code enforce?
 
 - A rule in the Vault Rules **steers** a model. It **protects nothing** by itself: a weak model can skip it, and a long rules file makes that more likely. 📐 `RL25`
-- **Every rule that protects a fact, a person or what other people see has code behind it**: a tool refuses the write, Vault Check finds the break, or the session has no way to break it. These guards are [`X33`](000-everywhere.md) [`X39`](000-everywhere.md) [`SZ10`](221-shared-zone.md) [`HV35`](104-harvest.md) [`VC15`](103-vault-check.md) and this page's `RL11` `RL12` `RL28`. What needs judging meaning, such as whether two notes are one, whether a fact is invented or whether a note says too much, is the model's: the rules and the tool descriptions steer it, and Vault Maintenance asks it again. ✅ `RL26`
+- **Every rule that protects a fact, a person or what other people see has code behind it**: a tool refuses the write, Vault Check finds the break, or the session has no way to break it. These guards are [`X33`](000-everywhere.md) [`X39`](000-everywhere.md) [`SZ10`](221-shared-zone.md) [`HV35`](104-harvest.md) [`VC15`](103-vault-check.md) and this page's `RL11` `RL12` `RL28`. What needs judging meaning, such as whether two notes are one, whether a fact is invented or whether a note says too much, is the model's: the rules and the tool descriptions steer it, and Vault Maintenance asks again about notes that may be one. ✅ `RL26`
 - **When** a save through the Save tool breaks a rule that code can see, the Save tool refuses it and names **every rule it breaks at once**, never one round at a time. **When** a write made around the Save tool breaks one, the next tool call's answer lists it with the reason and Undo ([`X39`](000-everywhere.md)). ✅ `RL27`
 - **Instructions a skill adds never contradict Core's.** When they clash, Core's rules win, and what matters is enforced in code anyway (`RL26`). A skill reaches the vault only through Core's tools, like any model ([`X33`](000-everywhere.md)). ✅ `RL30`
 
@@ -140,7 +138,6 @@ The build turns each of these into an automated test.
 
 - A Hub chat starts with the **start text**: the Hub's own lines, the **Vault Brief** and the person's own instructions, with the Hub plugins they switched on ([`PL`](222-hub-plugins.md)). **Never the Vault Rules.** ⚠️ `RL02`
 - The start text has a **limit** in words ([`X25`](000-everywhere.md)). **When** it is over the limit, the chat **still reads all of it**, Vault Check reports it, and the Board shows a warning to that person. Nothing is cut in silence. 🔲 `RL04`
-- **When** the start text is over its limit, Vault Maintenance proposes a shorter version of the own instructions, as `RL20` does for the Vault Rules. 🔲 `RL20`
 - **Instructions a Hub plugin adds never contradict Core's**: when they clash, Core's rules win. A rule that fits only some chats is a Hub plugin, never a Vault Rule. 🔲 `RL30`
 - The sync carries an updated Vault Rules file to the person's vault copies on the other machines. **If** Core on one of them is older than the rules there, it changes nothing and asks for its own update, and the Board shows the warning. 🔲 `RL11`
 - The Hub's self-repair starts Core's repair of its part by itself ([`SR10`](215-self-repair.md)), and the line of that repair has an **Undo** button ([`X32`](000-everywhere.md)). ✅ `RL12`
@@ -151,7 +148,7 @@ The build turns each of these into an automated test.
 | When | The line | ID |
 |---|---|---|
 | The start text is over its limit 🔲 | Your instructions are {n} words, over the limit of {limit}. Every chat still reads all of them. Button **Shorten** | `RL04` |
-| The Vault Rules are over their limit 🔲 | The rules of {vault} are {n} words, over the limit of {limit}. Button **Shorten** | `RL16` |
+| The Vault Rules are over their limit 🔲 | The rules of {vault} are {n} words, over the limit of {limit} | `RL16` |
 | Core restored its part ✅ | the Core line of `RL12`, in the person's General with the button **Undo** ([`SR10`](215-self-repair.md)) | `RL12` |
 | Core updated its part 🔲 | the Core line of `RL11`, with the button **Undo** | `RL11` |
 | On the Board, an older Core 🔲 | Core on {machine} is older than the rules of {vault}. Update it. | `RL11` |
@@ -163,12 +160,12 @@ The build turns each of these into an automated test.
 Tests with the Hub:
 - Start a Hub chat and say hello: its start text holds the Vault Brief and the person's own instructions, and none of the Vault Rules.
 - Make the person's own instructions one word longer than the start limit allows: Vault Check reports it, the Board shows the warning, and the next chat still reads every word.
-- Press **Shorten**: a preview shows each change, was and now, and nothing changes until you press Yes.
 - Update Core on one machine of two, let the sync carry the Vault Rules to the other machine, and run Core's install and repair there: Core's part is unchanged, a line asks to update Core on that machine, and the Board shows the warning.
 - Change the zone's rule text on the Board: the next save decision of every person uses the new text, and no person's Vault Rules changed.
 
 <details><summary>Retired rules</summary>
 
+- `RL20` Vault Maintenance proposes a shorter version of rules over their limit → Vault Check reports them, and the person shortens them, `RL16` (15 Dec)
 - `RL06` a model calls the Rules tool before its first write, and a save is refused until it has, or after the rules changed → the save tool's description carries the Vault Rules, `RL05` (15 Dec)
 - `RL02` the Vault Rules come only when a model is about to write → with the save tool's description, `RL05` (15 Dec)
 - `RL22` the Save tool shows the zone's rules in a refusal that asks where a note goes → the save tool's description carries them (15 Dec)

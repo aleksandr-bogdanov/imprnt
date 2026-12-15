@@ -58,7 +58,7 @@ export const WORKER_LINES = {
   workerYesRetitlePair: board("{was} as {now}"),
   workerYesDelete: board("delete the note {note}"),
   workerYesSplit: board("split the note {note} into {count} notes"),
-  workerYesCompact: board("move old history lines of the note {note} into an archive note"),
+  workerYesCompact: board("shorten the note {note}"),
   workerYesCopy: board("copy the data a raw record holds into the note {note}"),
   workerYesSynonym: board("join the tags {one} and {other}, so a search finds both"),
   workerYesRules: board("shorten the Vault Rules"),

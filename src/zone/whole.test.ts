@@ -464,22 +464,25 @@ test("[SZ17] Core's MCP server, as it starts, takes back a pair a killed Core le
 test("[X32] Maintenance receipts name each turn's own published changes only: a later turn that ends the run never names the approval an earlier turn published, and its Undo leaves that approval in place", async () => {
   seedZone();
   mkdirSync(join(t.vault, "wiki", "life"), { recursive: true });
-  writeFileSync(join(t.vault, "wiki", "life", "boiler.md"), note({ type: "note", tags: ["home"] }, "Boiler", `Of ${MARA}.`));
-  mkdirSync(join(t.vault, "raw", "texts"), { recursive: true });
-  writeFileSync(join(t.vault, "raw", "texts", "unused.md"), "An unused record.");
+  const long = "The boiler, its service, its parts and its bills. ".repeat(7).trim();
+  const roses = (n: string) => writeFileSync(join(t.vault, "wiki", "life", `${n}.md`), note({ type: "note", summary: "Flowers.", tags: ["home"] }, "Roses", `For ${MARA}.`));
+  writeFileSync(join(t.vault, "wiki", "life", "boiler.md"), note({ type: "note", summary: long, tags: ["home"] }, "Boiler", `Of ${MARA}.`));
+  roses("roses");
+  roses("roses-2");
   // Two turns, each with its own session and receipts: the first starts the run and approves, the second ends it.
   const receipts = [join(t.s.root, "first.jsonl"), join(t.s.root, "second.jsonl")];
   const [one, two] = receipts.map((r) => new Session(t.vault, () => NOW, r));
   const told = (i: number) => existsSync(receipts[i]!) ? readFileSync(receipts[i]!, "utf8").trim().split("\n").flatMap((l) => JSON.parse(l).commits as string[]) : [];
   const start0 = t.head();
   const started = await one!.call("maintenance", { action: "start" }) as any;
-  const proposal = started.proposals.find((p: any) => p.id.endsWith("-unrecord"));
-  const answer = await one!.call("maintenance", { action: "answer", run: started.run, judgements: [{ candidate: "note:life/boiler", fields: { summary: "The boiler." } }], answers: [{ proposal: proposal.id, answer: "yes" }] }) as any;
+  const merge = { candidate: "pair:life/roses|life/roses-2", same: true, keep: "life/roses", body: `# Roses\n\nFor ${MARA}.` };
+  const [proposal] = (await one!.call("maintenance", { action: "answer", run: started.run, judgements: [merge] }) as any).proposals;
+  const answer = await one!.call("maintenance", { action: "answer", run: started.run, judgements: [{ candidate: "summary:life/boiler", summary: "The boiler." }], answers: [{ proposal: proposal.id, answer: "yes" }] }) as any;
   const approved = answer.stayed.map((c: any) => c.commit as string);
   expect(approved).toHaveLength(1);
   // The first turn: what start committed of the writes around Core, then the approval, nothing else.
   expect(told(0)).toEqual([...gitOut(t.vault, "rev-list", "--reverse", `${start0}..${approved[0]}^`).trim().split("\n").filter(Boolean), ...approved]);
-  expect(t.has("raw/texts/unused.md")).toBe(false);
+  expect(t.has("wiki/life/roses-2.md")).toBe(false);
   const ended = await two!.call("maintenance", { action: "end", run: started.run }) as any;
   expect(ended.status).toBe("done");
   // The run's own fixes, beside the approval it reports too, and the Vault Check commit its end made.
@@ -490,16 +493,15 @@ test("[X32] Maintenance receipts name each turn's own published changes only: a 
   // The second turn's Undo takes back its fixes and leaves the first turn's approval as it was.
   for (const c of [...told(1)].reverse()) undo(t.vault, c, NOW);
   expect(t.read("wiki/life/boiler.md")).not.toContain("The boiler.");
-  expect(t.has("raw/texts/unused.md")).toBe(false);
-  // The same record kept again and approved again in a later run: a change of its own, in its turn's receipt.
-  mkdirSync(join(t.vault, "raw", "texts"), { recursive: true });
-  writeFileSync(join(t.vault, "raw", "texts", "unused.md"), "An unused record.");
-  writeFileSync(join(t.vault, "wiki", "life", "shed.md"), note({ type: "note", tags: ["home"] }, "Shed", `Of ${MARA}.`));
+  expect(t.has("wiki/life/roses-2.md")).toBe(false);
+  // The same note written again and merged again in a later run: a change of its own, in its turn's receipt.
+  roses("roses-2");
+  writeFileSync(join(t.vault, "wiki", "life", "shed.md"), note({ type: "note", summary: long, tags: ["home"] }, "Shed", `Of ${MARA}.`));
   receipts.push(join(t.s.root, "third.jsonl"));
   const three = new Session(t.vault, () => NOW, receipts[2]!);
   const again = await three.call("maintenance", { action: "start" }) as any;
-  const twice = again.proposals.find((p: any) => p.id.endsWith("-unrecord"));
-  const yes = await three.call("maintenance", { action: "answer", run: again.run, judgements: [{ candidate: "note:life/shed", fields: { summary: "The shed." } }], answers: [{ proposal: twice.id, answer: "yes" }] }) as any;
+  const [twice] = (await three.call("maintenance", { action: "answer", run: again.run, judgements: [merge] }) as any).proposals;
+  const yes = await three.call("maintenance", { action: "answer", run: again.run, judgements: [{ candidate: "summary:life/shed", summary: "The shed." }], answers: [{ proposal: twice.id, answer: "yes" }] }) as any;
   expect(gitOut(t.vault, "log", "-1", "--format=%B", yes.stayed[0].commit).trim()).toBe(gitOut(t.vault, "log", "-1", "--format=%B", approved[0]).trim());
   // Approved and ended in that one turn: the vault's own commit is told, its twin the join brings in never.
   const done = await three.call("maintenance", { action: "end", run: again.run }) as any;

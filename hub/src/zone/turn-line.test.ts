@@ -175,12 +175,12 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   writeFileSync(join(vault, "wiki", "life", "old.md"), note("Old", "Links [[people/nobody-old]]."));
   const gate = join(h.t.root, "gate.json");
   const before = sh(vault, "rev-parse", "HEAD").trim();
-  // While the turn runs, something writes around Core's tools: a note cut down with a broken link, a note due for
-  // review, one with git's marks of competing versions, and a shared note in the zone's copy.
+  // While the turn runs, something writes around Core's tools: a note cut down with a broken link, a new
+  // note, one with git's marks of competing versions, and a shared note in the zone's copy.
   const wrote = (async () => {
     for (let i = 0; i < 600 && !(await h.sql`select 1 from messages where kind = 'person' and acked_at is not null`).length; i++) await Bun.sleep(20);
     writeFileSync(join(vault, "wiki", "life", "boiler.md"), note("Boiler", "For [[household/people/mara-lind]].\n\nServiced every spring. See [[people/nobody-new]]."));
-    writeFileSync(join(vault, "wiki", "life", "passport.md"), note("Passport", "Of [[household/people/mara-lind]].", "review_by: 2020-01-01\n"));
+    writeFileSync(join(vault, "wiki", "life", "passport.md"), note("Passport", "Of [[household/people/mara-lind]]."));
     writeFileSync(join(vault, "wiki", "life", "plan.md"), note("Plan", "Of [[household/people/mara-lind]].\n\n<<<<<<< ours\nGo by train.\n=======\nGo by car.\n>>>>>>> theirs"));
     mkdirSync(join(vault, "wiki", "household", "life"), { recursive: true });
     writeFileSync(join(vault, "wiki", "household", "life", "shed.md"), note("Shed", "Of [[household/people/mara-lind]]."));
@@ -193,7 +193,7 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   expect(sh(join(vault, "wiki", "household"), "status", "--porcelain")).toBe("");
   const [l] = await lines(h);
   expect(l!.shows).toBe("Saved: Boiler (changed, in your notes, 12 words taken out) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). "
-    + "New problems: Boiler links nobody-new, which is no note; Plan holds two competing versions of some of its lines; Passport is due for review");
+    + "New problems: Boiler links nobody-new, which is no note; Plan holds two competing versions of some of its lines");
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "household", "life", "shed.md")));
   expect(readFileSync(join(vault, "wiki", "life", "boiler.md"), "utf8")).toContain("who brings the spare valve");
   expect(existsSync(join(vault, "wiki", "household", "life", "shed.md"))).toBe(false);

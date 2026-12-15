@@ -25,7 +25,7 @@ export interface Around {
 export const hasAround = (a: Around) => !!(a.commit || a.broken.length || a.files.length);
 
 /** Reminders, which never refuse a save: Vault Check reports them, and a person or Vault Maintenance acts (IG05 VC23). */
-export const NOT_A_BREAK = new Set<Finding["kind"]>(["alike-tags", "review-due", "model-memory", "setting-below", "unlinked", "duplicate", "points-to-raw", "unused-record"]);
+export const NOT_A_BREAK = new Set<Finding["kind"]>(["alike-tags", "model-memory", "setting-below", "unlinked", "duplicate", "points-to-raw", "unused-record"]);
 const FILE_KINDS = new Set<Finding["kind"]>(["file-missing", "file-changed", "file-unnamed"]);
 /** A finding about a file in `files/`, which git does not keep; an evergreen file is in git, so its commit's Undo restores it (DC26). */
 const outsideGit = (f: Finding) => FILE_KINDS.has(f.kind) && f.about[0]!.startsWith("files/");
