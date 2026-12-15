@@ -7,7 +7,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 - A **harvest** saves what a conversation learned into the person's notes. A model reads the new messages, picks out what is worth keeping (a new dose, a booked appointment, a decision), and saves it with the **Save tool**, as it would if asked to save it. Small talk saves nothing. `HV07` `HV11`
 - A person or an agent starts it through Core's **Harvest tool**, with `start` and then `finish`. **Code, not the model, decides** whether it worked. `HV20`
 - A harvest is **all or nothing**. It writes **its own git branch** of the vault, and Core **merges** the branch only when **everything saved** and the check found no new problem. Otherwise **nothing is merged** and the next harvest reads the same messages. It **never deletes** a note. `HV19` `HV22` `HV33` `HV34` `HV35`
-- A person can ask to **harvest again from a point** they name, such as "since Monday". When a fact conflicts with one in a note, **the fact said later wins**. A fact the person **undid** is listed for the harvest, and code keeps its exact line out. `HV37` `HV38` `HV40`
+- A person can ask to **harvest again from a point** they name, such as "since Monday". **When a message is older than what a note says, the note stays as it is**, and the model checks the Undo tool for what the person undid before it saves a fact again. `HV37` `HV38`
 - **With the Hub**, the Hub harvests **every chat at 3:00**, **one chat after another**, and **immediately** when a person asks in any words. A harvest gives its slot to a person's message, and runs again later. The chat shows a line with **Show changes** and **Undo**, and a failure shows on the Board. See the last section. `HV01` `HV02` `HV03` `HV13` `HV39`
 
 Words on this page:
@@ -52,9 +52,8 @@ flowchart TD
 - A harvest **never deletes a note**. A note is deleted only when a person asks for it ([`X08`](000-everywhere.md)). ✅ `HV34`
 - **When** it saves notes, the Harvest tool's answer **names them**, and each save is a commit the **Undo tool** can revert ([`X37`](000-everywhere.md)). ✅ `HV13`
 - **When** a harvest a person asked for saves nothing, the agent says **"Nothing worth keeping this time."** ✅ `HV14`
-- **When** a harvest meets a fact that conflicts with one already in a note, **the fact said later wins**, as [`IG45`](101-save-a-note.md) says. A morning message harvested at night never overwrites a correction made in the afternoon. An order that cannot be told is no failure, and the fact is not unsaved. ✅ `HV37`
-- **When** a person asks, in words, to **harvest again from a point**, such as "since Monday" or "from the message about the car", the agent starts the harvest with that **start point**, and with the **model** the person named, if any. It reads from that point to the newest message, and facts already in the notes are not saved twice (`HV37` keeps the newer ones). Naming a model is for that harvest only. ✅ `HV38`
-- **A harvest is told what a person undid.** **Harvest start lists what the person undid** since the start point, and the model skips those facts in any wording, which is the model's judgement. Code is the safety net for the exact case: a write that would put a value or a line back into the note an Undo took it out of, a value into the same field, is left out. What the Undo only moved to another note does not count. A heading is not such a line, and a time given without a time zone is read as the machine's own. **If** the person says a fact again after the Undo, the harvest saves it. ✅ `HV40`
+- **When** a harvest meets a fact that conflicts with one already in a note, the harvest's steps tell the model that a message older than what the note says leaves the note as it is, so a morning message harvested at night never overwrites a correction made in the afternoon. Which fact is current is the model's judgement; code never orders facts ([`IG45`](101-save-a-note.md)). 📐 `HV37`
+- **When** a person asks, in words, to **harvest again from a point**, such as "since Monday" or "from the message about the car", the agent starts the harvest with that **start point**, and with the **model** the person named, if any. It reads from that point to the newest message, and facts already in the notes are not saved twice. Naming a model is for that harvest only. ✅ `HV38`
 
 ## How does it share the vault?
 
@@ -93,11 +92,14 @@ The build turns each of these into an automated test.
 - Start a harvest and make one save fail: the harvest fails, and the vault is exactly as it was before it started.
 - Start a harvest whose writes link a note that does not exist: it fails, and nothing is merged.
 - After a harvest that saved nothing, ask to harvest again since Monday with another model: it reads from Monday's first message, with that model, and names what it saved.
-- Save "plumber on Thursday" in the afternoon, then harvest a morning message that said "plumber on Friday": the note says Thursday, and Friday is kept as replaced.
+- Save "plumber on Thursday" in the afternoon, then harvest a morning message that said "plumber on Friday": the note says Thursday.
 - Save a wrong booking date, undo it with the Undo tool, then harvest that conversation: the date is not saved. Say the date again and harvest: it is saved.
 - Let a harvest finish after 1 hour: it fails, and nothing is merged.
 
 <details><summary>Retired rules</summary>
+
+- `HV40` harvest start lists what the person undid, and code leaves out a write that would put an undone line or value back → the harvest's steps tell the model to check the Undo tool, and what it saves again is its judgement (15 Dec)
+- `HV37` the fact said later wins by the time the model gives, and an order that cannot be told is no failure → the steps tell the model that an older message leaves the note as it is (15 Dec)
 
 - A harvest never reads the Hub's own lines → it reads them, except progress cards and save lines, so a yes given with a reaction reaches the notes, `HV07` (7 Nov)
 - Harvesting turned on with the approving reaction → the Approve button, `HV06` `HV27` [`AP01`](212-approve.md) (8 Nov)

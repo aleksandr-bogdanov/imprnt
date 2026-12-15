@@ -59,7 +59,7 @@ flowchart TD
 ## When does it run?
 
 - **When** a person or a model asks, such as after a save or an edit by hand. It never runs on a timer or by itself in Core. ✅ `VC07`
-- **A harvest** runs it before it starts, and again before it merges, on the **joined result**: its branch merged onto the vault as the vault is at that moment, before that result becomes the vault. A finding the first run did not have **counts as the harvest's own** and **fails** the harvest, and nothing merges ([`HV35`](104-harvest.md)). This holds also when a change on the vault's side caused it, such as a merge of two notes that removed the note the harvest links. A check that does not finish fails it too ([`HV21`](104-harvest.md)). Reminders, such as a fact due for review or two tags that look alike, never fail a harvest, the same as a save ([`IG05`](101-save-a-note.md)). ✅ `VC09`
+- **A harvest** runs it before it starts, and again before it merges, on the **joined result**: its branch merged onto the vault as the vault is at that moment, before that result becomes the vault. A finding the first run did not have **counts as the harvest's own** and **fails** the harvest, and nothing merges ([`HV35`](104-harvest.md)). This holds also when a change on the vault's side caused it, such as a merge of two notes that removed the note the harvest links. A check that does not finish fails it too ([`HV21`](104-harvest.md)). Reminders never fail a harvest, the same as a save ([`IG05`](101-save-a-note.md)): a fact due for review, two tags that look alike, a note that links no other note (`VC12`), a raw record no note names (`VC17`), a note that points into the raw records (`VC42`) and two notes with the same title (`VC24`). Whether two notes are one, or a note holds enough of its data, is the model's judgement, never a refusal. ✅ `VC09`
 - Every finding comes with **its kind, its note and its words**, so code can tell a new finding from an old one by comparing two runs. Each kind has **a plain line** in the text catalog. The CLI keeps its own words ([`X03`](000-everywhere.md)). ✅ `VC10`
 
 ## What does it find?
@@ -84,9 +84,9 @@ flowchart TD
 
 ## What about duplicates?
 
-- **A duplicate** is two notes with the **same title**. Titles match however they are written, in upper or lower case and with or without accents. Namesakes always have titles that tell them apart ([`IG47`](101-save-a-note.md)), so the same title is always a mistake. The check **compares no numbers**: whether two notes that hold the same policy number are one thing is the model's call when it saves ([`IG11`](101-save-a-note.md)). ✅ `VC24`
+- **A duplicate** is two notes with the **same title**. Titles match however they are written, in upper or lower case and with or without accents. Namesakes get titles that tell them apart ([`IG09`](101-save-a-note.md)), so the same title is a reminder for the model and Vault Maintenance to judge. The check **compares no numbers**: whether two notes that hold the same policy number are one thing is the model's call when it saves ([`IG11`](101-save-a-note.md)). ✅ `VC24`
 - **Notes that only share another name**, such as "Sam Miller (dentist)" and "Sam Miller (neighbour)" that both carry "Sam Miller", are **not a finding**. They never fail a save or a harvest. The check lists them for **Vault Maintenance**, whose model decides whether they are one ([`VU39`](109-vault-maintenance.md)). ✅ `VC35`
-- **A merge keeps every row** of both notes, and code checks that every number, ID and table row lands in the merged note. The merge is Vault Maintenance's work ([`VU`](109-vault-maintenance.md)), with a commit the Undo tool reverts ([`X37`](000-everywhere.md)). ✅ `VC26`
+- **A merge** of two notes is Vault Maintenance's work, on the person's yes ([`VU12`](109-vault-maintenance.md)), with a commit the Undo tool reverts ([`X37`](000-everywhere.md)). What the merged note keeps is the model's judgement, which the person sees before the yes. ✅ `VC26`
 
 ## What does it write?
 
@@ -161,6 +161,9 @@ The build turns each of these into an automated test.
 - Run the check through the tool and the CLI on copies of the same vault: the same findings in the same words.
 
 <details><summary>Retired rules</summary>
+
+- `VC26` code checks that a merge keeps every number, ID and table row of both notes → what the merged note keeps is the model's judgement, on the person's yes (15 Dec)
+- `VC12` `VC17` `VC24` `VC42` a note that links no other note, a record no note names, two notes with the same title, and a note that points into the raw records refuse a save → reminders, which never refuse a save or fail a harvest, `VC09` (15 Dec)
 
 - A finding the first run did not have always fails a harvest → reminders, a fact due for review or two tags that look alike, never do, the same as a save, `VC09` (12 Nov)
 - A stub is a note whose body holds fewer words than a setting → whether a note holds too little to be useful is the model's judgement in Vault Maintenance, `VC41` → [`VU46`](109-vault-maintenance.md) (11 Nov)

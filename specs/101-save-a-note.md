@@ -8,12 +8,12 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 ## In one minute
 
 - The **Save tool** is the **only way a note gets into the vault**, and **one call** writes a note that the next search finds. The model hands it the note, and **code checks it, picks its folder and writes it**. `IG01` `IG02` `IG04` `IG20`
-- **Look before you write:** a fact goes into the note that already covers its subject. Code finds that note by its **title, file name and other names**, and the **model** looks for any **number or code** in it that names one thing only, such as a number plate, a policy number or an IBAN. **Namesakes**, such as two people with the same name, get **titles that tell them apart**, as Wikipedia does. `IG08` `IG09` `IG11` `IG12` `IG47`
+- **Look before you write:** a fact goes into the note that already covers its subject. The **model** judges whether a note is the same person, company or thing: code lists the notes a new note's **title, file name and other names** match, and the model looks for any **number or code** in it that names one thing only, such as a number plate, a policy number or an IBAN. A match never refuses a save. `IG08` `IG09` `IG11`
 - **The data is the knowledge:** numbers, IDs, dates, prices, doses, tables and contract text are copied into the note **exactly**, never rounded or retold. The summary is added to the data and never replaces it. `IG16` `IG17`
-- **A changed fact is never lost:** the old line is marked as replaced, and an update that drops a number or a table row is refused. **The fact said later wins**, by the time the model gives for when each was said, and the person is asked when the order is unclear. `IG13` `IG14` `IG45`
-- Every note says **what it is**, has a **one-line summary**, **tags** for its topic and **links at least one other note**. A note that does not parse, carries a field its type does not have or has a name over the limit is **refused**, never cut or guessed. `IG19` `IG23` `IG26` `IG48`
+- **A changed fact replaces its line**, as a plain edit; git keeps the old line, and Undo brings it back. `IG45`
+- Every note says **what it is**, has a **one-line summary** and **tags** for its topic, and links the notes it is about. A note that does not parse, carries a field its type does not have or has a name the file system cannot take is **refused**, never cut or guessed. **A refusal names every reason at once.** `IG19` `IG23` `IG26` `IG48` [`RL27`](107-rules.md)
 - The **raw records** in `raw/` keep the text a note was made from, such as a transcript or pasted text. Every **binary file** except an evergreen document's, such as voice audio or a photo, sits in `files/`. A **document** gets a card. `IG27` `IG28` `IG29` `IG49`
-- **Every save is a commit**, which the **Undo tool** reverts. **A write around the Save tool**, such as a script, is checked and committed at the next tool call. A later harvest **is told** what a person undid, and code keeps the exact undone line out. `IG39` `IG02` [`X37`](000-everywhere.md) [`X39`](000-everywhere.md) [`HV40`](104-harvest.md)
+- **Every save is a commit**, which the **Undo tool** reverts. **A write around the Save tool**, such as a script, is checked and committed at the next tool call. `IG39` `IG02` [`X37`](000-everywhere.md) [`X39`](000-everywhere.md)
 
 Words on this page:
 - **Vault**: a person's notes, as files in one git repository. The notes sit in `wiki/`, with `raw/`, `files/` and `.imprnt/` next to it ([`SU24`](100-set-up-a-vault.md)). **imprnt Core** (Core) keeps it.
@@ -33,18 +33,10 @@ Words on this page:
 ```mermaid
 flowchart TD
   S["`A model or a script hands the **Save tool** one or more notes`"] --> IG04{"`Does every note **parse**, with a **type**, a **summary**, **tags**, a **title** and only the **fields its type has**?`"}
-  IG04 -- no --> R["`**Refused** with the reason. **Nothing is written**`"]
+  IG04 -- no --> R["`**Refused** with **every reason at once**. **Nothing is written**`"]
   IG04 -- yes --> NEW{"`Is it a **new note**?`"}
-  NEW -- no --> IG14{"`Does the update **drop a number, an ID or a table row** the person did not ask to remove?`"}
-  IG14 -- yes --> R
-  IG14 -- no --> IG05
-  NEW -- yes --> IG09{"`Does a note **already cover it**, by its **title**, **file name** or **other names**?`"}
-  IG09 -- yes --> IG12{"`Did the model say it is a **different one**?`"}
-  IG12 -- yes --> IG47["`The new note gets a **title that tells it apart**, such as **Sam Miller (dentist)**`"]
-  IG47 --> IG20["`**Code picks the path** from the type, the area or the project`"]
-  IG12 -- no --> R2["`**Refused**, naming the **existing note**. The model **updates that note** instead`"]
-  R2 --> S
-  IG09 -- no --> IG20
+  NEW -- no --> IG05
+  NEW -- yes --> IG20["`**Code picks the path** from the type, the area or the project`"]
   IG20 --> IG05{"`Would the save leave a **new problem**, such as a link to a note that does not exist?`"}
   IG05 -- yes --> R
   IG05 -- no --> IG29{"`Was a **document file** given with it?`"}
@@ -52,7 +44,7 @@ flowchart TD
   IG29 -- no --> IG28{"`Was it made from a **transcript**, a **recording**, **pasted text** or **another file**?`"}
   IG28 -- yes --> K["`Text is kept **once** in **raw/**, a binary **once** in **files/**, and the note **names it**`"]
   IG28 -- no --> C
-  K --> C["`**1 commit**. The tool answers **status saved**, and the **Undo tool** can revert it`"]
+  K --> C["`**1 commit**. The tool answers **status saved**, with the notes a new note's names **match**, and the **Undo tool** can revert it`"]
 ```
 
 > [!warning] Not true yet
@@ -76,8 +68,9 @@ flowchart TD
 - **When** a note is written **around the Save tool**, such as a direct file write or a script, nothing blocks it: the next Core tool call that writes commits and checks it ([`X39`](000-everywhere.md)). ✅ `IG02`
 - One save may hold **several notes**, such as a new person and the note that links them, and the source they were made from. **All of it is saved, or none.** ✅ `IG03`
 - Before it writes, code checks the note's **shape**: a type from the list, a one-line summary, at least one tag, a title, and the fields its type needs. **If** anything is missing, the save is **refused with the reason** from a fixed list ([`X05`](000-everywhere.md)), and nothing is written. ✅ `IG04`
-- **If** the save would leave a **new problem** that Vault Check finds, such as a link to a note that does not exist, it is refused with the list of problems. The model fixes them and saves again, for example with the missing person's note in the same save. Only real breakage refuses: a broken link, a missing type, summary or tags, a field its type does not have, a broken note shape, clash markers, a pointer into the raw records. **Reminders**, such as a fact due for review or two tags that look alike, **never refuse a save**. ✅ `IG05`
-- **The Save tool also refuses** a note whose frontmatter **does not parse**, a **field name its type does not have**, a field that names a note but **holds no link**, a **summary longer than the longest summary**, and a **name longer than the longest note name**. A long name is refused, never cut. ✅ `IG48`
+- **If** the save would leave a **new problem** that Vault Check finds, such as a link to a note that does not exist, it is refused with the list of problems. The model fixes them and saves again, for example with the missing person's note in the same save. Only real breakage refuses: a broken link, a missing type, summary or tags, a field its type does not have, a broken note shape, clash markers. **Reminders**, such as a fact due for review, two tags that look alike, a note that links no other note, two notes with the same title, a pointer into the raw records or a record no note names, **never refuse a save**. ✅ `IG05`
+- **A refusal names every reason at once**: the note's own checks, the source, the path and what Vault Check would find all run on the whole save, even when one of them refuses it already, and each problem is named once ([`RL27`](107-rules.md)). ✅ `IG05`
+- **The Save tool also refuses** a note whose frontmatter **does not parse**, a **field name its type does not have**, a field that names a note but **holds no link**, a **summary longer than the longest summary**, and a **file name the file system cannot take**: more than 250 bytes with its `.md`. A long name is refused, never cut. ✅ `IG48`
 - **Code names an event's file from its `date`**, such as `events/2026-03-04-boiler-service`, and **never adds a date** that the name already starts with. ✅ `IG48`
 - **If** the Vault Rules declare a **note shape**, such as "a note tagged transaction needs an amount and a category", a note that breaks it is refused ([`RL28`](107-rules.md) [`VC40`](103-vault-check.md)). ✅ `IG48`
 - Saving a note **unchanged** writes nothing and makes no commit. ✅ `IG06`
@@ -86,25 +79,21 @@ flowchart TD
 ## Is the note already there?
 
 - **Look before you write.** The model **searches the vault first** and adds to the note that covers the subject. A new note is made only when nothing covers it. There is no fixed shape and no fixed number of notes. A dated occurrence, such as a car's service, gets a note of its own only when no note covers its subject. ⚠️ `IG08`
-- Before it makes a new note, the Save tool **finds the existing one** by its **title, file name and other names**, across the vault's notes. This keeps **one note per person, company or thing**. ✅ `IG09`
-- Those names are compared without case or accents (in Latin, Cyrillic and Greek letters), with the same folding search uses, and a name in the Cyrillic or Greek alphabet matches its Latin transliteration. **A one-word name** matches a note when it is a word of that note's own name, never of the words in brackets after it, and **only one note** has it: "Sam" finds "Sam Miller", "Weber" finds "Dr Weber (dentist)", and "Dentist" finds neither. **If** a one-word name fits more than one note, the save is refused and names them, and the model decides: it saves into one of them, or gives the new note a title that tells it apart. ✅ `IG10`
+- When it saves a new note, the Save tool **lists the notes it matches** by **title, file name and other names**, across the vault's notes and the save's other new notes, each with what matched, in `similar` on its answer. A match **never refuses** a save: whether it is the same person, company or thing is the model's call, and when it is, the model undoes the save and updates that note. This keeps **one note per person, company or thing**. ✅ `IG09`
+- Those names are compared without case or accents (in Latin, Cyrillic and Greek letters), with the same folding search uses, and a name in the Cyrillic or Greek alphabet matches its Latin transliteration. **A one-word name** matches a note when it is a word of that note's own name, never of the words in brackets after it: "Sam" finds "Sam Miller", "Weber" finds "Dr Weber (dentist)", and "Dentist" finds neither. **If** a one-word name fits more than one note, every one is listed. ✅ `IG10`
 - **Numbers and codes** are the **model's call**: before it makes a new note, the model searches the vault for any number or code in it that names one thing only, such as a number plate, a policy number or an IBAN, and decides whether a note that holds it is about the same thing. Code never compares numbers. ✅ `IG11`
-- **When** a match is found, the new note is **refused**, and the reply names the existing note and **what matched**. The model then updates that note, or answers that it is **a different one**, such as two people with the same name. Then the new note is saved with a **title that tells it apart**, with a plain fact about that one, such as "Sam Miller (dentist)" next to "Sam Miller (neighbour)". Its file name carries the same words, such as `people/sam-miller-dentist`. The shared name stays in **other names** (`aliases`) of both, so search finds both. ✅ `IG12` `IG47`
-- **When** the existing note has no such words yet, the model adds them to its **title** in the same save. Its **file name stays**, because it is the note's permanent ID (`IG15`). ✅ `IG47`
-- A new note is **never saved with the title of another note**: titles that differ only in case or accents are the same title. ✅ `IG47`
-- **When** a message names only the shared name, such as "Sam", search returns every note that carries it. The model picks one from what the talk says, or asks the person. A link always points to the chosen note's ID. ✅ `IG47`
+- **Namesakes**, such as two people with the same name, get **titles that tell them apart**, as Wikipedia does, such as "Sam Miller (dentist)" next to "Sam Miller (neighbour)". The Vault Rules tell the model so; two notes with the same title are a reminder of Vault Check ([`VC24`](103-vault-check.md)), never a refusal. 📐 `IG09`
 
 ## How is a note updated?
 
-- A changed fact is **updated in the note that holds it**. In the body, the old line stays and is **marked as replaced**, with a link to the new line or note. The frontmatter holds the current state and is rewritten freely ([`X17`](000-everywhere.md)). ✅ `IG13`
-- **The fact said later wins**, by **when it was said**, never by when it was saved. The model hands the Save tool, with each changed fact, **when it was said and who said it**: the time and the writer of the message, or the date of the source. The note keeps both next to the fact. **When** a new fact conflicts with one in the note, the one said later is the current one, and the older one stays in the body, **marked as replaced**, whichever came first. A harvest at night of a morning message never overwrites a correction made in the afternoon. **If** the order cannot be told, such as an old line with no time, the fact is not changed, the tool answers that the order is unclear, and the model asks the person which is current. ✅ `IG45`
-- **An update never drops** a number, an ID or a table row from a note's body. Code compares the note before and after, and **refuses** an update that does, **unless** the model says the person asked to remove it. A person compacts a note by asking ([`X25`](000-everywhere.md)). ✅ `IG14`
+- A changed fact is **updated in the note that holds it**. The model gives the Save tool the whole new text with the fingerprint open gave, or each **changed fact**: the line or table row it replaces and the new one, and the frontmatter field that holds its current value. Code replaces that line in place, keeping its list mark, quote or table row, and never in a code block; a line the note does not hold is refused. git keeps the old line, and Undo brings it back. The frontmatter holds the current state and is rewritten freely ([`X17`](000-everywhere.md)). ✅ `IG45`
+- **When** two messages disagree and the model cannot tell which is current, it asks the person. Code never orders facts. 📐 `IG45`
 - **When** a person, company or thing is renamed, the old name moves to its **other names** and the **file name stays**, because the file name is the note's permanent ID. ✅ `IG15`
 
 ## What must a note hold?
 
 - **The data is the note.** Tables stay tables and lists stay lists. Numbers, IDs, dates, prices, doses, contact details, account and contract numbers, and contract text are copied **exactly**, in full, never rounded or retold. Writing the summary, tags and links **adds** to the note and never removes data. ✅ `IG16`
-- **The lookup test:** a question about the data, such as "what is the policy number" or "which plan is this account on", is answered **from the note alone**. Search reads notes, never the raw records, so data left only in a source is lost to every later question. A compaction keeps it true ([`VU43`](109-vault-maintenance.md)). ✅ `IG17`
+- **The lookup test:** a question about the data, such as "what is the policy number" or "which plan is this account on", is answered **from the note alone**. Search reads notes, never the raw records, so data left only in a source is lost to every later question. ✅ `IG17`
 - **A note states what the source says.** Only the exceptions are marked: `{inferred}` for what the model concluded, `{ambiguous}` for what is unclear and needs a person. A line with no mark comes straight from the source. ✅ `IG18`
 - Every note has these **frontmatter fields**: `type` (what it is), `summary` (one line that a reader uses to decide whether to open the note), `tags`. The first `# heading` is its title. A note may have `aliases` (other names), `updated` (when it last changed), `review_by` (when a fact may be out of date), `source` (a link to what it was made from). The frontmatter stays lean ([`X17`](000-everywhere.md)). ✅ `IG19`
 
@@ -127,7 +116,7 @@ flowchart TD
 - **Only `org` and `thing` carry `kind`.** A plain note has no `kind` and no `domain`: its folder is its area. ✅ `IG20`
 - The vault names its own **area folders**. The defaults are work, health, finances and life. ✅ `IG20`
 - **A document card** is a note of type `document`. Cards live in `wiki/documents/`, in a folder per area, such as `wiki/documents/health/`, and the cards of bundles in `wiki/documents/bundles/`. Archive cards are [`DC28`](106-documents.md), and where a card's file sits is [`DC26`](106-documents.md). ⚠️ `IG49`
-- **A project note** may carry an **Archive** section: every raw record of that project, one line each, linked, such as its build logs and meeting transcripts, so its raw history can be found. A note that names no project may carry its own Archive section the same way. Vault Maintenance keeps the list current ([`VU38`](109-vault-maintenance.md)). ✅ `IG50`
+- **A project note** may carry an **Archive** section: every raw record of that project, one line each, linked, such as its build logs and meeting transcripts, so its raw history can be found. A note that names no project may carry its own Archive section the same way. ✅ `IG50`
 
 ## How do tags work?
 
@@ -137,7 +126,7 @@ flowchart TD
 
 ## How do links work?
 
-- Every note **links at least one other note**, such as the person it is about or its project. It need not be a person, company or thing. A field that names a note, such as `owner` or `participants`, holds a link, never a plain name. A new vault already holds the vault's own person note ([`SU15`](100-set-up-a-vault.md)), so a first note links it. ✅ `IG26`
+- A note **links the notes it is about**, such as the person or its project. A note that links no other note is saved, and Vault Check reminds ([`VC12`](103-vault-check.md)). A field that names a note, such as `owner` or `participants`, holds a link, never a plain name. A new vault already holds the vault's own person note ([`SU15`](100-set-up-a-vault.md)), so a first note links it. ✅ `IG26`
 - A link uses the **file name**, never the display name, so a rename breaks nothing. ✅ `IG26`
 
 ## What are the raw records?
@@ -166,7 +155,7 @@ flowchart TD
 
 - **Every save is a commit**, in each repository it touched. The tool answers with what it saved, and the **Undo tool** reverts that commit, its notes, its change and its raw record together, except a record another note still names (`IG46`) ([`X37`](000-everywhere.md)). ✅ `IG39`
 - **The Save tool makes the commit**, one for each save, so Core alone keeps [`X31`](000-everywhere.md). Whatever is still uncommitted is committed before a save ([`X39`](000-everywhere.md)). ✅ `IG43`
-- **Undo keeps a raw record that another note still names**, such as a screenshot that two notes were made from in two saves. A record is named when any other note, card or raw record holds its file name or the fingerprint in that name, such as `850171` in `chat-export-850171.md`, anywhere in its text, as a link, a path or plain words. Undo removes the undone save's note and change, and the record stays for the other note. Undo removes a record only when the save it undoes is the one that kept it: a record that save only linked stays for the person's yes (`IG35`). A note Undo cannot read refuses the Undo and is named, since Undo cannot see whether it names the record, and an Undo that would change nothing but records that stay is refused with that reason. A file in `files/` always stays until the 30-day sweep ([`VU37`](109-vault-maintenance.md)), so Undo of a delete is a plain git revert. ✅ `IG46`
+- **Undo keeps a raw record that another note still links**, such as a screenshot that two notes were made from in two saves. Undo removes the undone save's note and change, and the record stays for the other note. Undo removes a record only when the save it undoes is the one that kept it: a record that save only linked stays for the person's yes (`IG35`). A note Undo cannot read refuses the Undo and is named, since Undo cannot see whether it names the record, and an Undo that would change nothing but records that stay is refused with that reason. A file in `files/` always stays until the 30-day sweep ([`VU37`](109-vault-maintenance.md)), so Undo of a delete is a plain git revert. ✅ `IG46`
 - **The commit message is the log.** Every save's commit says what was saved, in the model's words, and the vault keeps no log file: git's history is the vault's log. ✅ `IG40`
 
 ## What do people see?
@@ -185,10 +174,7 @@ The Save tool tells the model why a save was refused, from this list ([`X05`](00
 - The note lacks the fields its type needs: {fields}.
 - A field that names a note holds no link: {fields}.
 - A link points to a note that does not exist: {links}.
-- The note links no other note.
-- A note already covers this: {note}, found by {title, file name or other name}.
-- The update drops {numbers, IDs or rows} the person did not ask to remove.
-- The name is longer than the longest note name. It is never cut.
+- The file name the title gives is longer than the file system takes, 250 bytes. It is never cut.
 - The note breaks a note shape the Vault Rules declare: {shape} ([`RL28`](107-rules.md)).
 - A shared note links a private note ([`SZ10`](221-shared-zone.md)).
 - The file is a document, which is added with the `documents` tool ([`DC`](106-documents.md)).
@@ -196,13 +182,11 @@ The Save tool tells the model why a save was refused, from this list ([`X05`](00
 - The name is taken by a note with other content: {note} and {note}.
 - A note goes in one of the vault's area folders, {areas}, or names its project.
 - No note has the ID {id}.
-- {note} has no words yet that tell it apart from a namesake: add them to its title in the same save.
 - A changed fact cannot be applied: {why}.
 - A source is kept only with a note made from it in the same save.
-- The Vault Rules were not read in this session, or changed after it read them ([`RL06`](107-rules.md)).
 - A note in a shared folder is not saved by Core: the shared zone comes with the Hub.
 - The note changed since it was read: open it again.
-- The save would leave a new problem Vault Check finds ([`VC`](103-vault-check.md)): a note that holds clash markers, points into the raw records for its data, names a source that is gone, or whose frontmatter does not parse.
+- The save would leave a new problem Vault Check finds ([`VC`](103-vault-check.md)): a note that holds clash markers, names a source that is gone, or whose frontmatter does not parse.
 
 </details>
 
@@ -211,7 +195,6 @@ The Save tool tells the model why a save was refused, from this list ([`X05`](00
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Area folders ✅ | The folders that notes are put in by subject (`IG20`). | work, health, finances, life | Core settings |
-| Longest note name ✅ | The most characters in a note's file name. A longer one is refused (`IG48`). | 60 | Core settings |
 | Longest summary ✅ | The most characters in a note's summary. A longer one is refused (`IG48`). | 300 | Core settings |
 | Largest source ✅ | The most characters of text one save takes. | 2000000 | Core settings |
 
@@ -223,13 +206,11 @@ The build turns each of these into an automated test.
 - Tell the agent a car's new insurance policy, naming the car only by its number plate: the car's note is updated, and no new note appears.
 - Tell the agent about a person under a spelling of their name in another alphabet: the person's existing note is updated.
 - Paste a price list of 12 rows and ask to save it: the note holds all 12 rows as a table, with every price exact.
-- Tell the agent a medicine's new dose: the frontmatter shows the new dose, and the old dose's line in the body is marked as replaced.
-- Say "plumber on Friday" in one chat in the morning, and "plumber on Thursday" in another chat in the afternoon. Save the afternoon fact first, then the morning one: the note says Thursday, and Friday is kept as replaced.
-- Save a fact that conflicts with a line that has no time: nothing changes, and the tool answers that the order is unclear.
+- Tell the agent a medicine's new dose: the frontmatter shows the new dose, and the dose's line in the body says it.
 - Ask to save a note with no tags: the save is refused, and the model saves it again with tags in the same turn.
+- Save a note with no tags and a link to no note, beside a note on a path another note holds, with a source over the largest source: one refusal names all four, and nothing is written.
 - Ask to save a note that links a person with no note: the person's note is saved with it, in the same commit.
-- Ask a model to change a note's table and drop one of its rows: the update is refused.
-- Save, one by one, a note whose frontmatter does not parse, a plain note with a `kind` field, a thing whose `owner` is a plain name without a link, a note with a summary of 400 characters, and a note whose file name would be 70 characters: each is refused with its reason, nothing is written, and no shorter name is made.
+- Save, one by one, a note whose frontmatter does not parse, a plain note with a `kind` field, a thing whose `owner` is a plain name without a link, a note with a summary of 400 characters, and a note whose file name would be 260 bytes: each is refused with its reason, nothing is written, and no shorter name is made.
 - Save an event dated 2026-03-04 with the title "2026-03-04 Boiler service": its file is `events/2026-03-04-boiler-service`, with the date once.
 - Save a note that names its project: it is in `projects/<slug>/`. Update it: its path stays.
 - Declare in the Vault Rules that a note tagged transaction needs an amount, and save one without it: it is refused.
@@ -242,13 +223,21 @@ The build turns each of these into an automated test.
 - Write a note into `wiki/` with a script, then call any Core tool: the note is committed, marked as written outside the Save tool. Write one with no tags the same way: it is committed too, the tool's answer lists it with the reason and Undo, and Undo reverts that commit.
 - Undo a save with the Undo tool: its notes, its change and its raw record are all gone.
 - Send a screenshot and save two notes from it in two saves, then undo the first: its note is gone, and the screenshot stays, named by the second note.
-- Save a second person with the same name as a person who has a note, and have the model answer that they are different: the new note is saved with a title that tells it apart, the old note's title gains its own words while its file name stays, and Vault Check reports no duplicate.
-- Save a new note with exactly the title of another note: the save is refused and names the other note.
+- Save a new note with exactly the title of another note: it is saved, its answer lists the other note as similar, by title, and Vault Check reports the two titles as a reminder.
 - Tell the agent a fact, a forwarded letter and a voice note, and ask to save them: `raw/` holds the letter and the transcript, `files/` holds the audio, one copy each, and nothing of the typed fact is kept, whose note names the chat and the time.
 - Save a note with a new tag, then run Vault Check: the tag is in the tag list.
 - Give a project note an Archive section that lists two raw records: Vault Check reports no broken link, and a search for a word only in those records finds nothing.
 
 <details><summary>Retired rules</summary>
+
+- `IG12` `IG47` a new note a name matches is refused unless the model says it is a different one, which then gets words that tell it apart and the shared name in both notes' aliases → the match is listed as similar on a saved answer, and whether it is a duplicate is the model's call, `IG09` (15 Dec)
+- `IG13` the old line of a changed fact stays, struck through and marked as replaced → the new line replaces it, and git keeps the old one, `IG45` (15 Dec)
+- `IG14` an update that drops a number, an ID or a table row is refused unless the person asked → an update is written as given, and Undo brings back what it dropped, `IG45` (15 Dec)
+- `IG45` the fact said later wins, and the person is asked when the order is unclear → a changed fact replaces its line, and the model asks the person when messages disagree (15 Dec)
+- `IG46` Undo keeps a record any note names, by its file name or fingerprint in plain words → a record a remaining note links (15 Dec)
+- `IG48` a name over the longest note name, 60 characters by default, is refused → only a file name over 250 bytes, the file system's ceiling (15 Dec)
+- `IG05` a note that links no other note, or points into the raw records, or a record no note names refuses a save → reminders (15 Dec)
+- `IG05` a save with a reason from its own checks is refused before Vault Check runs → every reason is named at once, [`RL27`](107-rules.md) (15 Dec)
 
 - `IG07` the review list names both notes → the refusal names both, and nothing is written (12 Nov)
 - `IG05` every new problem refuses a save → reminders, such as a fact due for review or alike tags, never refuse one (12 Nov)
@@ -288,30 +277,25 @@ The build turns each of these into an automated test.
 
 The Hub adds the shared zone, chat lines with buttons, and machines that keep the vault the same ([`SY`](213-vault-sync.md)). It starts Core's own Save tool, never a copy ([`X20`](000-everywhere.md)).
 
-- Where a new note goes, **shared or own**, is decided by [`SZ04`](221-shared-zone.md) and [`SZ08`](221-shared-zone.md). A new note that does not say shared or own is refused ([`SZ08`](221-shared-zone.md)). A harvest decides the same way ([`SZ09`](221-shared-zone.md)).
-- The Save tool finds the existing note (`IG09`) **in the shared zone and in the person's own notes**. This keeps one note per person, company or thing in the household ([`SZ27`](221-shared-zone.md)). ✅ `IG09`
-- **A private note that links the shared note it matches is not refused**: it is the writer's own note about that person, company or thing ([`SZ27`](221-shared-zone.md)). The save makes the same exception as Vault Check ([`VC25`](103-vault-check.md)). ✅ `IG44`
+- Where a new note goes, **shared or own**, is decided by [`SZ04`](221-shared-zone.md) and [`SZ08`](221-shared-zone.md). A new note that does not say shared or own is the person's own ([`SZ08`](221-shared-zone.md)). A harvest decides the same way ([`SZ09`](221-shared-zone.md)).
+- The Save tool lists the notes a new note matches (`IG09`) **in the shared zone and in the person's own notes**. This keeps one note per person, company or thing in the household ([`SZ27`](221-shared-zone.md)). ✅ `IG09`
+- **A private note that links the shared note it matches is not listed as similar**: it is the writer's own note about that person, company or thing ([`SZ27`](221-shared-zone.md)). The save makes the same exception as Vault Check ([`VC25`](103-vault-check.md)). ✅ `IG44`
 - In the zone, the same types are put into the **zone's own folders**. ⚠️ `IG22`
 - A shared note's rename is [`SZ32`](221-shared-zone.md). ⚠️ `IG15`
 - A record lives **with its note**: a person's own notes keep theirs in the vault's git repository, and a shared note's record is in the zone ([`SZ22`](221-shared-zone.md)). A source that feeds both shared and private notes is [`SZ34`](221-shared-zone.md). ⚠️ `IG33`
 - **Every save shows in the chat** in the turn's line with **Undo** ([`X32`](000-everywhere.md) [`SZ17`](221-shared-zone.md)). Once Undo is pressed the line says **Undoing...** by whom and when, then **Undone**, or **Undo failed:** with why and that nothing was changed ([`AP15`](212-approve.md)). ✅ `IG39`
 - That line **groups the commits of the turn**, and its Undo reverts all of them. ✅ `IG43`
-- **If** the order of a changed fact cannot be told (`IG45`), the chat asks which is current, with a button for each. 🔲 `IG45`
 - A note written around the Save tool (`IG02`) is named in the turn's line, with Undo. ✅ `IG02`
 
 These parts are added to the save line. Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
 
 | When | The line | ID |
 |---|---|---|
-| An update marked old facts as replaced | {note}: {n} old facts marked as replaced. | `IG13` |
-| A fact arrived after a newer one | {note}: {fact} was said before the current value, so it is kept as replaced. | `IG45` |
-| The order is unclear | {note} says {old}, and this chat said {new}. Which is current? Buttons **{old}** **{new}** | `IG45` |
 | A save kept its source | {file} is kept with {note}, as what it was made from. | `IG28` |
 | A note written around the Save tool 🔲 | {note} was written outside the Save tool. Button **Undo** | `IG02` |
 
 Acceptance tests with the Hub:
 
-- Save a new private note about a person who has a shared note, with a link to it: it is not refused.
+- Save a new private note about a person who has a shared note, with a link to it: its answer lists no similar note.
 - In a Hub chat, ask to save two notes in one turn: two commits, one turn line. Press its Undo: both are gone.
 - Make a model write a note with its own file tool in a Hub chat: the turn's line names the note as written outside the Save tool, with Undo.
-- In a Hub chat, save a fact that conflicts with a line that has no time: the chat asks which is current, with a button for each.

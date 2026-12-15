@@ -4,8 +4,8 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 
 ## In one minute
 
-- The **Vault Rules** say how to put a note in the vault: where it goes, what it holds, how it links. They live in **one file** in the vault's hidden `.imprnt/` folder, and a model gets them **from Core's Rules tool**. `RL01` `RL05`
-- **Every session starts small**, with the **Vault Brief**: a few plain commands that Core's server sends with its tools. The Vault Rules come **only when the model is about to write**, so a session that only talks never pays for them. **When the rules change**, an open session gets the new rules **before its next save**. `RL02` `RL03` `RL06`
+- The **Vault Rules** say how to put a note in the vault: where it goes, what it holds, how it links. They live in **one file** in the vault's hidden `.imprnt/` folder, and a model gets them **with Core's save tool**, at the end of its description. `RL01` `RL05`
+- **Every session starts** with the **Vault Brief**: a few plain commands that Core's server sends with its tools. **The save tool's description carries the Vault Rules and every limit save checks**, so a model has them before its first write, with no call of its own and no refusal to learn them from. `RL02` `RL03` `RL05`
 - **Core keeps its part of the rules current in the vault**, and **repairs** it when it is missing, old or edited. **An Undo of Core's update holds**: Core never writes that version again. **An older Core never overwrites a newer one's part**: it asks for its own update. The vault's own part is never touched. `RL09` `RL10` `RL11` `RL12`
 - **The rules never grow without a limit.** Past the limit, Vault Check says so and **Vault Maintenance proposes a shorter version**. Nothing is cut before a yes. `RL15` `RL16` `RL20`
 - **Only a person adds a rule.** A model puts what it learns in a note and never proposes a rule. `RL17`
@@ -27,15 +27,11 @@ Words on this page:
 ```mermaid
 flowchart TD
   A["`A session **starts**`"] --> RL03["`The engine gets the **Vault Brief** with core's tools`"]
-  RL03 --> RL06{"`Is the model about to **write** in the vault?`"}
-  RL06 -- no --> N["`The Vault Rules are **never loaded**`"]
-  RL06 -- yes --> RL05["`The model calls the **Rules tool**`"]
-  RL05 --> RL10["`It gets the **vault's own part** and **core's part**, **as the file holds them**`"]
+  RL03 --> RL05["`The **save tool's description** holds what save checks, with this vault's **limits**, and the **whole Vault Rules**`"]
+  RL05 --> RL10["`The **vault's own part** and **core's part**, **as the file holds them**`"]
   RL10 --> W["`The model sends notes to the **Save tool**`"]
-  W --> RL06c{"`Did the Vault Rules **change** after this session read them?`"}
-  RL06c -- yes --> RL06d["`The Save tool **gives the new rules** and refuses this save. The model sends it again`"] --> W
-  RL06c -- no --> RL28{"`Does a note **break a note shape** the vault declares?`"}
-  RL28 -- yes --> RL28b["`**Refused**, with the reason. The model fixes it in the same save`"] --> W
+  W --> RL28{"`Does a note **break a note shape** the vault declares?`"}
+  RL28 -- yes --> RL28b["`**Refused**, with **every reason at once**. The model fixes them in the same save`"] --> W
   RL28 -- no --> RL07{"`Does the tool apply a rule **only it needs**?`"}
   RL07 -- yes --> RL07b["`The tool **shows that rule** in its answer, when the model must decide`"] --> S
   RL07 -- no --> S["`Saved as **one commit**. The **Undo tool** can revert it`"]
@@ -57,16 +53,16 @@ flowchart TD
 
 ## What does a session read when it starts?
 
-- A session starts with the **Vault Brief**, which Core's server sends as its instructions, and the person's **own instructions** from the engine's own instruction file. **Never the Vault Rules.** ✅ `RL02`
-- The Vault Brief is written as **plain commands a Haiku-class model follows**, such as "call search first" and "a fact is saved only when save answers status saved". It says that the vault exists, that a model **searches it** before it says it does not know, that it **calls the Rules tool** before it writes, and that a note split in two keeps every identifier, number and field value in one of its halves ([`SZ30`](221-shared-zone.md)). It names only Core's MCP tools ([`X33`](000-everywhere.md)). ✅ `RL03`
+- A session starts with the **Vault Brief**, which Core's server sends as its instructions, Core's tools, and the person's **own instructions** from the engine's own instruction file. The Vault Rules come with the **save tool's description** (`RL05`), never in the server's instructions. ✅ `RL02`
+- The Vault Brief is written as **plain commands a Haiku-class model follows**, such as "call search first" and "a fact is saved only when save answers status saved". It says that the vault exists, that a model **searches it** before it says it does not know, and that it **follows the Vault Rules the save tool's description holds**. It names only Core's MCP tools ([`X33`](000-everywhere.md)). ✅ `RL03`
 - The Vault Brief's **size is a setting** with a small default, and a test in Core holds the brief to it. Its least value is the brief's own length. A vault that holds a smaller value, such as one set before the brief grew, is read as the least with one warning, in Vault Check and in the settings list; setting a value the least or more mends it, and setting a smaller one is refused. ✅ `RL03`
 
 ## How does a model get the Vault Rules?
 
-- The **Rules tool** gives the **whole Vault Rules**: the vault's own part and Core's part (`RL10`). ✅ `RL05`
-- A model calls the Rules tool **before its first write** in a session. **If** it did not, the Save tool ([`IG`](101-save-a-note.md)) refuses the write and says to call the Rules tool first. **If** the Vault Rules changed after the session read them, the Save tool tells the model so and gives it the new rules before the save goes through: it refuses that save, and the model sends it again. So every open session follows changed rules before its next save. ✅ `RL06`
+- **The save tool's description ends with what save checks**, with this vault's limits read from its settings: the types and the fields each needs, the summary limit, the area folders, the file name's ceiling of 250 bytes, the largest source, that links point to notes that exist. Then comes the **whole Vault Rules**, the vault's own part and Core's part as the file holds them (`RL10`), and, with the shared notes, their rules ([`SZ08`](221-shared-zone.md)). The model learns every limit before it writes, never from a refusal. ✅ `RL05`
+- The **Rules tool** gives the **whole Vault Rules** too, for a model that wants them again. ✅ `RL05`
 - **A rule that only one tool applies comes with that tool's answer**, at the moment the model needs it, not in the Vault Rules. The harvest's steps come with the start of a harvest ([`HV`](104-harvest.md)). ⚠️ `RL07`
-- **Every way** a model gets the rules gives **the same text**: the Rules tool, a harvest's start, a Hub chat. ✅ `RL08`
+- **Every way** a model gets the rules gives **the same text**: the save tool's description, the Rules tool, a harvest's start, a Hub chat. ✅ `RL08`
 
 ## How does Core keep its part current?
 
@@ -98,8 +94,8 @@ flowchart TD
 ## What does code enforce?
 
 - A rule in the Vault Rules **steers** a model. It **protects nothing** by itself: a weak model can skip it, and a long rules file makes that more likely. 📐 `RL25`
-- **Every rule that protects a fact, a person or what other people see has code behind it**: a tool refuses the write, Vault Check finds the break, or the session has no way to break it. These guards are [`X33`](000-everywhere.md) [`X39`](000-everywhere.md) [`SZ10`](221-shared-zone.md) [`HV35`](104-harvest.md) [`IG14`](101-save-a-note.md) [`VC12`](103-vault-check.md) [`VC15`](103-vault-check.md) [`VU20`](109-vault-maintenance.md) and this page's `RL06` `RL11` `RL12` `RL28`. ✅ `RL26`
-- **When** a save through the Save tool breaks a rule that code can see, the Save tool refuses it and names the rule. **When** a write made around the Save tool breaks one, the next tool call's answer lists it with the reason and Undo ([`X39`](000-everywhere.md)). ✅ `RL27`
+- **Every rule that protects a fact, a person or what other people see has code behind it**: a tool refuses the write, Vault Check finds the break, or the session has no way to break it. These guards are [`X33`](000-everywhere.md) [`X39`](000-everywhere.md) [`SZ10`](221-shared-zone.md) [`HV35`](104-harvest.md) [`VC15`](103-vault-check.md) and this page's `RL11` `RL12` `RL28`. What needs judging meaning, such as whether two notes are one, whether a fact is invented or whether a note says too much, is the model's: the rules and the tool descriptions steer it, and Vault Maintenance asks it again. ✅ `RL26`
+- **When** a save through the Save tool breaks a rule that code can see, the Save tool refuses it and names **every rule it breaks at once**, never one round at a time. **When** a write made around the Save tool breaks one, the next tool call's answer lists it with the reason and Undo ([`X39`](000-everywhere.md)). ✅ `RL27`
 - **Instructions a skill adds never contradict Core's.** When they clash, Core's rules win, and what matters is enforced in code anyway (`RL26`). A skill reaches the vault only through Core's tools, like any model ([`X33`](000-everywhere.md)). ✅ `RL30`
 
 ## What do people see?
@@ -125,15 +121,14 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 The build turns each of these into an automated test.
 
-- Open a session in any folder and say hello: the engine got the Vault Brief as the server's instructions, and none of the Vault Rules.
+- Open a session in any folder and list its tools: the engine got the Vault Brief as the server's instructions, and the save tool's description ends with this vault's limits and the whole Vault Rules.
 - Make the Vault Brief one character longer than its size setting: Core's test fails.
-- Ask a Haiku-class model to remember a fact: it calls search, then the Rules tool, then save, and says the fact is saved only after save answers status saved.
-- In a session that never called the Rules tool, ask the Save tool to write a note: it refuses and says to call the Rules tool first.
+- Ask a Haiku-class model to remember a fact: it calls search, then save, and says the fact is saved only after save answers status saved.
 - Give a vault an old Core's part and call the Rules tool: the answer holds the part as the file holds it, and the file is unchanged.
 - Update Core: the vault has the current Core's part, with one commit, and every line outside the markers is unchanged.
 - Put a newer Core's part in the vault and run an older Core's install and repair: Core's part is unchanged, and a line asks to update Core.
 - Undo Core's update with the Undo tool, then run the repair and install the same version again: Core's part stays as it was before the update, and the Rules tool gives that text. Install the next version: Core's part is updated.
-- Open two sessions, call the Rules tool in both, and change a rule in the first: the second session's next save is refused with the new rules, and its next try saves.
+- Change a rule, then list the tools again: the save tool's description holds the new rule.
 - Edit a line inside Core's part and run the repair: the line is restored, with one commit. A line you added outside the markers is still there.
 - Make the Vault Rules one word longer than the rules limit: Vault Check reports it.
 - Ask a session to remember a fact about your car: it lands in a note, and the Vault Rules are unchanged.
@@ -150,7 +145,7 @@ The build turns each of these into an automated test.
 - The sync carries an updated Vault Rules file to the person's vault copies on the other machines. **If** Core on one of them is older than the rules there, it changes nothing and asks for its own update, and the Board shows the warning. 🔲 `RL11`
 - The Hub's self-repair starts Core's repair of its part by itself ([`SR10`](215-self-repair.md)), and the line of that repair has an **Undo** button ([`X32`](000-everywhere.md)). ✅ `RL12`
 - The line of Core's update of its part has an **Undo** button too. 🔲 `RL11`
-- **The zone's rules**, the same for every person and changed only on the Board: [`SZ07`](221-shared-zone.md). They are **never copied** into a person's Vault Rules and **never read at a chat's start**. The Save tool shows the rule text to the model when the model must decide where a new note goes ([`SZ08`](221-shared-zone.md)). ✅ `RL22`
+- **The zone's rules**, the same for every person and changed only on the Board: [`SZ07`](221-shared-zone.md). They are **never copied** into a person's Vault Rules. The save tool's description carries their text, so the model has it when it decides where a new note goes ([`SZ08`](221-shared-zone.md)). ✅ `RL22`
 - A person's own instructions **never change where a note goes**. Only the zone's rule text decides ([`SZ04`](221-shared-zone.md)). 🔲 `RL23`
 
 | When | The line | ID |
@@ -173,6 +168,11 @@ Tests with the Hub:
 - Change the zone's rule text on the Board: the next save decision of every person uses the new text, and no person's Vault Rules changed.
 
 <details><summary>Retired rules</summary>
+
+- `RL06` a model calls the Rules tool before its first write, and a save is refused until it has, or after the rules changed → the save tool's description carries the Vault Rules, `RL05` (15 Dec)
+- `RL02` the Vault Rules come only when a model is about to write → with the save tool's description, `RL05` (15 Dec)
+- `RL22` the Save tool shows the zone's rules in a refusal that asks where a note goes → the save tool's description carries them (15 Dec)
+- `RL26` the guards include an update that drops a number, a note that links no other note and Maintenance's loss check → those were judgements of meaning, and are the model's (15 Dec)
 
 - Updating Core's part belongs to self-repair → it belongs to this page, `RL11` (13 Oct)
 - Core's repair has no trigger of its own → running setup again is the repair, and nothing repairs on its own, `RL12` (11 Nov)

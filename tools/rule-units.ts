@@ -39,10 +39,10 @@ export const UNITS: Record<string, UnitMapping> = {
 
   // 101 Save a note
   IG01: u(8), IG02: u(4), IG03: u(4), IG04: u(4), IG05: u(4), IG06: u(4), IG07: u(4), IG08: u(2), IG09: u(4), IG10: u(4),
-  IG11: u(2), IG12: u(4), IG13: u(4), IG14: u(4), IG15: u(4), IG16: u(2), IG17: u(2), IG18: u(2), IG19: u(2), IG20: u(4),
+  IG11: u(2), IG15: u(4), IG16: u(2), IG17: u(2), IG18: u(2), IG19: u(2), IG20: u(4),
   IG23: u(4), IG24: u(2), IG25: u(7), IG26: u(4), IG27: u(1), IG28: u(4), IG29: u(5), IG30: u(1), IG31: u(4), IG32: u(3),
   IG34: u(1), IG35: u(7), IG36: u(4), IG37: u(4), IG38: u(8), IG39: u(4), IG40: u(4), IG41: u(4), IG42: u("later"),
-  IG43: u(4), IG45: u(4), IG46: u(4), IG47: u(4), IG48: u(4), IG49: u(5), IG50: u(3),
+  IG43: u(4), IG45: u(4), IG46: u(4), IG48: u(4), IG49: u(5), IG50: u(3),
 
   // 102 Find a note
   RC01: u(8), RC02: u(8), RC03: u(3), RC05: u(3), RC06: u(3), RC07: u(3), RC08: u(3), RC09: u(3), RC10: u(3), RC11: u(3),
@@ -59,14 +59,14 @@ export const UNITS: Record<string, UnitMapping> = {
   HV07: u(6), HV08: u(6),
   HV09: manual(6, "about the engine that runs the harvester: core gives the session no tool limits to test"),
   HV10: u(6), HV11: u(6), HV12: u(6), HV13: u(6), HV14: u(6), HV17: u(6), HV19: u(6), HV20: u(6), HV21: u(6), HV22: u(6),
-  HV33: u(6), HV34: u(6), HV35: u(6), HV37: u(6), HV38: u(6), HV40: u(6),
+  HV33: u(6), HV34: u(6), HV35: u(6), HV37: u(6), HV38: u(6),
 
   // 106 Documents
   DC01: u(5), DC02: u(5), DC03: u(5), DC07: u(5), DC08: u(5), DC09: u(5), DC10: u(5), DC11: u(5), DC12: u(5), DC13: u(5),
   DC14: u(5), DC16: u(5), DC19: u(5), DC20: u(5), DC21: u(5), DC22: u(7), DC24: u(5), DC26: u(1), DC27: u(1), DC28: u(1),
 
   // 107 Rules the agent reads
-  RL01: u(2), RL02: u(8), RL03: u(2), RL05: u(2), RL06: u(4), RL07: u(6), RL08: u(6), RL09: u(2), RL10: u(2), RL11: u(2),
+  RL01: u(2), RL02: u(8), RL03: u(2), RL05: u(2), RL07: u(6), RL08: u(6), RL09: u(2), RL10: u(2), RL11: u(2),
   RL12: u(2), RL13: u(2), RL14: u(2), RL15: u(2), RL16: u(2), RL17: u(2), RL18: u(2), RL19: u(2), RL20: u(7),
   RL25: manual(2, "a statement that rules alone protect nothing; each protection is tested under its own rule ID"),
   RL26: u(7),
@@ -78,9 +78,9 @@ export const UNITS: Record<string, UnitMapping> = {
   VU01: u(7), VU02: u(8), VU03: u(7), VU04: u(7), VU05: u(7),
   VU06: manual(7, "about when an agent starts a run and asks the person first; core starts one only when its function is called and has nothing that runs by itself, which no test can observe"),
   VU09: u(7), VU10: u(7), VU11: u(7), VU12: u(7),
-  VU13: u(7), VU14: u(7), VU17: u(7), VU18: u(7), VU19: u(7), VU20: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
-  VU26: u(7), VU27: u(7), VU29: u(7), VU30: u(7), VU35: u(7), VU36: u("later"), VU37: u(7), VU38: u(7), VU39: u(7),
-  VU40: u(7), VU41: u(7), VU42: u(7), VU43: u(7), VU44: u(7), VU45: u(7), VU46: u(7), VU47: u(7), VU48: u(7), VU49: u(7),
+  VU13: u(7), VU14: u(7), VU17: u(7), VU18: u(7), VU19: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
+  VU26: u(7), VU27: u(7), VU29: u(7), VU30: u(7), VU35: u(7), VU36: u("later"), VU37: u(7), VU39: u(7),
+  VU40: u(7), VU41: u(7), VU43: u(7), VU44: u(7), VU45: u(7), VU46: u(7), VU47: u(7), VU48: u(7), VU49: u(7),
 
   // 200 Install the Hub: single rules that need a later unit than their section (the people and their vaults need a chat app)
   IH16: u("H2"), IH15: u("H3"), IH26: u("H3"), IH27: u("H3"), IH28: u("H3"),

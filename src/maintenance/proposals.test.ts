@@ -112,7 +112,7 @@ test("[VU19] a stray folder goes only once every note in it has moved: a file th
 const BAKERY_A = org("Lindqvist Bakery", `Bread for ${MARA}.\n\n| Item | Price |\n|---|---|\n| Rye loaf | 4.20 EUR |\n| Bun | 1.10 EUR |`);
 const BAKERY_B = org("Lindkvist Bakery", `Cakes for ${MARA}.\n\n- Phone: 030 5550 1234\n- Customer number: LB-77812`);
 
-test("[VU39][VU12][VU24] two notes for one company under two spellings rank each other highest: a merge is proposed, and on a yes the kept note holds every row of both and every link to the other opens the kept one", () => {
+test("[VU39][VU12][VC26][VU24] two notes for one company under two spellings rank each other highest: a merge is proposed, and on a yes the kept note holds every row of both and every link to the other opens the kept one", () => {
   k.put("wiki/orgs/lindqvist-bakery.md", BAKERY_A);
   k.put("wiki/orgs/lindkvist-bakery.md", BAKERY_B);
   k.put("wiki/life/breakfast.md", plain("Breakfast", "Buns from [[orgs/lindkvist-bakery]], see [[orgs/lindkvist-bakery#Prices|prices]].\n\n| Bakery | Time |\n| --- | --- |\n| [[orgs/lindkvist-bakery\\|Bakery]] | 17:30 |"));

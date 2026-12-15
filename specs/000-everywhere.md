@@ -113,13 +113,13 @@ Words on this page:
 ## How does a person say yes?
 
 - **In Core alone, a yes is the person's explicit answer** in plain words, which the agent reads and passes to the tool. **With the Hub, a yes is always a button**: **Approve** on a question with one choice, next to **Withdraw** ([`AP`](212-approve.md)), and a button for each choice on a question with more than one, never typed words and no typed commands. ⚠️ `X10`
-- **A person's request is the permission**, except for a new chat and the things in `X08` that need a yes: those get a preview and a yes even when the person asked in words. An agent's own idea always asks. ✅ `X11`
+- **A person's request is the permission**, except for a new chat and the things in `X08` that need a yes: those get a preview and a yes even when the person asked in words. In Core alone, a note the person asked to remove goes on that request, and the Undo tool brings it back; a document waits for their yes ([`DC12`](106-documents.md)). An agent's own idea always asks. ✅ `X11`
 - **One approval is one message**: the preview, its details behind a fold, and its buttons all sit in it. Two actions are two messages and two approvals. ⚠️ `X24`
 
 ## How do messages and knowledge stay safe?
 
 - A message is **on disk before** the Hub reports it as received. An agent hands text or a file to the Hub, and **only Hub code posts it** to a platform, after it is on disk. ⚠️ `X14`
-- **A fact a person stated, in a note's body, is never silently overwritten.** A changed fact marks the old line as superseded. ✅ `X17`
+- **A fact a person stated, in a note's body, changes only through a save**: a changed fact replaces its line, git keeps the old one, and the Undo tool brings it back. The Vault Rules tell the model never to change a fact a person stated without telling them. ✅ `X17`
 - **Frontmatter holds the note's current state** and what a reader needs to decide whether to open the note, such as its summary or a medicine's current dose. A thing's `status` holds its tracked state, such as a dose, a balance or a renewal date. It stays lean, code and a model may rewrite it, and its history is in the body and in git. ✅ `X17`
 - **The vault is a git repository.** Every change to it, a deletion too, is a commit, so any change to what git keeps can be rolled back while the git history holds its commit: after a restore from an older backup, or a rewrite of the history, a later commit is gone. A binary in `files/` is outside git, and one that the 30-day sweep removed cannot come back (`X37`). ⚠️ `X31`
 - **Core's Undo tool** undoes any earlier save by its commit while the git history holds that commit, not only the last one, and the undo is itself a commit. The commit that made the vault is no change it undoes, and a harvest or a Vault Maintenance run is undone by its own saves, not by the commit that joined them. Undo still works when the settings file does not parse, so a bad hand edit there can be undone. In Core alone a person asks in words, such as "undo the dentist change from yesterday". In a Hub chat the Undo button on a turn's line uses the same tool. Undo of a delete older than the 30-day sweep ([`VU37`](109-vault-maintenance.md)) brings back the record but not the swept file (`X31`), and Vault Check reports the file as missing ([`VC39`](103-vault-check.md)). ⚠️ `X37`
@@ -189,6 +189,9 @@ The build turns each of these into an automated test.
 - Sign a test mail tool in for one person. Let a second person write in that person's chat, and have the second person's chat message it, each asking to send a mail: neither turn has the mail tool. The first person asks the same: the mail goes after their yes. The first person asks their chat to get a time from the second person's chat and mail it: the reply's turn in their chat has the mail tool.
 
 <details><summary>Retired rules</summary>
+
+- `X17` a changed fact marks the old line as superseded → it replaces the line, and git keeps the old one (15 Dec)
+- `X11` in Core alone, removing a note waits for a yes on its preview → it goes on the person's request, and Undo brings it back (15 Dec)
 
 - [`SR28`](215-self-repair.md) no command, flag, unit or path in a line → `X03` (15 Oct)
 - [`HV23`](104-harvest.md) a banned word in a harvest line → `X18` (15 Oct)

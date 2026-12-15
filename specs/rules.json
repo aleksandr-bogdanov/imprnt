@@ -493,21 +493,27 @@
   },
   "IG12": {
     "page": "101-save-a-note.md",
-    "heading": "Is the note already there?",
-    "unit": 4,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "IG13": {
     "page": "101-save-a-note.md",
-    "heading": "How is a note updated?",
-    "unit": 4,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "IG14": {
     "page": "101-save-a-note.md",
-    "heading": "How is a note updated?",
-    "unit": 4,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "IG15": {
     "page": "101-save-a-note.md",
@@ -705,9 +711,11 @@
   },
   "IG47": {
     "page": "101-save-a-note.md",
-    "heading": "Is the note already there?",
-    "unit": 4,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "IG48": {
     "page": "101-save-a-note.md",
@@ -1394,9 +1402,11 @@
   },
   "HV40": {
     "page": "104-harvest.md",
-    "heading": "What does it save?",
-    "unit": 6,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "DC01": {
     "page": "106-documents.md",
@@ -1594,9 +1604,11 @@
   },
   "RL06": {
     "page": "107-rules.md",
-    "heading": "How does a model get the Vault Rules?",
-    "unit": 4,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "RL07": {
     "page": "107-rules.md",
@@ -1848,9 +1860,11 @@
   },
   "VU20": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it never do?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU21": {
     "page": "109-vault-maintenance.md",
@@ -1956,9 +1970,11 @@
   },
   "VU38": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it do with raw records and files?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU39": {
     "page": "109-vault-maintenance.md",
@@ -1980,9 +1996,11 @@
   },
   "VU42": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does it tidy?",
-    "unit": 7,
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU43": {
     "page": "109-vault-maintenance.md",
