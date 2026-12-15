@@ -92,7 +92,7 @@ test("[LG14][LG23] the three lines are each chat's own preset's: two presets in 
   await answered(sd!.place, "222");
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude: the plan's usage"))).toHaveLength(1);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
   expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan:"))).toEqual(["Claude plan: 96% used. Background work is paused."]);
 }, SLOW);
 
@@ -260,8 +260,8 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toBe(true);
   expect(h.t.engines.calls().slice(2).map((c) => c.engine)).toEqual(["opencode", "opencode", "opencode", "opencode"]);
   await h.run(3);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual(["Claude plan is used up until 30 Nov 2026 at 12:00. Until then General and recipes run on OpenCode qwen/qwen3-coder."]);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("Until then these chats use"))).toEqual(["Claude plan is used up until 30 Nov 2026 at 12:00. Until then these chats use OpenCode qwen/qwen3-coder: General and recipes."]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up, so"))).toEqual([]);
   expect((await h.message(s.id)).acked_at).toBeNull();
   expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
   // After the reset each chat moves back: a harvest and a handover on the fallback, which can run, then its own again.
@@ -272,9 +272,9 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   // Each move showed its own handover: one in, one back.
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toHaveLength(2);
   expect((await h.sql`select fallback from chats where id in (${md!.id}, ${recipes.id})`).map((r: any) => r.fallback)).toEqual([null, null]);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual([
-    "Claude plan is used up until 30 Nov 2026 at 12:00. Until then General and recipes run on OpenCode qwen/qwen3-coder.",
-    "Claude plan is back. General and recipes run on their own preset again.",
+  expect((await lines(h, md!.place)).filter((l) => l.includes("these chats use") || l.includes("These chats use"))).toEqual([
+    "Claude plan is used up until 30 Nov 2026 at 12:00. Until then these chats use OpenCode qwen/qwen3-coder: General and recipes.",
+    "Claude plan is back. These chats use their own preset again: General and recipes.",
   ]);
   expect((await runUntil(h, s.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await answer(recipes.place, "111", "and now?");
@@ -298,7 +298,7 @@ test("[EN32] a move to the fallback whose harvest fails leaves the engine as it 
   expect(h.t.engines.calls().length).toBe(starts);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBeNull();
   expect((await h.message(m.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Your plan"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("Until then these chats use"))).toEqual([]);
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
 }, SLOW);
 
@@ -508,13 +508,13 @@ test("[EN32][X35] the move back is told once per person per hold: one chat back 
   await h.start({ harvester });
   await h.run(8);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBe(presetId(KEYED));
-  const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Your plan for Claude is back"));
-  expect(await back()).toEqual(["Claude plan is back. General run on their own preset again."]);
+  const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is back"));
+  expect(await back()).toEqual(["Claude plan is back. These chats use their own preset again: General."]);
   harvester.failFor.clear();
   await jump(h, 6 * 60);
   await h.run(5);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBeNull();
-  expect(await back()).toEqual(["Claude plan is back. General run on their own preset again."]);
+  expect(await back()).toEqual(["Claude plan is back. These chats use their own preset again: General."]);
 }, SLOW);
 
 test("[LG16] a window with a new reset never carries the old percentage: a reading that names no percent leaves it unknown, and nothing holds on it", async () => {

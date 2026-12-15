@@ -52,19 +52,20 @@ test("[VN26] ask a chat to send a photo you sent it earlier: the file is stored 
   expect((await h.message(String(ask.message_id))).delivered_at).not.toBeNull();
 }, SLOW);
 
-test("[VN26] a file the agent made in its own folder goes out as an attachment; a path outside the chat's own folders is refused with its error and nothing is sent", async () => {
+test("[VN26] a file the agent made, and any other file on its machine, goes out as an attachment; a path that names none is an error", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
-  h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), sendFile("/etc/hosts"), { text: "done" }] });
+  const elsewhere = join(h.t.root, "elsewhere.txt");
+  writeFileSync(elsewhere, "from the machine");
+  h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), sendFile(elsewhere), sendFile("/nowhere/at-all.pdf"), { text: "done" }] });
   await h.start();
   h.discord.say(dc!.place, "111", "make me the report");
   await h.run(5);
-  expect(h.discord.postedFiles(dc!.place).map((x) => [x.name, x.text])).toEqual([["report.pdf", "written by the engine\n"]]);
-  expect((await h.sql`select name from uploads`).map((r: any) => r.name)).toEqual(["report.pdf"]);
+  expect(h.discord.postedFiles(dc!.place).map((x) => [x.name, x.text])).toEqual([["report.pdf", "written by the engine\n"], ["elsewhere.txt", "from the machine"]]);
+  expect((await h.sql`select name from uploads`).map((r: any) => r.name)).toEqual(["report.pdf", "elsewhere.txt"]);
   // What the tool told the agent, as the engine reported it.
   const told = JSON.stringify((await h.sql`select reported from cards`)[0].reported);
   expect(told).toContain("report.pdf is stored and goes out with your answer.");
-  expect(told).toContain("That file is not in this chat's own folders, so it was not sent [SEND_OUTSIDE].");
 }, SLOW);
 
 test("[VN28] a file too big for the platform is sent as an archive in parts, each under the limit, with a line that says how to join them", async () => {
@@ -92,31 +93,6 @@ test("[VN28] a file too big for the platform is sent as an archive in parts, eac
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, SLOW);
 
-test("[VN26] only the chat's own folders as the Hub made them: a chat folder that is a link to another chat's, and a stored file that became a link, are refused and nothing is stored", async () => {
-  const h = await chatHome();
-  const { telegram: mara } = await h.person("Mara Lind", { telegram: 501 });
-  const { telegram: jon } = await h.person("Jon Lind", { telegram: 502 });
-  // Jon's chat holds a file; Mara's chat folder is a link to it.
-  const jons = join(h.t.home.files, String(jon!.id), "kept");
-  mkdirSync(jons, { recursive: true });
-  writeFileSync(join(jons, "secret.txt"), "jon's");
-  symlinkSync(join(h.t.home.files, String(jon!.id)), join(h.t.home.files, String(mara!.id)));
-  const [m] = await h.sql`insert into messages (chat, platform_id, person, kind, text, received_at) values (${mara!.id}, 'ask-1', ${mara!.id}, 'person', 'send it', ${h.t.clock.now()}) returning id`;
-  const ctx = { home: h.t.home, chat: mara!.id, message: m.id, folder: null, clock: h.t.clock };
-  const text = (r: Record<string, unknown>) => (r.content as { text: string }[])[0]!.text;
-  expect(text(await sendFileTool(ctx, { path: join(h.t.home.files, String(mara!.id), "kept", "secret.txt") }))).toBe("That file is not in this chat's own folders, so it was not sent [SEND_OUTSIDE].");
-  // A voice note Mara sent, stored in her own folder, whose file is now a link to Jon's.
-  const voice = join(h.t.home.people, String(mara!.id), "voice", "note.ogg");
-  mkdirSync(join(voice, ".."), { recursive: true });
-  writeFileSync(voice, "audio");
-  await h.sql`insert into files (message, ref, kind, name, path, saved_at) values (${m.id}, 'r1', 'voice', 'note.ogg', ${voice}, ${h.t.clock.now()})`;
-  expect(text(await sendFileTool(ctx, { path: voice }))).toBe("note.ogg is stored and goes out with your answer.");
-  rmSync(voice);
-  symlinkSync(join(jons, "secret.txt"), voice);
-  expect(text(await sendFileTool(ctx, { path: voice }))).toBe("That file is not in this chat's own folders, so it was not sent [SEND_OUTSIDE].");
-  expect((await h.sql`select name from uploads`).map((r: any) => r.name)).toEqual(["note.ogg"]);
-}, SLOW);
-
 test("[VN26] a Telegram picture outside sendPhoto's limits, its width and height over 10000 together or one over 20 times the other, or one whose size cannot be read, goes as a document with its bytes as they are", () => {
   const at = new Date("2026-11-30T09:00:00Z");
   const one = (platform: "telegram" | "discord", name: string, bytes: Uint8Array) => partsOf(platform, name, bytes, at)[0]!;
@@ -138,6 +114,8 @@ test("[VN26] a Telegram picture outside sendPhoto's limits, its width and height
 test("[MS31][VN26] a reply to a file the chat sent carries that file: the agent gets the reply's words and the file's place, with its bytes as they were sent", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
+  const elsewhere = join(h.t.root, "elsewhere.txt");
+  writeFileSync(elsewhere, "from the machine");
   h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), { text: "here" }] });
   await h.start();
   h.discord.say(dc!.place, "111", "make me the report");
@@ -162,6 +140,8 @@ async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; outside: s
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { fileWait: 600, retryWait: 1 });
+  const elsewhere = join(h.t.root, "elsewhere.txt");
+  writeFileSync(elsewhere, "from the machine");
   h.script({ steps: [{ write: "report.pdf" }, sendFile("report.pdf"), { text: "here" }] });
   await h.start();
   h.discord.say(dc!.place, "111", "make me the report");

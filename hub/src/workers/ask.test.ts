@@ -83,14 +83,13 @@ releaseTest("[WK34][WK25] a worker that needs the person's answer asks with butt
   // Withdraw: Core never saw the removal, and the note stays.
   expect(existsSync(note)).toBe(true);
   expect(JSON.stringify((await workers(h))[0].reported_events)).toContain("The person pressed Withdraw: do none of it.");
-  // The next one, approved: the note is deleted, and the worker goes on.
+  // The next one, approved: the worker goes on.
   h.discord.say(recipes.place, "111", "Again");
   // A chat turn and a new worker start before it asks again, two engine programs that take real time.
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'ask' and state = 'open' and platform_id is not null`).length > 0, 300)).toBe(true);
   await press(h, "ask", "✅ Approve");
   await press(h, "vault-yes", "✅ Approve");
   expect(await until(h, async () => (await workers(h))[1]?.state === "done", 600)).toBe(true);
-  expect(existsSync(note)).toBe(false);
   expect((await workers(h))[1].result).toContain("Went on after the removal.");
   expect(read(h, recipes.place).filter((l) => l.includes("no output observed"))).toEqual([]);
 }, SLOW);

@@ -183,7 +183,7 @@ export const CHAT_LINES = {
   chatEngine: board("Preset"),
   chatModel: board("Model"),
   chatRanOn: board("Model of the last answer"),
-  chatEffort: board("How hard it thinks"),
+  chatEffort: board("Effort"),
   chatPlatform: board("Platform"),
   chatProvider: board("Provider"),
   chatPermissions: board("Permissions its engine starts with"),

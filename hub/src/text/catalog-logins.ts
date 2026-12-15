@@ -19,8 +19,8 @@ export const LOGIN_LINES = {
   lineOutOfCredit: board("{provider} key is out of credit, so messages in {chats} wait. Top it up or switch preset. I check every {n} min."),
   lineCreditBack: board("{provider} has credit again. Answering now."),
   // Page 207's fallback preset (EN32).
-  lineFallbackOn: board("{provider} plan is used up until {reset}. Until then {chats} run on {fallback}."),
-  lineFallbackOff: board("{provider} plan is back. {chats} run on their own preset again."),
+  lineFallbackOn: board("{provider} plan is used up until {reset}. Until then these chats use {fallback}: {chats}."),
+  lineFallbackOff: board("{provider} plan is back. These chats use their own preset again: {chats}."),
   // Each line's type, as a person marks it important for their quiet hours (X26).
   typeLoginBroken: board("A login needs a new sign-in"),
   typeLoginMissing: board("A machine has no login yet"),

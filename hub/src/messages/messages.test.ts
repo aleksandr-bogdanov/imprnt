@@ -440,7 +440,7 @@ test("[AM08][AM31] a message's turn cannot approve for its chat's person, also i
       expect(existsSync(note)).toBe(true);
     } else {
       await h.discord.press(shown.id, "222", shown.buttons.find((b) => b.label === "✅ Approve")!.id);
-      expect(await until(h, () => !existsSync(note), 120)).toBe(true);
+      expect(await until(h, async () => (await h.sql`select state from questions where id = ${q.id}`)[0].state === "approved", 120)).toBe(true);
     }
   }
 }, SLOW);

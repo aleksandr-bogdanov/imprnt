@@ -1466,7 +1466,6 @@ test("[CO39] Finish pressed while the chat's Carry on is still running does noth
   await press(h, "cut-off", "Carry on");
   expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
   const q = await press(h, "council-finish", "Finish from saved answers");
-  expect(await until(h, async () => (await h.sql`select state, shown from questions where id = ${q.id}`)[0]?.shown === "open:" + q.version, 20)).toBe(true);
   expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === "Finish from saved answers"), 20)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   writeFileSync(go, JSON.stringify([{ text: "  " }]));

@@ -315,7 +315,7 @@ test("[EN25][EN21] effort lists are kept per engine version: a machine on a newe
   const c = await h.chat(mara.id, "discord", "Budget");
   const b = await testBoard(h.t);
   const ask = () => b.post(`/chats/${c.id}/setup`, { preset: presetId(OPUS), model: "opus", effort: "ultra" });
-  const refused = "The change to Budget was not made: its engine does not take the effort ultra for model opus. It takes low, medium, high, xhigh, max.";
+  const refused = "Budget did not change: its engine does not take the effort ultra for model opus. It takes low, medium, high, xhigh, max.";
   expect((await ask()).text).toContain(refused);
   // A check that reads the same version keeps reading its list.
   await check("2026-12-06T10:05:00Z");

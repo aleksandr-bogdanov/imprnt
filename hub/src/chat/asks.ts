@@ -80,7 +80,7 @@ registerKind("new-chat", {
   /** The preview's own message follows the chat: being made, then there to open (CH07). */
   settled(q) {
     const n = q.subject as unknown as NewChat & { place?: string };
-    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: `<#${n.place}>`, machine: n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machine });
+    if (q.state === "approved") return n.place ? line("lineChatMade", { chat: "<#" + n.place + ">", machine: n.machine }) : line("lineChatMaking", { chat: n.name, machine: n.machine });
     return q.state === "withdrawn" ? line("lineChatNotMade", { chat: n.name }) : null;
   },
   /** Still free, and its setup still there: else the yes is stale and nothing is made (AP19). */

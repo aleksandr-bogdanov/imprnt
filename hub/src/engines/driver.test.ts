@@ -527,8 +527,9 @@ const MODEL_APIS = /api\.anthropic\.com|api\.openai\.com|openrouter\.ai|generati
 function ownLoop(files: { name: string; text: string }[]): string[] {
   const out: string[] = [];
   for (const f of files) {
-    // The endpoints Codex is configured with are a setting handed to the engine, which makes the call itself.
-    const named = f.text.split("\n").filter((l) => MODEL_APIS.test(l) && !/^\s*(openai|openrouter): "https:\/\/[^"]+",$/.test(l));
+    // The endpoints Codex is configured with are a setting handed to the engine, which makes the call itself, and a
+    // provider's public list of models runs none.
+    const named = f.text.split("\n").filter((l) => MODEL_APIS.test(l) && !/^\s*(openai|openrouter): "https:\/\/[^"]+",$/.test(l) && !/^const LIST = "https:\/\/[^"]+\/models";$/.test(l));
     if (named.length) out.push(`${f.name}: names a model API: ${named[0]!.trim()}`);
     if (/\bfetch\(|new WebSocket\(/.test(f.text) && /KEY_ENDPOINTS/.test(f.text)) out.push(`${f.name}: fetches with a model endpoint`);
   }

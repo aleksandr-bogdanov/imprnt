@@ -1,18 +1,18 @@
 import type { SQL } from "bun";
-import { readFileSync, realpathSync } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { readFileSync } from "node:fs";
+import { basename, isAbsolute, resolve } from "node:path";
 import { UPLOADS, type ChatApp, type Platform, type Upload } from "../chat/app.ts";
 import { PLATFORM_NAMES } from "../chat/intake.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import type { Clock } from "../clock.ts";
-import { linkFree, machineLogin, type Home } from "../home.ts";
+import { machineLogin, type Home } from "../home.ts";
 import { thisMachine } from "../machines/joined.ts";
 import { connect } from "../store/postgres.ts";
 import { line } from "../text/catalog.ts";
 import { volumes, zipOne } from "./zip.ts";
 
-// Send a file (VN26 VN28): the chat's agent names a file in the chat's own folders and it goes out with its answer, a
-// photo as a picture, anything else as an attachment. The bytes are stored in the store at once, before the turn's own
+// Send a file (VN26 VN28): the chat's agent names any file on its machine and it goes out with its answer, a photo
+// as a picture, anything else as an attachment. The bytes are stored in the store at once, before the turn's own
 // folder goes and before anything is posted (X14), so whichever machine posts has them, and they are tried again like
 // any part of an answer (MS20). A file over the platform's limit is stored as the parts of an archive.
 
@@ -26,33 +26,6 @@ export interface SendContext { home: Home; chat: number | null; message?: number
 
 type ToolResult = Record<string, unknown>;
 const said = (text: string, isError = false): ToolResult => ({ content: [{ type: "text", text }], isError });
-
-/** Whether a path, as written, lies in a folder below it. */
-const under = (folder: string, path: string) => path.startsWith(folder + sep);
-/** A path in the spelling the Hub gives `root`, when it names root by its real path instead (a home under /tmp on macOS). */
-function spelled(root: string, path: string): string {
-  let real: string;
-  try { real = realpathSync(root); } catch { return path; }
-  return real !== root && under(real, path) ? root + path.slice(real.length) : path;
-}
-
-/**
- * Where a file the agent names may be sent from: the chat's own folders as the Hub made them, each checked part by part
- * with no link on the way and the file itself no link (VN26). They are the files people sent in it, the voice notes of
- * its messages as stored, and the folder of the turn that calls the tool, where the agent makes its files, which lies in
- * the work folder outside the home. "absent" when it names no file there; "refused" for any other path.
- */
-async function allowed(sql: SQL, ctx: SendContext, path: string): Promise<"ok" | "absent" | "refused"> {
-  const inHome = spelled(ctx.home.root, path);
-  if (under(join(ctx.home.files, String(ctx.chat)), inHome)) return linkFree(ctx.home.root, inHome, "file");
-  if (ctx.folder) {
-    const work = dirname(ctx.folder);
-    const inTurn = spelled(work, path);
-    if (under(ctx.folder, inTurn)) return linkFree(work, inTurn, "file");
-  }
-  const stored = await sql`select 1 from files f join messages m on m.id = f.message where m.chat = ${ctx.chat} and f.path = ${inHome}`;
-  return stored.length ? linkFree(ctx.home.root, inHome, "file") : "refused";
-}
 
 /**
  * A picture's width and height from its own header: PNG's IHDR, GIF's logical screen, JPEG's start of frame, WebP's canvas; null for
@@ -118,22 +91,19 @@ export function partsOf(platform: Platform, name: string, bytes: Uint8Array, at:
   return parts.map((p, i) => ({ ...p, photo: false, caption: i === 0 ? words : null }));
 }
 
-/** The Send a file tool: refused, with a catalogued error, for a path outside the chat's own folders. */
+/** The Send a file tool: any file the Hub's account can read (EN29), and a catalogued error when the path names none. */
 export async function sendFileTool(ctx: SendContext, args: Record<string, unknown>): Promise<ToolResult> {
   if (ctx.chat === null || ctx.message == null) return said(line("mcpNoChat"), true);
   const asked = typeof args.path === "string" ? args.path : "";
   if (!asked) return said(line("mcpSendMissing"), true);
-  // A path of the agent's own is read from its working folder, the turn's; either is taken as written, never resolved
-  // through a link.
+  // A path of the agent's own is read from its working folder, the turn's.
   const path = isAbsolute(asked) || !ctx.folder ? resolve(asked) : resolve(ctx.folder, asked);
   // The machine running the turn, an added one by the name it joined with (IH10).
   const sql = connect(ctx.home, machineLogin(thisMachine(ctx.home)), undefined, 1);
   try {
-    const where = await allowed(sql, ctx, path);
-    if (where === "absent") return said(line("mcpSendMissing"), true);
-    if (where === "refused") return said(line("mcpSendOutside"), true);
     const name = basename(path);
-    const bytes = new Uint8Array(readFileSync(path));
+    let bytes: Uint8Array;
+    try { bytes = new Uint8Array(readFileSync(path)); } catch { return said(line("mcpSendMissing"), true); }
     const at = ctx.clock.now();
     await sql.begin(async (tx) => {
       const chat = (await tx`select platform from chats where id = ${ctx.chat}` as { platform: Platform }[])[0]!;

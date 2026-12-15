@@ -83,9 +83,8 @@ export const VOICE_LINES = {
   badDays: board("needs whole days, from {min} to {max} days"),
 
   // The Hub's MCP tool that sends a file (VN26).
-  mcpSendFileAbout: board("Send a file to the person in this chat: a photo, a PDF, anything you made or found. It goes out attached to your answer. Give the file's full path; it must be in this chat's own folders or your working folder."),
+  mcpSendFileAbout: board("Send a file to the person in this chat: a photo, a PDF, anything you made or found. It goes out attached to your answer. Any file on this machine works: give its full path."),
   mcpSendFilePath: board("The file's full path."),
-  mcpSendOutside: board("That file is not in this chat's own folders, so it was not sent [SEND_OUTSIDE]."),
   mcpSendMissing: board("There is no file at that path [SEND_MISSING]."),
   mcpSendStored: board("{name} is stored and goes out with your answer."),
   mcpSendFailed: board("The file could not be stored [SEND_FAILED]."),

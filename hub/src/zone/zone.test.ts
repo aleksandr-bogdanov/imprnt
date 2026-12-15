@@ -432,7 +432,7 @@ releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover
   expect((await save(x, "Mara Lind", ["Rent", "Paid with the [[household/life/heating]].", "shared"])).code).toBe(0);
   // A shared note that links it: the save turns that link into words, which is no change the turn asked for.
   expect((await save(x, "Mara Lind", ["Bills", "The [[household/life/rent]] and the [[household/life/heating]].", "shared"])).code).toBe(0);
-  await turnWith(x, [{ tool: "save", arguments: { notes: [{ id: "household/life/rent", remove: true, yes: true }] } }]);
+  await turnWith(x, [{ tool: "save", arguments: { notes: [{ id: "household/life/rent", remove: true }] } }]);
   expect(readFileSync(join(x.zone("Mara Lind"), "life/bills.md"), "utf8")).toContain("The Rent and");
   const words = "Rent is no longer shared. Links to it in other people's notes become plain words at their next Vault Maintenance run.";
   const lines = await questions(x, "zone-undo");

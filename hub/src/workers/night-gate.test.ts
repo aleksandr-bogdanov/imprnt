@@ -160,14 +160,14 @@ test("[X43][CH38][MS02] another household person's own message in Mara's chat as
  * A real turn on the chat's own person's own message, in a turn per message and in a session kept running: the engine's
  * gate is told its folder, which names that turn, so the turn's own yes to a removal goes on to Core unasked (X43 EN33).
  */
-for (const kept of [false, true]) test(`[X43][CH38][EN33] Ben's own message in his own chat removes a note with its own yes, unasked, ${kept ? "in a session kept running" : "in a turn per message"}`, async () => {
+for (const kept of [false, true]) test(`[X43][CH38][EN33] Ben's own message in his own chat removes a note unasked, as Undo brings it back, ${kept ? "in a session kept running" : "in a turn per message"}`, async () => {
   const { h } = await household({ start: false });
   const ben = await h.person("Ben Okafor", { discord: "222" });
   const garden = await h.chat(ben.id, "discord", "Garden");
   await h.sql`update chats set kept = ${kept} where id = ${garden.id}`;
   const note = join(realVault(h, ben.id), "wiki", "life", "test-note.md");
   expect(existsSync(note)).toBe(true);
-  h.script({ steps: [{ calls: { server: "imprnt", calls: [{ tool: "rules" }, { tool: "save", arguments: { notes: [{ id: "life/test-note", remove: true, yes: true }] } }] } }, { text: "Removed." }] });
+  h.script({ steps: [{ calls: { server: "imprnt", calls: [{ tool: "rules" }, { tool: "save", arguments: { notes: [{ id: "life/test-note", remove: true }] } }] } }, { text: "Removed." }] });
   await startLife(h);
   h.discord.say(garden.place, "222", "Remove the test note, yes.");
   expect(await until(h, () => !existsSync(note), 120)).toBe(true);

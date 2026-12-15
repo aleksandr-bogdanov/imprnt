@@ -56,7 +56,7 @@ test("[CH39][CH38] a request that only names the chat gives a brief that says th
   expect((await h.sql`select answer from messages where chat = ${chat.id} and kind = 'brief'`)[0].answer).toBe(`${refusal}\n${line("mcpRefusedNext")}`);
   expect(await h.sql`select * from requests`).toEqual([]);
   expect((await h.sql`select count(*)::int as n from questions where kind = 'new-chat'`)[0].n).toBe(1);
-  expect((await chatNamed(h, "Garden"))!.state).toBe("open");
+  expect(await until(h, async () => (await chatNamed(h, "Garden"))!.state === "open", 60)).toBe(true);
 }, SLOW);
 
 test("[CH16] archive, reopen and delete count only while the turn answers that person's own message: a call with no person, or no message of theirs being answered, is refused", async () => {

@@ -934,7 +934,7 @@ test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold le
   expect((await h.said("telegram", 501))).toEqual(["the agent said nothing. Ask again."]);
   h.discord.say(dc!.place, "777", "who are you");
   await h.run(2);
-  expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** someone who is not one of the household's people");
+  expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** Someone outside the household wrote to the bot");
 }, SLOW);
 
 releaseTest("[X14] a message is on disk before the Hub takes it in, and only Hub code posts, from the store, what an agent handed it", async () => {

@@ -31,8 +31,9 @@ export async function handlePress(deps: PressDeps, platform: Platform, press: Pr
   if (platform === "discord") await (question && app.takePress ? app.takePress(press) : app.answerPress(press));
   try {
     const decided = await pressed(deps, platform, app, press);
-    // A press that decided nothing, such as someone else's or one on an older version: the question's message is edited back to its buttons.
-    if (question && app.takePress && !decided) await deps.sql`update questions set shown = null where id = ${Number(press.data.split(":")[1]) || 0} and platform_id = ${press.message}`;
+    // A press that decided nothing, such as someone else's or one on an older version, and one its kind left open for now:
+    // the question's message is edited back to its buttons.
+    if (question && app.takePress) await deps.sql`update questions set shown = null where id = ${Number(press.data.split(":")[1]) || 0} and platform_id = ${press.message} and (${!decided} or state = 'open')`;
   } catch (e) {
     if (question) await app.givePressBack?.(press).catch(() => {});
     throw e;
