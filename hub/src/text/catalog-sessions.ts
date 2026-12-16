@@ -20,7 +20,8 @@ export const SESSION_LINES = {
   // The Board's chat state (SL01 SL18).
   pressureUnreadable: board("Memory pressure on {machine} could not be read. The Hub will try again; an old reading does not hold new answers."),
   stateStarting: board("Starting"),
-  stateOutOfTouch: board("Not in touch"),
+  stateOutOfTouch: board("Not responding"),
+  stateSwitching: board("Switching"),
   stateNotRunning: board("Not running"),
   stateRunning: board("Running"),
   stateAnswering: board("Answering"),

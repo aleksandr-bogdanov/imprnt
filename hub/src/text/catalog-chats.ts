@@ -103,7 +103,7 @@ export const CHAT_LINES = {
   lineSetupChangeRefused: board("{chat} did not change: {reason}."),
   partEffort: board("effort {effort}"),
   partModel: board("model {model}"),
-  partEngine: board("engine {engine} {model}, effort {effort}, in a fresh conversation that starts from a handover"),
+  partEngine: board("engine {engine} {model}, effort {effort}, in a fresh conversation"),
   reasonNoChange: board("it already runs on that"),
   reasonModelNotOffered: board("{model} is not one of its models: {models}"),
   presetCannotRun: board("the preset {preset} cannot run on {machine}, because its {login} is not set up there. These can run there: {presets}"),

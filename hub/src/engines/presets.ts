@@ -30,7 +30,7 @@ const ENGINE_EFFORTS: Record<Engine, readonly string[]> = {
   "claude-code": ["low", "medium", "high", "xhigh", "max"], codex: ["low", "medium", "high", "xhigh"], opencode: ["default"],
 };
 
-const EFFORT_ORDER = ["default", "minimal", "low", "medium", "high", "xhigh", "max"];
+const EFFORT_ORDER = ["default", "none", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 /** The efforts the Board offers for an engine, least first: what its runs listed, else what it is known to take, and always the one set now. */
 export function effortsOf(engine: Engine, listed: readonly string[] = [], now?: string): string[] {

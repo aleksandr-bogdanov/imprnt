@@ -42,6 +42,7 @@ import { retiredAtStart } from "./secrets/handover.ts";
 import { FakeProbe, systemProbe, type MemoryProbe } from "./slots/probe.ts";
 import { startChatRepairs, startSupervisor, storeWhenUp } from "./repair/runtime.ts";
 import { hostPrograms } from "./bun-run.ts";
+import { openRouterModels } from "./engines/openrouter.ts";
 
 // `imprnt-hub`, which Core's `imprnt hub` hands everything after `hub` to (IH24). This entry is the one place that
 // chooses the seams: IMPRNT_HUB_FAKES=1 picks the fake services, the fake Tailscale and the fake memory probe, as every
@@ -287,13 +288,13 @@ async function run(argv: string[]): Promise<number> {
       const apps = await openApps(home, sql);
       // Each turn's own folder lies outside the Hub's home.
       const work = join(tmpdir(), "imprnt-hub-turns");
-      const chats = startChats({ home, sql, clock: systemClock, machine, log, apps, parts: partsOf(home), turn: { home, programs, sql, clock: systemClock, hub, work, machine }, probe: s.probe });
+      const chats = startChats({ home, sql, clock: systemClock, machine, log, apps, parts: partsOf(home), turn: { home, programs, sql, clock: systemClock, hub, work, machine, models: openRouterModels }, probe: s.probe });
       // Beside the chats, this machine's own runtime: its settings copy and its updates (IH12 IH29).
       const runtime = startMachine({ home, sql, clock: systemClock, machine, log, services: s.services(home), tailscale: s.tailscale, programs, runner: s.runner, apps,
-        turn: { home, programs, sql, clock: systemClock, hub, work, machine } });
+        turn: { home, programs, sql, clock: systemClock, hub, work, machine, models: openRouterModels } });
       // And the repairs that act through the chats' own adapters, and Fix with an agent (SR07 SR34 SR21).
       const repairs = startChatRepairs({ home, sql, clock: systemClock, machine, log, services: s.services(home), programs, reconnect: (p) => chats.reconnect(p), keepCards: (c) => chats.keepCards(c),
-        turn: { home, programs, sql, clock: systemClock, hub, work, machine } });
+        turn: { home, programs, sql, clock: systemClock, hub, work, machine, models: openRouterModels } });
       show("out", line("chatsRunning", { apps: Object.keys(apps).join(", ") || line("settingsNone") }));
       // Stopped by its service: the turns running end with their engines, and nothing is left behind.
       await new Promise<void>((resolve) => { process.once("SIGTERM", resolve); process.once("SIGINT", resolve); });
@@ -310,7 +311,7 @@ async function run(argv: string[]): Promise<number> {
       const store = storeWhenUp(home, machine);
       const work = join(tmpdir(), "imprnt-hub-turns");
       const sup = startSupervisor({ home, db: store.db, clock: systemClock, machine, log, services: s.services(home), tailscale: s.tailscale, programs, runner: s.runner,
-        turn: { home, programs, clock: systemClock, hub, work, machine } });
+        turn: { home, programs, clock: systemClock, hub, work, machine, models: openRouterModels } });
       await new Promise<void>((resolve) => { process.once("SIGTERM", resolve); process.once("SIGINT", resolve); });
       await sup.stop();
       await store.close();

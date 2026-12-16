@@ -108,9 +108,11 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
     await say(d, chat, "lineSetupChangeRefused", { chat: chat.name, reason: change.refused });
     return;
   }
-  if (change && !change.engine) {
+  const fresh = !!change?.engine && await untouched(d.sql, chat);
+  if (change && (!change.engine || fresh)) {
     // A model or effort change keeps the conversation and applies from the next reply (EN15): no turn is admitted from
     // the ask on, and it applies once a running turn has settled. An archived chat runs none, so it applies at once (BD54).
+    // So does another engine on a chat nobody has talked in: there is nothing to save or to hand over (EN22).
     const to = change.to;
     const applied = await betweenTurns(d.sql, chat.id, async (tx) => {
       // The conversation goes on under the approved setup, replacing any fallback; only an engine change starts a fresh one (EN12 EN15).
@@ -119,7 +121,8 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
                session_preset = case when session is null then session_preset else ${to.id} end where id = ${chat.id}`;
       await done(tx, r, at);
     });
-    if (applied) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });
+    // Nobody has written there yet, so a line about its engine would be the channel's first words; the Board shows it.
+    if (applied && !fresh) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });
     return;
   }
   if (chat.state !== "open") {
@@ -170,6 +173,11 @@ async function moveOf(d: LifeDeps, a: Agents, chat: ChatRow, way: "on" | "off", 
     return !chat.fallback && held && fb && fb.id === preset ? { way, to: fb } : "done";
   }
   return chat.fallback && !fallbackGone(a, chat) && !held ? { way, to: own } : "done";
+}
+
+/** Whether a chat has no conversation at all: no message, no session and no handover it goes on from (EN22). */
+async function untouched(sql: SQL, chat: ChatRow): Promise<boolean> {
+  return !chat.session && !chat.handover && !(await sql`select 1 from messages where chat = ${chat.id} limit 1`).length;
 }
 
 /** A step after which the chat admits no new turn until the request is done; a turn running then goes on to its end (CH44 EN15). */
@@ -246,7 +254,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   // Waiting for a slot leaves the request as it is, and the next pass asks again (SL13).
   let full = false;
   let saved: string[] = Array.isArray(r.args.saved) ? r.args.saved : [];
-  if (r.args.harvest && !Array.isArray(r.args.saved)) {
+  if (r.args.harvest && !Array.isArray(r.args.saved) && (!change || await unharvested(sql, chat))) {
     // The harvest covers the talk answered as it starts: up to the first message still waiting, which with one that
     // comes meanwhile is not in the vault (CH43).
     const upTo = await answeredTo(sql, chat.id);
@@ -273,12 +281,17 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     // A refusal holds the request, to be run once the cause is gone (MS25 LG08).
     if (ran.refused) { if (r.kind === "change") await held(); return; }
     const h = ran.done;
-    if (!h?.ok || signal.aborted) { await fail(h?.why === "effort" ? await effortCause(sql, runOn.preset, runOn.model, d.machine) : line(h?.why === "noHarvest" ? "reasonNoHarvest" : "reasonHarvestFailed")); return; }
-    saved = h.saved;
+    const ok = !!h?.ok && !signal.aborted;
+    // An engine change a person asked for goes on without the save: the talk stays due for the next harvest, and the
+    // fresh conversation starts from the handover and the recent history, so nothing is lost by it (EN22).
+    if (!ok && (!change || d.ending.aborted)) { await fail(h?.why === "effort" ? await effortCause(sql, runOn.preset, runOn.model, d.machine) : line(h?.why === "noHarvest" ? "reasonNoHarvest" : "reasonHarvestFailed")); return; }
+    saved = ok ? h!.saved : [];
     // Advance only the snapshot Core saved. A question changed meanwhile remains due for the next harvest.
     await sql.begin(async (tx) => {
-      await tx`update chats set harvested_to = ${upTo} where id = ${chat.id}`;
-      await coveredTalk(tx, talk);
+      if (ok) {
+        await tx`update chats set harvested_to = ${upTo} where id = ${chat.id}`;
+        await coveredTalk(tx, talk);
+      }
       // A handover the gate holds is written later from these notes, with no second harvest.
       await stepTo(tx, r, "harvesting", { saved });
     });
@@ -314,17 +327,18 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   if (ran.refused) { if (r.kind === "change") await held(); return; }
   const result = ran.done;
   const handover = result?.ended === "answered" ? result.text.trim() : "";
-  if (!handover) { await fail(line("reasonHandoverFailed", { reason: String(result?.reason ?? line("turnClosed")) })); return; }
+  // An engine change goes on without one too: the fresh conversation then starts from the recent history alone (EN22).
+  if (!handover && (!change || d.ending.aborted)) { await fail(line("reasonHandoverFailed", { reason: String(result?.reason ?? line("turnClosed")) })); return; }
   const after = tokensOf(handover);
   const at = clock.now();
   await sql.begin(async (tx) => {
-    await tx`update chats set handover = ${handover}, session = null, session_login = null, session_preset = null, compacted_at = ${at}, compacted_to = ${upTo}, size = null,
-             compact_failed_at = null, compact_failed_on = null where id = ${chat.id}`;
+    if (handover) await tx`update chats set handover = ${handover}, compacted_at = ${at}, compacted_to = ${upTo} where id = ${chat.id}`;
+    await tx`update chats set session = null, session_login = null, session_preset = null, size = null, compact_failed_at = null, compact_failed_on = null where id = ${chat.id}`;
     if (move) await moved(tx, chat.id, move.to, move.way);
     else if (change) await tx`update chats set preset = ${change.to.preset}, model = ${change.to.model}, effort = ${change.to.effort}, engine = ${change.to.engine}, fallback = null where id = ${chat.id}`;
     await done(tx, r, at);
   });
-  await say(d, chat, "lineHandover", { chat: chat.name, handover });
+  if (handover) await say(d, chat, "lineHandover", { chat: chat.name, handover });
   // A move's own line names every chat that moved, once per person (EN32 X35).
   if (move) return;
   if (change) await say(d, chat, "lineSetupChangeDone", { chat: chat.name, parts: change.parts });

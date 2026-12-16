@@ -8,6 +8,7 @@ const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", e
 import { DEFAULTS } from "../settings/settings.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { compactAt } from "./compact.ts";
+import { unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, read, tool, until } from "./test-lifecycle.ts";
@@ -471,7 +472,7 @@ test("[EN15][EN25] a person asks the chat for another effort or model: the chat 
   expect((await chatNamed(h, "Budget"))!.session).toBe(session);
 }, SLOW);
 
-test("[EN22] an engine change runs a compact's steps: a harvest, a handover that names what it saved, then a fresh conversation on the new engine; a failed harvest changes nothing", async () => {
+test("[EN22] an engine change runs a compact's steps: a harvest, a handover that names what it saved, then a fresh conversation on the new engine", async () => {
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
@@ -479,23 +480,40 @@ test("[EN22] an engine change runs a compact's steps: a harvest, a handover that
   const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
   setting(h, { presets: [opus, codex] });
   const chat = await talked(h, mara.id, "Budget");
-  harvester.fail = true;
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
-  await tool(ctx, "chat_change", { setup: "gpt-5.5" });
-  expect(await until(h, () => read(h, chat.place).includes("Budget did not change: saving it to the vault failed."))).toBe(true);
-  expect((await chatNamed(h, "Budget"))!.engine).not.toBe("codex");
-  harvester.fail = false;
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
   await tool(ctx, "chat_change", { setup: "gpt-5.5" });
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
   expect(h.t.engines.calls().at(-1)!.stdin).toContain("finances/budget");
-  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on engine Codex gpt-5.5, effort medium, in a fresh conversation that starts from a handover, from the next reply."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on engine Codex gpt-5.5, effort medium, in a fresh conversation, from the next reply."))).toBe(true);
   h.script({ steps: [{ text: "400." }] });
   const m = h.discord.say(chat.place, "111", "what is the budget?");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   const call = h.t.engines.calls().at(-1)!;
   expect(call.engine).toBe("codex");
   expect(promptOf(h, call)).toContain("Handover: the budget is in finances/budget.");
+}, SLOW);
+
+test("[EN22] an engine change goes on when its harvest fails: the talk stays due, and an untouched chat changes at once with nothing to save and no line", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  const codex = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+  setting(h, { presets: [opus, codex] });
+  const chat = await talked(h, mara.id, "Budget");
+  const empty = await h.chat(mara.id, "discord", "Garden");
+  const change = { kind: "change" as const, person: mara.id, args: { preset: presetId(codex as Preset) }, at: h.t.clock.now() };
+  await request(h.sql, { chat: empty.id, ...change });
+  expect(await until(h, async () => (await chatNamed(h, "Garden"))!.engine === "codex")).toBe(true);
+  expect(harvester.runs).toEqual([]);
+  expect(read(h, empty.place)).not.toContain("Garden now runs");
+  harvester.fail = true;
+  h.script({ steps: [{ text: "Handover: the budget is 400." }] });
+  await request(h.sql, { chat: chat.id, ...change });
+  expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(harvester.runs.length).toBe(1);
+  expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
 }, SLOW);
 
 test("[EN22] an engine change whose old setup cannot run harvests on the new one, and the new one writes the handover from the harvest's notes and the recent history", async () => {

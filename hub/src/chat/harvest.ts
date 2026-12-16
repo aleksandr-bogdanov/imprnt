@@ -38,6 +38,10 @@ export const REPORTS = ["background", "worker", "errand", "agent", "council"];
 export const talkText = (r: { kind: string; text: string; council_label: string | null; council_question: string | null }): string =>
   r.kind === "council" ? line("talkCouncil", { label: r.council_label ?? "", question: r.council_question ?? "" }) : r.text;
 
+/** The Hub's posts a harvest never reads. */
+const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld"];
+
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;
 
@@ -80,9 +84,11 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
     { id: number; stamp: string; shows: string; details: string | null; answer: string | null; state: string; failure: string | null; decided_at: Date | null; at: Date; by_name: string | null }[];
   for (const q of questions) talk.push({ source: { question: Number(q.id), stamp: q.stamp }, who: null, kind: "question", text: [q.shows, q.details, q.state === "failed" ? line("questionFailed", { reason: q.failure ?? "" }) : null].filter(Boolean).join("\n"), answer: q.answer,
     at: new Date(q.at).toISOString(), decision: { state: q.state, by: q.by_name, at: q.decided_at ? new Date(q.decided_at).toISOString() : null } });
-  // Answers and agent messages are already above. Progress cards are separate; save reports repeat the vault.
+  // Answers and agent messages are already above. Progress cards are separate; save reports repeat the vault, and the
+  // Hub's lines about a chat's own compacts and setup say nothing of a person: a harvester that takes its own last
+  // failure for something worth keeping fails on it again (HV07).
   const posts = await sql`select id, text, delivered_at from posts where chat = ${chat.id} and not harvested and delivered_at is not null
-                          and kind not in ('answer', 'lineAgentMessage', 'writeSavedList', 'writeFacts') order by delivered_at, id limit ${most}` as { id: number; text: string; delivered_at: Date }[];
+                          and kind <> all(${sql.array(NOT_TALK, "text")}) order by delivered_at, id limit ${most}` as { id: number; text: string; delivered_at: Date }[];
   for (const p of posts) talk.push({ source: { post: Number(p.id) }, who: null, kind: "hub", text: p.text, answer: null, at: new Date(p.delivered_at).toISOString() });
   talk.sort((a, b) => a.at!.localeCompare(b.at!));
   return most === null ? talk : talk.slice(0, most);

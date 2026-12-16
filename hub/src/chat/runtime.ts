@@ -287,7 +287,6 @@ export function startChats(given: ChatsDeps): Chats {
         await dropCopies(copies, readSettings(deps.home.settings).settings);
       }
       if (parts.turns) {
-        await beat(sql, deps.machine, clock.now());
         for (const id of await stopsAsked(sql, [...turnsHere.keys()])) turnsHere.get(id)?.abort();
         // Turns of this machine with no end known, and not running here, are looked at before any turn starts (CT17).
         await orphans(cut);
@@ -480,7 +479,15 @@ export function startChats(given: ChatsDeps): Chats {
   // A worker is cut off by any stop of its runtime, which then waits for it to end as failed (WK20); a chat's turn only
   // by a teardown's, and is carried on after a restart (CT).
   const workersEnd = AbortSignal.any([ending.signal, abort.signal]);
-  const stopTick = clock.every(TICK_MS, () => { track(tick()); track(lifeTick()); });
+  // Its own round: a tick that reads the platforms and starts engines can take longer than a machine counts as in touch.
+  let beating = false;
+  const beatNow = async () => {
+    // Not before what its previous process left is known: until then it takes no work (CT17).
+    if (beating || stopped || !parts.turns || !recovery) return;
+    beating = true;
+    try { if (await recovery.then(() => true, () => false)) await beat(sql, deps.machine, clock.now()); } finally { beating = false; }
+  };
+  const stopTick = clock.every(TICK_MS, () => { track(beatNow()); track(tick()); track(lifeTick()); });
   const voices: VoiceDeps = {
     sql, clock, home: deps.home, machine: deps.machine, programs: deps.turn.programs, apps: deps.apps, signal: abort.signal,
     recognizer: deps.recognizer ?? ((s) => recognizerFor(deps.home, deps.turn.programs, s, deps.turn.work)),

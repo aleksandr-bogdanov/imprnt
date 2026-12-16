@@ -9,7 +9,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - Each person has **their own default** preset. Nobody gets another person's setup, and no engine is pushed on anyone. `EN07` `EN08`
 - The Hub **never switches** an engine or a model by itself. A person asks the chat, or changes it on the **chat's Board page**, which works even when the chat cannot answer. The change applies from the **next reply**. `EN12` `EN15`
 - A person may set a **fallback setup**. While their plan is used up, their chats, workers and council seats run on it, and they go back by themselves when the plan resets. **One line** per person each way. `EN32`
-- An **engine change** saves the talk first: a **harvest**, then a **handover** the person sees, then a fresh conversation. `EN22`
+- An **engine change** tries to save the talk first: a **harvest**, then a **handover** the person sees, then a fresh conversation. A failed save never blocks it, and a chat nobody has written in changes at once. `EN22`
 - The engine's **own helpers are off**. Workers and councils come from the Hub, on every engine (see [`WK`](209-workers.md), [`CO`](210-councils.md)). `EN10`
 
 Words on this page:
@@ -35,9 +35,9 @@ flowchart TD
   EN12 -- yes --> EN05["`The engine starts: **hub tools on**, **own helpers off**. The turn records its **preset ID**`"]
   EN15["`A person **asks** the chat for another model, effort or engine, or changes it on the chat's **Board page**`"] --> EN22q{"`Does the change switch the **engine**?`"}
   EN22q -- no --> EN15b["`Applies from the **next reply**`"] --> EN12
-  EN22q -- yes --> EN22h{"`After a **harvest**, is all the talk **in the vault**?`"}
-  EN22h -- no --> EN22n["`**Nothing changes**. The chat says why`"]
-  EN22h -- yes --> EN22b["`A **handover** that names what the harvest saved, shown to the person, and a **fresh conversation** that starts from it`"] --> EN15b
+  EN22q -- yes --> EN22h{"`Has anyone **written** in the chat?`"}
+  EN22h -- no --> EN15b
+  EN22h -- yes --> EN22b["`A **harvest**, a **handover** that names what it saved, shown to the person, and a **fresh conversation** that starts from it`"] --> EN15b
 ```
 
 > [!warning] Not true yet
@@ -103,7 +103,7 @@ flowchart TD
 
 - A person asks the chat for another **model, effort or engine**. The chat says **which models its preset offers and which efforts its engine listed** for the model, and makes the change **only through the Hub's change**. The **chat's Board page** does the same while the chat's agent cannot run, for example when its plan is used up ([`BD54`](218-the-board.md)). The change applies **from the next reply**, with no restart. ⚠️ `EN15`
 - A new setup choice, on the Board or in the chat, **replaces a change still held** by a refusal, also an automatic move to the fallback. A held change whose effort the engine refused ends with that cause, as a refused harvest does, and its line never says a message is kept. 🔲 `EN15`
-- A model or effort change **keeps the conversation**. An engine change runs **the same steps as a compact with a handover** ([`CH46`](204-chats.md)): a harvest first, then a handover that names what the harvest saved, which the person sees, then a fresh conversation that starts from it. **If** the harvest fails, the engine does not change and the chat says why, as for a compact ([`CH49`](204-chats.md)). **When** the chat's old setup cannot run, such as when its plan ran out, the harvest runs on the **new setup**, never on the setup that cannot run, so a used-up plan never blocks the change. The new setup's session then writes the handover from the harvest's notes and the recent history. A refused harvest or handover keeps the change pending and says why in that chat, using the setup it tried; the same cause is said once while the change waits. ✅ `EN22`
+- A model or effort change **keeps the conversation**. An engine change runs **the same steps as a compact with a handover** ([`CH46`](204-chats.md)): a harvest first, then a handover that names what the harvest saved, which the person sees, then a fresh conversation that starts from it. **If** nobody has written in the chat, it changes at once, with no harvest, no handover and no line. **If** the harvest fails, the engine changes all the same: the talk stays due for the next harvest, and the fresh conversation starts from the handover. **If** the handover fails, it starts from the recent history alone ([`MS11`](201-message.md)). Only a move to or from the fallback (`EN32`) stays where it is when its harvest fails. While a chat waits for its change, the Board's chat list says **Switching** and to which preset. **When** the chat's old setup cannot run, such as when its plan ran out, the harvest runs on the **new setup**, never on the setup that cannot run, so a used-up plan never blocks the change. The new setup's session then writes the handover from the harvest's notes and the recent history. A refused harvest or handover keeps the change pending and says why in that chat, using the setup it tried; the same cause is said once while the change waits. ✅ `EN22`
 - The Hub **never switches** an engine or a model by itself, except to the person's own fallback setup (`EN32`), for a chat, a worker or a council seat. **If** a chat's setup no longer matches what was approved, the chat **waits and says why**. ⚠️ `EN12`
 - Each person may set **one fallback setup**, off by default. **While** the plan a chat runs on is used up ([`LG14`](208-logins-and-usage.md)), each of that person's chats on the plan runs on the fallback, and goes **back by itself** when the plan resets. **Each person gets one line** when their chats move to the fallback and **one line** when they move back, each naming the chats ([`X35`](000-everywhere.md)), never one line per chat. The switch keeps the conversation when the engine stays the same, and runs the steps of `EN22` when it changes. Workers and council seats on the used-up plan run on it too ([`WK36`](209-workers.md) [`CO44`](210-councils.md)). The fallback is a setup the household already has, so it is no new charge ([`X08`](000-everywhere.md)). ✅ `EN32`
 - An answer from **another model** than the preset's is refused and never posted. A model named by a short name, such as "opus", covers **every version** of that model, so a new version is no other model: it gets one Board line, as a new engine version does (`EN21`). ✅ `EN28`
@@ -122,7 +122,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | A change applied | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `EN15` |
-| Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation that starts from a handover ([`CH46`](204-chats.md)) | `EN22` |
+| Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation | `EN22` |
 | An engine change waiting on a refusal | The change to {chat} is waiting: {reason} | `EN22` `EN32` |
 | An engine change, the handover | the "Compacted from a handover" line of [`CH46`](204-chats.md) | `EN22` |
 | Removing a preset refused ✅ | {preset} is not removed: {uses} still use it. Change them first. | `EN27` |
@@ -203,5 +203,6 @@ The build turns each of these into an automated test.
 - A compact held on a refused effort said a message was kept, and a harvest's first effort refusal said only that it did not save → both name the effort and what the engine takes, `EN25` (6 Dec)
 - A list of efforts stored from an older engine version kept refusing, at a save, an effort a newer version may take → a new engine version on a machine drops the lists stored for that engine's models and ends the hold of the refusals recorded before it, `EN25` `EN21` (6 Dec)
 - A new engine version dropped every household list, and one machine's list or refusal held every machine → lists and refusals are kept per engine version and each machine uses its own version's; a kept-running chat restarts on a new version with no message; an effort name is 1 to 32 letters, digits, "-" or "_"; a worker is sent to where its effort was chosen, `EN25` `EN21` (7 Dec)
+- A failed harvest stopped an engine change, and an empty chat harvested first too → the change goes on, the talk stays due, and an empty chat changes at once, `EN22` (16 Dec)
 
 </details>

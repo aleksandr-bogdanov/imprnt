@@ -133,7 +133,7 @@ test("[X19][BD24][BD35][SL01] engine health follows the runtime heartbeat and ac
   const c = await h.chat(mara.id, "discord", "Planning");
   await h.sql`update chats set kept = true where id = ${c.id}`;
   const b = await testBoard(h.t);
-  expect((await b.get(`/chats/${c.id}`)).text).toContain("Not in touch");
+  expect((await b.get(`/chats/${c.id}`)).text).toContain("Not responding");
   await h.start();
   const session = async () => (await h.sql`select id, pid from jobs where chat = ${c.id} and kind = 'session' and stopped_at is null and pid is not null`)[0];
   expect(await until(h, async () => !!await session())).toBe(true);
@@ -149,10 +149,10 @@ test("[X19][BD24][BD35][SL01] engine health follows the runtime heartbeat and ac
   expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent Starting");
   await endJob(h.sql, starting!, h.t.clock.now());
   h.t.clock.advance(11_000);
-  expect((await b.get(`/chats/${c.id}`)).text).toContain("Not in touch");
+  expect((await b.get(`/chats/${c.id}`)).text).toContain("Not responding");
   await runCheck(h.t);
   const stale = (await h.sql`select health from machine_reports where machine = ${h.t.machine}`)[0].health;
-  expect(stale.runner).toBe("Not in touch");
+  expect(stale.runner).toBe("Not responding");
   expect(stale.chatsLoaded).toBeNull();
 }, SLOW);
 

@@ -11,6 +11,7 @@ import type { Clock } from "../clock.ts";
 import { vaultPath, type Home } from "../home.ts";
 import { coreCommand, type Machine } from "../prerequisites.ts";
 import { BUN_SEALED } from "../bun-run.ts";
+import { priceAt, type ListedModel } from "./openrouter.ts";
 import { providerOf, turnCost, turnTokens } from "../logins/cost.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
@@ -199,6 +200,8 @@ export interface TurnDeps {
   boot?: () => Promise<string>;
   /** The machine the turns run on, whose engine version their effort lists and refusals belong to (EN25 EN21). */
   machine?: string;
+  /** The models OpenRouter lists, with their prices; without it, or a model in it, the settings' price counts (LG22). */
+  models?: () => Promise<ListedModel[]>;
 }
 
 export interface TurnInput {
@@ -491,7 +494,9 @@ export async function turnDone(deps: TurnDeps, input: TurnInput, result: TurnRes
   }
   // A turn's tokens are its own, worked out once: Codex reports its session's running total, kept beside them (LG19).
   const usage = await turnTokens(deps.sql, record);
-  const { cost, price } = turnCost(readSettings(deps.home.settings).agents.prices, { ...record, tokens: usage.tokens }, at);
+  const prices = readSettings(deps.home.settings).agents.prices;
+  const live = input.preset.pays === "key" && deps.models ? priceAt((await deps.models()).find((m) => m.id === result.model || m.id === `${input.preset.provider}/${result.model}`), at) : null;
+  const { cost, price } = turnCost(live ? [{ ...live, model: result.model }] : prices, { ...record, tokens: usage.tokens }, at);
   // The version its process was started on: a kept session outlives a check that reads a newer one.
   const version = result.engineVersion ?? await engineVersionOn(deps.sql, deps.machine, input.preset.engine);
   await recordTurn(deps.sql, at, { ...record, tokens: usage.tokens }, input.chat ?? input.readsFor, input.preset.pays, input.handover || input.readsFor !== undefined, { cost, price, provider: providerOf(input.preset), run: usage.run, worker: input.worker ?? null, version, message: input.message ?? input.readsMessage ?? null });

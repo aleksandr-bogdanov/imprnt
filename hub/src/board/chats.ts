@@ -32,6 +32,7 @@ export interface Held { from: string; chat: string; until: Date | null; plan: st
 export interface ChatListRow extends ChatRow {
   person_name: string; server_name?: string | null; ran_on: string | null; answering?: boolean;
   /** A cut-off turn of it waits for its person's answer (CT20). */ cut_off?: boolean;
+  /** The preset an open change of it moves it to, until the change is made (EN15 EN22). */ switching?: string | null;
   /** Its machine reports now; false when it has not reported within the in-touch window (X19). */ fresh?: boolean;
   /** Its machine's name, and whether it is an added machine rather than the main one. */ machine_name?: string | null; machine_kind?: string | null;
 }
@@ -44,6 +45,11 @@ const platformName = (p: string) => line(p === "discord" ? "platformDiscord" : "
  * model it really ran on (BD29), its own effort, and an added machine. The setup's own values are on the chat's page.
  */
 function runsOn(page: Page, a: Agents, c: ChatListRow): string {
+  const to = c.switching ? findPreset(a, c.switching) : undefined;
+  return runsOnNow(page, a, c) + (to ? `<small class="sub">${t(page, "chatsSwitchingTo", { setup: presetName(to) })}</small>` : "");
+}
+
+function runsOnNow(page: Page, a: Agents, c: ChatListRow): string {
   const s = setupOf(a, c);
   if (!s) return `<span class="soft">${t(page, "chatRunsOnNothing")}</span>`;
   const model = c.ran_on ?? s.model;
@@ -59,14 +65,14 @@ function runsOn(page: Page, a: Agents, c: ChatListRow): string {
 type Group = "needs" | "working" | "open" | "paused" | "changing";
 const GROUPS: [Group, LineKey][] = [["needs", "chatsGroupNeeds"], ["working", "chatsGroupWorking"], ["open", "chatsGroupOpen"], ["paused", "chatsGroupPaused"], ["changing", "chatsGroupChanging"]];
 // A paused or closing chat keeps its own group: nothing it waits for is answered until it is open and running again.
-const groupOf = (c: ChatListRow): Group => c.gone_at ? "needs" : c.state !== "open" ? "changing" : c.paused ? "paused"
+const groupOf = (c: ChatListRow): Group => c.gone_at ? "needs" : c.state !== "open" ? "changing" : c.paused ? "paused" : c.switching ? "changing"
   : c.cut_off || c.fresh === false ? "needs" : c.answering ? "working" : "open";
 
 /** A chat's state as one word with its dot: teal and breathing while it answers, ink when it needs a person, grey when quiet. */
 function listState(page: Page, c: ChatListRow): string {
   const g = groupOf(c);
   const [kind, cls, key]: ["on" | "bad" | "idle", string, LineKey] = g === "needs" ? ["bad", "st-bad", c.gone_at ? "stateGone" : c.cut_off ? "stateCutOff" : "stateOutOfTouch"] : g === "working" ? ["on", "st-work", "stateAnswering"]
-    : g === "paused" ? ["idle", "st-idle", "statePaused"] : ["idle", "st-idle", STATES[c.state] ?? "stateOpen"];
+    : g === "paused" ? ["idle", "st-idle", "statePaused"] : g === "changing" && c.switching && c.state === "open" ? ["on", "st-work", "stateSwitching"] : ["idle", "st-idle", STATES[c.state] ?? "stateOpen"];
   return `<span class="st ${cls}">${dot(kind)}<span class="w">${t(page, key)}</span></span>`;
 }
 
@@ -88,7 +94,7 @@ const CUT_OFF = "exists (select 1 from questions k where k.chat = c.id and k.kin
 
 export async function chatsData(sql: SQL, now = new Date()): Promise<(ChatListRow & { reconnect: boolean })[]> {
   const rows = await sql.unsafe(`select c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on, ${ANSWERING} as answering,
-    ${CUT_OFF} as cut_off, (select name from machines m where m.machine = c.machine) as machine_name, (select kind from machines m where m.machine = c.machine) as machine_kind
+    ${CUT_OFF} as cut_off, (select q.args->>'preset' from requests q where q.chat = c.id and q.kind = 'change' and q.state = 'open' order by q.id desc limit 1) as switching, (select name from machines m where m.machine = c.machine) as machine_name, (select kind from machines m where m.machine = c.machine) as machine_kind
     from chats c join people p on p.id = c.person order by p.id, c.id`) as ChatListRow[];
   // Each machine's heartbeat once, read as a chat's page reads it.
   const fresh = new Map(await Promise.all([...new Set(rows.map((r) => r.machine))].map(async (m) => [m, (await runnerHealth(sql, m, now)).fresh] as const)));
@@ -129,8 +135,8 @@ export function chatsPage(page: Page, chats: (ChatListRow & { reconnect: boolean
     return rows.length ? `<section class="chats-group${MIXED.has(g) ? "" : " one-state"}">${lab(t(page, key), `<b>${rows.length}</b>`)}${card(table(rows), "chats-card")}</section>` : "";
   }).join("");
   const archived = chats.filter((c) => c.state === "archived");
-  // A list with a chat answering reads itself again, so its state word follows the turn; the list has no field to type into.
-  if (live.some((c) => groupOf(c) === "working")) page.refresh = 20;
+  // A list with a chat answering or switching reads itself again, so its state word follows it; the list has no field to type into.
+  if (live.some((c) => groupOf(c) === "working" || c.switching)) page.refresh = 20;
   return layout(page, "navChats", `<div class="area-chats chats-list">` + heldList + gone + groups +
     // Archived chats sit folded under a label like the other groups': they are kept, not in use.
     (archived.length ? `<section class="chats-group one-state" id="archived">${fold(lab(t(page, "chatsArchived"), `<b>${archived.length}</b>`), card(table(archived), "chats-card"), false, "more chats-arch")}</section>` : "") + `</div>`);

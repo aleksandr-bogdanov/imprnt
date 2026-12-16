@@ -14,7 +14,7 @@ export const BOARD_CHATS_LINES = {
   chatsGroupWorking: board("Answering now"),
   chatsGroupOpen: board("Open"),
   chatsGroupPaused: board("Paused"),
-  chatsGroupChanging: board("Being made, archived or deleted"),
+  chatsGroupChanging: board("Changing now"),
   chatsNoMessages: board("no messages yet"),
   // A chat's page: the Hub's own lines in its history, and what a mention it cannot name reads as.
   chatViewPermissions: board("Permissions its engine starts with, {n} rules"),
@@ -48,6 +48,7 @@ export const BOARD_CHATS_LINES = {
   chatOutOfTouchNever: board("Its machine, {machine}, has not reported yet. Messages wait until it is back."),
   chatOutOfTouchSee: board("See it on Status"),
   chatArchivedNote: board("Archived: it answers nothing until it is reopened."),
+  chatsSwitchingTo: board("Moving to {setup}"),
   chatChangePending: board("Asked: {parts}, from its next reply."),
   // Its preset's facts.
   chatEngineLabel: board("Engine"),
