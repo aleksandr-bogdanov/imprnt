@@ -137,8 +137,8 @@ flowchart TD
 - Each person's page in Settings lists their **tool logins**, each with **the account** it is signed in to, with **Sign in**, **Change account** and **Cancel**. A Change account press starts a new login, so a person can sign in to another account. Status lists each **plan login**'s account on its provider where its engine tells it, and a tool login that needs a person shows on Status as a warning with **Sign in**. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
 - Every turn records its **tokens**, and its **price** on a key. ✅ `LG19`
 - Every turn also records its **cost**, on a plan too. A Claude Code turn records the cost Claude Code reports, which is at API prices also on a plan. A turn on any other engine costs its tokens times the provider's recorded price (`LG22`). A cost on a plan is marked **at API prices**. With no price known, it says **"no price recorded"**, never 0. ✅ `LG19`
-- A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. A person changes or removes it on the Board like any other price. Without a price, the Board says **"no price recorded"**, never 0. ⚠️ `LG22`
-- For a model on OpenRouter, the Board fills the price from OpenRouter's model list when a setup is added, and on **Update prices**; a typed price overrides it. 🔲 `LG22`
+- A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. Without a price, the Board says **"no price recorded"**, never 0. ⚠️ `LG22`
+- For a model on OpenRouter's list, every turn is priced from **that list**, at the hour it ran, and the preset's card shows the price in dollars per million tokens. **Nobody types a price.** The price in the settings counts only while the list cannot be read or lacks the model. ✅ `LG22`
 
 ## What do people see?
 
@@ -184,7 +184,7 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Background work threshold | At this plan percentage, background work waits. | 85% | each plan preset, Board |
 | Notice line | At this plan percentage, each person gets one line. | 95% | each plan preset, Board |
 | Hold line | At this plan percentage, everything waits for the reset. | 100% | each plan preset, Board |
-| Prices | What a model costs per million tokens, from a date (`LG22`). | Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no price recorded". | Board |
+| Prices | What a model costs per million tokens (`LG22`). | OpenRouter's list. Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no price recorded". | none |
 | Tool | One MCP tool a person's chats use, and whether it signs in or takes a key. | the tools in the person's own MCP file | Board |
 | Provider retry wait | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
 | Failures before telling ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
@@ -225,6 +225,7 @@ The build turns each of these into an automated test.
 - A tool login or a tool's fixed key works for every chat of its person, whoever writes → only in that person's own turns, never in a turn another person started, `LG29` `LG33` [`X43`](000-everywhere.md) (29 Nov)
 - A tool's fixed key stays in the person's MCP file → in the secret store, typed on the Board, `LG33` [`SE21`](219-secrets.md) (29 Nov)
 - The out-of-credit line said the chats wait → the messages in them wait, `LG40` (4 Dec)
+- Prices were typed on the Board, each from a date → read from OpenRouter's list, `LG22` (16 Dec)
 - The default setup ships with no price, so its turns record none → with its model's OpenRouter price, which the Board can change, `LG22` (4 Dec)
 
 </details>

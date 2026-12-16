@@ -65,12 +65,10 @@ export const BOARD_SETTINGS_LINES = {
   personVaultAbout: board("The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."),
   retireChoicesAbout: board("Retire machine: for a machine still here. It first syncs its vault copies. It was lost or broken: its card then offers Retire as lost, without that sync. What it had not synced is lost"),
   presetModelMissing: board("choose a model"),
-  priceMissing: board("Not saved: a price needs a model, a start date, and input and output prices"),
 
   // A press that removes or retires something asks once, in place.
   confirmRemoveSetup: board("Remove {setup}?"),
   confirmRemoveLogin: board("Remove this plan login?"),
-  confirmRemovePrice: board("Remove the price of {model} from {from}?"),
   confirmRemoveTool: board("Remove {tool} from {person}'s tools?"),
   confirmRetire: board("Retire {machine}? The Hub stops expecting it for good."),
   confirmUpdate: board("Update every machine to {version}?"),
@@ -127,7 +125,6 @@ export const BOARD_SETTINGS_LINES = {
 
   // The add forms of Logins and prices and of Tools, each folded under its own name.
   settingsAddLogin: board("Add a plan login"),
-  settingsAddPrice: board("Add a price"),
   settingsAddTool: board("Add a tool"),
   toolSignInDetails: board("Sign-in details"),
 

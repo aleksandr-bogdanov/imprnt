@@ -33,3 +33,21 @@ export async function followPreset(sql: SQL, a: Agents, from: string, to: string
     await request(sql, { chat: c.id, kind: "change", person: c.person, args: { ...args }, at });
   }
 }
+
+type Left = Pick<Row, "id" | "person" | "machine">;
+const on = async (sql: SQL, preset: string) => await sql`select id, person, machine from chats where preset = ${preset} and state in ('open', 'archived', 'archiving') order by id` as Left[];
+
+/** How many chats of a preset could not run on the household's default, whose login their machine lacks: they keep the preset from being removed (EN27). */
+export async function cannotLeave(sql: SQL, a: Agents, from: string): Promise<number> {
+  const to = a.household === null ? undefined : findPreset(a, a.household);
+  const chats = await on(sql, from);
+  if (!to) return chats.length;
+  const logins = new Map((await machines(sql)).map((m) => [m.machine, m.logins]));
+  return chats.filter((c) => cannotRun(a, to, c.machine, logins.get(c.machine) ?? [], String(c.person))).length;
+}
+
+/** The chats of a preset that is going, each asked to change to the one that takes its place (EN27 EN15). */
+export async function leavePreset(sql: SQL, a: Agents, from: string, to: string, at: Date): Promise<void> {
+  if (!findPreset(a, to)) return;
+  for (const c of await on(sql, from)) await request(sql, { chat: c.id, kind: "change", person: c.person, args: { preset: to }, at });
+}

@@ -52,7 +52,7 @@ test("[EN06][EN25][EN23] Add a setup offers a combination's models and efforts w
   expect(readSettings(h.t.home.settings).agents.presets.some((p) => p.model === "claude-opus-4-1")).toBe(true);
 }, SLOW);
 
-test("[EN04][EN27] a setup's Edit changes its name and context size and keeps its ID, and Remove is not offered while it is in use", async () => {
+test("[EN04][EN27] a setup's Edit changes its name and context size and keeps its ID, and the household default says to choose another before it goes", async () => {
   const { h } = await household({ start: false });
   const b = await testBoard(h.t);
   const before = readSettings(h.t.home.settings);
@@ -61,6 +61,7 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   expect(page.html).toContain(`id="setup-${id}"`);
   const row = page.html.slice(page.html.indexOf(`id="setup-${id}"`));
   expect(row.slice(0, row.indexOf("</li>"))).not.toContain(`action="/presets/remove"`);
+  expect(row.slice(0, row.indexOf("</li>"))).toContain("make another preset the household default first");
   const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000" });
   expect(edited.text).toContain("Saved");
   const after = readSettings(h.t.home.settings);
@@ -105,6 +106,31 @@ test("[EN08][EN22] making a preset the household's default can move every open c
   const moved = await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "all" });
   expect(moved.text).toContain("to Second: ");
   expect(await asked()).toBe(open);
+}, SLOW);
+
+test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the whole list under its maker, each with its efforts and price; removing it moves its chats", async () => {
+  const { h, mara } = await household({ start: false });
+  const b = await testBoard(h.t, { models: async () => [
+    { id: "vendor/flash", images: false, group: "Vendor", name: "Flash 1", efforts: ["max", "low"], price: { input: 0.05, output: 0.48 } },
+    { id: "acme/big", images: false, group: "Acme", name: "Big", price: { input: 2, output: 8 } }] });
+  await b.post("/presets/add", { version: readSettings(h.t.home.settings).version, engine: "opencode", pays: "key", provider: "openrouter", key: "openrouter", model: "vendor/flash", effort: "low", description: "Desk" });
+  const id = presetId(readSettings(h.t.home.settings).agents.presets.find((p) => p.description === "Desk")!);
+  const home = readSettings(h.t.home.settings).agents;
+  await h.sql`update chats set preset = ${id}, model = 'vendor/flash', engine = 'opencode' where person = ${mara.id}`;
+  const count = Number((await h.sql`select count(*)::int as n from chats where person = ${mara.id} and state = 'open'`)[0].n);
+  const page = await b.get("/settings/agents");
+  const card = page.html.slice(page.html.indexOf(`id="setup-${id}"`)).split("</li>")[0]!;
+  expect(card).not.toContain("<datalist");
+  expect(card.indexOf(`<optgroup label="Acme">`)).toBeLessThan(card.indexOf(`<optgroup label="Vendor">`));
+  expect(card).toContain(`<option value="vendor/flash" data-words="Flash 1" data-efforts="default low max" data-price="$0.05 in · $0.48 out per 1M tokens" selected>Flash 1</option>`);
+  expect(card).toMatch(/<select id="effort-\d" name="effort"[^>]*><option value="default">Engine default<\/option><option value="low" selected>low<\/option><option value="max">max<\/option><\/select>/);
+  expect(card).toContain(`Chats running</span><div class="at-v">${count}</div>`);
+  const remove = async () => b.post("/presets/remove", { version: readSettings(h.t.home.settings).version, preset: id });
+  expect((await remove()).text).toContain(`${count} of its chats cannot run on the household default`);
+  const to = home.presets.find((p) => presetId(p) === home.household)!;
+  await h.sql`insert into in_touch (machine, at, logins) select distinct machine, ${h.t.clock.now()}::timestamptz, ${h.sql.array([to.pays === "key" ? `key:${to.key}` : to.engine], "text")} from chats on conflict (machine) do update set logins = excluded.logins`;
+  expect((await remove()).text).toContain("Removed Desk");
+  expect(Number((await h.sql`select count(*)::int as n from requests where kind = 'change' and args->>'preset' = ${home.household}`)[0].n)).toBe(count);
 }, SLOW);
 
 test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, and a person's page holds Runs on, their tools, their Hub plugins and Rename", async () => {

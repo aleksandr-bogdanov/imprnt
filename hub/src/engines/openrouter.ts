@@ -43,6 +43,9 @@ function priceOf(p: RawPrice | undefined): ListedModel["price"] {
 
 /** The models an agent can run on: they call tools and answer in text, and are no batch variant, which answers hours later. */
 export function modelsIn(body: { data?: RawModel[] }): ListedModel[] {
+  const vendor = (id: unknown) => String(id).split("/")[0]!.replace("~", "");
+  // A few names leave their maker out; another model of the same maker names it.
+  const makers = new Map((body.data ?? []).flatMap((m) => m.name?.includes(": ") ? [[vendor(m.id), m.name.split(": ")[0]!] as const] : []));
   return (body.data ?? [])
     .filter((m) => typeof m.id === "string" && !m.id.endsWith(":batch") && (m.supported_parameters?.includes("tools") ?? true) && (m.architecture?.output_modalities?.includes("text") ?? true))
     .sort((a, b) => (b.created ?? 0) - (a.created ?? 0))
@@ -52,7 +55,7 @@ export function modelsIn(body: { data?: RawModel[] }): ListedModel[] {
       const price = priceOf(m.pricing);
       const timed = (m.pricing?.overrides ?? []).flatMap((o) => { const at = priceOf(o); return at ? [{ days: o.utc_days, from: o.utc_start, to: o.utc_end, price: at }] : []; });
       return { id, images: m.architecture?.input_modalities?.includes("image") ?? false,
-        name: rest.length ? rest.join(": ") : maker!, group: rest.length ? maker! : id.split("/")[0]!.replace("~", ""),
+        name: rest.length ? rest.join(": ") : maker!, group: rest.length ? maker! : makers.get(vendor(id)) ?? (vendor(id) === "openrouter" ? "OpenRouter" : vendor(id)),
         ...(m.reasoning?.supported_efforts ? { efforts: m.reasoning.supported_efforts } : {}), ...(price ? { price } : {}), ...(timed.length ? { timed } : {}) };
     });
 }

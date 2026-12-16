@@ -6,7 +6,8 @@ import { releaseTest } from "../test-gate.ts";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
-import { DEFAULT_PRESET, DEFAULT_PRICE, presetId, type Preset } from "../engines/presets.ts";
+import { modelsIn, priceAt } from "../engines/openrouter.ts";
+import { DEFAULT_PRESET, presetId, type Preset } from "../engines/presets.ts";
 import { fakeLogin } from "../engines/test-engine.ts";
 import { costOf, costWords } from "../board/chats.ts";
 import { DEFAULTS, readSettings } from "../settings/settings.ts";
@@ -48,7 +49,7 @@ test("[X13][LG19][LG22] the default OpenRouter setup records paid usage and neve
   expect((await h.sql`select cost from turns order by id desc limit 1`)[0].cost).toBeNull();
 }, SLOW);
 
-test("[X13][LG22] a fresh household's default setup records a real cost from the built-in price, cached input included; a price removed on the Board stays removed", async () => {
+test("[X13][LG22] a fresh household's default setup records a real cost from the built-in price, cached input included", async () => {
   const h = await chatHome({ preset: DEFAULT_PRESET });
   // Nobody typed a price: the settings file holds none.
   expect(JSON.parse(readFileSync(h.t.home.settings, "utf8")).prices).toBeUndefined();
@@ -61,14 +62,6 @@ test("[X13][LG22] a fresh household's default setup records a real cost from the
   const [turn] = await h.sql`select model, cost::float8 as cost, price_input::float8 as input, price_output::float8 as output, price_cached::float8 as cached from turns order by id`;
   expect(turn).toMatchObject({ model: "deepseek/deepseek-v4.1-flash", input: 0.05, output: 0.48, cached: 0.018 });
   expect(turn.cost).toBeCloseTo((28596 * 0.05 + 256 * 0.018 + 4 * 0.48) / 1e6, 12);
-  // The person removes the built-in price on the Board: the file keeps it removed, and the next turn has no price.
-  const b = await testBoard(h.t);
-  const version = (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
-  await b.post("/presets/price", { version, model: DEFAULT_PRICE.model, from: DEFAULT_PRICE.from, input: "", output: "", remove: "yes" });
-  expect(readSettings(h.t.home.settings).agents.prices).toEqual([]);
-  const second = h.discord.say(chat!.place, "111", "again");
-  await runUntil(h, second.id, r => r.answered_at !== null);
-  expect((await h.sql`select cost from turns order by id desc limit 1`)[0].cost).toBeNull();
 }, SLOW);
 
 test("[LG19][LG22] Codex cached input uses its recorded cache price (night H5)", async () => {
@@ -560,13 +553,13 @@ test("[LG04] a login's person is one plain word: a setting that names a path is 
   expect((await b.get("/")).text).toContain("Why: the settings file cannot be read: the plan logins are not set up the way the Hub reads them");
 }, SLOW);
 
-test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's three lines, a plan's login with its person and machines, and a model's price from a date, each saved through the settings and refused when out of range", async () => {
+test("[LG14][LG10] page 208's settings are on the Board: a plan preset's three lines, and a plan's login with its person and machines, each saved through the settings and refused when out of range", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara } = await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
   const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   const page = (await b.get("/settings/agents")).text + (await b.get("/settings/keys")).text;
-  for (const words of ["Pause background work at", "Whose plan login runs where", "Prices"]) expect(page).toContain(words);
+  for (const words of ["Pause background work at", "Whose plan login runs where"]) expect(page).toContain(words);
   await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "90" });
   expect(readSettings(h.t.home.settings).agents.presets[0]).toEqual({ ...OPUS, background: 70, notice: 80, hold: 90 });
   const refused = await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "101" });
@@ -575,10 +568,6 @@ test("[LG14][LG22][LG10] page 208's settings are on the Board: a plan preset's t
   await b.post("/presets/login", { version: await version(), engine: "codex", person: String(mara), machines: "attic, cellar" });
   expect(readSettings(h.t.home.settings).agents.logins).toEqual([{ engine: "codex", person: String(mara), machines: ["attic", "cellar"] }]);
   expect((await b.get("/settings/keys")).text).toContain("Codex: Mara Lind, on attic, cellar");
-  await b.post("/presets/price", { version: await version(), model: "qwen/qwen3-coder", input: "0.4", output: "1.6", from: "2026-11-01" });
-  expect(readSettings(h.t.home.settings).agents.prices).toEqual([DEFAULT_PRICE, { model: "qwen/qwen3-coder", input: 0.4, output: 1.6, from: "2026-11-01" }]);
-  await b.post("/presets/price", { version: await version(), model: "qwen/qwen3-coder", from: "2026-11-01", input: "", output: "", remove: "yes" });
-  expect(readSettings(h.t.home.settings).agents.prices).toEqual([DEFAULT_PRICE]);
   await b.post("/presets/login", { version: await version(), engine: "codex", person: String(mara), machines: "", remove: "yes" });
   expect(readSettings(h.t.home.settings).agents.logins).toEqual([]);
 }, SLOW);
@@ -731,3 +720,19 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   await h.run(2);
   expect((await h.card(m.id))?.text ?? "").not.toContain("Trying again in");
 }, SLOW);
+
+test("[LG22][EN26] OpenRouter's list gives each model its maker, its efforts and its price in dollars per million tokens, at the hour asked; batch variants and models without tools are left out", () => {
+  const raw = (id: string, name: string, more: object = {}) => ({ id, name, supported_parameters: ["tools"], architecture: { input_modalities: ["text"], output_modalities: ["text"] }, pricing: { prompt: "0.00000005", completion: "0.00000048", input_cache_read: "0.000000018" }, ...more });
+  const [flash, auto, ...rest] = modelsIn({ data: [
+    raw("vendor/flash", "Vendor: Flash 1", { created: 2, reasoning: { supported_efforts: ["high", "low"] }, pricing: { prompt: "0.00000005", completion: "0.00000048", input_cache_read: "0.000000018", overrides: [{ utc_days: ["monday"], utc_start: 1000, utc_end: 0, prompt: "0.0000001", completion: "0.00000096" }] } }),
+    raw("openrouter/auto", "Auto Router", { created: 1, pricing: { prompt: "-1", completion: "-1" } }),
+    raw("vendor/flash:batch", "Vendor: Flash 1 (batch)"), raw("vendor/draw", "Vendor: Draw", { supported_parameters: [] }),
+  ] });
+  expect(rest).toEqual([]);
+  expect(flash).toMatchObject({ id: "vendor/flash", group: "Vendor", name: "Flash 1", efforts: ["high", "low"], price: { input: 0.05, output: 0.48, cached: 0.018 } });
+  expect(auto).toMatchObject({ group: "OpenRouter", name: "Auto Router" });
+  expect(priceAt(auto, new Date("2026-12-14T12:00:00Z"))).toBeNull();
+  expect(priceAt(flash, new Date("2026-12-14T09:59:00Z"))).toMatchObject({ model: "vendor/flash", input: 0.05, output: 0.48 });
+  expect(priceAt(flash, new Date("2026-12-14T23:59:00Z"))).toMatchObject({ input: 0.1, output: 0.96 });
+  expect(priceAt(flash, new Date("2026-12-15T12:00:00Z"))).toMatchObject({ input: 0.05 });
+});

@@ -42,7 +42,6 @@ export function placeOf(v: SettingsView): Place {
     case "/presets/add": return v.presetDraft || v.stale ? { tab: "agents", sub: `new/${comboOf(f.engine ?? "", f.pays ?? "")}`, at: "add" } : { tab: "agents" };
     case "/presets/edit": case "/presets/room": case "/presets/lines": case "/presets/remove": case "/presets/household":
       return { tab: "agents", ...(preset ? { at: `setup-${preset}` } : {}) };
-    case "/presets/price": return { tab: "agents", at: "prices" };
     case "/presets/login": return { tab: "keys", at: "plan-logins" };
     case "/presets/person": return v.presetDraft?.fields.from === "list" || (p as { from?: string }).from === "list" ? { tab: "people", at: `person-${person}` } : { tab: "people", sub: person, at: "runs-on" };
     case "/presets/councils": return { tab: "people", sub: person, at: "councils" };

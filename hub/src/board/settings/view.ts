@@ -1,3 +1,4 @@
+import type { ListedModel } from "../../engines/openrouter.ts";
 import type { Agents, Engine } from "../../engines/presets.ts";
 import type { SettingKey, Settings } from "../../settings/settings.ts";
 import type { Line, LineKey } from "../../text/catalog.ts";
@@ -50,11 +51,11 @@ export interface SettingsView {
   presetDraft?: PresetDraft;
   engineOffers?: Partial<Record<Engine, string>>;
   /** The efforts each engine, on the versions the household's machines run, listed for its models: the only choices Add a setup offers, by engine (EN25). */
-  efforts?: { engine: string; effort: string }[];
+  efforts?: { engine: string; model: string; effort: string }[];
   /** The models each engine has run here, which its preset's Model offers (EN26). */
   ranModels?: { engine: string; model: string }[];
   /** The models OpenRouter lists, for a preset that pays it (EN26). */
-  listedModels?: { id: string }[];
+  listedModels?: ListedModel[];
   /** The line a save answered with. */
   notice?: Line;
   /** After Show current values: the current values, with what was typed next to them (BD56). */

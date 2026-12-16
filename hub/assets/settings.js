@@ -100,6 +100,23 @@
     }, 2000);
   }
 
+  // Another model offers its own efforts and has its own price, which its option carries.
+  for (const select of document.querySelectorAll('select[name="model"]')) {
+    const effort = select.form.querySelector('select[name="effort"]');
+    const price = select.form.querySelector("[data-price-now]");
+    select.addEventListener("change", () => {
+      const picked = select.selectedOptions[0];
+      const takes = (picked.getAttribute("data-efforts") || "").split(" ").filter(Boolean);
+      if (effort && takes.length) {
+        const was = effort.value;
+        effort.replaceChildren(...takes.map((e) => new Option(e === "default" ? effort.getAttribute("data-default") : e, e)));
+        effort.value = takes.includes(was) ? was : takes.includes("medium") ? "medium" : takes[0];
+      }
+      if (price && picked.hasAttribute("data-price")) price.textContent = picked.getAttribute("data-price");
+      if (forms.includes(select.form)) update(select.form);
+    });
+  }
+
   // The name a new preset gets when Name is left empty, as the choices made so far give it.
   const name = document.querySelector("input[data-name]");
   if (name) {

@@ -21,8 +21,8 @@ import {
 /** The reason a person reads, as plain text. */
 /** The efforts Add a setup offers for one engine and way of paying, in the order the form lists them. */
 async function addOffers(b: { get(path: string): Promise<{ html: string }> }, combo: string): Promise<string[]> {
-  const select = (await b.get(`/settings/agents/new/${combo}`)).html.match(/<select id="effort" name="effort">([\s\S]*?)<\/select>/)?.[1] ?? "";
-  return [...select.matchAll(/<option value="([^"]*)"/g)].map((m) => m[1]!);
+  // Each model's option carries its own efforts, which the page's script puts in Effort as the model is picked.
+  return [...new Set([...(await b.get(`/settings/agents/new/${combo}`)).html.matchAll(/ data-efforts="([^"]*)"/g)].flatMap((m) => m[1]!.split(" ")))];
 }
 const presetProblem = (p: unknown): string | null => problem(p);
 
@@ -611,17 +611,14 @@ test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, 
   expect<unknown>(setPerson(a, "Mara Lind", { preset: presetId(offering), model: "gpt-5.5" })).toEqual({ refused: "Not saved: gpt-5.5 is not one of the models Opus on your Claude plan offers." });
 });
 
-test("[EN27] removing a preset that a person's default or the household's default names is refused on the Board, naming what uses it", async () => {
+test("[EN27] the household default is not removed; another preset goes in one press, and the people and chats on it move to the household default", async () => {
   const { t, press } = await board();
   const { "Dr Rossi": rossi } = await addPeople(t, "Dr Rossi");
   await press("/presets/add", OPUS_FORM);
   await press("/presets/person", { person: rossi!, preset: presetId(OPUS), model: "", machine: "" });
-  const before = readFileSync(t.home.settings, "utf8");
-  expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Not removed: Dr Rossi's new chats still use Opus on your Claude plan. Move them to another preset first");
   expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household default still use OpenCode ${DEFAULT_MODEL}. Move them to another preset first`);
-  expect(readFileSync(t.home.settings, "utf8")).toBe(before);
-  // Once nothing names it, it goes.
-  await press("/presets/person", { person: rossi!, preset: "", model: "", machine: "" });
   expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Removed Opus on your Claude plan");
-  expect(readSettings(t.home.settings).agents.presets.map(presetId)).toEqual([presetId(DEFAULT_PRESET)]);
+  const a = readSettings(t.home.settings).agents;
+  expect(a.presets.map(presetId)).toEqual([presetId(DEFAULT_PRESET)]);
+  expect(a.people[rossi!]?.preset).toBeUndefined();
 }, SLOW);

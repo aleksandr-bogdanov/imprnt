@@ -17,10 +17,10 @@ import { linkFree, machineLogin, type Home } from "../home.ts";
 import { listening, widerParts, type Listening } from "../listen.ts";
 import type { Log } from "../log.ts";
 import type { Machine } from "../prerequisites.ts";
-import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, setHousehold, setLines, setLogin, setPerson, setPrice, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
+import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setLines, setLogin, setPerson, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
 import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
-import { followPreset, switchChats } from "../chat/switch-chats.ts";
+import { cannotLeave, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
 import { readSettings, saveAgents, saveSettings, SETTING_KEYS, SETTINGS, underSettingsLock, type SettingKey } from "../settings/settings.ts";
 import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
@@ -420,12 +420,12 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // `householdVersions` reads them (EN25).
       base.efforts = await read(async sql => await sql`with v as (select e.engine, e.version from machines m join engine_programs e on e.machine = m.machine
                                                                  where m.state = 'joined' and e.version is not null)
-        select distinct l.engine, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
+        select distinct l.engine, l.model, jsonb_array_elements_text(l.efforts) as effort from model_efforts l
         where l.version in (select v.version from v where v.engine = l.engine) or (l.version = '' and not exists (select 1 from v where v.engine = l.engine))
-        order by l.engine, effort` as { engine: string; effort: string }[]);
+        order by l.engine, l.model, effort` as { engine: string; model: string; effort: string }[]);
       base.ranModels = await read(async sql => await sql`select distinct engine, model from model_efforts order by engine, model` as { engine: string; model: string }[]);
       // The page never waits long on another company's list: without it a model is typed.
-      if (r.agents.presets.some((p) => p.provider === "openrouter") || place.sub?.endsWith("-key")) base.listedModels = await Promise.race([models(), Bun.sleep(1_500).then(() => [])]);
+      if (r.agents.presets.some((p) => p.provider === "openrouter") || place.sub?.endsWith("-key")) base.listedModels = await Promise.race([models(), Bun.sleep(3_000).then(() => [])]);
     }
     if (place.tab === "machines") {
       // Each machine's working chats on its card (SL10 SL28).
@@ -1060,19 +1060,21 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         "/presets/room": (a) => setRoom(a, text("preset"), text("room")),
         "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, description: text("description"), key: text("key"), images: editImages, room: text("room"),
           background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
-        "/presets/remove": (a) => removePreset(a, text("preset"), names),
+        "/presets/remove": (a) => stuck ? { refused: line("presetChatsStay", { preset: presetName(gone!), n: stuck }) } : removePreset(withoutPreset(a, text("preset")), text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
         "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), model: text("model"), machine: text("machine"), fallback: text("fallback") }),
         // A person's default council, named councils and default seats (CO07 CO09).
         "/presets/councils": (a) => setCouncils(a, text("person"), { council: text("council"), councils: text("councils"), seats: text("seats") }),
-        // Page 208's settings on the Board (X16): a plan preset's three lines, the plan logins, the prices.
+        // Page 208's settings on the Board (X16): a plan preset's three lines and the plan logins.
         "/presets/lines": (a) => setLines(a, text("preset"), { background: text("background"), notice: text("notice"), hold: text("hold") }),
         // A login's machines come as boxes by machine, one value each, or as one typed list.
         "/presets/login": (a) => setLogin(a, { engine: text("engine"), person: text("person"), machines: form.getAll("machines").map(String).filter(Boolean).join(", "), remove: text("remove") === "yes" }),
-        "/presets/price": (a) => setPrice(a, { model: text("model"), input: text("input"), output: text("output"), cached: text("cached"), from: text("from"), remove: text("remove") === "yes" }),
         // A person's tool, its address, and whether it signs in or takes a key (LG30 LG33).
         "/presets/tool": (a) => setTool(a, { person: text("person"), name: text("name"), url: text("url"), login: text("login"), clientId: text("clientId"), scopes: text("scopes"), remove: text("remove") === "yes" }),
       };
+      // A preset's chats move to the household default as it goes, so each must be able to run there (EN27).
+      const gone = path === "/presets/remove" ? findPreset(readSettings(home.settings).agents, text("preset")) : undefined;
+      const stuck = gone ? await read((q) => cannotLeave(q, readSettings(home.settings).agents, text("preset"))) ?? 0 : 0;
       const change = changes[path];
       if (!change) return missing();
       // A person's own default is kept by their id, and only for one of the household's people in the store.
@@ -1085,6 +1087,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
           const now = readSettings(home.settings).agents;
           await retireUnbound(tx, home, now, clock.now());
           if (old && edited) await followPreset(tx, now, presetId(old), presetId(edited), clock.now());
+          if (gone && now.household) await leavePreset(tx, now, text("preset"), now.household, clock.now());
           if (path === "/presets/household" && text("chats") === "all") switched = await switchChats(tx, now, text("preset"), clock.now());
         }
         return done;

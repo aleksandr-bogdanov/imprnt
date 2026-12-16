@@ -454,6 +454,17 @@ export function removePreset(a: Agents, id: string, names: Record<string, string
   return { agents: { ...a, presets: a.presets.filter((x) => presetId(x) !== id) }, said: line("presetRemoved", { preset: presetName(p) }) };
 }
 
+/** The settings with every person set to a preset, or falling back to it, on the household's default instead, as its removal leaves them (EN27). */
+export function withoutPreset(a: Agents, id: string): Agents {
+  if (a.household === null || a.household === id) return a;
+  return { ...a, people: Object.fromEntries(Object.entries(a.people).map(([person, s]) => {
+    const own = { ...s };
+    if (own.preset === id) { delete own.preset; delete own.model; }
+    if (own.fallback === id) delete own.fallback;
+    return [person, own];
+  })) };
+}
+
 /** Sets the household's default, or none. */
 export function setHousehold(a: Agents, id: string | null): Changed {
   const next = { ...a, household: id };
@@ -570,15 +581,6 @@ export function setTool(a: Agents, t: { person: string; name: string; url: strin
   }
   if (Object.keys(mcp).length) own.mcp = mcp; else delete own.mcp;
   return checked({ ...a, people: { ...a.people, [t.person]: own } });
-}
-
-/** Records what a model costs per million tokens from a date on, or, with `remove`, takes that price away (LG22). */
-export function setPrice(a: Agents, p: { model: string; input: string; output: string; cached?: string; from: string; remove?: boolean }): Changed {
-  const kept = a.prices.filter((x) => !(x.model === p.model && x.from === p.from));
-  // A new price with a part left empty is told what a price needs.
-  if (!p.remove && [p.model, p.from, p.input, p.output].some((v) => !v.trim())) return { refused: line("priceMissing") };
-  const num = (v: string) => (/^\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : (v as unknown as number));
-  return checked({ ...a, prices: p.remove ? kept : [...kept, { model: p.model, input: num(p.input), output: num(p.output), ...(p.cached?.trim() ? { cached: num(p.cached) } : {}), from: p.from }] });
 }
 
 /**
