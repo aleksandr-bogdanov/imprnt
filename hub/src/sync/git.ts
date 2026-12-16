@@ -65,14 +65,15 @@ export function syncFolder(home: Home): { root: string; hooks: string } {
 /**
  * The Hub's settings for every command, above all a repository holds (git-config, "GIT_CONFIG_COUNT"): no hooks; no
  * ignore or attributes file of the machine's own user; only the transports the sync uses, which run no helper program
- * (git-config, protocol.allow); the Hub as the author of its commits; no recorded resolution reused (git-rerere), and no
+ * (git-config, protocol.allow); a file's ctime no sign of a change, since a harvest's link to a record changes it
+ * (git-config, core.trustctime; HV33); the Hub as the author of its commits; no recorded resolution reused (git-rerere), and no
  * housekeeping left running in the background after a command (git-config, gc.auto and maintenance.auto).
  */
 function neutral(home: Home): [string, string][] {
   return [
     ["core.hooksPath", syncFolder(home).hooks], ["core.excludesFile", devNull], ["core.attributesFile", devNull],
     ["protocol.allow", "never"], ["protocol.file.allow", "always"], ["protocol.http.allow", "always"], ["protocol.https.allow", "always"],
-    ["core.quotePath", "false"], ["color.ui", "false"], ["user.name", HUB_NAME], ["user.email", HUB_EMAIL],
+    ["core.quotePath", "false"], ["core.trustctime", "false"], ["color.ui", "false"], ["user.name", HUB_NAME], ["user.email", HUB_EMAIL],
     ["rerere.enabled", "false"], ["gc.auto", "0"], ["maintenance.auto", "false"],
   ];
 }

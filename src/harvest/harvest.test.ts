@@ -1,9 +1,10 @@
 import { background } from "../test-process.ts";
 import { expect, test } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { check } from "../check/check.ts";
 import { INDEX_FILE, REVIEW_FILE } from "../check/control.ts";
+import { recordNames } from "../check/record-names.ts";
 import { TAGS_FILE } from "../check/tags.ts";
 import { RULES_FILE } from "../rules/change.ts";
 import { CORE_RULES } from "../rules/core-rules.ts";
@@ -43,6 +44,52 @@ test("[HV11][HV13][HV33] a harvest saves into its own branch, the answer names t
   expect(k.t.status()).toBe("");
   undo(k.t.vault, f.commits[0]!);
   expect(k.t.has("wiki/life/boiler-decision.md")).toBe(false);
+});
+
+test("[HV33] a harvest's own copy links the vault's large raw records instead of copying them, still holds exactly what its commit holds, and leaves the vault's files as they were", () => {
+  const big = (letter: string) => letter.repeat(300 * 1024);
+  mkdirSync(join(k.t.vault, "raw/scans"), { recursive: true });
+  for (const [name, text] of [["lease.pdf", big("a")], ["plan.pdf", big("b")], ["short.txt", "short"]] as const) writeFileSync(join(k.t.vault, "raw/scans", name), text);
+  const h = k.begin();
+  const inode = (root: string, name: string) => statSync(join(root, "raw/scans", name)).ino;
+  expect(inode(h.tree, "lease.pdf")).toBe(inode(k.t.vault, "lease.pdf"));
+  expect(inode(h.tree, "short.txt")).not.toBe(inode(k.t.vault, "short.txt"));
+  expect(gitOut(h.tree, "status", "--porcelain").trim()).toBe("");
+  expect(k.t.status()).toBe("");
+  // Another session replaces a record meanwhile: the harvest's copy keeps the one it started from.
+  rmSync(join(k.t.vault, "raw/scans/plan.pdf"));
+  writeFileSync(join(k.t.vault, "raw/scans/plan.pdf"), big("c"));
+  expect(readFileSync(join(h.tree, "raw/scans/plan.pdf"), "utf8")).toBe(big("b"));
+  saved(k.put(h, { notes: [boiler()] }));
+  expect(k.ok(k.done(h)).notes.length).toBe(1);
+  expect(k.t.has("wiki/life/boiler.md")).toBe(true);
+  expect(k.t.read("raw/scans/lease.pdf")).toBe(big("a"));
+  expect(k.t.read("raw/scans/plan.pdf")).toBe(big("c"));
+  expect(k.worktrees()).toBe(1);
+  expect(k.t.status()).toBe("");
+});
+
+test("[VC39][HV33] what a raw record names is learned once: a harvest's own copy reads it from what the vault learned, and leaves that in place", () => {
+  const record = "raw/texts/lease.txt";
+  const named = "files/2026-01-02-lease-0123456789abcdef.pdf", other = "files/2026-01-02-lemon-0123456789abcdef.pdf";
+  mkdirSync(join(k.t.vault, "raw/texts"), { recursive: true });
+  writeFileSync(join(k.t.vault, record), `The lease is ${named} here.`);
+  const namesIn = (root: string, roots: string[]) => recordNames(root, roots).namesOf(record);
+  const h = k.begin();
+  for (const root of [k.t.vault, h.tree]) utimesSync(join(root, record), NOW, NOW);
+  expect(namesIn(k.t.vault, [k.t.vault])).toEqual([named]);
+  // Other bytes of the same size and time show which answers are read again: only a copy's first one is.
+  const swap = (root: string) => { writeFileSync(join(root, record), `The lease is ${other} here.`); utimesSync(join(root, record), NOW, NOW); };
+  expect(namesIn(h.tree, [h.tree, k.t.vault])).toEqual([named]);
+  swap(h.tree);
+  swap(k.t.vault);
+  expect(namesIn(h.tree, [h.tree, k.t.vault])).toEqual([named]);
+  expect(namesIn(k.t.vault, [k.t.vault])).toEqual([named]);
+  // A record that names the copy's own folder is read as it is, and never kept for the vault.
+  writeFileSync(join(h.tree, record), `The lease is ${h.tree}/${named} here.`);
+  expect(namesIn(h.tree, [h.tree, k.t.vault])).toEqual([named]);
+  writeFileSync(join(k.t.vault, record), `The lease is ${h.tree}/${named} here.`);
+  expect(namesIn(k.t.vault, [k.t.vault])).toEqual([]);
 });
 
 test("[SU08] a .DS_Store the system drops among the notes during a harvest is ignored by git, so the harvest still saves", () => {

@@ -32,6 +32,12 @@ async function jump(h: ChatHome, seconds: number, but: TaskKind[] = []): Promise
   await h.run(3, but);
 }
 
+/** Runs the chats until something holds, and whether it does. */
+async function runs(h: ChatHome, ok: () => boolean): Promise<boolean> {
+  for (let i = 0; i < 40 && !ok(); i++) { await h.run(1); await Bun.sleep(25); }
+  return ok();
+}
+
 const lines = async (h: ChatHome, place: string) => (await h.said("discord", place)).map((l) => l.replace(/^-# /, ""));
 
 /** Claude Code's `rate_limit_event` for its 5-hour window. */
@@ -236,7 +242,7 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet · Week: 20 percent used");
 }, SLOW);
 
-test("[EN32] a person's fallback setup on another engine: while their plan is used up each of their chats moves to it by an engine change, a harvest then a handover they see, with one line naming the chats; after the reset they move back the same way, with one line; a person with none waits", async () => {
+test("[EN32] a person's fallback setup on another engine: while their plan is used up each of their chats moves to it by an engine change with a handover they see, its talk harvested after, with one line naming the chats; after the reset they move back the same way, with one line; a person with none waits", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   const { discord: sd } = await h.person("Sam Okafor", { discord: "222" });
@@ -255,8 +261,9 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   const g = h.discord.say(md!.place, "111", "and lunch");
   const s = h.discord.say(sd!.place, "222", "hello");
   for (const x of [m, g]) expect((await runUntil(h, x.id, (r) => r.delivered_at !== null, 90)).delivered_at).not.toBeNull();
-  // Each chat harvested on the fallback, as its plan cannot run, then a handover the person sees, then the message.
-  expect(harvester.runs.map((r) => [r.chat, r.engine])).toEqual([[Number(recipes.id), "opencode"], [Number(md!.id), "opencode"]].sort((x, y) => x[0] as number - (y[0] as number)));
+  // Each chat had a handover the person sees, then the message, and its harvest on the fallback, as its plan cannot run.
+  expect(await runs(h, () => harvester.runs.length === 2)).toBe(true);
+  expect(harvester.runs.map((r) => [r.chat, r.engine] as (string | number)[]).sort((x, y) => Number(x[0]) - Number(y[0]))).toEqual([[Number(recipes.id), "opencode"], [Number(md!.id), "opencode"]].sort((x, y) => x[0] as number - (y[0] as number)));
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).some((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toBe(true);
   expect(h.t.engines.calls().slice(2).map((c) => c.engine)).toEqual(["opencode", "opencode", "opencode", "opencode"]);
   await h.run(3);
@@ -264,11 +271,12 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up, so"))).toEqual([]);
   expect((await h.message(s.id)).acked_at).toBeNull();
   expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
-  // After the reset each chat moves back: a harvest and a handover on the fallback, which can run, then its own again.
+  // After the reset each chat moves back: a handover on the fallback, which can run, then its own again, which harvests.
   const before = harvester.runs.length;
   await jump(h, 3 * 60 * 60);
   await h.run(10);
-  expect(harvester.runs.slice(before).map((r) => r.engine)).toEqual(["opencode", "opencode"]);
+  expect(await runs(h, () => harvester.runs.length === before + 2)).toBe(true);
+  expect(harvester.runs.slice(before).map((r) => r.engine)).toEqual(["claude-code", "claude-code"]);
   // Each move showed its own handover: one in, one back.
   for (const c of [md!, recipes]) expect((await lines(h, c.place)).filter((l) => l.startsWith(`${c.name} starts fresh from this summary:`))).toHaveLength(2);
   expect((await h.sql`select fallback from chats where id in (${md!.id}, ${recipes.id})`).map((r: any) => r.fallback)).toEqual([null, null]);
@@ -281,7 +289,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   expect(h.t.engines.calls().at(-1)!.engine).toBe("claude-code");
 }, SLOW);
 
-test("[EN32] a move to the fallback whose harvest fails leaves the engine as it was: the chat waits on its plan, and its person hears the plan is used up", async () => {
+test("[EN32][EN22] a move to the fallback stands when the harvest after it fails: the waiting message is answered there, and the chat says once that its earlier talk is not saved yet", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { presets: [OPUS, KEYED], household: presetId(OPUS), people: { [String(mara)]: { fallback: presetId(KEYED) } } });
@@ -291,15 +299,13 @@ test("[EN32] a move to the fallback whose harvest fails leaves the engine as it 
   const first = h.discord.say(md!.place, "111", "one");
   expect((await runUntil(h, first.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 100, ${new Date(NOON * 1000)}, ${h.t.clock.now()})`;
-  const starts = h.t.engines.calls().length;
   const m = h.discord.say(md!.place, "111", "plan dinner");
-  await h.run(15);
-  expect(harvester.runs.length).toBe(1);
-  expect(h.t.engines.calls().length).toBe(starts);
-  expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBeNull();
-  expect((await h.message(m.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("Until then these chats use"))).toEqual([]);
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
+  expect((await runUntil(h, m.id, (r) => r.delivered_at !== null, 90)).delivered_at).not.toBeNull();
+  expect(h.t.engines.calls().at(-1)!.engine).toBe("opencode");
+  expect(await runs(h, () => harvester.runs.length === 1)).toBe(true);
+  await h.run(5);
+  expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(KEYED));
+  expect((await lines(h, md!.place)).filter((l) => l.includes("is not in your vault yet"))).toEqual(["General's earlier talk is not in your vault yet: saving it failed."]);
 }, SLOW);
 
 test("[LG16] at the hold line a person changes the chat's agent setup to a key on its Board page: the change runs on the key, never on the used-up plan, and the waiting message is answered on the key before the reset", async () => {
@@ -369,28 +375,27 @@ test("[EN32][EN20] a chat runs on its fallback though its own engine's program i
   expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["opencode"]);
 }, SLOW);
 
-test("[EN32][EN22] a move back whose harvest fails leaves the engine as it was and says why, once: the chat stays on its fallback and goes on answering there", async () => {
+test("[EN32][EN22] a move back whose handover fails leaves the engine as it was and says why, once: the chat stays on its fallback and goes on answering there", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { presets: [OPUS, KEYED], household: presetId(OPUS), people: { [String(mara)]: { fallback: presetId(KEYED) } } });
-  // On its fallback, and its own plan back: the move back runs, and its harvest fails.
+  // On its fallback, and its own plan back: the move back runs, and its handover comes out empty.
   await h.sql`update chats set fallback = ${presetId(KEYED)} where id = ${md!.id}`;
   const harvester = new FakeHarvester();
-  harvester.fail = true;
+  h.script({ cases: [{ when: "Write a handover", steps: [{ text: " " }] }], steps: [{ text: "Yes." }] });
   await h.start({ harvester });
   await h.run(5);
-  expect(harvester.runs.map((r) => r.engine)).toEqual(["opencode"]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(KEYED));
   const m = h.discord.say(md!.place, "111", "still here?");
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["opencode"]);
+  expect([...new Set(h.t.engines.calls().map((c) => c.engine))]).toEqual(["opencode"]);
   // The failed move says why, as any engine change does, once: tried again every Retry, it says nothing more (EN22).
-  const refused = "General did not change: saving it to the vault failed.";
-  expect((await lines(h, md!.place)).filter((l) => l.includes(" did not change:"))).toEqual([refused]);
+  const refused = "General did not change: the agent wrote no summary: ";
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith(refused))).toHaveLength(1);
   await jump(h, 6 * 60);
   await h.run(3);
-  expect(harvester.runs.length).toBeGreaterThan(1);
-  expect((await lines(h, md!.place)).filter((l) => l.includes(" did not change:"))).toEqual([refused]);
+  expect(harvester.runs).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith(refused))).toHaveLength(1);
 }, SLOW);
 
 /** A Claude plan's 5-hour window used up until noon, or at a share of it, as its engine reported it. */
@@ -418,22 +423,23 @@ test("[EN32][LG15] a move is background work until a person's message waits on i
   // A person's message waits on it: the move is theirs, and runs.
   const m = h.discord.say(md!.place, "111", "plan dinner");
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null, 90)).delivered_at).not.toBeNull();
-  expect(harvester.runs.map((r) => r.engine)).toEqual(["codex"]);
+  // Saving the talk before the move is background work too, so it waits for its plan (EN22).
+  expect(harvester.runs).toEqual([]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(CODEX));
   // Claude is back but over its background line too: the move back, which nobody asked for, waits.
   await claudeAt(h, 90);
   await h.run(8);
-  expect(harvester.runs).toHaveLength(1);
   expect((await openMoves(h, md!.id)).map((x) => x.way)).toEqual(["off"]);
   // A person's message waits on that one too: it runs, and the message is answered on Claude.
   const n = h.discord.say(md!.place, "111", "and lunch");
   expect((await runUntil(h, n.id, (r) => r.delivered_at !== null, 90)).delivered_at).not.toBeNull();
-  expect(harvester.runs).toHaveLength(2);
+  expect(harvester.runs).toEqual([]);
+  expect((await h.sql`select 1 from requests where chat = ${md!.id} and kind = 'harvest' and state = 'open'`).length).toBe(1);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBeNull();
   expect(h.t.engines.calls().at(-1)!.engine).toBe("claude-code");
 }, SLOW);
 
-test("[EN32][EN22] a move back runs on the setup that can run: with the fallback's key out of credit, its harvest and handover run on the plan that is back, and the chat goes home", async () => {
+test("[EN32][EN22] a move back runs on the setup that can run: with the fallback's key out of credit, its handover runs on the plan that is back, and the chat goes home", async () => {
   const h = await chatHome({ preset: OPUS });
   writeFileSync(join(h.t.home.keys, "openrouter"), "sk-or-v1-test-0123456789abcdef\n");
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
@@ -443,7 +449,6 @@ test("[EN32][EN22] a move back runs on the setup that can run: with the fallback
   const harvester = new FakeHarvester();
   await h.start({ harvester });
   await h.run(8);
-  expect(harvester.runs.map((r) => r.engine)).toEqual(["claude-code"]);
   expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["claude-code"]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBeNull();
 }, SLOW);
@@ -497,20 +502,21 @@ test("[EN32] a queued move is checked again as it runs: one to the fallback once
   expect(h.t.engines.calls().map((c) => c.engine)).toEqual(["claude-code"]);
 }, SLOW);
 
-test("[EN32][X35] the move back is told once per person per hold: one chat back while another's harvest failed, then that one back later, is one line", async () => {
+test("[EN32][X35] the move back is told once per person per hold: one chat back while another's handover failed, then that one back later, is one line", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   const recipes = await h.chat(mara, "discord", "recipes");
   setting(h, { presets: [OPUS, KEYED], household: presetId(OPUS), people: { [String(mara)]: { fallback: presetId(KEYED) } } });
   await h.sql`update chats set fallback = ${presetId(KEYED)} where id in (${md!.id}, ${recipes.id})`;
   const harvester = new FakeHarvester();
-  harvester.failFor.add(Number(recipes.id));
+  await h.sql`update chats set handover = 'The dinner list.' where id = ${recipes.id}`;
+  h.script({ cases: [{ when: "The dinner list.", steps: [{ text: " " }] }] });
   await h.start({ harvester });
   await h.run(8);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBe(presetId(KEYED));
   const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is back"));
   expect(await back()).toEqual(["Claude plan is back. These chats use their own preset again: General."]);
-  harvester.failFor.clear();
+  h.script({});
   await jump(h, 6 * 60);
   await h.run(5);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBeNull();

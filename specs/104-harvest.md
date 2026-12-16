@@ -58,6 +58,7 @@ flowchart TD
 ## How does it share the vault?
 
 - **A harvest is all or nothing**, through **its own branch** of the vault. Saves made meanwhile never wait for it, and it never waits for them. **When** everything saved, Core **merges the branch** into the vault. **When** anything did not save, or the harvest was cut off before it ended, Core **drops the branch**: nothing is merged, and the next harvest reads the same messages from the same start point. ✅ `HV33`
+- The branch has **its own working copy** of the vault. Raw records of **256 KB or more are linked** into it, never copied, so a harvest starts as fast in a vault with gigabytes of scans. ✅ `HV33`
 - **If** something else changed the same lines while the harvest ran, the harvest **fails** and merges nothing. The next harvest reads the same messages on top of the new lines. ✅ `HV33`
 - The vault's index, tag list and review list are **never merged**. Vault Check rebuilds them after each merge. ✅ `HV33`
 - Core runs **Vault Check before the harvest starts**, and again before it merges, on the **joined result**: its branch merged onto the vault as the vault is at that moment, before that result becomes the vault ([`VC09`](103-vault-check.md)). **If** the joined result has a problem the first check did not have, such as a link to a note that does not exist, the harvest **fails** and nothing merges, also when a change on the vault's side caused it. Problems the vault already had do not fail it. Reminders, such as two tags that look alike, never fail a harvest, the same as a save ([`IG05`](101-save-a-note.md)). ✅ `HV35`
@@ -130,6 +131,7 @@ The build turns each of these into an automated test.
 - Vault Check on the harvest's branch before it merges → on the joined result, the branch merged onto the vault as it is at that moment, `HV35` [`VC09`](103-vault-check.md) (10 Nov)
 - Every new finding fails a harvest → reminders, such as two tags that look alike, never do, the same as a save, `HV35` [`VC09`](103-vault-check.md) (12 Nov)
 - The harvest skips a damaged stored message and says so → without the Hub, Core stores no chat: `start` gives the start point, and the agent reads its own conversation and skips and names a message it cannot read, `HV07` `HV08` (12 Nov)
+- The working copy held a full copy of every raw record → large ones are linked, `HV33` (16 Dec)
 - Trimmed to behaviour: the merge guards that repeat `HV33` and the open duplicate question; the branch deleted at the end; why an unreadable file fails `HV21`; `HV37` restating [`IG45`](101-save-a-note.md), with its Hub line and row; the Hub `HV38` line → `HV38` and `HV25`; the compact exception said once in `HV33`; Undo and alert lines → [`X32`](000-everywhere.md) [`X37`](000-everywhere.md); the Approve buttons → [`AP`](212-approve.md); the "What do people see?" paragraph → [`X03`](000-everywhere.md) (29 Nov)
 
 </details>
@@ -169,9 +171,9 @@ flowchart TD
 ```
 
 > [!warning] Not true yet, with the Hub
-> - The Hub has **no daily harvest and no harvest a person asks for**. It harvests a chat only before a compact ([`CH49`](204-chats.md)) or an engine change ([`EN22`](207-engines-and-presets.md)). A person who asks a chat to harvest reaches the chat's model, which may run Core's own Harvest tool: that harvest posts no Hub line, raises no Board error and has no stops. So `HV01` `HV02` `HV03` `HV04` `HV05` `HV06` `HV26` `HV27` `HV28` `HV29` `HV31` are not built, nor the Hub's harvest again from a point (`HV38`), the 3:00 skip of `HV25`, or any harvest setting.
+> - The Hub has **no daily harvest and no harvest a person asks for**. It harvests a chat only before a compact ([`CH49`](204-chats.md)) or after an engine change ([`EN22`](207-engines-and-presets.md)). A person who asks a chat to harvest reaches the chat's model, which may run Core's own Harvest tool: that harvest posts no Hub line, raises no Board error and has no stops. So `HV01` `HV02` `HV03` `HV04` `HV05` `HV06` `HV26` `HV27` `HV28` `HV29` `HV31` are not built, nor the Hub's harvest again from a point (`HV38`), the 3:00 skip of `HV25`, or any harvest setting.
 > - `HV13` a harvest's saves show in the chat's usual write line, with Show changes and Undo. The Saved and Nothing to save lines below are not in the text catalog.
-> - `HV22` a failed harvest says why only in its compact's or engine change's line. The Board shows no error for it.
+> - `HV22` a failed harvest says why only in its compact's line, or after an engine change in a line of its own. The Board shows no error for it.
 > - `HV36` no failure reason needs a person: every failed harvest is tried again at the chat's next compact or engine change, and the Board has no Try again.
 > - `HV15` the silence stop and the time limit are fixed at 5 minutes and 1 hour: no Board or chat setting changes them.
 

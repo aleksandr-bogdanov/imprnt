@@ -17,7 +17,8 @@ export interface GitResult { ok: boolean; stdout: string; stderr: string }
  * sees (X04). The environment is passed on explicitly, so a changed HOME reaches git too. The person's global and the
  * system attributes files are off, so with the vault's own `* -text` no rule of theirs converts or filters a raw
  * record: it is kept byte for byte (IG27). Global ignores are off so outside writes enter history too (X39). Commit signing is off, so a signer that cannot run never stops a write (X01),
- * and paths come back as written, never in git's quoted octal, so a note's name is shown as the person wrote it.
+ * and a file's ctime, which a link to it changes, is no sign of a change, or git would read every large record a
+ * harvest linked again (HV33). Paths come back as written, never in git's quoted octal, so a note's name is shown as the person wrote it.
  */
 export function gitRun(dir: string, args: string[], input?: string): GitResult {
   const r = spawnGit(dir, args, input);
@@ -27,7 +28,7 @@ export function gitRun(dir: string, args: string[], input?: string): GitResult {
 function spawnGit(dir: string, args: string[], input?: string) {
   // These commands emit diffs that Core reads; user display settings must not change their syntax.
   if (["diff", "diff-tree", "log", "show"].includes(args[0]!)) args = [args[0]!, "--no-color", "--no-ext-diff", ...args.slice(1)];
-  return spawnSync("git", ["-C", dir, "-c", `core.attributesFile=${devNull}`, "-c", "core.excludesFile=", "-c", "commit.gpgsign=false", "-c", "core.quotePath=false", "-c", "color.ui=false", ...args], {
+  return spawnSync("git", ["-C", dir, "-c", `core.attributesFile=${devNull}`, "-c", "core.excludesFile=", "-c", "commit.gpgsign=false", "-c", "core.quotePath=false", "-c", "core.trustctime=false", "-c", "color.ui=false", ...args], {
     input,
     stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
     env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GIT_ATTR_NOSYSTEM: "1" },

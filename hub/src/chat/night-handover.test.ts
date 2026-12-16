@@ -9,7 +9,7 @@ import { CLI, doneAll } from '../test-home.ts';
 
 afterEach(doneAll, 60_000);
 
-for (const stage of ['harvest', 'handover', 'admission']) test(`[X04][EN22][EN32][X35] a fallback ${stage} refusal explains its own setup's hold once in the waiting chat`, async () => {
+for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fallback ${stage} refusal explains its own setup's hold once in the waiting chat`, async () => {
   const { h, mara } = await household({ start: false });
   const chat = await h.chat(mara.id, 'discord', 'Recipes');
   const fallback = { engine: 'codex', provider: 'openai', model: 'gpt-5.5', effort: 'medium', pays: 'plan' } as const;
@@ -20,7 +20,6 @@ for (const stage of ['harvest', 'handover', 'admission']) test(`[X04][EN22][EN32
   const id = await request(h.sql, { chat: chat.id, kind: 'change', args: { fallback: 'on', preset: presetId(fallback), harvest: true }, at: h.t.clock.now() });
   await h.sql`update requests set step = 'harvesting' where id = ${id}`;
   const harvester = new FakeHarvester();
-  if (stage === 'harvest') harvester.refused = 'login';
   if (stage === 'handover') h.script({ steps: [{ refuse: { codex: 'unexpected status 401 Unauthorized: no login' } }] });
   if (stage === 'admission') await h.sql`insert into logins (provider, login, machine, state, retry_at) values ('codex', 'household', ${h.t.machine}, 'broken', ${new Date(h.t.clock.now().getTime() + 600000)})`;
   const d: LifeDeps = { ...h.t, sql: h.sql, apps: await openApps(h.t.home, h.sql), harvester, ending: new AbortController().signal,

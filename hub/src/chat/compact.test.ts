@@ -226,18 +226,20 @@ test("[EN22][EN15] a change asked after an engine change is worked out on the ne
   const chat = await talked(h, mara.id, "Budget");
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex, and use xhigh effort");
   expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
-  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   // Asked while the chat still runs on Claude Code: only the effort is asked.
   expect((await tool(ctx, "chat_change", { effort: "xhigh" })).refused).toBe(false);
-  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
-  letGo();
+  h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   expect(await until(h, async () => (await h.sql`select 1 from requests where kind = 'change' and state = 'open'`).length === 0)).toBe(true);
   const after = (await chatNamed(h, "Budget"))!;
   expect({ engine: after.engine, preset: after.preset, effort: after.effort }).toEqual({ engine: "codex", preset: presetId(CODEX), effort: "xhigh" });
-  expect(harvester.runs.length).toBe(1);
+  // The talk before the change is harvested once, on the setup the chat ends on.
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  letGo();
+  expect(await until(h, async () => (await h.sql`select 1 from requests where state = 'open'`).length === 0)).toBe(true);
+  expect(harvester.runs).toMatchObject([{ engine: "codex" }]);
 }, SLOW);
 
-test("[EN22] an engine change whose old engine's program is missing harvests and writes its handover on the new one, as a turn would refuse to start there", async () => {
+test("[EN22] an engine change whose old engine's program is missing writes its handover and harvests on the new one, as a turn would refuse to start there", async () => {
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
@@ -253,6 +255,7 @@ test("[EN22] an engine change whose old engine's program is missing harvests and
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
   expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
   expect(h.t.engines.calls().slice(calls).map((c) => c.engine)).toEqual(["codex"]);
 }, SLOW);
@@ -472,8 +475,10 @@ test("[EN15][EN25] a person asks the chat for another effort or model: the chat 
   expect((await chatNamed(h, "Budget"))!.session).toBe(session);
 }, SLOW);
 
-test("[EN22] an engine change runs a compact's steps: a harvest, a handover that names what it saved, then a fresh conversation on the new engine", async () => {
+test("[EN22] an engine change writes its handover and opens the chat on the new engine at once: a message is answered there while the talk before it is still being saved", async () => {
   const harvester = new FakeHarvester();
+  let letGo!: () => void;
+  harvester.hold = new Promise<void>((r) => { letGo = r; });
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
@@ -481,20 +486,26 @@ test("[EN22] an engine change runs a compact's steps: a harvest, a handover that
   setting(h, { presets: [opus, codex] });
   const chat = await talked(h, mara.id, "Budget");
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
-  h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
+  h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   await tool(ctx, "chat_change", { setup: "gpt-5.5" });
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
-  expect(h.t.engines.calls().at(-1)!.stdin).toContain("finances/budget");
+  expect(h.t.engines.calls().at(-1)!.stdin).toContain("The Hub saves this talk to the vault by itself afterwards");
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on engine Codex gpt-5.5, effort medium, in a fresh conversation, from the next reply."))).toBe(true);
   h.script({ steps: [{ text: "400." }] });
   const m = h.discord.say(chat.place, "111", "what is the budget?");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   const call = h.t.engines.calls().at(-1)!;
   expect(call.engine).toBe("codex");
-  expect(promptOf(h, call)).toContain("Handover: the budget is in finances/budget.");
+  expect(promptOf(h, call)).toContain("Handover: the budget is 400.");
+  // The harvest is still running, and the chat was open all along.
+  expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex" }]);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
+  letGo();
+  expect(await until(h, async () => (await h.sql`select 1 from requests where kind = 'harvest' and state = 'open'`).length === 0)).toBe(true);
+  expect(Number((await chatNamed(h, "Budget"))!.harvested_to)).toBeGreaterThan(0);
 }, SLOW);
 
-test("[EN22] an engine change goes on when its harvest fails: the talk stays due, and an untouched chat changes at once with nothing to save and no line", async () => {
+test("[EN22] an engine change stands when the harvest after it fails: the chat says so once, the talk stays due, and an untouched chat changes at once with nothing to save and no line", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
@@ -511,12 +522,13 @@ test("[EN22] an engine change goes on when its harvest fails: the talk stays due
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   await request(h.sql, { chat: chat.id, ...change });
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes("Budget's earlier talk is not in your vault yet: saving it failed."))).toBe(true);
   expect(harvester.runs.length).toBe(1);
   expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
   expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
 }, SLOW);
 
-test("[EN22] an engine change whose old setup cannot run harvests on the new one, and the new one writes the handover from the harvest's notes and the recent history", async () => {
+test("[EN22] an engine change whose old setup cannot run has the new one write the handover from the recent history, then harvests on it", async () => {
   const harvester = new FakeHarvester();
   harvester.saves = ["finances/budget"];
   const { h, mara } = await household({ harvester });
@@ -533,11 +545,11 @@ test("[EN22] an engine change whose old setup cannot run harvests on the new one
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "switch budget to codex");
   expect((await tool(ctx, "chat_change", { chat: "Budget", setup: "gpt-5.5" })).refused).toBe(false);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
   const handover = h.t.engines.calls().slice(calls);
   expect(handover.map((c) => c.engine)).toEqual(["codex"]);
   expect(handover[0]!.args).not.toContain("resume");
-  expect(handover[0]!.stdin).toContain("finances/budget");
   expect(handover[0]!.stdin).toContain("Our grocery budget is 400 a month.");
   expect(handover[0]!.stdin).toContain("The budget is 400 a month.");
 }, SLOW);

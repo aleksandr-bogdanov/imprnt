@@ -1,5 +1,5 @@
 import { lockFolder } from "./permissions.ts";
-import { chmodSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { check } from "../check/check.ts";
 import { INDEX_FILE, REVIEW_FILE } from "../check/control.ts";
@@ -50,13 +50,39 @@ export function newBranchId(vault: string, now: Date): string {
 export function makeBranch(vault: string, id: string, kind: string): Branch {
   const b: Branch = { id, branch: `imprnt-${kind}/${id}`, tree: join(branchesDir(vault), id, "tree"), base: head(vault)!, files: walk(vault, "files") };
   try {
-    git(vault, ["worktree", "add", "-q", "-b", b.branch, b.tree, b.base]);
+    git(vault, ["worktree", "add", "-q", "--no-checkout", "-b", b.branch, b.tree, b.base]);
+    linkLarge(vault, b.tree);
+    git(b.tree, ["reset", "-q", "--hard", b.base]);
     for (const p of b.files) linkInto(vault, b.tree, p);
   } catch (e) {
     dropBranch(vault, b);
     throw e;
   }
   return b;
+}
+
+/** A raw record this big is linked into a branch's working copy, never copied: a vault holds gigabytes of scans and recordings. */
+const LARGE = 256 * 1024;
+
+/**
+ * Links the vault's large raw records into a branch's empty working copy, with the vault's own index beside them, so
+ * the reset that fills the copy finds them there and writes the rest. Git compares each with the index: one that is not
+ * what the commit holds is replaced by a new file, and the vault's own keeps its bytes. The index keeps its time, which
+ * git reads to tell a file changed in the same moment.
+ */
+function linkLarge(vault: string, tree: string): void {
+  const index = join(gitDirOf(vault), "index");
+  if (!existsSync(index)) return;
+  for (const p of git(vault, ["ls-files", "-z", "--", "raw"]).split("\0").filter(Boolean)) {
+    const at = lstatSync(join(vault, p), { throwIfNoEntry: false });
+    if (!at?.isFile() || at.size < LARGE) continue;
+    mkdirSync(dirname(join(tree, p)), { recursive: true });
+    linkSync(join(vault, p), join(tree, p));
+  }
+  const copy = join(gitDirOf(tree), "index");
+  const { atime, mtime } = statSync(index);
+  copyFileSync(index, copy);
+  utimesSync(copy, atime, mtime);
 }
 
 const linkInto = (from: string, to: string, p: string) => {

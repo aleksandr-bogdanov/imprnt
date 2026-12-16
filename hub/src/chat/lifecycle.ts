@@ -54,7 +54,7 @@ export interface LifeDeps {
 /** Runs a piece of work once at a time under its key, tracked by the runtime. */
 export type Once = (key: string, work: () => Promise<unknown>) => void;
 
-export type RequestKind = "archive" | "reopen" | "reconnect" | "compact" | "delete" | "change" | "retry" | "fresh";
+export type RequestKind = "archive" | "reopen" | "reconnect" | "compact" | "delete" | "change" | "retry" | "fresh" | "harvest";
 
 export interface RequestRow { id: number; chat: number; kind: RequestKind; person: number | null; from_chat: number | null; args: Record<string, any>; asked_at: Date; state: string; step: string | null; told: string[] }
 

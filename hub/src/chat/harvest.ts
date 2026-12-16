@@ -5,7 +5,7 @@ import type { ChatRow } from "./posts.ts";
 import type { Setup } from "./setup.ts";
 import { line } from "../text/catalog.ts";
 
-// The harvest seam: compact and engine changes run Core's harvest through an admitted engine session (CH43 EN22).
+// The harvest seam: a compact, and an engine change once it is done, run Core's harvest through an admitted engine session (CH43 EN22).
 
 /**
  * A harvest's end: whether it saved, what, and, as a turn reports them, the refusal its engine gave and the plan windows
@@ -40,7 +40,7 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
 
 /** The Hub's posts a harvest never reads. */
 const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
-  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld"];
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed"];
 
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;
