@@ -2,6 +2,9 @@
 
 Implementation status · ✅ implemented with automated coverage · ⚠️ incomplete or manual verification · 🔲 not built · 📐 a principle, no code test
 
+> [!note] Out of scope for now
+> Watchers and the morning digest are in the backlog. Nothing on this page is built.
+
 > [!note] Not in the first build
 > The first build builds the Hub's architecture, not watchers. This page stays as the watchers' design, and its unbuilt rules wait for a later build.
 

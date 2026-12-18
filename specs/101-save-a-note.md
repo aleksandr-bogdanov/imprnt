@@ -49,7 +49,6 @@ flowchart TD
 
 > [!warning] Not true yet
 > - `IG08` the vault's rules ask the model to search first, and nothing checks that it did.
-> - `IG42` not built: a vault keeps the raw records it already has as they are ([`VU36`](109-vault-maintenance.md)).
 > - `IG33` a note a program saves into a shared folder keeps no record at all. No test covers where a person's records live.
 > - `IG49` a kept evergreen document added again as a bundle keeps its card in its area.
 > - `IG02` with the Hub, a note written around the Save tool is named in the turn's line like any other save, with Undo. No line says it was written outside the Save tool.
@@ -139,7 +138,6 @@ flowchart TD
 - The **same source** saved twice is kept **once**, by its fingerprint. A source that feeds several notes is one record, and every note names it. ✅ `IG30`
 - Every note made from a raw record names it in its `source` field, or names the folder that holds the record and its parts. Vault Check reports a record that no note names. ✅ `IG31`
 - **What a save from a chat keeps:** a person's own typed messages keep **nothing**, and the note's `source` names the chat and the time. A **voice note** keeps its audio in `files/` and its transcript in `raw/`, one copy each. Text the person gives but did not write in the chat, such as a **forwarded message**, a **letter** or a **meeting transcript**, is kept as it came. The model decides which, by this rule. ✅ `IG41`
-- **The raw records a vault already has** get the one-off **legacy pass** of Vault Maintenance ([`VU36`](109-vault-maintenance.md)): text goes into `raw/` by kind, binary files leave git for `files/`, documents move to Documents ([`DC10`](106-documents.md)), and copies of programs' notes are removed because the note and git keep them. Vault Check reports the records no note names ([`VC17`](103-vault-check.md)), and the person has a note made from each or removes it with a yes. A whole older vault that was imported stays as one record, because its notes were made from it as a whole. 🔲 `IG42`
 - **Search never reads the raw records or the files** ([`RC`](102-find-a-note.md)). A chat opens a record only when a person asks what a note was made from. ✅ `IG32`
 - Code names each record: its **date**, **what it is** and a **short fingerprint**. Text sits in `raw/`, in a folder for its kind, such as transcripts or texts. A binary file sits in `files/` by year and month, such as `files/2026/11/voice-note-3fa9c1.ogg`, and is **never moved or renamed**. An evergreen document's file is the one exception: it sits next to its card ([`DC26`](106-documents.md)). ✅ `IG34`
 - **Nothing edits a raw record**, and nothing in `raw/` is removed because of age. A record is removed **only when a person asks**, with a yes ([`X10`](000-everywhere.md)). A file in `files/` that a **document card listed**, and that **no record has named for 30 days**, is removed by Vault Maintenance ([`VU37`](109-vault-maintenance.md)). Any other file stays. ✅ `IG35`
@@ -262,6 +260,7 @@ The build turns each of these into an automated test.
 - Every note links a person, company or thing → every note links at least one other note, `IG26` (9 Nov)
 - Recordings and other binary sources in the raw records → text in `raw/`, binary files in `files/`, outside git, `IG27` `IG34` (9 Nov)
 - One pass of Vault Maintenance over the raw records a vault already has → the legacy pass, `IG42` [`VU36`](109-vault-maintenance.md) (9 Nov)
+- The legacy pass for vaults made by an older Core → removed: a vault starts in today's layout, `IG42` [`VU36`](109-vault-maintenance.md) (18 Dec)
 - A raw record is never removed because of age → nothing in `raw/` is, and a file in `files/` that no record names for 30 days is swept, `IG35` [`VU37`](109-vault-maintenance.md) (9 Nov)
 - Any file no record names for 30 days is swept → only a file a document card listed, as [`VU37`](109-vault-maintenance.md) says (13 Nov), `IG35` (29 Nov)
 - A change still uncommitted at the end of a turn was written without the Save tool → it is committed before a turn or a save, `IG43` [`X39`](000-everywhere.md) (9 Nov)

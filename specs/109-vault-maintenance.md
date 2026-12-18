@@ -19,7 +19,6 @@ Words on this page:
 - **Batch**: the questions one run asks.
 - **Small fix**: a change that needs no yes, because it removes no text from a note's body.
 - **Proposal**: a change that waits for a person's yes, shown as was and now.
-- **Legacy pass**: the one run that moves a vault from an older Core's layout and fields into today's.
 
 ```mermaid
 flowchart TD
@@ -38,9 +37,6 @@ flowchart TD
   VU27 -- no --> K2["`**Refused.** The next run asks again`"]
 ```
 
-> [!warning] Not true yet
-> - `VU36` is built **after** the rest of Core. It never rewrites git history: the new vault starts with a fresh repository.
-
 ## Where does it live?
 
 - **imprnt Core** owns Vault Maintenance: the questions, the fixes, the checks on each change, the commits and the record of every settled answer.
@@ -57,7 +53,7 @@ flowchart TD
 
 - **When** a person asks their agent to tidy the vault, in any words and any language, the agent starts a run through the Maintenance tool ([`X11`](000-everywhere.md)), and never to change one note. **Core has no scheduler**: a scheduled run is the Hub's (`VU07`). 📐 `VU06`
 - **One run per vault at a time.** A run writes **its own git branch**, the way a harvest does ([`HV33`](104-harvest.md)), so saves never wait for it. Core merges the branch only when its check finds no new problem ([`HV35`](104-harvest.md)). A change a person approved is applied on its own (`VU27`). The run **reads the shared notes** too, so a link to one is no broken link, and never changes one ([`IG04`](101-save-a-note.md)). ✅ `VU09`
-- A run has a **time limit**, and the legacy pass has its own. **When** a run passes its limit, it stops and fails (`VU30`). ✅ `VU10`
+- A run has a **time limit**. **When** a run passes its limit, it stops and fails (`VU30`). ✅ `VU10`
 - **One run asks one batch** of questions: the strongest pairs, the longest notes and the longest summaries first, the three kinds in turn, so no kind waits for another. The rest, and what the agent leaves open, is only counted, and the next run asks it. ✅ `VU49`
 
 ## What does it ask about?
@@ -72,16 +68,6 @@ flowchart TD
 - **Broken links** ([`VC11`](103-vault-check.md)): **when** a broken link names a file name that **exactly one** note has, such as a relative path, a folder path or the name with its extension, code points it at that note. A link by the bare file name already opens that note, so it is no broken link. Any other broken link stays a finding. ✅ `VU41`
 - **A second title** in a note becomes a heading, and the headings under it go one level down. ✅ `VU13`
 - **The file sweep** removes a stored file only when a document card listed it in its `file` field, and for the last 30 days no card has listed it and nothing in the vault has mentioned its name: no note, card or raw record, as a link, a path or plain words. Every file Core keeps in `files/` gets a short fingerprint in its name, such as `scan-054ede.pdf`. Any text that holds that fingerprint mentions the file, however the rest of the name is written. A file with no fingerprint in its name is never removed. A file no card ever listed is never removed: Vault Check lists it ([`VC39`](103-vault-check.md)) until a card lists it or the person removes it. The sweep needs no yes: deleting the card was the person's change ([`X31`](000-everywhere.md)). The sweep reads only `files/`: an evergreen file leaves with its card ([`DC22`](106-documents.md)). ✅ `VU37`
-
-## What does the legacy pass do?
-
-- **The legacy pass** runs **once**, on a vault made by an older Core, when a run finds the older layout. It moves the vault into today's ([`SU24`](100-set-up-a-vault.md) [`IG20`](101-save-a-note.md)) and runs the raw pass of [`IG42`](101-save-a-note.md). Code makes every change of it that it can make for certain. A change that moves a note or removes something waits for a yes (`VU23`). 🔲 `VU36`
-  - **Notes**: the notes move into `wiki/`, holdings become things, principles become notes in their area, the `domain` field becomes a tag and goes, `kind` goes from plain notes, and an event gets the name its `date` gives it ([`IG48`](101-save-a-note.md)). Every link follows.
-  - **Control files**: code makes the index, the tag list and the review list anew in `.imprnt/`. Hand-written text found in an old control file is proposed as a note.
-  - **Raw records**: they are regrouped **by kind**, such as transcripts or mail, instead of one folder per source. The same text kept in several places is kept once. Scratch, such as scripts and their output, is removed on a yes. Copies of programs' notes are removed, because the note and git keep them.
-  - **Binary files** leave git for `files/`, one file per fingerprint, except evergreen documents, whose files go next to their cards. The same file kept twice is kept once. Every record that named a file names its new path.
-  - **Documents** kept as raw records move into Documents, each with its card ([`DC10`](106-documents.md)).
-  - **People made from mail header lines**, such as Received or Message-ID ([`IG37`](101-save-a-note.md)), are removed on a yes, and every link to them becomes plain words.
 
 ## What does it never do?
 
@@ -108,7 +94,6 @@ flowchart TD
 |---|---|---|---|
 | Time limit ✅ | How long one run may take before it stops and fails (`VU10`). | 1 hour | Core settings |
 | Questions per run ✅ | The most questions one run asks; the rest wait for the next run (`VU49`). | 20 | Core settings |
-| Legacy pass time limit 🔲 | How long the legacy pass may take before it stops and fails (`VU10` `VU36`). | 8 hours | Core settings |
 | Oversized note ✅ | A note longer than this is asked about (`VU43`). | 8,000 words | Core settings |
 | File sweep ✅ | How long a file in `files/` stays after no record names it (`VU37`). | 30 days | Core settings |
 
@@ -127,7 +112,6 @@ The build turns each of these into an automated test.
 - Link a shared note from a note of your own and run Vault Maintenance: the run ends, the link is as it was, and no shared note changed.
 - Delete a document's card and let 30 days pass: the next run removes its file. Name a file from a note's body only: the sweep keeps it.
 - Write a link by a relative path, such as `[[../people/sam]]`, to a file name that exactly one note has: the run points the link at that note.
-- Run the legacy pass on a vault with holdings, `domain` fields and binary files in its raw records: the holdings are things, the `domain` fields are tags, and the files are in `files/`, named by their records.
 - Run Vault Maintenance with a Haiku-class model: it finishes, every change passes its checks, and it answers uncertain where the evidence is thin.
 
 <details><summary>Retired rules</summary>
@@ -172,6 +156,7 @@ The build turns each of these into an automated test.
 - The link to the raw record stays after its data is copied in → it moves to the project's Archive section, `VU42` (10 Nov)
 - A compaction keeps the current state and the note links the history record → only history moves, every current fact and its data stay, and the project's Archive section lists the record, `VU43` (10 Nov)
 - The stub check reads every note on the first run → every note in the legacy pass, as `VU44` reads, `VU46` (29 Nov)
+- The legacy pass for vaults made by an older Core → removed: a vault starts in today's layout, `VU36` `VU10` (18 Dec)
 - Trimmed to behaviour: the legacy pass's rollout plan; the yes passed to the tool said once in `VU24`; an agent's own idea → [`X11`](000-everywhere.md); a removed file never coming back → [`X31`](000-everywhere.md); why an unreadable file stops a run; the small-fix list said once in `VU13` `VU14` `VU38` `VU41` `VU45`; Hub buttons → [`AP20`](212-approve.md) [`X32`](000-everywhere.md); the "What do people see?" paragraph (29 Nov)
 
 </details>
@@ -194,7 +179,7 @@ The Hub decides **when** a scheduled run starts, shows the lines and the buttons
 - A vault warning's **Fix with an agent** ([`SR21`](215-self-repair.md)) runs Vault Maintenance on that one problem, so a vault has one way to be fixed by a model. **Everything** that run would change, **small fixes included**, is shown first and waits for a **yes**, because the person asked about one warning. 🔲 `VU32`
 - The **Vault Maintenance model** is set for each person, and starts as the person's harvest model ([`HV`](104-harvest.md)). Vault Maintenance works on the household's default model ([`X13`](000-everywhere.md)), because code checks every change a model proposes. 🔲 `VU33`
 
-Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)), in the reader's language.
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
 
 | When | The line | ID |
 |---|---|---|
@@ -202,7 +187,6 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Nothing to tidy | {vault} is tidy. Nothing changed. | `VU03` |
 | A duplicate | The line of [`VC24`](103-vault-check.md), with Buttons **Merge** **No**. **Merge** is the yes | `VU12` `VU39` |
 | A long note | {note} is {words} words long. {Split it, shorten it or delete it}: {preview}. Buttons **Yes** **No** | `VU43` |
-| The legacy pass | This vault has an older layout. {change} for {n} notes? Buttons **Yes** **No** | `VU36` |
 | A household note to split | {note} holds household and personal facts. Split it into {note} (shared) and {note} (in your notes)? Buttons **Yes** **No** | `VU15` |
 | A note to share | {note} is about the household. Share it? Buttons **Yes** **No** | `VU16` |
 | A Yes too late | {note} changed after this was proposed. Nothing changed. The next Vault Maintenance run checks it again. | `VU27` |

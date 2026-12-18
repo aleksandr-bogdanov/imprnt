@@ -133,7 +133,7 @@ flowchart TD
 
 ## What do people see?
 
-Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)), in the reader's language.
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
 
 | When | The line | ID |
 |---|---|---|

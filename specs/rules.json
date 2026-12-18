@@ -202,10 +202,11 @@
   },
   "X34": {
     "page": "000-everywhere.md",
-    "heading": "How do messages and knowledge stay safe?",
-    "unit": "H3",
+    "heading": "Retired rules",
+    "unit": "later",
     "test": "manual",
-    "reason": "needs the throwaway Discord server and Telegram bot; the orchestrator runs it at the end of each unit that shows on them"
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "X35": {
     "page": "000-everywhere.md",
@@ -681,9 +682,11 @@
   },
   "IG42": {
     "page": "101-save-a-note.md",
-    "heading": "What are the raw records?",
+    "heading": "Retired rules",
     "unit": "later",
-    "test": "auto"
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "IG43": {
     "page": "101-save-a-note.md",
@@ -1972,9 +1975,11 @@
   },
   "VU36": {
     "page": "109-vault-maintenance.md",
-    "heading": "What does the legacy pass do?",
+    "heading": "Retired rules",
     "unit": "later",
-    "test": "auto"
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU37": {
     "page": "109-vault-maintenance.md",

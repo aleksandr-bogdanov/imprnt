@@ -82,7 +82,7 @@ flowchart TD
 ## What does the Board show?
 
 - The Board lists **every secret** with its owner, its holder, **set or not set**, **when** it was set, **by whom**, and **which chats and parts use it**. By whom is the install, or the account a sign-in used ([`LG41`](208-logins-and-usage.md)). A value typed on the Board says only that, since the Board has no sign-in ([`X30`](000-everywhere.md)). ✅ `SE12`
-- A value **never shows unasked** ([`X27`](000-everywhere.md)). It shows only on a press of **Show**: on the Board, or in a chat, where asking for it gets a Show button and **no refusal or warning text**. A plan login has no Show, since the Hub never reads it (`SE03`), and neither has a secret the Hub makes itself (`SE15`). The recovery file: [`BK40`](214-backup.md). ✅ `SE13`
+- A value **never shows unasked** ([`X27`](000-everywhere.md)). It shows only on a press of **Show**: on the Board, or in a chat, where asking for it gets a Show button and **no refusal or warning text**. A plan login has no Show, since the Hub never reads it (`SE03`), and neither have the machine keys, the backup keys and the backup login. Every other value has one, the Hub's own database and Grafana passwords included. The recovery file: [`BK40`](214-backup.md). ✅ `SE13`
 - A value shown in a chat **stays on that chat's platform, so treat it as no longer private**. ✅ `SE13`
 
 ## How does a secret change or go?
@@ -150,5 +150,6 @@ The build turns each of these into an automated test.
 - A value shows on the Board only, never in a chat → on a press of Show, on the Board or in a chat, and a value shown in a chat stays in its history and backup, `SE04` `SE13` `SE17` (29 Nov)
 - A tool login serves every turn of its person's chats → only that person's own turns, `SE10` [`X43`](000-everywhere.md) (29 Nov)
 - A value shown in a chat stays in its history and backup → it stays on that chat's platform, so treat it as no longer private, `SE13` (3 Dec)
+- No Show for a secret the Hub makes itself → Show for every value except plan logins, machine keys and the backup keys and login, `SE13` (18 Dec)
 
 </details>

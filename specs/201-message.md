@@ -47,7 +47,6 @@ flowchart TD
 > - `MS15` `MS10` not built: the wait lines Chat moving, Hub update, Work paused, Session starting and Session starting again. No code shows them.
 > - `MS01` `MS03` `MS04` `MS06` `MS08` `MS11` `MS12` `MS13` `MS15` `MS20` `MS21` `MS24` `MS25` `MS26` `MS27`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - Table rows or settings marked for `MS32` are not yet verified in full.
-> - [`X22`](000-everywhere.md) the Language setting is not built: every Hub line is English.
 
 ## Where does it live, and how do I start it?
 
@@ -154,7 +153,6 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Accounts | The one Discord or Telegram account of this person. A second account on the other app is refused ([`IH26`](200-install-hub.md)). | none: nobody's messages are stored for this person | each person, Board |
-| Language 🔲 | The language of this person's Hub lines ([`X22`](000-everywhere.md)). | English | each person, Board |
 | Late limits | How long this person waits for acked and started, and how long a chat may take no step, before the card says why. | 30 s, 60 s, 10 minutes with no step | each person, Board |
 | Delivery limit | How long after the answer a missing delivery shows as "A late message". | 60 s | each person, Board |
 | Wait for files ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |

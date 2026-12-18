@@ -2,6 +2,9 @@
 
 Implementation status · ✅ implemented with automated coverage · ⚠️ incomplete or manual verification · 🔲 not built · 📐 a principle, no code test
 
+> [!note] Out of scope for now
+> Moving a chat is in the backlog. Nothing on this page is built.
+
 ## In one minute
 
 - A person moves a chat to another of the household's **Mac or Linux machines** by **asking in words**, in that chat or in General. The request is the permission. `MV01` `MV02` `MV03` `MV04`
@@ -118,7 +121,7 @@ flowchart TD
 
 ## What do people see?
 
-Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)), in the reader's language, and names machines by their names, never an id.
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)), and names machines by their names, never an id.
 
 | When | The line | ID |
 |---|---|---|

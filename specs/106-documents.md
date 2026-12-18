@@ -144,7 +144,7 @@ The Hub keeps Documents on every machine and in the shared zone, and backs it up
 - **The backup** copies every document: the cards and the evergreen files with the vault, and the files in `files/` and the zone's `_files/` ([`BK`](214-backup.md)). 🔲 `DC17`
 - **Every write to Documents shows in the chat** as the line of [`X32`](000-everywhere.md). A write made around the Documents tool is named in the turn's line. 🔲 `DC21`
 
-Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)), in the reader's language.
+Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
 
 | When | The line | ID |
 |---|---|---|

@@ -34,8 +34,6 @@ Words on this page:
 > - `X03` that no line a person sees holds a command, a flag, a service name, an id or a path has tagged tests, but is not yet verified in full; gap lines and their count are done.
 > - `X08` what the Hub posts, schedules and repairs by itself, and what needs a person's yes every time, have tagged tests, but complete compliance with every clause remains unverified; a permission that is off leaving its problem and warning instead is done.
 > - `X08` not built: the Moved chats permission, since moving a chat is not built ([`MV`](220-move-a-chat.md)). The Board has no switch for it.
-> - `X34` have no tagged automated test; their behavior remains unverified.
-> - `X22` not built: every line is English. The text catalog holds English only, and there is no Language, Region or Household name setting, for the household or for a person.
 
 ## Where does it live?
 
@@ -64,8 +62,7 @@ Words on this page:
 - A warning is **one short line**: what is wrong and the one thing to do. Detail sits in the fold. ✅ `X07`
 - **After install, a person controls the Hub only through the Board and the chats.** The one exception is the Board's own address, which the Hub needs before the Board can start. A problem that needs a person somewhere else is a gap. ⚠️ `X16`
 - **Every line comes from the text catalog**, which has its own rules, kept with the catalog: words that never appear, and a label on every number. A share says how much is used and how much is left. A check fails on a catalog line with a banned word, and on any line shown from outside the catalog, including words assigned to a named variable. ✅ `X18`
-- **Every line is ready for other languages**: each line in the text catalog has a place for its translations. CLI lines are English. ✅ `X22`
-- A line to one person uses **their language**. The Board, shared chats and alerts use the **household's language**. 🔲 `X22`
+- **Every line is English**: the Board, the chats, alerts and the CLI. ✅ `X22`
 - The Board shows **only what is true**. A guess, an example or an old state never shows as current fact: every value, including each local warning, shows when it was read, and one older than its page's limit says "as of {time}". ⚠️ `X19`
 - A key, token or password **never shows unasked**: not on the Board, in a chat line, in a log or in a backup's listing. A person who asks for it gets it. A refused setting explains the valid choice without repeating the rejected value or an unknown setting name. ⚠️ `X27`
 
@@ -133,7 +130,6 @@ Words on this page:
 - **A person's own logins and keys act only on that person's own request.** Whatever a person's own tool login or key can do, such as sending mail as them, reading their calendar, or any other tool now or later, happens **only in that person's own turns**. A turn that continues their own request, such as the reply to their errand landing back in their chat ([`AM11`](211-agent-messages.md)), and work they set up for themselves, such as their own harvest or their own watcher, count as theirs. Only a turn **another person** started, through a message from another person's chat or, on a platform that permits shared chats, in their chat ([`AM`](211-agent-messages.md)), runs without the person's own logins and keys. This is about **acting as a person**, never about who pays: the plan or key a chat's model runs on is its agent setup ([`EN`](207-engines-and-presets.md)). There is no list of who may use what. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with an agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. Every call belongs to **the turn of the engine making the call**: a person's own logins and keys, a worker it starts, a council it starts or stops, a message it sends and this pass all follow that turn's asker. Another turn running in the same chat at the same time, such as a **Fix with an agent** beside a person's message, lends it nothing and borrows nothing from it. A call whose engine has no open turn acts for no one. ⚠️ `X43`
 - **A model reaches the vault only through Core's MCP tools.** A chat's model has no imprnt command on its path, so it cannot reach for it. A person uses the CLI to set up imprnt, and scripts use it too. ⚠️ `X33`
 - **One cause, one line.** When one problem touches many chats, such as Discord being unreachable, each person is told **once**, in a line that names every chat it touches. ⚠️ `X35`
-- **Every feature that shows on Discord or Telegram is tested end to end** on throwaway Discord servers with one bot and a throwaway Telegram bot, on the free plan of each, before it ships. 🔲 `X34`
 - For a vault job, the Hub **starts Core's own machinery**, never a copy of it. A harvest, for example, runs Core's own Harvest and Vault Check, never a Hub version of them. Hub and Core never share a feature. The Hub also **never runs its own model loop**: each engine keeps its own loop of model and tool calls ([`EN`](207-engines-and-presets.md)). ⚠️ `X20`
 - **No personal data** goes into the repo or the specs: no names, no quotes, no household data. **The repo** is imprnt's source-code repository, never a vault. ✅ `X21`
 
@@ -155,9 +151,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Household name 🔲 | What the Board and the Hub's lines call the household. | set at install | Board |
-| Language 🔲 | The language a person reads when they have not picked their own. | English | Board |
 | Time zone | The time every line and the Board show. | the main machine's time zone | Board |
-| Region 🔲 | How dates, times and numbers are written. | from the time zone | Board |
 | Default machine | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
 | Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
@@ -198,6 +192,8 @@ The build turns each of these into an automated test.
 - `X08` code fixes what it can by itself → the Hub does only the actions on its permission list (29 Oct)
 - `X18` a list of banned words → the text catalog with its own rules (29 Oct)
 - `X22` chat lines in the person's language, Board lines in English → every line ready for other languages (29 Oct)
+- `X22` every line ready for other languages, a Language and a Region setting → every line English, no language settings (18 Dec)
+- `X34` every Discord and Telegram feature tested end to end on throwaway servers and bots → removed (18 Dec)
 - `X16` no line sends a person to a settings file → the Board and the chats are the only controls (29 Oct)
 - `X23` a CLI command and its MCP tool give the same answer → a model uses only MCP, `X33` (31 Oct)
 - `X32` a feature's report setting could leave out the save line → the line with Undo always stays, and the setting only silences the alert (7 Nov)
