@@ -12,6 +12,8 @@ import { presetId } from "../engines/presets.ts";
 import { ALBUM_SETTLE_MS } from "../chat/turns.ts";
 import { intake } from "../chat/intake.ts";
 import { holdRows, prompts } from "./test-voice.ts";
+import { fileCause } from "./media.ts";
+import { PlatformError } from "../chat/app.ts";
 import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
 
@@ -40,6 +42,8 @@ test("[VN01] what a person sends is saved with its message before anything else,
   expect(prompts(h).length).toBe(2);
   expect(prompts(h)[0]).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
   expect(prompts(h)[1]).toContain("and?");
+  // The platform's own words are logged, never stored as the cause people see (X03).
+  expect((await h.sql`select cause from files`)[0].cause).toBe("Discord did not hand over the file");
 }, SLOW);
 
 test("[VN13] a photo, a file, a video or a sticker reaches the agent as a file on its own machine, and its message names the file", async () => {
@@ -88,11 +92,11 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   await h.run(600);
   const b = await testBoard(h.t);
   const page = (await b.get(`/chats/${dc!.id}`)).text;
-  expect(page).toMatch(/Still downloading: the photo from 30 Nov 2026 at 09:00, 1\d tries, last: 503 upstream failed\./);
+  expect(page).toMatch(/Still downloading: the photo from 30 Nov 2026 at 09:00, 1\d tries, last: Discord did not hand over the file\./);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   h.t.clock.advance(24 * 3_600_000);
   await h.run(2);
-  const slow = "-# I cannot download the photo yet (503 upstream failed). Still trying.";
+  const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
   expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General never reached the agent: it was not downloaded.");
@@ -234,7 +238,7 @@ test("[VN33] a file that came late counts from the answer of the message it went
   expect(existsSync(f.path)).toBe(false);
 }, SLOW);
 
-test("[VN32] a file is saved only inside the Hub's home with no link on the way: a chat's folder that is a link is never written through, and the save is a failed try, tried again like a failed download", async () => {
+test("[VN32][X03] a file is saved only inside the Hub's home with no link on the way: a chat's folder that is a link is never written through, and the save is a failed try, tried again like a failed download", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { retryWait: 1 });
@@ -249,7 +253,7 @@ test("[VN32] a file is saved only inside the Hub's home with no link on the way:
   const [f] = await h.sql`select path, tries, cause from files`;
   expect(f.path).toBeNull();
   expect(f.tries).toBe(1);
-  expect(f.cause).toEndWith("is behind a link, so nothing was saved there");
+  expect(f.cause).toBe("the destination is a link, so the file was not saved");
   // The link gone, the next try saves it in the chat's own folder.
   rmSync(folder);
   await h.run(62);
@@ -508,7 +512,7 @@ test("[VN16][VN18] the download's retry window is watched on the clock: when it 
   await saving.waiting();
   await saving.release();
   await h.run(1, ["file"]);
-  const slow = "-# I cannot download the photo yet (503 upstream failed). Still trying.";
+  const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   expect((await warningsOf(h, "lost-message")).map((w) => w.key.split(":").at(-1))).toEqual([`file-${b!.id}`]);
   free();
@@ -670,3 +674,12 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
   for (const photo of [first, second]) expect((await h.message(String(photo.message_id))).answer).toBe("A fern.");
   expect(await warningsOf(h, "effort-refused")).toEqual([]);
 }, SLOW);
+
+test("[X03][VN35] a failed download or save is stored as a fixed cause, never the platform's or the file system's own words", () => {
+  const disk = (code: string) => Object.assign(new Error(`${code}: failed, open '/home/hub/files/12/2026-12-18/plant.jpg'`), { code });
+  expect([disk("ENOSPC"), disk("EACCES"), disk("EIO")].map((e) => fileCause(e, "save", "discord"))).toEqual(
+    ["the destination has no free space", "the destination does not allow writing", "the Hub could not save the file"]);
+  expect([new PlatformError(404, "<html>This content is no longer available.</html>"), new PlatformError(503, "upstream failed"),
+    new PlatformError(0, "fetch failed"), new TypeError("fetch failed")].map((e) => fileCause(e, "download", "telegram"))).toEqual(
+    ["Telegram refused the download", "Telegram did not hand over the file", "Telegram could not be reached", "Telegram could not be reached"]);
+});

@@ -7,7 +7,7 @@ import { answer } from "../mcp/server.ts";
 import { renderServices } from "../services.ts";
 import { CLI, doneAll } from "../test-home.ts";
 import { storeBackground } from "./intake.ts";
-import { toGeneral } from "./posts.ts";
+import { storeLine, toGeneral } from "./posts.ts";
 import { raiseWarning } from "../store/store.ts";
 import { testBoard } from "../board/test-board.ts";
 import { chatHome, OPUS, type ChatHome } from "./test-chats.ts";
@@ -920,6 +920,48 @@ test("[MS22] parts arrive in order, and nothing overtakes a part not delivered y
   expect(posts.length).toBe(4);
   expect(posts.slice(0, 3).join("\n")).toBe(long);
   expect(posts[3]).toBe("Short answer.");
+}, SLOW);
+
+test("[MS18][MS23] a Hub line longer than one post is stored in parts that each fit one, every line of each still grey, the lead on the first", async () => {
+  const h = await chatHome();
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
+  const [chat] = await h.sql`select * from chats where id = ${dc!.id}`;
+  const handover = Array.from({ length: 60 }, (_, i) => `Point ${i}: the plan for the garden beds and the frost cover.`).join("\n");
+  const oneLine = Array.from({ length: 400 }, () => "seedling").join(" ");
+  await storeLine(h.sql, undefined, chat, "lineHandover", { chat: "recipes", handover }, h.t.clock.now());
+  await storeLine(h.sql, undefined, chat, "lineHandover", { chat: "recipes", handover: oneLine }, h.t.clock.now());
+  await h.start();
+  await h.run(5);
+  const posts = await h.said("discord", dc!.place);
+  expect(posts.length).toBeGreaterThan(3);
+  for (const p of posts) {
+    expect(p.length).toBeLessThanOrEqual(2000);
+    for (const l of p.split("\n")) expect(l).toStartWith("-# ");
+  }
+  const words = posts.map((p) => p.split("\n").map((l) => l.slice(3)).join("\n"));
+  const first = words.findIndex((p) => p.startsWith("recipes starts fresh from this summary:") && p.includes("Point 0:"));
+  expect(first).toBe(0);
+  const second = words.findIndex((p, i) => i > 0 && p.startsWith("recipes starts fresh from this summary:"));
+  expect(words.slice(0, second).join("\n")).toBe(`recipes starts fresh from this summary:\n${handover}`);
+  // A line longer than a post ends between its words.
+  expect(words[second]).toBe("recipes starts fresh from this summary:");
+  expect(words.slice(second + 1).join(" ")).toBe(oneLine);
+  expect(await h.sql`select 1 from posts where delivered_at is null`).toHaveLength(0);
+}, SLOW);
+
+test("[MS20][MS22] a post the platform refuses for its own form is tried no more, stays undelivered and holds up nothing behind it", async () => {
+  const h = await chatHome();
+  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
+  const at = h.t.clock.now();
+  await h.sql`insert into posts (chat, kind, text, stored_at, next_try_at) values (${dc!.id}, 'lineHandover', ${"x ".repeat(1300)}, ${at}, ${at}), (${dc!.id}, 'lineCompacted', 'compacted', ${at}, ${at})`;
+  await h.start();
+  await h.run(3);
+  expect(await h.said("discord", dc!.place)).toEqual(["compacted"]);
+  const [refused] = await h.sql`select tries, cause, refused_at, delivered_at from posts where kind = 'lineHandover'`;
+  expect([refused.tries, refused.cause, refused.refused_at !== null, refused.delivered_at]).toEqual([1, "400 Invalid Form Body", true, null]);
+  await h.run(1000);
+  expect((await h.sql`select tries from posts where kind = 'lineHandover'`)[0].tries).toBe(1);
+  expect(await h.said("discord", dc!.place)).toEqual(["compacted"]);
 }, SLOW);
 
 test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold lead when they matter; on Telegram plain short lines", async () => {

@@ -100,8 +100,9 @@ export interface Read {
 export type Posted =
   | { ok: true; id: string }
   /** `unsure`: the platform may have taken the post (MS21). `gone`: an edit target was deleted (PC02).
-   * `retryAt`: the platform's reset time. `deferred`: a known limit prevented a request; it is no failed try. */
-  | { ok: false; cause: string; unsure: boolean; gone?: boolean; retryAt?: Date; deferred?: boolean };
+   * `retryAt`: the platform's reset time. `deferred`: a known limit prevented a request; it is no failed try.
+   * `refused`: the platform refused the post's own form, so the same post can never land. */
+  | { ok: false; cause: string; unsure: boolean; gone?: boolean; retryAt?: Date; deferred?: boolean; refused?: boolean };
 
 /**
  * How a delete or a reaction went: done; failed for now, so it may be tried again; or refused for good. The Hub takes

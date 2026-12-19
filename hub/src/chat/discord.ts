@@ -51,6 +51,8 @@ const ADMINISTRATOR = 1n << 3n;
  */
 const MESSAGE_CONTENT = (1 << 18) | (1 << 19);
 const DISCORD_EPOCH = 1_420_070_400_000n;
+/** Discord's JSON error code for a request whose fields it refuses, such as content over 2000 characters: the same request is refused every time. */
+const INVALID_FORM_BODY = 50035;
 const REPLY = 19;
 export const VIEW_CHANNEL = 1n << 10n;
 export const SEND_MESSAGES = 1n << 11n;
@@ -375,7 +377,7 @@ export class Discord implements ChatApp {
       return { ok: true, id: String(m.id) };
     } catch (e) {
       if (e instanceof RateLimited) return e.posted();
-      if (e instanceof PlatformError) return { ok: false, cause: `${e.status} ${e.said}`, unsure: e.status >= 500, ...(edit && e.status === 404 && (e.code === 10008 || e.code === 10003) ? { gone: true } : {}) };
+      if (e instanceof PlatformError) return { ok: false, cause: `${e.status} ${e.said}`, unsure: e.status >= 500, ...(edit && e.status === 404 && (e.code === 10008 || e.code === 10003) ? { gone: true } : {}), ...(e.status === 400 && e.code === INVALID_FORM_BODY ? { refused: true } : {}) };
       // The request may have reached Discord before the connection broke.
       return { ok: false, cause: String((e as Error).message ?? e), unsure: true };
     }
