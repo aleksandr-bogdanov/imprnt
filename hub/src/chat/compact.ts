@@ -214,7 +214,7 @@ export type Harvest =
  * Harvests a chat's talk answered so far into the vault, on the setup given (CH43 CH49 EN22), from the point a person
  * named when `since` is given (HV38).
  */
-export async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kind: "person" | "background", job: Pick<NewJob, "chat" | "machine" | "engine" | "login" | "waiter">, yields: boolean, since: Date | null = null): Promise<Harvest> {
+export async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kind: "person" | "background", job: Pick<NewJob, "chat" | "machine" | "engine" | "login" | "waiter">, yields: boolean, since: Date | null = null, quiet = false): Promise<Harvest> {
   const { sql, clock } = d;
   // Up to the first message still waiting, which with one that comes meanwhile is not in the vault (CH43).
   const upTo = await answeredTo(sql, chat.id);
@@ -229,7 +229,7 @@ export async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kin
       id = made;
       if (!(await pass())) return undefined;
       talk = await talkOf(sql, chat, upTo, null, since);
-      return await d.harvester.run(chat, runOn, signal, talk, made);
+      return await d.harvester.run(chat, runOn, signal, talk, made, quiet);
     }, () => clock.now());
     return got?.done;
   }, (h) => ({ ended: h.ok ? "answered" : "failed", refused: h.refused ?? null, windows: h.windows ?? [], reason: h.why ?? null, keyRevision: h.keyRevision }));

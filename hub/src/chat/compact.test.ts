@@ -710,10 +710,10 @@ async function says(h: ChatHome, place: string, text: string) {
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
 }
 
-test("[HV01][HV04][HV31][HV33] once the harvest time passes, every chat with new talk is harvested, one after another, on its person's harvest model; a Hub that was down then harvests as it starts", async () => {
+test("[HV01][HV04][HV31][HV33] once the harvest time passes, every chat with new talk is harvested, one after another, on its person's harvest model and with their report alert; a Hub that was down then harvests as it starts", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
-  setting(h, { compaction: "off", timeZone: "UTC", ...person(h, mara.id, { harvestModel: "claude-haiku-4-5" }) });
+  setting(h, { compaction: "off", timeZone: "UTC", ...person(h, mara.id, { harvestModel: "claude-haiku-4-5", harvestAlert: "off" }) });
   // The Hub's first harvest time only marks the day: a Hub that never harvested missed nothing.
   await h.run(1);
   const budget = await talked(h, mara.id, "Budget");
@@ -732,7 +732,7 @@ test("[HV01][HV04][HV31][HV33] once the harvest time passes, every chat with new
   harvester.hold = null;
   expect(await until(h, () => harvester.runs.length === 2 && harvester.runs.every((r) => r.ended))).toBe(true);
   expect(harvester.runs.map((r) => r.chat).sort()).toEqual([Number(budget.id), Number(rent.id)].sort());
-  expect(harvester.runs.every((r) => r.model === "claude-haiku-4-5")).toBe(true);
+  expect(harvester.runs.every((r) => r.model === "claude-haiku-4-5" && r.quiet)).toBe(true);
   // Nothing new in Rent: the next day harvests only Budget, and the Hub is down when the time passes.
   await says(h, budget.place, "The budget goes up to 450 in January.");
   await h.stop();

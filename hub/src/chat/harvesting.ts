@@ -89,7 +89,9 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
     return;
   }
   const h = await harvested(d, chat, runOn, asked ? "person" : "background", { chat: chat.id, machine: d.machine, engine: runOn.preset.engine,
-    login: runOn.login ?? null, waiter: { request: Number(r.id), person: false, since: new Date(r.asked_at) } }, true, since);
+    login: runOn.login ?? null, waiter: { request: Number(r.id), person: false, since: new Date(r.asked_at) } }, true, since,
+    // The report alert off silences the daily harvest's line; the line itself always comes (X32).
+    by === "daily" && read.agents.people[String(chat.person)]?.harvestAlert === "off");
   if (h.end === "held") {
     await leaveLine(d.sql, { request: Number(r.id) });
     // Held only for being background work, which a person's harvest would pass: the threshold (HV25 LG15).

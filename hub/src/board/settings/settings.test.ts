@@ -152,6 +152,20 @@ test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, 
   expect((await b.get("/settings/people")).text).toContain("Follows the household default");
 }, SLOW);
 
+test("[HV31] a person's page sets the model their chats are harvested with and their report alert", async () => {
+  const { h, mara } = await household({ start: false });
+  const b = await testBoard(h.t);
+  const page = await b.get(`/settings/people/${mara.id}`);
+  for (const part of ["Harvest model", "Report alert"]) expect(page.text).toContain(part);
+  await b.post("/presets/harvest", { version: readSettings(h.t.home.settings).version, person: String(mara.id), "harvest-model": "claude-haiku-4-5", "harvest-alert": "off" });
+  expect(readSettings(h.t.home.settings).agents.people[String(mara.id)]).toMatchObject({ harvestModel: "claude-haiku-4-5", harvestAlert: "off" });
+  // Empty goes back to each chat's own model, and the alert back on.
+  await b.post("/presets/harvest", { version: readSettings(h.t.home.settings).version, person: String(mara.id), "harvest-model": "", "harvest-alert": "on" });
+  const own = readSettings(h.t.home.settings).agents.people[String(mara.id)] ?? {};
+  expect(own.harvestModel).toBeUndefined();
+  expect(own.harvestAlert).toBeUndefined();
+}, SLOW);
+
 test("[CH06] the Agents tab picks the household's default machine by name, and a person's Machine names it as what they get with none of their own", async () => {
   const { h, mara } = await household({ start: false });
   const b = await testBoard(h.t);

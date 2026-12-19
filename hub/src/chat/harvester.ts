@@ -10,7 +10,7 @@ import { coreCommand } from "../prerequisites.ts";
 import { runProgram } from "../runner.ts";
 import { line } from "../text/catalog.ts";
 import { CORE_MS, coreEnv } from "../zone/core.ts";
-import { receiptsTaken } from "../zone/receipts.ts";
+import { QUIET_HARVEST, receiptsTaken } from "../zone/receipts.ts";
 import type { Harvester } from "./harvest.ts";
 import type { HarvestFailure } from "./posts.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -83,20 +83,20 @@ async function abandon(d: HarvestDeps, person: number, folder: string, id: strin
 }
 
 /** A stopped run's branch is gone before its receipt and working folder can go (HV18 HV22). */
-async function settle(d: HarvestDeps, chat: { id: number; person: number }, folder: string): Promise<boolean> {
+async function settle(d: HarvestDeps, chat: { id: number; person: number }, folder: string, quiet = false): Promise<boolean> {
   if (linkFree(dirname(d.work), folder) !== "ok") return false;
   const pending = (rows: Receipt[]) => rows.filter((r) => r.action === "start" && !rows.some((f) => f.action === "finish" && f.id === r.id));
   for (const r of pending(receipts(d, folder))) await abandon(d, Number(chat.person), folder, r.id);
   if (pending(receipts(d, folder)).length) return false;
   // The usual write-report path supplies Show changes and Undo for the actual Core commits (HV13 X32).
-  if (!receiptsTaken(d.home, folder, Number(chat.id), `harvest-${crypto.randomUUID()}`)) return false;
+  if (!receiptsTaken(d.home, folder, Number(chat.id), `${quiet ? QUIET_HARVEST : "harvest"}-${crypto.randomUUID()}`)) return false;
   rmSync(folder, { recursive: true, force: true });
   return true;
 }
 
 /** Production harvest, called inside compact's login gate and admitted job; Core alone decides whether it saved (HV20). */
 export function coreHarvester(d: TurnDeps): Harvester {
-  return { async run(chat, setup, signal, talk, job) {
+  return { async run(chat, setup, signal, talk, job, quiet) {
     // A previous Hub process may have ended with Core's branch still open. Only this chat's harvest folders belong
     // here; ordinary turn folders and the folders of other chats are left to their own lifecycle (HV18 CH23).
     if (linkFree(dirname(d.work), d.work) === "ok") for (const name of readdirSync(d.work).filter((n) => n.startsWith(`${chat.id}-`))) {
@@ -154,7 +154,7 @@ export function coreHarvester(d: TurnDeps): Harvester {
     } finally {
       late();
       try {
-        const settled = !folder || linkFree(dirname(d.work), folder) === "absent" || await settle(d, chat, folder);
+        const settled = !folder || linkFree(dirname(d.work), folder) === "absent" || await settle(d, chat, folder, quiet);
         await d.sql`update turn_records set ended = 'over', decided = ${settled ? "harvest" : null},
                     folder = ${settled ? null : folder && basename(folder)}, unsettled = null where id = ${record}`;
       } finally { recordLeft(record); }

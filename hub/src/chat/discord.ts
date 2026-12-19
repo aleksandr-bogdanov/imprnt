@@ -221,7 +221,8 @@ export class Discord implements ChatApp {
   }
 
   async post(place: string, text: string, opts: Shape = {}): Promise<Posted> {
-    return await this.sent(() => this.call("POST", `/channels/${place}/messages`, { ...this.body(text, opts), allowed_mentions: { parse: [] } }, undefined, false));
+    // SUPPRESS_NOTIFICATIONS, the one message flag a new message may set (Discord's message resource, message flags).
+    return await this.sent(() => this.call("POST", `/channels/${place}/messages`, { ...this.body(text, opts), allowed_mentions: { parse: [] }, ...(opts.silent ? { flags: 4096 } : {}) }, undefined, false));
   }
 
   /** Edit Message: its content and its components, an empty list removing every button (Discord's message resource). */

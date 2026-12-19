@@ -14,7 +14,7 @@ import { openRepo } from "../sync/git.ts";
 import { askSync } from "../sync/requests.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { runCore, zoneJob } from "./core.ts";
-import { WAITING } from "./receipts.ts";
+import { QUIET_HARVEST, WAITING } from "./receipts.ts";
 import { coreChanges, factList, problemWords, type CoreChanges, type Problem } from "./turn-line.ts";
 import { people } from "./rules.ts";
 
@@ -33,7 +33,7 @@ const coreDeps = (deps: KindDeps) => ({ home: homeAt(dirname(deps.settingsFile))
 /** What a Share question carries to Core: the note, where to, and the model's excerpt and split halves, as proposed (SZ34 SZ30). */
 type ShareSubject = Subject & { machine: string; note: string; to: "shared" | "own"; person: number; excerpts: Record<string, string>; split: { shared: string; own: string; told?: string[] } | null; text?: string };
 /** `after`: the last post of the report above the line, which its message waits for (MS22). */
-type UndoSubject = Subject & { machine: string; commits: string[]; after?: number };
+type UndoSubject = Subject & { machine: string; commits: string[]; after?: number; silent?: boolean };
 
 /** The mark the commits of a question's change carry, so a restart can tell whether it was made (SZ17). */
 const markOf = (row: Pick<QuestionRow, "id" | "kind">) => createHash("sha256").update(`${row.kind}:${row.id}`).digest("hex").slice(0, 16);
@@ -122,7 +122,7 @@ registerKind("zone-undo", {
   // A pressed Undo's line says it is being undone, then that it was, or why it could not be (AP15 SZ17).
   leads: { pending: "leadUndoing", done: "leadUndone", failed: "leadUndoFailed" },
   build(_deps, p) {
-    const subject: UndoSubject = { machine: typeof p.machine === "string" ? p.machine : thisMachine(homeAt(dirname(_deps.settingsFile))), what: String(p.shows), commits: (p.commits as string[]) ?? [], ...(typeof p.after === "number" ? { after: p.after } : {}) };
+    const subject: UndoSubject = { machine: typeof p.machine === "string" ? p.machine : thisMachine(homeAt(dirname(_deps.settingsFile))), what: String(p.shows), commits: (p.commits as string[]) ?? [], ...(typeof p.after === "number" ? { after: p.after } : {}), ...(p.silent === true ? { silent: true } : {}) };
     // A save's line has Show changes beside Undo, which decides nothing, so Undo stays there after it (X32 SZ17); a
     // share, a move back and a removal have Undo alone (SZ14 SZ16 SZ38).
     return { shows: String(p.shows), subject, snapshot: "", buttons: [{ label: line("buttonUndo"), role: "approve" }, ...(p.look === true ? [{ label: line("buttonShowChanges"), role: "look" as const }] : [])] };
@@ -268,9 +268,9 @@ const parsed = (out: string): Answer => {
  * line too long for one message with its buttons goes whole in posts of their own first, and the question says it in
  * `short` (X32).
  */
-async function undoLine(deps: { sql: SQL; settingsFile: string; clock: Clock; machine?: string }, chat: Parameters<typeof storeLine>[2], person: number, shows: string, commits: string[], long?: { whole: Parameters<typeof storeLong>[2]; slots: Record<string, string>; short: string }): Promise<void> {
+async function undoLine(deps: { sql: SQL; settingsFile: string; clock: Clock; machine?: string }, chat: Parameters<typeof storeLine>[2], person: number, shows: string, commits: string[], long?: { whole: Parameters<typeof storeLong>[2]; slots: Record<string, string>; short: string }, silent = false): Promise<void> {
   let after: number | null = null;
-  const fn = (text: string) => async (sp: SQL) => { await ask({ ...deps, sql: sp }, { chat: chat.id, person, kind: "zone-undo", proposal: { machine: deps.machine ?? thisMachine(homeAt(dirname(deps.settingsFile))), shows: text, commits, look: !!long, after } }, deps.clock.now()); };
+  const fn = (text: string) => async (sp: SQL) => { await ask({ ...deps, sql: sp }, { chat: chat.id, person, kind: "zone-undo", proposal: { machine: deps.machine ?? thisMachine(homeAt(dirname(deps.settingsFile))), shows: text, commits, look: !!long, after, ...(silent ? { silent } : {}) } }, deps.clock.now()); };
   // In a savepoint of the caller's transaction, so a line that does not fit leaves the rest as it was.
   const asking = (text: string) => ("savepoint" in deps.sql ? (deps.sql as TransactionSQL).savepoint(fn(text)) : deps.sql.begin(fn(text)));
   try { await asking(shows); } catch (e) {
@@ -356,7 +356,8 @@ export async function tellReceipts(d: { sql: SQL; clock: Clock; home: Home; sett
     // A file whose line cannot be stored now waits for a later tick; the files after it are told meanwhile. Its Undo
     // takes the newest first.
     // A harvest's saves are told as the harvest's own Saved line, with the same buttons (HV13).
-    const harvest = receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved");
+    // A daily harvest of a person whose report alert is off posts its line silently, never leaving it out (X32).
+    const harvest = receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved") ? (name.includes(`-${QUIET_HARVEST}-`) ? "quiet" : "loud") : null;
     try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said, harvest)); } catch { continue; }
     rmSync(file, { force: true });
   }
@@ -376,7 +377,7 @@ async function changesOf(d: { sql: SQL; clock: Clock; home: Home; programs?: Mac
 
 const CHANGES: Record<string, LineKey> = { new: "writeNew", changed: "writeChanged", removed: "writeRemoved" };
 
-async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges, harvest = false): Promise<void> {
+async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges, harvest: "quiet" | "loud" | null = null): Promise<void> {
   const row = (await tx`select * from chats where id = ${chat}` as Parameters<typeof storeLine>[2][])[0];
   // The turn is marked told with its line, even when a retry copied its receipt under another filename.
   if (!row || !(await tx`insert into told (cause, person, at) values (${`write-line|${identity}`}, ${person}, ${d.clock.now()}) on conflict do nothing returning person`).length) return;
@@ -391,7 +392,7 @@ async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: 
   const shows = problems.length ? line("writeSavedProblems", { saved, problems: problems.join("; ") }) : saved;
   // Too long for one message: every note and every problem one a line, in posts of their own (X32).
   const whole = { notes: notes.length ? notes.join("\n") : saved, problems: listed };
-  await undoLine({ ...d, sql: tx }, row, person, shows, commits, { whole: "writeSavedList", slots: whole, short: line("writeSavedAbove", { notes: notes.length, problems: problems.length }) });
+  await undoLine({ ...d, sql: tx }, row, person, shows, commits, { whole: "writeSavedList", slots: whole, short: line("writeSavedAbove", { notes: notes.length, problems: problems.length }) }, harvest === "quiet");
   // Every other person is told of a shared note the turn removed, without Undo (SZ38 X36).
   for (const n of said.notes) if (n.change === "removed" && n.shared) await toOthers(tx, d.clock, person, "zoneRemoved", { note: n.title });
 }

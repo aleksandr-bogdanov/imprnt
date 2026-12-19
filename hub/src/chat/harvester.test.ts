@@ -367,3 +367,13 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
   expect((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason.key).toBe("harvestWhyUnsaved");
 }, 180_000);
+
+test("[HV31] a person's report alert off posts the daily harvest's line without a notification; the line still comes", async () => {
+  const { h, chat, mara } = await home();
+  setting(h, { people: { [String(mara.id)]: { harvestAlert: "off" } } });
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  const saved = () => h.discord.messages.find((m) => m.channel_id === chat.place && m.content.includes("Saved. New notes: Grocery budget."));
+  expect(await until(h, () => !!saved(), 250)).toBe(true);
+  expect(saved()!.flags & 4096).toBe(4096);
+}, 180_000);

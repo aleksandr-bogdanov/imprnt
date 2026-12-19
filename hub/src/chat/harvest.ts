@@ -24,7 +24,7 @@ export interface Harvester {
    * Harvests a chat's talk, the messages given, on the setup given, with the login it runs on: the chat's own, or the
    * new one when its own cannot run (EN22 LG02).
    */
-  run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], job?: number): Promise<Harvested>;
+  run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], job?: number, quiet?: boolean): Promise<Harvested>;
 }
 
 /**

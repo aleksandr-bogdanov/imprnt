@@ -66,7 +66,7 @@ export class Telegram implements ChatApp {
    * place of a parse mode so nothing in the text needs escaping (Bot API: sendMessage, MessageEntity).
    */
   async post(place: string, text: string, opts: Shape = {}): Promise<Posted> {
-    return await this.sent(() => this.call("sendMessage", { chat_id: place, ...shaped(text, opts), link_preview_options: { is_disabled: true } }));
+    return await this.sent(() => this.call("sendMessage", { chat_id: place, ...shaped(text, opts), link_preview_options: { is_disabled: true }, ...(opts.silent ? { disable_notification: true } : {}) }));
   }
 
   /**

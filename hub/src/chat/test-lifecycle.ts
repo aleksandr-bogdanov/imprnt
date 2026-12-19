@@ -112,7 +112,7 @@ export const read = (h: ChatHome, place: string): string[] => h.discord.messages
 
 /** A harvest a test holds, fails, or lets save named notes; `stopping` holds its end after a stop, as a harvest cleaning up. */
 export class FakeHarvester implements Harvester {
-  runs: { chat: number; stopped: boolean; engine: string; model: string; login: string | null; ended: boolean; talk: Talk[] }[] = [];
+  runs: { chat: number; stopped: boolean; engine: string; model: string; login: string | null; ended: boolean; talk: Talk[]; quiet: boolean }[] = [];
   hold: Promise<void> | null = null;
   stopping: Promise<void> | null = null;
   fail = false;
@@ -124,8 +124,8 @@ export class FakeHarvester implements Harvester {
   /** What the next harvests' engine reports, as a turn's would: a refusal, and plan windows. */
   refused: Refusal | null = null;
   windows: Window[] = [];
-  async run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[]): Promise<Harvested> {
-    const run = { chat: Number(chat.id), stopped: false, engine: setup.preset.engine, model: setup.model, login: setup.login ?? null, ended: false, talk };
+  async run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], _job?: number, quiet = false): Promise<Harvested> {
+    const run = { chat: Number(chat.id), stopped: false, engine: setup.preset.engine, model: setup.model, login: setup.login ?? null, ended: false, talk, quiet };
     this.runs.push(run);
     try {
       if (this.hold) await Promise.race([this.hold, new Promise<void>((r) => signal.addEventListener("abort", () => r(), { once: true }))]);
