@@ -1,0 +1,719 @@
+{
+  "uid": "imprnt-hub-harvests",
+  "title": "{{t:gfHarvestTitle}}",
+  "description": "{{t:gfHarvestAbout}}",
+  "style": "light",
+  "tags": [
+    "imprnt-hub"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "__HUB_ZONE__",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "person",
+        "label": "{{t:gfVarPerson}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select person from hub_v1_people order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "chat",
+        "label": "{{t:gfVarChat}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select chat from hub_v1_chats where '__all__' in ($person) or person in ($person) order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "{{t:gfNoteSetupName}}",
+        "enable": true,
+        "iconColor": "blue",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'setup' and $__timeFilter(time) and ('__all__' in ($chat) or chat in ($chat)) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteSettingsName}}",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'settings' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteWarningName}}",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'warning' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteUpdateName}}",
+        "enable": true,
+        "iconColor": "green",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'update' and $__timeFilter(time) order by time"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "description": "{{t:gfAboutPanel}}",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "{{t:gfHarvestAbout}}\n\n{{t:gfNarrowedPersonChat}}"
+      }
+    },
+    {
+      "id": 2,
+      "title": "{{t:gfHarvestRuns}}",
+      "description": "{{t:gfHarvestRunsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__time(started_at), chat as metric, seconds as \"{{t:gfColSeconds}}\" from hub_v1_jobs where kind = 'harvest' and $__timeFilter(started_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "lineWidth": 1,
+            "pointSize": 6,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "{{t:gfHarvestDay}}",
+      "description": "{{t:gfHarvestDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(started_at, 1d), count(*) as \"{{t:gfColHarvests}}\" from hub_v1_jobs where kind = 'harvest' and $__timeFilter(started_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "{{t:gfHarvestChat}}",
+      "description": "{{t:gfHarvestChatAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", count(*) as \"{{t:gfColHarvests}}\" from hub_v1_jobs where kind = 'harvest' and $__timeFilter(started_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 2 desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "bargauge",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "{{t:gfHarvestCost}}",
+      "description": "{{t:gfHarvestCostAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), preset as metric, case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where background and worker is null and $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "{{t:gfHarvestContext}}",
+      "description": "{{t:gfHarvestContextAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__time(at), chat as metric, context as \"{{t:gfColContextTokens}}\" from hub_v1_context where context is not null and $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "{{t:gfHarvestContextNow}}",
+      "description": "{{t:gfHarvestContextNowAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", max(context) as \"{{t:gfColContextTokens}}\" from hub_v1_context where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 2 desc nulls last"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "bargauge",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto"
+      }
+    },
+    {
+      "id": 8,
+      "title": "{{t:gfHarvestCompacts}}",
+      "description": "{{t:gfHarvestCompactsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(asked_at, 1d), chat as metric, count(*) as \"{{t:gfColCompacts}}\" from hub_v1_requests where kind = 'compact' and $__timeFilter(asked_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "{{t:gfHarvestHandovers}}",
+      "description": "{{t:gfHarvestHandoversAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(started_at, 1d), count(*) as \"{{t:gfColHandovers}}\" from hub_v1_jobs where kind = 'handover' and $__timeFilter(started_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "{{t:gfHarvestList}}",
+      "description": "{{t:gfHarvestListAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select started_at as \"{{t:gfColStarted}}\", kind as \"{{t:gfColKind}}\", chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", seconds as \"{{t:gfColSeconds}}\" from hub_v1_jobs where kind in ('harvest', 'handover', 'compact') and $__timeFilter(started_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by started_at desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 11,
+      "title": "{{t:gfHarvestCompactList}}",
+      "description": "{{t:gfHarvestCompactListAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select asked_at as \"{{t:gfColAsked}}\", chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", state as \"{{t:gfColState}}\", seconds as \"{{t:gfColSeconds}}\" from hub_v1_requests where kind = 'compact' and $__timeFilter(asked_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by asked_at desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 12,
+      "title": "{{t:gfHarvestFailed}}",
+      "description": "{{t:gfHarvestFailedAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", compact_failed_at as \"{{t:gfColFailedAt}}\", compacted_at as \"{{t:gfColLastCompacted}}\" from hub_v1_chats where compact_failed_at is not null and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by 3 desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}

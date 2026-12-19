@@ -16,6 +16,24 @@
   "templating": {
     "list": [
       {
+        "name": "person",
+        "label": "{{t:gfVarPerson}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select person from hub_v1_people order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
         "name": "chat",
         "label": "{{t:gfVarChat}}",
         "type": "query",
@@ -23,7 +41,8 @@
           "type": "grafana-postgresql-datasource",
           "uid": "imprnt-hub"
         },
-        "query": "select distinct chat from hub_v1_answers order by 1",
+        "query": "select chat from hub_v1_chats where '__all__' in ($person) or person in ($person) order by 1",
+        "multi": true,
         "includeAll": true,
         "allValue": "'__all__'",
         "current": {
@@ -40,7 +59,8 @@
           "type": "grafana-postgresql-datasource",
           "uid": "imprnt-hub"
         },
-        "query": "select distinct machine from hub_v1_machine_health order by 1",
+        "query": "select machine from hub_v1_machines order by 1",
+        "multi": true,
         "includeAll": true,
         "allValue": "'__all__'",
         "current": {
@@ -48,6 +68,90 @@
           "value": "$__all"
         },
         "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "{{t:gfNoteSetupName}}",
+        "enable": true,
+        "iconColor": "blue",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'setup' and $__timeFilter(time) and ('__all__' in ($chat) or chat in ($chat)) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteSettingsName}}",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'settings' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteWarningName}}",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'warning' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteUpdateName}}",
+        "enable": true,
+        "iconColor": "green",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'update' and $__timeFilter(time) order by time"
+        }
       }
     ]
   },
@@ -65,14 +169,13 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "{{t:gfSpeedAbout}}\n\n{{t:gfNarrowedChatMachine}}"
+        "content": "{{t:gfSpeedAbout}}\n\n{{t:gfNarrowedPersonChatMachine}}"
       }
     },
     {
       "id": 2,
-      "type": "table",
-      "title": "{{t:gfSpeedPerChat}}",
-      "description": "{{t:gfSpeedPerChatAbout}}",
+      "title": "{{t:gfSpeedPerHour}}",
+      "description": "{{t:gfSpeedPerHourAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -80,7 +183,7 @@
       "gridPos": {
         "x": 0,
         "y": 3,
-        "w": 24,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -90,18 +193,104 @@
             "type": "grafana-postgresql-datasource",
             "uid": "imprnt-hub"
           },
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", count(*) as \"{{t:gfColAnswers}}\", percentile_cont(0.5) within group (order by to_ack_s) as \"{{t:gfColAckTypical}}\", percentile_cont(0.95) within group (order by to_ack_s) as \"{{t:gfColAckP95}}\", percentile_cont(0.99) within group (order by to_ack_s) as \"{{t:gfColAckP99}}\", percentile_cont(0.5) within group (order by to_start_s) as \"{{t:gfColStartTypical}}\", percentile_cont(0.95) within group (order by to_start_s) as \"{{t:gfColStartP95}}\", percentile_cont(0.99) within group (order by to_start_s) as \"{{t:gfColStartP99}}\", percentile_cont(0.5) within group (order by to_delivered_s) as \"{{t:gfColDeliveredTypical}}\", percentile_cont(0.95) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP95}}\", percentile_cont(0.99) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP99}}\", percentile_cont(0.5) within group (order by to_hub_s) as \"{{t:gfColToHubTypical}}\" from hub_v1_answers where delivered_at is not null and $__timeFilter(sent_at) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by chat order by 1"
+          "rawSql": "select $__timeGroupAlias(sent_at, $__interval), chat as metric, count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by 1, 2 order by 1"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     },
     {
       "id": 3,
-      "type": "table",
-      "title": "{{t:gfSpeedPerPerson}}",
-      "description": "{{t:gfSpeedPerPersonAbout}}",
+      "title": "{{t:gfSpeedOverTime}}",
+      "description": "{{t:gfSpeedOverTimeAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(sent_at, $__interval), percentile_cont(0.5) within group (order by waited_s) as \"{{t:gfColTypical}}\", percentile_cont(0.95) within group (order by waited_s) as \"{{t:gfColP95}}\", percentile_cont(0.99) within group (order by waited_s) as \"{{t:gfColP99}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "{{t:gfSpeedEach}}",
+      "description": "{{t:gfSpeedEachAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -109,7 +298,7 @@
       "gridPos": {
         "x": 0,
         "y": 11,
-        "w": 24,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -119,18 +308,103 @@
             "type": "grafana-postgresql-datasource",
             "uid": "imprnt-hub"
           },
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select person as \"{{t:gfColPerson}}\", chat as \"{{t:gfColChat}}\", percentile_cont(0.5) within group (order by to_ack_s) as \"{{t:gfColAckTypical}}\", percentile_cont(0.95) within group (order by to_ack_s) as \"{{t:gfColAckP95}}\", percentile_cont(0.99) within group (order by to_ack_s) as \"{{t:gfColAckP99}}\", percentile_cont(0.5) within group (order by to_start_s) as \"{{t:gfColStartTypical}}\", percentile_cont(0.95) within group (order by to_start_s) as \"{{t:gfColStartP95}}\", percentile_cont(0.99) within group (order by to_start_s) as \"{{t:gfColStartP99}}\", percentile_cont(0.5) within group (order by to_delivered_s) as \"{{t:gfColDeliveredTypical}}\", percentile_cont(0.95) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP95}}\", percentile_cont(0.99) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP99}}\", percentile_cont(0.5) within group (order by to_hub_s) as \"{{t:gfColToHubTypical}}\" from hub_v1_answers where delivered_at is not null and $__timeFilter(sent_at) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by person, chat order by 1, 2"
+          "rawSql": "select $__time(sent_at), chat as metric, waited_s as \"{{t:gfColWaitInSeconds}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by 1"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "points",
+            "lineWidth": 1,
+            "pointSize": 6,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     },
     {
-      "id": 4,
-      "type": "table",
-      "title": "{{t:gfSpeedSlowest}}",
-      "description": "{{t:gfSpeedSlowestAbout}}",
+      "id": 5,
+      "title": "{{t:gfSpeedHeat}}",
+      "description": "{{t:gfSpeedHeatAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__time(sent_at), waited_s as \"{{t:gfColWaitInSeconds}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "heatmap",
+      "options": {
+        "calculate": true,
+        "cellGap": 1,
+        "color": {
+          "mode": "scheme",
+          "scheme": "Oranges",
+          "steps": 64
+        },
+        "yAxis": {
+          "axisPlacement": "left",
+          "unit": "s"
+        },
+        "legend": {
+          "show": true
+        },
+        "tooltip": {
+          "show": true,
+          "yHistogram": true
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "{{t:gfSpeedStages}}",
+      "description": "{{t:gfSpeedStagesAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -151,11 +425,430 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", sent_at as \"{{t:gfColSentAt}}\", to_hub_s as \"{{t:gfColToHub}}\", to_delivered_s as \"{{t:gfColToDelivered}}\", board_path from hub_v1_answers where delivered_at is not null and $__timeFilter(sent_at) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by to_delivered_s desc limit 20"
+          "rawSql": "select chat as \"{{t:gfColChat}}\", avg(to_hub_s) as \"{{t:gfColToReachTheHub}}\", avg(to_ack_s - to_hub_s) as \"{{t:gfColToTheAck}}\", avg(to_start_s - to_ack_s) as \"{{t:gfColWaitingForAStart}}\", avg(work_s) as \"{{t:gfColWorking}}\", avg(delivery_s) as \"{{t:gfColDelivering}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) and delivered_at is not null group by 1 order by 1"
         }
       ],
       "fieldConfig": {
-        "defaults": {},
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "barchart",
+      "options": {
+        "xField": "{{t:gfColChat}}",
+        "orientation": "horizontal",
+        "stacking": "normal",
+        "showValue": "never",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xTickLabelRotation": 0
+      }
+    },
+    {
+      "id": 7,
+      "title": "{{t:gfSpeedOverLimit}}",
+      "description": "{{t:gfSpeedOverLimitAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(a.sent_at, 1d), 100.0 * avg(case when a.to_ack_s > l.ack_limit then 1 else 0 end) as \"{{t:gfColAckOverTheLimit}}\", 100.0 * avg(case when a.to_start_s > l.start_limit then 1 else 0 end) as \"{{t:gfColStartOverTheLimit}}\" from hub_v1_answers a join hub_v1_people l on l.person = a.person where $__timeFilter(a.sent_at) and ('__all__' in ($person) or a.person in ($person)) and ('__all__' in ($chat) or a.chat in ($chat)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "{{t:gfSpeedHourOfDay}}",
+      "description": "{{t:gfSpeedHourOfDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select date_part('hour', sent_at at time zone (select zone from hub_v1_zone))::int as \"{{t:gfColHour}}\", count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "type": "barchart",
+      "options": {
+        "xField": "{{t:gfColHour}}",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "never",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xTickLabelRotation": 0
+      }
+    },
+    {
+      "id": 9,
+      "title": "{{t:gfSpeedWeekday}}",
+      "description": "{{t:gfSpeedWeekdayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select date_part('isodow', sent_at at time zone (select zone from hub_v1_zone))::int as \"{{t:gfColDayOfTheWeek}}\", count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 80,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "type": "barchart",
+      "options": {
+        "xField": "{{t:gfColDayOfTheWeek}}",
+        "orientation": "vertical",
+        "stacking": "none",
+        "showValue": "never",
+        "groupWidth": 0.7,
+        "barWidth": 0.9,
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi"
+        },
+        "xTickLabelRotation": 0
+      }
+    },
+    {
+      "id": 10,
+      "title": "{{t:gfSpeedPerPersonDay}}",
+      "description": "{{t:gfSpeedPerPersonDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(sent_at, 1d), person as metric, count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "{{t:gfSpeedToHub}}",
+      "description": "{{t:gfSpeedToHubAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(sent_at, $__interval), platform as metric, percentile_cont(0.5) within group (order by to_hub_s) as \"{{t:gfColToReachTheHubTypicalInSeconds}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "{{t:gfSpeedPerChat}}",
+      "description": "{{t:gfSpeedPerChatAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", count(*) as \"{{t:gfColAnswers}}\", percentile_cont(0.5) within group (order by to_ack_s) as \"{{t:gfColAckTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_ack_s) as \"{{t:gfColAckP95InSeconds}}\", percentile_cont(0.99) within group (order by to_ack_s) as \"{{t:gfColAckP99InSeconds}}\", percentile_cont(0.5) within group (order by to_start_s) as \"{{t:gfColStartTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_start_s) as \"{{t:gfColStartP95InSeconds}}\", percentile_cont(0.99) within group (order by to_start_s) as \"{{t:gfColStartP99InSeconds}}\", percentile_cont(0.5) within group (order by to_delivered_s) as \"{{t:gfColDeliveredTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP95InSeconds}}\", percentile_cont(0.99) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP99InSeconds}}\", percentile_cont(0.5) within group (order by to_hub_s) as \"{{t:gfColToReachTheHubTypicalInSeconds}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) and delivered_at is not null group by chat order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 13,
+      "title": "{{t:gfSpeedPerPerson}}",
+      "description": "{{t:gfSpeedPerPersonAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select person as \"{{t:gfColPerson}}\", chat as \"{{t:gfColChat}}\", count(*) as \"{{t:gfColAnswers}}\", percentile_cont(0.5) within group (order by to_ack_s) as \"{{t:gfColAckTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_ack_s) as \"{{t:gfColAckP95InSeconds}}\", percentile_cont(0.99) within group (order by to_ack_s) as \"{{t:gfColAckP99InSeconds}}\", percentile_cont(0.5) within group (order by to_start_s) as \"{{t:gfColStartTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_start_s) as \"{{t:gfColStartP95InSeconds}}\", percentile_cont(0.99) within group (order by to_start_s) as \"{{t:gfColStartP99InSeconds}}\", percentile_cont(0.5) within group (order by to_delivered_s) as \"{{t:gfColDeliveredTypicalInSeconds}}\", percentile_cont(0.95) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP95InSeconds}}\", percentile_cont(0.99) within group (order by to_delivered_s) as \"{{t:gfColDeliveredP99InSeconds}}\", percentile_cont(0.5) within group (order by to_hub_s) as \"{{t:gfColToReachTheHubTypicalInSeconds}}\" from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) and delivered_at is not null group by person, chat order by 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 14,
+      "title": "{{t:gfSpeedSlowest}}",
+      "description": "{{t:gfSpeedSlowestAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 67,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", sent_at as \"{{t:gfColSent}}\", status as \"{{t:gfColStatus}}\", to_hub_s as \"{{t:gfColToReachTheHubInSeconds}}\", waited_s as \"{{t:gfColWaitInSeconds}}\", board_path from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by waited_s desc limit 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
         "overrides": [
           {
             "matcher": {
@@ -180,13 +873,89 @@
                 "value": [
                   {
                     "title": "{{t:gfOpenOnBoard}}",
-                    "url": "__HUB_BOARD__${__data.fields.board_path}"
+                    "url": "__HUB_BOARD__${__data.fields.board_path}",
+                    "targetBlank": true
                   }
                 ]
               }
             ]
           }
         ]
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 15,
+      "title": "{{t:gfSpeedUnanswered}}",
+      "description": "{{t:gfSpeedUnansweredAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 75,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", sent_at as \"{{t:gfColSent}}\", status as \"{{t:gfColStatus}}\", outcome as \"{{t:gfColOutcome}}\", waited_s as \"{{t:gfColWaitInSeconds}}\", board_path from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and delivered_at is null order by sent_at"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "board_path"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "{{t:gfColChat}}"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "{{t:gfOpenOnBoard}}",
+                    "url": "__HUB_BOARD__${__data.fields.board_path}",
+                    "targetBlank": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
       }
     }
   ]

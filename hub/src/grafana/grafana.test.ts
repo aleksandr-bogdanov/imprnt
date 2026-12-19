@@ -49,6 +49,12 @@ async function rig(docker: Parameters<typeof installFakeDocker>[2] = {}): Promis
 const ready = (f: File, home: { settings: string }) => prepared(f, readSettings(home.settings).settings, "http://127.0.0.1:1337");
 /** Its queries as Grafana sends them, every variable All, over the last 30 days. */
 const queriesOf = (d: Dashboard) => rawQueries(d).map((q) => expanded(q, ((d.templating as { list?: never[] }).list ?? []), "all", new Date(Date.now() - 30 * 86_400_000), new Date())!);
+/** One panel's query as Grafana sends it, found by the panel's title. */
+const queryOf = (d: Dashboard, title: string) => {
+  const p = (d.panels as { title: string; targets?: { rawSql: string }[] }[]).find((x) => x.title === title);
+  if (!p) throw new Error(`no panel ${title}`);
+  return expanded(p.targets![0]!.rawSql, ((d.templating as { list?: never[] }).list ?? []), "all", new Date(Date.now() - 30 * 86_400_000), new Date())!;
+};
 
 const queryWarnings = async (r: Rig) => (await warnings(r.h.sql)).filter((w) => w.kind === "grafana-query").map((w) => said(w.what));
 
@@ -175,7 +181,7 @@ test("[GF03][GF14] Grafana's own login reads every table with household data, bu
   onDone(() => reader.close({ timeout: 0 }));
   const reads = async (q: string) => { try { await reader.unsafe(q); return true; } catch { return false; } };
   for (const table of ["messages", "chats", "people", "turns", ...VIEWS]) expect([table, await reads(`select count(*) from ${table}`)]).toEqual([table, true]);
-  for (const table of ["plan_logins", "tool_logins", "tool_signins"]) expect([table, await reads(`select count(*) from ${table}`)]).toEqual([table, false]);
+  for (const table of ["plan_logins", "tool_logins", "tool_signins", "login_verifiers", "machines"]) expect([table, await reads(`select count(*) from ${table}`)]).toEqual([table, false]);
   expect(await reads("delete from messages")).toBe(false);
 }, SLOW);
 
@@ -189,16 +195,17 @@ test("[GF09] the Board frames Grafana on Status, a chat's page, a provider's pag
   const at = `http://127.0.0.1:${r.port}`;
   expect((await before.get("/")).html).toContain(`${at}/d/imprnt-hub-today?theme=light&amp;kiosk`);
   expect((await before.get(`/chats/${p.discord!.id}`)).html).toContain(`${at}/d/imprnt-hub-answer-speed?theme=light&amp;var-chat=${encodeURIComponent("General · Mara Lind")}`);
-  expect((await before.get("/providers/claude-code")).html).toContain(`${at}/d/imprnt-hub-spending`);
+  // A provider's page frames Spending narrowed to that provider, never the whole household's.
+  expect((await before.get("/providers/claude-code")).html).toContain(`${at}/d/imprnt-hub-spending?theme=light&amp;var-provider=claude-code`);
   const dash = await before.get("/dashboards");
   expect(dash.status).toBe(200);
-  expect(dash.html.match(/<iframe/g)?.length).toBe(4);
+  expect(dash.html.match(/<iframe/g)?.length).toBe(dashboardFiles().length);
 }, SLOW);
 
 test("[GF04][GF22] a dashboard somebody changed is never written over; a new version of it is asked once on the Board, and Yes keeps theirs as a copy and installs the new one", async () => {
   const r = await rig();
   await installed(r);
-  expect([...r.fake.dashboards.keys()].sort()).toEqual(["imprnt-hub-answer-speed", "imprnt-hub-health", "imprnt-hub-spending", "imprnt-hub-today"]);
+  expect([...r.fake.dashboards.keys()].sort()).toEqual(dashboardFiles().map((f) => f.uid).sort());
   // A dashboard somebody made is never touched.
   r.fake.dashboards.set("mine", { uid: "mine", title: "Mine", version: 1 });
   r.fake.edit("imprnt-hub-today", (d) => { d.description = "Our own"; });
@@ -254,9 +261,10 @@ async function message(h: ChatHome, chat: number, person: number, sent: string, 
   return Number(rows[0]!.id);
 }
 
-test("[GF06][GF08][GF10] four dashboards, each saying at its top what it shows and whether it is narrowed, each panel with a description; Hub health shows memory, swap, load, CPU, temperature, free disk and running agents", async () => {
+test("[GF06][GF08][GF10] sixteen dashboards, each saying at its top what it shows and whether it is narrowed, each panel with a description; Hub health shows memory, swap, load, CPU, temperature, free disk and running agents", async () => {
   const files = dashboardFiles();
-  expect(files.map((f) => f.title).sort()).toEqual(["Answer speed", "Hub health", "Spending", "Today"]);
+  expect(files.map((f) => f.title).sort()).toEqual(["Answer speed", "Approvals", "Chat log", "Delivery", "Engines compared", "Harvests and compacts", "Hub health", "Plans",
+    "Self-repair", "Setup changes", "Slots and queueing", "Spending", "Today", "Vault sync and backup", "Warnings and errors", "Workers and councils"]);
   const home = testHome().home;
   for (const raw of files) {
     const f = { ...raw, json: ready(raw, home) };
@@ -283,9 +291,12 @@ test("[GF06][GF08][GF10] four dashboards, each saying at its top what it shows a
     await r.h.sql`insert into jobs (chat, kind, label, machine, started_at, pid, engine) values (${chat}, ${kind}, 'x', ${r.h.t.machine}, now(), ${pid}, ${engine})`;
   }
   await r.h.sql`insert into health_samples (machine, at, health) values (${r.h.t.machine}, now() - interval '1 minute', ${{ memoryUsedGb: 3.5, memoryFreeGb: 4.5, memoryTotalGb: 8, swapUsedGb: 0.7, load: 1.25, cpuPercent: 42.5, temperature: null, diskFreeGb: 12 }})`;
-  const rows = await r.h.sql.unsafe(queriesOf(health)[0]!) as Record<string, unknown>[];
-  expect(rows.filter((x) => x.Machine === r.h.t.machine).map((x) => x["CPU (%)"])).toEqual([10, 42.5]);
-  const row = rows.filter((x) => x.Machine === (r.h.t.machine)).at(-1)!;
+  // The chart holds both readings, oldest first; the table holds the last one.
+  const cpu = await r.h.sql.unsafe(queryOf(health, "CPU")) as Record<string, unknown>[];
+  expect(cpu.filter((x) => x.metric === r.h.t.machine).map((x) => x["CPU (%)"])).toEqual([10, 42.5]);
+  const rows = await r.h.sql.unsafe(queryOf(health, "Last reading")) as Record<string, unknown>[];
+  expect(rows.filter((x) => x.Machine === r.h.t.machine)).toHaveLength(1);
+  const row = rows.find((x) => x.Machine === r.h.t.machine)!;
   expect([row["Memory used (GB)"], row["Swap used (GB)"], row.Load, row["CPU (%)"], row["Temperature (°C)"], row["Free disk (GB)"], row["Running agents"]]).toEqual([3.5, 0.7, 1.25, 42.5, null, 12, 2]);
   // A temperature no one could read shows as not measured, never as a number.
   expect(JSON.stringify(health)).toContain('"noValue","value":"not measured"');
@@ -324,7 +335,7 @@ test("[GF07][GF11][GF13] every table and drop-down shows names, never ids; answe
   await message(r.h, chat, p.id, iso(-3 * 365 * 86_400_000), iso(-3 * 365 * 86_400_000 + 1000), iso(-3 * 365 * 86_400_000 + 9000), "old");
   expect((await r.h.sql`select count(*)::int as n from hub_v1_answers` as { n: number }[])[0]!.n).toBe(3);
   const speed = ready(dashboardFiles().find((f) => f.title === "Answer speed")!, r.h.t.home);
-  const [perChat, perPerson] = queriesOf(speed);
+  const [perChat, perPerson] = [queryOf(speed, "Per chat"), queryOf(speed, "Per person")];
   // Two answers in range, sent 1 hour and 10 minutes ago: ack 1 s, start 2 s and delivered 3630 s and 20 s from sending.
   const c = (await r.h.sql.unsafe(perChat!) as Record<string, number>[])[0]!;
   expect(c.Chat).toBe("General · Mara Lind" as never);
@@ -366,7 +377,7 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   // Older than the chat page's first page: many messages after it.
   for (let i = 0; i < 60; i++) await message(r.h, chat, p.id, new Date(now - 3_600_000 + i * 10_000).toISOString(), new Date(now - 3_600_000 + i * 10_000 + 500).toISOString(), new Date(now - 3_600_000 + i * 10_000 + 6000).toISOString(), `later-${i}`);
   const speed = dashboardFiles().find((f) => f.title === "Answer speed")!;
-  expect(JSON.stringify(speed.json)).toContain("__HUB_BOARD__${__data.fields.board_path}");
+  expect(JSON.stringify(speed.json)).toContain('"url":"__HUB_BOARD__${__data.fields.board_path}","targetBlank":true');
   const b = await testBoard(r.h.t);
   const open = await fetch(`http://127.0.0.1:${b.port}/messages/${id}`, { redirect: "manual", headers: { host: `127.0.0.1:${b.port}` } });
   expect(open.status).toBe(303);
@@ -394,6 +405,91 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect((await r.h.sql`select count(*)::int as n from turns` as { n: number }[])[0]!.n).toBe(1);
+}, SLOW);
+
+/** A household with a little of everything the dashboards chart, a few hours old. */
+async function seeded(r: Rig) {
+  const p = await r.h.person("Mara Lind", { discord: "111" });
+  const chat = Number(p.discord!.id), m = r.h.t.machine, sql = r.h.sql;
+  const ago = (h: number) => new Date(Date.now() - h * 3_600_000);
+  const iso = (h: number) => ago(h).toISOString();
+  const answered = await message(r.h, chat, p.id, iso(3), iso(3), iso(2.9), "seed-1");
+  await message(r.h, chat, p.id, iso(2), iso(2), iso(1.99), "seed-2");
+  await message(r.h, chat, p.id, iso(1), iso(1), null, "seed-3");
+  await sql`update messages set text = 'private words of the person' where platform_id like 'seed-%'`;
+  await sql`update chats set compact_failed_at = ${ago(2)} where id = ${chat}`;
+  const preset = { engine: "claude-code", model: "opus", pays: "plan", description: "Opus plan" };
+  const events = [{ kind: "tokens", input: 10, output: 5, cached: 90, context: 1200 }, { kind: "tool", id: "1", name: "shell", input: { command: "private command" } },
+    { kind: "toolEnd", id: "1" }, { kind: "window", window: { name: "five_hour", used: null, resets: {}, rejected: true } }];
+  await sql`insert into turn_records (owner, message, chat, machine, started_at, preset, preset_id, model, events, decided)
+    values ('seed', ${answered}, ${chat}, ${m}, ${ago(2.95)}, ${preset}, 'p1', 'opus', ${events}, 'answered')`;
+  const [council] = await sql`insert into councils (chat, asker, label, question, started_at, checkpoint_at, state, round, done_at)
+    values (${chat}, ${p.id}, 'Which flat', 'Which flat to take', ${ago(4)}, ${ago(4)}, 'done', 1, ${ago(3.5)}) returning id`;
+  const [worker] = await sql`insert into workers (chat, name, task, preset, model, machine, asked_at, started_at, ended_at, state, asker, council, fell_back)
+    values (${chat}, 'seed-deer', 'look', 'p1', 'opus', ${m}, ${ago(4)}, ${ago(3.9)}, ${ago(3.6)}, 'done', ${p.id}, ${council.id}, true) returning id`;
+  await sql`insert into council_answers (council, seat, round, revision, text, at) values (${council.id}, ${worker.id}, 1, 1, 'answer', ${ago(3.7)})`;
+  await sql`insert into turns (at, preset_id, engine, model, reported_model, input_tokens, output_tokens, cached_tokens, cost, ended, chat, message, provider, pays, worker) values
+    (${ago(2.9)}, 'p1', 'claude-code', 'opus', 'claude-opus', 10, 5, 90, 0.5, 'answered', ${chat}, ${answered}, 'claude-code', 'plan', null),
+    (${ago(1.99)}, 'p2', 'opencode', 'flash', 'openrouter/flash', 20, 4, 0, 0.01, 'answered', ${chat}, null, 'key:openrouter', 'key', null),
+    (${ago(3.6)}, 'p1', 'claude-code', 'opus', 'claude-opus', 30, 6, 0, 0.2, 'answered', ${chat}, null, 'claude-code', 'plan', ${worker.id}),
+    (${ago(0.5)}, 'p2', 'opencode', 'flash', null, null, null, null, null, 'stopped', ${chat}, null, 'key:openrouter', 'key', null)`;
+  for (const [kind, h, stopped, held] of [["harvest", 5, 4.9, null], ["handover", 4, 3.99, null], ["repair", 3, 2.99, null], ["engine-check", 3, 2.999, null], ["backup", 2, 1.99, null], ["session", 1, null, "memory"]] as const)
+    await sql`insert into jobs (chat, kind, label, machine, started_at, stopped_at, held_by, engine) values (${chat}, ${kind}, ${"the " + kind}, ${m}, ${ago(h)}, ${stopped === null ? null : ago(stopped)}, ${held}, ${kind === "session" ? "claude-code" : null})`;
+  await sql`insert into posts (chat, kind, text, stored_at, delivered_at, next_try_at, tries, cause, own_answer) values
+    (${chat}, 'answer', 'hello', ${ago(2.9)}, ${ago(2.89)}, now(), 0, null, true), (${chat}, 'lineHandover', 'A fresh session took over.', ${ago(4)}, ${ago(3.99)}, now(), 1, 'busy', false),
+    (${chat}, 'lineNoAnswer', 'No answer this time.', ${ago(1)}, null, now(), 3, '400 Invalid Form Body', false)`;
+  await sql`insert into questions (chat, person, kind, shows, buttons, asked_at, state) values (${chat}, ${p.id}, 'zone-undo', 'x', '[]', ${ago(5)}, 'open')`;
+  await sql`insert into questions (chat, person, kind, shows, buttons, asked_at, state, decided_at, by_person) values (${chat}, ${p.id}, 'new-chat', 'x', '[]', ${ago(5)}, 'approved', ${ago(4.5)}, ${p.id})`;
+  await sql`insert into requests (chat, kind, person, args, asked_at, state, done_at) values
+    (${chat}, 'change', ${p.id}, ${{ preset: "p1", harvest: true }}, ${ago(6)}, 'done', ${ago(5.9)}), (${chat}, 'compact', ${p.id}, ${{}}, ${ago(3)}, 'done', ${ago(2.9)})`;
+  const late = { key: "historyRaised", slots: { what: { key: "grafanaMoved", slots: { date: "today" } } } };
+  await sql`insert into history (at, level, what) values (${ago(5)}, 'warning', ${late}), (${ago(4)}, 'info', ${{ ...late, key: "historyGone" }}),
+    (${ago(3)}, 'info', ${{ key: "grafanaMoved", slots: { date: "today" } }})`;
+  await sql`insert into history (at, level, what) values (${ago(2)}, 'info', ${{ key: "repairWorked", slots: { time: "now", repair: "start the Board", problem: "stopped" } }})`;
+  await sql`insert into warnings (key, machine, kind, what, todo, facts, raised_at, checked_at) values ('seed', ${m}, 'seed', ${{ key: "grafanaMoved", slots: { date: "today" } }}, ${{ key: "grafanaMoved" }}, '[]', ${ago(1)}, now())`;
+  await sql`insert into checks (machine, started_at, ended_at, warnings) values (${m}, ${ago(1)}, ${ago(0.99)}, 1)`;
+  for (const h of [2, 1]) await sql`insert into health_samples (machine, at, health) values (${m}, ${ago(h)}, ${{ memoryUsedGb: 3, memoryFreeGb: 5, memoryTotalGb: 8, swapUsedGb: 0.5, load: 1, cpuPercent: 20 + h, temperature: 50, diskFreeGb: 40 + h, diskUsedGb: 60 - h, diskTotalGb: 100, chatsLoaded: 2 }}) on conflict do nothing`;
+  for (const [kind, c] of [["chat", chat], ["other", null], ["total", null]] as const) await sql`insert into memory_samples (machine, at, kind, chat, engine, bytes) values (${m}, ${ago(1)}, ${kind}, ${c}, ${c ? "claude-code" : null}, 1000000000)`;
+  await sql`insert into sync_requests (machine, copy, started_at, done_at, result) values (${m}, ${`vault:${p.id}`}, ${ago(1)}, ${ago(0.99)}, ${{ sent: 2, taken: 1, failed: [], unsynced: 0 }})`;
+  await sql`insert into sync_copies (machine, copy, ok, last_ok_at) values (${m}, ${`vault:${p.id}`}, true, ${ago(0.99)}) on conflict do nothing`;
+  await sql`insert into repair_days (machine, kind, part, day, n, part_name, repair) values (${m}, 'part-stopped', 'board', (now() at time zone (select zone from hub_zone))::date, 5, 'the Board', 'start the Board')`;
+  await sql`insert into repairs (machine, kind, part, tries, next_at, last_error) values (${m}, 'core-rules', '1', '{}', ${ago(-1)}, 'not yet')`;
+  const [file] = await sql`insert into files (message, ref, kind, name, came_at, saved_at, size) values (${answered}, 'r', 'voice', 'v.ogg', ${ago(3)}, ${ago(2.99)}, 500000) returning id`;
+  await sql`insert into voices (file, state, next_try_at, transcribed_at) values (${file.id}, 'done', now(), ${ago(2.98)})`;
+  const [dest] = await sql`insert into backup_destinations (remote, name, state, picked_at) values ('r', 'The cloud', 'in-use', ${ago(10)}) returning id`;
+  await sql`insert into backup_copies (destination, machine, archive, kind, run, made_at, ref, size) values (${dest.id}, ${m}, 'a', 'notes', 'r1', ${ago(2)}, 'ref', 2000000000)`;
+  await sql`insert into backup_checks (destination, archive, at, ok) values (${dest.id}, 'a', ${ago(1.5)}, true)`;
+  await sql`insert into backup_requests (machine, asked_at, started_at, done_at, ok, manual) values (${m}, ${ago(2.1)}, ${ago(2.05)}, ${ago(2)}, true, false)`;
+  await sql`insert into settings_versions (version, body, at) values ('v-seed', '{}', ${ago(6)})`;
+  await sql`insert into updates (machine, asked_at, state, version, before_version, ended_at) values (${m}, ${ago(7)}, 'done', '0.3.0', '0.2.0', ${ago(6.9)})`;
+  await sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 40, ${ago(-2)}, ${ago(0.1)}) on conflict do nothing`;
+  await sql`insert into engine_programs (machine, engine, version) values (${m}, 'claude-code', '2.1.0') on conflict do nothing`;
+  await sql`insert into in_touch (machine, at) values (${m}, now()) on conflict (machine) do update set at = excluded.at`;
+}
+
+test("[GF10][GF24][GF25][GF26][GF27][GF28][GF29][GF30][GF31][GF32][GF33][GF34][GF35][GF36][GF37][GF38][GF39] every chart of every dashboard shows the household's data, its marks too, and the chat log shows a message by its length and a tool by its name, never their words", async () => {
+  const r = await rig();
+  await seeded(r);
+  const empty: string[] = [];
+  for (const f of dashboardFiles()) {
+    const d = ready(f, r.h.t.home);
+    const titles = [...(d.panels as { title: string; targets?: unknown[] }[]).flatMap((p) => (p.targets ?? []).map(() => p.title)),
+      ...((d.annotations as { list: { name: string }[] }).list.map((a) => a.name)), ...(d.templating as { list: { type: string; name: string }[] }).list.filter((v) => v.type === "query").map((v) => v.name)];
+    const queries = queriesOf(d);
+    expect([f.uid, queries.length]).toEqual([f.uid, titles.length]);
+    // The search box is empty, as a dashboard opens.
+    for (const [i, q] of queries.entries()) if ((await r.h.sql.unsafe(q.replace("'%' || 'all' || '%'", "'%%'"))).length === 0) empty.push(`${f.title}: ${titles[i]}`);
+  }
+  expect(empty).toEqual([]);
+  // Every chart over time can show when a setup changed, the settings were saved, a warning was raised and the Hub updated.
+  expect((await r.h.sql`select kind from hub_v1_annotations group by kind order by kind`).map((x: { kind: string }) => x.kind)).toEqual(["settings", "setup", "update", "warning"]);
+  const log = (await r.h.sql`select line from hub_v1_chat_log`).map((x: { line: string }) => x.line);
+  expect(log).toContain("Mara Lind wrote a message of 27 characters.");
+  expect(log.some((l: string) => l.includes("Tools called: shell 1."))).toBe(true);
+  expect(log.filter((l: string) => l.includes("private"))).toEqual([]);
+  // An unanswered message waits until now, so it counts as slow, never as missing.
+  const slow = await r.h.sql.unsafe(queryOf(ready(dashboardFiles().find((f) => f.uid === "imprnt-hub-answer-speed")!, r.h.t.home), "Slowest answers")) as Record<string, unknown>[];
+  expect(slow[0]!.Status).toBe("waiting");
 }, SLOW);
 
 /** Each fixed view's columns, as this version keeps them: a later version may only add at the end (GF20). */
@@ -685,7 +781,8 @@ test("[GF06][GF07] every word a dashboard shows comes from the text catalog: tit
   for (const f of dashboardFiles()) {
     for (const w of shown(f.json)) expect([f.uid, w.replace(/\{\{t:[A-Za-z0-9]+\}\}/g, "").replace(/\s+/g, "")]).toEqual([f.uid, ""]);
     // Each column a query names is a catalog key too, but the hidden Board path.
-    for (const q of rawQueries(f.json)) for (const m of q.matchAll(/\bas\s+("?)([^\s,"]+)\1/gi)) if (m[2] !== "board_path") expect(m[2]).toMatch(/^\{\{t:[A-Za-z0-9]+\}\}$/);
+    // `metric` is no word shown: Grafana names a series by that column's value, a chat's or a machine's name.
+    for (const q of rawQueries(f.json)) for (const m of q.matchAll(/\bas\s+("?)([^\s,"]+)\1/gi)) if (m[2] !== "board_path" && m[2] !== "metric") expect(m[2]).toMatch(/^\{\{t:[A-Za-z0-9]+\}\}$/);
   }
 });
 
@@ -1038,31 +1135,33 @@ test("[GF04][GF22] an edit after a successful dashboard write is never claimed a
   }
 }, SLOW);
 
-test("[X19][LG17] shipped spending panels distinguish unavailable prices from measured zero", async () => {
+test("[X19][LG17] shipped spending panels distinguish unavailable prices from measured zero; a turn whose engine never started is a measured zero", async () => {
   const r = await rig();
-  const today = ready(dashboardFiles().find(f => f.uid === "imprnt-hub-today")!, r.g.home);
-  const query = queriesOf(today).find(q => q.includes('as "Spent"'))!;
-  expect(await r.h.sql.unsafe(query)).toEqual([{ Spent: 0 }]);
-  await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'unknown', null, 'answered')`;
-  expect(await r.h.sql.unsafe(query)).toEqual([{ Spent: null }]);
-  await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'unknown', 0, 'answered')`;
-  expect(await r.h.sql.unsafe(query)).toEqual([{ Spent: null }]);
   const spending = ready(dashboardFiles().find(f => f.uid === "imprnt-hub-spending")!, r.g.home);
-  for (const q of queriesOf(spending).filter(q => q.includes('as "Cost"'))) {
-    const rows = await r.h.sql.unsafe(q);
-    expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.Cost).toBeNull();
+  const month = queryOf(spending, "This month so far");
+  expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
+  await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'never', null, 'not-started')`;
+  expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
+  await r.h.sql`delete from turns`;
+  await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'unknown', null, 'answered')`;
+  expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: null }]);
+  await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'unknown', 0, 'answered')`;
+  expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: null }]);
+  for (const title of ["Cost per day, by provider and how it pays", "Cost per person per day", "Cost per preset", "Cost per model"]) {
+    const rows = await r.h.sql.unsafe(queryOf(spending, title));
+    expect([title, rows.length > 0]).toEqual([title, true]);
+    for (const row of rows) expect([title, row.Cost]).toEqual([title, null]);
   }
-  await r.h.sql`delete from turns where cost is null`;
-  expect(await r.h.sql.unsafe(query)).toEqual([{ Spent: 0 }]);
+  expect((await r.h.sql.unsafe(queryOf(spending, "Turns with no price recorded")))[0]).toEqual({ Turns: "1" });
+  await r.h.sql`delete from turns where cost is null and ended = 'answered'`;
+  expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
 }, SLOW);
 
-for (const dashboard of ["today", "spending"]) test(`[X19] shipped ${dashboard} token totals distinguish incomplete measurements from measured zero`, async () => {
+for (const [dashboard, title] of [["today", "Tokens today"], ["spending", "Per day"]] as const) test(`[X19] shipped ${dashboard} token totals distinguish incomplete measurements from measured zero`, async () => {
   const r = await rig();
   const page = ready(dashboardFiles().find(f => f.uid === `imprnt-hub-${dashboard}`)!, r.g.home);
-  const queries = queriesOf(page).filter(q => q.includes('as "Input tokens"'));
-  expect(queries).toHaveLength(1);
-  const totals = async () => (await r.h.sql.unsafe(queries[0]!)).map((row: Record<string, unknown>) =>
+  const query = queryOf(page, title);
+  const totals = async () => (await r.h.sql.unsafe(query)).map((row: Record<string, unknown>) =>
     ["Input tokens", "Output tokens"].map(key => row[key] === null ? null : Number(row[key])));
   expect(await totals()).toEqual([]);
   await r.h.sql`insert into turns (at, preset_id, engine, model, input_tokens, output_tokens, ended)

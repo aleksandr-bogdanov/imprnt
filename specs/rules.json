@@ -5891,7 +5891,7 @@
   },
   "GF10": {
     "page": "217-grafana.md",
-    "heading": "What does it show?",
+    "heading": "The dashboards",
     "unit": "H13",
     "test": "auto"
   },
@@ -5970,6 +5970,102 @@
   "GF23": {
     "page": "217-grafana.md",
     "heading": "How is it installed, and who reaches it?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF24": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF25": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF26": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF27": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF28": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF29": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF30": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF31": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF32": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF33": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF34": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF35": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF36": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF37": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF38": {
+    "page": "217-grafana.md",
+    "heading": "What does it show?",
+    "unit": "H13",
+    "test": "auto"
+  },
+  "GF39": {
+    "page": "217-grafana.md",
+    "heading": "The dashboards",
     "unit": "H13",
     "test": "auto"
   },

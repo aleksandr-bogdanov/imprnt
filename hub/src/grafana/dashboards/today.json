@@ -10,20 +10,21 @@
   "editable": true,
   "timezone": "__HUB_ZONE__",
   "time": {
-    "from": "now-30d",
+    "from": "now/d",
     "to": "now"
   },
   "templating": {
     "list": [
       {
-        "name": "chat",
-        "label": "{{t:gfVarChat}}",
+        "name": "person",
+        "label": "{{t:gfVarPerson}}",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
           "uid": "imprnt-hub"
         },
-        "query": "select distinct chat from hub_v1_answers order by 1",
+        "query": "select person from hub_v1_people order by 1",
+        "multi": true,
         "includeAll": true,
         "allValue": "'__all__'",
         "current": {
@@ -33,14 +34,15 @@
         "refresh": 1
       },
       {
-        "name": "machine",
-        "label": "{{t:gfVarMachine}}",
+        "name": "chat",
+        "label": "{{t:gfVarChat}}",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
           "uid": "imprnt-hub"
         },
-        "query": "select distinct machine from hub_v1_machine_health order by 1",
+        "query": "select chat from hub_v1_chats where '__all__' in ($person) or person in ($person) order by 1",
+        "multi": true,
         "includeAll": true,
         "allValue": "'__all__'",
         "current": {
@@ -50,6 +52,9 @@
         "refresh": 1
       }
     ]
+  },
+  "annotations": {
+    "list": []
   },
   "panels": [
     {
@@ -65,14 +70,13 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "{{t:gfTodayAbout}}\n\n{{t:gfNarrowedChatMachine}}"
+        "content": "{{t:gfTodayAbout}}\n\n{{t:gfNarrowedPersonChat}}"
       }
     },
     {
       "id": 2,
-      "type": "table",
-      "title": "{{t:gfTodayMessages}}",
-      "description": "{{t:gfTodayMessagesAbout}}",
+      "title": "{{t:gfTodayAnswers}}",
+      "description": "{{t:gfTodayAnswersAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -80,8 +84,8 @@
       "gridPos": {
         "x": 0,
         "y": 3,
-        "w": 24,
-        "h": 8
+        "w": 4,
+        "h": 4
       },
       "targets": [
         {
@@ -93,15 +97,659 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by chat, person order by 3 desc, 1"
+          "rawSql": "select count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
     },
     {
       "id": 3,
-      "type": "table",
-      "title": "{{t:gfTodayTokens}}",
-      "description": "{{t:gfTodayTokensAbout}}",
+      "title": "{{t:gfTodayTypical}}",
+      "description": "{{t:gfTodayTypicalAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select percentile_cont(0.5) within group (order by waited_s) as \"{{t:gfColWaitTypicalInSeconds}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 4,
+      "title": "{{t:gfTodayP95}}",
+      "description": "{{t:gfTodayP95About}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select percentile_cont(0.95) within group (order by waited_s) as \"{{t:gfColWaitP95InSeconds}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 5,
+      "title": "{{t:gfTodayWaiting}}",
+      "description": "{{t:gfTodayWaitingAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where delivered_at is null and outcome is null and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 6,
+      "title": "{{t:gfTodayKeys}}",
+      "description": "{{t:gfTodayKeysAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where pays = 'key' and day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 7,
+      "title": "{{t:gfTodayPlan}}",
+      "description": "{{t:gfTodayPlanAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 3,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCostAtAPIPrices}}\" from hub_v1_turns where pays = 'plan' and day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 8,
+      "title": "{{t:gfTodayWarnings}}",
+      "description": "{{t:gfTodayWarningsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColWarnings}}\" from hub_v1_warnings"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 9,
+      "title": "{{t:gfTodayQuestions}}",
+      "description": "{{t:gfTodayQuestionsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 4,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColQuestions}}\" from hub_v1_questions where state = 'open' and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 10,
+      "title": "{{t:gfTodaySync}}",
+      "description": "{{t:gfTodaySyncAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select max(last_ok_at) as \"{{t:gfColLastGoodSync}}\" from hub_v1_sync_copies"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "dateTimeFromNow",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 11,
+      "title": "{{t:gfTodayHot}}",
+      "description": "{{t:gfTodayHotAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select max(temperature) as \"{{t:gfColTemperatureC}}\" from hub_v1_machine_health where at > now() - interval '2 hours'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "celsius",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 80
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 12,
+      "title": "{{t:gfTodayDisk}}",
+      "description": "{{t:gfTodayDiskAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select min(disk_free_gb) as \"{{t:gfColFreeDiskGB}}\" from hub_v1_machine_health where at > now() - interval '2 hours'"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "decgbytes",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 13,
+      "title": "{{t:gfTodayTurns}}",
+      "description": "{{t:gfTodayTurnsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 20,
+        "y": 7,
+        "w": 4,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 14,
+      "title": "{{t:gfTodayPerHour}}",
+      "description": "{{t:gfTodayPerHourAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -119,18 +767,46 @@
             "type": "grafana-postgresql-datasource",
             "uid": "imprnt-hub"
           },
-          "format": "table",
+          "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", case when count(input_tokens) = count(*) then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(output_tokens) = count(*) then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) group by chat, person order by 1"
+          "rawSql": "select $__timeGroupAlias(sent_at, 1h), chat as metric, count(*) as \"{{t:gfColMessages}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     },
     {
-      "id": 4,
-      "type": "stat",
-      "title": "{{t:gfTodaySpent}}",
-      "description": "{{t:gfTodaySpentAbout}}",
+      "id": 15,
+      "title": "{{t:gfTodayMessages}}",
+      "description": "{{t:gfTodayMessagesAbout}}",
       "datasource": {
         "type": "grafana-postgresql-datasource",
         "uid": "imprnt-hub"
@@ -138,7 +814,7 @@
       "gridPos": {
         "x": 0,
         "y": 19,
-        "w": 24,
+        "w": 12,
         "h": 8
       },
       "targets": [
@@ -151,9 +827,59 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select case when count(cost) = count(*) then coalesce(sum(cost), 0) end as \"{{t:gfColSpent}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine))"
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", count(*) as \"{{t:gfColMessages}}\", percentile_cont(0.5) within group (order by waited_s) as \"{{t:gfColWaitTypicalInSeconds}}\", max(waited_s) as \"{{t:gfColWaitLongestInSeconds}}\" from hub_v1_answers where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by chat, person order by 3 desc, 1"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 16,
+      "title": "{{t:gfTodayTokens}}",
+      "description": "{{t:gfTodayTokensAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", case when count(*) filter (where input_tokens is null) = 0 then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(*) filter (where cached_tokens is null) = 0 then sum(cached_tokens) end as \"{{t:gfColCachedInputTokens}}\", case when count(*) filter (where output_tokens is null) = 0 then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\", case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\", count(*) filter (where unpriced) as \"{{t:gfColTurnsWithNoPriceRecorded}}\" from hub_v1_turns where day = (select today from hub_v1_zone) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by chat, person order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     }
   ]
 }
