@@ -640,7 +640,7 @@ export const SCHEMA = [
 
 export const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",
   "people", "accounts", "bots", "discord_servers", "chats", "messages", "files", "posts", "strangers", "model_efforts", "models_seen", "cards", "questions", "in_touch",
-  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, "hub_zone", "health_samples"];
+  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, "hub_zone", "health_samples", "hub_words"];
 
 /** A catalog line, kept as its key and slots so the Board shows it in the household's language. */
 /** A slot may hold another line, as a history entry holds the warning it is about. */

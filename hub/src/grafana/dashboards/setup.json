@@ -1,0 +1,446 @@
+{
+  "uid": "imprnt-hub-setup",
+  "title": "{{t:gfSetupTitle}}",
+  "description": "{{t:gfSetupAbout}}",
+  "style": "light",
+  "tags": [
+    "imprnt-hub"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "__HUB_ZONE__",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "person",
+        "label": "{{t:gfVarPerson}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select person from hub_v1_people order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "chat",
+        "label": "{{t:gfVarChat}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select chat from hub_v1_chats where '__all__' in ($person) or person in ($person) order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "{{t:gfNoteSetupName}}",
+        "enable": true,
+        "iconColor": "blue",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'setup' and $__timeFilter(time) and ('__all__' in ($chat) or chat in ($chat)) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteSettingsName}}",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'settings' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteWarningName}}",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'warning' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteUpdateName}}",
+        "enable": true,
+        "iconColor": "green",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'update' and $__timeFilter(time) order by time"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "text",
+      "title": "",
+      "description": "{{t:gfAboutPanel}}",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 3
+      },
+      "options": {
+        "mode": "markdown",
+        "content": "{{t:gfSetupAbout}}\n\n{{t:gfNarrowedPersonChat}}"
+      }
+    },
+    {
+      "id": 2,
+      "title": "{{t:gfSetupDay}}",
+      "description": "{{t:gfSetupDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(asked_at, 1d), chat as metric, count(*) as \"{{t:gfColChanges}}\" from hub_v1_requests where kind = 'change' and $__timeFilter(asked_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "{{t:gfSetupPresets}}",
+      "description": "{{t:gfSetupPresetsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), preset as metric, count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "{{t:gfSetupChanges}}",
+      "description": "{{t:gfSetupChangesAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select asked_at as \"{{t:gfColAsked}}\", chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", changed as \"{{t:gfColChanged}}\", preset as \"{{t:gfColPreset}}\", state as \"{{t:gfColState}}\", step as \"{{t:gfColStep}}\", seconds as \"{{t:gfColSeconds}}\" from hub_v1_requests where kind = 'change' and $__timeFilter(asked_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by asked_at desc"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 5,
+      "title": "{{t:gfSetupNow}}",
+      "description": "{{t:gfSetupNowAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", platform as \"{{t:gfColPlatform}}\", machine as \"{{t:gfColMachine}}\", preset as \"{{t:gfColPreset}}\", engine as \"{{t:gfColEngine}}\", model as \"{{t:gfColModel}}\", effort as \"{{t:gfColEffort}}\", state as \"{{t:gfColState}}\", paused as \"{{t:gfColPaused}}\", last_message_at as \"{{t:gfColLastMessage}}\" from hub_v1_chats where ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 6,
+      "title": "{{t:gfSetupSettings}}",
+      "description": "{{t:gfSetupSettingsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), count(*) as \"{{t:gfColSettingsVersions}}\" from hub_v1_settings where $__timeFilter(at) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "{{t:gfSetupEngines}}",
+      "description": "{{t:gfSetupEnginesAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 29,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select machine as \"{{t:gfColMachine}}\", engine as \"{{t:gfColEngine}}\", version as \"{{t:gfColVersion}}\", problem as \"{{t:gfColProblem}}\" from hub_v1_engines order by 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ]
+}

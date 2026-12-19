@@ -52,7 +52,7 @@ import { joinedTo } from "../machines/joined.ts";
 import { fileFor } from "../machines/files.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
 import { syncedCopies } from "../sync/copies.ts";
-import { providerPage, providerPress, providersSection } from "../logins/board.ts";
+import { providerPage, providerPress, providersOf, providersSection } from "../logins/board.ts";
 import { codeFor } from "../logins/command.ts";
 import { filesCaller, filesEndpoint, filesRoute, forgetAnswers, gitEndpoint, sweepGitFiles } from "../sync/serve.ts";
 import { askSyncNow } from "../sync/requests.ts";
@@ -507,7 +507,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const providerView = async (id: string, notice?: string, sent?: number) => {
     const page = pageOf();
     const at = up;
-    if (at) page.charts = frame(page, at, FRAMED.provider);
+    // Spending narrowed to this provider, never the whole household's (GF09).
+    const provider = providersOf(readSettings(home.settings).agents).find((x) => x.id === id)?.provider;
+    if (at && provider) page.charts = frame(page, at, FRAMED.provider, { provider });
     const body = await read((q) => providerPage(q, page, readSettings(home.settings), machine, id, clock.now(), notice, sent));
     if (body === undefined) return html(emptyPage(page, "providersHeading", "storeUnreadable"), page);
     if (body === null) return missing();

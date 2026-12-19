@@ -16,14 +16,15 @@
   "templating": {
     "list": [
       {
-        "name": "chat",
-        "label": "{{t:gfVarChat}}",
+        "name": "person",
+        "label": "{{t:gfVarPerson}}",
         "type": "query",
         "datasource": {
           "type": "grafana-postgresql-datasource",
           "uid": "imprnt-hub"
         },
-        "query": "select distinct chat from hub_v1_answers order by 1",
+        "query": "select person from hub_v1_people order by 1",
+        "multi": true,
         "includeAll": true,
         "allValue": "'__all__'",
         "current": {
@@ -31,6 +32,126 @@
           "value": "$__all"
         },
         "refresh": 1
+      },
+      {
+        "name": "chat",
+        "label": "{{t:gfVarChat}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select chat from hub_v1_chats where '__all__' in ($person) or person in ($person) order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      },
+      {
+        "name": "provider",
+        "label": "{{t:gfVarProvider}}",
+        "type": "query",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "query": "select distinct provider from hub_v1_turns where provider is not null order by 1",
+        "multi": true,
+        "includeAll": true,
+        "allValue": "'__all__'",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "refresh": 1
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "name": "{{t:gfNoteSetupName}}",
+        "enable": true,
+        "iconColor": "blue",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'setup' and $__timeFilter(time) and ('__all__' in ($chat) or chat in ($chat)) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteSettingsName}}",
+        "enable": true,
+        "iconColor": "purple",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'settings' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteWarningName}}",
+        "enable": true,
+        "iconColor": "red",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'warning' and $__timeFilter(time) order by time"
+        }
+      },
+      {
+        "name": "{{t:gfNoteUpdateName}}",
+        "enable": true,
+        "iconColor": "green",
+        "datasource": {
+          "type": "grafana-postgresql-datasource",
+          "uid": "imprnt-hub"
+        },
+        "target": {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, text, tags from hub_v1_annotations where kind = 'update' and $__timeFilter(time) order by time"
+        }
       }
     ]
   },
@@ -48,12 +169,862 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "{{t:gfSpendAbout}}\n\n{{t:gfNarrowedChat}}"
+        "content": "{{t:gfSpendAbout}}\n\n{{t:gfNarrowedPersonChat}}"
       }
     },
     {
       "id": 2,
-      "type": "table",
+      "title": "{{t:gfSpendDay}}",
+      "description": "{{t:gfSpendDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), provider || ' · ' || pays as metric, case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "{{t:gfSpendKeysDay}}",
+      "description": "{{t:gfSpendKeysDayAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 3,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) and pays = 'key' group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "{{t:gfSpendRunning}}",
+      "description": "{{t:gfSpendRunningAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select time, pays as metric, sum(\"{{t:gfColCost}}\") over (partition by pays order by time) as \"{{t:gfColCost}}\" from (select $__timeGroupAlias(at, 1d), pays, case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2) d order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "{{t:gfSpendPerson}}",
+      "description": "{{t:gfSpendPersonAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 11,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), person as metric, case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "{{t:gfSpendPreset}}",
+      "description": "{{t:gfSpendPresetAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select preset as \"{{t:gfColPreset}}\", case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1 order by 2 desc nulls last"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "bargauge",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "displayMode": "gradient",
+        "orientation": "horizontal",
+        "showUnfilled": true,
+        "valueMode": "color",
+        "namePlacement": "left",
+        "sizing": "auto"
+      }
+    },
+    {
+      "id": 7,
+      "title": "{{t:gfSpendModel}}",
+      "description": "{{t:gfSpendModelAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 19,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select reported_model as \"{{t:gfColModel}}\", case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1 order by 2 desc nulls last"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "piechart",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": true
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "values": [
+            "value",
+            "percent"
+          ]
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "title": "{{t:gfSpendTokens}}",
+      "description": "{{t:gfSpendTokensAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, $__interval), case when count(*) filter (where input_tokens is null) = 0 then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(*) filter (where cached_tokens is null) = 0 then sum(cached_tokens) end as \"{{t:gfColCachedInputTokens}}\", case when count(*) filter (where output_tokens is null) = 0 then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "{{t:gfSpendCache}}",
+      "description": "{{t:gfSpendCacheAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 27,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, $__interval), engine as metric, 100.0 * case when count(*) filter (where cached_tokens is null) = 0 then sum(cached_tokens) end / nullif(case when count(*) filter (where cached_tokens is null) = 0 then sum(cached_tokens) end + case when count(*) filter (where input_tokens is null) = 0 then sum(input_tokens) end, 0) as \"{{t:gfColCachedShare}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "percent"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "{{t:gfSpendPerAnswer}}",
+      "description": "{{t:gfSpendPerAnswerAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), preset as metric, avg(cost) as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) and not background and ended = 'answered' group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "title": "{{t:gfSpendBackground}}",
+      "description": "{{t:gfSpendBackgroundAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), case when count(*) filter (where unpriced and not background) = 0 then coalesce(sum(cost) filter (where not background), 0) end as \"{{t:gfColAnsweringPeople}}\", case when count(*) filter (where unpriced and background and worker is null) = 0 then coalesce(sum(cost) filter (where background and worker is null), 0) end as \"{{t:gfColBackgroundWork}}\", case when count(*) filter (where unpriced and worker is not null) = 0 then coalesce(sum(cost) filter (where worker is not null), 0) end as \"{{t:gfColWorkers}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "bars",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 80,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "title": "{{t:gfSpendPrice}}",
+      "description": "{{t:gfSpendPriceAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 43,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "time_series",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select $__timeGroupAlias(at, 1d), preset as metric, 1e6 * case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end / nullif(sum(coalesce(input_tokens, 0) + coalesce(cached_tokens, 0) + coalesce(output_tokens, 0)), 0) as \"{{t:gfColCostPerMillionTokens}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2 order by 1"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "pointSize": 4,
+            "showPoints": "auto",
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "type": "timeseries",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "title": "{{t:gfSpendMonth}}",
+      "description": "{{t:gfSpendMonthAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 43,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where at >= date_trunc('month', now()) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 14,
+      "title": "{{t:gfSpendForecast}}",
+      "description": "{{t:gfSpendForecastAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 43,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end / greatest(date_part('day', now()), 1) * date_part('day', date_trunc('month', now()) + interval '1 month' - interval '1 day') as \"{{t:gfColCost}}\" from hub_v1_turns where at >= date_trunc('month', now()) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider))"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "unit": "currencyUSD",
+          "decimals": 2,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 15,
+      "title": "{{t:gfSpendUnpriced}}",
+      "description": "{{t:gfSpendUnpricedAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 51,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) and unpriced"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 16,
+      "title": "{{t:gfSpendNotRun}}",
+      "description": "{{t:gfSpendNotRunAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 51,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) and input_tokens is null and output_tokens is null and cost is null"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {},
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          }
+        },
+        "overrides": []
+      },
+      "type": "stat",
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none",
+        "graphMode": "none",
+        "textMode": "value",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 17,
       "title": "{{t:gfSpendPerDay}}",
       "description": "{{t:gfSpendPerDayAbout}}",
       "datasource": {
@@ -62,7 +1033,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 3,
+        "y": 55,
         "w": 24,
         "h": 8
       },
@@ -76,13 +1047,23 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select day as \"{{t:gfColDay}}\", case when count(cost) = count(*) then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\", case when count(input_tokens) = count(*) then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(output_tokens) = count(*) then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($chat) or chat in ($chat)) group by day order by day"
+          "rawSql": "select day as \"{{t:gfColDay}}\", case when count(*) filter (where unpriced and pays = 'key') = 0 then coalesce(sum(cost) filter (where pays = 'key'), 0) end as \"{{t:gfColSpentOnKeys}}\", case when count(*) filter (where unpriced and pays = 'plan') = 0 then coalesce(sum(cost) filter (where pays = 'plan'), 0) end as \"{{t:gfColCostAtAPIPrices}}\", case when count(*) filter (where input_tokens is null) = 0 then sum(input_tokens) end as \"{{t:gfColInputTokens}}\", case when count(*) filter (where cached_tokens is null) = 0 then sum(cached_tokens) end as \"{{t:gfColCachedInputTokens}}\", case when count(*) filter (where output_tokens is null) = 0 then sum(output_tokens) end as \"{{t:gfColOutputTokens}}\", count(*) filter (where unpriced) as \"{{t:gfColTurnsWithNoPriceRecorded}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by day order by day desc"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
-      "id": 3,
-      "type": "table",
+      "id": 18,
       "title": "{{t:gfSpendPerChat}}",
       "description": "{{t:gfSpendPerChatAbout}}",
       "datasource": {
@@ -91,7 +1072,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 11,
+        "y": 63,
         "w": 24,
         "h": 8
       },
@@ -105,13 +1086,23 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", case when count(cost) = count(*) then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($chat) or chat in ($chat)) group by chat, person order by 3 desc"
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", count(*) as \"{{t:gfColTurns}}\", case when count(*) filter (where unpriced and pays = 'key') = 0 then coalesce(sum(cost) filter (where pays = 'key'), 0) end as \"{{t:gfColSpentOnKeys}}\", case when count(*) filter (where unpriced and pays = 'plan') = 0 then coalesce(sum(cost) filter (where pays = 'plan'), 0) end as \"{{t:gfColCostAtAPIPrices}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by chat, person order by 5 desc nulls last, 4 desc nulls last"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     },
     {
-      "id": 4,
-      "type": "table",
+      "id": 19,
       "title": "{{t:gfSpendPerModel}}",
       "description": "{{t:gfSpendPerModelAbout}}",
       "datasource": {
@@ -120,7 +1111,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 19,
+        "y": 71,
         "w": 24,
         "h": 8
       },
@@ -134,9 +1125,98 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select engine as \"{{t:gfColEngine}}\", model as \"{{t:gfColModel}}\", case when count(cost) = count(*) then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\", count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($chat) or chat in ($chat)) group by engine, model order by 3 desc"
+          "rawSql": "select engine as \"{{t:gfColEngine}}\", reported_model as \"{{t:gfColModel}}\", pays as \"{{t:gfColPays}}\", case when count(*) filter (where unpriced) = 0 then coalesce(sum(cost), 0) end as \"{{t:gfColCost}}\", count(*) as \"{{t:gfColTurns}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2, 3 order by 4 desc nulls last"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 20,
+      "title": "{{t:gfSpendTop}}",
+      "description": "{{t:gfSpendTopAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 79,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select at as \"{{t:gfColTime}}\", chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", preset as \"{{t:gfColPreset}}\", input_tokens as \"{{t:gfColInputTokens}}\", cached_tokens as \"{{t:gfColCachedInputTokens}}\", output_tokens as \"{{t:gfColOutputTokens}}\", cost as \"{{t:gfColCost}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) and cost is not null order by cost desc limit 20"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 21,
+      "title": "{{t:gfSpendVersions}}",
+      "description": "{{t:gfSpendVersionsAbout}}",
+      "datasource": {
+        "type": "grafana-postgresql-datasource",
+        "uid": "imprnt-hub"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 87,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-postgresql-datasource",
+            "uid": "imprnt-hub"
+          },
+          "format": "table",
+          "rawQuery": true,
+          "editorMode": "code",
+          "rawSql": "select engine as \"{{t:gfColEngine}}\", engine_version as \"{{t:gfColEngineVersion}}\", count(*) as \"{{t:gfColTurns}}\", avg(input_tokens + coalesce(cached_tokens, 0)) as \"{{t:gfColInputPerTurn}}\", avg(cost) as \"{{t:gfColCostPerTurn}}\" from hub_v1_turns where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($provider) or provider in ($provider)) group by 1, 2 order by 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {}
+        },
+        "overrides": []
+      },
+      "type": "table",
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
     }
   ]
 }

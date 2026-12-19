@@ -17,9 +17,12 @@ const variableQuery = (v: Variable): string | null => {
 const isQuery = (v: Variable) => v.type === undefined || v.type === "query";
 const panels = (ps: Panel[]): string[] => ps.flatMap((p) => [...(p.targets ?? []).flatMap((t) => t.rawSql ? [t.rawSql] : []), ...panels(p.panels ?? [])]);
 
-/** Every panel's queries, collapsed rows included, and SQL query variables (not custom/constant text). */
+/** The annotation queries a dashboard marks its charts with, such as setup changes and warnings (GF24). */
+const annotations = (dash: Dashboard): string[] => ((dash.annotations as { list?: { target?: { rawSql?: string } }[] } | undefined)?.list ?? []).flatMap((a) => a.target?.rawSql ? [a.target.rawSql] : []);
+
+/** Every panel's queries, collapsed rows included, its annotations' queries, and SQL query variables (not custom/constant text). */
 export function rawQueries(dash: Dashboard): string[] {
-  return [...panels((dash.panels as Panel[] | undefined) ?? []), ...variables(dash).filter(isQuery).flatMap((v) => variableQuery(v) ?? [])];
+  return [...panels((dash.panels as Panel[] | undefined) ?? []), ...annotations(dash), ...variables(dash).filter(isQuery).flatMap((v) => variableQuery(v) ?? [])];
 }
 
 const quoted = (v: Value) => `'${String(v).replace(/'/g, "''")}'`;
@@ -158,7 +161,7 @@ export async function failingQueries(reader: SQL, dash: Dashboard, now: Date): P
   }
   const all: Selection = { ...selected };
   for (const v of vars) if (v.includeAll) all[v.name] = "$__all";
-  for (const q of panels((dash.panels as Panel[] | undefined) ?? [])) {
+  for (const q of [...panels((dash.panels as Panel[] | undefined) ?? []), ...annotations(dash)]) {
     for (const pick of [selected, all]) {
       try { await read(reader, expanded(q, vars, pick, from, now)); }
       catch { failed++; break; }
