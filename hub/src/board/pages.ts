@@ -128,7 +128,8 @@ function warningCard(page: Page, d: StatusData, w: Warning): { html: string; gro
   // page; a missing program at its setups in Agents.
   const tool = subject.match(/^tool-(?:keys|logins)\/(\d+)\//);
   const there = w.kind === "secret-not-set" ? (tool ? `/settings/people/${tool[1]}#tools` : `/settings/keys#secret-${esc(subject.replace(/[^a-zA-Z0-9-]/g, "-"))}`)
-    : w.kind === "engine-missing" ? `/settings/agents#engine-${esc(subject.split("/").at(-1) ?? "")}` : "";
+    : w.kind === "engine-missing" ? `/settings/agents#engine-${esc(subject.split("/").at(-1) ?? "")}`
+    : w.kind === "harvest-behind" || w.kind === "harvest-failed" ? `/chats/${esc(subject)}#harvest` : "";
   const go = there ? `<a class="btn quiet" href="${there}">${t(page, "buttonOpen")}</a>` : "";
   // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
   const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
@@ -136,7 +137,9 @@ function warningCard(page: Page, d: StatusData, w: Warning): { html: string; gro
   const fix = FIX_KINDS.has(w.kind) ? `<form method="post" action="/fix"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "buttonFixWithAgent")}</button></form>` : "";
   const docker = w.kind === "grafana-no-docker" ? installDockerButton(page) : "";
   const seen = SEEN_KINDS.has(w.kind) ? `<form method="post" action="/seen"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit" class="quiet">${t(page, "seen")}</button></form>` : "";
-  const actions = use + retry + logIn + council + fix + docker + go + seen;
+  // A failed harvest has Try again beside its error (HV22 HV36).
+  const again = w.kind === "harvest-failed" ? `<form method="post" action="/chats/${esc(subject)}/harvest-again"><button type="submit">${t(page, "buttonTryAgain")}</button></form>` : "";
+  const actions = use + retry + logIn + council + again + fix + docker + go + seen;
   const todo = warningTodo(w, !!logIn, !!r);
   const said = s(page, todo);
   const group = actions ? 0 : said && !INFO_TODOS.has(todo.key) ? 1 : 2;

@@ -325,7 +325,7 @@ export async function resumeZoneWork(deps: KindDeps): Promise<void> {
 
 
 /** One line of a turn's receipts: the commits of one write, or what Vault Check after the turn committed and found that it did not find before. */
-interface Receipt { checked?: number; commits?: string[]; problems?: Problem[] }
+interface Receipt { checked?: number; commits?: string[]; problems?: Problem[]; harvest?: { action?: string; status?: string } }
 
 /**
  * Tells every taken receipts file in its chat, as one line with Undo of all its commits and Show changes (X32 SZ17
@@ -355,7 +355,9 @@ export async function tellReceipts(d: { sql: SQL; clock: Clock; home: Home; sett
     if (!said) continue;
     // A file whose line cannot be stored now waits for a later tick; the files after it are told meanwhile. Its Undo
     // takes the newest first.
-    try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said)); } catch { continue; }
+    // A harvest's saves are told as the harvest's own Saved line, with the same buttons (HV13).
+    const harvest = receipts.some((r) => r.harvest?.action === "finish" && r.harvest.status === "saved");
+    try { await d.sql.begin(async (tx) => tell(tx, d, identity, Number(person), chat, commits.reverse(), problems, said, harvest)); } catch { continue; }
     rmSync(file, { force: true });
   }
 }
@@ -374,7 +376,7 @@ async function changesOf(d: { sql: SQL; clock: Clock; home: Home; programs?: Mac
 
 const CHANGES: Record<string, LineKey> = { new: "writeNew", changed: "writeChanged", removed: "writeRemoved" };
 
-async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges): Promise<void> {
+async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: string }, identity: string, person: number, chat: number, commits: string[], found: Problem[], said: CoreChanges, harvest = false): Promise<void> {
   const row = (await tx`select * from chats where id = ${chat}` as Parameters<typeof storeLine>[2][])[0];
   // The turn is marked told with its line, even when a retry copied its receipt under another filename.
   if (!row || !(await tx`insert into told (cause, person, at) values (${`write-line|${identity}`}, ${person}, ${d.clock.now()}) on conflict do nothing returning person`).length) return;
@@ -383,7 +385,9 @@ async function tell(tx: SQL, d: { clock: Clock; settingsFile: string; machine?: 
   if (!commits.length) return void await storeLong(tx, row, "writeProblemsList", { problems: problems.join("\n") }, d.clock.now());
   const notes = said.notes.map((n) => line("writeNote", { note: n.title, how: [line(CHANGES[n.change] ?? "writeChanged"), line(n.shared ? "writeShared" : "writeOwn"),
     ...(n.removed ? [n.removed === 1 ? line("writeTakenOutOne") : line("writeTakenOut", { n: n.removed })] : [])].join(", ") }));
-  const saved = notes.length ? line("zoneSaved", { notes: notes.join(" · ") }) : line("writeNoNote");
+  const titles = (change: string) => said.notes.filter((n) => n.change === change).map((n) => n.title).join(", ");
+  const parts = [titles("changed") && line("harvestUpdated", { titles: titles("changed") }), titles("new") && line("harvestNew", { titles: titles("new") })].filter(Boolean).join(" ");
+  const saved = harvest && parts ? line("lineHarvestSaved", { parts }) : notes.length ? line("zoneSaved", { notes: notes.join(" · ") }) : line("writeNoNote");
   const shows = problems.length ? line("writeSavedProblems", { saved, problems: problems.join("; ") }) : saved;
   // Too long for one message: every note and every problem one a line, in posts of their own (X32).
   const whole = { notes: notes.length ? notes.join("\n") : saved, problems: listed };

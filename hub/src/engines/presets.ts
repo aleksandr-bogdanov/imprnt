@@ -209,6 +209,10 @@ export interface PersonSetup {
   councils?: Record<string, SeatSetting[]>;
   /** How many seats of their own default setup sit when they have no default council (CO07). */
   seats?: number;
+  /** The model their chats are harvested with; none is each chat's own model (HV31). */
+  harvestModel?: string;
+  /** Whether the line of a daily harvest that saved notes comes with a notification; none is on (X32). */
+  harvestAlert?: "on" | "off";
 }
 
 /** One seat of a saved council: a preset by ID, optionally a model it offers, a machine and an angle (CO07 CO09). */
@@ -363,8 +367,9 @@ export function agentsFromFile(raw: Record<string, unknown>): { agents: Agents }
   if (raw.people !== undefined) {
     if (typeof raw.people !== "object" || raw.people === null || Array.isArray(raw.people)) return { reason: line("badPeople") };
     for (const [person, s] of Object.entries(raw.people as Record<string, unknown>)) {
-      if (typeof s !== "object" || s === null || Array.isArray(s) || Object.keys(s).some((k) => !["preset", "model", "machine", "mcp", "fallback", "plugins", "council", "councils", "seats"].includes(k))) return { reason: line("badPeople") };
+      if (typeof s !== "object" || s === null || Array.isArray(s) || Object.keys(s).some((k) => !["preset", "model", "machine", "mcp", "fallback", "plugins", "council", "councils", "seats", "harvestModel", "harvestAlert"].includes(k))) return { reason: line("badPeople") };
       const one = s as Record<string, unknown>;
+      if ((one.harvestModel !== undefined && typeof one.harvestModel !== "string") || (one.harvestAlert !== undefined && one.harvestAlert !== "on" && one.harvestAlert !== "off")) return { reason: line("badPeople") };
       if ((one.preset !== undefined && typeof one.preset !== "string") || (one.model !== undefined && typeof one.model !== "string")) return { reason: line("badPeople") };
       if (one.mcp !== undefined && (typeof one.mcp !== "object" || one.mcp === null || Array.isArray(one.mcp))) return { reason: line("badPeople") };
     }
@@ -483,6 +488,14 @@ export function setHouseholdMachine(a: Agents, machine: string): Changed {
   const id = machine.trim();
   if (id && !WORD.test(id)) return { refused: line("defaultNotSaved", { reason: line("badHouseholdMachine") }) };
   return { agents: { ...a, householdMachine: id || null }, said: line("settingsSaved") };
+}
+
+/** Sets the model one person's chats are harvested with, empty for each chat's own, and their report alert (HV31 X32). */
+export function setHarvest(a: Agents, person: string, s: { model: string; alert: string }): Changed {
+  const own: PersonSetup = { ...(a.people[person] ?? {}) };
+  if (s.model.trim()) own.harvestModel = s.model.trim(); else delete own.harvestModel;
+  if (s.alert === "off") own.harvestAlert = "off"; else delete own.harvestAlert;
+  return { agents: { ...a, people: { ...a.people, [person]: own } }, said: line("settingsSaved") };
 }
 
 /** Sets one person's own default setup, model and machine; an empty part goes back to the household's (EN07). */

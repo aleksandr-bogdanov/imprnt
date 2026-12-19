@@ -392,6 +392,17 @@ export const SCHEMA = [
   // Hub lines and question versions are harvested independently of the person's message IDs (HV07).
   `alter table posts add column if not exists harvested boolean not null default false`,
   `alter table questions add column if not exists harvested text`,
+  // A chat kept out of every harvest, its own longer harvest time limit in minutes (null: the household's), and its last
+  // harvest's failure, with whether it tries again, until a later harvest of it works (HV05 HV15 HV22 HV36).
+  `alter table chats add column if not exists never_harvest boolean not null default false`,
+  `alter table chats add column if not exists harvest_limit integer`,
+  `alter table chats add column if not exists harvest_failed jsonb`,
+  // Each day a piece of daily work ran, by its name and the date its time passed on (HV01 HV04).
+  `create table if not exists daily_runs (
+     work text not null,
+     day text not null,
+     at timestamptz not null,
+     primary key (work, day))`,
   // The parts of a turn's own answer, which the message already holds whole: a readable history shows that answer once
   // and keeps every other post of the message, such as a notice or a sent file's caption (X25).
   `alter table posts add column if not exists own_answer boolean not null default false`,
@@ -640,7 +651,7 @@ export const SCHEMA = [
 
 export const TABLES = ["warnings", "history", "checks", "machine_reports", "gaps", "turns", "chart_history_moves", "engine_versions",
   "people", "accounts", "bots", "discord_servers", "chats", "messages", "files", "posts", "strangers", "model_efforts", "models_seen", "cards", "questions", "in_touch",
-  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, "hub_zone", "health_samples"];
+  "chat_steps", "jobs", "requests", "tombstones", "turn_records", "engine_processes", "logins", "windows", "told", "plan_logins", "voices", "uploads", "tool_logins", "tool_signins", "tool_asks", ...MACHINE_TABLES, ...WORKER_TABLES, ...SLOT_TABLES, ...SYNC_TABLES, ...MESSAGE_TABLES, ...COUNCIL_TABLES, "zone_rules_pending", "skill_folders", "daily_runs", ...BACKUP_TABLES, ...SECRET_TABLES, ...REPAIR_TABLES, "hub_zone", "health_samples"];
 
 /** A catalog line, kept as its key and slots so the Board shows it in the household's language. */
 /** A slot may hold another line, as a history entry holds the warning it is about. */

@@ -17,7 +17,7 @@ import { linkFree, machineLogin, type Home } from "../home.ts";
 import { listening, widerParts, type Listening } from "../listen.ts";
 import type { Log } from "../log.ts";
 import type { Machine } from "../prerequisites.ts";
-import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setHouseholdMachine, setLines, setLogin, setPerson, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
+import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setHouseholdMachine, setLines, setLogin, setPerson, setHarvest, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
 import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
 import { cannotLeave, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
@@ -1006,7 +1006,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (!result) return missing();
       return await chatView(Number(result.chat), line(result.stopped ? "jobStopSent" : "jobStopNotSent"));
     }
-    const act = path.match(/^\/chats\/(\d+)\/(reopen|compact|reconnect|pause|resume|restart|compaction|setup|kept)$/);
+    const act = path.match(/^\/chats\/(\d+)\/(reopen|compact|reconnect|pause|resume|restart|compaction|setup|kept|never-harvest|harvest-limit|harvest-again)$/);
     if (act) {
       const said = await read((q) => chatAction(q, home, Number(act[1]), act[2]!, form, clock.now()));
       if (said === undefined) return await chatView(Number(act[1]), line("storeUnreadable"));
@@ -1064,6 +1064,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
         "/presets/machine": (a) => setHouseholdMachine(a, text("machine")),
         "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), model: text("model"), machine: text("machine"), fallback: text("fallback") }),
+        // The model a person's chats are harvested with, and whether the daily harvest's line alerts them (HV31 X32).
+        "/presets/harvest": (a) => setHarvest(a, text("person"), { model: text("harvest-model"), alert: text("harvest-alert") }),
         // A person's default council, named councils and default seats (CO07 CO09).
         "/presets/councils": (a) => setCouncils(a, text("person"), { council: text("council"), councils: text("councils"), seats: text("seats") }),
         // Page 208's settings on the Board (X16): a plan preset's three lines and the plan logins.
@@ -1079,7 +1081,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const change = changes[path];
       if (!change) return missing();
       // A person's own default is kept by their id, and only for one of the household's people in the store.
-      if ((path === "/presets/person" || path === "/presets/tool" || path === "/presets/councils") && !names[text("person")]) return missing();
+      if ((path === "/presets/person" || path === "/presets/tool" || path === "/presets/councils" || path === "/presets/harvest") && !names[text("person")]) return missing();
       let switched: Awaited<ReturnType<typeof switchChats>> | null = null as Awaited<ReturnType<typeof switchChats>> | null;
       // A tool's login made for an address the saved settings no longer give it is retired under the same lock (LG29).
       const saved = await read((q) => underSettingsLock(q, async (tx) => {

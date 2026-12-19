@@ -1,6 +1,8 @@
 import type { SQL } from "bun";
 import { ask, correct, QUIET, QuestionRefused, type KindDeps, type QuestionRow } from "../chat/questions.ts";
 import { chatOf, request, type RequestKind } from "../chat/lifecycle.ts";
+import { timeOn } from "../daily.ts";
+import { thisMachine } from "../machines/joined.ts";
 import { turnIn } from "../chat/asker.ts";
 import { nameKey } from "../chat/names.ts";
 import type { ChatRow } from "../chat/posts.ts";
@@ -10,7 +12,6 @@ import { systemClock } from "../clock.ts";
 import { modelsOf, presetId, presetName, presetNamedBy } from "../engines/presets.ts";
 import { cachedEfforts } from "../engines/efforts.ts";
 import { machineLogin } from "../home.ts";
-import { thisMachine } from "../machines/joined.ts";
 import { readSettings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
 import { line, type Line } from "../text/catalog.ts";
@@ -33,6 +34,9 @@ export const CHAT_TOOLS: HubTool[] = [
   { name: "chat_archive", description: line("mcpArchiveAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_reopen", description: line("mcpReopenAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_compact", description: line("mcpCompactAbout"), inputSchema: { type: "object", properties: { chat: chatArg, keep: { type: "string", description: line("mcpKeepArg") } }, additionalProperties: false } },
+  { name: "chat_harvest", description: line("mcpHarvestAbout"), inputSchema: { type: "object", properties: {
+    from: { type: "string", description: line("mcpHarvestFromArg") }, model: { type: "string", description: line("mcpHarvestModelArg") },
+  }, additionalProperties: false } },
   { name: "chat_reconnect", description: line("mcpReconnectAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_delete", description: line("mcpDeleteAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_retry", description: line("mcpRetryAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
@@ -85,6 +89,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
         return text(line("mcpNewAsked", { question: id, quiet: QUIET }));
       } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
     }
+    if (name === "chat_harvest") return await harvest(ctx, sql, person, args, at);
     const chat = await target(sql, ctx, person, args.chat);
     if (typeof chat === "string") return text(chat, true);
     const asked = async (kind: RequestKind, extra: Record<string, unknown> = {}) => {
@@ -155,4 +160,21 @@ async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: nu
     else await ask(deps, { chat: ctx.chat!, person, kind: "setup-change", proposal }, at);
   } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
   return text(line("mcpChangeAsked", { chat: chat.name, quiet: QUIET }));
+}
+
+/**
+ * A person's ask to harvest the chat the turn runs in, in any words (HV02): the Hub's own harvest, asked of the chats,
+ * which say at once that it runs, or that it runs again from a point or with a model, or, in a chat set to never
+ * harvest, where to change that, and then harvest nothing (HV26 HV38 HV05 HV06).
+ */
+async function harvest(ctx: McpContext, sql: SQL, person: number, args: Record<string, unknown>, at: Date): Promise<Record<string, unknown>> {
+  const chat = (await chatOf(sql, ctx.chat!))!;
+  const words = (k: string) => (typeof args[k] === "string" && (args[k] as string).trim() ? (args[k] as string).trim() : undefined);
+  const point = words("from");
+  // A date alone is that day's start in the household's zone.
+  const from = point === undefined ? null : /^\d{4}-\d{2}-\d{2}$/.test(point) ? timeOn(point, "00:00", readSettings(ctx.home.settings).settings.timeZone) : new Date(point);
+  if (from && Number.isNaN(from.getTime())) return text(line("mcpHarvestBadPoint", { point: point! }), true);
+  const model = words("model");
+  await request(sql, { chat: chat.id, kind: "harvest", person, from: ctx.chat, at, args: { by: "person", ...(from ? { from: from.toISOString() } : {}), ...(model ? { model } : {}) } });
+  return chat.never_harvest ? text(line("mcpHarvestNever"), true) : text(line("mcpHarvestAsked"));
 }

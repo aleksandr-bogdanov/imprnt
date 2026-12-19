@@ -300,6 +300,11 @@ export async function gateCore(ctx: GateContext & { clock?: Clock }, command: st
         else reply({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: line("harvestWriteRefused") }], isError: true } });
         continue;
       }
+      // A chat harvests through the Hub's own harvest, with its lines, Board error and stops, never Core's tool directly (HV02).
+      if (ctx.chat !== undefined && msg?.method === "tools/call" && msg.params?.name === "harvest") {
+        reply({ jsonrpc: "2.0", id: msg.id, result: { content: [{ type: "text", text: line("mcpHarvestHubTool") }], isError: true } });
+        continue;
+      }
       const y = msg?.method === "tools/call" && msg.params && typeof msg.params.arguments === "object" && msg.params.arguments
         ? yesIn(msg.params.name, msg.params.arguments as Args) : null;
       if (!y) { toCore(text); continue; }

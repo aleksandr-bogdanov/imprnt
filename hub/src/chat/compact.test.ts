@@ -11,7 +11,11 @@ import { compactAt } from "./compact.ts";
 import { unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
-import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, tool, until } from "./test-lifecycle.ts";
+import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
+import { chatPress } from "../board/chats.ts";
+import { nextDailyTime } from "../daily.ts";
+import { when } from "../logins/state.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -568,7 +572,9 @@ test("[EN22] an engine change stands when the harvest after it fails: the chat s
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   await request(h.sql, { chat: chat.id, ...change });
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
-  expect(await until(h, () => read(h, chat.place).includes("Budget's earlier talk is not in your vault yet: saving it failed."))).toBe(true);
+  const failedLine = (l: string) => l.startsWith("The harvest has failed because the harvester ended without its finish step. Nothing was saved. The next harvest tries again at ");
+  expect(await until(h, () => read(h, chat.place).some(failedLine))).toBe(true);
+  expect(read(h, chat.place).filter(failedLine).length).toBe(1);
   expect(harvester.runs.length).toBe(1);
   expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
   expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
@@ -681,4 +687,188 @@ test("[MS15][CH49] a compact the gate holds after a provider's first failure say
   const said = read(h, chat.place).find((l) => l.startsWith("Budget is not compacted"))!;
   expect(said).toContain("overloaded");
   expect(said).not.toContain("background work threshold");
+}, SLOW);
+
+// ---- The harvest with the Hub (page 104) ----
+
+/** The settings file's people, with one person's own changed. */
+const person = (h: ChatHome, id: number, own: Record<string, unknown>) => {
+  const people = JSON.parse(readFileSync(h.t.home.settings, "utf8")).people ?? {};
+  return { people: { ...people, [String(id)]: { ...people[String(id)], ...own } } };
+};
+
+/** Moves the clock to `before` milliseconds ahead of the next harvest time, at 3:00 in UTC. */
+const toHarvestTime = (h: ChatHome, before = 5000) => {
+  const now = h.t.clock.now();
+  h.t.clock.advance(nextDailyTime(now, "03:00", "UTC").getTime() - now.getTime() - before);
+};
+
+/** A person's message in a chat, answered. */
+async function says(h: ChatHome, place: string, text: string) {
+  h.script({ steps: [{ text: "Noted." }] });
+  const m = h.discord.say(place, "111", text);
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+}
+
+test("[HV01][HV04][HV31][HV33] once the harvest time passes, every chat with new talk is harvested, one after another, on its person's harvest model; a Hub that was down then harvests as it starts", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC", ...person(h, mara.id, { harvestModel: "claude-haiku-4-5" }) });
+  // The Hub's first harvest time only marks the day: a Hub that never harvested missed nothing.
+  await h.run(1);
+  const budget = await talked(h, mara.id, "Budget");
+  const rent = await talked(h, mara.id, "Rent");
+  await h.chat(mara.id, "discord", "Quiet");
+  toHarvestTime(h);
+  await h.run(3);
+  expect(harvester.runs).toEqual([]);
+  let release!: () => void;
+  harvester.hold = new Promise((r) => { release = r; });
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  // The second chat waits for the first one's harvest to end.
+  await h.run(3, ["turn"]);
+  expect(harvester.runs.length).toBe(1);
+  release();
+  harvester.hold = null;
+  expect(await until(h, () => harvester.runs.length === 2 && harvester.runs.every((r) => r.ended))).toBe(true);
+  expect(harvester.runs.map((r) => r.chat).sort()).toEqual([Number(budget.id), Number(rent.id)].sort());
+  expect(harvester.runs.every((r) => r.model === "claude-haiku-4-5")).toBe(true);
+  // Nothing new in Rent: the next day harvests only Budget, and the Hub is down when the time passes.
+  await says(h, budget.place, "The budget goes up to 450 in January.");
+  await h.stop();
+  toHarvestTime(h, -60_000);
+  await startLife(h, harvester);
+  expect(await until(h, () => harvester.runs.length === 3 && harvester.runs[2]!.ended)).toBe(true);
+  expect(harvester.runs[2]!.chat).toBe(Number(budget.id));
+  await h.run(5);
+  expect(harvester.runs.length).toBe(3);
+}, SLOW);
+
+test("[HV02][HV03][HV26][HV38][HV14] asked in a chat, the chat's model starts the Hub's harvest, which says so at once; one that saves nothing says so, and one asked again from a point with a model reads what was harvested before", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  const chat = await talked(h, mara.id, "Budget");
+  const ctx = await ownTurn(h, chat.id, mara.id, "put what we said in my notes");
+  let release!: () => void;
+  harvester.hold = new Promise((r) => { release = r; });
+  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: false, text: line("mcpHarvestAsked") });
+  // The chat hears at once, while the harvest still runs.
+  expect(await until(h, () => read(h, chat.place).includes("Harvesting this chat to the vault."))).toBe(true);
+  expect(harvester.runs.every((r) => !r.ended)).toBe(true);
+  release();
+  harvester.hold = null;
+  expect(await until(h, () => read(h, chat.place).includes("Nothing worth keeping this time. You can ask me to read it again from any point, with another model."))).toBe(true);
+  expect(read(h, chat.place)).toContain("Harvesting this chat to the vault.");
+  expect(harvester.runs.length).toBe(1);
+  expect(harvester.runs[0]!.talk.some((t) => t.text === "Our grocery budget is 400 a month.")).toBe(true);
+  // Again from Monday the 30th, with another model: what the last harvest read is read again, on that model, this time only.
+  expect((await tool(ctx, "chat_harvest", { from: "2026-11-30", model: "claude-haiku-4-5" })).refused).toBe(false);
+  const point = when(new Date("2026-11-30T00:00:00Z"), "UTC");
+  expect(await until(h, () => read(h, chat.place).includes(`Harvesting this chat again from ${point}, with claude-haiku-4-5.`))).toBe(true);
+  expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
+  expect(harvester.runs[1]!.model).toBe("claude-haiku-4-5");
+  expect(harvester.runs[1]!.talk.some((t) => t.text === "Our grocery budget is 400 a month.")).toBe(true);
+  expect((await tool(ctx, "chat_harvest", { from: "Monday" })).refused).toBe(true);
+  // The harvest's own lines are no talk for a harvest.
+  expect(harvester.runs[1]!.talk.some((t) => t.text.includes("Harvesting this chat") || t.text.includes("Nothing worth keeping"))).toBe(false);
+}, SLOW);
+
+test("[HV05][HV06] a chat set to never harvest on its Board page is never harvested; asked in the chat, it says so with its Board page, and nothing is harvested", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  await h.run(1);
+  const chat = await talked(h, mara.id, "Diary");
+  const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "never-harvest", form({ never: "on" }), h.t.clock.now()))).toBe("Diary is never harvested now.");
+  const ctx = await ownTurn(h, chat.id, mara.id, "harvest this");
+  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: true, text: line("mcpHarvestNever") });
+  expect(await until(h, () => read(h, chat.place).some((l) => /^This chat is set to never harvest\. Change it on its Board page: http:\/\/\S+\/chats\/\d+$/.test(l)))).toBe(true);
+  toHarvestTime(h, -60_000);
+  await h.run(5);
+  expect(harvester.runs).toEqual([]);
+  expect((await h.sql`select 1 from requests where kind = 'harvest' and args->>'by' = 'daily'`).length).toBe(0);
+  // Back on, the next harvest time harvests it.
+  await chatPress(h.sql, h.t.home, chat.id, "never-harvest", form({ never: "off" }), h.t.clock.now());
+  toHarvestTime(h, -60_000);
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+}, SLOW);
+
+test("[HV25] at the background work threshold the 3:00 harvest is skipped until the next one, and the chat says so; a harvest a person asks for runs anyway", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { compaction: "off", timeZone: "UTC", presets: [{ ...opus, background: 50, notice: 80, hold: 95 }] });
+  await h.run(1);
+  const chat = await talked(h, mara.id, "Budget");
+  toHarvestTime(h, -60_000);
+  await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 85, ${new Date(h.t.clock.now().getTime() + 3_600_000)}, ${h.t.clock.now()})`;
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Not harvested tonight: the plan is almost used up. Next try at ")))).toBe(true);
+  expect(read(h, chat.place)).toContain(`Not harvested tonight: the plan is almost used up. Next try at ${when(nextDailyTime(h.t.clock.now(), "03:00", "UTC"), "UTC")}. Ask me to harvest to do it now.`);
+  expect(harvester.runs).toEqual([]);
+  const ctx = await ownTurn(h, chat.id, mara.id, "harvest now");
+  await tool(ctx, "chat_harvest");
+  expect(await until(h, () => harvester.runs.length === 1 && harvester.runs[0]!.ended)).toBe(true);
+}, SLOW);
+
+test("[HV29] an archived chat is still harvested; while a chat archives, its harvest waits", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  const chat = await talked(h, mara.id, "Trip");
+  await h.sql`update chats set state = 'archiving' where id = ${chat.id}`;
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  await h.run(5);
+  expect(harvester.runs).toEqual([]);
+  await h.sql`update chats set state = 'archived' where id = ${chat.id}`;
+  expect(await until(h, () => harvester.runs.length === 1 && harvester.runs[0]!.ended)).toBe(true);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Trip"))!)).toBe(false);
+}, SLOW);
+
+test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the Board; one that tries again is in the next harvest, one that needs a person waits for Try again; the Board warns of talk older than the behind warning", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  await h.run(1);
+  const chat = await talked(h, mara.id, "Budget");
+  const failedWith = (key: string) => (h.sql`select what, todo from warnings where kind = 'harvest-failed'` as Promise<any[]>).then((w) => w.length === 1 && w[0].what.slots.reason.key === key);
+  // Tries again: said with the next harvest time, and the next harvest time harvests it.
+  harvester.fail = true;
+  harvester.failure = { key: "harvestWhySameLines", slots: { notes: "Grocery budget" }, again: true };
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  const next = when(nextDailyTime(h.t.clock.now(), "03:00", "UTC"), "UTC");
+  expect(await until(h, () => read(h, chat.place).includes(`The harvest has failed because something changed the same lines meanwhile: Grocery budget. Nothing was saved. The next harvest tries again at ${next}.`))).toBe(true);
+  expect(await failedWith("harvestWhySameLines")).toBe(true);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
+  // Needs a person: the next harvest time leaves it out.
+  harvester.failure = { key: "harvestWhyCheck", again: false };
+  toHarvestTime(h, -60_000);
+  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because Vault Check could not finish. Nothing was saved. It will not try again until someone presses Try again on the Board."))).toBe(true);
+  expect(harvester.runs.length).toBe(2);
+  expect(await failedWith("harvestWhyCheck")).toBe(true);
+  toHarvestTime(h, -60_000);
+  await h.run(5);
+  toHarvestTime(h, -60_000);
+  await h.run(5);
+  expect(harvester.runs.length).toBe(2);
+  // Its talk is more than two days old now: the Board says why it is behind.
+  const behind = await h.sql`select what from warnings where kind = 'harvest-behind'` as any[];
+  expect(behind.length).toBe(1);
+  expect(behind[0].what).toMatchObject({ key: "harvestBehindWarning", slots: { reason: { key: "harvestWhyCheck" } } });
+  // Past its time limit: the line says to give the chat a longer one.
+  const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
+  harvester.failure = { key: "harvestWhyPastLimit", slots: { time: "60 minutes" }, again: false };
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget is harvested again at once.");
+  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because it ran past 60 minutes. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again."))).toBe(true);
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-limit", form({ limit: "120" }), h.t.clock.now()))).toBe("Harvest time limit for Budget saved.");
+  expect((await chatNamed(h, "Budget"))!.harvest_limit).toBe(120);
+  // Try again after the fix: it works, and the error, the failure and the behind warning go.
+  harvester.fail = false;
+  await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now());
+  expect(await until(h, async () => !(await chatNamed(h, "Budget"))!.harvest_failed)).toBe(true);
+  expect((await h.sql`select 1 from warnings where kind = 'harvest-failed'`).length).toBe(0);
+  h.t.clock.advance(61_000);
+  expect(await until(h, async () => (await h.sql`select 1 from warnings where kind = 'harvest-behind'`).length === 0)).toBe(true);
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget has no failed harvest to try again.");
 }, SLOW);

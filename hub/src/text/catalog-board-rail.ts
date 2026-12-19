@@ -28,6 +28,7 @@ export const BOARD_RAIL_LINES = {
 
   // The groups of the tabs that hold settings.
   chatsGroupBetween: board("Between messages"),
+  chatsGroupHarvest: board("Harvest"),
   chatsGroupHistory: board("History"),
   householdGroupTime: board("Time"),
   householdGroupRepairs: board("What the Hub may do by itself"),

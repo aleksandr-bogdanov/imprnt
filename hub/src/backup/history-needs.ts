@@ -1,4 +1,5 @@
 import { questionDeliveryPending, questionWorkPending } from "../chat/questions.ts";
+import { NOT_TALK } from "../chat/harvest.ts";
 
 // X25: each reader declares when it still needs a row's content. Both snapshot selection and the
 // locked move consult this one catalog. Age and the fresh-session window are separate policy limits.
@@ -14,6 +15,8 @@ interface Reader {
   /** Metadata this reader needs after the content moves, assigned in the same transaction. */
   retain?: string;
 }
+/** The posts a harvest never reads, which therefore never wait for one. */
+const notTalk = NOT_TALK.map((k) => `'${k}'`).join(", ");
 const readers: Reader[] = [
   { name: "question action", question: () => questionWorkPending("q"),
     chat: (chat) => `exists (select 1 from questions decision where decision.chat = ${chat} and decision.kind not in ('zone-undo', 'sync-merge') and ${questionWorkPending("decision")})` },
@@ -22,14 +25,14 @@ const readers: Reader[] = [
   { name: "question delivery", question: () => questionDeliveryPending("q") },
   { name: "harvest",
     message: "not (m.id <= coalesce(c.harvested_to, 0) or m.kind in ('replied', 'watcher') or m.outcome = 'withdrawn')",
-    post: "not p.harvested and p.kind not in ('answer', 'lineAgentMessage', 'writeSavedList', 'writeFacts')",
+    post: `not p.harvested and p.kind not in (${notTalk})`,
     question: () => "q.harvested is distinct from q.state || ':' || q.version" },
   { name: "running jobs", chat: (chat) => `exists (select 1 from jobs j where j.chat = ${chat} and j.stopped_at is null and j.kind not in ('session', 'backup'))` },
   { name: "open requests", chat: (chat) => `exists (select 1 from requests r where r.chat = ${chat} and r.state = 'open')` },
   { name: "progress cards", message: "m.held is not null or exists (select 1 from cards k where k.message = m.id and not k.settled)",
     chatExtras: (chat) => `exists (select 1 from cards k where k.chat = ${chat} and not k.settled)` },
   { name: "attached posts", message: `exists (select 1 from posts p where p.message = m.id and (p.delivered_at is null or p.delivered_at >= $1
-      or (not p.harvested and p.kind not in ('answer', 'lineAgentMessage', 'writeSavedList', 'writeFacts'))))` },
+      or (not p.harvested and p.kind not in (${notTalk}))))` },
   // The questions workers and council seats wait on are uncorrelated lookups, hashed once per statement: workers are
   // never deleted before their chat, so a per-question check would scan every finished worker for every question.
   { name: "turns and workers", message: `exists (select 1 from turn_records r where r.message = m.id and (r.ended is null or r.decided is null or r.unsettled is not null or r.held is not null))
