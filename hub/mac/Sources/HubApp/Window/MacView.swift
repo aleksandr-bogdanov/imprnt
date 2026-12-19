@@ -7,6 +7,7 @@ import SwiftUI
 
 struct ThisMacView: View {
   @Environment(AppModel.self) private var app
+  @State private var askingStop = false
 
   var body: some View {
     let s = app.services
@@ -22,9 +23,14 @@ struct ThisMacView: View {
           }
           .textSelection(.enabled)
           Spacer()
-          if s?.hub == true {
-            ChangeButton(title: Lines.macStartHub, change: .start, part: nil, prominent: true)
-            ChangeButton(title: Lines.macStopHub, change: .stop, part: nil, prominent: false)
+          // Start while any program is stopped, Stop while any runs: a Hub half up offers both.
+          if let s, s.hub {
+            if s.parts.contains(where: { !$0.running }) {
+              ChangeButton(title: Lines.macStartHub, change: .start, part: nil, prominent: true)
+            }
+            if s.parts.contains(where: \.running) {
+              ChangeButton(title: Lines.macStopHub, change: .stop, part: nil, prominent: false) { askingStop = true }
+            }
           }
         }
         if let said = app.servicesSaid {
@@ -39,7 +45,9 @@ struct ThisMacView: View {
                 .foregroundStyle(part.running ? Color.green : Color.secondary)
               Text(verbatim: part.line).textSelection(.enabled)
               Spacer()
+              // A stopped program starts with the Hub, never alone.
               ChangeButton(title: Lines.macRestart, change: .restart, part: part.part, prominent: false)
+                .disabled(!part.running)
             }
             .contextMenu { CopyButton(text: part.line) }
           }
@@ -69,6 +77,10 @@ struct ThisMacView: View {
       }
     }
     .formStyle(.grouped)
+    .confirmationDialog(Lines.macStopAsk, isPresented: $askingStop) {
+      Button(role: .destructive) { Task { await app.change(.stop) } } label: { Text(verbatim: Lines.macStopHub) }
+      Button(role: .cancel) {} label: { Text(verbatim: Lines.macCancel) }
+    }
     .navigationTitle(Lines.macThisMac)
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
@@ -87,11 +99,13 @@ struct ChangeButton: View {
   let change: HubServices.Change
   let part: String?
   let prominent: Bool
+  /// Asks first instead of changing at once, where the change asks a yes.
+  var ask: (() -> Void)? = nil
 
   var body: some View {
     let busy = app.changing == change.rawValue + (part ?? "")
     let button = Button {
-      Task { await app.change(change, part: part) }
+      if let ask { ask() } else { Task { await app.change(change, part: part) } }
     } label: {
       Text(verbatim: title)
         .opacity(busy ? 0 : 1)
@@ -120,14 +134,14 @@ struct LogView: View {
         ContentUnavailableView {
           Label(app.services?.hub == false ? (app.services?.kindLine ?? Lines.macNoHub) : Lines.macNoLogLines, systemImage: "doc.plaintext")
         }
-      } else if lines.isEmpty && query.isEmpty {
+      } else if lines.isEmpty {
         ContentUnavailableView { Label(Lines.macNoLogLines, systemImage: "doc.plaintext") }
       } else {
         ScrollViewReader { proxy in
           ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
               ForEach(lines, id: \.offset) { line in
-                Text(verbatim: line.element)
+                Text(highlighted(line.element))
                   .font(.system(.callout, design: .monospaced))
                   .frame(maxWidth: .infinity, alignment: .leading)
                   .id(line.offset)
@@ -140,6 +154,10 @@ struct LogView: View {
             if !paused, query.isEmpty, let last = lines.last { proxy.scrollTo(last.offset, anchor: .bottom) }
           }
           .onAppear { if let last = lines.last { proxy.scrollTo(last.offset, anchor: .bottom) } }
+          // Find marks every match where it stands and shows the first, the log kept whole around it.
+          .onChange(of: query) {
+            if let first = lines.first(where: { matches($0.element) }) { withAnimation { proxy.scrollTo(first.offset, anchor: .center) } }
+          }
         }
       }
     }
@@ -184,9 +202,22 @@ struct LogView: View {
     }
   }
 
-  private var shownLines: [EnumeratedSequence<[String]>.Element] {
-    let all = Array((tail?.lines ?? []).enumerated())
-    let q = query.trimmingCharacters(in: .whitespaces)
-    return q.isEmpty ? all : all.filter { $0.element.localizedCaseInsensitiveContains(q) }
+  private var shownLines: [EnumeratedSequence<[String]>.Element] { Array((tail?.lines ?? []).enumerated()) }
+
+  private var needle: String { query.trimmingCharacters(in: .whitespaces) }
+
+  private func matches(_ line: String) -> Bool { !needle.isEmpty && line.localizedCaseInsensitiveContains(needle) }
+
+  /// A log line with every match of Find marked as the Mac marks a found word.
+  private func highlighted(_ line: String) -> AttributedString {
+    var text = AttributedString(line)
+    guard matches(line) else { return text }
+    var rest = text.startIndex..<text.endIndex
+    while let found = text[rest].range(of: needle, options: .caseInsensitive) {
+      text[found].backgroundColor = Color(nsColor: .findHighlightColor)
+      text[found].foregroundColor = .black
+      rest = found.upperBound..<text.endIndex
+    }
+    return text
   }
 }

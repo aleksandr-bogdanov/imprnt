@@ -10,7 +10,8 @@ public struct LogTail: Sendable {
   public let path: String
   public private(set) var offset: UInt64 = 0
   public private(set) var lines: [String] = []
-  private var partial = ""
+  /// The bytes after the last newline: a line still being written, perhaps cut inside a character.
+  private var partial = Data()
 
   public init(path: String) { self.path = path }
 
@@ -19,24 +20,25 @@ public struct LogTail: Sendable {
   public mutating func read() -> Bool {
     guard let handle = FileHandle(forReadingAtPath: path) else {
       let had = !lines.isEmpty
-      lines = []; offset = 0; partial = ""
+      lines = []; offset = 0; partial = Data()
       return had
     }
     defer { try? handle.close() }
     let size = (try? handle.seekToEnd()) ?? 0
-    if size < offset { offset = 0; lines = []; partial = "" }
+    if size < offset { offset = 0; lines = []; partial = Data() }
     if size == offset { return false }
     var start = offset
     var dropFirst = false
     if offset == 0 && size > Self.window { start = size - Self.window; dropFirst = true }
     try? handle.seek(toOffset: start)
+    // What was read, which may run past the size seen a moment ago while the file grows: the next read starts after it.
     let data = (try? handle.readToEnd()) ?? Data()
-    offset = size
-    var text = partial + String(decoding: data, as: UTF8.self)
-    if dropFirst, let cut = text.firstIndex(of: "\n") { text = String(text[text.index(after: cut)...]) }
-    var parts = text.components(separatedBy: "\n")
-    partial = parts.removeLast()
-    lines.append(contentsOf: parts)
+    offset = start + UInt64(data.count)
+    var bytes = partial + data
+    if dropFirst, let cut = bytes.firstIndex(of: 0x0A) { bytes = bytes[(cut + 1)...] }
+    guard let end = bytes.lastIndex(of: 0x0A) else { partial = Data(bytes); return false }
+    partial = Data(bytes[(end + 1)...])
+    lines.append(contentsOf: String(decoding: bytes[bytes.startIndex..<end], as: UTF8.self).components(separatedBy: "\n"))
     if lines.count > Self.kept { lines.removeFirst(lines.count - Self.kept) }
     return true
   }

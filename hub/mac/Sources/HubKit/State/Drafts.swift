@@ -8,11 +8,15 @@ public struct Draft: Sendable, Hashable {
   /// The version of the form when the person started typing in it.
   public var version: String?
   public var values: [String: [String]] = [:]
+  /// Counts the person's changes, so a save clears only what it sent.
+  public var revision = 0
 }
 
 public struct Drafts: Sendable, Hashable {
   public private(set) var path: String
   public private(set) var forms: [String: Draft] = [:]
+  /// The form typed in last: the one Return saves.
+  public private(set) var last: String?
 
   public init(path: String) { self.path = path }
 
@@ -31,7 +35,9 @@ public struct Drafts: Sendable, Hashable {
   public mutating func set(_ input: Input, in form: BoardForm, to value: [String]) {
     var draft = forms[form.id] ?? Draft(version: form.version)
     draft.values[input.name] = value
+    draft.revision += 1
     forms[form.id] = draft
+    last = form.id
   }
 
   /// The press a form's submit sends: the Board's own fields, every input as shown, and the version it was read with.
@@ -42,12 +48,21 @@ public struct Drafts: Sendable, Hashable {
     return action
   }
 
-  /// A submit the Board took: the form shows the Board's values again.
-  public mutating func saved(_ form: String) { forms[form] = nil }
+  /// Where a form's draft is now, to hand back to `saved` when its submit is answered.
+  public func revision(_ form: String) -> Int { forms[form]?.revision ?? 0 }
+
+  /// A submit the Board took: the form shows the Board's values again. What was typed while the submit was out stays,
+  /// to be saved against the form as the Board now has it.
+  public mutating func saved(_ form: String, at revision: Int) {
+    guard var draft = forms[form] else { return }
+    if draft.revision == revision { forms[form] = nil; return }
+    draft.version = nil
+    forms[form] = draft
+  }
 
   /// A move to another page drops what was typed on this one.
   public mutating func moved(to path: String) {
-    if path != self.path { self.path = path; forms = [:] }
+    if path != self.path { self.path = path; forms = [:]; last = nil }
   }
 }
 

@@ -25,7 +25,13 @@ import Testing
     #expect(sent.fields["model"] == ["sonnet"])
     #expect(sent.fields["preset"] == form.inputs.first { $0.name == "preset" }!.value)
     #expect(sent.path == form.submit!.path)
-    d.saved(form.id)
+    let at = d.revision(form.id)
+    // Typed again while the save was out: that stays, and goes with the form's version as the Board now has it.
+    d.set(model, in: form, to: ["opus"])
+    d.saved(form.id, at: at)
+    #expect(d.editing(again) && d.value(reread, in: again) == ["opus"])
+    #expect(d.submit(again)!.fields["version"] == again.version.map { [$0] })
+    d.saved(form.id, at: d.revision(form.id))
     #expect(!d.editing(again))
   }
 

@@ -32,6 +32,14 @@ import SwiftUI
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationWillFinishLaunching(_ notification: Foundation.Notification) {
+    // The login item starts the app with the Mac's "launched as login item" mark, or with `-atLogin`.
+    let event = NSAppleEventManager.shared().currentAppleEvent
+    let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
+      && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
+    MainActor.assumeIsolated { AppModel.shared.startHidden = atLogin || UserDefaults.standard.bool(forKey: "atLogin") }
+  }
+
   func applicationDidFinishLaunching(_ notification: Foundation.Notification) {
     MainActor.assumeIsolated { AppModel.shared.start() }
   }
@@ -58,7 +66,7 @@ struct HubCommands: Commands {
       if let check = app.checkAgain {
         Button(check.label) { Task { await app.page("/").press(check, source: "status/" + check.id) } }
           .keyboardShortcut("r", modifiers: [.command, .shift])
-          .disabled(check.disabled || !app.confirmed)
+          .disabled(check.disabled || !app.confirmed || app.pressing(check))
       }
       Button(Lines.macOpenInBrowser) { app.openInBrowser(app.currentPath ?? "/") }
         .keyboardShortcut("o")

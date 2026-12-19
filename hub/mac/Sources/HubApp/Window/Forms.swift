@@ -40,7 +40,8 @@ struct FormSection: View {
               .overlay { if busy { ProgressView().controlSize(.small) } }
           }
           .buttonStyle(.borderedProminent)
-          .keyboardShortcut(model.drafts.editing(form) ? .defaultAction : nil)
+          // Return saves the form typed in last, and only that one.
+          .keyboardShortcut(model.drafts.editing(form) && model.drafts.last == form.id ? .defaultAction : nil)
           .disabled(busy || submit.disabled || !app.confirmed)
         }
       }

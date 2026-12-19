@@ -61,9 +61,13 @@ export async function hubServices(d: MacAppDeps, args: string[]): Promise<Servic
 
 /**
  * Starts in the order the machine needs its parts, repair last; stops repair first, so nothing starts the others again
- * (SR04); restarts one part. Checked whole first: every part registered and the helper there, or nothing is changed.
+ * (SR04); restarts one running part. Checked whole first: every part registered and the helper there, or nothing is
+ * changed. Every helper call rests on the one grant the helper's setup wrote for all of them, so the first call that
+ * goes through stands for the rest; sudo has no way to ask about a call without making it.
  */
 async function changeParts(services: Services, helper: () => boolean, parts: Part[], change: string, part?: Part): Promise<{ ok: boolean; said?: string }> {
+  // A stopped part is started with the Hub, never alone: Self-repair started by itself would start the others again.
+  if (part && !(await services.running(part))) return { ok: false, said: line("macNotRunning", { program: line(LABELS[part]) }) };
   for (const p of parts) if (services.registered && !(await services.registered(p))) return refused();
   if (!helper()) return refused();
   const startOrder = [...parts.filter((p) => p !== "repair"), ...parts.filter((p) => p === "repair")];

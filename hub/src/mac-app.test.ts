@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { hubServices } from "./mac-app.ts";
 import { writeJoined } from "./machines/joined.ts";
 import { macHelperPath, managerServices } from "./service-manager.ts";
+import type { Part } from "./services.ts";
 import { doneAll, testHome } from "./test-home.ts";
 import { line } from "./text/catalog.ts";
 import { LINES_FILE, linesSwift } from "../mac/scripts/lines.ts";
@@ -34,6 +35,17 @@ test("[MA20] an added machine's Hub lists its two parts and their logs, and a Ma
   expect(made).toBe(false);
 });
 
+test("[MA20] Restart is for a running program: a stopped one is refused and nothing starts", async () => {
+  const t = testHome();
+  writeJoined(t.home, { machine: "mini", main: "100.64.0.9", board: 1337 });
+  const started: string[] = [];
+  const services = { ...t.services, start: async (p: Part) => { started.push(p); return "started" as const; } };
+  const r = await hubServices({ home: t.home, services: () => services, helper: () => true }, ["restart", "repair", "--json"]);
+  expect(r.ok).toBe(false);
+  expect(r.said).toBe(line("macNotRunning", { program: line("macPartRepair") }));
+  expect(started).toEqual([]);
+});
+
 test("[MA20] a change the helper would need a password for is refused whole: no sudo runs and nothing changes", async () => {
   const t = testHome();
   mkdirSync(t.home.root, { recursive: true });
@@ -50,7 +62,7 @@ test("[MA20] a change the helper would need a password for is refused whole: no 
   });
   const helper = () => existsSync(macHelperPath({ home: t.home, uid: 501, ...dirs }));
   expect(helper()).toBe(false);
-  for (const change of [["start"], ["stop"], ["restart", "chats"]]) {
+  for (const change of [["start"], ["stop"]]) {
     const r = await hubServices({ home: t.home, services: () => services, helper }, [...change, "--json"]);
     expect(r.ok).toBe(false);
     expect(r.said).toBe(line("macHelperNeedsAdmin"));

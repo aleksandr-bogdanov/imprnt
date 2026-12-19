@@ -45,7 +45,8 @@ struct MenuPanel: View {
         Divider()
         ScrollView {
           VStack(alignment: .leading, spacing: 12) {
-            ForEach(waiting, id: \.id) { w in
+            // A row whose press is done leaves at once, before the summary read again says so.
+            ForEach(waiting.filter { w in w.press.map { status.said["menu:" + w.id + "/" + $0.id]?.code != .done } ?? true }, id: \.id) { w in
               WaitingRow(model: status, title: w.title, detail: w.detail, press: w.press, owner: "menu:" + w.id)
             }
           }
@@ -84,6 +85,8 @@ struct MenuPanel: View {
     }
     .frame(width: 340)
     .tint(.board)
+    .onAppear { app.panelOpen = true }
+    .onDisappear { app.panelOpen = false }
     .task {
       // The panel shows Status's own Check again: read again, which starts nothing (BD65).
       if status.view == nil { await status.read(again: true) }
@@ -137,7 +140,7 @@ struct MenuPanel: View {
   private var tint: Color {
     switch app.mood {
     case .fine: .green
-    case .checking: .accentColor
+    case .checking: Color.board
     case .needs: .orange
     case .unreachable, .problem: .secondary
     }
@@ -201,18 +204,22 @@ struct MenuLineLabel: View {
   }
 }
 
-/// A line of the panel's menu, highlighted under the pointer as a menu's item is.
+/// A line of the panel's menu, highlighted under the pointer as the Mac highlights a menu's item.
 struct MenuLineStyle: ButtonStyle {
-  @State private var hovering = false
+  func makeBody(configuration: Configuration) -> some View { Drawn(configuration: configuration) }
 
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .padding(.horizontal, 8)
-      .padding(.vertical, 5)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .background(RoundedRectangle(cornerRadius: 5).fill(hovering ? Color.accentColor.opacity(0.85) : .clear))
-      .foregroundStyle(hovering ? Color.white : Color.primary)
-      .contentShape(Rectangle())
-      .onHover { hovering = $0 }
+  private struct Drawn: View {
+    let configuration: ButtonStyleConfiguration
+    @State private var hovering = false
+    var body: some View {
+      configuration.label
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 5).fill(hovering ? Color(nsColor: .selectedContentBackgroundColor) : .clear))
+        .foregroundStyle(hovering ? Color(nsColor: .alternateSelectedControlTextColor) : Color.primary)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+    }
   }
 }

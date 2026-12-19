@@ -8,17 +8,16 @@ struct ChatsPage: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let view: ChatsView
-  @SceneStorage("chats.selected") private var selected: String?
   @SceneStorage("chats.archived") private var archivedOpen = false
   @State private var query = ""
 
   var body: some View {
-    List(selection: $selected) {
+    List {
       if !view.held.isEmpty || !view.gone.isEmpty {
         Section {
           // A gone channel's item has its chat's id, as its chat's row does: each list keeps an identity of its own.
-          ForEach(view.gone, id: \.goneKey) { ItemRow(model: model, item: $0, symbol: "link.badge.plus").tag($0.goneKey) }
-          ForEach(view.held, id: \.heldKey) { ItemRow(model: model, item: $0, symbol: "tray.full").tag($0.heldKey) }
+          ForEach(view.gone, id: \.goneKey) { ItemRow(model: model, item: $0, symbol: "link.badge.plus") }
+          ForEach(view.held, id: \.heldKey) { ItemRow(model: model, item: $0, symbol: "tray.full") }
         }
       }
       if let columns = view.columns, !rowsShown.isEmpty {
@@ -28,7 +27,7 @@ struct ChatsPage: View {
         let rows = filtered(group.rows)
         if !rows.isEmpty {
           Section {
-            ForEach(rows) { ChatLine(model: model, row: $0).tag($0.id) }
+            ForEach(rows) { ChatLine(model: model, row: $0) }
           } header: {
             Heading(title: group.title, count: rows.count)
           }
@@ -37,7 +36,7 @@ struct ChatsPage: View {
       if let archived = view.archived, !archived.rows.isEmpty {
         Section {
           if archivedOpen || !query.isEmpty {
-            ForEach(filtered(archived.rows)) { ChatLine(model: model, row: $0).tag($0.id) }
+            ForEach(filtered(archived.rows)) { ChatLine(model: model, row: $0) }
           }
         } header: {
           Button { withAnimation { archivedOpen.toggle() } } label: {
@@ -56,13 +55,6 @@ struct ChatsPage: View {
     }
     .listStyle(.inset)
     .searchable(text: $query, placement: .toolbar)
-    .contextMenu(forSelectionType: String.self) { ids in
-      if let row = row(ids.first) {
-        RowMenu(controls: [Control.link(chatLink(row))] + row.controls, owner: row.id, model: model, copy: copyText(row))
-      }
-    } primaryAction: { ids in
-      if let row = row(ids.first) { app.open(chatLink(row).path) }
-    }
   }
 
   private var rowsShown: [ChatRow] { view.groups.flatMap(\.rows) }
@@ -73,14 +65,14 @@ struct ChatsPage: View {
     return rows.filter { [$0.name, $0.person, $0.platform, $0.runsOn, $0.state.line].contains { $0.localizedCaseInsensitiveContains(q) } }
   }
 
-  private func row(_ id: String?) -> ChatRow? {
-    guard let id else { return nil }
-    return (view.groups.flatMap(\.rows) + (view.archived?.rows ?? [])).first { $0.id == id }
-  }
+}
 
-  private func copyText(_ row: ChatRow) -> String {
-    [row.name, row.person, row.state.line, row.runsOn, row.lastLine].filter { !$0.isEmpty }.joined(separator: "\t")
-  }
+/// The table's column widths, shared by its heading and its rows.
+enum ChatWidths {
+  static let state: CGFloat = 210
+  static let runsOn: CGFloat = 150
+  static let last: CGFloat = 170
+  static let spacing: CGFloat = 12
 }
 
 private extension Item {
@@ -98,11 +90,11 @@ struct ChatColumns: View {
   let columns: ChatsView.Columns
 
   var body: some View {
-    HStack(spacing: 12) {
+    HStack(spacing: ChatWidths.spacing) {
       Text(verbatim: columns.chat).frame(maxWidth: .infinity, alignment: .leading)
-      Text(verbatim: columns.state).frame(width: 210, alignment: .leading)
-      Text(verbatim: columns.runsOn).frame(width: 130, alignment: .leading)
-      Text(verbatim: columns.last).frame(width: 130, alignment: .trailing)
+      Text(verbatim: columns.state).frame(width: ChatWidths.state, alignment: .leading)
+      Text(verbatim: columns.runsOn).frame(width: ChatWidths.runsOn, alignment: .leading)
+      Text(verbatim: columns.last).frame(width: ChatWidths.last, alignment: .trailing)
     }
     .font(.caption.weight(.medium))
     .foregroundStyle(.secondary)
@@ -117,7 +109,7 @@ struct ChatLine: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 2) {
-    HStack(spacing: 12) {
+    HStack(spacing: ChatWidths.spacing) {
       HStack(spacing: 9) {
         Image(systemName: Self.platformSymbol(row.platform))
           .foregroundStyle(.secondary)
@@ -133,15 +125,15 @@ struct ChatLine: View {
         StateMark(state: row.state.state, line: row.state.line)
         if let switching = row.switching { Text(verbatim: switching).font(.caption).foregroundStyle(.secondary) }
       }
-      .frame(width: 210, alignment: .leading)
+      .frame(width: ChatWidths.state, alignment: .leading)
       Text(verbatim: ([row.runsOn] + row.runsOnMore).joined(separator: ", "))
         .foregroundStyle(.secondary)
-        .frame(width: 150, alignment: .leading)
+        .frame(width: ChatWidths.runsOn, alignment: .leading)
       HStack(spacing: 6) {
         Text(verbatim: row.lastLine).foregroundStyle(.secondary).monospacedDigit()
         ForEach(row.controls) { ControlButton(control: $0, model: model, source: row.id + "/" + $0.id) }
       }
-      .frame(width: 170, alignment: .trailing)
+      .frame(width: ChatWidths.last, alignment: .trailing)
     }
     .lineLimit(1)
     .padding(.vertical, 3)
@@ -149,6 +141,16 @@ struct ChatLine: View {
     // A press on the row, such as Reopen, says what it got beside the row.
     ForEach(row.controls) { SaidLine(model: model, source: row.id + "/" + $0.id) }
     }
+    // One click opens the chat, as a link does; the row's own presses keep their clicks.
+    .contentShape(Rectangle())
+    .onTapGesture { app.open(chatLink(row).path) }
+    .contextMenu {
+      RowMenu(controls: [Control.link(chatLink(row))] + row.controls, owner: row.id, model: model, copy: copyText)
+    }
+  }
+
+  private var copyText: String {
+    [row.name, row.person, row.state.line, row.runsOn, row.lastLine].filter { !$0.isEmpty }.joined(separator: "\t")
   }
 
   static func platformSymbol(_ platform: String) -> String {
