@@ -17,25 +17,25 @@ public struct Drafts: Sendable, Hashable {
   public init(path: String) { self.path = path }
 
   /// The value an input shows: what was typed, or what the Board read.
-  public func value(_ input: Input, in form: Form) -> [String] {
+  public func value(_ input: Input, in form: BoardForm) -> [String] {
     forms[form.id]?.values[input.name] ?? input.value
   }
 
-  public func changed(_ input: Input, in form: Form) -> Bool {
+  public func changed(_ input: Input, in form: BoardForm) -> Bool {
     guard let typed = forms[form.id]?.values[input.name] else { return false }
     return typed != input.value
   }
 
-  public func editing(_ form: Form) -> Bool { forms[form.id] != nil }
+  public func editing(_ form: BoardForm) -> Bool { forms[form.id] != nil }
 
-  public mutating func set(_ input: Input, in form: Form, to value: [String]) {
+  public mutating func set(_ input: Input, in form: BoardForm, to value: [String]) {
     var draft = forms[form.id] ?? Draft(version: form.version)
     draft.values[input.name] = value
     forms[form.id] = draft
   }
 
   /// The press a form's submit sends: the Board's own fields, every input as shown, and the version it was read with.
-  public func submit(_ form: Form) -> Action? {
+  public func submit(_ form: BoardForm) -> Action? {
     guard var action = form.submit else { return nil }
     for input in form.inputs where input.kind != .unsupported { action.fields[input.name] = value(input, in: form) }
     if let version = forms[form.id]?.version ?? form.version { action.fields["version"] = [version] }

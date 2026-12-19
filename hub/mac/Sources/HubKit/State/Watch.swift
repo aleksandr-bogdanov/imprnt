@@ -7,7 +7,7 @@ import Foundation
 public struct Looked: Sendable {
   public var summary: Summary?
   public var outage: Outage?
-  public var post: [Notification] = []
+  public var post: [HubNotification] = []
   public var remove: [String] = []
   public var reach: Reachability.Said?
   public var seen: Seen

@@ -11,6 +11,7 @@ public enum Lines {
   public static let macFindBoard = "Find the Board"
   public static let macUseAddress = "Use"
   public static let macBoardAddress = "Board address"
+  public static let macAppName = "imprnt Hub"
   public static func macFine(time: String) -> String { "Nothing needs you. Checked \(time)" }
   public static func macNeedsYou(n: String) -> String { "\(n) things need you" }
   public static let macCannotReach = "Cannot reach the Board"
@@ -59,4 +60,9 @@ public enum Lines {
   public static let macOpenInConsole = "Open in Console"
   public static let macNoLogLines = "This log has no lines yet."
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
+  public static let warningsHeading = "Warnings"
+  public static let statusCutOffHeading = "Replies that stopped halfway"
+  public static let providersHeading = "Providers"
+  public static let machinesHeading = "Machines"
+  public static let historyHeading = "History"
 }

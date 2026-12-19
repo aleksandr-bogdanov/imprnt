@@ -10,6 +10,6 @@ let package = Package(
   targets: [
     .target(name: "HubKit"),
     .executableTarget(name: "HubApp", dependencies: ["HubKit"]),
-    .testTarget(name: "HubKitTests", dependencies: ["HubKit"], resources: [.copy("Fixtures")]),
+    .testTarget(name: "HubKitTests", dependencies: ["HubKit"]),
   ]
 )

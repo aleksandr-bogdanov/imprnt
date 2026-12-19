@@ -6,7 +6,7 @@ import Foundation
 
 public typealias Fields = [String: [String]]
 
-public enum State: String, Codable, Sendable, Hashable {
+public enum BoardState: String, Codable, Sendable, Hashable {
   case ok, bad, on, idle
 }
 
@@ -45,19 +45,21 @@ public struct Action: Codable, Sendable, Hashable {
   public var style: Style
   public var confirm: String?
   public var timeout: Double?
-  public init(id: String, label: String, path: String, fields: Fields = [:], style: Style = .default, confirm: String? = nil, timeout: Double? = nil) {
-    self.id = id; self.label = label; self.path = path; self.fields = fields; self.style = style; self.confirm = confirm; self.timeout = timeout
+  /// Shown, and not to be pressed now, as Check again while a check runs.
+  public var disabled: Bool
+  public init(id: String, label: String, path: String, fields: Fields = [:], style: Style = .default, confirm: String? = nil, timeout: Double? = nil, disabled: Bool = false) {
+    self.id = id; self.label = label; self.path = path; self.fields = fields; self.style = style; self.confirm = confirm; self.timeout = timeout; self.disabled = disabled
   }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); label = c.string("label"); path = c.string("path")
     fields = c.value("fields", [:])
     style = Style(rawValue: c.string("style")) ?? .default
-    confirm = c.optional("confirm"); timeout = c.optional("timeout")
+    confirm = c.optional("confirm"); timeout = c.optional("timeout"); disabled = c.value("disabled", false)
   }
 }
 
-public struct Link: Codable, Sendable, Hashable {
+public struct BoardLink: Codable, Sendable, Hashable {
   public var id: String
   public var label: String
   public var path: String
@@ -71,7 +73,7 @@ public struct Link: Codable, Sendable, Hashable {
 
 public enum Control: Decodable, Sendable, Hashable, Identifiable {
   case press(Action)
-  case link(Link)
+  case link(BoardLink)
   /// A control this app does not know: opened as its Board page in the browser.
   case unsupported(id: String, label: String, path: String)
 
@@ -79,7 +81,7 @@ public enum Control: Decodable, Sendable, Hashable, Identifiable {
     let c = try decoder.container(keyedBy: AnyKey.self)
     switch c.string("type") {
     case "press": self = .press(try Action(from: decoder))
-    case "link": self = .link(try Link(from: decoder))
+    case "link": self = .link(try BoardLink(from: decoder))
     default: self = .unsupported(id: c.string("id"), label: c.string("label"), path: c.string("path"))
     }
   }
@@ -129,7 +131,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   }
 }
 
-public struct Form: Decodable, Sendable, Hashable, Identifiable {
+public struct BoardForm: Decodable, Sendable, Hashable, Identifiable {
   public var id: String
   public var title: String
   public var about: String?
@@ -137,13 +139,15 @@ public struct Form: Decodable, Sendable, Hashable, Identifiable {
   public var inputs: [Input]
   public var submit: Action?
   public var version: String?
+  /// Sent at once when a choice is picked, with no Save button.
+  public var pick: Bool
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); title = c.string("title"); about = c.optional("about")
     lines = c.list("lines"); inputs = c.list("inputs")
     // A submit of a type this app does not know leaves the form to be read, not sent.
     submit = (c.optional("submit") as Control?)?.action
-    version = c.optional("version")
+    version = c.optional("version"); pick = c.value("pick", false)
   }
 }
 
@@ -151,11 +155,11 @@ public struct Fact: Decodable, Sendable, Hashable, Identifiable {
   public var id: String
   public var label: String
   public var value: String
-  public var state: State?
+  public var state: BoardState?
   public var meter: Double?
   public var pill: String?
   public var hint: String?
-  public var link: Link?
+  public var link: BoardLink?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); label = c.string("label"); value = c.string("value")
@@ -167,7 +171,7 @@ public struct Item: Decodable, Sendable, Hashable, Identifiable {
   public var id: String
   public var title: String
   public var subtitle: String?
-  public var state: State?
+  public var state: BoardState?
   public var stateLine: String?
   public var lines: [String]
   public var facts: [Fact]
@@ -361,7 +365,7 @@ public struct Base: Decodable, Sendable, Hashable {
 
 public struct ChatRow: Decodable, Sendable, Hashable, Identifiable {
   public struct StateWords: Decodable, Sendable, Hashable {
-    public var line: String; public var state: State?; public var asOf: String?; public var readAgain: Link?
+    public var line: String; public var state: BoardState?; public var asOf: String?; public var readAgain: BoardLink?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
       line = c.string("line"); state = c.optional("state"); asOf = c.optional("asOf"); readAgain = c.optional("readAgain")
@@ -444,7 +448,7 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
 
 public struct ChatView: Decodable, Sendable, Hashable {
   public struct Agent: Decodable, Sendable, Hashable {
-    public var form: Form?; public var now: String; public var presses: [Control]; public var about: String?
+    public var form: BoardForm?; public var now: String; public var presses: [Control]; public var about: String?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
       form = c.optional("form"); now = c.string("now"); presses = c.list("presses"); about = c.optional("about")
@@ -459,7 +463,7 @@ public struct ChatView: Decodable, Sendable, Hashable {
     }
   }
   public struct History: Decodable, Sendable, Hashable {
-    public struct Moved: Decodable, Sendable, Hashable { public var line: String; public var link: Link }
+    public struct Moved: Decodable, Sendable, Hashable { public var line: String; public var link: BoardLink }
     public var title: String; public var empty: String?; public var messages: [Message]; public var older: String?; public var newest: Bool; public var moved: Moved?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
@@ -484,17 +488,17 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var base: Base
   public var chat: Int
   public var name: String
-  public var crumb: Link?
+  public var crumb: BoardLink?
   public var state: ChatRow.StateWords
   public var head: [Control]
   public var headAbout: String?
   public var needs: [Item]
   public var agent: Agent?
-  public var progress: Form?
+  public var progress: BoardForm?
   public var setup: Setup?
-  public var change: Form?
-  public var compaction: Form?
-  public var tools: Link?
+  public var change: BoardForm?
+  public var compaction: BoardForm?
+  public var tools: BoardLink?
   public var downloads: [Item]
   public var history: History?
   public var slowest: Slowest?
@@ -509,10 +513,10 @@ public struct ChatView: Decodable, Sendable, Hashable {
     downloads = c.list("downloads"); history = c.optional("history"); slowest = c.optional("slowest")
   }
   /// The chat's forms, in the order the inspector shows them.
-  public var forms: [Form] { [agent?.form, change, compaction, progress].compactMap { $0 } }
+  public var forms: [BoardForm] { [agent?.form, change, compaction, progress].compactMap { $0 } }
 }
 
-public enum View: Decodable, Sendable, Hashable {
+public enum Page: Decodable, Sendable, Hashable {
   case status(StatusView)
   case chats(ChatsView)
   case chat(ChatView)
@@ -537,7 +541,7 @@ public enum View: Decodable, Sendable, Hashable {
 
 /// What the Board answers to a read or a press (2.2).
 public enum Answer: Decodable, Sendable, Hashable {
-  case page(View)
+  case page(Page)
   case go(String)
   case said(Notice)
   case error(code: String, said: String)
@@ -545,7 +549,7 @@ public enum Answer: Decodable, Sendable, Hashable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     switch c.string("type") {
-    case "page": self = .page(try c.decode(View.self, forKey: AnyKey("page")))
+    case "page": self = .page(try c.decode(Page.self, forKey: AnyKey("page")))
     case "go": self = .go(c.string("go"))
     case "said": self = .said(try c.decode(Notice.self, forKey: AnyKey("notice")))
     default: self = .error(code: c.string("code"), said: c.string("said"))

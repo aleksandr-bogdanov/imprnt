@@ -3,6 +3,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAC_LINES } from "../../src/text/catalog-mac.ts";
+import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
+
+/**
+ * The Board's own headings of Status, which the API does not carry: the app draws Status's sections under the words
+ * the Board's page uses.
+ */
+const BOARD_KEYS: LineKey[] = ["warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 
@@ -14,10 +21,11 @@ export function linesSwift(): string {
     "",
     "public enum Lines {",
   ];
-  for (const [key, entry] of Object.entries(MAC_LINES)) {
-    const slots = [...new Set([...entry.en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))];
-    if (!slots.length) { out.push(`  public static let ${key} = ${literal(entry.en)}`); continue; }
-    let body = literal(entry.en);
+  const lines: [string, string][] = [...Object.entries(MAC_LINES).map(([k, e]): [string, string] => [k, e.en]), ...BOARD_KEYS.map((k): [string, string] => [k, CATALOG.en[k]])];
+  for (const [key, en] of lines) {
+    const slots = [...new Set([...en.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!))];
+    if (!slots.length) { out.push(`  public static let ${key} = ${literal(en)}`); continue; }
+    let body = literal(en);
     for (const s of slots) body = body.replaceAll(`{${s}}`, `\\(${s})`);
     out.push(`  public static func ${key}(${slots.map((s) => `${s}: String`).join(", ")}) -> String { ${body} }`);
   }

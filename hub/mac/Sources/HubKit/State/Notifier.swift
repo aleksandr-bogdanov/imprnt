@@ -5,7 +5,7 @@ import Foundation
 // `a:<id>` a question waiting for a yes, `c:<id>` a cut-off turn. An identity notifies the first time it is seen, and
 // again only after it has gone and come back.
 
-public struct Notification: Sendable, Hashable {
+public struct HubNotification: Sendable, Hashable {
   public enum Kind: String, Sendable, Codable { case warning, ask, cutOff }
   public var identity: String
   public var kind: Kind
@@ -33,17 +33,17 @@ public struct Wanted: Sendable, Hashable {
 
 public enum Notifier {
   /// Everything in a summary that waits for someone, as notifications.
-  public static func waiting(_ s: Summary) -> [Notification] {
-    var out: [Notification] = []
+  public static func waiting(_ s: Summary) -> [HubNotification] {
+    var out: [HubNotification] = []
     for w in s.warnings where w.waits {
-      out.append(Notification(identity: "w:\(w.key)", kind: .warning, title: w.what, body: w.todo, presses: presses(w.controls), path: "/"))
+      out.append(HubNotification(identity: "w:\(w.key)", kind: .warning, title: w.what, body: w.todo, presses: presses(w.controls), path: "/"))
     }
     for a in s.asks {
-      out.append(Notification(identity: "a:\(a.id)", kind: .ask, title: a.title, body: ([a.subtitle].compactMap { $0 } + a.lines).joined(separator: "\n"), presses: presses(a.controls), path: "/"))
+      out.append(HubNotification(identity: "a:\(a.id)", kind: .ask, title: a.title, body: ([a.subtitle].compactMap { $0 } + a.lines).joined(separator: "\n"), presses: presses(a.controls), path: "/"))
     }
     for c in s.cutOff {
       let link = c.controls.compactMap { if case .link(let l) = $0 { l } else { nil } }.first
-      out.append(Notification(identity: "c:\(c.id)", kind: .cutOff, title: c.title, body: ([c.subtitle].compactMap { $0 } + c.lines).joined(separator: "\n"), presses: presses(c.controls), path: link?.path ?? "/"))
+      out.append(HubNotification(identity: "c:\(c.id)", kind: .cutOff, title: c.title, body: ([c.subtitle].compactMap { $0 } + c.lines).joined(separator: "\n"), presses: presses(c.controls), path: link?.path ?? "/"))
     }
     return out
   }
@@ -53,13 +53,13 @@ public enum Notifier {
     Array(controls.compactMap(\.action).filter { $0.confirm == nil }.prefix(3))
   }
 
-  /// One look at a summary: what to post, which identities to take out of Notification Centre, and what to remember.
+  /// One look at a summary: what to post, which identities to take out of HubNotification Centre, and what to remember.
   /// The first whole look posts nothing. A summary the Board could not read whole forgets nothing (MA17).
-  public static func look(_ s: Summary, seen: Seen, wanted: Wanted = Wanted()) -> (post: [Notification], remove: [String], seen: Seen) {
+  public static func look(_ s: Summary, seen: Seen, wanted: Wanted = Wanted()) -> (post: [HubNotification], remove: [String], seen: Seen) {
     let now = waiting(s)
     let ids = Set(now.map(\.identity))
     var next = seen
-    var post: [Notification] = []
+    var post: [HubNotification] = []
     var remove: [String] = []
     if seen.looked {
       post = now.filter { !seen.identities.contains($0.identity) && (($0.kind == .ask) ? wanted.questions : wanted.warnings) }
