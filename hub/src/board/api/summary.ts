@@ -5,7 +5,7 @@ import { readSettings, machineSlots } from "../../settings/settings.ts";
 import type { Home } from "../../home.ts";
 import { machineReports, warnings, type Warning as Stored } from "../../store/store.ts";
 import { navOf, type Page } from "../html.ts";
-import { machineCards } from "../machines.ts";
+import { storedMachineCards } from "../machines.ts";
 import { tabName } from "../settings/shell.ts";
 import { TABS } from "../settings/view.ts";
 import { link, ln, plain, press, when } from "./kit.ts";
@@ -52,9 +52,10 @@ export async function summaryOf(b: SummaryBoard): Promise<Summary> {
     retries: Object.fromEntries((await q`select machine, work, attempt, case when action = '' then work else work || ':' || action end as subject from backup_work where attempt is not null` as { machine: string; work: string; attempt: string; subject: string }[])
       .map((r) => [`${r.machine}/backup-failed:${r.subject}`, { machine: r.machine, work: r.work, attempt: r.attempt }])),
     reports: await machineReports(q),
-    cards: await machineCards(q, now, current.settings.goneAfter),
+    cards: await storedMachineCards(q, now, current.settings.goneAfter),
     grafana: b.grafanaUp() ? await grafanaAsks(q) : [],
-    cutOff: await q`select k.id, c.id as chat, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by k.id` as { id: number; chat: number; name: string }[],
+    // One item per chat cut off, however many of its questions are open, as Status shows it.
+    cutOff: await q`select distinct c.id, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by c.id` as { id: number; name: string }[],
   }));
   const { running, last } = b.check();
   const context = {
@@ -64,7 +65,8 @@ export async function summaryOf(b: SummaryBoard): Promise<Summary> {
   const list = shownOnStatus(b.shownWarnings(stored, got?.warnings ?? []), context).map((w) => warningOf(page, context, w));
   const asks: Item[] = [];
   for (const c of got?.cards ?? []) {
-    if (c.row.state !== "asking") continue;
+    // A request past its time is gone at the next look that may change the store; here it is only left out.
+    if (c.row.state !== "asking" || (c.row.join_expires_at && new Date(c.row.join_expires_at) <= now)) continue;
     const r = c.row;
     asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), controls: [
       press("yes", ln(page, "machineYes"), "/machines/yes", { machine: r.machine, name: r.machine, request: r.request_id }, "primary"),
@@ -78,11 +80,11 @@ export async function summaryOf(b: SummaryBoard): Promise<Summary> {
       press("update", ln(page, "updateButton"), "/machines/update", { version: available }, "primary", { confirm: ln(page, "confirmUpdate", { version: available }), timeout: 120 }),
     ] });
   }
-  const cutOff: Item[] = (got?.cutOff ?? []).map((k) => ({ id: `cut:${k.id}`, title: ln(page, "statusCutOffChat", { chat: k.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${k.chat}`, false)] }));
+  const cutOff: Item[] = (got?.cutOff ?? []).map((k) => ({ id: `cutoff:${k.id}`, title: ln(page, "statusCutOffChat", { chat: k.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${k.id}`, false)] }));
   const failed = last !== null && !last.finished && !(stored && stored > last.endedAt);
   const at = checked ? when(page, checked) : null;
   return {
-    complete: got !== undefined,
+    complete: got !== undefined && stored !== undefined,
     checked: at, checkedLine: at ? ln(page, "checked", { time: at.line }) : ln(page, "neverChecked"), running,
     ...(!running && failed ? { failed: ln(page, "checkDidNotFinish") } : {}),
     warnings: list, asks, cutOff,

@@ -201,7 +201,7 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
   // It sits under Status, where its card is, and is headed by the provider's own name.
   page.here = "/";
   page.crumb = `<a href="/">${t(page, "navStatus")}</a> / ${t(page, "providersHeading")}`;
-  if (notice) toast(page, esc(notice), notice !== line("loginSent"));
+  if (notice) toast(page, esc(notice), providerStays(notice));
   const machines = p.engine ? await machinesOf(sql, read.agents, p.engine) : [];
   const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, read, here, p, m, now, true, sent)));
   const days = await sql`select to_char(at at time zone ${page.zone}, 'YYYY-MM-DD') as day, count(*)::int as turns,
@@ -222,6 +222,9 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
   if (body.includes("data-watch=")) page.refresh = undefined;
   return layoutNamed(page, p.name, `<div data-url="/providers/${esc(p.id)}" data-page>${body}</div>`);
 }
+
+/** Whether a provider press's line stays on screen: the provider page and the API say the same (BD64). */
+export const providerStays = (notice: string): boolean => notice !== line("loginSent");
 
 /**
  * A press on a provider's page: Log in asks the machine for the engine's own login, Cancel ends a login on its way, and

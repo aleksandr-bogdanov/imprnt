@@ -443,7 +443,8 @@ function talk(page: Page, text: string, d: ChatPageData): string {
     .replace(/&lt;@!?(\d+)&gt;/g, (_, id: string) => m.people[id] ? `@${esc(m.people[id]!)}` : t(page, "chatViewSomeone"))
     .replace(/&lt;@&amp;\d+&gt;/g, () => t(page, "chatViewSomeone"))
     .replace(/&lt;a?:(\w+):\d+&gt;/g, ":$1:")
-    .replace(/&lt;t:(\d+)(?::\w)?&gt;/g, (_, s: string) => esc(time(page, new Date(Number(s) * 1000))))
+    // A time past what a date holds stays as written rather than breaking the page.
+    .replace(/&lt;t:(\d+)(?::\w)?&gt;/g, (token, s: string) => { const at = new Date(Number(s) * 1000); return Number.isNaN(at.getTime()) ? token : esc(time(page, at)); })
     .replace(/\x60([^\x60\n]+)\x60/g, "<code>$1</code>")
     .replace(/\*\*([^*\n]+)\*\*/g, "<b>$1</b>")
     .replace(/~~([^~\n]+)~~/g, "<s>$1</s>")

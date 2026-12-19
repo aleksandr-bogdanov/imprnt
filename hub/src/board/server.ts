@@ -52,14 +52,14 @@ import { joinedTo } from "../machines/joined.ts";
 import { fileFor } from "../machines/files.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
 import { syncedCopies } from "../sync/copies.ts";
-import { providerPage, providerPress, providersOf, providersSection } from "../logins/board.ts";
+import { providerPage, providerPress, providerStays, providersOf, providersSection } from "../logins/board.ts";
 import { codeFor } from "../logins/command.ts";
 import { filesCaller, filesEndpoint, filesRoute, forgetAnswers, gitEndpoint, sweepGitFiles } from "../sync/serve.ts";
 import { askSyncNow } from "../sync/requests.ts";
 import { recoveryProof, keysFor, keysOf } from "../backup/keys.ts";
 import { readingFor, rejoinFor } from "../backup/restore.ts";
 import { yandexLink } from "../backup/destinations.ts";
-import { backupPage, backupPress, type BackupBoard } from "../backup/board.ts";
+import { backupPage, backupPress, backupStays, type BackupBoard } from "../backup/board.ts";
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
@@ -321,7 +321,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (before) page.refreshTo = `/?history=${encodeURIComponent(cursor!)}`;
     // One connection for the whole page: everything it shows from the store, or nothing when the store does not answer.
     const store = await read(async (q) => {
-      await flushGaps(home, q);
+      if (!api.apiCall.getStore()?.refresh) await flushGaps(home, q);
       const since = spendSince(clock.now(), settings.spendPeriod);
       const chats = await q`select id, name from chats order by id` as { id: number; name: string }[];
       const costs = [];
@@ -337,7 +337,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch };
     });
     const shown = shownWarnings(stored, store?.warnings ?? []);
-    held = {
+    // Each answer is drawn from its own read: another look at Status while this one waits on Grafana changes only `held`.
+    const view = held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
       reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
@@ -345,13 +346,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     };
     if (api.apiCall.getStore()) {
       const asks = up ? (await read((q) => api.grafanaAsks(q))) ?? [] : [];
-      return json({ type: "page", page: api.statusView(page, { ...held, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, asks) }, page);
+      return json({ type: "page", page: api.statusView(page, { ...view, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, asks) }, page);
     }
     // Grafana's Today framed, and the new versions of changed dashboards asked once, beside the warnings (GF09 GF22).
     const at = up;
     const asks = at ? (await read((q) => newVersionQuestions(q, page))) ?? "" : "";
     if (at) page.charts = frame(page, at, FRAMED.status);
-    return html(statusPage(page, { ...held, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }), page);
+    return html(statusPage(page, { ...view, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }), page);
   };
   /** Check again: the check starts in the background and the answer is drawn from what the Board holds, reading nothing. */
   const pressed = () => {
@@ -598,10 +599,12 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   };
 
   const answer = async (request: Request, server: Server<FileChannel>): Promise<Response | undefined> => {
-    if (!own(request.headers.get("host")) || fromAnotherSite(request)) return missing();
-    const networkRequest = request;
     const path = new URL(request.url).pathname;
-    if (path === api.PREFIX || path.startsWith(`${api.PREFIX}/`)) return api.answer(request, server, apiBoard);
+    const apiPath = path === api.PREFIX || path.startsWith(`${api.PREFIX}/`);
+    // A refused caller learns nothing and moves nothing, the API's as JSON, before anything is read (BD03 BD63).
+    if (!own(request.headers.get("host")) || fromAnotherSite(request)) return apiPath ? api.errorAnswer("missing") : missing();
+    const networkRequest = request;
+    if (apiPath) return api.answer(request, server, apiBoard);
     // The stylesheet and the fonts need no store: they answer before anything is read.
     if (request.method === "GET") { const own = asset(path); if (own) return own; }
     const refusedCaller = () => path === "/join" || path === "/join/status" ? Response.json({ state: "refused" }) : missing();
@@ -828,6 +831,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // Sync now: one request for every machine the Hub expects (SY23).
     if (path === "/sync") {
       const asked = await read(async (q) => { await askSyncNow(q); return true; });
+      if (asked === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
       return await status(line(asked ? "statusSyncAsked" : "storeUnreadable"));
     }
     const form = await request.formData();
@@ -835,8 +839,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const press = path.match(/^\/providers\/([a-z0-9._-]+)\/(login|cancel|code)$/i);
     if (press) {
       const said = await read((q) => providerPress(q, home, readSettings(home.settings), machine, press[1]!, press[2]!, form, clock.now()));
-      if (said === undefined) return await providerView(press[1]!, line("storeUnreadable"));
+      if (said === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await providerView(press[1]!, line("storeUnreadable"));
       if (said === null) return missing();
+      // The provider's page opens in the browser: the program shows the press's line (MA24).
+      if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(said, providerStays(said)) });
       return await providerView(press[1]!, said, press[2] === "code" && said === line("loginSent") ? Number(form.get("id")) : undefined);
     }
     // A secret's Set, Change, Show or Remove (SE06 SE13 SE14 SE15).
@@ -870,7 +876,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         return pressed === null ? null : await backupPage(page, backupDeps(q), { ...pressed, signin: backupBoard.signin }, signal);
       });
       if (body === null) return missing();
-      if (api.apiCall.getStore()) return body === undefined ? api.errorAnswer("unavailable") : api.answerOf({ type: "said", notice: api.noticeOf(said ?? "", refused(said ?? "")) });
+      if (api.apiCall.getStore()) return body === undefined ? api.errorAnswer("unavailable") : api.answerOf({ type: "said", notice: api.noticeOf(said ?? "", backupStays(said ?? "")) });
       return html(body ?? emptyPage(page, "navBackup", "storeUnreadable"), page);
     }
     if (path === "/grafana/new-version") {
@@ -1048,7 +1054,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const job = path.match(/^\/jobs\/(\d+)\/stop$/);
     if (job) {
       const result = await read(async (q) => {
-        const r = (await q`select chat, worker from jobs where id = ${Number(job[1])}` as { chat: number; worker: number | null }[])[0];
+        // Only the jobs the Board offers a Stop for: a chat's move, a worker's and a council's; never the machine's own.
+        const r = (await q`select chat, worker from jobs where id = ${Number(job[1])} and kind in ('move', 'worker', 'council')` as { chat: number; worker: number | null }[])[0];
         if (!r) return null;
         // A job is one attempt. A stale page still stops its worker after that attempt returned to Waiting.
         const stopped = r.worker !== null ? await stopWorker(q, Number(r.worker), "board", clock.now()) : await stopFromBoard(q, Number(job[1]));
@@ -1061,7 +1068,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const act = path.match(/^\/chats\/(\d+)\/(reopen|compact|reconnect|pause|resume|restart|compaction|setup|kept)$/);
     if (act) {
       const said = await read((q) => chatAction(q, home, Number(act[1]), act[2]!, form, clock.now()));
-      if (said === undefined) return await chatView(Number(act[1]), line("storeUnreadable"));
+      if (said === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(Number(act[1]), line("storeUnreadable"));
       if (said === null) return missing();
       log.write("info", "logSettingsSaved", { settings: said });
       // A compaction typed is shown again, so a refused one can be corrected rather than typed anew.
@@ -1074,14 +1081,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         // Stop for the chat's running turn, its brief's, background work's and a handover's too, and for a chat whose
         // card has no button, as with Reaction only (PC30 BD59): the turn's machine ends it through its job.
         const done = await read((q) => stopTurns(q, id));
-        if (done === undefined) return await chatView(id, line("storeUnreadable"));
+        if (done === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(id, line("storeUnreadable"));
         return await chatView(id, line(done ? "chatStopSent" : "jobStopNotSent"));
       }
       // A chat's own choices, or the default for an empty one (PC20), stored with the chat and read at its card's next edit (PC21).
       const pick = (name: string, choices: readonly string[]) => { const v = String(form.get(name) ?? ""); return choices.includes(v) ? v : null; };
       const saved = await read((q) => q`update chats set while_working = ${pick("whileWorking", WHILE_WORKING)}, after_answer = ${pick("afterAnswer", AFTER_ANSWER)},
                                           detail = ${pick("detail", DETAILS)} where id = ${id} returning id`);
-      if (saved === undefined) return await chatView(id, line("storeUnreadable"));
+      if (saved === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(id, line("storeUnreadable"));
       if (!saved.length) return missing();
       log.write("info", "logSettingsSaved", { settings: line("chatProgressHeading") });
       return await chatView(id, line("settingsSaved"));

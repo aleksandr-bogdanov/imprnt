@@ -1,15 +1,21 @@
 import { afterEach, expect, test } from "bun:test";
 import type { SQL } from "bun";
+import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
 import { machineSlots, readSettings } from "../../settings/settings.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
 import { askToJoin } from "../../machines/join.ts";
 import { scramVerifier } from "../../machines/verifier.ts";
-import { line } from "../../text/catalog.ts";
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { LINE_KEYS as CATALOG_KEYS, isGap, line } from "../../text/catalog.ts";
+import { keepGaps } from "../../text/gaps.ts";
 import { doneAll, freePort, onDone, testHome, type TestHome } from "../../test-home.ts";
 import { NOW, startDemo } from "../demo-seed.ts";
 import { testBoard, textOf, type TestBoard } from "../test-board.ts";
+import { backupStays } from "../../backup/board.ts";
+import { noticeOf } from "./kit.ts";
 import type { Answer, ChatView, StatusView, Summary } from "./types.ts";
 
 afterEach(doneAll);
@@ -207,7 +213,9 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   // A Retry whose answer is a value shown once is the Backup page's: not found here, before anything runs (MA15).
   expect((await d.post("/backup/retry", { machine: ["mac"], work: ["setup"], attempt: [retry.attempt] })).status).toBe(404);
   expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(1);
-  expect(said(await d.post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] })).said).toBe(line("backupRetried"));
+  expect(said(await d.post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }))).toEqual({ code: "done", said: line("backupRetried"), stays: false });
+  // A Retry's other outcomes, as a failed restore's line, stay to be read, as the Backup page's toast keeps them.
+  expect(noticeOf(line("backupRestoreGone"), backupStays(line("backupRestoreGone")))).toMatchObject({ code: "said", stays: true });
   expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(0);
   const council = await one<{ id: number }>(sql`select id from councils where state = 'running'`);
   expect(said(await d.post(`/councils/${council.id}/finish`)).said).toBe(line("councilFinishNotStarted"));
@@ -219,6 +227,9 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(said(await d.post("/machines/yes", { machine: ["loft"], name: ["loft"], request: [loft.request_id] })).code).not.toBe("invalid");
   expect((await one<{ state: string }>(sql`select state from machines where machine = 'loft'`)).state).not.toBe("asking");
   expect([line("updateAsked"), line("updateNothingAsked")]).toContain(said(await d.post("/machines/update", { version: ["0.3.0"] })).said);
+  // A broken login's Log in is sent from the program, and the machine is asked to log in (LG03 MA24).
+  expect(said(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] }))).toEqual({ code: "done", said: line("loginSent"), stays: false });
+  expect((await sql`select 1 from plan_logins where engine = 'claude-code' and machine = 'mac' and state = 'asked'`).length).toBe(1);
   // Grafana's presses answer as the page's do: here there is no Grafana, so both are not found (GF01 GF22).
   expect((await d.post("/grafana/docker")).json).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect((await d.post("/grafana/new-version", { uid: ["x"], version: ["1"], answer: ["yes"] })).status).toBe(404);
@@ -242,10 +253,36 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(chat(await d.post(`/chats/${ids.tax}/kept`, { kept: ["kept"] })).agent!.form.inputs[0]!.value).toEqual(["kept"]);
   expect(chat(await d.post(`/chats/${ids.tax}/progress`, { whileWorking: ["reaction"], afterAnswer: [""], detail: [""] })).progress.inputs[0]!.value).toEqual(["reaction"]);
   expect((await one<{ while_working: string; kept: boolean }>(sql`select while_working, kept from chats where id = ${ids.tax}`))).toMatchObject({ while_working: "reaction", kept: true });
+  // A body that is no `{"fields": {...}}` is refused, never read as an empty form that clears the chat's choices.
+  for (const body of ["null", "[]", "{}", `{"fields":null}`, `{"fields":[]}`]) {
+    const r = await fetch(`${d.base}/api/v1/chats/${ids.tax}/progress`, { method: "POST", headers: { "content-type": "application/json" }, body });
+    expect([body, r.status]).toEqual([body, 404]);
+  }
+  expect((await one<{ while_working: string }>(sql`select while_working from chats where id = ${ids.tax}`)).while_working).toBe("reaction");
+  // A time past what a date holds stays as written, on the page and as data.
+  const person = (await one<{ person: number }>(sql`select person from messages where chat = ${ids.tax} and person is not null limit 1`)).person;
+  await sql`insert into messages (chat, platform_id, person, kind, text, received_at, taken) values (${ids.tax}, 'far-time', ${person}, 'person', 'See you <t:999999999999999>', ${t.clock.now()}, true)`;
+  expect(JSON.stringify(chat(await d.get(`/chats/${ids.tax}`)))).toContain("<t:999999999999999>");
+  expect(textOf((await d.html(`/chats/${ids.tax}`)).html)).toContain("<t:999999999999999>");
   const setup = chat(await d.post(`/chats/${ids.tax}/setup`, { preset: [chat(await d.get(`/chats/${ids.tax}`)).change.inputs[0]!.value[0]!], model: ["deepseek/another-model"], effort: [""] }));
   expect(setup.notice!.said).toContain("Tax return 2026");
   const worker = await one<{ job: number }>(sql`select job from workers where state = 'working'`);
   expect(chat(await d.post(`/jobs/${worker.job}/stop`)).notice!.said).toBe(line("jobStopSent"));
+  // A job the Board offers no Stop for, as the machine's own, is not found and keeps running.
+  const own = await one<{ id: number }>(sql`insert into jobs (chat, kind, label, machine, started_at) values (null, 'release-check', 'release', 'pi', ${t.clock.now()}) returning id`);
+  expect((await d.post(`/jobs/${own.id}/stop`)).json).toMatchObject({ type: "error", code: "missing" });
+  expect((await one<{ stop_asked: boolean }>(sql`select stop_asked from jobs where id = ${own.id}`)).stop_asked).toBe(false);
+  // A chat with two cut-off questions open waits on the person once, as Status lists it.
+  await sql`insert into questions (chat, person, kind, shows, details, subject, snapshot, buttons, asked_at) select chat, person, kind, shows, details, subject, snapshot, buttons, asked_at from questions where kind = 'cut-off'`;
+  const cut = (await d.get("/summary")).json as Summary;
+  expect(cut.cutOff.map((c) => c.id)).toEqual([`cutoff:${ids.garden}`]);
+  // A chat whose setup is gone offers the first preset, as the page's select shows it with none marked.
+  await sql`update chats set fallback = 'gone:preset' where id = ${ids.lisbon}`;
+  const gone = chat(await d.get(`/chats/${ids.lisbon}`)).change.inputs[0]!;
+  expect(gone.value).toEqual([gone.choices![0]!.value]);
+  const select = (await d.html(`/chats/${ids.lisbon}`)).html.match(/<select name="preset">([^]*?)<\/select>/)![1]!;
+  expect(select).toContain(`value="${gone.choices![0]!.value}"`);
+  expect(select).not.toContain("selected");
   // A chat that is not there, and a press on it, are not found (BD64).
   expect((await d.get("/chats/99999")).json).toMatchObject({ type: "error", code: "missing" });
   expect((await d.post("/chats/99999/pause")).status).toBe(404);
@@ -274,7 +311,7 @@ test("[BD63] the API serves a program that sends no Origin under the Board's own
   // (a) A JSON press another website's page sent: not found, and nothing changes.
   for (const headers of [{ origin: "http://evil.example", "sec-fetch-site": "cross-site" } as Record<string, string>, { origin: "http://evil.example" }, { "sec-fetch-site": "cross-site" }, { "sec-fetch-site": "same-site" }]) {
     const r = await p.post("/seen", { key: [key] }, headers);
-    expect(r.status).toBe(404);
+    expect(r).toMatchObject({ status: 404, json: { type: "error", code: "missing", said: line("notFound") } });
     expect(await still()).toBe(true);
   }
   // (b) A press that is not JSON, which a page of another website can send without asking: not found.
@@ -286,6 +323,7 @@ test("[BD63] the API serves a program that sends no Origin under the Board's own
   // (c) Another name for the machine: not found.
   const other = await fetch(`${p.base}/api/v1/seen`, { method: "POST", headers: { host: `localhost:${p.b.port}`, "content-type": "application/json" }, body: JSON.stringify({ fields: { key: [key] } }) });
   expect(other.status).toBe(404);
+  expect(await other.json()).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect((await fetch(`${p.base}/api/v1/meta`, { headers: { host: `localhost:${p.b.port}` } })).status).toBe(404);
   expect(await still()).toBe(true);
   // A preflight, which a page of another website must send first, is never said yes to.
@@ -315,16 +353,18 @@ test("[BD64] an answer that is no page carries its code and one catalog line: no
   const big = await fetch(`${p.base}/api/v1/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { key: ["x".repeat(1_100_000)] } }) });
   expect(big.status).toBe(413);
   expect(await big.json()).toEqual({ type: "error", code: "too-large", said: line("apiTooLarge") });
+  // Within the bound as JSON, past it as the page's form, where each letter takes more room: too large all the same.
+  const wide = await p.post("/seen", { key: ["\u00e9".repeat(400_000)] });
+  expect(wide).toMatchObject({ status: 413, json: { type: "error", code: "too-large", said: line("apiTooLarge") } });
   // While the database does not answer: a page that needs it is unavailable, and Status and the summary say they are
   // not whole, never that nothing is wrong (X19 BD65).
   await p.t.services.stop("database");
   // Every press that needs the store says it does not answer, as data, never as a page.
   const presses: [string, Record<string, string[]>][] = [["/seen", { key: ["k"] }], ["/fix", { key: ["k"] }], ["/machines/slots-use", { machine: ["m"], fits: ["1"], version: ["v"], from: ["status"] }],
     ["/backup/retry", { machine: ["m"], work: ["daily"], attempt: ["a"] }], ["/councils/1/finish", {}], ["/machines/yes", { machine: ["m"], name: ["m"], request: ["r"] }],
-    ["/machines/remove-pending", { machine: ["m"], request: ["r"] }], ["/machines/update", { version: ["9.9.9"] }], ["/jobs/1/stop", {}],
+    ["/sync", {}], ["/machines/remove-pending", { machine: ["m"], request: ["r"] }], ["/machines/update", { version: ["9.9.9"] }], ["/jobs/1/stop", {}],
     ...["reopen", "compact", "reconnect", "pause", "resume", "restart", "stop", "compaction", "setup", "kept", "progress"].map((a) => [`/chats/1/${a}`, { kept: ["kept"] }] as [string, Record<string, string[]>])];
   for (const [path, fields] of presses) expect([path, (await p.post(path, fields)).json]).toEqual([path, { type: "error", code: "unavailable", said: line("storeUnreadable") }]);
-  expect((await p.post("/sync")).json.page.complete).toBe(false);
   expect(await p.get("/chats")).toMatchObject({ status: 503, json: { type: "error", code: "unavailable", said: line("storeUnreadable") } });
   const status = await p.get("/?refresh=1");
   expect(status.json.page).toMatchObject({ complete: false, warnings: { unread: line("storeUnreadable") } });
@@ -341,9 +381,19 @@ test("[BD65] the summary and a read again start nothing; opening Status still st
   expect(summary).toMatchObject({ complete: true, running: false });
   expect(summary.checkedLine).toContain(line("checked", { time: "" }).trim());
   expect(p.b.board.checking()).toBe(false);
+  // A gap line shown earlier waits in its file: a read again and a refused press leave it there (X03).
+  keepGaps(p.t.home, [CATALOG_KEYS.find(isGap)!]);
+  const pending = () => readdirSync(join(p.t.home.root, "gaps")).filter((n) => n.endsWith(".json")).length;
   const again = await p.get("/?refresh=1");
   expect(again.json.page.running).toBe(false);
   expect(p.b.board.checking()).toBe(false);
+  expect((await p.post("/seen", { key: ["k"] }, { "sec-fetch-site": "cross-site" })).status).toBe(404);
+  expect(pending()).toBe(1);
+  // A join request past its time is left out of the summary, and only a look that may change the store removes it.
+  await askToJoin(p.sql, { machine: "loft", key: "6".repeat(64), verifier: scramVerifier("loft-password"), address: null }, p.t.clock.now());
+  await p.sql`update machines set join_expires_at = ${new Date(p.t.clock.now().getTime() - 60_000)} where machine = 'loft'`;
+  expect(((await p.get("/summary")).json as Summary).asks.map((a) => a.id).filter((id) => id.startsWith("join:"))).toEqual([]);
+  expect((await p.sql`select 1 from machines where machine = 'loft' and state = 'asking'`).length).toBe(1);
   // The summary counts what waits on a person as Status shows it: a warning with a press, here a stranger's Seen.
   await raiseWarning(p.sql, p.t.machine, stranger(p.t.machine), p.t.clock.now());
   const waiting = (await p.get("/summary")).json as Summary;
@@ -353,6 +403,7 @@ test("[BD65] the summary and a read again start nothing; opening Status still st
   // Opening Status does start it (BD44).
   const opened = await p.get("/");
   expect(opened.json.page.running).toBe(true);
+  expect(pending()).toBe(0);
   expect(p.b.board.checking()).toBe(true);
   await p.b.settle();
 }, SLOW);

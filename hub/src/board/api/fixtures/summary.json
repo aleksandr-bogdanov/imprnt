@@ -60,7 +60,7 @@
               "2"
             ],
             "version": [
-              "72aeec288bc313c7"
+              "6af9c8b227b99fb0"
             ],
             "from": [
               "status"
@@ -96,7 +96,7 @@
               "4"
             ],
             "version": [
-              "72aeec288bc313c7"
+              "6af9c8b227b99fb0"
             ],
             "from": [
               "status"
@@ -170,10 +170,18 @@
       "controls": [
         {
           "id": "login",
-          "type": "link",
+          "type": "press",
           "label": "Sign in",
-          "path": "/providers/claude-code",
-          "browser": true
+          "path": "/providers/claude-code/login",
+          "fields": {
+            "machine": [
+              "mac"
+            ],
+            "login": [
+              "household"
+            ]
+          },
+          "style": "default"
         }
       ]
     },
@@ -203,7 +211,7 @@
               "daily"
             ],
             "attempt": [
-              "e8249164-7d81-4ccd-9de4-803839380cc3"
+              "b3906c56-63fc-49da-92a6-f67ab1d7d80e"
             ]
           },
           "style": "default",
@@ -284,7 +292,7 @@
   ],
   "asks": [
     {
-      "id": "join:98225db4-a754-4ea7-9ece-1ba409e779dd",
+      "id": "join:80b52711-1a7b-407d-9946-1a7114025c34",
       "title": "studio wants to join",
       "controls": [
         {
@@ -300,7 +308,7 @@
               "studio"
             ],
             "request": [
-              "98225db4-a754-4ea7-9ece-1ba409e779dd"
+              "80b52711-1a7b-407d-9946-1a7114025c34"
             ]
           },
           "style": "primary"
@@ -315,7 +323,7 @@
               "studio"
             ],
             "request": [
-              "98225db4-a754-4ea7-9ece-1ba409e779dd"
+              "80b52711-1a7b-407d-9946-1a7114025c34"
             ]
           },
           "style": "danger",
@@ -326,7 +334,7 @@
   ],
   "cutOff": [
     {
-      "id": "cut:1",
+      "id": "cutoff:6",
       "title": "Garden plans: a reply stopped halfway. Its person decides in the chat whether it carries on.",
       "controls": [
         {

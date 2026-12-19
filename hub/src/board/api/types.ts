@@ -88,7 +88,7 @@ export interface Summary {
   warnings: Warning[];
   /** ids: "join:<request>", "grafana:<uid>:<version>", "update:<version>". */
   asks: Item[];
-  /** id: "cut:<question id>". */
+  /** id: "cutoff:<chat id>", one per chat, as Status lists them. */
   cutOff: Item[];
   /** Warnings with group < 2, plus asks, plus cutOff. */
   waiting: number;

@@ -22,7 +22,7 @@ const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
   /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(slots-use|yes|remove-pending|update)$/, /^\/backup\/retry$/,
-  /^\/councils\/\d+\/finish$/, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress)$/,
+  /^\/councils\/\d+\/finish$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress)$/,
 ];
 
 export interface ApiBoard<T> {
@@ -32,12 +32,17 @@ export interface ApiBoard<T> {
   summary(): Promise<Summary>;
 }
 
-/** A press's fields as the Board's form posts them: one pair per value, in order; null for a body that is not one. */
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/**
+ * A press's fields as the Board's form posts them: one pair per value, in order. Null for a body that is not
+ * `{"fields": {...}}`, which is refused rather than read as a form with nothing in it, so it never empties a setting.
+ */
 function formOf(bytes: Uint8Array): URLSearchParams | null {
   let body: unknown;
   try { body = JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; }
-  const fields = (body as { fields?: unknown } | null)?.fields ?? {};
-  if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return null;
+  if (!isObject(body) || !isObject(body.fields)) return null;
+  const fields = body.fields;
   const form = new URLSearchParams();
   for (const [name, values] of Object.entries(fields)) {
     if (!Array.isArray(values) || values.some((v) => typeof v !== "string")) return null;
@@ -51,6 +56,11 @@ function formOf(bytes: Uint8Array): URLSearchParams | null {
  * another website cannot send without asking first, and nothing here ever says yes to that.
  */
 export async function answer<T>(request: Request, server: Server<T>, board: ApiBoard<T>): Promise<Response> {
+  // A read or a press that breaks on the way answers the program with the catalog's line, never a bare server error.
+  try { return await answered(request, server, board); } catch { return errorAnswer("unavailable"); }
+}
+
+async function answered<T>(request: Request, server: Server<T>, board: ApiBoard<T>): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.slice(PREFIX.length) || "/";
   const host = request.headers.get("host") ?? url.host;
@@ -72,9 +82,11 @@ export async function answer<T>(request: Request, server: Server<T>, board: ApiB
     if (path.startsWith("/backup/")) server.timeout(request, 0);
     inner = new Request(new URL(path + url.search, url).href, { method: "POST", body: form.toString(), headers: { host, "content-type": "application/x-www-form-urlencoded" }, signal: request.signal });
   } else return errorAnswer("missing");
-  const answered = await apiCall.run({ refresh: url.searchParams.get("refresh") === "1" }, () => board.answer(inner, server));
-  if (!answered) return errorAnswer("missing");
+  const got = await apiCall.run({ refresh: url.searchParams.get("refresh") === "1" }, () => board.answer(inner, server));
+  if (!got) return errorAnswer("missing");
+  // The fields as a form take more room than as JSON: a press within the bound as sent can pass it as a form.
+  if (got.status === 413) return errorAnswer("too-large");
   // A Board answer that sends the browser on: the program opens that path instead.
-  const to = answered.status === 303 ? answered.headers.get("location") : null;
-  return to ? answerOf({ type: "go", go: to }) : answered;
+  const to = got.status === 303 ? got.headers.get("location") : null;
+  return to ? answerOf({ type: "go", go: to }) : got;
 }

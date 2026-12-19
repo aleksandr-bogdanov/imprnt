@@ -4,6 +4,7 @@ import { atLeast } from "../../log.ts";
 import { providersOf } from "../../logins/board.ts";
 import { FIX_KINDS } from "../../repair/fix.ts";
 import { SEEN_KINDS, type Said, type Warning as Stored } from "../../store/store.ts";
+import { said } from "../../text/said.ts";
 import { time, type Page } from "../html.ts";
 import { CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, INFO_TODOS, NEARLY_FULL, costTotal, historyWords, subjectOf, warningTodo, warningWhat, type StatusData } from "../pages.ts";
 import { ONLY_ON_THE_PAGE, link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
@@ -41,7 +42,7 @@ export function warningOf(page: Page, d: WarningContext, w: Stored): Warning {
   else if (w.kind === "backup-failed") controls.push(link("open", ln(page, "buttonOpen"), "/backup", true));
   const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
   const logIn = !!provider && !provider.startsWith("key:") && !!login && !!on;
-  if (logIn) controls.push(link("login", ln(page, "buttonLogIn"), `/providers/${provider}`, true));
+  if (logIn) controls.push(press("login", ln(page, "buttonLogIn"), `/providers/${provider}/login`, { machine: on, login }));
   if (w.kind === "council-stuck") controls.push(press("finish", ln(page, "buttonFinish"), `/councils/${w.key.slice(w.key.lastIndexOf(":") + 1)}/finish`));
   if (FIX_KINDS.has(w.kind)) controls.push(press("fix", ln(page, "buttonFixWithAgent"), "/fix", { key: w.key }));
   if (w.kind === "grafana-no-docker") controls.push(press("install", ln(page, "buttonInstall"), "/grafana/docker"));
@@ -115,7 +116,8 @@ function historyOf(page: Page, d: StatusData, unread: string): NonNullable<Statu
   for (const h of (d.history as (typeof d.history[number] & { id: number })[]).filter((x) => atLeast(x.level, d.logLevel))) {
     const what = historyWords(h.what);
     const at = time(page, h.at);
-    const words = sd(page, what);
+    // Lines are grouped by their words uncounted; each line shown counts its gaps once below, as the page's do (X03).
+    const words = said(what);
     const last = rows.at(-1);
     if (last && last.time === at && last.words === words) last.n++;
     else rows.push({ id: h.id, at: h.at, time: at, what, words, n: 1 });
@@ -126,7 +128,7 @@ function historyOf(page: Page, d: StatusData, unread: string): NonNullable<Statu
       const kind = HISTORY_KINDS[r.what.key];
       const inner = r.what.slots?.what;
       const led = kind && typeof inner === "object";
-      return { id: `history:${r.id}`, at: r.at.toISOString(), time: r.time, ...(led ? { kind: ln(page, kind) } : {}), words: led ? sd(page, inner) : r.words,
+      return { id: `history:${r.id}`, at: r.at.toISOString(), time: r.time, ...(led ? { kind: ln(page, kind) } : {}), words: led ? sd(page, inner) : sd(page, r.what),
         ...(r.n > 1 ? { times: ln(page, "statusHistoryTimes", { n: r.n }) } : {}) };
     }),
     ...(d.historyNext ? { older: d.historyNext } : {}),

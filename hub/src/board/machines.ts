@@ -36,6 +36,11 @@ export interface MachineCard {
 /** Every machine the Hub expects or that asks to join; a retired one is gone from the Board. */
 export async function machineCards(sql: SQL, now: Date, goneAfterDays: number): Promise<MachineCard[]> {
   await expirePendingJoins(sql, now);
+  return await storedMachineCards(sql, now, goneAfterDays);
+}
+
+/** The same cards read without changing anything, so a join request past its time is still among them (BD65). */
+export async function storedMachineCards(sql: SQL, now: Date, goneAfterDays: number): Promise<MachineCard[]> {
   const latest = await latestSettings(sql);
   const updates = await lastUpdates(sql);
   const rows = await machineRows(sql);

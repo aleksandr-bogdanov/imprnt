@@ -38,6 +38,8 @@ const UNITS: Partial<Record<SettingKey, LineKey>> = {
 
 /** The lines that only confirm a press: they fade; a failure, a refusal or a restore's outcome stays to be read. */
 const FADES = () => new Set<string>([line("settingsSaved"), line("backupNowAsked"), line("backupRetried"), line("backupYandexSent")]);
+/** Whether a press's line stays on screen: the Backup page's toast and the API's notice say the same (BD64). */
+export const backupStays = (notice: string): boolean => refused(notice) || !FADES().has(notice);
 
 /** Periods a full copy is often made after, offered as suggestions: any period the setting takes may be typed. */
 const PERIODS = ["1 week", "2 weeks", "1 month", "3 months"];
@@ -68,7 +70,7 @@ export async function backupPage(page: Page, d: BackupDeps, p: Pressed = {}, sig
   const s = readSettings(d.home.settings);
   const parts: string[] = [];
   // What the press did, at the foot of the screen; a line that says it did not happen stays.
-  if (p.notice) toast(page, esc(p.notice), refused(p.notice) || !FADES().has(p.notice));
+  if (p.notice) toast(page, esc(p.notice), backupStays(p.notice));
   if (p.recovery !== undefined) {
     // The recovery file, shown whole, and where to keep it (BK39 BK40): the answer to the press, so it comes first.
     parts.push(`<div class="card bk-recovery"><h2>${t(page, "backupRecoveryHeading")}</h2><p class="note strong">${t(page, "backupKeepRecovery")}</p><textarea readonly rows="12" cols="80">${esc(p.recovery)}</textarea></div>`);

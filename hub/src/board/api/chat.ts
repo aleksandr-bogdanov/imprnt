@@ -28,7 +28,8 @@ function talk(page: Page, text: string, d: ChatPageData): string {
     .replace(/<@!?(\d+)>/g, (_, id: string) => m.people[id] ? `@${m.people[id]}` : ln(page, "chatViewSomeone"))
     .replace(/<@&\d+>/g, () => ln(page, "chatViewSomeone"))
     .replace(/<a?:(\w+):\d+>/g, ":$1:")
-    .replace(/<t:(\d+)(?::\w)?>/g, (_, s: string) => time(page, new Date(Number(s) * 1000)))
+    // A time past what a date holds stays as written, as the page leaves it.
+    .replace(/<t:(\d+)(?::\w)?>/g, (token, s: string) => { const at = new Date(Number(s) * 1000); return Number.isNaN(at.getTime()) ? token : time(page, at); })
     .replace(/\|\|([^|\n]+)\|\|/g, "$1")
     .replace(/\n{3,}/g, "\n\n");
   return out.replace(/\u0000(\d+)\u0000/g, (_, i: string) => blocks[Number(i)]!);
@@ -141,11 +142,14 @@ function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   const efforts = setup ? effortsOf(setup.preset.engine, listed, setup.preset.effort) : [];
   const asked = d.pending ? resolveChange(a, c, d.pending) : null;
   const pending = asked && !("refused" in asked) ? [ln(page, "chatChangePending", { parts: asked.parts })] : [];
+  // A setup no longer on the list selects the first preset, as the page's select does with none marked.
+  const ids = a.presets.map(presetId);
+  const chosen = setup && ids.includes(presetId(setup.base)) ? presetId(setup.base) : ids[0];
   return {
     id: "change", title: ln(page, "chatChangeHeading"), lines: [...pending, ln(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })],
     submit: save(page, `/chats/${c.id}/setup`),
     inputs: [
-      { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: setup ? [presetId(setup.base)] : [], choices: a.presets.map((p) => ({ value: presetId(p), label: presetName(p) })) },
+      { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: chosen === undefined ? [] : [chosen], choices: a.presets.map((p) => ({ value: presetId(p), label: presetName(p) })) },
       { id: "model", name: "model", label: ln(page, "chatModel"), kind: "text", value: [setup?.model ?? ""], suggestions: (setup ? modelsOf(setup.preset) : []).map((value) => ({ value })) },
       { id: "effort", name: "effort", label: ln(page, "chatEffort"), kind: "text", value: [setup?.preset.effort ?? ""], suggestions: efforts.map((value) => ({ value })) },
     ],
