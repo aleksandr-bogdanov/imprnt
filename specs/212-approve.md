@@ -57,7 +57,6 @@ flowchart TD
 - A **council** the agent proposes: the page [`CO`](210-councils.md). A council a person asks for starts immediately: [`X11`](000-everywhere.md).
 - A **worker** the chat proposes by itself: the page [`WK`](209-workers.md). A worker a person asks for starts immediately: [`X11`](000-everywhere.md).
 - An action a **worker** takes that needs a yes ([`X08`](000-everywhere.md)): the worker asks with the Ask tool (`AP21`), in its chat's channel ([`WK34`](209-workers.md)).
-- **Harvesting turned back on** in a chat set to never harvest, or for a person whose harvesting is off: the page [`HV`](104-harvest.md).
 - **Everything else that needs a yes** in [`X08`](000-everywhere.md), when a chat does it: deleting a person's message or note, changing a setting or a chat's setup, and spending money. ⚠️ `AP13`
 - **Sharing** a note, or taking it back, after the person asks, and a harvest's offer to share a linked note too: the page [`SZ`](221-shared-zone.md). Its button says **Share**.
 - A **Vault Maintenance** proposal: the page [`VU`](109-vault-maintenance.md). Its buttons say **Yes** and **No**.
@@ -112,9 +111,9 @@ This page has no settings of its own. Its one time limit is the Delete preview t
 The build turns each of these into an automated test.
 
 - On **Discord**, ask for a new chat: the question shows its setup with **✅ Approve** and **❌ Withdraw**. Press **Approve**: the chat appears, the buttons are gone, and the question says you approved it and when.
-- On **Telegram**, with harvesting off for you, ask a chat to harvest: the offer has **Approve** and **Withdraw**. Press **Approve**: harvesting turns on, the buttons are gone, and the offer says you approved it and when.
+- On **Telegram**, ask a chat for another model: the question has **Approve** and **Withdraw**, and the chat keeps its model. Press **Approve**: the next reply uses the new model, the buttons are gone, and the question says you approved it and when.
 - On **Discord**, ask to delete a test chat and press **Withdraw**: the preview says you withdrew it, the buttons are gone, and nothing is erased.
-- On **Telegram**, ask a chat to harvest while harvesting is off for you, and press **Withdraw**: the offer says you withdrew it, and harvesting stays off.
+- On **Telegram**, ask a chat for another effort and press **Withdraw**: the question says you withdrew it, and the effort stays as it was.
 - On **Discord**, let someone else press **Approve** and then **Withdraw** on your question: nothing happens, only they see a note that it is not theirs, and the buttons stay for you.
 - On **Telegram**, in a group, let someone else press **Approve** and then **Withdraw** on your question: nothing happens, only they see the note, and the buttons stay for you.
 - On **Discord**, stop the main machine and press **Approve**: Discord shows the press failed, and the buttons stay. Start the main machine and press again: the work runs.

@@ -157,6 +157,9 @@ The build turns each of these into an automated test.
 - A compaction keeps the current state and the note links the history record → only history moves, every current fact and its data stay, and the project's Archive section lists the record, `VU43` (10 Nov)
 - The stub check reads every note on the first run → every note in the legacy pass, as `VU44` reads, `VU46` (29 Nov)
 - The legacy pass for vaults made by an older Core → removed: a vault starts in today's layout, `VU36` `VU10` (18 Dec)
+- With the Hub, split a note that mixes household and personal facts, propose sharing a note, and turn links to a note that left the zone into plain words → dropped: a run on the zone makes the same three checks as on own notes, `VU15` `VU16` `VU34` (19 Dec)
+- A scheduled run off by default → on by default, `VU07` (19 Dec)
+- Fix with an agent runs Vault Maintenance on one problem → it is the agent turn of [`SR21`](215-self-repair.md), `VU32` (19 Dec)
 - Trimmed to behaviour: the legacy pass's rollout plan; the yes passed to the tool said once in `VU24`; an agent's own idea → [`X11`](000-everywhere.md); a removed file never coming back → [`X31`](000-everywhere.md); why an unreadable file stops a run; the small-fix list said once in `VU13` `VU14` `VU38` `VU41` `VU45`; Hub buttons → [`AP20`](212-approve.md) [`X32`](000-everywhere.md); the "What do people see?" paragraph (29 Nov)
 
 </details>
@@ -166,17 +169,14 @@ The build turns each of these into an automated test.
 The Hub decides **when** a scheduled run starts, shows the lines and the buttons, gives Core each yes and no, and adds the shared zone. It starts Core's own Vault Maintenance, never a copy of it ([`X20`](000-everywhere.md)).
 
 > [!warning] Not true yet, with the Hub
-> - Nothing in this section is built.
+> - Nothing in this section is built except `VU32`.
 
-- **When** the household switches the schedule on, a run starts on the set day and time for every person: by default **every Sunday at 4:00** household time, one hour after the harvest. It is **off by default**. In a scheduled run, the household's choice to schedule it is the permission for small fixes ([`X11`](000-everywhere.md)). 🔲 `VU07`
+- A run starts on the set day and time for every person: by default **every Sunday at 4:00** household time, one hour after the harvest. The schedule is **on by default**, and the household can switch it off on the Board. In a scheduled run, the schedule is the permission for small fixes ([`X11`](000-everywhere.md)). 🔲 `VU07`
 - **If** the plan is at the **background work threshold** ([`LG15`](208-logins-and-usage.md)), a scheduled run is **skipped** until the next one, and the person's main chat says so. A run a person asks for **runs anyway**. 🔲 `VU08`
 - Each proposal follows [`AP20`](212-approve.md), with its **Yes** and **No**. 🔲 `VU24`
 - The small fixes of one run share **one line**, with **Undo** for each and **Undo all**. Each change a person approved gets its own line with **Undo** ([`X32`](000-everywhere.md)). The Undo of a share follows [`SZ17`](221-shared-zone.md). 🔲 `VU28`
-- A run tidies the person's **own notes**, and the **zone** with only one run on it at a time. A change to a shared note shows to **every person**, with Undo. Notes with the same title in the zone and in the person's own notes are a duplicate too (`VU12`). 🔲 `VU31`
-- **Notes to split**: the model finds a note that mixes household and personal facts ([`SZ30`](221-shared-zone.md)). The proposal splits it once: the household part goes to the zone, the personal part stays and links it. The model writes both halves. 🔲 `VU15`
-- **A household note in own notes**: the model finds a note the zone's rules send to the zone ([`SZ04`](221-shared-zone.md)). The proposal shares it, through Core's move command ([`SZ14`](221-shared-zone.md)). Its files move with it ([`SZ12`](221-shared-zone.md)). 🔲 `VU16`
-- **Links to a note that left the zone** ([`VC34`](103-vault-check.md)): code turns each such link in the person's own notes into **plain words**, the title the note had, read from the zone's history. It is a small fix, with a line and Undo. Only the person's own Vault Maintenance fixes their own notes: another person's tool never does it ([`X36`](000-everywhere.md) [`SZ38`](221-shared-zone.md)). 🔲 `VU34`
-- A vault warning's **Fix with an agent** ([`SR21`](215-self-repair.md)) runs Vault Maintenance on that one problem, so a vault has one way to be fixed by a model. **Everything** that run would change, **small fixes included**, is shown first and waits for a **yes**, because the person asked about one warning. 🔲 `VU32`
+- A run tidies the person's **own notes**, and the **zone** with only one run on it at a time, with the **same three checks**: duplicates, notes too long and summaries too long. A change to a shared note shows to **every person**, with Undo. Notes with the same title in the zone and in the person's own notes are a duplicate too (`VU12`). 🔲 `VU31`
+- A vault warning's **Fix with an agent** is the agent turn of [`SR21`](215-self-repair.md), never a Vault Maintenance run. ✅ `VU32`
 - The **Vault Maintenance model** is set for each person, and starts as the person's harvest model ([`HV`](104-harvest.md)). Vault Maintenance works on the household's default model ([`X13`](000-everywhere.md)), because code checks every change a model proposes. 🔲 `VU33`
 
 Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).
@@ -187,26 +187,21 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Nothing to tidy | {vault} is tidy. Nothing changed. | `VU03` |
 | A duplicate | The line of [`VC24`](103-vault-check.md), with Buttons **Merge** **No**. **Merge** is the yes | `VU12` `VU39` |
 | A long note | {note} is {words} words long. {Split it, shorten it or delete it}: {preview}. Buttons **Yes** **No** | `VU43` |
-| A household note to split | {note} holds household and personal facts. Split it into {note} (shared) and {note} (in your notes)? Buttons **Yes** **No** | `VU15` |
-| A note to share | {note} is about the household. Share it? Buttons **Yes** **No** | `VU16` |
 | A Yes too late | {note} changed after this was proposed. Nothing changed. The next Vault Maintenance run checks it again. | `VU27` |
 | An approved change | {change}. Button **Undo** | `VU28` |
 | A run failed, nothing stayed | Vault Maintenance of {vault} failed: {reason}. Nothing changed. | `VU30` |
 | A run failed, approved changes stayed | Vault Maintenance of {vault} failed: {reason}. These changes you approved stayed: {changes}. Button **Undo** for each | `VU30` |
-| Fix with an agent | I can fix {problem}: {changes}, was and now. Buttons **Yes** **No** | `VU32` |
 | A run skipped | Vault Maintenance skipped: the plan is at the background work threshold. Next run: {time}. | `VU08` |
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Vault Maintenance schedule 🔲 | Whether Vault Maintenance runs by itself (`VU07`). | off | Board |
+| Vault Maintenance schedule 🔲 | Whether Vault Maintenance runs by itself (`VU07`). | on | Board |
 | Vault Maintenance day and time 🔲 | When a scheduled run starts (`VU07`). | every Sunday at 4:00 household time | Board |
 | Vault Maintenance model 🔲 | The model that judges, for each person (`VU33`). | the person's harvest model | each person, Board |
 
 Acceptance tests with the Hub:
 
-- Leave the schedule off for a week: no run starts by itself.
-- Switch the schedule on: on Sunday at 4:00 a run starts, and its small fixes share one line with **Undo** for each and **Undo all**.
-- Press **Fix with an agent** on a warning for a note with a summary over the limit: a preview shows the new summary, and the note is unchanged until you press **Yes**.
-- Link a shared note from your own note, and let another person remove the shared note. Run Vault Maintenance: the link is plain words with the note's old title, and **Undo** brings the link back.
-- Write a note in your own notes that the zone's rules send to the zone: a proposal shares it, and its file stays where it was.
+- On a new Hub, on Sunday at 4:00 a run starts, and its small fixes share one line with **Undo** for each and **Undo all**.
+- Switch the schedule off for a week: no run starts by itself.
+- Give a shared note and one of your own notes the same title: the scheduled run proposes the merge to every person.
 - Run Vault Maintenance on a test vault with the household's default model: it finishes, and every change passes its checks.

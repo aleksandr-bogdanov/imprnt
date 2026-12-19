@@ -40,7 +40,7 @@ flowchart TD
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
 - **The Board, Settings:** the household default, **Keep running** or **Start per message**, and one card per machine with **Chats at once**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
-- No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after a yes on a button ([`X08`](000-everywhere.md)), see [`EN`](207-engines-and-presets.md).
+- No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after **Approve** ([`AP13`](212-approve.md)), see [`EN15`](207-engines-and-presets.md).
 
 ## Which chats stay running?
 

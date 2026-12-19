@@ -7,7 +7,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - Every chat runs on an **engine**: Claude Code, Codex or OpenCode, the engines the Hub ships a driver for. The Hub drives each one the same way. `EN01`
 - A **preset** is one agent setup: engine, model, provider, effort and **who pays**. Its ID comes from these 5 settings. `EN03` `EN04`
 - Each person has **their own default** preset. Nobody gets another person's setup, and no engine is pushed on anyone. `EN07` `EN08`
-- The Hub **never switches** an engine or a model by itself. A person asks the chat, or changes it on the **chat's Board page**, which works even when the chat cannot answer. The change applies from the **next reply**. `EN12` `EN15`
+- The Hub **never switches** an engine or a model by itself. A person asks the chat and presses **Approve**, or changes it on the **chat's Board page**, which works even when the chat cannot answer. The change applies from the **next reply**. `EN12` `EN15`
 - A person may set a **fallback setup**. While their plan is used up, their chats, workers and council seats run on it, and they go back by themselves when the plan resets. **One line** per person each way. `EN32`
 - An **engine change** takes **seconds**: a **handover** the person sees, then a fresh conversation. The talk before it is saved to the vault **afterwards**, while the chat goes on. A chat nobody has written in changes at once. `EN22`
 - The engine's **own helpers are off**. Workers and councils come from the Hub, on every engine (see [`WK`](209-workers.md), [`CO`](210-councils.md)). `EN10`
@@ -102,7 +102,7 @@ flowchart TD
 
 ## Can it change?
 
-- A person asks the chat for another **model, effort or engine**. The chat says **which models its preset offers and which efforts its engine listed** for the model, and makes the change **only through the Hub's change**. The **chat's Board page** does the same while the chat's agent cannot run, for example when its plan is used up ([`BD54`](218-the-board.md)). The change applies **from the next reply**, with no restart. ⚠️ `EN15`
+- A person asks the chat for another **model, effort or engine**. The chat says **which models its preset offers and which efforts its engine listed** for the model, and asks for the change **only through the Hub's change**, which posts it as a question with **Approve** and **Withdraw** ([`AP`](212-approve.md)). Nothing changes before Approve. A question nobody has answered **holds nothing**: the chat keeps answering on its setup, and a newer setup choice replaces the question. The **chat's Board page** makes the change at once, since the press there is the yes. It works while the chat's agent cannot run, for example when its plan is used up ([`BD54`](218-the-board.md)). The change applies **from the next reply**, with no restart. ⚠️ `EN15`
 - A new setup choice, on the Board or in the chat, **replaces a change still held** by a refusal, also an automatic move to the fallback. A held change whose effort the engine refused ends with that cause, as a refused harvest does, and its line never says a message is kept. 🔲 `EN15`
 - A model or effort change **keeps the conversation**. An engine change writes **a handover** ([`CH46`](204-chats.md)), which the person sees, then starts a fresh conversation from it. **It never waits for the vault**: the Hub keeps the talk, and harvests it once the chat is open again, as background work on the new setup. **If** that harvest fails, the chat says so once and the talk stays due for the next harvest. **If** nobody has written in the chat, it changes at once, with no handover and no line. **If** the handover fails, it starts from the recent history alone ([`MS11`](201-message.md)). Only a move to or from the fallback (`EN32`) stays where it is when its handover fails. While a chat waits for its change, the Board's chat list says **Switching** and to which preset. **When** the chat's old setup cannot run, such as when its plan ran out, the **new setup** writes the handover from the recent history, never the setup that cannot run, so a used-up plan never blocks the change. A refused handover keeps the change pending and says why in that chat, using the setup it tried; the same cause is said once while the change waits. ✅ `EN22`
 - The Hub **never switches** an engine or a model by itself, except to the person's own fallback setup (`EN32`), for a chat, a worker or a council seat. **If** a chat's setup no longer matches what was approved, the chat **waits and says why**. ⚠️ `EN12`
@@ -122,6 +122,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
+| A change asked in the chat | Change {chat} to {parts}? Buttons **✅ Approve** **❌ Withdraw** | `EN15` [`AP13`](212-approve.md) |
 | A change applied | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `EN15` |
 | Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation | `EN22` |
 | An engine change waiting on a refusal | The change to {chat} is waiting: {reason} | `EN22` `EN32` |
@@ -206,5 +207,6 @@ The build turns each of these into an automated test.
 - A new engine version dropped every household list, and one machine's list or refusal held every machine → lists and refusals are kept per engine version and each machine uses its own version's; a kept-running chat restarts on a new version with no message; an effort name is 1 to 32 letters, digits, "-" or "_"; a worker is sent to where its effort was chosen, `EN25` `EN21` (7 Dec)
 - Remove showed only on an unused preset → it shows on every preset but the household default and moves what uses it there, `EN27` (16 Dec)
 - An engine change waited for a harvest, and a failed one stopped it → the handover and the change come first and the harvest runs afterwards with the chat open, and an empty chat changes at once, `EN22` (16 Dec)
+- A change asked in the chat is made at once → it waits for Approve, and the Board page change is made at once, `EN15` [`AP13`](212-approve.md) (19 Dec)
 
 </details>

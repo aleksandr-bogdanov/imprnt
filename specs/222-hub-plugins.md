@@ -2,9 +2,12 @@
 
 Implementation status · ✅ implemented with automated coverage · ⚠️ incomplete or manual verification · 🔲 not built · 📐 a principle, no code test
 
+> [!note] Due a redesign
+> Hub plugins are being redesigned. Nothing beyond what this page says is built until the new design is written here.
+
 ## In one minute
 
-- A **Hub plugin** changes **how Hub chats behave**: a **persona**, **standing instructions**, **voice delivery**, and later **messages to people outside the household**. `PL01`
+- A **Hub plugin** changes **how Hub chats behave**: a **persona**, **standing instructions**, and **voice delivery**. `PL01`
 - A person switches one **on or off on the Board**, **for all their chats or for one chat**. The switches are **the same on every machine**, and **nothing is on** in a new household. `PL06` `PL07` `PL08`
 - A change reaches a chat when it **next starts a fresh session**. The Board names the chats that still run with the old instructions. `PL09` `PL22`
 - A Hub plugin **never contradicts Core's rules**: when they clash, Core's rules win. It **holds no knowledge** and **never writes a note**. `PL24` `PL14`
@@ -52,7 +55,6 @@ flowchart TD
   - a **persona**: who the assistant is and how it talks.
   - **standing instructions**: how the assistant works for this person, such as their writing rules.
   - **voice delivery**: how the chat's voice replies should sound. Its text reaches the chat like any plugin's. The Hub makes no voice reply itself, so it matters only to an agent that makes audio.
-  - later, **messages to people outside the household**, such as mail. Each message still needs a yes on a button ([`X08`](000-everywhere.md)).
 - **Persona templates** are copy-paste text in the docs, with no personal data ([`X21`](000-everywhere.md)). A person pastes one into a persona plugin on the Board and changes it there. There is no persona package. ✅ `PL27`
 - **Domain extensions**, such as bookkeeping or beer ratings, are **Agent Skills**, not Hub plugins. Engines load them by themselves. Core offers a skill only its MCP tools, like any chat ([`X33`](000-everywhere.md)). ✅ `PL25`
 
@@ -125,5 +127,6 @@ The build turns each of these into an automated test.
 - A household's own plugins, such as its watchers and its bookkeeping, are never published → watchers are a Hub feature and bookkeeping is an Agent Skill, `PL18` `PL25` (9 Nov)
 - How many levels of files an instructions file may import, a setting → no imported files, `PL09` (9 Nov)
 - Trimmed to behaviour: a plugin writes no note and names no imprnt command → `PL14`, `PL15` `PL17`; no personal data in a persona template → `PL27` and [`X21`](000-everywhere.md), `PL18`; the timemachine and Vault Check on this page → [`X39`](000-everywhere.md) [`VC40`](103-vault-check.md) (29 Nov)
+- A later plugin kind for messages to people outside the household → removed until plugins are redesigned, `PL01` (19 Dec)
 
 </details>

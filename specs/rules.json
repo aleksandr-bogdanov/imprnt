@@ -1096,9 +1096,11 @@
   },
   "VC34": {
     "page": "103-vault-check.md",
-    "heading": "With the Hub",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VC35": {
     "page": "103-vault-check.md",
@@ -1327,9 +1329,11 @@
   },
   "HV27": {
     "page": "104-harvest.md",
-    "heading": "When does it run?",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "HV28": {
     "page": "104-harvest.md",
@@ -1841,15 +1845,19 @@
   },
   "VU15": {
     "page": "109-vault-maintenance.md",
-    "heading": "With the Hub",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU16": {
     "page": "109-vault-maintenance.md",
-    "heading": "With the Hub",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU17": {
     "page": "109-vault-maintenance.md",
@@ -1963,9 +1971,11 @@
   },
   "VU34": {
     "page": "109-vault-maintenance.md",
-    "heading": "With the Hub",
-    "unit": "hub",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "VU35": {
     "page": "109-vault-maintenance.md",

@@ -45,7 +45,6 @@ flowchart TD
 > [!warning] Not true yet
 > - `SZ04` `SZ05` `SZ06` `SZ08` `SZ09` `SZ10` `SZ14` `SZ20` `SZ21` `SZ25` `SZ26`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `SZ32` `SZ36` only the move command's half is built: Vault Check reports no link left to a shared note's old name and no plain name left after a share ([`VC27`](103-vault-check.md) [`VC28`](103-vault-check.md)), Vault Maintenance fixes no link to an old name, and nothing merges two notes in the zone with their links fixed.
-> - `SZ38` not built: another person's links to a removed or taken-back shared note are reported as ordinary broken links, and nothing turns them into plain words ([`VC34`](103-vault-check.md) [`VU34`](109-vault-maintenance.md)). They stay until someone edits each one.
 > - `SZ17` one commit in each repository a save or a move touched, both marked with the same save, and one line with Undo for each save, have tagged tests, but are not yet verified in full; Undo reverting both commits or neither is done.
 
 ## Where does it live?
@@ -118,7 +117,7 @@ flowchart TD
 - A note saved into the zone keeps its raw records **in the zone**. The zone keeps its raw records in `_raw/` and its files in `_files/`, folders Search and Vault Check skip. A document's card and file go there, as Documents decides ([`DC`](106-documents.md)). ✅ `SZ22`
 - **When** a person asks, a shared note **moves back** into their own notes, the same way. Shared notes that linked it name it in plain words. The person who moved it gets the line with **Undo**. Every other person gets the same line **without Undo**, in their General ([`X36`](000-everywhere.md)). ✅ `SZ16`
 - **Removing a shared note, or taking it back, is never refused because other notes link it.** The person's own links follow the note when it moves back, and become plain words when it is removed, in the same commit. Shared notes that link it name it in plain words. **Other people's own notes are never edited** by this person's tools ([`X36`](000-everywhere.md)): their links to it go dead. Undo of a share works the same way. Only the person who removed or took back the note gets **Undo**. Every other person gets a line without it, in their General. ✅ `SZ38`
-- Each other person's own Vault Check finds those dead links and sees in the zone's history that the note left the zone ([`VC34`](103-vault-check.md)), and their own Vault Maintenance turns each into plain words ([`VU34`](109-vault-maintenance.md)). 🔲 `SZ38`
+- Each other person's own Vault Check reports those dead links as **ordinary broken links** ([`VC`](103-vault-check.md)). Nothing repairs them by itself. ✅ `SZ38`
 
 ## Commits and Undo
 
@@ -140,7 +139,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A save | Saved: {note} (shared) · {note} (in your notes). Buttons **Show changes** **Undo** ([`X32`](000-everywhere.md)) | `SZ17` |
 | A note was shared | {note} is now shared, with {records}. {people} see it. Button **Undo** | `SZ14` |
 | A note moved back | {note} is in {person}'s notes again. Button **Undo** for the person who moved it, none for the others | `SZ16` |
-| A shared note removed, to every other person | {note} is no longer shared. Links to it in other people's notes become plain words at their next Vault Maintenance run. | `SZ38` |
+| A shared note removed, to every other person | {note} is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them. | `SZ38` |
 | A harvest needs a move | {note} links {name}, which is in your notes. Button **Share {name} too** | `SZ09` |
 | A share or move refused | {note} was not moved: {reason}, such as "another note already has that name there" | `SZ30` |
 | Undo pressed, while it runs, edited over its line | **Undoing...** by {person}, {time}. ([`AP15`](212-approve.md)) | `SZ17` |
@@ -199,5 +198,6 @@ The build turns each of these into an automated test.
 - Every person gets Undo when a shared note moves back or is removed → only the person who did it; the others get the line without Undo, `SZ16` `SZ38` [`X36`](000-everywhere.md) (3 Dec)
 - A line whose Undo was pressed read Approved → Undone, by whom and when, `SZ17` [`AP15`](212-approve.md) (4 Dec)
 - A refused Undo was a line of its own, "{person} changed {note} since. Nothing was undone." → its question's line says Undo failed with why, `SZ17` [`AP15`](212-approve.md) (5 Dec)
+- Another person's links to a removed shared note become plain words at their next Vault Maintenance run → they stay ordinary broken links, which Vault Check reports, `SZ38` (19 Dec)
 
 </details>

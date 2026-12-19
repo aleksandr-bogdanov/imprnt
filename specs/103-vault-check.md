@@ -43,7 +43,7 @@ flowchart TD
 
 > [!warning] Not true yet
 > - [`X33`](000-everywhere.md) the vault's rules, which every chat reads, tell the model to run imprnt commands.
-> - `VC13` `VC27` `VC28` `VC34` not built.
+> - `VC13` `VC27` `VC28` not built.
 > - `VC37` a file next to an archive card of the same name is reported both as not a note and as a file with no card.
 
 ## Where does it live, and how do I start it?
@@ -182,6 +182,7 @@ The build turns each of these into an automated test.
 - The top of the vault allows git's own files → `.git/`, the git ignore file and `.obsidian/`, as [`SU24`](100-set-up-a-vault.md) lists them, `VC37` (10 Nov)
 - A file no record names is reported until the sweep → only a file no record ever named is reported, and a file once named waits for the sweep silently, `VC39` (10 Nov)
 - Trimmed to behaviour: the "Not true yet" lines true only before Core was built; `VC40`'s two lines in one, under where the check lives; the top-of-vault list → [`SU24`](100-set-up-a-vault.md); the tag numbers kept in Settings only; `VC19` and `VC20` in one line; repeats of `VC03`, `VC05`, `VC23` and [`IG26`](101-save-a-note.md) (29 Nov)
+- A link to a note that left the zone reported as its own finding → an ordinary broken link, `VC34` (19 Dec)
 
 </details>
 
@@ -196,7 +197,6 @@ The Hub starts Core's own check, never a copy of it ([`X20`](000-everywhere.md))
 - **A share that never finished**: a move into the zone stopped in the middle, so one note may be in two places. The finding says which copy to keep and which to delete, or that the move did finish. A shared note and a private note with the same file name are not this finding. ⚠️ `VC22`
 - **When** a private note that a shared note names in plain words is **shared later**, the move command makes those plain names links again, in the same commit as the share. The check finds any plain name left, with the link the private note kept. 🔲 `VC27`
 - **When** a shared note is renamed or merged, the move command fixes the links in the same commit. The check finds every link left in this vault to its old name and names the new one, and Vault Maintenance fixes it ([`SZ32`](221-shared-zone.md) [`VU`](109-vault-maintenance.md)). 🔲 `VC28`
-- **A link to a note that left the zone**: a link in this person's own notes to a shared note that the zone's git history shows was **removed** or **taken back** into someone's own notes ([`SZ38`](221-shared-zone.md)). It is reported as this finding instead of a broken link, in the checking person's own review list, and Vault Maintenance turns it into plain words ([`VU34`](109-vault-maintenance.md)). The check reads the zone's history on this machine, with no network. A turn or a harvest that did not write the link never counts it as new, so another person's removal fails no harvest (`VC09`). 🔲 `VC34`
 - A note's source in the **zone's own raw records** counts like one in the vault's own (`VC11` `VC36`).
 
 | When | The line | ID |
@@ -204,7 +204,6 @@ The Hub starts Core's own check, never a copy of it ([`X20`](000-everywhere.md))
 | A duplicate | {note} and {note} look like the same {thing}. Button **Merge** | `VC24` |
 | A share did not finish | {note} may be in two places, because sharing it did not finish. | `VC22` |
 | A name can be a link again | {note} names {name}, which is shared now. | `VC27` |
-| A link to a note that left the zone | {note} links {name}, which is no longer shared. Vault Maintenance turns it into plain words. | `VC34` |
 
 Acceptance tests with the Hub:
 
