@@ -122,9 +122,7 @@ public actor BoardClient: BoardReading {
         return .ok(meta)
       }
       confirmed = false
-      // A Board older than the API answers its 404 page as HTML, and still serves its own script (2.2 MA07).
-      if http.statusCode == 404, !isJSON(http), await servesBoardScript() { return .failed(.older) }
-      return .failed(.notABoard)
+      return .failed(await notTheAPI(http))
     }
   }
 
@@ -132,7 +130,7 @@ public actor BoardClient: BoardReading {
     switch await get(address.api("/summary"), timeout: Timeouts.quick) {
     case .failed(let outage): return .failed(outage)
     case .ok(let (data, http)):
-      guard isJSON(http), let s = try? JSONDecoder().decode(Summary.self, from: data) else { return .failed(.notABoard) }
+      guard isJSON(http), let s = try? JSONDecoder().decode(Summary.self, from: data) else { return .failed(await notTheAPI(http)) }
       return .ok(s)
     }
   }
@@ -141,7 +139,7 @@ public actor BoardClient: BoardReading {
     switch await get(address.api(refresh ? Self.again(path) : path), timeout: Timeouts.read) {
     case .failed(let outage): return .failed(outage)
     case .ok(let (data, http)):
-      guard isJSON(http), let answer = try? JSONDecoder().decode(Answer.self, from: data) else { return .failed(.notABoard) }
+      guard isJSON(http), let answer = try? JSONDecoder().decode(Answer.self, from: data) else { return .failed(await notTheAPI(http)) }
       return .ok(answer)
     }
   }
@@ -173,6 +171,13 @@ public actor BoardClient: BoardReading {
     request.httpShouldHandleCookies = false
     do { return .ok(try await transport.send(request)) }
     catch { return .failed(.unreachable(reason: Self.reason(error))) }
+  }
+
+  /// An answer that is not the API's: a Board older than the API answers its 404 page as HTML and still serves its own
+  /// script (2.2 MA07); anything else answers, but not as a Board.
+  private func notTheAPI(_ http: HTTPURLResponse) async -> Outage {
+    if http.statusCode == 404, !isJSON(http), await servesBoardScript() { return .older }
+    return .notABoard
   }
 
   private func servesBoardScript() async -> Bool {

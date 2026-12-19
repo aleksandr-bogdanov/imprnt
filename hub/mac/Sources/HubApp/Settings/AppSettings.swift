@@ -12,6 +12,7 @@ struct AppSettings: View {
         .tabItem { Label(Lines.macNotifications, systemImage: "bell.badge") }
     }
     .frame(width: 520)
+    .tint(.board)
     .fixedSize(horizontal: false, vertical: true)
   }
 }

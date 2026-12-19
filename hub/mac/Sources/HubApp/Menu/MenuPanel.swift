@@ -24,6 +24,8 @@ struct MenuIcon: View {
         Image(systemName: "circle.hexagongrid").symbolEffect(.pulse, options: .repeating)
       case .unreachable:
         Image(systemName: "circle.dashed")
+      case .problem:
+        Image(systemName: "exclamationmark.circle")
       }
     }
     .onAppear { if app.openMain == nil { app.openMain = { openWindow(id: "main") } } }
@@ -81,6 +83,7 @@ struct MenuPanel: View {
       .padding(6)
     }
     .frame(width: 340)
+    .tint(.board)
     .task {
       // The panel shows Status's own Check again: read again, which starts nothing (BD65).
       if status.view == nil { await status.read(again: true) }
@@ -93,7 +96,7 @@ struct MenuPanel: View {
       Image(systemName: symbol).font(.title2).foregroundStyle(tint).frame(width: 26)
       VStack(alignment: .leading, spacing: 3) {
         Text(markdown: headline).font(.headline)
-        if let address = app.address, let outage = app.outage {
+        if case .unreachable = app.mood, let address = app.address, let outage = app.outage {
           Text(markdown: outage.line(address)).font(.caption).foregroundStyle(.secondary)
         } else if let s = app.summary, case .needs = app.mood {
           Text(markdown: s.checkedLine).font(.caption).foregroundStyle(.secondary)
@@ -113,25 +116,30 @@ struct MenuPanel: View {
 
   private var headline: String {
     switch app.mood {
-    case .fine, .checking: Lines.macFine(time: app.summary?.checked?.line ?? "")
+    case .fine: Lines.macFine(time: app.summary?.checked?.line ?? "")
+    case .checking: app.summary?.checkedLine ?? Lines.macLooking
     case .needs(let n): Lines.macNeedsYou(n: String(n))
     case .unreachable: Lines.macCannotReach
+    case .problem(let line): line
     }
   }
 
   private var symbol: String {
     switch app.mood {
-    case .fine, .checking: "checkmark.seal.fill"
+    case .fine: "checkmark.seal.fill"
+    case .checking: "circle.hexagongrid"
     case .needs: "exclamationmark.triangle.fill"
     case .unreachable: "circle.dashed"
+    case .problem: "exclamationmark.circle"
     }
   }
 
   private var tint: Color {
     switch app.mood {
-    case .fine, .checking: .green
+    case .fine: .green
+    case .checking: .accentColor
     case .needs: .orange
-    case .unreachable: .secondary
+    case .unreachable, .problem: .secondary
     }
   }
 

@@ -282,14 +282,19 @@ enum Place: Hashable {
 
   // MARK: - The menu bar
 
-  enum Mood { case fine, needs(Int), checking, unreachable }
+  /// The menu bar's state (MA08). Only a whole summary says nothing needs you; a Board that answers, but not with the
+  /// API, says why, and only a Board that does not answer at all is "cannot reach".
+  enum Mood { case fine, needs(Int), checking, unreachable, problem(String) }
 
   var mood: Mood {
     if case .unreachable = outage { return .unreachable }
-    if address == nil, !searching { return .unreachable }
-    if summary?.running == true { return .checking }
-    let n = summary?.waiting ?? 0
-    return n > 0 ? .needs(n) : .fine
+    guard let address else { return searching ? .checking : .unreachable }
+    if let outage { return .problem(outage.line(address)) }
+    guard let summary else { return .checking }
+    if summary.waiting > 0 { return .needs(summary.waiting) }
+    if summary.running { return .checking }
+    if !summary.complete { return .problem(summary.checkedLine) }
+    return .fine
   }
 
   /// A time worded in the household's zone, for the app's own lines (MA11).

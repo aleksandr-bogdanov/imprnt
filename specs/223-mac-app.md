@@ -33,7 +33,6 @@ flowchart TD
 
 > [!warning] Not true yet
 > - The app's own decisions (finding the Board, the client, the notifier, drafts, This Mac's programs) are tested; what it draws is checked by hand only, so those rules are ⚠️.
-> - `MA26`: the history keeps the reader's place on a read again, but a chat's page may open at its oldest messages shown rather than its newest.
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.

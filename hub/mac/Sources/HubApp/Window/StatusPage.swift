@@ -86,7 +86,7 @@ struct StatusPage: View {
           ForEach(history.rows) { HistoryLine(row: $0) }
           if history.rows.isEmpty { QuietLine(text: history.empty ?? history.unread) }
           if let older = history.older {
-            Button { Task { await model.move(to: "/?history=" + older) } } label: {
+            NavigationLink(value: "/?history=" + older) {
               Label(Lines.macOlder, systemImage: "chevron.down")
             }
             .buttonStyle(.link)

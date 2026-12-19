@@ -17,6 +17,7 @@ struct MainWindow: View {
     } detail: {
       Detail()
     }
+    .tint(.board)
     .onAppear {
       app.openMain = { openWindow(id: "main") }
       // While the window is open the app shows in the Dock and the app switcher (MA04).
@@ -219,6 +220,8 @@ struct OutageBanner: View {
   var body: some View {
     if model.view != nil, let address = app.address, let outage = model.outage ?? app.outage {
       Banner(symbol: "network.slash", lines: [outage.line(address)] + (model.readAt.map { [Lines.macAsOf(time: app.time($0))] } ?? []))
+    } else if model.view != nil, let refused = model.refused {
+      Banner(symbol: "exclamationmark.triangle", lines: [refused] + (model.readAt.map { [Lines.macAsOf(time: app.time($0))] } ?? []))
     } else if let base = model.view?.base, !base.complete {
       Banner(symbol: "exclamationmark.triangle", lines: [base.notice?.said].compactMap { $0 } + (model.readAt.map { [Lines.macAsOf(time: app.time($0))] } ?? []))
     } else if let notice = model.view?.base.notice, notice.stays {

@@ -128,10 +128,9 @@ struct HistoryList: View {
         }
       }
       .listStyle(.plain)
-      .defaultScrollAnchor(.bottom)
       .task(id: view.chat) {
-        // Opened at the newest message, once the list has its rows.
-        await Task.yield()
+        // Opened at the newest message, once the list has laid out its rows.
+        try? await Task.sleep(for: .milliseconds(250))
         if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
       }
       .onChange(of: messages.last?.id) {

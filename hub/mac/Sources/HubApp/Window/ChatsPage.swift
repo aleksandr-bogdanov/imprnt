@@ -35,10 +35,19 @@ struct ChatsPage: View {
         }
       }
       if let archived = view.archived, !archived.rows.isEmpty {
-        Section(isExpanded: $archivedOpen) {
-          ForEach(filtered(archived.rows)) { ChatLine(model: model, row: $0).tag($0.id) }
+        Section {
+          if archivedOpen || !query.isEmpty {
+            ForEach(filtered(archived.rows)) { ChatLine(model: model, row: $0).tag($0.id) }
+          }
         } header: {
-          Heading(title: archived.title, count: archived.rows.count)
+          Button { withAnimation { archivedOpen.toggle() } } label: {
+            HStack(spacing: 4) {
+              Image(systemName: "chevron.right").rotationEffect(.degrees(archivedOpen ? 90 : 0)).imageScale(.small)
+              Heading(title: archived.title, count: archived.rows.count)
+            }
+            .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
         }
       }
       if view.groups.allSatisfy(\.rows.isEmpty) {

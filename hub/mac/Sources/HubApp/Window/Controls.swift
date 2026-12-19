@@ -5,6 +5,15 @@ import SwiftUI
 // The pieces every page is drawn with: a press with its progress and its line beside it (MA28), a link that says
 // where it opens (MA24), a state said in words beside its symbol (MA13), and Copy on every row (MA27).
 
+extension Color {
+  /// The Board's one accent, its teal, in light and dark (MA13).
+  static let board = Color(nsColor: NSColor(name: nil) { appearance in
+    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+      ? NSColor(srgbRed: 0x60 / 255, green: 0xba / 255, blue: 0xba / 255, alpha: 1)
+      : NSColor(srgbRed: 0x0f / 255, green: 0x99 / 255, blue: 0x99 / 255, alpha: 1)
+  })
+}
+
 /// A state as a symbol and its words, never by colour alone (MA13).
 struct StateMark: View {
   let state: BoardState?

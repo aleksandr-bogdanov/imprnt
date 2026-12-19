@@ -22,8 +22,10 @@ public enum Watch {
       let r = Notifier.look(summary, seen: seen, wanted: wanted)
       return Looked(summary: summary, post: r.post, remove: r.remove, reach: said, seen: r.seen)
     case .failed(let outage):
-      // An older Board answers, so it is no outage of reachability (MA07).
-      let said = reach.answered(outage == .older, at: now)
+      // Only a Board that does not answer at all is silent; an older Board, or an address that answers as something
+      // else, answers, and the window says why (MA07).
+      let said: Reachability.Said?
+      if case .unreachable = outage { said = reach.answered(false, at: now) } else { said = reach.answered(true, at: now) }
       return Looked(outage: outage, reach: said, seen: seen)
     }
   }

@@ -37,6 +37,9 @@ import Observation
     drafts = Drafts(path: Self.page(path))
   }
 
+  /// A form's id from the key its lines are kept under ("form:<id>").
+  static func formID(_ key: String) -> String { key.hasPrefix("form:") ? String(key.dropFirst(5)) : key }
+
   /// A path without its query: what drafts belong to.
   static func page(_ path: String) -> String { String(path.split(separator: "?", maxSplits: 1).first ?? "") }
 
@@ -94,7 +97,7 @@ import Observation
         place(notice, source: source, form: form)
       }
       // A form the Board took shows the Board's values again; a refused one keeps what was typed.
-      if let form, next.base.notice?.refused != true { drafts.saved(form) }
+      if let form, next.base.notice?.refused != true { drafts.saved(Self.formID(form)) }
       keepPlace(next)
       if case .status(let top) = next, top.topOnly, case .status(let shown) = view {
         view = .status(shown.merging(top: top))
@@ -111,11 +114,11 @@ import Observation
       Task { await read() }
     case .said(let notice):
       if let source { place(notice, source: source, form: form) }
-      if let form, !notice.refused { drafts.saved(form) }
+      if let form, !notice.refused { drafts.saved(Self.formID(form)) }
       Task { await read() }
     case .error(_, let words):
       if let source { said[source] = Notice(code: .invalid, said: words, stays: true) }
-      else { refused = words; readAt = .now }
+      else { refused = words }
     }
   }
 

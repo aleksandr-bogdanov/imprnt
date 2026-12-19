@@ -64,6 +64,9 @@ import Testing
     guard case .failed(let o) = await c.meta() else { Issue.record("answered"); return }
     #expect(o == .older)
     #expect(o.line(address).contains("older than this app"))
+    // The summary the app polls says the same, so an older Board never counts as silent (MA19).
+    guard case .failed(let s) = await c.summary() else { Issue.record("answered"); return }
+    #expect(s == .older)
     #expect(t.sent.allSatisfy { $0.httpMethod == "GET" })
     #expect(await c.press(Action(id: "s", label: "S", path: "/seen")) == .notSent)
   }
