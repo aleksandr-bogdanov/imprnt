@@ -5,7 +5,8 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 ## In one minute
 
 - The **Board** is the Hub's web page. It opens in a browser over **Tailscale**, with **no password**. `BD01` `BD03` [`X30`](000-everywhere.md)
-- After the install, the Board and the chats are **the only controls** of the Hub. Some Board buttons work **without the chat's agent**: **stop** a worker or a council, **cancel** a move, **change a chat's setup**, **stop or restart a chat**. [`X16`](000-everywhere.md) `BD52` `BD53` `BD54` `BD55` `BD59`
+- After the install, the Board, the chats and the **Mac app** are **the only controls** of the Hub. The Mac app reads and presses through the Board's **API**, which runs the same reads and press handlers as the pages, so the two never disagree ([`MA`](223-mac-app.md)). `BD61` `BD62`
+- Some Board buttons work **without the chat's agent**: **stop** a worker or a council, **cancel** a move, **change a chat's setup**, **stop or restart a chat**. [`X16`](000-everywhere.md) `BD52` `BD53` `BD54` `BD55` `BD59`
 - **Status** answers 2 questions: what needs action **now** (warnings), and how the **providers and machines** do over time. `BD15`
 - A **warning** stays until its cause is gone. Nothing clears itself. `BD23`
 - **Chats** lists every chat. Each chat has its **own page** with its setup, history and **cost**. `BD26` `BD35` `BD58`
@@ -42,12 +43,15 @@ flowchart TD
 > - `BD55` chat moves are not built, so there is no running move to cancel.
 > - `BD01` `BD06` `BD10` `BD14` `BD26` `BD29` `BD31` `BD36` `BD37` `BD43`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `BD35` a chat's page showing its setup as the chat really runs it has tagged tests, but is not yet verified in full; a value nothing records saying "not recorded" is done.
+> - `BD61` `BD62` `BD63` `BD64` `BD65` `BD66` `BD67` `BD68`: the API and the Logs page are not built.
+> - `BD61`: the first version of the API has Status, Chats, a chat's page and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); Settings' tabs come next, then the rest.
 
 ## Where does it live, and how do I open it?
 
 - **The Hub** serves the Board from the **main machine** ([`IH10`](200-install-hub.md)). It reads the Hub's database and settings, and saves settings through the Hub's own writer.
-- **Browser:** the Board's address on Tailscale. This is the only way to see a page.
-- After the install, a person controls the Hub **only through the Board and the chats** ([`X16`](000-everywhere.md)).
+- **Browser:** the Board's address on Tailscale.
+- **Mac app:** the same pages and presses, drawn natively from the Board's API ([`MA`](223-mac-app.md)).
+- After the install, a person controls the Hub **only through the Board, the chats and the Mac app** ([`X16`](000-everywhere.md)).
 - **CLI:** `imprnt hub check` runs the same check and prints the same warnings.
 - **MCP:** no tool shows a Board page. A chat reads watchers with the watchers tool ([`WA`](216-watchers.md)).
 
@@ -99,6 +103,19 @@ flowchart TD
 - **When** older messages have moved to the backups ([`X25`](000-everywhere.md)), **Older** shows what is still in the database and ends with one line that says when older history moved to the backups. **Read chat history** links to Backup, where a selected chats copy opens its transcript on request. The picker includes retained copies at earlier destinations and names their destinations. **Show recovery file for this copy** selects the copy for whole restore ([`BK16`](214-backup.md)). Older itself reads only live history. ✅ `BD57`
 - The page shows the chat's **slowest answers**, each with its times and what the Hub said meanwhile. ✅ `BD41`
 - A chat's page and **Status** show **each chat's cost** over the spend period, for example this week, from the cost its turns record ([`LG19`](208-logins-and-usage.md)). On a plan it is marked **at API prices**. With no price known it says **"no price recorded"**, never 0. The cost is **shown only** and limits nothing ([`LG17`](208-logins-and-usage.md)). ✅ `BD58`
+
+## What does the API give a program?
+
+The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is added beside the Board's pages and changes none of them.
+
+- A Board page answers as data at **`GET /api/v1` followed by the page's own address**, with the same query, for example `/api/v1/chats/12?before=-300`. A Board press answers at **`POST /api/v1` followed by the press's own address**, with the **same fields** as the Board's form, sent as JSON, `version` included where the form has it ([`BD46`](218-the-board.md)). A press is answered with the page the Board answers that press with, as data, its line in it. A page or press the API does not have yet answers "not found" before anything runs. The routes a machine uses to join, sync or fetch ([`IH22`](200-install-hub.md) [`SY01`](213-vault-sync.md) [`SE04`](219-secrets.md)) and a browser's sign-in returns are not part of the API. 🔲 `BD61`
+- An API answer is drawn from the **same reads and the same press handlers** as its page, so what it says and what a press does cannot differ from the page. Its lines are the catalog's, worded as the page words them, its times worded in the household's zone beside their exact value, and each press it offers carries its label, its route and its fields. Where a page still decides in its HTML which presses it offers or how it words a line, a test holds the API's answer to the page **both ways**: every line and press of the answer is on the page, and every press of the page is in the answer, with the same fields. 🔲 `BD62`
+- The API checks its caller **as every route does** ([`BD03`](218-the-board.md)): the Board's own name in the request, and no press sent from another website. A browser says where a press comes from; a program that is no browser, such as the Mac app, sends neither `Origin` nor `Sec-Fetch-Site`, and is served when it uses the Board's own name. A press is taken only as JSON, which a page of another website cannot send without asking first, and the Board never says yes to that. Anything refused gets **"not found"** and changes nothing, and a test keeps a press from another website refused. 🔲 `BD63`
+- Every answer that is no page carries **a code and one catalog line**: `missing` with "not found" for a route, a chat or a press that is not there, and `unavailable` with the store's line while the database does not answer, to be tried again. A press the Hub refuses is answered with its page and its line, and the code `stale` for a save over a newer change ([`BD46`](218-the-board.md)) or `invalid` for a value refused. 🔲 `BD64`
+- The API has a **summary** for a program that looks often: the last check and whether one runs, the warnings as Status words them with their presses, the questions waiting for a yes, and the cut-off turns waiting for their person. The summary, and any read a program marks as a read again, **start nothing**: no check, no backup job, no engine check and no backup tool. Opening Status still starts a check older than its limit (`BD44`). A summary that could not read the database says so, and never says that nothing is wrong. 🔲 `BD65`
+- The Board has a **Logs** page: the main machine's Hub log and each of its programs' logs, one at a time, their newest 500 lines, read from at most the last 256 KiB of the file. It shows the lines as the log holds them. 🔲 `BD66`
+- The API says **what it is** at `/api/v1/meta`: its version, the Hub's version, the main machine, the household's time zone, the Board's pages with their names as the Board's menu lists them, and which of them the API has. A program that finds no `/api/v1/meta` knows the Board is older than the API. 🔲 `BD67`
+- Settings save **one tab at a time**, as the Board's form does: a save names its tab and the settings version it was read with, and a save over a newer change is refused whole ([`BD46`](218-the-board.md)). 🔲 `BD68`
 
 ## What does Settings show?
 
@@ -171,6 +188,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Older reaches the end of the database | Older history moved to the backups on {date}. | `BD57` |
 | A chat's cost ✅ | the "Board, a chat's cost" line of [`LG17`](208-logins-and-usage.md) | `BD58` |
 | A chat's page ✅ | buttons **Stop** **Restart** | `BD59` |
+| The Logs page | Logs · the newest {n} lines of {log}, as of {time} | `BD66` |
+| An empty log | This log has no lines yet. | `BD66` |
+| An API press that is not JSON, or an unknown API route | Not found | `BD63` `BD64` |
 
 ## Settings
 
@@ -202,6 +222,9 @@ The build turns each of these into an automated test.
 - Let older history move to the backups, then press **Older** until it ends: the last line names the date history moved to the backups.
 - Make 2 Discord people's Generals on one machine: the Chats table shows General for each, with its person beside it, and no machine is added to the name.
 - Write in a chat on a plan: its page and Status show its cost this week, marked at API prices.
+- Read Status, Chats and a chat's page of a seeded Board through the API and as HTML: the lines and presses match both ways.
+- Send a press to the API from a page of another website: it gets not found, and nothing changes.
+- Poll the summary every 10 seconds for two hours: no check runs but the hourly one.
 - Ask a chat to run a command that sleeps for an hour, and press **Stop** on its page: the turn ends, and the chat asks before anything runs again. Press **Restart**: the chat's engine starts again, and the next message gets an answer.
 
 <details><summary>Retired rules</summary>
@@ -221,5 +244,6 @@ The build turns each of these into an automated test.
 - Only a lost message's warning goes on Seen → a gone machine's warning too, `BD23` [`SE20`](219-secrets.md) (29 Nov)
 - How the Board looks: the header art, Back and swipe back, toasts, a press redrawing only its part, Older loading in place, old addresses sending on, Status's empty lines and card layout, no number-setting button, the Chats columns, filters and sorting, the provider link, tooltips, pills, the Pause button, the size of the Hub's own lines and the name "Settings (global default)" → left to the design, not rules, `BD05` `BD07` `BD09` `BD11` `BD12` `BD13` `BD19` `BD20` `BD22` `BD27` `BD28` `BD30` `BD34` `BD39` `BD42` `BD48` (29 Nov)
 - Add a person asks for a Discord account, a Telegram account or both → one chat app account, `BD49` [`IH26`](200-install-hub.md) (3 Dec)
+- The Board and the chats the only controls, the browser the only way to see a page → the Mac app too, through the Board's API, `BD61` [`X16`](000-everywhere.md) (19 Dec)
 
 </details>
