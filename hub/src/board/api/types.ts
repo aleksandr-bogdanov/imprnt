@@ -114,12 +114,13 @@ export interface StatusView extends ViewBase {
   warnings?: { unread?: string; empty?: string; act: Warning[]; info: Warning[]; infoTitle?: string };
   /** The Grafana questions Status shows: ids "grafana:<uid>:<version>". */
   asks?: Item[];
-  /** One item per chat with a cut-off turn waiting: id "chat:<chat id>". */
+  /** One item per chat with a cut-off turn waiting: id "cutoff:<chat id>". */
   cutOff?: { unread?: string; empty?: string; items: Item[] };
   /** v1: name, and a link to /providers/<id> in the browser. */
   providers?: { unread?: string; empty?: string; items: Item[] };
   /** Facts: runner, memory (meter, pill), chats, load (hint), disk, temperature, last report. */
   machines?: { unread?: string; empty?: string; items: Item[] };
+  /** Items: id "cost:<chat id>". */
   costs?: { title: string; total?: string; about?: string; unread?: string; empty?: string; priced: Item[]; none?: { title: string; items: Item[] } };
   history?: { unread?: string; empty?: string; rows: { id: string; at: ISO; time: string; kind?: string; words: string; times?: string }[]; older?: string };
   /** The gap count line. */
@@ -138,7 +139,7 @@ export interface ChatsView extends ViewBase {
   columns: { chat: string; person: string; state: string; runsOn: string; last: string };
   /** Messages held for a plan (AM17). */
   held: Item[];
-  /** Reconnect (CH53). */
+  /** Reconnect (CH53): id "gone:<chat id>". */
   gone: Item[];
   groups: { id: string; title: string; rows: ChatRow[] }[];
   archived?: { title: string; rows: ChatRow[] };

@@ -273,10 +273,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     await read((q) => flushGaps(home, q));
     return respond(body, status);
   };
-  /** An API answer, its gap lines counted as a page's are (X03). */
+  /**
+   * An API answer, its gap lines counted as a page's are (X03). A program's read again shows again what it already
+   * shows, so it counts nothing, as a person's look at a page left open counts nothing more.
+   */
   const json = async (answer: api.Answer, page: Page) => {
-    keepGaps(home, page.gaps, log);
-    await read((q) => flushGaps(home, q));
+    if (!api.apiCall.getStore()?.refresh) {
+      keepGaps(home, page.gaps, log);
+      await read((q) => flushGaps(home, q));
+    }
     return api.answerOf(answer);
   };
   const missing = async (path?: string) => {
@@ -357,8 +362,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       ...(held ?? { machine, lastChecked: lastFinished, warningsUnread: false, logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, topOnly: true }),
       now: clock.now(), running: true, failed: false, pressed: true,
     };
-    if (api.apiCall.getStore()) return json({ type: "page", page: api.statusView(page, data, readSettings(home.settings).agents, []) }, page);
-    const body = statusPage(page, data);
+    const body = api.apiCall.getStore() ? null : statusPage(page, data);
+    if (body === null) {
+      const answer = api.answerOf({ type: "page", page: api.statusView(page, data, readSettings(home.settings).agents, []) });
+      keepGaps(home, page.gaps, log);
+      void read((q) => flushGaps(home, q));
+      return answer;
+    }
     keepGaps(home, page.gaps, log);
     void read((q) => flushGaps(home, q));
     return respond(body);
@@ -870,6 +880,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const version = form.get("version");
       if (!at || typeof uid !== "string" || typeof version !== "string") return missing();
       const done = await read(async (q) => { const g = grafanaDepsOf(q); const api = await apiOf(g, at); return api !== null && await answerNewVersion(g, api, uid, version, form.get("answer") === "yes"); });
+      if (done === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
       return done ? await status() : missing();
     }
     if (path === "/grafana/docker") {
@@ -897,11 +908,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // Fix with an agent: the plan is made on the main machine and asked in a chat with Yes (SR20 SR21).
       const key = form.get("key");
       const done = typeof key === "string" && (await read((q) => pressFix(q, key, clock.now())));
+      if (done === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
       return done ? await status(line("repairFixAsked")) : missing();
     }
     if (path === "/seen") {
       const key = form.get("key");
       const done = typeof key === "string" && (await read((q) => markSeen(q, key, clock.now())));
+      if (done === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
       if (done) return await status(line("statusSeenDone"));
       // A Seen pressed again on a page from before the first: the warning it names is already gone.
       const gone = typeof key === "string" && (await read(async (q) => !(await q`select 1 from warnings where key = ${key}`).length));
@@ -945,7 +958,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (machinesAct) {
       const pressed = await read((q) => machinePress({ home, sql: q, clock, machine, vaultCopies: deps.vaultCopies ?? syncedCopies(home, deps.programs, clock) }, machinesAct[1]!, form));
       const press = pressOf(path, form);
-      if (pressed === undefined) return settingsView({ notice: line("settingsNoStore"), press });
+      if (pressed === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : settingsView({ notice: line("settingsNoStore"), press });
       if (pressed === null) return missing();
       if (pressed.notice) log.write("info", "logSettingsSaved", { settings: pressed.notice });
       // Use pressed on Status's warning is answered there, once it saved; a refused one goes to Settings with its number kept (SL12 BD46).
@@ -1024,7 +1037,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const id = Number(council[1]);
       const done = await read((q) => council[2] === "stop" ? stopCouncil(q, id, "board", clock.now())
         : q.begin((tx) => finishCouncil(tx, id, readSettings(home.settings).agents, clock.now())));
-      if (done === undefined) return html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
+      if (done === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
       const said = line(done ? (council[2] === "stop" ? "councilBoardStopped" : "councilBoardFinished") : council[2] === "stop" ? "jobStopNotSent" : "councilFinishNotStarted");
       // The API has no Workers page yet: the press is answered with its line (MA24).
       if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(said, !done) });
@@ -1041,6 +1054,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         const stopped = r.worker !== null ? await stopWorker(q, Number(r.worker), "board", clock.now()) : await stopFromBoard(q, Number(job[1]));
         return { chat: r.chat, stopped };
       });
+      if (result === undefined && api.apiCall.getStore()) return api.errorAnswer("unavailable");
       if (!result) return missing();
       return await chatView(Number(result.chat), line(result.stopped ? "jobStopSent" : "jobStopNotSent"));
     }
@@ -1144,9 +1158,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** What the API reads of this Board: its own answer, what it is, and the summary, which starts nothing (BD65 BD67). */
   const apiBoard: api.ApiBoard<FileChannel> = {
     answer,
-    meta: () => api.metaOf(pageOf(), machine),
-    summary: () => api.summaryOf({ home, machine, now: () => clock.now(), page: pageOf, read, lastEnded, shownWarnings,
-      check: () => ({ running: running !== null, last }), grafanaUp: () => up !== null }),
+    meta: async () => { await lookUp(); return api.metaOf(pageOf(), machine); },
+    summary: async () => { await lookUp(); return api.summaryOf({ home, machine, now: () => clock.now(), page: pageOf, read, lastEnded, shownWarnings,
+      check: () => ({ running: running !== null, last }), grafanaUp: () => up !== null }); },
   };
 
   // Tailscale supplies the name and certificate; this listener binds only to its address (IH20 LG30).

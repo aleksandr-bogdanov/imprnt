@@ -91,7 +91,7 @@
                   "2"
                 ],
                 "version": [
-                  "ebb98a1bb50006fa"
+                  "72aeec288bc313c7"
                 ],
                 "from": [
                   "status"
@@ -127,7 +127,7 @@
                   "4"
                 ],
                 "version": [
-                  "ebb98a1bb50006fa"
+                  "72aeec288bc313c7"
                 ],
                 "from": [
                   "status"
@@ -234,11 +234,38 @@
                   "daily"
                 ],
                 "attempt": [
-                  "fc12fc81-aa04-49d4-80ea-b509998de9fa"
+                  "e8249164-7d81-4ccd-9de4-803839380cc3"
                 ]
               },
               "style": "default",
               "timeout": 2100
+            }
+          ]
+        },
+        {
+          "id": "mac/sync-failed:notes",
+          "key": "mac/sync-failed:notes",
+          "machine": "mac",
+          "kind": "sync-failed",
+          "raisedAt": "2026-12-12T17:50:00.000Z",
+          "checkedAt": "2026-12-12T17:50:00.000Z",
+          "what": "Sam failed to sync on mac.",
+          "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
+          "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
+          "facts": [],
+          "group": 0,
+          "controls": [
+            {
+              "id": "fix",
+              "type": "press",
+              "label": "Fix with an agent",
+              "path": "/fix",
+              "fields": {
+                "key": [
+                  "mac/sync-failed:notes"
+                ]
+              },
+              "style": "default"
             }
           ]
         }
@@ -265,7 +292,7 @@
     "cutOff": {
       "items": [
         {
-          "id": "chat:6",
+          "id": "cutoff:6",
           "title": "Garden plans: a reply stopped halfway. Its person decides in the chat whether it carries on.",
           "controls": [
             {
@@ -443,47 +470,47 @@
       "about": "Chats on a plan show what the same use would cost at API prices. The plan's own price does not change with use.",
       "priced": [
         {
-          "id": "chat:5",
+          "id": "cost:5",
           "title": "Recipes: 1.80 dollars at API prices",
           "controls": []
         },
         {
-          "id": "chat:1",
+          "id": "cost:1",
           "title": "General: 0.07 dollars at API prices",
           "controls": []
         },
         {
-          "id": "chat:2",
+          "id": "cost:2",
           "title": "General Sam: 0.07 dollars at API prices",
           "controls": []
         },
         {
-          "id": "chat:6",
+          "id": "cost:6",
           "title": "Garden plans: 0.05 dollars at API prices",
           "controls": []
         },
         {
-          "id": "chat:7",
+          "id": "cost:7",
           "title": "Tax return 2026: 0.03 dollars",
           "controls": []
         },
         {
-          "id": "chat:12",
+          "id": "cost:12",
           "title": "Reading list: 0.02 dollars at API prices",
           "controls": []
         },
         {
-          "id": "chat:10",
+          "id": "cost:10",
           "title": "Piano practice: under 0.01 dollars",
           "controls": []
         },
         {
-          "id": "chat:3",
+          "id": "cost:3",
           "title": "General: under 0.01 dollars",
           "controls": []
         },
         {
-          "id": "chat:4",
+          "id": "cost:4",
           "title": "General Robin: under 0.01 dollars",
           "controls": []
         }
@@ -492,22 +519,22 @@
         "title": "4 more chats have no price recorded",
         "items": [
           {
-            "id": "chat:8",
+            "id": "cost:8",
             "title": "Lisbon trip: no price recorded",
             "controls": []
           },
           {
-            "id": "chat:9",
+            "id": "cost:9",
             "title": "Bike repair: no price recorded",
             "controls": []
           },
           {
-            "id": "chat:11",
+            "id": "cost:11",
             "title": "Flat move: no price recorded",
             "controls": []
           },
           {
-            "id": "chat:13",
+            "id": "cost:13",
             "title": "Birthday ideas: no price recorded",
             "controls": []
           }
@@ -517,7 +544,7 @@
     "history": {
       "rows": [
         {
-          "id": "history:17",
+          "id": "history:18",
           "at": "2026-12-12T18:40:00.000Z",
           "time": "12 Dec 2026 at 19:40",
           "kind": "Marked seen:",
@@ -529,6 +556,13 @@
           "time": "12 Dec 2026 at 19:05",
           "kind": "Warning:",
           "words": "A late message: a message in Garden plans has waited longer than its person's limit for its delivery."
+        },
+        {
+          "id": "history:17",
+          "at": "2026-12-12T17:50:00.000Z",
+          "time": "12 Dec 2026 at 18:50",
+          "kind": "Warning:",
+          "words": "Sam failed to sync on mac."
         },
         {
           "id": "history:3",

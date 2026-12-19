@@ -17,7 +17,7 @@
     "held": [],
     "gone": [
       {
-        "id": "chat:3",
+        "id": "gone:3",
         "title": "Channel gone:",
         "lines": [
           "The channel of General was deleted in Discord. Nothing was erased."
@@ -34,7 +34,7 @@
         ]
       },
       {
-        "id": "chat:10",
+        "id": "gone:10",
         "title": "Channel gone:",
         "lines": [
           "The channel of Piano practice was deleted in Discord. Nothing was erased."

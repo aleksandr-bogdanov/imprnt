@@ -143,6 +143,18 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
   expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
+  // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
+  const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;
+  const warn = (machine: string, kind: string, subject: string) =>
+    raiseWarning(d.sql, machine, { kind, subject, what: { key: "strangerWhat", slots: { platform: { key: "platformTelegram" }, name: subject } }, todo: { key: "strangerTodo" }, facts: [{ key: "notRecorded" }] }, d.t.clock.now());
+  await warn("pi", "council-stuck", String(council));
+  await warn("pi", "grafana-no-docker", "");
+  await warn("pi", "secret-not-set", "keys/openrouter");
+  await warn("pi", "secret-not-set", "tool-keys/1/recipes");
+  await warn("pi", "backup-failed", "remove");
+  await warn("pi", "vault-broken", "1");
+  await d.sql`insert into backup_work (machine, work, action, attempt, args) values ('pi', 'setup', '', 'demo-attempt', '{}'::jsonb)`;
+  await warn("pi", "backup-failed", "setup");
   const chats = (await d.sql`select id from chats order by id` as { id: number }[]).map((c) => `/chats/${c.id}`);
   for (const path of ["/", "/chats", ...chats]) {
     const html = await d.html(path);
@@ -192,6 +204,9 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   // A press over a newer change is refused whole and said stale (BD46 BD64).
   expect(said(await d.post("/machines/slots-use", { machine: ["mac"], fits: ["2"], version: [settings.version], from: ["status"] }))).toMatchObject({ code: "stale", stays: true });
   const retry = await one<{ attempt: string }>(sql`select attempt from backup_work where machine = 'mac' and attempt is not null`);
+  // A Retry whose answer is a value shown once is the Backup page's: not found here, before anything runs (MA15).
+  expect((await d.post("/backup/retry", { machine: ["mac"], work: ["setup"], attempt: [retry.attempt] })).status).toBe(404);
+  expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(1);
   expect(said(await d.post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] })).said).toBe(line("backupRetried"));
   expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(0);
   const council = await one<{ id: number }>(sql`select id from councils where state = 'running'`);
@@ -303,6 +318,13 @@ test("[BD64] an answer that is no page carries its code and one catalog line: no
   // While the database does not answer: a page that needs it is unavailable, and Status and the summary say they are
   // not whole, never that nothing is wrong (X19 BD65).
   await p.t.services.stop("database");
+  // Every press that needs the store says it does not answer, as data, never as a page.
+  const presses: [string, Record<string, string[]>][] = [["/seen", { key: ["k"] }], ["/fix", { key: ["k"] }], ["/machines/slots-use", { machine: ["m"], fits: ["1"], version: ["v"], from: ["status"] }],
+    ["/backup/retry", { machine: ["m"], work: ["daily"], attempt: ["a"] }], ["/councils/1/finish", {}], ["/machines/yes", { machine: ["m"], name: ["m"], request: ["r"] }],
+    ["/machines/remove-pending", { machine: ["m"], request: ["r"] }], ["/machines/update", { version: ["9.9.9"] }], ["/jobs/1/stop", {}],
+    ...["reopen", "compact", "reconnect", "pause", "resume", "restart", "stop", "compaction", "setup", "kept", "progress"].map((a) => [`/chats/1/${a}`, { kept: ["kept"] }] as [string, Record<string, string[]>])];
+  for (const [path, fields] of presses) expect([path, (await p.post(path, fields)).json]).toEqual([path, { type: "error", code: "unavailable", said: line("storeUnreadable") }]);
+  expect((await p.post("/sync")).json.page.complete).toBe(false);
   expect(await p.get("/chats")).toMatchObject({ status: 503, json: { type: "error", code: "unavailable", said: line("storeUnreadable") } });
   const status = await p.get("/?refresh=1");
   expect(status.json.page).toMatchObject({ complete: false, warnings: { unread: line("storeUnreadable") } });

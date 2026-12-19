@@ -60,7 +60,7 @@
               "2"
             ],
             "version": [
-              "ebb98a1bb50006fa"
+              "72aeec288bc313c7"
             ],
             "from": [
               "status"
@@ -96,7 +96,7 @@
               "4"
             ],
             "version": [
-              "ebb98a1bb50006fa"
+              "72aeec288bc313c7"
             ],
             "from": [
               "status"
@@ -203,7 +203,7 @@
               "daily"
             ],
             "attempt": [
-              "fc12fc81-aa04-49d4-80ea-b509998de9fa"
+              "e8249164-7d81-4ccd-9de4-803839380cc3"
             ]
           },
           "style": "default",
@@ -241,6 +241,33 @@
       ]
     },
     {
+      "id": "mac/sync-failed:notes",
+      "key": "mac/sync-failed:notes",
+      "machine": "mac",
+      "kind": "sync-failed",
+      "raisedAt": "2026-12-12T17:50:00.000Z",
+      "checkedAt": "2026-12-12T17:50:00.000Z",
+      "what": "Sam failed to sync on mac.",
+      "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
+      "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
+      "facts": [],
+      "group": 0,
+      "controls": [
+        {
+          "id": "fix",
+          "type": "press",
+          "label": "Fix with an agent",
+          "path": "/fix",
+          "fields": {
+            "key": [
+              "mac/sync-failed:notes"
+            ]
+          },
+          "style": "default"
+        }
+      ]
+    },
+    {
       "id": "pi/late-message:39",
       "key": "pi/late-message:39",
       "machine": "pi",
@@ -257,7 +284,7 @@
   ],
   "asks": [
     {
-      "id": "join:6b82f74a-8445-4e47-981d-ae1bf6533064",
+      "id": "join:98225db4-a754-4ea7-9ece-1ba409e779dd",
       "title": "studio wants to join",
       "controls": [
         {
@@ -273,7 +300,7 @@
               "studio"
             ],
             "request": [
-              "6b82f74a-8445-4e47-981d-ae1bf6533064"
+              "98225db4-a754-4ea7-9ece-1ba409e779dd"
             ]
           },
           "style": "primary"
@@ -288,7 +315,7 @@
               "studio"
             ],
             "request": [
-              "6b82f74a-8445-4e47-981d-ae1bf6533064"
+              "98225db4-a754-4ea7-9ece-1ba409e779dd"
             ]
           },
           "style": "danger",
@@ -312,6 +339,6 @@
       ]
     }
   ],
-  "waiting": 10,
+  "waiting": 11,
   "zoneLine": "Times are Europe/Berlin"
 }

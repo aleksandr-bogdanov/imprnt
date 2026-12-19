@@ -1,6 +1,6 @@
 import type { Server } from "bun";
 import { boundedBody } from "../body.ts";
-import { apiCall, answerOf, errorAnswer } from "./kit.ts";
+import { ONLY_ON_THE_PAGE, apiCall, answerOf, errorAnswer } from "./kit.ts";
 import type { Meta, Summary } from "./types.ts";
 
 // The Board's API at /api/v1 (BD61 to BD67): a Board page as data at its own address, a press as JSON with the page's
@@ -28,7 +28,7 @@ const POSTS = [
 export interface ApiBoard<T> {
   /** The Board's own answer to a request for one of its paths. */
   answer(request: Request, server: Server<T>): Promise<Response | undefined>;
-  meta(): Meta;
+  meta(): Promise<Meta>;
   summary(): Promise<Summary>;
 }
 
@@ -56,7 +56,7 @@ export async function answer<T>(request: Request, server: Server<T>, board: ApiB
   const host = request.headers.get("host") ?? url.host;
   let inner: Request;
   if (request.method === "GET") {
-    if (path === "/meta") return Response.json(board.meta());
+    if (path === "/meta") return Response.json(await board.meta());
     if (path === "/summary") return Response.json(await board.summary());
     if (!GETS.some((r) => r.test(path))) return errorAnswer("missing");
     inner = new Request(new URL(path + url.search, url).href, { headers: { host }, signal: request.signal });
@@ -65,7 +65,9 @@ export async function answer<T>(request: Request, server: Server<T>, board: ApiB
     const bytes = await boundedBody(request);
     if (bytes === null) return errorAnswer("too-large");
     const form = formOf(bytes);
-    if (!form) return errorAnswer("missing");
+    // A Retry of a backup's setup or of a Yandex sign-in answers with a value shown once, or a sign-in to follow, which
+    // only the Backup page shows: the API does not have that press yet (MA15).
+    if (!form || (path === "/backup/retry" && ONLY_ON_THE_PAGE.has(form.get("work") ?? ""))) return errorAnswer("missing");
     // Retry runs a backup's work again while the press waits, as long as the Backup page's own press may (BK21).
     if (path.startsWith("/backup/")) server.timeout(request, 0);
     inner = new Request(new URL(path + url.search, url).href, { method: "POST", body: form.toString(), headers: { host, "content-type": "application/x-www-form-urlencoded" }, signal: request.signal });

@@ -6,7 +6,7 @@ import { FIX_KINDS } from "../../repair/fix.ts";
 import { SEEN_KINDS, type Said, type Warning as Stored } from "../../store/store.ts";
 import { time, type Page } from "../html.ts";
 import { CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, INFO_TODOS, NEARLY_FULL, costTotal, historyWords, subjectOf, warningTodo, warningWhat, type StatusData } from "../pages.ts";
-import { link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
+import { ONLY_ON_THE_PAGE, link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
 import type { Control, Item, StatusView, Warning } from "./types.ts";
 
 // Status as data (BD15 BD16 BD17): the same StatusData the page draws, with the same decisions the page makes about
@@ -35,7 +35,9 @@ export function warningOf(page: Page, d: WarningContext, w: Stored): Warning {
     controls.push(press("use", ln(page, "buttonUseSlots", { fits }), "/machines/slots-use", { machine: w.machine, fits, version: d.settingsVersion ?? "", from: "status" }));
   }
   const r = w.kind === "backup-failed" ? d.retries?.[w.key] : undefined;
-  if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
+  // A Retry whose answer is a value shown once, or a sign-in to follow, opens the Backup page in the browser (MA15).
+  if (r && ONLY_ON_THE_PAGE.has(r.work)) controls.push(link("retry", ln(page, "backupRetry"), "/backup", true));
+  else if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
   else if (w.kind === "backup-failed") controls.push(link("open", ln(page, "buttonOpen"), "/backup", true));
   const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
   const logIn = !!provider && !provider.startsWith("key:") && !!login && !!on;
@@ -96,7 +98,7 @@ function costsOf(page: Page, d: StatusData, unread: string): NonNullable<StatusV
   if (d.costs === undefined) return { title, unread, priced: [] };
   if (!d.costs.length) return { title, empty: ln(page, "noChats"), priced: [] };
   const words = (c: (typeof d.costs)[number]) => c.sum !== null && c.sum > 0 && c.sum < 0.005 ? ln(page, c.plan ? "statusCostUnderCentApi" : "statusCostUnderCent") : plain(c.words);
-  const item = (c: (typeof d.costs)[number]): Item => ({ id: `chat:${c.id}`, title: ln(page, "costOfChat", { chat: c.chat, cost: words(c) }), controls: [] });
+  const item = (c: (typeof d.costs)[number]): Item => ({ id: `cost:${c.id}`, title: ln(page, "costOfChat", { chat: c.chat, cost: words(c) }), controls: [] });
   const priced = d.costs.filter((c) => c.sum !== null).sort((a, b) => b.sum! - a.sum!);
   const none = d.costs.filter((c) => c.sum === null);
   const total = costTotal(page, d);
@@ -160,7 +162,7 @@ export function statusView(page: Page, d: StatusData, agents: Agents, asks: Graf
     },
     asks: items,
     cutOff: d.cutOff === undefined ? { unread, items: [] } : d.cutOff.length
-      ? { items: d.cutOff.map((c) => ({ id: `chat:${c.id}`, title: ln(page, "statusCutOffChat", { chat: c.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${c.id}`, false)] })) }
+      ? { items: d.cutOff.map((c) => ({ id: `cutoff:${c.id}`, title: ln(page, "statusCutOffChat", { chat: c.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${c.id}`, false)] })) }
       : { empty: ln(page, "statusCutOffNone"), items: [] },
     providers: d.providers === undefined ? { unread, items: [] } : providers.length
       ? { items: providers.map((p) => ({ id: `provider:${p.id}`, title: p.name, controls: [link("open", ln(page, "providerOpen"), `/providers/${p.id}`, true)] })) }

@@ -38,7 +38,7 @@ const DAY = 24 * HOUR;
 export const D = {
   sam: "Sam", robin: "Robin", server: "Home", stranger: "Jordan",
   loginWhy: "the sign-in expired", lostCause: "the platform answered 404 for the file",
-  macName: "mac", opencode: "OpenCode",
+  macName: "mac", opencode: "OpenCode", syncWhy: "the main machine did not answer in time.",
 };
 
 const CLAUDE: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", models: ["opus", "sonnet"] };
@@ -330,6 +330,9 @@ export async function seedApiExtras(t: TestHome, sql: SQL): Promise<void> {
   const robin = Number((await sql`select id from people where name = ${D.robin}` as { id: number }[])[0]!.id);
   await sql`update chats set gone_at = ${new Date(now.getTime() - 6 * HOUR)} where person = ${robin} and platform = 'discord' and (general or name = 'Piano practice')`;
   const recipes = Number((await sql`select id from chats where name = 'Recipes'` as { id: number }[])[0]!.id);
+  // A sync that keeps failing, which offers Fix with an agent (SR20).
+  await raiseWarning(sql, "mac", { kind: "sync-failed", subject: "notes", what: { key: "syncFailedWhat", slots: { vault: D.sam, machine: D.macName } },
+    todo: { key: "syncFailedTodo", slots: { reason: D.syncWhy } }, facts: [] }, new Date(now.getTime() - 50 * MIN));
   await sql`insert into posts (chat, kind, text, stored_at, next_try_at, delivered_at) values (${recipes}, 'secretShown', 'The OpenRouter key was shown here, as Sam asked.', ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)})`;
 }
 

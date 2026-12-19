@@ -59,7 +59,7 @@ export function chatsView(page: Page, chats: (ChatListRow & { reconnect: boolean
     controls: [],
   }));
   const gone: Item[] = chats.filter((c) => c.reconnect).map((c) => ({
-    id: `chat:${c.id}`, title: ln(page, "boardChannelGoneLead"), lines: [ln(page, "boardChannelGone", { chat: c.name })],
+    id: `gone:${c.id}`, title: ln(page, "boardChannelGoneLead"), lines: [ln(page, "boardChannelGone", { chat: c.name })],
     controls: [press("reconnect", ln(page, "buttonReconnect"), `/chats/${c.id}/reconnect`)],
   }));
   const live = chats.filter((c) => c.state !== "archived");
