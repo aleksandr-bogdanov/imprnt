@@ -239,7 +239,7 @@ test("[BD17] Check again answers at once and never holds the Board; Status says 
   expect(after.text).not.toContain("Checking now");
   expect(after.text).toContain("Checked 30 Nov 2026");
   // A check that cannot record what it found did not finish, and Status says so; the next press starts a new one.
-  await admin`drop table checks`;
+  await admin`drop table checks cascade`;
   await b.post("/check", {});
   await b.settle();
   expect(b.board.checking()).toBe(false);
