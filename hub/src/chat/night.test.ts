@@ -200,7 +200,8 @@ test("[EN15][BD54] Board and chat-tool changes resolve against the active fallba
   expect((await h.sql`select args from requests where kind = 'change' order by id`).map((r: any) => r.args)).toEqual([{ effort: "medium" }]);
   const ctx = await openOwnTurn(h, chat.id, mara.id, "Use haiku");
   expect((await tool(ctx, "chat_change", { model: "haiku" })).refused).toBe(false);
-  expect((await h.sql`select args from requests where kind = 'change' order by id desc`)[0].args).toEqual({ model: "haiku" });
+  // Asked in the chat, it waits for Approve as a question of its own: the fallback's model is offered (EN15 AP13).
+  expect((await h.sql`select subject from questions where kind = 'setup-change'`)[0].subject.asked).toEqual({ model: "haiku" });
 }, SLOW);
 
 test("[EN22] approving a fallback effort preserves the personal conversation home", async () => {

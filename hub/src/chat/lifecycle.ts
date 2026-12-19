@@ -86,14 +86,28 @@ export async function request(sql: SQL, r: { chat: number; kind: RequestKind; pe
 }
 
 /**
- * A request done. A compact's or a change's done lets its chat's turns in again, unless another change of it is still
- * asked or another compact is past its question: those keep the chat closed to turns (CH44 EN15).
+ * A person's own choice of a chat's setup, on its Board page or approved in a chat (EN15 AP13): the change, asked of
+ * the chats. A question about the chat's setup that nobody answered yet is replaced by it, so a later Approve there
+ * cannot undo it; a change still held by a refusal makes way for it when it next tries (`compactRun`).
  */
-export const done = async (sql: SQL, r: RequestRow, at: Date) => {
+export async function chooseSetup(sql: SQL, r: { chat: number; person: number; from?: number | null; args: Record<string, unknown>; at: Date }): Promise<number> {
+  return await sql.begin(async (tx) => {
+    await tx`update questions set state = 'stale', decided_at = ${r.at}
+             where kind = 'setup-change' and state = 'open' and (subject->>'chat')::bigint = ${r.chat}`;
+    return await request(tx, { ...r, kind: "change" });
+  });
+}
+
+/**
+ * A request done, with the step it ended on when that says how, such as a held change a newer choice replaced. A
+ * compact's or a change's done lets its chat's turns in again, unless another change of it is still asked or another
+ * compact is past its question: those keep the chat closed to turns (CH44 EN15).
+ */
+export const done = async (sql: SQL, r: RequestRow, at: Date, step?: string) => {
   const run = async (tx: SQL) => {
     // Lock before taking the snapshot of pending requests, as their creation does (EN15 CH44).
     await tx`select id from chats where id = ${r.chat} for update`;
-    await tx`update requests set state = 'done', done_at = ${at} where id = ${r.id}`;
+    await tx`update requests set state = 'done', done_at = ${at}, step = coalesce(${step ?? null}, step) where id = ${r.id}`;
     if (r.kind === "compact" || r.kind === "change" || r.kind === "fresh") {
       await tx`update chats set changing = exists (select 1 from requests q where q.chat = ${r.chat} and q.state = 'open'
                                                     and (q.kind in ('change', 'fresh') or (q.kind = 'compact' and q.step in ('waiting', 'harvesting'))))
