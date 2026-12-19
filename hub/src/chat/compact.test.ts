@@ -11,10 +11,12 @@ import { compactAt } from "./compact.ts";
 import { unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
-import { chatNamed, FakeHarvester, household, ownTurn, press, read, tool, until } from "./test-lifecycle.ts";
+import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, tool, until } from "./test-lifecycle.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
+/** The person presses Approve on the chat's open setup question (EN15 AP13). */
+const approve = (h: ChatHome) => press(h, "setup-change", "✅ Approve");
 const promptOf = (h: ChatHome, call: Call) => call.session ? sessionTurns(h.t.engines.dir, call.pid!).join("\n") : call.engine === "opencode" ? call.args.at(-1)! : call.stdin;
 
 /** A chat with some talk, answered, whose engine reported `size` tokens read for its last turn. */
@@ -185,6 +187,7 @@ test("[EN15][CH44] a change asked while a turn runs applies after that turn and 
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'turn' and stopped_at is null`).length > 0)).toBe(true);
   const ctx = await ownTurn(h, chat.id, mara.id, "use sonnet at max effort from now on");
   expect((await tool(ctx, "chat_change", { model: "sonnet", effort: "max" })).refused).toBe(false);
+  await approve(h);
   // A second message queued behind the running turn.
   const second = h.discord.say(chat.place, "111", "and the bills?");
   for (let i = 0; i < 3; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
@@ -226,8 +229,10 @@ test("[EN22][EN15] a change asked after an engine change is worked out on the ne
   const chat = await talked(h, mara.id, "Budget");
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex, and use xhigh effort");
   expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
+  await approve(h);
   // Asked while the chat still runs on Claude Code: only the effort is asked.
   expect((await tool(ctx, "chat_change", { effort: "xhigh" })).refused).toBe(false);
+  await approve(h);
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   expect(await until(h, async () => (await h.sql`select 1 from requests where kind = 'change' and state = 'open'`).length === 0)).toBe(true);
   const after = (await chatNamed(h, "Budget"))!;
@@ -254,6 +259,7 @@ test("[EN22] an engine change whose old engine's program is missing writes its h
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
   expect((await tool(ctx, "chat_change", { setup: "gpt-5.5" })).refused).toBe(false);
+  await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);
@@ -268,6 +274,7 @@ test("[BD54][EN15] an archived chat's setup change is applied, never marked done
   await h.sql`update chats set state = 'archived' where id = ${chat.id}`;
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "budget on sonnet please");
   expect((await tool(ctx, "chat_change", { chat: "Budget", model: "sonnet" })).refused).toBe(false);
+  await approve(h);
   expect(await until(h, async () => (await h.sql`select state from requests where kind = 'change'`)[0].state === "done")).toBe(true);
   expect((await chatNamed(h, "Budget"))!.model).toBe("sonnet");
 }, SLOW);
@@ -458,6 +465,7 @@ test("[EN15][EN25] a person asks the chat for another effort or model: the chat 
   expect((await tool(ctx, "chat_change")).text).toBe("Budget runs on Claude Code opus, model opus, effort high. Its models: opus, sonnet. Its efforts: none listed by its engine yet, which judges an effort asked for on the next reply. Other presets: Claude Code opus.");
   // An effort Claude Code does not know is asked; Claude Code itself refuses it on the next reply, by its warning.
   expect((await tool(ctx, "chat_change", { effort: "turbo" })).refused).toBe(false);
+  await approve(h);
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on effort turbo, from the next reply."))).toBe(true);
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(chat.place, "111", "go on");
@@ -467,12 +475,49 @@ test("[EN15][EN25] a person asks the chat for another effort or model: the chat 
   expect((await tool(ctx, "chat_change")).text).toContain("Its efforts: low, medium, high, xhigh, max.");
   expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Budget did not change: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max.");
   expect((await tool(ctx, "chat_change", { effort: "max", model: "sonnet" })).refused).toBe(false);
+  await approve(h);
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on model sonnet · effort max, from the next reply."))).toBe(true);
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   const call = h.t.engines.calls().at(-1)!;
   expect(call.args.join(" ")).toContain("--model sonnet --effort max");
   expect(call.args).toContain("--resume");
   expect((await chatNamed(h, "Budget"))!.session).toBe(session);
+}, SLOW);
+
+test("[EN15][AP13][AP14][AP16] a change asked in the chat is a question that holds nothing: the chat answers on its setup, a newer choice edits the same question, Withdraw changes nothing, and only Approve changes it", async () => {
+  const { h, mara } = await household();
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [{ ...opus, models: ["sonnet"] }], household: presetId({ ...opus }) });
+  const chat = await talked(h, mara.id, "Budget");
+  const before = (await chatNamed(h, "Budget"))!;
+  const ctx = await ownTurn(h, chat.id, mara.id, "use sonnet");
+  expect(await tool(ctx, "chat_change", { model: "sonnet" })).toEqual({ refused: false,
+    text: "The question is posted with its buttons. Budget changes only when the person presses Approve, and runs on its setup as before until then. Never repeat or announce the question: unless you have something else to tell them, your whole answer is NO_REPLY, which posts nothing." });
+  let q: any;
+  expect(await until(h, async () => !!(q = (await h.sql`select * from questions where kind = 'setup-change' and platform_id is not null`)[0]))).toBe(true);
+  expect(questionPost(h, q.platform_id)).toMatchObject({ text: "Change Budget to model sonnet?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
+  // Unanswered, it holds nothing: no change is asked, and the next message is answered on opus.
+  expect(await h.sql`select 1 from requests where kind = 'change'`).toEqual([]);
+  expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
+  h.script({ steps: [{ text: "ok" }] });
+  const m = h.discord.say(chat.place, "111", "go on");
+  expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
+  expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain("--model opus");
+  // A newer choice in the chat replaces the open question: the same message, edited.
+  expect((await tool(ctx, "chat_change", { effort: "max" })).refused).toBe(false);
+  expect(await until(h, () => questionPost(h, q.platform_id).text === "Change Budget to effort max?")).toBe(true);
+  expect((await h.sql`select id, version from questions where kind = 'setup-change'`).map((r: any) => [Number(r.id), r.version])).toEqual([[Number(q.id), 2]]);
+  // Withdraw: nothing changes.
+  await press(h, "setup-change", "❌ Withdraw");
+  expect(await until(h, () => questionPost(h, q.platform_id).buttons.length === 0)).toBe(true);
+  await h.run(2, ["turn"]);
+  expect(await h.sql`select 1 from requests where kind = 'change'`).toEqual([]);
+  expect((await chatNamed(h, "Budget"))!).toMatchObject({ preset: before.preset, model: before.model, effort: before.effort, changing: false });
+  // Asked again and approved, it changes from the next reply.
+  expect((await tool(ctx, "chat_change", { effort: "max" })).refused).toBe(false);
+  await approve(h);
+  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on effort max, from the next reply."))).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.effort).toBe("max");
 }, SLOW);
 
 test("[EN22] an engine change writes its handover and opens the chat on the new engine at once: a message is answered there while the talk before it is still being saved", async () => {
@@ -488,6 +533,7 @@ test("[EN22] an engine change writes its handover and opens the chat on the new 
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   await tool(ctx, "chat_change", { setup: "gpt-5.5" });
+  await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
   expect(h.t.engines.calls().at(-1)!.stdin).toContain("The Hub saves this talk to the vault by itself afterwards");
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on engine Codex gpt-5.5, effort medium, in a fresh conversation, from the next reply."))).toBe(true);
@@ -544,6 +590,7 @@ test("[EN22] an engine change whose old setup cannot run has the new one write t
   h.script({ steps: [{ text: "Handover: the budget is in finances/budget." }] });
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "switch budget to codex");
   expect((await tool(ctx, "chat_change", { chat: "Budget", setup: "gpt-5.5" })).refused).toBe(false);
+  await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
   expect(harvester.runs).toMatchObject([{ chat: Number(chat.id), engine: "codex", model: "gpt-5.5" }]);

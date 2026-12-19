@@ -300,8 +300,15 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     // Held by the gate, it does not wait for a slot meanwhile (SL13).
     await leaveLine(sql, { request: Number(r.id) });
     if (d.ending.aborted) return;
-    // An effort its engine refused is named with what the engine takes; no message waits on a compact (EN25).
-    if (r.kind !== "change" && await refusedEffort(sql, runOn.preset, runOn.model, d.machine)) return void await fail(await effortCause(sql, runOn.preset, runOn.model, d.machine));
+    // A held change makes way for a newer setup choice of its chat, which runs next; else nothing could unblock the
+    // chat while the cause lasts, since its changes run oldest first. A move to or from the fallback is no choice of
+    // anyone's, so it never ends a change a person chose (EN15 CH44 EN32).
+    if (r.kind === "change" && (await sql`select 1 from requests where chat = ${chat.id} and kind = 'change' and state = 'open' and id > ${r.id} and args->>'fallback' is null limit 1`).length) {
+      return void await done(sql, r, clock.now(), "replaced");
+    }
+    // An effort its engine refused ends the work, named with what the engine takes, as no message waits on it: no
+    // waiting would change the engine's answer (EN15 EN25).
+    if (await refusedEffort(sql, runOn.preset, runOn.model, d.machine)) return void await fail(await effortCause(sql, runOn.preset, runOn.model, d.machine));
     const why = await waitCause(sql, read, chat, clock.now(), kind, runOn);
     const reason = why ? line(why.key, why.slots as never) : line("reasonBackgroundWaits");
     if (r.kind !== "change") { await fail(reason); return; }

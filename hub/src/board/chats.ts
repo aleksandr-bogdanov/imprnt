@@ -1,7 +1,7 @@
 import { effectiveSetup } from "../logins/state.ts";
 import type { SQL } from "bun";
 import { runnerHealth } from "../machine.ts";
-import { request } from "../chat/lifecycle.ts";
+import { chooseSetup, request } from "../chat/lifecycle.ts";
 import { ENGINE_JOBS, stopFromBoard } from "../chat/jobs.ts";
 import { compactionText, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
 import { engineName, resolveChange, setupEffortUnlisted, setupOf, type Asked } from "../chat/setup.ts";
@@ -566,7 +566,8 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       if ("refused" in c) return line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused });
       const unlisted = asked.effort ? await setupEffortUnlisted(sql, a, c, chat.machine) : null;
       if (unlisted) return line("lineSetupChangeRefused", { chat: chat.name, reason: unlisted });
-      await request(sql, { chat: chat.id, kind: "change", person: chat.person, args: { ...asked }, at: now });
+      // The press here is the yes: the change is asked at once, and replaces a question about it in the chat (EN15 BD54).
+      await chooseSetup(sql, { chat: chat.id, person: chat.person, args: { ...asked }, at: now });
       return line("boardSetupAsked", { chat: chat.name, parts: c.parts });
     }
   }

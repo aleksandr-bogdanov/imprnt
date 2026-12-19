@@ -3,14 +3,14 @@ import { machineName } from "../home.ts";
 import { findPreset, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy } from "../engines/presets.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { chatOf, request, STEPS } from "./lifecycle.ts";
+import { chatOf, chooseSetup, request, STEPS } from "./lifecycle.ts";
 import { AGENT_ID, freeName, nameKey, taken } from "./names.ts";
 import { claim, QuestionRefused, registerKind, type KindDeps } from "./questions.ts";
-import { cannotRun, machines } from "./setup.ts";
+import { cannotRun, machines, resolveChange, setupEffortUnlisted, type Asked } from "./setup.ts";
 
-// The two chat actions that need a person's Approve (CH03 CH04 CH21 CH60): a new chat and a delete, each a question of
-// its own kind. The kind builds the preview from one reading, reads its subject again at the press, and runs only on the
-// approved row it claims.
+// The chat actions that need a person's Approve (CH03 CH04 CH21 CH60 EN15): a new chat, a delete and a setup change
+// asked in a chat, each a question of its own kind. The kind builds the preview from one reading, reads its subject
+// again at the press, and runs only on the approved row it claims.
 
 const refuse = (reason: Line): never => { throw new QuestionRefused(line("chatNotMade", { reason })); };
 
@@ -133,5 +133,39 @@ registerKind("delete", {
   async run(deps, row) {
     const mine = await claim(deps.sql, row.id, "delete", deps.clock.now());
     if (mine) await request(deps.sql, { chat: Number(mine.subject!.chat), kind: "delete", person: Number(mine.person), from: Number(mine.chat), at: deps.clock.now() });
+  },
+});
+
+type SetupChange = { what: string; chat: number; asked: Asked };
+
+/** What a setup question keeps of its chat: the setup it runs on now, its fallback included (AP19). */
+const setupNow = (c: { preset: string | null; model: string | null; effort: string | null; engine: string | null; fallback: string | null }): string =>
+  JSON.stringify([c.preset, c.model, c.effort, c.engine, c.fallback]);
+
+/**
+ * A setup change asked in a chat (EN15 AP13): the change worked out against the chat's setup as it is now, refused as
+ * the tool would refuse it, and asked with Approve. Until a press the chat runs on its setup as before; Approve asks the
+ * chats for the change, which the Board page asks at once.
+ */
+registerKind("setup-change", {
+  ownTool: true,
+  async build(deps, p) {
+    const chat = await chatOf(deps.sql, Number(p.chat));
+    if (!chat) throw new QuestionRefused(line("chatNotFound", { chat: String(p.chat ?? "") }));
+    const agents = readSettings(deps.settingsFile).agents;
+    const asked = p.asked as Asked;
+    const c = resolveChange(agents, chat, asked);
+    if ("refused" in c) throw new QuestionRefused(line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused }));
+    const unlisted = asked.effort ? await setupEffortUnlisted(deps.sql, agents, c, chat.machine) : null;
+    if (unlisted) throw new QuestionRefused(line("lineSetupChangeRefused", { chat: chat.name, reason: unlisted }));
+    const subject: SetupChange = { what: line("questionSetupOf", { chat: chat.name }), chat: chat.id, asked };
+    return { shows: line("questionSetupChange", { chat: chat.name, parts: c.parts }), subject, snapshot: setupNow(chat) };
+  },
+  current: async (deps, s) => { const chat = await chatOf(deps.sql, Number(s.chat)); return chat ? setupNow(chat) : "gone"; },
+  async run(deps, row) {
+    const mine = await claim(deps.sql, row.id, "setup-change", deps.clock.now());
+    if (!mine) return;
+    const s = mine.subject as unknown as SetupChange;
+    await chooseSetup(deps.sql, { chat: Number(s.chat), person: Number(mine.person), from: Number(mine.chat), args: { ...s.asked }, at: deps.clock.now() });
   },
 });

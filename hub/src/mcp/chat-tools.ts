@@ -1,10 +1,10 @@
 import type { SQL } from "bun";
-import { ask, correct, QUIET, QuestionRefused, type QuestionRow } from "../chat/questions.ts";
+import { ask, correct, QUIET, QuestionRefused, type KindDeps, type QuestionRow } from "../chat/questions.ts";
 import { chatOf, request, type RequestKind } from "../chat/lifecycle.ts";
 import { turnIn } from "../chat/asker.ts";
 import { nameKey } from "../chat/names.ts";
 import type { ChatRow } from "../chat/posts.ts";
-import { resolveChange, activeSetup, setupEffortUnlisted, type Asked } from "../chat/setup.ts";
+import { activeSetup, type Asked } from "../chat/setup.ts";
 import "../chat/asks.ts";
 import { systemClock } from "../clock.ts";
 import { modelsOf, presetId, presetName, presetNamedBy } from "../engines/presets.ts";
@@ -19,7 +19,8 @@ import type { HubTool, McpContext } from "./server.ts";
 // The Hub's chat tools (page 204, EN15): the chat's model reads a person's words and asks the Hub, one tool per
 // request. Every one of them counts only while the turn of the engine making the call answers that person's own
 // message, which the Hub reads from the store by the engine's own folder, never from the agent's word (CH16 CH38 X43):
-// a starting brief, background work and a fix get a refusal. A new chat and a delete are questions with Approve (CH04 CH21); the rest run at once (CH10 CH20 CH41 CH53).
+// a starting brief, background work and a fix get a refusal. A new chat, a delete and a setup change are questions with
+// Approve (CH04 CH21 EN15); the rest run at once (CH10 CH20 CH41 CH53).
 
 const chatArg = { type: "string", description: line("mcpChatArg") };
 
@@ -112,7 +113,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
           await ask(deps, { chat: ctx.chat, person, kind: "delete", proposal: { chat: chat.id } }, at);
           return text(line("mcpDeleteAsked", { quiet: QUIET }));
         } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
-      case "chat_change": return await change(sql, ctx, chat, person, args, at);
+      case "chat_change": return await change(deps, ctx, chat, person, args, at);
     }
     return text(line("mcpUnknownTool", { tool: name }), true);
   } finally {
@@ -121,10 +122,12 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
 }
 
 /**
- * A change of a chat's setup, model or effort (EN15): with nothing named, what its setup offers; else the change, made
- * only through the chats, which apply it from the next reply, an engine change after a harvest and a handover (EN22).
+ * A change of a chat's setup, model or effort (EN15): with nothing named, what its setup offers; else a question with
+ * Approve, whose yes asks the chats for the change, which they apply from the next reply, an engine change after a
+ * handover (EN22).
  */
-async function change(sql: SQL, ctx: McpContext, chat: ChatRow, person: number, args: Record<string, unknown>, at: Date): Promise<Record<string, unknown>> {
+async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: number, args: Record<string, unknown>, at: Date): Promise<Record<string, unknown>> {
+  const sql = deps.sql;
   const agents = readSettings(ctx.home.settings).agents;
   // A chat whose approved setup is gone can still be given one that is there (EN12 EN15).
   const now = activeSetup(agents, chat);
@@ -144,11 +147,12 @@ async function change(sql: SQL, ctx: McpContext, chat: ChatRow, person: number, 
   }
   if (words("model")) asked.model = words("model");
   if (words("effort")) asked.effort = words("effort");
-  // Checked now, to answer the person; the request keeps only what they asked, worked out again when it runs (EN15 EN22).
-  const c = resolveChange(agents, chat, asked);
-  if ("refused" in c) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused }), true);
-  const unlisted = asked.effort ? await setupEffortUnlisted(sql, agents, c, chat.machine) : null;
-  if (unlisted) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: unlisted }), true);
-  await request(sql, { chat: chat.id, kind: "change", person, from: ctx.chat, args: { ...asked }, at });
-  return text(line("mcpChatAsked", { what: c.parts }));
+  // A question with Approve, never the change itself; a newer choice of the same chat edits the question still open (EN15 AP13 AP14).
+  const proposal = { chat: chat.id, asked: { ...asked } };
+  try {
+    const open = (await sql`select id from questions where kind = 'setup-change' and state = 'open' and person = ${person} and (subject->>'chat')::bigint = ${chat.id}` as { id: number }[])[0];
+    if (open) await correct(deps, Number(open.id), { proposal });
+    else await ask(deps, { chat: ctx.chat!, person, kind: "setup-change", proposal }, at);
+  } catch (e) { if (e instanceof QuestionRefused) return text(e.said, true); throw e; }
+  return text(line("mcpChangeAsked", { chat: chat.name, quiet: QUIET }));
 }

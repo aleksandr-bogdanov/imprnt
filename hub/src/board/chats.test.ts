@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { startJob } from "../chat/jobs.ts";
 import { request } from "../chat/lifecycle.ts";
 import { driven, setting } from "../chat/test-chats.ts";
-import { chatNamed, household, read, until } from "../chat/test-lifecycle.ts";
+import { chatNamed, household, ownTurn, questionPost, read, tool, until } from "../chat/test-lifecycle.ts";
 import { shownProblems } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
 import { testBoard } from "./test-board.ts";
@@ -127,16 +127,23 @@ test("[BD52][BD53] the Workers page stops a worker and a council with no word fr
   expect((await b.get("/workers")).text).toContain("No workers yet.");
 }, SLOW);
 
-test("[BD54][EN15] a chat's page changes its setup with no word from its agent; the next reply comes from the new setup", async () => {
+test("[BD54][EN15][AP13] a chat's page changes its setup at once with no word from its agent, replacing a question asked in the chat; the next reply comes from the new setup", async () => {
   const { h, mara } = await household();
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
   const page = await b.get(`/chats/${recipes.id}`);
   const preset = page.html.match(/<select name="preset"><option value="([^"]+)" selected>/)![1]!;
+  // A change asked in the chat waits for Approve; the Board's press is the yes, so it applies at once and replaces it (EN15 AP13).
+  const ctx = await ownTurn(h, recipes.id, mara.id, "use low effort");
+  expect((await tool(ctx, "chat_change", { effort: "low" })).refused).toBe(false);
+  let q: any;
+  expect(await until(h, async () => !!(q = (await h.sql`select * from questions where kind = 'setup-change' and platform_id is not null`)[0]))).toBe(true);
   const said = await b.post(`/chats/${recipes.id}/setup`, { preset, model: "opus", effort: "max" });
   expect(said.text).toContain("Asked: preset of Recipes changes to effort max, from its next reply.");
   expect(await until(h, () => read(h, recipes.place).includes("Recipes now runs on effort max, from the next reply."))).toBe(true);
+  expect(await until(h, () => questionPost(h, q.platform_id).text.startsWith("Not done: the setup of Recipes changed in the meantime."))).toBe(true);
+  expect(questionPost(h, q.platform_id).buttons).toEqual([]);
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(recipes.place, "111", "hi");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
