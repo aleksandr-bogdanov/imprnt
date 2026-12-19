@@ -15,7 +15,7 @@ import { connect } from "../store/postgres.ts";
 import { doneAll, testHome, type TestHome } from "../test-home.ts";
 import {
   DEFAULT_AGENTS, DEFAULT_PRESET, DEFAULT_MODEL, DEFAULT_PRICE, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy, presetProblem as problem,
-  setPerson, type Agents, type Preset,
+  agentsFromFile, setHouseholdMachine, setLogin, setPerson, type Agents, type Preset,
 } from "./presets.ts";
 
 /** The reason a person reads, as plain text. */
@@ -107,6 +107,23 @@ test("[X13] the default settings hold one agent setup, OpenCode on paid DeepSeek
   expect(presetProblem(DEFAULT_PRESET)).toBeNull();
   // A person the household has not set anything for runs on it.
   expect(presetFor(r.agents, "Mara Lind")).toEqual({ id: presetId(DEFAULT_PRESET), preset: DEFAULT_PRESET, model: DEFAULT_MODEL, machine: null });
+});
+
+test("[CH06] a settings file without the household's default machine reads as the main machine; once set, a save of any other agent setting keeps it", () => {
+  const t = testHome({ core: false });
+  expect(readSettings(t.home.settings).agents.householdMachine).toBeNull();
+  const old = agentsFromFile({ household: presetId(DEFAULT_PRESET) });
+  expect("agents" in old && old.agents.householdMachine).toBeNull();
+  const set = setHouseholdMachine(DEFAULT_AGENTS(), "studio");
+  if (!("agents" in set)) throw new Error("not set");
+  expect(set.agents.householdMachine).toBe("studio");
+  const login = setLogin(set.agents, { engine: "claude-code", person: "", machines: "" });
+  expect("agents" in login && login.agents.householdMachine).toBe("studio");
+  // Empty goes back to the main machine; a value that is no machine name is refused, typed or in the file.
+  const back = setHouseholdMachine(set.agents, "");
+  expect("agents" in back && back.agents.householdMachine).toBeNull();
+  expect(setHouseholdMachine(set.agents, "no such machine")).toEqual({ refused: line("defaultNotSaved", { reason: line("badHouseholdMachine") }) });
+  expect(agentsFromFile({ householdMachine: 5 })).toEqual({ reason: line("badHouseholdMachine") });
 });
 
 test("[EN07][EN08] set another person's default to a per-token setup on the Board: their new chats and councils use it, never yours, and with no default of their own the household's applies", async () => {

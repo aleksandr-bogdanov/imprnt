@@ -151,3 +151,21 @@ test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, 
   await b.post("/presets/person", { version: readSettings(h.t.home.settings).version, person: String(mara.id), preset: "", from: "list" });
   expect((await b.get("/settings/people")).text).toContain("Follows the household default");
 }, SLOW);
+
+test("[CH06] the Agents tab picks the household's default machine by name, and a person's Machine names it as what they get with none of their own", async () => {
+  const { h, mara } = await household({ start: false });
+  const b = await testBoard(h.t);
+  const at = h.t.clock.now();
+  await h.sql`insert into machines (machine, name, kind, state, asked_at, joined_at, version) values ('studio', 'Studio Mac', 'added', 'joined', ${at}, ${at}, '0.2.0')`;
+  // A Hub with no value yet runs new chats on the main machine, and the picker says so.
+  const before = await b.get("/settings/agents");
+  expect(before.html).toContain(`<select id="household-machine" name="machine"><option value="${h.t.machine}" selected>${h.t.machine} (main machine)</option><option value="studio">Studio Mac</option></select>`);
+  const saved = await b.post("/presets/machine", { version: readSettings(h.t.home.settings).version, machine: "studio" });
+  expect(saved.text).toContain("Saved");
+  expect(readSettings(h.t.home.settings).agents.householdMachine).toBe("studio");
+  expect((await b.get("/settings/agents")).html).toContain(`<option value="studio" selected>Studio Mac</option>`);
+  // A person with no machine of their own follows it, and their picker's empty choice names it.
+  expect((await b.get("/settings/people")).text).toContain("on Studio Mac");
+  const person = await b.get(`/settings/people/${mara.id}`);
+  expect(person.html).toContain(`<option value="">Household default (Studio Mac)</option><option value="${h.t.machine}">${h.t.machine} (main machine)</option><option value="studio">Studio Mac</option>`);
+}, SLOW);

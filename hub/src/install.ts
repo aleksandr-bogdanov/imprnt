@@ -1,4 +1,4 @@
-import { DEFAULT_MODEL, findPreset, presetName } from "./engines/presets.ts";
+import { DEFAULT_MODEL, findPreset, presetName, setHouseholdMachine } from "./engines/presets.ts";
 import { offerEngines } from "./engines/install.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { upgradeNames } from "./chat/names.ts";
@@ -21,7 +21,7 @@ import { joinZone } from "./zone/join.ts";
 import { sharedFolder } from "./sync/copies.ts";
 import { voiceStage } from "./voice/install.ts";
 import { renderServices, writeServices, PARTS, labelOf, ServiceError, type Part, type Services } from "./services.ts";
-import { readSettings, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey } from "./settings/settings.ts";
+import { readSettings, saveAgents, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey } from "./settings/settings.ts";
 import { answers, connect, runPg } from "./store/postgres.ts";
 import { SCHEMA, TABLES } from "./store/store.ts";
 import type { Tailscale } from "./tailscale.ts";
@@ -711,6 +711,9 @@ async function settingsStep(deps: InstallDeps, address: string): Promise<boolean
   try {
   // Pin the main machine's zone even when every default is accepted (IH12 BD10).
   await underSettingsLock(sql, () => saveSettings(deps.home.settings, {}, readSettings(deps.home.settings).version));
+  // New chats run on the main machine until the household picks another on the Board; a choice made before is kept (CH06).
+  await underSettingsLock(sql, () => saveAgents(deps.home.settings, readSettings(deps.home.settings).version,
+    (a) => a.householdMachine === null ? setHouseholdMachine(a, deps.machine) : { agents: a, said: line("settingsSaved") }));
   say(line("installSettingsHeader"), ...rows());
   let changed = false;
   for (;;) {

@@ -110,7 +110,7 @@ function withPlugins(a: Agents, person: string, plugins: Plugin[]): Agents | { r
   if (over) return { refused: line("pluginsOver", { over, limit: PLUGIN_CHARACTERS }) };
   const own: PersonSetup = { ...(a.people[person] ?? {}) };
   if (plugins.length) own.plugins = plugins; else delete own.plugins;
-  const read = agentsFromFile({ presets: a.presets, household: a.household, people: { ...a.people, [person]: own }, logins: a.logins, prices: a.prices });
+  const read = agentsFromFile({ ...a, people: { ...a.people, [person]: own } });
   return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : read.agents;
 }
 

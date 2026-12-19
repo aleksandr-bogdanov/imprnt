@@ -4,7 +4,7 @@ import { ENGINE_NAMES, modelsOf, presetId, presetName, type Preset } from "../..
 import { line, type LineKey } from "../../text/catalog.ts";
 import { esc, t, type Page } from "../html.ts";
 import { toolSettings } from "../../tools/board.ts";
-import { numberInput } from "./fields.ts";
+import { machineOptions, numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import { LIMITS, type PersonRow, type SettingsView } from "./view.ts";
 
@@ -23,7 +23,11 @@ const ownSetup = (v: SettingsView, person: number): Preset | undefined => {
   return id === undefined ? undefined : v.agents.presets.find((p) => presetId(p) === id);
 };
 const household = (v: SettingsView) => v.agents.presets.find((p) => presetId(p) === v.agents.household);
-const machineName = (v: SettingsView, id?: string) => id ? v.machines?.find((m) => m.machine === id)?.name ?? id : v.machines?.[0]?.name;
+/** A machine by its name: a person with none of their own gets the household's default machine, and a household with none the main one (CH06). */
+const machineName = (v: SettingsView, id?: string) => {
+  const m = id ?? v.agents.householdMachine;
+  return m ? v.machines?.find((x) => x.machine === m)?.name ?? m : v.machines?.[0]?.name;
+};
 
 /** What a person's new chats run on, in one line, and whether it follows the household or is set for them (EN07 EN08). */
 function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: string; pill: string; none: boolean } {
@@ -106,12 +110,12 @@ function runsOn(page: Page, v: SettingsView, p: PersonRow): string {
     ? field(`model-${id}`, t(page, "personModel"), `<select id="model-${id}" name="model"><option value="">${t(page, "personModelSetup", { model: current!.model })}</option>${models.filter((m) => m !== current!.model).map((m) => `<option value="${esc(m)}"${m === s.model ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>`)
     : `<input type="hidden" name="model" value="${esc(s.model ?? "")}">`;
   const machines = v.machines ?? [];
-  const main = machines[0];
   const known = machines.some((m) => m.machine === s.machine);
+  // Empty follows the household's default machine, which the choice names, so what an unset person gets is plain.
   const machine = machines.length > 1 || (s.machine && !known)
-    ? field(`machine-${id}`, t(page, "personMachine"), `<select id="machine-${id}" name="machine"><option value="">${main ? t(page, "personMachineMainNamed", { machine: main.name }) : t(page, "personMachineMain")}</option>` +
-      machines.slice(1).map((m) => `<option value="${esc(m.machine)}"${m.machine === s.machine ? " selected" : ""}>${esc(m.name)}</option>`).join("") + (s.machine && !known ? `<option value="${esc(s.machine)}" selected>${esc(s.machine)}</option>` : "") + `</select>`)
-    : `<input type="hidden" name="machine" value="${esc(s.machine ?? "")}"><p class="hint">${t(page, "personMachineOnly", { machine: main?.name ?? line("personMachineMain") })}</p>`;
+    ? field(`machine-${id}`, t(page, "personMachine"), `<select id="machine-${id}" name="machine"><option value="">${t(page, "personMachineHousehold", { machine: machineName(v) ?? line("personMachineMain") })}</option>` +
+      machineOptions(page, v, s.machine) + `</select>`)
+    : `<input type="hidden" name="machine" value="${esc(s.machine ?? "")}"><p class="hint">${t(page, "personMachineOnly", { machine: machines[0]?.name ?? line("personMachineMain") })}</p>`;
   // The fallback matters only when something of theirs pays with a plan (EN32).
   const plan = current?.pays === "plan" || (p.chats ?? []).some((c) => a.presets.find((x) => presetId(x) === c.preset)?.pays === "plan") || s.fallback !== undefined;
   const fallback = plan

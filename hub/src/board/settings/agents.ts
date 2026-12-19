@@ -3,7 +3,7 @@ import { DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, mode
 import { line, type LineKey } from "../../text/catalog.ts";
 import { confirm, esc, t, type Page } from "../html.ts";
 import type { SettingKey } from "../../settings/settings.ts";
-import { numberInput } from "./fields.ts";
+import { machineOptions, numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import type { SettingsView } from "./view.ts";
 
@@ -253,6 +253,23 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
     `<div class="actions add-bar"><button type="submit" class="pri" formaction="/presets/add" formnovalidate>${t(page, "addSetupButton")}</button><a class="btn quiet" href="/settings/agents">${t(page, "addCancel")}</a></div></form>`;
 }
 
+/**
+ * The household's default machine beside its default setup (CH06): where a new chat runs when nobody names one, chosen
+ * by name. A household with one machine has nothing to choose, so it reads as a line.
+ */
+function householdMachine(page: Page, v: SettingsView): string {
+  const machines = v.machines ?? [];
+  const chosen = v.agents.householdMachine ?? machines[0]?.machine;
+  const known = machines.some((m) => m.machine === chosen);
+  const label = t(page, "householdMachineLabel");
+  const body = machines.length > 1 || (chosen && !known)
+    ? `<form method="post" action="/presets/machine" class="form" data-group>${hiddenOf(v)}` +
+      field("household-machine", label, `<select id="household-machine" name="machine">${machineOptions(page, v, chosen)}</select>`, t(page, "householdMachineAbout")) +
+      `<div class="actions group-save"><button type="submit" formaction="/presets/machine#household-machine-at" formnovalidate>${t(page, "settingsSave")}</button></div></form>`
+    : `<div class="f"><span class="f-l">${label}</span><p>${t(page, "personMachineOnly", { machine: machines[0]?.name ?? line("personMachineMain") })}</p><p class="hint">${t(page, "householdMachineAbout")}</p></div>`;
+  return `<div id="household-machine-at" data-land="household-machine-at">${body}</div>`;
+}
+
 /** The index of each engine's first setup. */
 const ENGINES_SEEN = (presets: Preset[]) => presets.map((p, i) => presets.findIndex((q) => q.engine === p.engine) === i ? i : -1).filter((i) => i >= 0);
 
@@ -269,6 +286,6 @@ export function agentsPane(page: Page, v: SettingsView, sub: string | undefined,
   // The first setup of each engine holds the anchor a missing program's warning links to.
   const firsts = new Set(ENGINES_SEEN(a.presets));
   const rows = a.presets.map((p, i) => setupRow(page, v, p, i, firsts.has(i))).join("");
-  return { title: t(page, "tabAgents"), body: `<span class="set-at" id="agents-top"></span>${noDefault}${none}<ul class="setups">${rows}</ul>` +
+  return { title: t(page, "tabAgents"), body: `<span class="set-at" id="agents-top"></span>${noDefault}${none}${householdMachine(page, v)}<ul class="setups">${rows}</ul>` +
     `<a class="add-row" href="/settings/agents/new">${t(page, "presetAddHeading")}</a>` };
 }

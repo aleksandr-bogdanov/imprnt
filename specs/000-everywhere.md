@@ -150,7 +150,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 |---|---|---|---|
 | Household name 🔲 | What the Board and the Hub's lines call the household. | set at install | Board |
 | Time zone | The time every line and the Board show. | the main machine's time zone | Board |
-| Default machine | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
+| Default machine ✅ | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
 | Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
 | Log detail | How much the logs and the Board's history record (`X29`). | info | Board |

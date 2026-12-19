@@ -24,7 +24,7 @@ type NewChat = { what: string; name: string; person: number; from: number; machi
 
 /**
  * A new chat's preview (CH03): its name, the next free one with a line saying why when another chat uses it (CH55), its
- * machine and its agent setup, the request's own when it names them and else the person's defaults (CH06 EN09), a
+ * machine and its agent setup, the request's own when it names them and else the person's defaults, then the household's (CH06 EN09), a
  * setup its machine can run (EN17), and its starting brief, which says the chat is new and waits when the request gave
  * it no task (CH39).
  */
@@ -51,7 +51,8 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const known = await machines(deps.sql);
   // The main machine as the store names it, also when the ask comes from a chat on an added machine (IH10).
   const main = (await deps.sql`select machine from machines where kind = 'main'` as { machine: string }[])[0]?.machine ?? machineName();
-  const machine = (typeof p.machine === "string" && p.machine.trim()) || own?.machine || main;
+  // The request's machine, else the person's own default, else the household's (CH06).
+  const machine = (typeof p.machine === "string" && p.machine.trim()) || own?.machine || agents.householdMachine || main;
   const there = known.find((m) => m.machine === machine);
   if (!there && machine !== main) refuse(line("chatNoMachine", { machine }));
   const why = cannotRun(agents, preset, machine, there?.logins ?? [], String(person));

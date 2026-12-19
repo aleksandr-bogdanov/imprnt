@@ -373,6 +373,7 @@ const LINES = {
   presetMissing: board("{what} names a preset that was removed"),
   modelNotOffered: board("{model} is not one of the models {preset} offers"),
   badMachineName: board("the default machine of {person} is not a machine name"),
+  badHouseholdMachine: board("the household's default machine is not a machine name"),
   badMcpServer: board("the MCP server {name} of {person} is not a program or an address under a name of its own"),
   badPeople: board("the defaults of each person are not set up the way the Hub reads them"),
   usesHousehold: board("the household default"),

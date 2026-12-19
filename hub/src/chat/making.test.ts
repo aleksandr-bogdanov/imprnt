@@ -113,7 +113,7 @@ test("[CH55][CH04][CH54] a name another chat uses gets the next free number and 
   expect(await chatNamed(h, "Soups")).toBeUndefined();
 }, SLOW);
 
-test("[CH06][EN09] with no setup or machine named, the preview uses the person's own defaults; a choice in the request wins; with no default at all it is refused in plain words", async () => {
+test("[CH06][EN09] with no setup or machine named, the preview uses the person's own defaults, then the household's default machine; a choice in the request wins; with no default at all it is refused in plain words", async () => {
   const { h, mara } = await household();
   const { setting } = await import("./test-chats.ts");
   const { presetId } = await import("../engines/presets.ts");
@@ -129,7 +129,19 @@ test("[CH06][EN09] with no setup or machine named, the preview uses the person's
   // A machine and a setup named in the request win over hers.
   await tool(ctx, "chat_new", { name: "Plans", setup: "opus", machine: h.t.machine, question: Number(own.id) });
   expect((await h.sql`select shows from questions where id = ${own.id}`)[0].shows).toContain(`**Machine:** ${h.t.machine}\n**Preset:** Claude Code opus\n**Model:** opus, effort high`);
-  setting(h, { presets: [opus], household: null, people: {} });
+  // With no machine of her own, her new chat runs on the household's default machine; her own wins over it.
+  await h.sql`insert into in_touch (machine, at, logins) values ('attic', ${h.t.clock.now()}, ${h.sql.array(["claude-code"], "text")})`;
+  const shown = async () => (await h.sql`select shows from questions where id = ${own.id}`)[0].shows as string;
+  setting(h, { householdMachine: "attic", people: { [String(mara.id)]: { preset: presetId(sonnet as never) } } });
+  await tool(ctx, "chat_new", { name: "Plans", question: Number(own.id) });
+  expect(await shown()).toContain("**Machine:** attic\n");
+  setting(h, { people: { [String(mara.id)]: { preset: presetId(sonnet as never), machine: "studio" } } });
+  await tool(ctx, "chat_new", { name: "Plans", question: Number(own.id) });
+  expect(await shown()).toContain("**Machine:** studio\n");
+  // A household default machine that is gone is refused in the same words as a person's own gone machine.
+  setting(h, { householdMachine: "shed", people: {} });
+  expect(await tool(ctx, "chat_new", { name: "Plans", question: Number(own.id) })).toEqual({ refused: true, text: "The chat is not made: there is no machine called shed in the household." });
+  setting(h, { presets: [opus], household: null, householdMachine: null, people: {} });
   expect(await tool(ctx, "chat_new", { name: "Other" })).toEqual({ refused: true, text: "The chat is not made: no preset is set for new chats." });
 }, SLOW);
 

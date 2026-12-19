@@ -74,7 +74,7 @@ export function setCouncils(a: Agents, person: string, typed: { council: string;
   if (Object.keys(councils).length) own.councils = councils; else delete own.councils;
   const n = typed.seats.trim();
   if (n) own.seats = /^\d+$/.test(n) ? Number(n) : (n as unknown as number); else delete own.seats;
-  const read = agentsFromFile({ presets: a.presets, household: a.household, people: { ...a.people, [person]: own }, logins: a.logins, prices: a.prices });
+  const read = agentsFromFile({ ...a, people: { ...a.people, [person]: own } });
   return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : { agents: read.agents, said: line("councilsSaved") };
 }
 

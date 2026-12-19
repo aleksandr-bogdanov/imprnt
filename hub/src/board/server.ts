@@ -17,7 +17,7 @@ import { linkFree, machineLogin, type Home } from "../home.ts";
 import { listening, widerParts, type Listening } from "../listen.ts";
 import type { Log } from "../log.ts";
 import type { Machine } from "../prerequisites.ts";
-import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setLines, setLogin, setPerson, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
+import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setHouseholdMachine, setLines, setLogin, setPerson, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
 import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
 import { cannotLeave, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
@@ -1062,6 +1062,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
           background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
         "/presets/remove": (a) => stuck ? { refused: line("presetChatsStay", { preset: presetName(gone!), n: stuck }) } : removePreset(withoutPreset(a, text("preset")), text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
+        "/presets/machine": (a) => setHouseholdMachine(a, text("machine")),
         "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), model: text("model"), machine: text("machine"), fallback: text("fallback") }),
         // A person's default council, named councils and default seats (CO07 CO09).
         "/presets/councils": (a) => setCouncils(a, text("person"), { council: text("council"), councils: text("councils"), seats: text("seats") }),

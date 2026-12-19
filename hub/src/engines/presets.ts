@@ -219,13 +219,15 @@ export interface Agents {
   presets: Preset[];
   /** The household's default preset, by ID: what a person with no default of their own gets (EN08). */
   household: string | null;
+  /** The household's default machine, by ID: where a new chat runs when nobody names one and its person has none of their own; null is the main machine (CH06). */
+  householdMachine: string | null;
   people: Record<string, PersonSetup>;
   /** The plan logins set up (LG02 LG10); a plan with none set runs on the household's login. */
   logins: LoginSetting[];
   prices: Price[];
 }
 
-export const DEFAULT_AGENTS = (): Agents => ({ presets: [{ ...DEFAULT_PRESET }], household: presetId(DEFAULT_PRESET), people: {}, logins: [], prices: [{ ...DEFAULT_PRICE }] });
+export const DEFAULT_AGENTS = (): Agents => ({ presets: [{ ...DEFAULT_PRESET }], household: presetId(DEFAULT_PRESET), householdMachine: null, people: {}, logins: [], prices: [{ ...DEFAULT_PRICE }] });
 
 const SERVER_NAME = /^[A-Za-z0-9_-]+$/;
 const strings = (v: unknown): v is Record<string, string> =>
@@ -354,6 +356,10 @@ export function agentsFromFile(raw: Record<string, unknown>): { agents: Agents }
     if (raw.household !== null && typeof raw.household !== "string") return { reason: line("presetMissing", { what: line("usesHousehold") }) };
     a.household = raw.household as string | null;
   }
+  if (raw.householdMachine !== undefined) {
+    if (raw.householdMachine !== null && (typeof raw.householdMachine !== "string" || !WORD.test(raw.householdMachine))) return { reason: line("badHouseholdMachine") };
+    a.householdMachine = raw.householdMachine as string | null;
+  }
   if (raw.people !== undefined) {
     if (typeof raw.people !== "object" || raw.people === null || Array.isArray(raw.people)) return { reason: line("badPeople") };
     for (const [person, s] of Object.entries(raw.people as Record<string, unknown>)) {
@@ -472,6 +478,13 @@ export function setHousehold(a: Agents, id: string | null): Changed {
   return why ? { refused: line("defaultNotSaved", { reason: why }) } : { agents: next, said: line("settingsSaved") };
 }
 
+/** Sets the household's default machine by its ID; empty is the main machine. */
+export function setHouseholdMachine(a: Agents, machine: string): Changed {
+  const id = machine.trim();
+  if (id && !WORD.test(id)) return { refused: line("defaultNotSaved", { reason: line("badHouseholdMachine") }) };
+  return { agents: { ...a, householdMachine: id || null }, said: line("settingsSaved") };
+}
+
 /** Sets one person's own default setup, model and machine; an empty part goes back to the household's (EN07). */
 export function setPerson(a: Agents, person: string, s: { preset?: string; model?: string; machine?: string; fallback?: string }): Changed {
   const own: PersonSetup = { ...(a.people[person] ?? {}) };
@@ -487,7 +500,7 @@ export function setPerson(a: Agents, person: string, s: { preset?: string; model
 
 /** A change of the plan logins, prices or a preset's lines, as the settings file is read: refused as it would be refused there. */
 function checked(next: Agents): Changed {
-  const read = agentsFromFile({ presets: next.presets, household: next.household, people: next.people, logins: next.logins, prices: next.prices });
+  const read = agentsFromFile({ ...next });
   return "reason" in read ? { refused: line("defaultNotSaved", { reason: read.reason }) } : { agents: read.agents, said: line("settingsSaved") };
 }
 

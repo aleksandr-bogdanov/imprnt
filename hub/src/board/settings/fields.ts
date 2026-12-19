@@ -96,6 +96,17 @@ export const switchControl = (page: Page, id: string, name: string, on: boolean,
   `<label class="switch"><input id="${id}" type="checkbox" role="switch" name="${name}" value="on"${on ? " checked" : ""}${disabled ? " disabled" : ""} aria-label="${label}">` +
   `<input type="hidden" name="${name}" value="off"><span class="sw-on">${t(page, "switchOn")}</span><span class="sw-off">${t(page, "switchOff")}</span></label>`;
 
+/**
+ * Each of the household's machines as a choice, by its name, the main one said to be it; a chosen ID that is no machine
+ * now stays chosen, as it is, so a save keeps it.
+ */
+export function machineOptions(page: Page, v: SettingsView, chosen: string | undefined): string {
+  const machines = v.machines ?? [];
+  const known = machines.some((m) => m.machine === chosen);
+  return machines.map((m, i) => `<option value="${esc(m.machine)}"${m.machine === chosen ? " selected" : ""}>${i === 0 ? t(page, "personMachineMainNamed", { machine: m.name }) : esc(m.name)}</option>`).join("") +
+    (chosen && !known ? `<option value="${esc(chosen)}" selected>${esc(chosen)}</option>` : "");
+}
+
 /** A setting's control, by what its values are. */
 function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s: Settings): { control: string; group: boolean } {
   const label = t(page, SETTINGS[key].label);

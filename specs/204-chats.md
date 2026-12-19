@@ -68,7 +68,7 @@ flowchart TD
 
 > [!warning] Not true yet
 > - [`X25`](000-everywhere.md) old chat history is opt-in. Empty successful turns, completed cut-off turns and some Undo references still prevent eligible history from moving.
-> - `CH04` `CH06` `CH17` `CH18` `CH21` `CH23` `CH25` `CH28` `CH30` `CH32` `CH50` `CH53`: their clauses marked ⚠️ have tagged tests but are not verified in full.
+> - `CH04` `CH17` `CH18` `CH21` `CH23` `CH25` `CH28` `CH30` `CH32` `CH50` `CH53`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - Table rows or settings marked for `CH34` `CH61` are not yet verified in full.
 > - `CH02` `CH32` a General whose move back out of Archive Discord refused, then its Chats deleted, then dragged out of Archive to no category by hand, gets the line that a deleted Chats left it with no category, though the person moved it.
 > - `CH02` a chat bound after Retry found its lost create (`CH61`) records no Chats until the next channel read, so a Chats deleted before then leaves that channel with no category. It still works there.
@@ -93,7 +93,7 @@ flowchart TD
 - The Hub first posts a **preview**: the chat's name, its execution machine, the agent with model and effort, and the request. Nothing is made yet. ✅ `CH03`
 - The preview is **the whole reply**: the agent is told the person already sees it, and an agent with nothing to add posts no second message. The same holds for a delete preview (`CH21`). ✅ `CH03`
 - Only a press of **Approve** makes the chat ([`AP`](212-approve.md)). A correction edits the same preview, and a withdrawn one makes nothing. ⚠️ `CH04`
-- **If** the request names no machine or agent setup, the preview uses **the person's own defaults**. A choice in the request wins. ⚠️ `CH06`
+- **If** the request names no machine or agent setup, the preview uses **the person's own defaults**. A choice in the request wins. ✅ `CH06`
 - The request becomes the new chat's **starting brief**: its first message, labelled as the brief, what the chat was created for in the person's words. It is not a new request. ✅ `CH07`
 - A starting brief **authorises no Hub action**. A chat that cites its own brief as the person's permission is refused and told to wait for the person's own message. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with an agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. The pass belongs to the one turn making the call: another turn running in the same chat at the same time lends it nothing. ✅ `CH38`
 - **If** the request names only the chat (its name, machine or agent setup) and gives it no task, the brief says the chat is **new and waits for its first task**. The preview shows that brief. ✅ `CH39`

@@ -1,5 +1,5 @@
 import { install } from "./install.ts";
-import { DEFAULT_PRESET, presetId } from "./engines/presets.ts";
+import { DEFAULT_PRESET, presetId, setHouseholdMachine } from "./engines/presets.ts";
 import { readValue } from "./secrets/store.ts";
 import { afterEach, expect, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { ADMIN_LOGIN, DATABASE_NAME, DATABASE_PORT, machineLogin } from "./home.ts";
 import { renderServices } from "./services.ts";
 import { managerServices } from "./service-manager.ts";
-import { readSettings } from "./settings/settings.ts";
+import { readSettings, saveAgents } from "./settings/settings.ts";
 import { connect, pgEnv, pgProgram } from "./store/postgres.ts";
 import { TABLES } from "./store/store.ts";
 import { VIEWS } from "./grafana/views.ts";
@@ -242,8 +242,17 @@ test("[IH07] every setting has a default, which the install shows and a person m
   expect(r.out).toContain("install: Time between checks is now 15.");
   expect(r.out).toContain("install: Log detail was not changed: Not saved: Log detail: needs debug, info, warning or error");
   // The file holds only what the person changed; everything else is its default in code.
-  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String) });
+  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String), householdMachine: t.machine });
   expect(readSettings(t.home.settings).settings).toMatchObject({ checkEvery: 15, freshCheckAfter: 10, port: 1337, logLevel: "info" });
+}, SLOW);
+
+test("[CH06] the install sets the household's default machine to the main machine; a run again keeps the one chosen since", async () => {
+  const t = testHome();
+  expect((await t.install()).code).toBe(0);
+  expect(readSettings(t.home.settings).agents.householdMachine).toBe(t.machine);
+  expect(saveAgents(t.home.settings, readSettings(t.home.settings).version, (a) => setHouseholdMachine(a, "studio")).ok).toBe(true);
+  expect((await t.install()).code).toBe(0);
+  expect(readSettings(t.home.settings).agents.householdMachine).toBe("studio");
 }, SLOW);
 
 test("[IH01] the install runs on a normal Mac or Linux machine with nothing written by hand first: no settings file, and its programs found in one place", async () => {

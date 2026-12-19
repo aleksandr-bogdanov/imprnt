@@ -571,7 +571,7 @@ function machinesFromFile(raw: unknown): { machines: Record<string, Partial<Mach
 const fingerprint = (bytes: Buffer | null) => bytes === null ? "none" : createHash("sha256").update(bytes).digest("hex").slice(0, 16);
 
 /** The keys of the agent section in the settings file. */
-const AGENT_KEYS = ["presets", "household", "people", "logins", "prices"];
+const AGENT_KEYS = ["presets", "household", "householdMachine", "people", "logins", "prices"];
 
 /** The settings as they are now: the defaults, with what the file changed. */
 export function readSettings(file: string): Read {
@@ -682,6 +682,7 @@ function writeOut(file: string, was: Read, settings: Settings, agents: Agents, m
   const start = DEFAULT_AGENTS();
   if (JSON.stringify(agents.presets) !== JSON.stringify(start.presets)) out.presets = agents.presets;
   if (agents.household !== start.household) out.household = agents.household;
+  if (agents.householdMachine !== start.householdMachine) out.householdMachine = agents.householdMachine;
   if (Object.keys(agents.people).length) out.people = agents.people;
   if (agents.logins.length) out.logins = agents.logins;
   // The built-in price is the default: a file that changed or removed it says so, even with no price left.
