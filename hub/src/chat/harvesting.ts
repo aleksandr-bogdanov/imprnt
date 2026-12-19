@@ -66,6 +66,9 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
     });
     return;
   }
+  // A harvest a person asked for in the same chat does the daily one's work, with their point and model.
+  if (by === "daily" && (await d.sql`select 1 from requests where chat = ${chat.id} and kind = 'harvest' and state = 'open' and args->>'by' in ('person', 'board')`).length)
+    return void await done(d.sql, r, d.clock.now());
   const own = effectiveSetup(read.agents, chat);
   // A person's ask is answered at once, whatever the harvest then waits for (HV26 HV38).
   if (by === "person" && r.step === null) await d.sql.begin(async (tx) => {
@@ -160,4 +163,7 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
       todo: { key: "harvestBehindTodo", slots: { chat: chat.name } }, facts: [] });
   }
   await settleWarnings(d.sql, d.machine, ["harvest-behind"], findings, now);
+  // A failed harvest's error lasts only while its chat is still harvested: not once it is gone or never harvested.
+  await d.sql`delete from warnings w where kind = 'harvest-failed' and not exists (select 1 from chats c
+              where w.key like '%/harvest-failed:' || c.id and c.harvest_failed is not null and c.gone_at is null and not c.never_harvest)`;
 }

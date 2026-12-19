@@ -9,7 +9,7 @@ import { presetId, roomOf, type Agents } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
 import { compactionText, parseCompaction, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, type Talk } from "./harvest.ts";
+import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, harvestModelOf, type Talk } from "./harvest.ts";
 import { asJob, betweenTurns, type NewJob } from "./jobs.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { cannotStart, chatOf, done, kindDeps, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
@@ -313,7 +313,8 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   let saved: string[] = Array.isArray(r.args.saved) ? r.args.saved : [];
   // An engine change never waits for the vault: the Hub holds the talk, and saves it once the chat is open again (EN22).
   if (r.kind === "compact" && r.args.harvest && !Array.isArray(r.args.saved)) {
-    const h = await harvested(d, chat, runOn, kind, job, r.args.by !== "setting");
+    // The harvest runs on the person's harvest model, the handover on the chat's own (HV31).
+    const h = await harvested(d, chat, { ...runOn, model: harvestModelOf(a.people, chat.person) || runOn.model }, kind, job, r.args.by !== "setting");
     if (h.end === "waits") return;
     if (h.end === "held") { await held(); return; }
     // A refusal leaves the request, to be run once the cause is gone (MS25 LG08).

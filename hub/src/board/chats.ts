@@ -559,7 +559,8 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       // Never harvest is set here alone, never from a chat (HV05).
       const v = text("never");
       if (v !== "on" && v !== "off") return null;
-      await sql`update chats set never_harvest = ${v === "on"} where id = ${chat.id}`;
+      // A chat kept out of every harvest has no failed harvest left to try again.
+      await sql`update chats set never_harvest = ${v === "on"}, harvest_failed = case when ${v === "on"} then null else harvest_failed end where id = ${chat.id}`;
       return line(v === "on" ? "chatNeverHarvestSaved" : "chatHarvestSaved", { chat: chat.name });
     }
     case "harvest-limit": {

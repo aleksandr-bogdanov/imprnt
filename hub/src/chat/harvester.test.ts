@@ -366,6 +366,14 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it could not save: the dentist date. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
   expect((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason.key).toBe("harvestWhyUnsaved");
+  // A harvester silent past the silence stop is stopped, and the next harvest tries again.
+  setting(h, { harvestSilence: 2 });
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, { hang: true }] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length > 0, 250)).toBe(true);
+  await h.run(1, ["turn"]);
+  h.t.clock.advance(130_000);
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it showed no sign of life for 2 minutes. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
 }, 180_000);
 
 test("[HV31] a person's report alert off posts the daily harvest's line without a notification; the line still comes", async () => {

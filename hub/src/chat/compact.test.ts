@@ -410,7 +410,7 @@ test("[CH44] a compact waits for a running turn to end, and a message that arriv
   expect(new Date((await h.message(second.id)).acked_at).getTime()).toBeGreaterThanOrEqual(compacted);
 }, SLOW);
 
-test("[CH49][CH51] by the chat's compaction setting the Hub compacts by itself, harvesting first; a message meanwhile waits with its card saying so; off means it never does; a failed harvest compacts nothing and says why", async () => {
+test("[CH49][CH51][HV31] by the chat's compaction setting the Hub compacts by itself, harvesting first; a message meanwhile waits with its card saying so; off means it never does; a failed harvest compacts nothing and says why", async () => {
   expect(DEFAULTS().compaction).toEqual({ mode: "size", tokens: 200_000 });
   // A room not larger than the size compacts at the room less a tenth.
   expect(compactAt({ mode: "size", tokens: 200_000 }, 200_000)).toBe(180_000);
@@ -420,13 +420,15 @@ test("[CH49][CH51] by the chat's compaction setting the Hub compacts by itself, 
   let letGo!: () => void;
   harvester.hold = new Promise<void>((r) => { letGo = r; });
   const { h, mara } = await household({ harvester });
-  setting(h, { compaction: "off", suggestShare: 100 });
+  setting(h, { compaction: "off", suggestShare: 100, ...person(h, mara.id, { harvestModel: "claude-haiku-4-5" }) });
   const chat = await talked(h, mara.id, "Budget", 5000);
   await h.run(5, ["turn"]);
   expect(await h.sql`select * from requests`).toEqual([]);
   // The chat's own setting: a small fixed size, which it is past.
   await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  // The harvest runs on the person's harvest model (HV31).
+  expect(harvester.runs[0]!.model).toBe("claude-haiku-4-5");
   h.script({ steps: [{ text: "Handover: budget 400." }] });
   const waiting = h.discord.say(chat.place, "111", "and the rent?");
   await h.run(35, ["turn"]);
@@ -772,6 +774,29 @@ test("[HV02][HV03][HV26][HV38][HV14] asked in a chat, the chat's model starts th
   expect((await tool(ctx, "chat_harvest", { from: "Monday" })).refused).toBe(true);
   // The harvest's own lines are no talk for a harvest.
   expect(harvester.runs[1]!.talk.some((t) => t.text.includes("Harvesting this chat") || t.text.includes("Nothing worth keeping"))).toBe(false);
+}, SLOW);
+
+test("[HV26][HV38] a person who asks while the daily harvest of the chat still waits gets their own harvest, at once, on their model; the daily one is done by it", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  const chat = await talked(h, mara.id, "Budget");
+  // Another chat's harvest holds the Hub's one harvest, so the daily one of Budget waits its turn.
+  const other = await talked(h, mara.id, "Rent");
+  let release!: () => void;
+  harvester.hold = new Promise((r) => { release = r; });
+  await request(h.sql, { chat: other.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  const ctx = await ownTurn(h, chat.id, mara.id, "save this with haiku");
+  await tool(ctx, "chat_harvest", { model: "claude-haiku-4-5" });
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Harvesting this chat again from the last harvest, with claude-haiku-4-5.")))).toBe(true);
+  release();
+  harvester.hold = null;
+  expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
+  await h.run(5);
+  expect(harvester.runs.length).toBe(2);
+  expect(harvester.runs[1]).toMatchObject({ chat: Number(chat.id), model: "claude-haiku-4-5" });
 }, SLOW);
 
 test("[HV05][HV06] a chat set to never harvest on its Board page is never harvested; asked in the chat, it says so with its Board page, and nothing is harvested", async () => {
