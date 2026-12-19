@@ -1,0 +1,76 @@
+import Foundation
+import Testing
+@testable import HubKit
+
+// What was typed survives every read again, with the version its form was read with, and the reader keeps their place
+// (MA12 MA26).
+@Suite("Drafts") struct DraftsTests {
+  func change(_ name: String = "chat-open") throws -> BoardForm {
+    guard case .chat(let v) = try Fixtures.page(name) else { throw Fixtures.Failure.notAPage }
+    return v.change!
+  }
+
+  @Test func whatWasTypedSurvivesARead() throws {
+    let form = try change()
+    let model = form.inputs.first { $0.name == "model" }!
+    var d = Drafts(path: "/chats/5")
+    d.set(model, in: form, to: ["sonnet"])
+    // The Board read again: its value is still the old one, and what was typed stays shown, marked not saved.
+    let again = try change()
+    let reread = again.inputs.first { $0.name == "model" }!
+    #expect(d.value(reread, in: again) == ["sonnet"])
+    #expect(d.changed(reread, in: again))
+    #expect(d.editing(again))
+    let sent = d.submit(again)!
+    #expect(sent.fields["model"] == ["sonnet"])
+    #expect(sent.fields["preset"] == form.inputs.first { $0.name == "preset" }!.value)
+    #expect(sent.path == form.submit!.path)
+    d.saved(form.id)
+    #expect(!d.editing(again))
+  }
+
+  @Test func theVersionReadWithGoesWithTheSave() throws {
+    let data = json(#"{"id":"settings:chats","title":"Chats","version":"v1","inputs":[{"id":"a","name":"a","label":"A","kind":"text","value":["1"]}],"submit":{"id":"save","type":"press","label":"Save","path":"/settings","fields":{"tab":["chats"]},"style":"primary"}}"#)
+    let v1 = try JSONDecoder().decode(BoardForm.self, from: data)
+    let v2 = try JSONDecoder().decode(BoardForm.self, from: json(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\"v1\"", with: "\"v2\"")))
+    var d = Drafts(path: "/settings/chats")
+    d.set(v1.inputs[0], in: v1, to: ["2"])
+    let sent = d.submit(v2)!
+    #expect(sent.fields["version"] == ["v1"])
+    #expect(sent.fields["tab"] == ["chats"] && sent.fields["a"] == ["2"])
+    #expect(Drafts(path: "/settings/chats").submit(v2)!.fields["version"] == ["v2"])
+  }
+
+  @Test func anotherPageDropsWhatWasTyped() throws {
+    let form = try change()
+    var d = Drafts(path: "/chats/5")
+    d.set(form.inputs[0], in: form, to: ["x"])
+    d.moved(to: "/chats/5")
+    #expect(d.editing(form))
+    d.moved(to: "/chats/6")
+    #expect(!d.editing(form))
+  }
+
+  @Test func aReadBegunBeforeAPressIsDropped() {
+    var g = ReadGate()
+    let first = g.begin()!
+    let meanwhile = g.begin()
+    #expect(meanwhile == nil)
+    g.invalidate()
+    let dropped = !g.end(first)
+    #expect(dropped)
+    let second = g.begin()!
+    let kept = g.end(second)
+    #expect(kept)
+    let next = g.begin()
+    #expect(next != nil)
+  }
+
+  @Test func theReaderKeepsTheirPlace() {
+    let order = ["msg:1", "msg:2", "msg:3", "msg:4"]
+    let after = ["msg:1", "msg:2", "msg:3", "msg:4", "msg:5"]
+    #expect(Position.anchor(visible: ["msg:2", "msg:3"], order: order, following: false, after: after) == "msg:2")
+    #expect(Position.anchor(visible: ["msg:3", "msg:4"], order: order, following: true, after: after) == nil)
+    #expect(Position.anchor(visible: ["msg:9"], order: order, following: false, after: after) == nil)
+  }
+}

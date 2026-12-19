@@ -1,0 +1,72 @@
+import AppKit
+import HubKit
+import SwiftUI
+
+// The Mac app (page 223): a menu bar item and one window, drawn with SwiftUI and AppKit only (MA01 MA04).
+
+@main struct HubApp: App {
+  @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+  @State private var app = AppModel.shared
+
+  var body: some Scene {
+    Window(Lines.macAppName, id: "main") {
+      MainWindow()
+        .environment(app)
+    }
+    .defaultSize(width: 1180, height: 760)
+    .commands { HubCommands(app: app) }
+
+    MenuBarExtra {
+      MenuPanel()
+        .environment(app)
+    } label: {
+      MenuIcon(app: app)
+    }
+    .menuBarExtraStyle(.window)
+
+    Settings {
+      AppSettings()
+        .environment(app)
+    }
+  }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+  func applicationDidFinishLaunching(_ notification: Foundation.Notification) {
+    MainActor.assumeIsolated { AppModel.shared.start() }
+  }
+
+  /// Closing the window keeps the app in the menu bar (MA04).
+  func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+}
+
+/// The window's keyboard shortcuts, where the Mac has a usual one (MA14).
+struct HubCommands: Commands {
+  let app: AppModel
+
+  var body: some Commands {
+    CommandGroup(before: .sidebar) {
+      Button(app.label(for: "/")) { app.open("/") }
+        .keyboardShortcut("1")
+      Button(app.label(for: "/chats")) { app.open("/chats") }
+        .keyboardShortcut("2")
+      Button(Lines.macThisMac) { app.place = .thisMac; app.stack = [] }
+        .keyboardShortcut("7")
+      Divider()
+      Button(Lines.macRefresh) { app.refreshShown() }
+        .keyboardShortcut("r")
+      if let check = app.checkAgain {
+        Button(check.label) { Task { await app.page("/").press(check, source: "status/" + check.id) } }
+          .keyboardShortcut("r", modifiers: [.command, .shift])
+          .disabled(check.disabled || !app.confirmed)
+      }
+      Button(Lines.macOpenInBrowser) { app.openInBrowser(app.currentPath ?? "/") }
+        .keyboardShortcut("o")
+        .disabled(app.address == nil)
+      Button(Lines.macGoBack) { _ = app.stack.popLast() }
+        .keyboardShortcut("[")
+        .disabled(app.stack.isEmpty)
+      Divider()
+    }
+  }
+}
