@@ -9,7 +9,7 @@ import { line, type LineKey } from "../text/catalog.ts";
 import type { ChatApp, FileKind, Incoming, IncomingFile, Platform, Replied } from "./app.ts";
 import { asJob } from "./jobs.ts";
 import { storeLine, toGeneral, type ChatRow } from "./posts.ts";
-import { downloadFailed, fileCause, mediaArrived, saveBytes, tooBig } from "../voice/media.ts";
+import { downloadFailed, fileCause, mediaArrived, rawCause, saveBytes, tooBig } from "../voice/media.ts";
 
 // How a message gets in (MS01 MS02 MS03 MS04 MS26): stored before anything else happens, with its received stamp and
 // the time the person sent it, once however often the platform sends it. A stranger's message reaches no chat.
@@ -198,7 +198,7 @@ export async function fetchFile(deps: FileDeps, f: any): Promise<void> {
   await asJob(sql, { chat: Number(f.chat), kind: "file", label: line("jobFile"), machine: deps.machine, at: deps.clock.now() }, stop, async () => {
     // A try that fails is stored with a fixed cause; its own words go to the log (X03 X18).
     const failed = async (e: unknown, stage: "download" | "save") => {
-      deps.log.write("warning", "logFileFailed", { chat: f.chat_name, reason: String((e as Error)?.message ?? e) });
+      deps.log.write("warning", "logFileFailed", { chat: f.chat_name, reason: rawCause(e) });
       await downloadFailed(sql, deps, readSettings(deps.home.settings).settings, f, fileCause(e, stage, f.platform), deps.clock.now());
     };
     let bytes: Uint8Array;

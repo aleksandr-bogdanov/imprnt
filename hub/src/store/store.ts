@@ -395,7 +395,7 @@ export const SCHEMA = [
   // The parts of a turn's own answer, which the message already holds whole: a readable history shows that answer once
   // and keeps every other post of the message, such as a notice or a sent file's caption (X25).
   `alter table posts add column if not exists own_answer boolean not null default false`,
-  // A post the platform refused for its own form, which no later try can change: kept undelivered, tried no more (MS20).
+  // A post the platform refused for its own form, which no later try can change: kept undelivered, tried no more.
   `alter table posts add column if not exists refused_at timestamptz`,
   // The message a turn answered, so its chart numbers leave only after that message's own history moved (GF18).
   `alter table turns add column if not exists message bigint`,

@@ -133,6 +133,14 @@ export const wordsPath = (audio: string) => join(dirname(audio), `${basename(aud
 /** The longest a download waits before its next try: the File wait, never longer than the Retry wait (VN16). */
 export const downloadWaitMs = (s: Settings) => Math.min(s.fileWait, s.retryWait * 60) * 1000;
 
+/** A failure in its own words, for the log: its status first, on one line, short, as a CDN's error page can be long. */
+export function rawCause(e: unknown): string {
+  const text = String((e as Error)?.message ?? e).replace(/\s+/g, " ").trim();
+  const status = (e as { status?: number })?.status;
+  const said = text.length > 300 ? `${text.slice(0, 299)}.` : text;
+  return status ? `${status} ${said}`.trim() : said;
+}
+
 /**
  * A failed download or save as people see it: a fixed cause from the catalog, never the platform's, the file system's
  * or the store's own words, which hold paths and raw errors and go to the log only (X03 X18).

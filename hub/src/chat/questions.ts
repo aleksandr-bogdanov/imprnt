@@ -395,7 +395,7 @@ export async function keepQuestions(deps: QuestionDeps, chatId: number): Promise
                          where q.chat = $1 and ${questionDeliveryPending("q")} order by q.id`, [chatId]) as (QuestionRow & { by_name: string | null })[];
   for (const q of rows) {
     // The buttons of a long write report wait for every preceding part (MS22).
-    if (q.kind === "zone-undo" && typeof q.subject?.after === "number" && (await sql`select 1 from posts where chat = ${chatId} and id <= ${q.subject.after} and delivered_at is null limit 1`).length) continue;
+    if (q.kind === "zone-undo" && typeof q.subject?.after === "number" && (await sql`select 1 from posts where chat = ${chatId} and id <= ${q.subject.after} and delivered_at is null and refused_at is null limit 1`).length) continue;
     if (q.next_try_at && new Date(q.next_try_at) > clock.now()) continue;
     const v = questionView(q, zone);
     // What the message shows is its state and version: each changes it once, and nothing else does.

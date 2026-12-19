@@ -12,6 +12,8 @@ import { presetId } from "../engines/presets.ts";
 import { ALBUM_SETTLE_MS } from "../chat/turns.ts";
 import { intake } from "../chat/intake.ts";
 import { holdRows, prompts } from "./test-voice.ts";
+import { fileCause } from "./media.ts";
+import { PlatformError } from "../chat/app.ts";
 import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
 
@@ -672,3 +674,12 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
   for (const photo of [first, second]) expect((await h.message(String(photo.message_id))).answer).toBe("A fern.");
   expect(await warningsOf(h, "effort-refused")).toEqual([]);
 }, SLOW);
+
+test("[X03][VN35] a failed download or save is stored as a fixed cause, never the platform's or the file system's own words", () => {
+  const disk = (code: string) => Object.assign(new Error(`${code}: failed, open '/home/hub/files/12/2026-12-18/plant.jpg'`), { code });
+  expect([disk("ENOSPC"), disk("EACCES"), disk("EIO")].map((e) => fileCause(e, "save", "discord"))).toEqual(
+    ["the destination has no free space", "the destination does not allow writing", "the Hub could not save the file"]);
+  expect([new PlatformError(404, "<html>This content is no longer available.</html>"), new PlatformError(503, "upstream failed"),
+    new PlatformError(0, "fetch failed"), new TypeError("fetch failed")].map((e) => fileCause(e, "download", "telegram"))).toEqual(
+    ["Telegram refused the download", "Telegram did not hand over the file", "Telegram could not be reached", "Telegram could not be reached"]);
+});

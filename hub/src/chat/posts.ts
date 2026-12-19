@@ -169,19 +169,20 @@ export type Sent = { ok: true; id: string; at: Date } | { ok: false; tries: numb
 /**
  * The one way the Hub's words reach a platform, a new post or an edit of one of its messages (X14). The clock is read
  * after the request (MS04); `record` stores what came of it, a failure with its next try (MS20), and says "settled" when
- * an edit's message was deleted and nothing is left to post. Then it is logged as what it is (X29): a failure as one, a
- * rate limit the platform answered with as a wait, a settled edit as that, and a wait the Hub planned not at all. A new
+ * an edit's message was deleted and nothing is left to post, or "refused" when it tries a post refused for its form no
+ * more. Then it is logged as what it is (X29): a failure as one, a rate limit the platform answered with as a wait, a
+ * settled edit or a refused post as that, and a wait the Hub planned not at all. A new
  * post renews typing in its chat, since a message from the bot clears it (PC01, Bot API: sendChatAction).
  */
-export async function send(deps: SendDeps, chat: { id: number; name: string }, tries: number, go: () => Promise<Posted>, record: (r: Sent) => Promise<void | "settled">, post = false): Promise<Sent> {
+export async function send(deps: SendDeps, chat: { id: number; name: string }, tries: number, go: () => Promise<Posted>, record: (r: Sent) => Promise<void | "settled" | "refused">, post = false): Promise<Sent> {
   const r = await go();
   const at = deps.clock.now();
   const sent: Sent = r.ok ? { ok: true, id: r.id, at }
     : { ok: false, tries: tries + (r.deferred ? 0 : 1), next: r.retryAt ?? retryAt(readSettings(deps.settingsFile).settings, tries + 1, at), cause: r.cause, unsure: r.unsure, ...(r.gone ? { gone: true } : {}), ...(r.deferred ? { deferred: true } : {}), ...(r.refused ? { refused: true } : {}), at };
-  const settled = (await record(sent)) === "settled";
+  const kept = await record(sent);
   if (sent.ok) { if (post) await deps.posted?.(chat.id); }
-  else if (settled) deps.log.write("info", "logPostGone", { chat: chat.name });
-  else if (sent.refused) deps.log.write("warning", "logPostRefused", { chat: chat.name, reason: sent.cause });
+  else if (kept === "settled") deps.log.write("info", "logPostGone", { chat: chat.name });
+  else if (kept === "refused") deps.log.write("warning", "logPostRefused", { chat: chat.name, reason: sent.cause });
   else if (!sent.deferred && !r.ok && r.retryAt) deps.log.write("info", "logPostWaits", { chat: chat.name, seconds: Math.ceil((sent.next.getTime() - at.getTime()) / 1000) });
   else if (!sent.deferred) deps.log.write("warning", "logPostFailed", { chat: chat.name, count: sent.tries, reason: sent.cause });
   return sent;
@@ -218,7 +219,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     if (new Date(p.next_try_at) > clock.now()) break;
     const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage" })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
-      if (!r.ok) { await sql`update posts set tries = ${r.tries}, next_try_at = ${r.next}, cause = ${r.cause}, unsure = ${p.unsure || r.unsure}, refused_at = ${r.refused ? r.at : null} where id = ${p.id}`; return; }
+      if (!r.ok) { await sql`update posts set tries = ${r.tries}, next_try_at = ${r.next}, cause = ${r.cause}, unsure = ${p.unsure || r.unsure}, refused_at = ${r.refused ? r.at : null} where id = ${p.id}`; return r.refused ? "refused" : undefined; }
       await sql.begin(async (tx) => {
         await tx`update posts set delivered_at = ${r.at}, platform_id = ${r.id} where id = ${p.id}`;
         if (p.message !== null) {
