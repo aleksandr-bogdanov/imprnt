@@ -434,7 +434,7 @@ releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover
   expect((await save(x, "Mara Lind", ["Bills", "The [[household/life/rent]] and the [[household/life/heating]].", "shared"])).code).toBe(0);
   await turnWith(x, [{ tool: "save", arguments: { notes: [{ id: "household/life/rent", remove: true }] } }]);
   expect(readFileSync(join(x.zone("Mara Lind"), "life/bills.md"), "utf8")).toContain("The Rent and");
-  const words = "Rent is no longer shared. Links to it in other people's notes become plain words at their next Vault Maintenance run.";
+  const words = "Rent is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them.";
   const lines = await questions(x, "zone-undo");
   expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label).includes("Undo")])).toEqual([["Saved: Bills (changed, shared) · Rent (removed, shared)", true]]);
   expect(await posts(x, "Sam Okafor")).toContain(words);

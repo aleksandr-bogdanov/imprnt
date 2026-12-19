@@ -9,7 +9,7 @@ export const ZONE_LINES = {
   zoneSaved: board("Saved: {notes}"),
   zoneNowShared: board("{note} is now shared, with {records}. {people} see it."),
   zoneBackLine: board("{note} is in {person}'s notes again."),
-  zoneRemoved: board("{note} is no longer shared. Links to it in other people's notes become plain words at their next Vault Maintenance run."),
+  zoneRemoved: board("{note} is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them."),
   zoneHarvestMove: board("{note} links {name}, which is in your notes."),
   zoneShareToo: board("Share {name} too"),
 
