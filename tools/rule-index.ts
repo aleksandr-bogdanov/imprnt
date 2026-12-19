@@ -44,6 +44,7 @@ export const PAGES: Record<string, string> = {
   "220-move-a-chat.md": "MV",
   "221-shared-zone.md": "SZ",
   "222-hub-plugins.md": "PL",
+  "223-mac-app.md": "MA",
 };
 
 /** Where on a page an ID was seen. Only `rule` and `hub` make an ID a live rule; the others restate or retire it. */

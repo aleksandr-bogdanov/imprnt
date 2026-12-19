@@ -6461,6 +6461,48 @@
     "unit": "H11",
     "test": "auto"
   },
+  "BD61": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD62": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD63": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD64": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD65": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD66": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD67": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",
@@ -7242,6 +7284,144 @@
     "page": "222-hub-plugins.md",
     "heading": "What is a Hub plugin?",
     "unit": "H14",
+    "test": "auto"
+  },
+  "MA01": {
+    "page": "223-mac-app.md",
+    "heading": "Where does it live, and how do I get it?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA02": {
+    "page": "223-mac-app.md",
+    "heading": "Where does it live, and how do I get it?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA03": {
+    "page": "223-mac-app.md",
+    "heading": "Where does it live, and how do I get it?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA04": {
+    "page": "223-mac-app.md",
+    "heading": "Where does it live, and how do I get it?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA05": {
+    "page": "223-mac-app.md",
+    "heading": "How does it reach the Board?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA06": {
+    "page": "223-mac-app.md",
+    "heading": "How does it reach the Board?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA07": {
+    "page": "223-mac-app.md",
+    "heading": "How does it reach the Board?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA08": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA09": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA10": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA11": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA12": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA13": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA14": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA15": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA16": {
+    "page": "223-mac-app.md",
+    "heading": "When does it notify?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA17": {
+    "page": "223-mac-app.md",
+    "heading": "When does it notify?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA18": {
+    "page": "223-mac-app.md",
+    "heading": "When does it notify?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA19": {
+    "page": "223-mac-app.md",
+    "heading": "When does it notify?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA20": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show about this Mac?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA21": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show about this Mac?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA22": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show about this Mac?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA23": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show about this Mac?",
+    "unit": "H16",
     "test": "auto"
   }
 }

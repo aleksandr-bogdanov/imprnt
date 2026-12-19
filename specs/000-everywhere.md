@@ -59,7 +59,7 @@ Words on this page:
 - **Core's tools show nothing to a person by themselves.** They answer the model, which tells the person in its own words. The CLI prints the same answer, exempt as above.
 - **When** a step has no button yet, the line says in plain words what cannot be done from here, and the Hub **records it as a gap**: the line is marked as a gap line in the text catalog, and showing it adds one to the Board's gap count. Showings while the database is down are kept locally and counted when it returns. An empty or unreadable local batch is skipped and reported in the log once per check, never on each page a person opens; failure to save a showing never prevents the page or check from completing. ✅ `X03`
 - A warning is **one short line**: what is wrong and the one thing to do. Detail sits in the fold. ✅ `X07`
-- **After install, a person controls the Hub only through the Board and the chats.** The one exception is the Board's own address, which the Hub needs before the Board can start. A problem that needs a person somewhere else is a gap. ⚠️ `X16`
+- **After install, a person controls the Hub only through the Board, the chats and the Mac app.** The Mac app does exactly what the Board does, through the Board's own API ([`BD61`](218-the-board.md)), and on the Mac it runs on it also starts, stops and restarts the Hub's own programs and shows their logs ([`MA20`](223-mac-app.md)). The one exception is the Board's own address, which the Hub needs before the Board can start. A problem that needs a person somewhere else is a gap. ⚠️ `X16`
 - **Every line comes from the text catalog**, which has its own rules, kept with the catalog: words that never appear, and a label on every number. A share says how much is used and how much is left. A check fails on a catalog line with a banned word, and on any line shown from outside the catalog, including words assigned to a named variable. ✅ `X18`
 - **Every line is English**: the Board, the chats, alerts and the CLI. ✅ `X22`
 - The Board shows **only what is true**. A guess, an example or an old state never shows as current fact: every value, including each local warning, shows when it was read, and one older than its page's limit says "as of {time}". ⚠️ `X19`
@@ -193,6 +193,7 @@ The build turns each of these into an automated test.
 - `X22` every line ready for other languages, a Language and a Region setting → every line English, no language settings (18 Dec)
 - `X34` every Discord and Telegram feature tested end to end on throwaway servers and bots → removed (18 Dec)
 - `X16` no line sends a person to a settings file → the Board and the chats are the only controls (29 Oct)
+- `X16` the Board and the chats are the only controls → the Board, the chats and the Mac app, which does what the Board does (19 Dec)
 - `X23` a CLI command and its MCP tool give the same answer → a model uses only MCP, `X33` (31 Oct)
 - `X32` a feature's report setting could leave out the save line → the line with Undo always stays, and the setting only silences the alert (7 Nov)
 - `X10` a yes on a question with one choice is the approving reaction → an Approve button, next to Withdraw, [`AP01`](212-approve.md) (8 Nov)
