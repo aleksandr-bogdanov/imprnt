@@ -68,7 +68,7 @@ flowchart TD
   - a chat whose **cut-off turn** waits for its person ([`CT20`](206-cut-off-turn.md)).
 
   A warning that only informs is not notified. 🔲 `MA16`
-- Each of these notifies **once**. A warning notifies again only when it goes and comes back with a new time. What was notified is remembered across restarts. At the app's very first look, what is already there is remembered and **not** notified. A notification whose cause is gone is taken out of Notification Centre. 🔲 `MA17`
+- Each of these notifies **once**. A warning notifies again only after it has gone and come back. What was notified is remembered across restarts. At the app's very first look, what is already there is remembered and **not** notified. A notification whose cause is gone is taken out of Notification Centre. 🔲 `MA17`
 - A notification carries the **presses that need no field and no yes**, such as Seen, Fix with an agent, or Yes on a join, worded as on the Board. Pressing one sends the same press, and a refused one notifies its line. Clicking the notification opens the window at its page. 🔲 `MA18`
 - When the Board has not answered for **10 minutes**, the app notifies once. When it answers again, it notifies once more. 🔲 `MA19`
 
