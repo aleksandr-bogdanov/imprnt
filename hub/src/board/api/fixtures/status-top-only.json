@@ -1,0 +1,39 @@
+{
+  "type": "page",
+  "page": {
+    "type": "status",
+    "path": "/",
+    "title": "Status",
+    "zoneLine": "Times are Europe/Berlin",
+    "refresh": 8,
+    "complete": true,
+    "checked": {
+      "at": "2026-12-12T18:40:00.000Z",
+      "line": "12 Dec 2026 at 19:40"
+    },
+    "checkedLine": "Checked 12 Dec 2026 at 19:40",
+    "running": true,
+    "pressedLine": "Checking. It takes about half a minute.",
+    "controls": [
+      {
+        "id": "check",
+        "type": "press",
+        "label": "Check again",
+        "path": "/check",
+        "fields": {},
+        "style": "primary",
+        "timeout": 10,
+        "disabled": true
+      },
+      {
+        "id": "sync",
+        "type": "press",
+        "label": "Sync now",
+        "path": "/sync",
+        "fields": {},
+        "style": "quiet"
+      }
+    ],
+    "topOnly": true
+  }
+}

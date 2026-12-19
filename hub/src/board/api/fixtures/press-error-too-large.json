@@ -1,0 +1,5 @@
+{
+  "type": "error",
+  "code": "too-large",
+  "said": "Not sent: the press is larger than the Board takes, 1 MiB at most."
+}

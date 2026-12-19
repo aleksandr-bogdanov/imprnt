@@ -1,0 +1,374 @@
+{
+  "type": "page",
+  "page": {
+    "type": "chats",
+    "path": "/chats",
+    "title": "Chats",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "columns": {
+      "chat": "Chat",
+      "person": "Person",
+      "state": "State",
+      "runsOn": "Runs on",
+      "last": "Last message"
+    },
+    "refresh": 20,
+    "held": [],
+    "gone": [
+      {
+        "id": "chat:3",
+        "title": "Channel gone:",
+        "lines": [
+          "The channel of General was deleted in Discord. Nothing was erased."
+        ],
+        "controls": [
+          {
+            "id": "reconnect",
+            "type": "press",
+            "label": "Reconnect",
+            "path": "/chats/3/reconnect",
+            "fields": {},
+            "style": "default"
+          }
+        ]
+      },
+      {
+        "id": "chat:10",
+        "title": "Channel gone:",
+        "lines": [
+          "The channel of Piano practice was deleted in Discord. Nothing was erased."
+        ],
+        "controls": [
+          {
+            "id": "reconnect",
+            "type": "press",
+            "label": "Reconnect",
+            "path": "/chats/10/reconnect",
+            "fields": {},
+            "style": "default"
+          }
+        ]
+      }
+    ],
+    "groups": [
+      {
+        "id": "needs",
+        "title": "Needs a person",
+        "rows": [
+          {
+            "id": "chat:6",
+            "chat": 6,
+            "name": "Garden plans",
+            "person": "Sam",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "Cut off, waiting for its person",
+              "state": "bad"
+            },
+            "runsOn": "Codex gpt-5.5",
+            "runsOnMore": [],
+            "last": {
+              "at": "2026-12-10T18:40:00.000Z",
+              "line": "10 Dec 2026 at 19:40"
+            },
+            "lastLine": "10 Dec 2026 at 19:40",
+            "controls": []
+          },
+          {
+            "id": "chat:3",
+            "chat": 3,
+            "name": "General",
+            "person": "Robin",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "channel gone",
+              "state": "bad"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [],
+            "last": {
+              "at": "2026-12-11T22:40:00.000Z",
+              "line": "11 Dec 2026 at 23:40"
+            },
+            "lastLine": "11 Dec 2026 at 23:40",
+            "controls": []
+          },
+          {
+            "id": "chat:10",
+            "chat": 10,
+            "name": "Piano practice",
+            "person": "Robin",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "channel gone",
+              "state": "bad"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [
+              "on mac"
+            ],
+            "last": {
+              "at": "2026-12-12T16:40:00.000Z",
+              "line": "12 Dec 2026 at 17:40"
+            },
+            "lastLine": "12 Dec 2026 at 17:40",
+            "controls": []
+          }
+        ]
+      },
+      {
+        "id": "working",
+        "title": "Answering now",
+        "rows": [
+          {
+            "id": "chat:5",
+            "chat": 5,
+            "name": "Recipes",
+            "person": "Sam",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "Answering",
+              "state": "on"
+            },
+            "runsOn": "Claude Code opus",
+            "runsOnMore": [
+              "model claude-opus-4-7"
+            ],
+            "last": {
+              "at": "2026-12-12T18:38:30.000Z",
+              "line": "12 Dec 2026 at 19:38"
+            },
+            "lastLine": "12 Dec 2026 at 19:38",
+            "controls": []
+          }
+        ]
+      },
+      {
+        "id": "open",
+        "title": "Open",
+        "rows": [
+          {
+            "id": "chat:1",
+            "chat": 1,
+            "name": "General",
+            "person": "Sam",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "open",
+              "state": "idle"
+            },
+            "runsOn": "Claude Code opus",
+            "runsOnMore": [
+              "model claude-opus-4-7"
+            ],
+            "last": {
+              "at": "2026-12-11T16:40:00.000Z",
+              "line": "11 Dec 2026 at 17:40"
+            },
+            "lastLine": "11 Dec 2026 at 17:40",
+            "controls": []
+          },
+          {
+            "id": "chat:2",
+            "chat": 2,
+            "name": "General Sam",
+            "person": "Sam",
+            "platform": "Telegram",
+            "state": {
+              "line": "open",
+              "state": "idle"
+            },
+            "runsOn": "Claude Code opus",
+            "runsOnMore": [
+              "model claude-opus-4-7"
+            ],
+            "last": {
+              "at": "2026-12-12T15:40:00.000Z",
+              "line": "12 Dec 2026 at 16:40"
+            },
+            "lastLine": "12 Dec 2026 at 16:40",
+            "controls": []
+          },
+          {
+            "id": "chat:7",
+            "chat": 7,
+            "name": "Tax return 2026",
+            "person": "Sam",
+            "platform": "Telegram",
+            "state": {
+              "line": "open",
+              "state": "idle"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [],
+            "last": {
+              "at": "2026-12-12T12:40:00.000Z",
+              "line": "12 Dec 2026 at 13:40"
+            },
+            "lastLine": "12 Dec 2026 at 13:40",
+            "controls": []
+          },
+          {
+            "id": "chat:4",
+            "chat": 4,
+            "name": "General Robin",
+            "person": "Robin",
+            "platform": "Telegram",
+            "state": {
+              "line": "open",
+              "state": "idle"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [],
+            "last": {
+              "at": "2026-12-12T17:50:00.000Z",
+              "line": "12 Dec 2026 at 18:50"
+            },
+            "lastLine": "12 Dec 2026 at 18:50",
+            "controls": []
+          },
+          {
+            "id": "chat:12",
+            "chat": 12,
+            "name": "Reading list",
+            "person": "Robin",
+            "platform": "Telegram",
+            "state": {
+              "line": "open",
+              "state": "idle"
+            },
+            "runsOn": "Codex gpt-5.5",
+            "runsOnMore": [],
+            "last": {
+              "at": "2026-12-09T18:40:00.000Z",
+              "line": "9 Dec 2026 at 19:40"
+            },
+            "lastLine": "9 Dec 2026 at 19:40",
+            "controls": []
+          }
+        ]
+      },
+      {
+        "id": "paused",
+        "title": "Paused",
+        "rows": [
+          {
+            "id": "chat:8",
+            "chat": 8,
+            "name": "Lisbon trip",
+            "person": "Sam",
+            "platform": "Telegram",
+            "state": {
+              "line": "paused",
+              "state": "idle"
+            },
+            "runsOn": "Claude Code opus",
+            "runsOnMore": [
+              "model claude-opus-4-7"
+            ],
+            "last": {
+              "at": "2026-12-04T18:40:00.000Z",
+              "line": "4 Dec 2026 at 19:40"
+            },
+            "lastLine": "4 Dec 2026 at 19:40",
+            "controls": []
+          }
+        ]
+      },
+      {
+        "id": "changing",
+        "title": "Changing now",
+        "rows": [
+          {
+            "id": "chat:13",
+            "chat": 13,
+            "name": "Birthday ideas",
+            "person": "Robin",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "being made",
+              "state": "idle"
+            },
+            "runsOn": "Claude Code opus",
+            "runsOnMore": [],
+            "last": null,
+            "lastLine": "none yet",
+            "controls": []
+          }
+        ]
+      }
+    ],
+    "archived": {
+      "title": "Archived",
+      "rows": [
+        {
+          "id": "chat:9",
+          "chat": 9,
+          "name": "Bike repair",
+          "person": "Sam",
+          "platform": "Discord, Home",
+          "server": "Home",
+          "state": {
+            "line": "archived",
+            "state": "idle"
+          },
+          "runsOn": "Codex gpt-5.5",
+          "runsOnMore": [],
+          "last": {
+            "at": "2026-10-03T18:40:00.000Z",
+            "line": "3 Oct 2026 at 20:40"
+          },
+          "lastLine": "3 Oct 2026 at 20:40",
+          "controls": [
+            {
+              "id": "reopen",
+              "type": "press",
+              "label": "Reopen",
+              "path": "/chats/9/reopen",
+              "fields": {},
+              "style": "default"
+            }
+          ]
+        },
+        {
+          "id": "chat:11",
+          "chat": 11,
+          "name": "Flat move",
+          "person": "Robin",
+          "platform": "Discord, Home",
+          "server": "Home",
+          "state": {
+            "line": "archived",
+            "state": "idle"
+          },
+          "runsOn": "Claude Code opus",
+          "runsOnMore": [
+            "model claude-opus-4-7"
+          ],
+          "last": {
+            "at": "2026-09-18T18:40:00.000Z",
+            "line": "18 Sep 2026 at 20:40"
+          },
+          "lastLine": "18 Sep 2026 at 20:40",
+          "controls": [
+            {
+              "id": "reopen",
+              "type": "press",
+              "label": "Reopen",
+              "path": "/chats/11/reopen",
+              "fields": {},
+              "style": "default"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -27,6 +27,7 @@ import { BOARD_SETTINGS_LINES } from "./catalog-board-settings.ts";
 import { BOARD_RAIL_LINES } from "./catalog-board-rail.ts";
 import { BOARD_CHATS_LINES } from "./catalog-board-chats.ts";
 import { BOARD_PAGES_LINES } from "./catalog-board-pages.ts";
+import { BOARD_API_LINES } from "./catalog-board-api.ts";
 
 const LINES = {
   ...VOICE_LINES,
@@ -706,6 +707,7 @@ const LINES = {
   ...BOARD_RAIL_LINES,
   ...BOARD_CHATS_LINES,
   ...BOARD_PAGES_LINES,
+  ...BOARD_API_LINES,
 } as const satisfies Record<string, Entry>;
 
 export type LineKey = keyof typeof LINES;

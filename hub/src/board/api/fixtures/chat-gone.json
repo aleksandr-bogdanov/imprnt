@@ -1,0 +1,448 @@
+{
+  "type": "page",
+  "page": {
+    "type": "chat",
+    "path": "/chats/10",
+    "title": "Piano practice",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "chat": 10,
+    "name": "Piano practice",
+    "crumb": {
+      "id": "chats",
+      "type": "link",
+      "label": "Chats",
+      "path": "/chats",
+      "browser": false
+    },
+    "state": {
+      "line": "channel gone",
+      "state": "bad"
+    },
+    "head": [],
+    "needs": [
+      {
+        "id": "reconnect",
+        "title": "Channel gone:",
+        "lines": [
+          "The channel of Piano practice was deleted in Discord. Nothing was erased."
+        ],
+        "controls": [
+          {
+            "id": "reconnect",
+            "type": "press",
+            "label": "Reconnect",
+            "path": "/chats/10/reconnect",
+            "fields": {},
+            "style": "default"
+          }
+        ]
+      }
+    ],
+    "agent": {
+      "form": {
+        "id": "kept",
+        "title": "Between messages",
+        "pick": true,
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/chats/10/kept",
+          "fields": {},
+          "style": "primary"
+        },
+        "inputs": [
+          {
+            "id": "kept",
+            "name": "kept",
+            "label": "Between messages",
+            "kind": "segmented",
+            "value": [
+              "default"
+            ],
+            "choices": [
+              {
+                "value": "kept",
+                "label": "Keep running"
+              },
+              {
+                "value": "per-message",
+                "label": "Start per message"
+              },
+              {
+                "value": "default",
+                "label": "Use the household default"
+              }
+            ]
+          }
+        ]
+      },
+      "now": "Start per message: its agent starts for each message and ends after the answer, holding no memory in between (the household default)",
+      "presses": [
+        {
+          "id": "pause",
+          "type": "press",
+          "label": "Pause",
+          "path": "/chats/10/pause",
+          "fields": {},
+          "style": "quiet"
+        }
+      ],
+      "about": "Pause holds new messages until Resume. Compact shortens the chat's memory now, keeping a summary."
+    },
+    "progress": {
+      "id": "progress",
+      "title": "While it works and after the answer",
+      "about": "This chat's own choices. Follow the default keeps the choice on the Settings page.",
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/10/progress",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "whileWorking",
+          "name": "whileWorking",
+          "label": "While it works",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "What the chat shows while it works: a status card that updates, or only a reaction on your message.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Status card"
+            },
+            {
+              "value": "card",
+              "label": "Status card"
+            },
+            {
+              "value": "reaction",
+              "label": "Reaction only"
+            }
+          ]
+        },
+        {
+          "id": "afterAnswer",
+          "name": "afterAnswer",
+          "label": "After the answer",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Keep the card"
+            },
+            {
+              "value": "keep",
+              "label": "Keep the card"
+            },
+            {
+              "value": "line",
+              "label": "Shrink to one line"
+            },
+            {
+              "value": "remove",
+              "label": "Remove it"
+            }
+          ]
+        },
+        {
+          "id": "detail",
+          "name": "detail",
+          "label": "Card detail",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "How much of each step the status card shows, from nothing to everything.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Latest step"
+            },
+            {
+              "value": "off",
+              "label": "Time only"
+            },
+            {
+              "value": "actions",
+              "label": "Latest step"
+            },
+            {
+              "value": "full",
+              "label": "Latest step in full"
+            },
+            {
+              "value": "trail",
+              "label": "Every step"
+            },
+            {
+              "value": "everything",
+              "label": "Everything"
+            }
+          ]
+        }
+      ]
+    },
+    "setup": {
+      "title": "Preset, as the chat really runs it",
+      "facts": [
+        {
+          "id": "machine",
+          "label": "Machine",
+          "value": "mac"
+        },
+        {
+          "id": "setup",
+          "label": "Preset",
+          "value": "Everyday helper (OpenRouter, pay as you go)"
+        },
+        {
+          "id": "engine",
+          "label": "Engine",
+          "value": "OpenCode"
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "value": "deepseek/deepseek-v4.1-flash"
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "value": "the engine's own"
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "value": "Discord, Home"
+        },
+        {
+          "id": "provider",
+          "label": "Provider",
+          "value": "openrouter"
+        },
+        {
+          "id": "cost",
+          "label": "Cost, 7 days",
+          "value": "0.00 dollars"
+        }
+      ],
+      "permissions": {
+        "label": "Permissions its engine starts with, 18 rules",
+        "list": [
+          "*: deny",
+          "bash: allow",
+          "read: {\"*\":\"allow\"}",
+          "list: allow",
+          "glob: allow",
+          "grep: allow",
+          "edit: allow",
+          "webfetch: allow",
+          "hub_*: allow",
+          "imprnt_*: allow",
+          "recipes_*: allow",
+          "task: deny",
+          "skill: deny",
+          "question: deny",
+          "doom_loop: deny",
+          "todowrite: deny",
+          "websearch: deny",
+          "external_directory: {\"*\":\"allow\"}"
+        ]
+      },
+      "servers": {
+        "label": "Tool servers its engine starts with",
+        "list": [
+          "hub",
+          "imprnt",
+          "recipes"
+        ]
+      }
+    },
+    "change": {
+      "id": "change",
+      "title": "Change its preset",
+      "lines": [
+        "Models its preset offers: deepseek/deepseek-v4.1-flash. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/10/setup",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "preset",
+          "name": "preset",
+          "label": "Preset",
+          "kind": "choice",
+          "value": [
+            "8815241206f91da3"
+          ],
+          "choices": [
+            {
+              "value": "78f1924ecb68ef62",
+              "label": "Claude Code opus"
+            },
+            {
+              "value": "8815241206f91da3",
+              "label": "Everyday helper (OpenRouter, pay as you go)"
+            },
+            {
+              "value": "2a1518ef00dd4897",
+              "label": "Codex gpt-5.5"
+            }
+          ]
+        },
+        {
+          "id": "model",
+          "name": "model",
+          "label": "Model",
+          "kind": "text",
+          "value": [
+            "deepseek/deepseek-v4.1-flash"
+          ],
+          "suggestions": [
+            {
+              "value": "deepseek/deepseek-v4.1-flash"
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "name": "effort",
+          "label": "Effort",
+          "kind": "text",
+          "value": [
+            "default"
+          ],
+          "suggestions": [
+            {
+              "value": "default"
+            }
+          ]
+        }
+      ]
+    },
+    "compaction": {
+      "id": "compaction",
+      "title": "Compacting",
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/10/compaction",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "compaction",
+          "name": "compaction",
+          "label": "Pick or type a value",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "placeholder": "size 200000",
+          "suggestions": [
+            {
+              "value": "off",
+              "label": "Never by itself"
+            },
+            {
+              "value": "share 80",
+              "label": "When 80 percent of the context size is used"
+            },
+            {
+              "value": "quiet 60",
+              "label": "After an hour without messages"
+            },
+            {
+              "value": "size 200000"
+            }
+          ],
+          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."
+        }
+      ]
+    },
+    "tools": {
+      "id": "tools",
+      "type": "link",
+      "label": "Tool logins",
+      "path": "/settings/people/2#tools",
+      "browser": true
+    },
+    "history": {
+      "title": "History, newest first",
+      "messages": [
+        {
+          "id": "msg:35",
+          "message": 35,
+          "at": "2026-12-12T16:40:00.000Z",
+          "day": "12 Dec 2026",
+          "time": "17:40",
+          "who": "Robin",
+          "hub": false,
+          "cut": false,
+          "text": "What should I focus on next week?",
+          "answer": {
+            "who": "Piano practice",
+            "text": "The left hand in bars 12 to 20, slowly, with the metronome at 60."
+          }
+        },
+        {
+          "id": "msg:34",
+          "message": 34,
+          "at": "2026-12-12T13:40:00.000Z",
+          "day": "12 Dec 2026",
+          "time": "14:40",
+          "who": "Robin",
+          "hub": false,
+          "cut": false,
+          "text": "Log 40 minutes of scales and the Chopin nocturne.",
+          "answer": {
+            "who": "Piano practice",
+            "text": "Logged. That makes 3 hours 10 this week."
+          }
+        }
+      ],
+      "newest": true
+    },
+    "slowest": {
+      "title": "Slowest answers",
+      "items": [
+        {
+          "id": "slow:0",
+          "took": "2 minutes",
+          "text": "What should I focus on next week?",
+          "times": "12 Dec 2026: came 17:40, picked up 17:40, started work 17:40, answered 17:42, sent 17:42",
+          "said": [],
+          "nothing": "The Hub said nothing meanwhile."
+        },
+        {
+          "id": "slow:1",
+          "took": "40 seconds",
+          "text": "Log 40 minutes of scales and the Chopin nocturne.",
+          "times": "12 Dec 2026: came 14:40, picked up 14:40, started work 14:40, answered 14:40, sent 14:40",
+          "said": [],
+          "nothing": "The Hub said nothing meanwhile."
+        }
+      ]
+    }
+  }
+}

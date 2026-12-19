@@ -1,0 +1,67 @@
+// Dev script, never imported by the Hub: writes the API's answers on the seeded demo Board into fixtures/, real
+// answers a program's decoding tests read in place. Run it from anywhere:
+//   bun hub/src/board/api/fixtures-dump.ts
+// It runs on a database lane of its own (IMPRNT_HUB_TEST_PORT, 5489 unless set) and a free Board port, so a demo Board
+// may run beside it. Reads come first, presses after them, and the answers of a Board whose database stopped last.
+// The test home's folder is written as <home>.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+process.env.IMPRNT_HUB_FAKES = "1";
+process.env.IMPRNT_HUB_TEST_PORT ??= "5489";
+const { doneAll, freePort, testHome } = await import("../../test-home.ts");
+const { NOW, startDemo } = await import("../demo-seed.ts");
+const { connect } = await import("../../store/postgres.ts");
+const { machineLogin } = await import("../../home.ts");
+
+const OUT = join(import.meta.dir, "fixtures");
+const t = testHome({ machine: "pi", start: NOW });
+try {
+  const { base } = await startDemo(t, freePort());
+  mkdirSync(OUT, { recursive: true });
+  const keep = async (name: string, res: Response) => {
+    const body = (await res.text()).replaceAll(t.root, "<home>");
+    writeFileSync(join(OUT, `${name}.json`), JSON.stringify(JSON.parse(body), null, 2) + "\n");
+  };
+  const get = (path: string) => fetch(`${base}/api/v1${path}`);
+  const post = (path: string, fields: Record<string, string[]> = {}) =>
+    fetch(`${base}/api/v1${path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+  const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
+  const chatId = async (name: string) => Number((await sql`select id from chats where name = ${name}` as { id: number }[])[0]!.id);
+  const recipes = await chatId("Recipes");
+  const post0 = Number((await sql`select id from posts where chat = ${recipes} and kind = 'secretShown'` as { id: number }[])[0]!.id);
+  const lost = (await sql`select key from warnings where kind = 'lost-message' order by key limit 1` as { key: string }[])[0]!.key;
+  const join0 = (await sql`select machine, request_id from machines where state = 'asking'` as { machine: string; request_id: string }[])[0]!;
+
+  // Reads.
+  await keep("meta", await get("/meta"));
+  await keep("summary", await get("/summary"));
+  await keep("status", await get("/?refresh=1"));
+  await keep("chats", await get("/chats"));
+  await keep("chat-open", await get(`/chats/${recipes}`));
+  await keep("chat-archived", await get(`/chats/${await chatId("Bike repair")}`));
+  await keep("chat-gone", await get(`/chats/${await chatId("Piano practice")}`));
+  await keep("chat-cut-off", await get(`/chats/${await chatId("Garden plans")}`));
+  await keep("chat-paused", await get(`/chats/${await chatId("Lisbon trip")}`));
+  await keep("chat-before", await get(`/chats/${recipes}?before=-${post0}`));
+  await keep("error-missing", await get("/workers"));
+
+  // Presses: one answer of each kind.
+  await keep("press-error-missing", await post("/presets/remove", { preset: ["anything"] }));
+  await keep("press-error-too-large", await fetch(`${base}/api/v1/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { key: ["x".repeat(1_100_000)] } }) }));
+  await keep("press-status-done", await post("/seen", { key: [lost] }));
+  await keep("press-chat-done", await post(`/chats/${await chatId("Lisbon trip")}/resume`));
+  await keep("press-chat-invalid", await post(`/chats/${recipes}/compaction`, { compaction: ["sometimes"] }));
+  await keep("press-said-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
+  await keep("press-said-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
+  await keep("status-top-only", await post("/check"));
+  await sql.close();
+
+  // A Board whose database does not answer.
+  await t.services.stop("database");
+  await keep("summary-incomplete", await get("/summary"));
+  await keep("status-incomplete", await get("/?refresh=1"));
+  await keep("error-unavailable", await get("/chats"));
+} finally {
+  await doneAll();
+}

@@ -361,3 +361,5 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   // What needs a person leads the page, above both columns, so a phone shows it before the history.
   return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }
+
+export { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, INFO_TODOS, NEARLY_FULL, costTotal, historyWords, subjectOf, warningTodo, warningWhat };

@@ -1,0 +1,62 @@
+{
+  "type": "page",
+  "page": {
+    "type": "status",
+    "path": "/",
+    "title": "Status",
+    "zoneLine": "Times are Europe/Berlin",
+    "refresh": 8,
+    "complete": false,
+    "checked": null,
+    "checkedLine": "Checked: not recorded",
+    "running": true,
+    "controls": [
+      {
+        "id": "check",
+        "type": "press",
+        "label": "Check again",
+        "path": "/check",
+        "fields": {},
+        "style": "primary",
+        "timeout": 10,
+        "disabled": true
+      },
+      {
+        "id": "sync",
+        "type": "press",
+        "label": "Sync now",
+        "path": "/sync",
+        "fields": {},
+        "style": "quiet"
+      }
+    ],
+    "warnings": {
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "act": [],
+      "info": []
+    },
+    "asks": [],
+    "cutOff": {
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "items": []
+    },
+    "providers": {
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "items": []
+    },
+    "machines": {
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "items": []
+    },
+    "costs": {
+      "title": "Each chat's cost, 7 days",
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "priced": []
+    },
+    "history": {
+      "unread": "Cannot show this now: the Hub's database is not answering",
+      "rows": []
+    },
+    "foot": "How often steps the Board could not do for you were shown cannot be read now."
+  }
+}

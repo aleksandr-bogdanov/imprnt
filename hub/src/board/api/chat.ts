@@ -1,0 +1,230 @@
+import { KIND_NAMES } from "../../chat/intake.ts";
+import { engineName, resolveChange } from "../../chat/setup.ts";
+import { effortsOf, modelsOf, presetId, presetName, type Agents } from "../../engines/presets.ts";
+import type { Home } from "../../home.ts";
+import { effectiveSetup } from "../../logins/state.ts";
+import type { Machine } from "../../prerequisites.ts";
+import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, parseCompaction, type Settings } from "../../settings/settings.ts";
+import type { LineKey } from "../../text/catalog.ts";
+import type { Download } from "../../voice/board.ts";
+import { time, type Page } from "../html.ts";
+import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
+import { QUIET_KINDS, STATES, agentState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
+import { link, ln, noticeOf, plain, press } from "./kit.ts";
+import type { ChatView, Control, Fact, Form, Input, Item, Message, State } from "./types.ts";
+
+// A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 CH49 CH53 CT20 PC20 SL01): its state, the presses that
+// need no agent, its setup and the forms that change it, its history and slowest answers, from the data the page draws.
+
+/** A message's words as the page resolves them, the light Markdown a chat app shows kept: a mention by its name, never an id (BD32). */
+function talk(page: Page, text: string, d: ChatPageData): string {
+  const m = d.mentions ?? { channels: {}, people: {} };
+  const blocks: string[] = [];
+  const out = text.replace(/\r\n?/g, "\n").trim()
+    // A fenced block keeps its lines as they are.
+    .replace(/\x60{3}[\w-]*\n?[\s\S]*?\x60{3}/g, (block) => `\u0000${blocks.push(block) - 1}\u0000`)
+    .replace(/^-# /gm, "").replace(/^#{1,6} +/gm, "").replace(/^> ?/gm, "")
+    .replace(/<#(\d+)>/g, (_, id: string) => m.channels[id] ? `#${m.channels[id]}` : ln(page, "chatViewOtherChannel"))
+    .replace(/<@!?(\d+)>/g, (_, id: string) => m.people[id] ? `@${m.people[id]}` : ln(page, "chatViewSomeone"))
+    .replace(/<@&\d+>/g, () => ln(page, "chatViewSomeone"))
+    .replace(/<a?:(\w+):\d+>/g, ":$1:")
+    .replace(/<t:(\d+)(?::\w)?>/g, (_, s: string) => time(page, new Date(Number(s) * 1000)))
+    .replace(/\|\|([^|\n]+)\|\|/g, "$1")
+    .replace(/\n{3,}/g, "\n\n");
+  return out.replace(/\u0000(\d+)\u0000/g, (_, i: string) => blocks[Number(i)]!);
+}
+
+/** The state beside the chat's name: the chat's own while its channel is gone or it is not open, else its agent's (X19). */
+function stateOf(page: Page, d: ChatPageData): ChatView["state"] {
+  const c = d.chat;
+  if (c.gone_at) return { line: ln(page, "stateGone"), state: "bad" };
+  if (c.state !== "open") return { line: ln(page, STATES[c.state] ?? "stateOpen"), state: "idle" };
+  const key = agentState(d);
+  const state: State = key === "stateAnswering" || key === "stateStarting" ? "on" : key === "stateOutOfTouch" || key === "stateOverMemoryKept" || key === "stateOverMemoryPerMessage" ? "bad" : "idle";
+  return { line: ln(page, key), state, ...(d.agent?.at ? { asOf: ln(page, "asOf", { time: time(page, d.agent.at) }), readAgain: link("read", ln(page, "chatReadAgain"), `/chats/${c.id}`, false) } : {}) };
+}
+
+/** Stop while a turn runs, then Resume while paused or Reopen while archived, and Restart while something of it runs (BD38 BD59). */
+function headOf(page: Page, d: ChatPageData): { head: Control[]; headAbout?: string } {
+  const c = d.chat;
+  const head: Control[] = [];
+  if (d.running) head.push(press("stop", ln(page, "chatStop"), `/chats/${c.id}/stop`));
+  if (c.state === "archived") head.push(press("reopen", ln(page, "buttonReopen"), `/chats/${c.id}/reopen`));
+  else if (c.state === "open" && c.paused) head.push(press("resume", ln(page, "buttonResume"), `/chats/${c.id}/resume`));
+  const restart = c.state === "open" && (d.running || d.agent?.running);
+  if (restart) head.push(press("restart", ln(page, "buttonRestart"), `/chats/${c.id}/restart`, {}, "quiet"));
+  return { head, ...(restart ? { headAbout: ln(page, "chatRestartAbout") } : {}) };
+}
+
+/** What needs a person: a gone channel, a cut-off turn, its machine out of touch, the archived note, a move to cancel (CH53 CT20 BD55). */
+function needsOf(page: Page, d: ChatPageData): Item[] {
+  const c = d.chat;
+  const out: Item[] = [];
+  if (d.reconnect) out.push({ id: "reconnect", title: ln(page, "boardChannelGoneLead"), lines: [ln(page, "boardChannelGone", { chat: c.name })], controls: [press("reconnect", ln(page, "buttonReconnect"), `/chats/${c.id}/reconnect`)] });
+  for (const [i, q] of (d.cutOff ?? []).entries()) {
+    out.push({ id: `cut:${q.message ?? `n${i}`}`, title: ln(page, "chatCutOffLead"),
+      lines: [q.at ? ln(page, "chatCutOff", { time: time(page, new Date(q.at)), person: q.person }) : ln(page, "chatCutOffNoMessage", { person: q.person })], controls: [] });
+  }
+  const away = c.state === "open" && !c.gone_at && d.agent !== undefined && !d.agent.fresh;
+  if (away) {
+    out.push({ id: "away", title: ln(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) }),
+      controls: [link("status", ln(page, "chatOutOfTouchSee"), "/", false)] });
+  }
+  if (c.state === "archived") out.push({ id: "archived", title: ln(page, "chatArchivedNote"), controls: [] });
+  for (const m of d.moves) out.push({ id: `move:${m.id}`, title: m.label, controls: m.cancellable ? [press("cancel", ln(page, "buttonCancel"), `/jobs/${m.id}/stop`, {}, "quiet")] : [] });
+  return out;
+}
+
+const save = (page: Page, path: string): Control & { type: "press" } => press("save", ln(page, "settingsSave"), path, {}, "primary");
+
+/** Its Agent card while open: between messages as a pick of three, Pause and Compact (SL01 SL02 SL03 BD38). */
+function agentOf(page: Page, d: ChatPageData): ChatView["agent"] {
+  const c = d.chat;
+  if (c.state !== "open") return undefined;
+  const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
+  const choices: [string, LineKey][] = [["kept", "buttonKeepRunning"], ["per-message", "buttonPerMessage"], ["default", "buttonHouseholdDefault"]];
+  const presses: Control[] = [];
+  if (!c.paused) presses.push(press("pause", ln(page, "buttonPause"), `/chats/${c.id}/pause`, {}, "quiet"));
+  if (!c.gone_at) presses.push(press("compact", ln(page, "buttonCompact"), `/chats/${c.id}/compact`, {}, "quiet"));
+  return {
+    form: { id: "kept", title: ln(page, "chatKeptHeading"), pick: true, submit: save(page, `/chats/${c.id}/kept`),
+      inputs: [{ id: "kept", name: "kept", label: ln(page, "chatKeptHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })) }] },
+    now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage") + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
+    presses, ...(presses.length ? { about: ln(page, "chatPressesAbout") } : {}),
+  };
+}
+
+/** Its own choices for While it works, After the answer and Detail, or the default for an empty one (PC20). */
+function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
+  const c = d.chat as ChatPageData["chat"] & { while_working?: string | null; after_answer?: string | null; detail?: string | null };
+  const input = (key: "whileWorking" | "afterAnswer" | "detail", value: string | null | undefined, choices: readonly string[]): Input => ({
+    id: key, name: key, label: ln(page, SETTINGS[key].label), kind: "choice", value: [value ?? ""], help: ln(page, CHAT_CHOICE_ABOUT[key]),
+    choices: [{ value: "", label: ln(page, "chatFollowDefault", { value: ln(page, CHOICE_NAMES[String(s[key])]!) }) }, ...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) }))],
+  });
+  return { id: "progress", title: ln(page, "chatProgressHeading"), about: ln(page, "chatProgressAbout"), submit: save(page, `/chats/${c.id}/progress`),
+    inputs: [input("whileWorking", c.while_working, WHILE_WORKING), input("afterAnswer", c.after_answer, AFTER_ANSWER), input("detail", c.detail, DETAILS)] };
+}
+
+/** Its setup as it really runs (BD35 BD36 BD37 BD29). */
+function setupOf(page: Page, home: Home, programs: Machine, a: Agents, d: ChatPageData): ChatView["setup"] {
+  const c = d.chat;
+  const setup = effectiveSetup(a, c);
+  const nr = ln(page, "notRecorded");
+  const lists = startsWith(home, programs, a, c);
+  const away = c.state === "open" && !c.gone_at && d.agent !== undefined && !d.agent.fresh;
+  const fact = (id: string, label: string, value: string, more: Partial<Fact> = {}): Fact => ({ id, label, value, ...more });
+  const facts: Fact[] = [
+    fact("machine", ln(page, "chatMachine"), c.machine, away ? { link: link("status", c.machine, "/", false) } : {}),
+    fact("setup", ln(page, "chatEngine"), setup ? presetName(setup.base) : nr),
+    fact("engine", ln(page, "chatEngineLabel"), setup ? engineName(setup.preset.engine) : nr),
+    fact("model", ln(page, "chatModel"), setup ? setup.model : nr),
+    ...(d.ranOn && setup && d.ranOn === setup.model ? [] : [fact("ranOn", ln(page, "chatRanOn"), d.ranOn ?? nr)]),
+    fact("effort", ln(page, "chatEffort"), setup ? (setup.preset.effort === "default" ? ln(page, "chatEffortEngine") : setup.preset.effort) : nr),
+    fact("platform", ln(page, "chatPlatform"), c.server_name ? ln(page, "discordServerName", { server: c.server_name }) : ln(page, c.platform === "discord" ? "platformDiscord" : "platformTelegram")),
+    fact("provider", ln(page, "chatProvider"), setup ? setup.preset.provider : nr),
+    fact("cost", ln(page, "chatCost", { period: d.period }), plain(costWords(page, d.cost))),
+    ...(lists.permissions.length ? [] : [fact("permissions", ln(page, "chatPermissions"), nr)]),
+    ...(lists.servers.length ? [] : [fact("servers", ln(page, "chatServers"), nr)]),
+  ];
+  return {
+    title: ln(page, "chatSetupHeading"), facts,
+    ...(lists.permissions.length ? { permissions: { label: ln(page, "chatViewPermissions", { n: lists.permissions.length }), list: lists.permissions } } : {}),
+    ...(lists.servers.length ? { servers: { label: ln(page, "chatServers"), list: lists.servers } } : {}),
+  };
+}
+
+/** A change of setup, model or effort, applied from the chat's next reply; its models and efforts offered, any typed (BD54 EN15 EN25 EN26). */
+function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
+  const c = d.chat;
+  const setup = effectiveSetup(a, c);
+  const listed = setup ? d.listed?.[`${setup.preset.engine}/${setup.preset.provider}/${setup.model}`] ?? [] : [];
+  const efforts = setup ? effortsOf(setup.preset.engine, listed, setup.preset.effort) : [];
+  const asked = d.pending ? resolveChange(a, c, d.pending) : null;
+  const pending = asked && !("refused" in asked) ? [ln(page, "chatChangePending", { parts: asked.parts })] : [];
+  return {
+    id: "change", title: ln(page, "chatChangeHeading"), lines: [...pending, ln(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })],
+    submit: save(page, `/chats/${c.id}/setup`),
+    inputs: [
+      { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: setup ? [presetId(setup.base)] : [], choices: a.presets.map((p) => ({ value: presetId(p), label: presetName(p) })) },
+      { id: "model", name: "model", label: ln(page, "chatModel"), kind: "text", value: [setup?.model ?? ""], suggestions: (setup ? modelsOf(setup.preset) : []).map((value) => ({ value })) },
+      { id: "effort", name: "effort", label: ln(page, "chatEffort"), kind: "text", value: [setup?.preset.effort ?? ""], suggestions: efforts.map((value) => ({ value })) },
+    ],
+  };
+}
+
+/** Its own compaction, or the household's when empty; its usual values offered by what they do, a refused one kept as typed (CH49). */
+function compactionOf(page: Page, s: Settings, d: ChatPageData): Form {
+  const c = d.chat;
+  const household = compactionText(s.compaction);
+  const typed = d.compactionTyped;
+  const refusal = typed !== undefined && typed.trim() ? parseCompaction(typed) : null;
+  const why = refusal && "reason" in refusal ? ln(page, "settingsBad", { setting: ln(page, "settingCompaction"), reason: refusal.reason }) : null;
+  const offered: [string, LineKey | null][] = [["off", "chatCompactionNever"], ["share 80", "chatCompactionShare"], ["quiet 60", "chatCompactionQuiet"]];
+  if (!offered.some(([v]) => v === household)) offered.push([household, null]);
+  return {
+    id: "compaction", title: ln(page, "settingCompaction"), ...(why ? { lines: [why] } : {}), submit: save(page, `/chats/${c.id}/compaction`),
+    inputs: [{ id: "compaction", name: "compaction", label: ln(page, "chatViewCompactionPick"), kind: "text", value: [why ? typed! : c.compaction ?? ""], placeholder: household,
+      suggestions: offered.map(([value, key]) => ({ value, ...(key ? { label: ln(page, key) } : {}) })), help: ln(page, "chatCompactionAbout", { value: household }) }],
+  };
+}
+
+/** Its history, newest first, and its slowest answers with what the Hub said meanwhile (BD40 BD41 BD57). */
+function historyOf(page: Page, d: ChatPageData): Pick<ChatView, "history" | "slowest"> {
+  const cut = new Set((d.cutOff ?? []).flatMap((q) => q.message === null ? [] : [q.message]));
+  const messages: Message[] = d.history.map((m) => {
+    const at = new Date(m.at);
+    const isCut = cut.has(Number(m.id));
+    return {
+      id: `msg:${m.id}`, message: Number(m.id), at: at.toISOString(), day: dayOf(page, at), time: clockOf(page, at),
+      who: m.id < 0 ? ln(page, "chatViewHub") : m.who ?? ln(page, "agentYou"), hub: m.id < 0 || QUIET_KINDS.has(m.kind ?? ""), cut: isCut,
+      ...(isCut ? { cutMark: ln(page, "chatCutOffMark") } : {}), text: talk(page, m.text, d),
+      ...(m.answer ? { answer: { who: d.chat.name, text: talk(page, m.answer, d) } } : {}),
+    };
+  });
+  const moved = !d.more && d.chat.history_moved_at
+    ? { line: ln(page, "chatHistoryMoved", { date: time(page, new Date(d.chat.history_moved_at)) }), link: link("backup", ln(page, "backupReadHistory"), "/backup", true) } : undefined;
+  const slow = d.slowest.map((m, i) => {
+    const stamps = [m.received, m.acked, m.started, m.answered, m.delivered];
+    const oneDay = stamps.every((x) => x === null || dayOf(page, new Date(x)) === dayOf(page, new Date(m.received)));
+    const at = (x: Date | null) => x ? (oneDay ? clockOf(page, new Date(x)) : time(page, new Date(x))) : ln(page, "notRecorded");
+    const times = { received: at(m.received), acked: at(m.acked), started: at(m.started), answered: at(m.answered), delivered: at(m.delivered) };
+    const secs = Math.round((new Date(m.answered).getTime() - new Date(m.received).getTime()) / 1000);
+    return {
+      id: `slow:${i}`, took: secs < 120 ? ln(page, "chatViewTookSeconds", { n: secs }) : ln(page, "chatViewTookMinutes", { n: Math.round(secs / 60) }), text: talk(page, m.text, d),
+      times: oneDay ? ln(page, "chatSlowTimesDay", { day: dayOf(page, new Date(m.received)), ...times }) : ln(page, "chatSlowTimes", times),
+      said: m.said.map((x) => talk(page, x, d)), ...(m.said.length ? {} : { nothing: ln(page, "chatSlowNothingSaid") }),
+    };
+  });
+  return {
+    history: { title: ln(page, "chatHistoryHeading"), ...(d.history.length ? {} : { empty: ln(page, "chatsNoMessages") }), messages,
+      ...(d.more ? { older: String(d.history.at(-1)!.id) } : {}), newest: !d.before, ...(moved ? { moved } : {}) },
+    slowest: { title: ln(page, "chatSlowHeading"), ...(slow.length ? {} : { empty: ln(page, "notRecorded") }), items: slow },
+  };
+}
+
+export interface ChatInput {
+  page: Page; home: Home; programs: Machine; agents: Agents; settings: Settings; data: ChatPageData;
+  notice?: string; downloads?: Download[]; tools: boolean;
+}
+
+export function chatView(i: ChatInput): ChatView {
+  const { page, data: d } = i;
+  const c = d.chat;
+  const stays = i.notice !== undefined && CHAT_REFUSALS.some((k) => saysLine(i.notice!, k));
+  const agent = agentOf(page, d);
+  return {
+    type: "chat", path: `/chats/${c.id}`, title: c.name, zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
+    ...(i.notice !== undefined ? { notice: noticeOf(i.notice, stays, d.compactionTyped !== undefined ? "compaction" : undefined) } : {}),
+    chat: Number(c.id), name: c.name, crumb: link("chats", ln(page, "navChats"), "/chats", false),
+    state: stateOf(page, d), ...headOf(page, d), needs: needsOf(page, d),
+    ...(agent ? { agent } : {}),
+    progress: progressOf(page, d, i.settings),
+    setup: setupOf(page, i.home, i.programs, i.agents, d),
+    change: changeOf(page, i.agents, d),
+    compaction: compactionOf(page, i.settings, d),
+    ...(i.tools ? { tools: link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, true) } : {}),
+    ...(i.downloads?.length ? { downloads: i.downloads.map((x, n) => ({ id: `download:${n}`, title: ln(page, "stillDownloading", {
+      kind: ln(page, KIND_NAMES[x.kind]), time: time(page, new Date(x.received_at)), tries: x.tries, cause: x.cause ?? ln(page, "causeUnknown") }), controls: [] })) } : {}),
+    ...historyOf(page, d),
+  };
+}

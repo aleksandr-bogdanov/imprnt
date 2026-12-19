@@ -1,0 +1,89 @@
+{
+  "api": 1,
+  "hub": "0.2.0-beta.8",
+  "machine": "pi",
+  "zone": "Europe/Berlin",
+  "zoneLine": "Times are Europe/Berlin",
+  "nav": [
+    {
+      "id": "status",
+      "path": "/",
+      "label": "Status",
+      "native": true
+    },
+    {
+      "id": "chats",
+      "path": "/chats",
+      "label": "Chats",
+      "native": true
+    },
+    {
+      "id": "workers",
+      "path": "/workers",
+      "label": "Workers",
+      "native": false
+    },
+    {
+      "id": "watchers",
+      "path": "/watchers",
+      "label": "Watchers",
+      "native": false
+    },
+    {
+      "id": "backup",
+      "path": "/backup",
+      "label": "Backup",
+      "native": false
+    },
+    {
+      "id": "settings",
+      "path": "/settings",
+      "label": "Settings",
+      "native": false
+    }
+  ],
+  "settings": [
+    {
+      "id": "agents",
+      "path": "/settings/agents",
+      "label": "Agent presets",
+      "native": false
+    },
+    {
+      "id": "people",
+      "path": "/settings/people",
+      "label": "People",
+      "native": false
+    },
+    {
+      "id": "chats",
+      "path": "/settings/chats",
+      "label": "Chats",
+      "native": false
+    },
+    {
+      "id": "machines",
+      "path": "/settings/machines",
+      "label": "Machines",
+      "native": false
+    },
+    {
+      "id": "keys",
+      "path": "/settings/keys",
+      "label": "Keys and logins",
+      "native": false
+    },
+    {
+      "id": "household",
+      "path": "/settings/household",
+      "label": "Household",
+      "native": false
+    },
+    {
+      "id": "advanced",
+      "path": "/settings/advanced",
+      "label": "Advanced",
+      "native": false
+    }
+  ]
+}

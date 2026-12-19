@@ -1,0 +1,92 @@
+import type { SQL } from "bun";
+import type { CheckResult } from "../../check.ts";
+import { hubVersion } from "../../machines/machines.ts";
+import { readSettings, machineSlots } from "../../settings/settings.ts";
+import type { Home } from "../../home.ts";
+import { machineReports, warnings, type Warning as Stored } from "../../store/store.ts";
+import { navOf, type Page } from "../html.ts";
+import { machineCards } from "../machines.ts";
+import { tabName } from "../settings/shell.ts";
+import { TABS } from "../settings/view.ts";
+import { link, ln, plain, press, when } from "./kit.ts";
+import { grafanaAsks, grafanaItems, shownOnStatus, warningOf } from "./status.ts";
+import type { Item, Meta, Summary } from "./types.ts";
+
+// The summary a program that looks often reads (BD65), and what the API is (BD67). The summary reads what Status reads
+// for what waits on a person, starts nothing, and says when the store did not answer rather than that all is fine.
+
+/** What the summary needs of the running Board: its reads, and its own state of the check. */
+export interface SummaryBoard {
+  home: Home;
+  machine: string;
+  now(): Date;
+  page(): Page;
+  read<T>(f: (sql: SQL) => Promise<T>): Promise<T | undefined>;
+  lastEnded(): Promise<{ at: Date | null; stored: Date | null | undefined }>;
+  check(): { running: boolean; last: CheckResult | null };
+  /** The warnings Status shows: the stored ones, and while the store cannot hold them, the check's own findings (X19). */
+  shownWarnings(stored: Date | null | undefined, list: Stored[]): Stored[];
+  /** Whether Grafana answered at the Board's last look, so its questions show as Status shows them (GF22). */
+  grafanaUp(): boolean;
+}
+
+/** The pages the API draws; every other page opens in the browser. */
+const NATIVE = new Set(["/", "/chats"]);
+
+export function metaOf(page: Page, machine: string): Meta {
+  return {
+    api: 1, hub: hubVersion(), machine, zone: page.zone, zoneLine: ln(page, "timesAre", { zone: page.zone }),
+    nav: navOf(page.dashboards).map((n) => ({ id: n.path === "/" ? "status" : n.path.slice(1), path: n.path, label: ln(page, n.key), native: NATIVE.has(n.path) })),
+    settings: TABS.map((tab) => ({ id: tab, path: `/settings/${tab}`, label: plain(tabName(page, tab)), native: false })),
+  };
+}
+
+export async function summaryOf(b: SummaryBoard): Promise<Summary> {
+  const page = b.page();
+  const now = b.now();
+  const current = readSettings(b.home.settings);
+  const { at: checked, stored } = await b.lastEnded();
+  const got = await b.read(async (q) => ({
+    warnings: await warnings(q),
+    // Each failed backup action's Retry, named by the warning it belongs to, as Status names it (BK21).
+    retries: Object.fromEntries((await q`select machine, work, attempt, case when action = '' then work else work || ':' || action end as subject from backup_work where attempt is not null` as { machine: string; work: string; attempt: string; subject: string }[])
+      .map((r) => [`${r.machine}/backup-failed:${r.subject}`, { machine: r.machine, work: r.work, attempt: r.attempt }])),
+    reports: await machineReports(q),
+    cards: await machineCards(q, now, current.settings.goneAfter),
+    grafana: b.grafanaUp() ? await grafanaAsks(q) : [],
+    cutOff: await q`select k.id, c.id as chat, c.name from questions k join chats c on c.id = k.chat where k.kind = 'cut-off' and k.state = 'open' order by k.id` as { id: number; chat: number; name: string }[],
+  }));
+  const { running, last } = b.check();
+  const context = {
+    settingsVersion: current.version, retries: got?.retries,
+    maxWorking: Object.fromEntries((got?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])),
+  };
+  const list = shownOnStatus(b.shownWarnings(stored, got?.warnings ?? []), context).map((w) => warningOf(page, context, w));
+  const asks: Item[] = [];
+  for (const c of got?.cards ?? []) {
+    if (c.row.state !== "asking") continue;
+    const r = c.row;
+    asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), controls: [
+      press("yes", ln(page, "machineYes"), "/machines/yes", { machine: r.machine, name: r.machine, request: r.request_id }, "primary"),
+      press("refuse", ln(page, "machineRemovePending"), "/machines/remove-pending", { machine: r.machine, request: r.request_id }, "danger", { confirm: ln(page, "confirmRemovePending", { machine: r.machine }) }),
+    ] });
+  }
+  asks.push(...grafanaItems(page, got?.grafana ?? []));
+  const available = got?.cards.find((c) => c.available)?.available;
+  if (available) {
+    asks.push({ id: `update:${available}`, title: ln(page, "updateAvailable", { version: available }), controls: [
+      press("update", ln(page, "updateButton"), "/machines/update", { version: available }, "primary", { confirm: ln(page, "confirmUpdate", { version: available }), timeout: 120 }),
+    ] });
+  }
+  const cutOff: Item[] = (got?.cutOff ?? []).map((k) => ({ id: `cut:${k.id}`, title: ln(page, "statusCutOffChat", { chat: k.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${k.chat}`, false)] }));
+  const failed = last !== null && !last.finished && !(stored && stored > last.endedAt);
+  const at = checked ? when(page, checked) : null;
+  return {
+    complete: got !== undefined,
+    checked: at, checkedLine: at ? ln(page, "checked", { time: at.line }) : ln(page, "neverChecked"), running,
+    ...(!running && failed ? { failed: ln(page, "checkDidNotFinish") } : {}),
+    warnings: list, asks, cutOff,
+    waiting: list.filter((w) => w.group < 2).length + asks.length + cutOff.length,
+    zoneLine: ln(page, "timesAre", { zone: page.zone }),
+  };
+}

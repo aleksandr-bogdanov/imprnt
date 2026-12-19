@@ -26,7 +26,7 @@ import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
 import type { Tailscale } from "../tailscale.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { asset, esc, t, type Page } from "./html.ts";
+import { asset, esc, refused, t, type Page } from "./html.ts";
 import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { heldMessages } from "../messages/messages.ts";
@@ -79,6 +79,7 @@ import { secretPress, secretsBody, type SecretsView } from "../secrets/board.ts"
 import { entries } from "../secrets/list.ts";
 import { kindOf } from "../secrets/store.ts";
 import { handOut } from "../secrets/handover.ts";
+import * as api from "./api/index.ts";
 
 // The Board: the Hub's web page, served with Bun.serve on the machine's Tailscale address and the machine itself only
 // (BD01 IH20), on port 1337 unless the settings name another (BD02), with no sign-in (X30). A request under another
@@ -272,9 +273,34 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     await read((q) => flushGaps(home, q));
     return respond(body, status);
   };
-  const missing = (path?: string) => { const page = pageOf(); return html(notFoundPage(page, path), page, 404); };
+  /** An API answer, its gap lines counted as a page's are (X03). */
+  const json = async (answer: api.Answer, page: Page) => {
+    keepGaps(home, page.gaps, log);
+    await read((q) => flushGaps(home, q));
+    return api.answerOf(answer);
+  };
+  const missing = async (path?: string) => {
+    if (api.apiCall.getStore()) return api.errorAnswer("missing");
+    const page = pageOf(); return html(notFoundPage(page, path), page, 404);
+  };
   const grafanaDepsOf = (q: SQL): GrafanaDeps => ({ home, sql: q, clock, machine, programs: deps.programs, tailscale: deps.tailscale, ...deps.grafana });
 
+  /**
+   * The warnings Status shows. While the database does not answer, the check's findings cannot be stored: Status shows
+   * them as the check found them, until the store holds a newer check, run here or anywhere, whose warnings are the
+   * current ones (X19).
+   */
+  const shownWarnings = (stored: Date | null | undefined, list: Warning[]): Warning[] => {
+    const shown = [...list];
+    if (last && !last.recorded && !(stored && stored > last.endedAt)) {
+      const keys = new Set(shown.map((w) => w.key));
+      for (const f of last.findings) {
+        const key = warningKey(machine, f.kind, f.subject);
+        if (!keys.has(key)) shown.push({ ...f, key, machine, raisedAt: last.endedAt, checkedAt: last.endedAt });
+      }
+    }
+    return shown;
+  };
   /** What Status showed last, which Check again answers with, so the press waits on nothing (BD17). */
   let held: Omit<StatusData, "now" | "running" | "failed" | "pressed"> | null = null;
   const status = async (notice?: Line, cursor?: string | null, done = false) => {
@@ -283,7 +309,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const current = readSettings(home.settings);
     const settings = current.settings;
     const { at: checked, stored } = await lastEnded();
-    if (!running && olderThan(checked, settings.freshCheckAfter)) startCheck();
+    // A program's read again starts nothing; opening Status does (BD44 BD65).
+    if (!running && !api.apiCall.getStore()?.refresh && olderThan(checked, settings.freshCheckAfter)) startCheck();
     const page = pageOf();
     // A page of older history reads itself again where it is, not back at the newest (BD17).
     if (before) page.refreshTo = `/?history=${encodeURIComponent(cursor!)}`;
@@ -304,22 +331,17 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       for (const r of reports) touch[r.machine] = await inTouch(q, r.machine, machine, clock.now());
       return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch };
     });
-    // While the database does not answer, the check's findings cannot be stored: Status shows them as the check found
-    // them, until the store holds a newer check, run here or anywhere, whose warnings are the current ones (X19).
-    const shown = [...(store?.warnings ?? [])];
-    if (last && !last.recorded && !(stored && stored > last.endedAt)) {
-      const keys = new Set(shown.map((w) => w.key));
-      for (const f of last.findings) {
-        const key = warningKey(machine, f.kind, f.subject);
-        if (!keys.has(key)) shown.push({ ...f, key, machine, raisedAt: last.endedAt, checkedAt: last.endedAt });
-      }
-    }
+    const shown = shownWarnings(stored, store?.warnings ?? []);
     held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
       reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
+    if (api.apiCall.getStore()) {
+      const asks = up ? (await read((q) => api.grafanaAsks(q))) ?? [] : [];
+      return json({ type: "page", page: api.statusView(page, { ...held, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, asks) }, page);
+    }
     // Grafana's Today framed, and the new versions of changed dashboards asked once, beside the warnings (GF09 GF22).
     const at = up;
     const asks = at ? (await read((q) => newVersionQuestions(q, page))) ?? "" : "";
@@ -335,6 +357,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       ...(held ?? { machine, lastChecked: lastFinished, warningsUnread: false, logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, topOnly: true }),
       now: clock.now(), running: true, failed: false, pressed: true,
     };
+    if (api.apiCall.getStore()) return json({ type: "page", page: api.statusView(page, data, readSettings(home.settings).agents, []) }, page);
     const body = statusPage(page, data);
     keepGaps(home, page.gaps, log);
     void read((q) => flushGaps(home, q));
@@ -368,6 +391,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
   interface PartPress { secrets?: SecretsView; toolNote?: string; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
+    // The API has no Settings page yet: a press answered with it is answered with its line (MA24).
+    if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
     const r = readSettings(home.settings);
     const page = pageOf();
     // The people, each with the app they write from, their Discord server and the setups their open chats run on.
@@ -478,7 +503,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const r = readSettings(home.settings);
     const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.while_working, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
       .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }));
-    if (rows === undefined) { const page = pageOf(); return html(emptyPage(page, "navChats", "storeUnreadable"), page); }
+    if (rows === undefined) { if (api.apiCall.getStore()) return api.errorAnswer("unavailable"); const page = pageOf(); return html(emptyPage(page, "navChats", "storeUnreadable"), page); }
     if (!rows.view[0] || !rows.data) return missing();
     // The chat's downloads still being tried (VN35).
     const downloads = await read((q) => downloadsOf(q, id));
@@ -486,6 +511,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const d = { ...rows.data, ...(typed?.compaction !== undefined ? { compactionTyped: typed.compaction } : {}) };
     // The state of the chat's tools that sign in or take a key, beside its MCP list (LG38).
     const tools = await read((q) => chatToolsSection(q, page, r, home, Number(d.chat.person))) ?? "";
+    if (api.apiCall.getStore()) return json({ type: "page", page: api.chatView({ page, home, programs: deps.programs, agents: r.agents, settings: r.settings, data: d, notice, downloads, tools: tools !== "" }) }, page);
     // Stop is offered for the same running turns it stops (BD59).
     const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
     const at = up;
@@ -565,6 +591,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (!own(request.headers.get("host")) || fromAnotherSite(request)) return missing();
     const networkRequest = request;
     const path = new URL(request.url).pathname;
+    if (path === api.PREFIX || path.startsWith(`${api.PREFIX}/`)) return api.answer(request, server, apiBoard);
     // The stylesheet and the fonts need no store: they answer before anything is read.
     if (request.method === "GET") { const own = asset(path); if (own) return own; }
     const refusedCaller = () => path === "/join" || path === "/join/status" ? Response.json({ state: "refused" }) : missing();
@@ -766,6 +793,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         const held = await read((q) => heldMessages(q));
         const page = pageOf();
         const r = readSettings(home.settings);
+        if (api.apiCall.getStore()) return chats === undefined ? api.errorAnswer("unavailable") : json({ type: "page", page: api.chatsView(page, chats, r.agents, held ?? [], r.settings.timeZone) }, page);
         return html(chats === undefined ? emptyPage(page, "navChats", "storeUnreadable") : chatsPage(page, chats, r.agents, held ?? [], r.settings.timeZone), page);
       }
       if (path === "/tools/callback") {
@@ -823,11 +851,16 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const backup = path.match(/^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/);
     if (backup) {
       const page = pageOf();
+      let said: string | undefined;
       const body = await ownedBackup(request, async (q, signal) => {
         const pressed = await backupPress(backupDeps(q), backupBoard, backup[1]!, form, signal);
+        said = pressed?.notice;
+        // The API has no Backup page yet: the press is answered with its line, and the page's archive tools are not run (MA24).
+        if (api.apiCall.getStore()) return pressed === null ? null : "";
         return pressed === null ? null : await backupPage(page, backupDeps(q), { ...pressed, signin: backupBoard.signin }, signal);
       });
       if (body === null) return missing();
+      if (api.apiCall.getStore()) return body === undefined ? api.errorAnswer("unavailable") : api.answerOf({ type: "said", notice: api.noticeOf(said ?? "", refused(said ?? "")) });
       return html(body ?? emptyPage(page, "navBackup", "storeUnreadable"), page);
     }
     if (path === "/grafana/new-version") {
@@ -992,6 +1025,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const done = await read((q) => council[2] === "stop" ? stopCouncil(q, id, "board", clock.now())
         : q.begin((tx) => finishCouncil(tx, id, readSettings(home.settings).agents, clock.now())));
       if (done === undefined) return html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
+      const said = line(done ? (council[2] === "stop" ? "councilBoardStopped" : "councilBoardFinished") : council[2] === "stop" ? "jobStopNotSent" : "councilFinishNotStarted");
+      // The API has no Workers page yet: the press is answered with its line (MA24).
+      if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(said, !done) });
       const rows = await read((q) => workersData(q));
       return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents, line(done ? (council[2] === "stop" ? "councilBoardStopped" : "councilBoardFinished") : council[2] === "stop" ? "jobStopNotSent" : "councilFinishNotStarted")), page);
     }
@@ -1103,6 +1139,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); return d; })() } : {}) });
     }
     return missing();
+  };
+
+  /** What the API reads of this Board: its own answer, what it is, and the summary, which starts nothing (BD65 BD67). */
+  const apiBoard: api.ApiBoard<FileChannel> = {
+    answer,
+    meta: () => api.metaOf(pageOf(), machine),
+    summary: () => api.summaryOf({ home, machine, now: () => clock.now(), page: pageOf, read, lastEnded, shownWarnings,
+      check: () => ({ running: running !== null, last }), grafanaUp: () => up !== null }),
   };
 
   // Tailscale supplies the name and certificate; this listener binds only to its address (IH20 LG30).

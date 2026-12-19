@@ -1,0 +1,78 @@
+import type { Server } from "bun";
+import { boundedBody } from "../body.ts";
+import { apiCall, answerOf, errorAnswer } from "./kit.ts";
+import type { Meta, Summary } from "./types.ts";
+
+// The Board's API at /api/v1 (BD61 to BD67): a Board page as data at its own address, a press as JSON with the page's
+// own fields. It is added beside the pages and changes none of them: a route on the list below is answered by the
+// Board's own `answer()`, the very reads and press handlers a browser's request runs through, inside `apiCall`, where
+// each point that would draw HTML answers with data. A route not on the list is not found before anything runs.
+
+export * from "./kit.ts";
+export { statusView, grafanaAsks } from "./status.ts";
+export { chatsView } from "./chats.ts";
+export { chatView } from "./chat.ts";
+export { metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
+export type * from "./types.ts";
+
+export const PREFIX = "/api/v1";
+
+/** The pages the API has (MA24): Status, Chats and a chat's page. */
+const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/];
+/** The presses those pages offer, with the same fields as the Board's forms (MA24). */
+const POSTS = [
+  /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(slots-use|yes|remove-pending|update)$/, /^\/backup\/retry$/,
+  /^\/councils\/\d+\/finish$/, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress)$/,
+];
+
+export interface ApiBoard<T> {
+  /** The Board's own answer to a request for one of its paths. */
+  answer(request: Request, server: Server<T>): Promise<Response | undefined>;
+  meta(): Meta;
+  summary(): Promise<Summary>;
+}
+
+/** A press's fields as the Board's form posts them: one pair per value, in order; null for a body that is not one. */
+function formOf(bytes: Uint8Array): URLSearchParams | null {
+  let body: unknown;
+  try { body = JSON.parse(new TextDecoder().decode(bytes)); } catch { return null; }
+  const fields = (body as { fields?: unknown } | null)?.fields ?? {};
+  if (typeof fields !== "object" || fields === null || Array.isArray(fields)) return null;
+  const form = new URLSearchParams();
+  for (const [name, values] of Object.entries(fields)) {
+    if (!Array.isArray(values) || values.some((v) => typeof v !== "string")) return null;
+    for (const v of values as string[]) form.append(name, v);
+  }
+  return form;
+}
+
+/**
+ * An API request whose caller the Board already checked (BD03 BD63). A press is taken only as JSON, which a page of
+ * another website cannot send without asking first, and nothing here ever says yes to that.
+ */
+export async function answer<T>(request: Request, server: Server<T>, board: ApiBoard<T>): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname.slice(PREFIX.length) || "/";
+  const host = request.headers.get("host") ?? url.host;
+  let inner: Request;
+  if (request.method === "GET") {
+    if (path === "/meta") return Response.json(board.meta());
+    if (path === "/summary") return Response.json(await board.summary());
+    if (!GETS.some((r) => r.test(path))) return errorAnswer("missing");
+    inner = new Request(new URL(path + url.search, url).href, { headers: { host }, signal: request.signal });
+  } else if (request.method === "POST") {
+    if (!POSTS.some((r) => r.test(path)) || request.headers.get("content-type")?.split(";")[0]!.trim().toLowerCase() !== "application/json") return errorAnswer("missing");
+    const bytes = await boundedBody(request);
+    if (bytes === null) return errorAnswer("too-large");
+    const form = formOf(bytes);
+    if (!form) return errorAnswer("missing");
+    // Retry runs a backup's work again while the press waits, as long as the Backup page's own press may (BK21).
+    if (path.startsWith("/backup/")) server.timeout(request, 0);
+    inner = new Request(new URL(path + url.search, url).href, { method: "POST", body: form.toString(), headers: { host, "content-type": "application/x-www-form-urlencoded" }, signal: request.signal });
+  } else return errorAnswer("missing");
+  const answered = await apiCall.run({ refresh: url.searchParams.get("refresh") === "1" }, () => board.answer(inner, server));
+  if (!answered) return errorAnswer("missing");
+  // A Board answer that sends the browser on: the program opens that path instead.
+  const to = answered.status === 303 ? answered.headers.get("location") : null;
+  return to ? answerOf({ type: "go", go: to }) : answered;
+}

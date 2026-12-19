@@ -1,0 +1,8 @@
+{
+  "type": "said",
+  "notice": {
+    "code": "stale",
+    "said": "Not saved: someone changed these settings after you opened the page",
+    "stays": true
+  }
+}

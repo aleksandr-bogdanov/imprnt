@@ -1,0 +1,438 @@
+{
+  "type": "page",
+  "page": {
+    "type": "chat",
+    "path": "/chats/6",
+    "title": "Garden plans",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "chat": 6,
+    "name": "Garden plans",
+    "crumb": {
+      "id": "chats",
+      "type": "link",
+      "label": "Chats",
+      "path": "/chats",
+      "browser": false
+    },
+    "state": {
+      "line": "Not running",
+      "state": "idle",
+      "asOf": "as of 12 Dec 2026 at 19:40",
+      "readAgain": {
+        "id": "read",
+        "type": "link",
+        "label": "Read again",
+        "path": "/chats/6",
+        "browser": false
+      }
+    },
+    "head": [],
+    "needs": [
+      {
+        "id": "cut:39",
+        "title": "Cut off.",
+        "lines": [
+          "The answer to the message of 12 Dec 2026 at 19:00 stopped before it finished. Sam was asked in the chat whether to carry on; nothing happens until they answer there."
+        ],
+        "controls": []
+      }
+    ],
+    "agent": {
+      "form": {
+        "id": "kept",
+        "title": "Between messages",
+        "pick": true,
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/chats/6/kept",
+          "fields": {},
+          "style": "primary"
+        },
+        "inputs": [
+          {
+            "id": "kept",
+            "name": "kept",
+            "label": "Between messages",
+            "kind": "segmented",
+            "value": [
+              "default"
+            ],
+            "choices": [
+              {
+                "value": "kept",
+                "label": "Keep running"
+              },
+              {
+                "value": "per-message",
+                "label": "Start per message"
+              },
+              {
+                "value": "default",
+                "label": "Use the household default"
+              }
+            ]
+          }
+        ]
+      },
+      "now": "Start per message: its agent starts for each message and ends after the answer, holding no memory in between (the household default)",
+      "presses": [
+        {
+          "id": "pause",
+          "type": "press",
+          "label": "Pause",
+          "path": "/chats/6/pause",
+          "fields": {},
+          "style": "quiet"
+        },
+        {
+          "id": "compact",
+          "type": "press",
+          "label": "Compact",
+          "path": "/chats/6/compact",
+          "fields": {},
+          "style": "quiet"
+        }
+      ],
+      "about": "Pause holds new messages until Resume. Compact shortens the chat's memory now, keeping a summary."
+    },
+    "progress": {
+      "id": "progress",
+      "title": "While it works and after the answer",
+      "about": "This chat's own choices. Follow the default keeps the choice on the Settings page.",
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/6/progress",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "whileWorking",
+          "name": "whileWorking",
+          "label": "While it works",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "What the chat shows while it works: a status card that updates, or only a reaction on your message.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Status card"
+            },
+            {
+              "value": "card",
+              "label": "Status card"
+            },
+            {
+              "value": "reaction",
+              "label": "Reaction only"
+            }
+          ]
+        },
+        {
+          "id": "afterAnswer",
+          "name": "afterAnswer",
+          "label": "After the answer",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Keep the card"
+            },
+            {
+              "value": "keep",
+              "label": "Keep the card"
+            },
+            {
+              "value": "line",
+              "label": "Shrink to one line"
+            },
+            {
+              "value": "remove",
+              "label": "Remove it"
+            }
+          ]
+        },
+        {
+          "id": "detail",
+          "name": "detail",
+          "label": "Card detail",
+          "kind": "choice",
+          "value": [
+            ""
+          ],
+          "help": "How much of each step the status card shows, from nothing to everything.",
+          "choices": [
+            {
+              "value": "",
+              "label": "Follow the default: Latest step"
+            },
+            {
+              "value": "off",
+              "label": "Time only"
+            },
+            {
+              "value": "actions",
+              "label": "Latest step"
+            },
+            {
+              "value": "full",
+              "label": "Latest step in full"
+            },
+            {
+              "value": "trail",
+              "label": "Every step"
+            },
+            {
+              "value": "everything",
+              "label": "Everything"
+            }
+          ]
+        }
+      ]
+    },
+    "setup": {
+      "title": "Preset, as the chat really runs it",
+      "facts": [
+        {
+          "id": "machine",
+          "label": "Machine",
+          "value": "pi"
+        },
+        {
+          "id": "setup",
+          "label": "Preset",
+          "value": "Codex gpt-5.5"
+        },
+        {
+          "id": "engine",
+          "label": "Engine",
+          "value": "Codex"
+        },
+        {
+          "id": "model",
+          "label": "Model",
+          "value": "gpt-5.5"
+        },
+        {
+          "id": "effort",
+          "label": "Effort",
+          "value": "medium"
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "value": "Discord, Home"
+        },
+        {
+          "id": "provider",
+          "label": "Provider",
+          "value": "openai"
+        },
+        {
+          "id": "cost",
+          "label": "Cost, 7 days",
+          "value": "0.05 dollars at API prices"
+        }
+      ],
+      "permissions": {
+        "label": "Permissions its engine starts with, 3 rules",
+        "list": [
+          "sandbox: danger-full-access",
+          "approval_policy: \"never\"",
+          "web_search: \"disabled\""
+        ]
+      },
+      "servers": {
+        "label": "Tool servers its engine starts with",
+        "list": [
+          "hub",
+          "imprnt",
+          "calendar"
+        ]
+      }
+    },
+    "change": {
+      "id": "change",
+      "title": "Change its preset",
+      "lines": [
+        "Models its preset offers: gpt-5.5. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/6/setup",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "preset",
+          "name": "preset",
+          "label": "Preset",
+          "kind": "choice",
+          "value": [
+            "2a1518ef00dd4897"
+          ],
+          "choices": [
+            {
+              "value": "78f1924ecb68ef62",
+              "label": "Claude Code opus"
+            },
+            {
+              "value": "8815241206f91da3",
+              "label": "Everyday helper (OpenRouter, pay as you go)"
+            },
+            {
+              "value": "2a1518ef00dd4897",
+              "label": "Codex gpt-5.5"
+            }
+          ]
+        },
+        {
+          "id": "model",
+          "name": "model",
+          "label": "Model",
+          "kind": "text",
+          "value": [
+            "gpt-5.5"
+          ],
+          "suggestions": [
+            {
+              "value": "gpt-5.5"
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "name": "effort",
+          "label": "Effort",
+          "kind": "text",
+          "value": [
+            "medium"
+          ],
+          "suggestions": [
+            {
+              "value": "low"
+            },
+            {
+              "value": "medium"
+            },
+            {
+              "value": "high"
+            },
+            {
+              "value": "xhigh"
+            }
+          ]
+        }
+      ]
+    },
+    "compaction": {
+      "id": "compaction",
+      "title": "Compacting",
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/chats/6/compaction",
+        "fields": {},
+        "style": "primary"
+      },
+      "inputs": [
+        {
+          "id": "compaction",
+          "name": "compaction",
+          "label": "Pick or type a value",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "placeholder": "size 200000",
+          "suggestions": [
+            {
+              "value": "off",
+              "label": "Never by itself"
+            },
+            {
+              "value": "share 80",
+              "label": "When 80 percent of the context size is used"
+            },
+            {
+              "value": "quiet 60",
+              "label": "After an hour without messages"
+            },
+            {
+              "value": "size 200000"
+            }
+          ],
+          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."
+        }
+      ]
+    },
+    "tools": {
+      "id": "tools",
+      "type": "link",
+      "label": "Tool logins",
+      "path": "/settings/people/1#tools",
+      "browser": true
+    },
+    "history": {
+      "title": "History, newest first",
+      "messages": [
+        {
+          "id": "msg:39",
+          "message": 39,
+          "at": "2026-12-12T18:00:00.000Z",
+          "day": "12 Dec 2026",
+          "time": "19:00",
+          "who": "Sam",
+          "hub": false,
+          "cut": true,
+          "cutMark": "Cut off before it was answered",
+          "text": "Draw up a planting calendar for the raised beds and save it."
+        },
+        {
+          "id": "msg:26",
+          "message": 26,
+          "at": "2026-12-10T18:40:00.000Z",
+          "day": "10 Dec 2026",
+          "time": "19:40",
+          "who": "Sam",
+          "hub": false,
+          "cut": false,
+          "text": "Which vegetables can I still sow in December?",
+          "answer": {
+            "who": "Garden plans",
+            "text": "Broad beans and garlic outdoors; microgreens and herbs on the windowsill."
+          }
+        }
+      ],
+      "newest": true
+    },
+    "slowest": {
+      "title": "Slowest answers",
+      "items": [
+        {
+          "id": "slow:0",
+          "took": "40 seconds",
+          "text": "Which vegetables can I still sow in December?",
+          "times": "10 Dec 2026: came 19:40, picked up 19:40, started work 19:40, answered 19:40, sent 19:40",
+          "said": [],
+          "nothing": "The Hub said nothing meanwhile."
+        }
+      ]
+    }
+  }
+}

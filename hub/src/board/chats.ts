@@ -575,3 +575,4 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
 }
 
 export { stopFromBoard };
+export { GROUPS, QUIET_KINDS, STATES, agentState, clockOf, dayOf, groupOf, platformOf, type Group };
