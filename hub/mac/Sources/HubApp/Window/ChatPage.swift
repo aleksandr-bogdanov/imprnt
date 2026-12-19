@@ -57,10 +57,12 @@ struct ChatHead: View {
               ControlButton(control: .link(again), model: model, source: "state/" + again.id)
                 .buttonStyle(.link)
                 .font(.caption)
+                .fixedSize()
             }
           }
           .textSelection(.enabled)
         }
+        .layoutPriority(1)
         Spacer()
         VStack(alignment: .trailing, spacing: 4) {
           ControlsRow(controls: view.head, owner: "head", model: model)
@@ -126,7 +128,12 @@ struct HistoryList: View {
         }
       }
       .listStyle(.plain)
-      .onAppear { if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) } }
+      .defaultScrollAnchor(.bottom)
+      .task(id: view.chat) {
+        // Opened at the newest message, once the list has its rows.
+        await Task.yield()
+        if let last = messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+      }
       .onChange(of: messages.last?.id) {
         if model.following, let last = messages.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
       }

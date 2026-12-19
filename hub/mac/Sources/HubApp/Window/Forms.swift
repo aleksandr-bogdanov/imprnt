@@ -118,12 +118,14 @@ struct InputRow: View {
       }
       .pickerStyle(.menu)
     case .segmented:
-      Picker(selection: Binding(get: { text.wrappedValue }, set: { pick($0) })) {
-        ForEach(input.choices, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
-      } label: {
-        Text(verbatim: input.label)
+      // Segments while their words fit beside each other; a menu of the same choices where they do not.
+      VStack(alignment: .leading, spacing: 6) {
+        if input.label != form.title { Text(verbatim: input.label) }
+        ViewThatFits(in: .horizontal) {
+          segments.pickerStyle(.segmented).labelsHidden().fixedSize()
+          segments.pickerStyle(.menu).labelsHidden().fixedSize()
+        }
       }
-      .pickerStyle(.segmented)
       .disabled(form.pick && (model.pressing.contains(formKey) || !app.confirmed))
     case .switch:
       Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : [] })) {
@@ -148,6 +150,14 @@ struct InputRow: View {
       } label: {
         Text(verbatim: input.label)
       }
+    }
+  }
+
+  private var segments: some View {
+    Picker(selection: Binding(get: { text.wrappedValue }, set: { pick($0) })) {
+      ForEach(input.choices, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+    } label: {
+      Text(verbatim: input.label)
     }
   }
 
