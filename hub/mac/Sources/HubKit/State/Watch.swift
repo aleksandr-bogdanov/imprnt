@@ -27,6 +27,8 @@ public enum Watch {
       let said: Reachability.Said?
       if case .unreachable = outage { said = reach.answered(false, at: now) } else { said = reach.answered(true, at: now) }
       return Looked(outage: outage, reach: said, seen: seen)
+    case .cancelled:
+      return Looked(reach: nil, seen: seen)
     }
   }
 

@@ -86,7 +86,8 @@ public enum Run {
   }
 
   /// Runs a program to its end and hands back its output and status, however it ended.
-  public static func result(_ program: String, _ args: [String], environment: [String: String]? = nil, within seconds: TimeInterval) async -> (status: Int32, out: Data)? {
+  /// With `errors`, what the program says on its error output comes in its output too.
+  public static func result(_ program: String, _ args: [String], environment: [String: String]? = nil, errors: Bool = false, within seconds: TimeInterval) async -> (status: Int32, out: Data)? {
     await withCheckedContinuation { (done: CheckedContinuation<(Int32, Data)?, Never>) in
       let process = Process()
       process.executableURL = URL(fileURLWithPath: program)
@@ -94,7 +95,7 @@ public enum Run {
       if let environment { process.environment = environment }
       let out = Pipe()
       process.standardOutput = out
-      process.standardError = FileHandle.nullDevice
+      process.standardError = errors ? out : FileHandle.nullDevice
       process.standardInput = FileHandle.nullDevice
       let box = OnceResult(done)
       // Read as it comes, so a long answer never fills the pipe and stalls the program.

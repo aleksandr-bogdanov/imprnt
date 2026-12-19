@@ -83,13 +83,18 @@ struct StatusPage: View {
 
       if let history = view.history {
         Section {
-          ForEach(history.rows) { HistoryLine(row: $0) }
+          if !history.rows.isEmpty {
+            // One grid, so every row's time and kind keep one column each.
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 9) {
+              ForEach(history.rows) { HistoryLine(row: $0) }
+            }
+          }
           if history.rows.isEmpty { QuietLine(text: history.empty ?? history.unread) }
           if let older = history.older {
             NavigationLink(value: "/?history=" + older) {
               Label(Lines.macOlder, systemImage: "chevron.down")
             }
-            .buttonStyle(.link)
+            .buttonStyle(BoardLinkStyle())
           }
         } header: {
           Text(verbatim: Lines.historyHeading)
@@ -254,12 +259,12 @@ struct FactsGrid: View {
               }
               if let link = fact.link {
                 Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }
-                  .buttonStyle(.link)
+                  .buttonStyle(BoardLinkStyle())
               }
             }
             if let meter = fact.meter {
               ProgressView(value: min(max(meter, 0), 100), total: 100)
-                .tint(meter >= 90 ? .orange : .accentColor)
+                .tint(meter >= 90 ? .orange : Color.board)
                 .frame(maxWidth: 220)
             }
           }
@@ -271,17 +276,22 @@ struct FactsGrid: View {
   }
 }
 
+/// One row of Status's history: when, what happened (a warning, marked seen, cleared), and what.
 struct HistoryLine: View {
   let row: HistoryRow
 
   var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 12) {
-      Text(verbatim: row.time).foregroundStyle(.secondary).monospacedDigit().frame(minWidth: 64, alignment: .leading)
-      Text(markdown: row.words)
-      Spacer(minLength: 8)
-      if let times = row.times { Text(verbatim: times).foregroundStyle(.secondary).font(.caption) }
+    GridRow {
+      Text(verbatim: row.time).foregroundStyle(.secondary).monospacedDigit()
+      Text(verbatim: row.kind ?? "").fontWeight(.medium).foregroundStyle(row.kind == Lines.statusKindWarning ? Color.orange : Color.secondary)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(markdown: row.words).fixedSize(horizontal: false, vertical: true)
+        if let times = row.times { Text(verbatim: times).foregroundStyle(.secondary).font(.caption) }
+      }
+      .gridColumnAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .textSelection(.enabled)
-    .contextMenu { CopyButton(text: "\(row.time) \(row.words)") }
+    .contextMenu { CopyButton(text: [row.time, row.kind, row.words].compactMap { $0 }.joined(separator: " ")) }
   }
 }

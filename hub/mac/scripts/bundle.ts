@@ -24,6 +24,9 @@ mkdirSync(join(APP, "Contents", "MacOS"), { recursive: true });
 mkdirSync(join(APP, "Contents", "Resources"), { recursive: true });
 cpSync(join(built, "HubApp"), join(APP, "Contents", "MacOS", NAME));
 chmodSync(join(APP, "Contents", "MacOS", NAME), 0o755);
+// The Board's teal as the app's accent, light and dark (MA13): every control, link and selection the Mac tints.
+run(["xcrun", "actool", join(MAC, "Assets.xcassets"), "--compile", join(APP, "Contents", "Resources"), "--platform", "macosx",
+  "--minimum-deployment-target", "14.0", "--accent-color", "AccentColor", "--output-partial-info-plist", join(MAC, ".build", "assets.plist")]);
 
 const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -41,6 +44,7 @@ const plist = `<?xml version="1.0" encoding="UTF-8"?>
   <key>LSUIElement</key><true/>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAccentColorName</key><string>AccentColor</string>
   <key>NSSupportsAutomaticTermination</key><false/>
   <key>NSAppTransportSecurity</key>
   <dict>

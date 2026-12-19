@@ -72,6 +72,12 @@ export const MAC_LINES = {
   macFind: board("Find"),
   macOpenInConsole: board("Open in Console"),
   macNoLogLines: board("This log has no lines yet."),
+  macPrograms: board("Hub programs"),
+  macStopAsk: board("Stop the Hub here? Its programs on this Mac stay stopped until you start them again."),
+  macNotRunning: board("Not done: {program} is not running. Start the Hub here first."),
+  macServicesFailed: board("The Hub on this Mac did not answer: {reason}"),
+  macServicesSilent: board("The Hub on this Mac did not answer within three minutes."),
+  macOtherBoard: board("Not sent: this notification came from the Board at {address}, and the app now uses another Board."),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
   macNotAPart: cli("services: {part} is not a part of this machine. Use one of: {parts}."),

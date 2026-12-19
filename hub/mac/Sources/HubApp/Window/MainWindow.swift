@@ -8,6 +8,7 @@ import SwiftUI
 struct MainWindow: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.dismissWindow) private var dismissWindow
 
   var body: some View {
     @Bindable var app = app
@@ -20,6 +21,8 @@ struct MainWindow: View {
     .tint(.board)
     .onAppear {
       app.openMain = { openWindow(id: "main") }
+      // Started at login, the app stays in the menu bar: the window the Mac opens at launch is closed at once.
+      if app.startHidden { app.startHidden = false; dismissWindow(id: "main"); return }
       // While the window is open the app shows in the Dock and the app switcher (MA04).
       NSApp.setActivationPolicy(.regular)
       NSApp.activate(ignoringOtherApps: true)
@@ -33,23 +36,28 @@ struct Sidebar: View {
 
   var body: some View {
     // Picking a page in the sidebar starts at its top, never inside a chat opened before.
-    List(selection: Binding(get: { app.place }, set: { app.place = $0; app.stack = [] })) {
+    List(selection: Binding(get: { app.place }, set: { picked in
+      app.place = picked; app.stack = []
+      if case .page(let path)? = picked { app.page(path).opened = true }
+    })) {
       if let meta = app.meta {
+        // The Board's Settings page heads its own tabs, so it is named once, as their heading.
+        let settings = meta.settings.isEmpty ? nil : meta.nav.first { $0.path == "/settings" }
         Section {
-          ForEach(meta.nav) { entry in SidebarEntry(entry: entry) }
+          ForEach(meta.nav.filter { $0.path != settings?.path }) { entry in SidebarEntry(entry: entry) }
         } header: {
-          Text(verbatim: meta.machine)
+          Text(verbatim: Lines.macBoardPages)
         }
-        if !meta.settings.isEmpty {
+        if let settings {
           Section {
             ForEach(meta.settings) { entry in SidebarEntry(entry: entry) }
           } header: {
-            Text(verbatim: Lines.macSettings)
+            Text(verbatim: settings.label)
           }
         }
       }
       Section {
-        Label(Lines.macThisMac, systemImage: "desktopcomputer").tag(Place.thisMac)
+        Label(Lines.macPrograms, systemImage: "desktopcomputer").tag(Place.thisMac)
         Label(Lines.macLogs, systemImage: "text.alignleft").tag(Place.logs)
       } header: {
         Text(verbatim: Lines.macThisMac)
@@ -134,14 +142,15 @@ struct Detail: View {
     Group {
       switch app.place {
       case .page(let path)?:
-        if app.address == nil {
-          FindBoard()
-        } else {
+        if let address = app.address {
           NavigationStack(path: $app.stack) {
             PageScreen(path: path)
-              .navigationDestination(for: String.self) { PageScreen(path: $0) }
+              .navigationDestination(for: String.self) { PageScreen(path: $0, pushed: true) }
           }
-          .id(path)
+          // Another Board is another set of pages: nothing of the one left keeps reading.
+          .id(address.shown + " " + path)
+        } else {
+          FindBoard()
         }
       case .thisMac?: ThisMacView()
       case .logs?: LogView()
@@ -155,6 +164,8 @@ struct Detail: View {
 struct PageScreen: View {
   @Environment(AppModel.self) private var app
   let path: String
+  /// Opened by a person, from a list or a link: its first read is an opening.
+  var pushed = false
 
   var body: some View {
     let model = app.page(path)
@@ -175,7 +186,8 @@ struct PageScreen: View {
           .help(Lines.macOpenInBrowser)
         }
       }
-      .task(id: path) {
+      .task(id: ObjectIdentifier(model)) {
+        if pushed { model.opened = true }
         while !Task.isCancelled {
           await model.read()
           try? await Task.sleep(for: .seconds(model.view?.every ?? 10))

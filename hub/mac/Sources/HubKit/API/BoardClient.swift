@@ -51,10 +51,17 @@ public struct SessionTransport: Transport {
     session = URLSession(configuration: config)
   }
   public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-    let (data, response) = try await session.data(for: request)
+    let (data, response) = try await session.data(for: request, delegate: NoRedirects.shared)
     guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
     return (data, http)
   }
+}
+
+/// A redirect is answered as it came, never followed: a followed 307 or 308 would send a press again, perhaps to
+/// another host. A Board's API does not redirect, so such an answer is no Board's.
+final class NoRedirects: NSObject, URLSessionTaskDelegate, Sendable {
+  static let shared = NoRedirects()
+  func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest) async -> URLRequest? { nil }
 }
 
 /// Why the Board gives no answer the app can use (MA07).
@@ -76,6 +83,8 @@ public enum Outage: Sendable, Hashable {
 public enum Read<T: Sendable>: Sendable {
   case ok(T)
   case failed(Outage)
+  /// The read was given up by the app itself, as a page left: no answer, and nothing about the Board.
+  case cancelled
 }
 
 public enum Pressed: Sendable, Hashable {
@@ -116,6 +125,7 @@ public actor BoardClient: BoardReading {
   public func meta() async -> Read<Meta> {
     switch await get(address.api("/meta"), timeout: Timeouts.quick) {
     case .failed(let outage): return .failed(outage)
+    case .cancelled: return .cancelled
     case .ok(let (data, http)):
       if http.statusCode == 200, let meta = try? JSONDecoder().decode(Meta.self, from: data), meta.api >= 1 {
         confirmed = true
@@ -129,6 +139,7 @@ public actor BoardClient: BoardReading {
   public func summary() async -> Read<Summary> {
     switch await get(address.api("/summary"), timeout: Timeouts.quick) {
     case .failed(let outage): return .failed(outage)
+    case .cancelled: return .cancelled
     case .ok(let (data, http)):
       guard isJSON(http), let s = try? JSONDecoder().decode(Summary.self, from: data) else { return .failed(await notTheAPI(http)) }
       return .ok(s)
@@ -138,6 +149,7 @@ public actor BoardClient: BoardReading {
   public func read(_ path: String, refresh: Bool) async -> Read<Answer> {
     switch await get(address.api(refresh ? Self.again(path) : path), timeout: Timeouts.read) {
     case .failed(let outage): return .failed(outage)
+    case .cancelled: return .cancelled
     case .ok(let (data, http)):
       guard isJSON(http), let answer = try? JSONDecoder().decode(Answer.self, from: data) else { return .failed(await notTheAPI(http)) }
       return .ok(answer)
@@ -170,7 +182,10 @@ public actor BoardClient: BoardReading {
     request.httpMethod = "GET"
     request.httpShouldHandleCookies = false
     do { return .ok(try await transport.send(request)) }
-    catch { return .failed(.unreachable(reason: Self.reason(error))) }
+    catch {
+      if error is CancellationError || (error as? URLError)?.code == .cancelled || Task.isCancelled { return .cancelled }
+      return .failed(.unreachable(reason: Self.reason(error)))
+    }
   }
 
   /// An answer that is not the API's: a Board older than the API answers its 404 page as HTML and still serves its own

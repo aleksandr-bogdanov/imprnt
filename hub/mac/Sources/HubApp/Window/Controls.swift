@@ -33,7 +33,7 @@ struct StateMark: View {
     case .ok?: "checkmark.circle.fill"
     case .bad?: "exclamationmark.triangle.fill"
     case .on?: "circle.dotted.circle"
-    case .idle?, nil: "moon.zzz"
+    case .idle?, nil: "circle"
     }
   }
 
@@ -41,7 +41,7 @@ struct StateMark: View {
     switch state {
     case .ok?: .green
     case .bad?: .orange
-    case .on?: .accentColor
+    case .on?: Color.board
     case .idle?, nil: .secondary
     }
   }
@@ -85,6 +85,25 @@ struct ControlButton: View {
   }
 }
 
+/// A link drawn as the Board draws one: in its teal, never the system's blue.
+struct BoardLinkStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View { Drawn(configuration: configuration) }
+
+  private struct Drawn: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.isEnabled) private var enabled
+    @State private var hovering = false
+    var body: some View {
+      configuration.label
+        .foregroundStyle(enabled ? Color.board : Color.secondary)
+        .underline(hovering && enabled)
+        .opacity(configuration.isPressed ? 0.6 : 1)
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+    }
+  }
+}
+
 /// A press: its progress shown in place while the Board answers, pressed once, a yes asked first when the Board asks
 /// one (MA14 MA28).
 struct PressButton: View {
@@ -106,7 +125,7 @@ struct PressButton: View {
           .overlay { if busy { ProgressView().controlSize(.small) } }
       }
     )
-    .disabled(busy || action.disabled || !app.confirmed)
+    .disabled(busy || action.disabled || !app.confirmed || app.pressing(action))
   }
 
   @ViewBuilder private func styled(_ button: some View) -> some View {
@@ -258,7 +277,7 @@ struct RowMenu: View {
         } label: {
           Text(verbatim: a.label)
         }
-        .disabled(a.disabled || !app.confirmed || model.pressing.contains(owner + "/" + a.id))
+        .disabled(a.disabled || !app.confirmed || model.pressing.contains(owner + "/" + a.id) || app.pressing(a))
       case .link(let l):
         Button { app.open(l.path, browser: l.browser) } label: { Text(verbatim: l.label) }
       case .unsupported(_, let label, let path):

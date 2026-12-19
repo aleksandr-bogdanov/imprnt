@@ -7,9 +7,9 @@ import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
 
 /**
  * The Board's own headings of Status, which the API does not carry: the app draws Status's sections under the words
- * the Board's page uses.
+ * the Board's page uses; and the names of Status and Chats, for the window's menu before the Board has answered.
  */
-const BOARD_KEYS: LineKey[] = ["warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading"];
+const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusKindWarning", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 

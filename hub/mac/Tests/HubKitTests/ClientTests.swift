@@ -83,6 +83,15 @@ import Testing
     #expect(!reason.isEmpty && !reason.hasSuffix("."))
   }
 
+  /// A read the app gave up, as a page left, says nothing about the Board: it is no outage (MA07).
+  @Test func aCancelledReadIsNoOutage() async {
+    let t = FakeTransport { _ in throw URLError(.cancelled) }
+    guard case .cancelled = await BoardClient(address: address, transport: t).read("/chats", refresh: true) else { Issue.record("an outage"); return }
+    var reach = Reachability()
+    let looked = await Watch.look(BoardClient(address: address, transport: t), seen: Seen(), reach: &reach, wanted: Wanted(warnings: true, questions: true), now: .now)
+    #expect(looked.outage == nil && looked.summary == nil && looked.reach == nil)
+  }
+
   /// What the app does on its own sends only GETs: a look at the summary and a view read again (MA06 BD65).
   @Test func lookingSendsOnlyReads() async {
     let t = FakeTransport.board()

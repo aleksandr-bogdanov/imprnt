@@ -23,6 +23,8 @@ enum Place: Hashable {
   private(set) var summary: Summary?
   private(set) var summaryAt: Date?
   private(set) var looking = false
+  /// A look asked for while one was under way: it runs again once that one ends.
+  private var lookAgain = false
 
   // Finding the Board (MA05).
   private(set) var searching = false
@@ -35,6 +37,15 @@ enum Place: Hashable {
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
   @ObservationIgnored var openMain: (() -> Void)?
+  /// Started by the login item: the app starts in the menu bar, with no window (MA25).
+  @ObservationIgnored var startHidden = false
+  /// Whether the menu bar's panel is open: This Mac's programs are read while it or This Mac shows them.
+  var panelOpen = false {
+    didSet { if panelOpen { Task { await readServices() } } }
+  }
+  /// The presses under way, by Board, route and fields, wherever they were sent from: the window, the panel or a
+  /// notification. The same press is never sent twice at once.
+  private(set) var inFlight: Set<String> = []
   /// Whether the Mac lets this app notify: nil until it answers (MA16).
   private(set) var notificationsAllowed: Bool?
 
@@ -76,10 +87,11 @@ enum Place: Hashable {
         await look()
       }
     }
+    // This Mac's programs, read every 15 seconds while something shows them: each read runs the Hub's program.
     Task {
       while true {
-        await readServices()
         try? await Task.sleep(for: .seconds(15))
+        if panelOpen || place == .thisMac || place == .logs { await readServices() }
       }
     }
   }
@@ -91,7 +103,8 @@ enum Place: Hashable {
     if address != self.address {
       self.address = address
       client = BoardClient(address: address)
-      meta = nil; summary = nil; pages = [:]; outage = nil
+      meta = nil; summary = nil; summaryAt = nil; pages = [:]; outage = nil; inFlight = []
+      seen = Seen()
       reach = Reachability()
     }
     remembered.address = address
@@ -99,36 +112,50 @@ enum Place: Hashable {
     await look()
   }
 
+  /// Whether a client is still the one in use: an answer from a Board left since is dropped.
+  func current(_ asked: BoardClient) -> Bool { asked === client }
+
   private func probe() async {
     guard let client else { return }
-    switch await client.meta() {
+    let r = await client.meta()
+    guard current(client) else { return }
+    switch r {
     case .ok(let m):
       meta = m
       outage = nil
       seen = remembered.seen(machine: m.machine, address: client.address)
     case .failed(let o):
       outage = o
+    case .cancelled:
+      break
     }
   }
 
   /// One look at the summary: the menu bar's state, notifications posted and taken out, the Board gone or back.
   func look() async {
-    guard let client, !looking else { return }
+    guard let client else { return }
+    if looking { lookAgain = true; return }
     looking = true
-    defer { looking = false }
+    defer {
+      looking = false
+      if lookAgain { lookAgain = false; Task { await look() } }
+    }
+    // The Mac's answer about notifications comes first: what this look notifies is marked notified.
+    await alerts.ready()
     if meta == nil { await probe() }
     var reach = self.reach
     let r = await Watch.look(client, seen: seen, reach: &reach, wanted: Wanted(warnings: notifyWarnings, questions: notifyQuestions), now: .now)
+    guard current(client) else { return }
     self.reach = reach
     if let summary = r.summary {
       self.summary = summary
       summaryAt = .now
       if outage != nil { outage = nil }
-      if meta != nil {
+      if let m = meta {
         seen = r.seen
-        if let m = meta { remembered.keep(seen, machine: m.machine, address: client.address) }
-        alerts.post(r.post)
-        alerts.remove(r.remove)
+        remembered.keep(seen, machine: m.machine, address: client.address)
+        alerts.post(r.post, board: client.address)
+        alerts.remove(r.remove, board: client.address)
       }
     } else if let o = r.outage {
       // A Board that answers, but not with the API, is classed by its meta (MA07).
@@ -168,6 +195,30 @@ enum Place: Hashable {
 
   // MARK: - Pages
 
+  // MARK: - Presses
+
+  private func key(_ action: Action, on board: BoardAddress) -> String {
+    let fields = action.fields.keys.sorted().map { "\($0)=\(action.fields[$0]!.joined(separator: ","))" }.joined(separator: "&")
+    return board.shown + action.path + "?" + fields
+  }
+
+  /// Whether the same press is under way, from anywhere.
+  func pressing(_ action: Action) -> Bool {
+    guard let address else { return false }
+    return inFlight.contains(key(action, on: address))
+  }
+
+  /// Marks a press under way; false when the same one already is.
+  func begin(_ action: Action, on board: BoardAddress) -> Bool {
+    inFlight.insert(key(action, on: board)).inserted
+  }
+
+  func end(_ action: Action, on board: BoardAddress) {
+    inFlight.remove(key(action, on: board))
+  }
+
+  // MARK: - Pages
+
   func page(_ path: String) -> PageModel {
     if let p = pages[path] { return p }
     let p = PageModel(path: path, app: self)
@@ -184,7 +235,7 @@ enum Place: Hashable {
 
   /// A Board page's name as the Board's menu says it.
   func label(for path: String) -> String {
-    meta?.nav.first { $0.path == path }?.label ?? ""
+    meta?.nav.first { $0.path == path }?.label ?? (path == "/" ? Lines.navStatus : path == "/chats" ? Lines.navChats : "")
   }
 
   /// Reads the page shown again now (⌘R).
@@ -209,15 +260,18 @@ enum Place: Hashable {
   }
 
   /// Opens a Board path: in the window when the app draws it, otherwise in the browser.
+  /// A person's opening: the page is read as opened, and the window comes forward, from the panel or a notification too.
   func open(_ path: String, browser: Bool = false) {
     if browser || !native(path) { openInBrowser(path); return }
     let bare = PageModel.page(path)
+    page(bare).opened = true
     if bare == "/" || bare == "/chats" || meta?.nav.contains(where: { $0.path == bare }) == true {
       place = .page(bare); stack = []
     } else {
       if case .page("/chats") = place {} else { place = .page("/chats") }
       stack = [bare]
     }
+    showWindow()
   }
 
   func openInBrowser(_ path: String) {
@@ -236,23 +290,25 @@ enum Place: Hashable {
     }
   }
 
-  /// A press from a notification: the same press, its line notified when it is refused (MA18).
-  func pressFromNotification(_ action: Action) async {
-    guard let client else { return }
-    switch await client.press(action) {
+  /// A press from a notification: the same press, sent only to the Board the notification came from, its line
+  /// notified when it is refused or not sent (MA18). After a cold start it waits for the Board's first answer.
+  func pressFromNotification(_ action: Action, board: String) async {
+    for _ in 0..<40 where client == nil || (meta == nil && outage == nil) {
+      try? await Task.sleep(for: .milliseconds(500))
+    }
+    guard let client, let address else { alerts.say(Lines.macCannotReach); return }
+    guard address.shown == board else { alerts.say(Lines.macOtherBoard(address: board)); return }
+    guard begin(action, on: address) else { return }
+    let pressed = await client.press(action)
+    end(action, on: address)
+    switch pressed {
     case .answer(.said(let notice)) where notice.refused: alerts.say(notice.said)
     case .answer(.page(let v)) where v.base.notice?.refused == true: alerts.say(v.base.notice!.said)
     case .answer(.error(_, let words)): alerts.say(words)
+    case .answer: break
     case .noAnswer: alerts.say(Lines.macPressNoAnswer)
-    default: break
+    case .notSent: alerts.say(outage?.line(address) ?? Lines.macCannotReach)
     }
-    await look()
-  }
-
-  /// The menu bar's Check again and the like: the press, then the summary read again.
-  func pressFromMenu(_ action: Action) async {
-    let status = page("/")
-    await status.press(action, source: "menu:" + action.id)
     await look()
   }
 

@@ -26,6 +26,9 @@ import Observation
   var anchor: String?
   /// A press waiting for its yes (MA14).
   var asking: Asking?
+  /// Whether a person opened the page: only then is its first read an opening, which may start work on the Hub, as a
+  /// check of Status does. A page the app shows on its own, and an older part of a history, are read again (BD65).
+  var opened = false
 
   private var gate = ReadGate()
   private var everRead = false
@@ -43,19 +46,29 @@ import Observation
   /// A path without its query: what drafts belong to.
   static func page(_ path: String) -> String { String(path.split(separator: "?", maxSplits: 1).first ?? "") }
 
-  /// Reads the page: the first read as an opening, every later one as a read again, which starts nothing (BD65).
+  /// Reads the page: a person's first read as an opening, every other one as a read again, which starts nothing
+  /// (BD65). No read starts while a press waits for its answer, which shows the page as the press left it.
   func read(again forced: Bool? = nil) async {
-    guard let client = app.client, let started = gate.begin() else { return }
-    let again = forced ?? everRead
+    guard pressing.isEmpty, let client = app.client, let started = gate.begin() else { return }
+    let again = forced ?? (everRead || !opened || path.contains("history="))
     let result = again ? await Watch.again(client, path) : await client.read(path, refresh: false)
-    guard gate.end(started) else { return }
-    everRead = true
+    guard gate.end(started), app.current(client) else { return }
     switch result {
-    case .ok(let answer): take(answer, from: nil)
+    case .ok(let answer):
+      everRead = true
+      take(answer, from: nil)
     case .failed(let o):
+      everRead = true
       outage = o
       app.lost(o)
+    case .cancelled:
+      break
     }
+  }
+
+  /// A page a press elsewhere answered with: shown as read now.
+  func show(_ next: Page) {
+    view = next; readAt = .now; outage = nil; refused = nil; everRead = true
   }
 
   /// Moves to another part of the same page, such as older history: what was typed stays only on the same page.
@@ -69,26 +82,33 @@ import Observation
 
   /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28).
   func press(_ action: Action, source: String, form: String? = nil) async {
-    guard let client = app.client, !pressing.contains(source) else { return }
+    guard let client = app.client, !pressing.contains(source), app.begin(action, on: client.address) else { return }
     pressing.insert(source)
     said[source] = nil
     if let form { for key in said.keys where key.hasPrefix(form + "/") { said[key] = nil } }
+    let revision = form.map { drafts.revision(Self.formID($0)) }
     // An answer to a read begun before the press would show the page as it was before it.
     gate.invalidate()
     let pressed = await client.press(action)
+    app.end(action, on: client.address)
     pressing.remove(source)
+    guard app.current(client) else { return }
+    // A read begun while the press was out answers from before its answer.
+    gate.invalidate()
     switch pressed {
     case .answer(let answer):
-      take(answer, from: source, form: form)
+      take(answer, from: source, form: form, revision: revision)
     case .noAnswer:
       said[source] = Notice(code: .said, said: Lines.macPressNoAnswer, stays: true)
       await read()
     case .notSent:
-      if let o = app.outage { said[source] = Notice(code: .said, said: o.line(client.address), stays: true) }
+      said[source] = Notice(code: .said, said: (app.outage ?? .notABoard).line(client.address), stays: true)
     }
+    // What waits for a person may have changed: the menu bar and notifications follow at once.
+    await app.look()
   }
 
-  private func take(_ answer: Answer, from source: String?, form: String? = nil) {
+  private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil) {
     switch answer {
     case .page(let next):
       outage = nil; refused = nil; readAt = .now
@@ -97,24 +117,26 @@ import Observation
         place(notice, source: source, form: form)
       }
       // A form the Board took shows the Board's values again; a refused one keeps what was typed.
-      if let form, next.base.notice?.refused != true { drafts.saved(Self.formID(form)) }
+      if let form, let revision, next.base.notice?.refused != true { drafts.saved(Self.formID(form), at: revision) }
+      if Self.page(next.base.path) != Self.page(path), !next.base.path.isEmpty {
+        // A press answered with another page, as Reconnect on Chats answers with its chat: that page's own model
+        // takes it, and this one, its line beside the row, is read again.
+        app.page(next.base.path).show(next)
+        Task { await read(again: true) }
+        return
+      }
       keepPlace(next)
       if case .status(let top) = next, top.topOnly, case .status(let shown) = view {
         view = .status(shown.merging(top: top))
       } else {
         view = next
       }
-      if Self.page(next.base.path) != Self.page(path), !next.base.path.isEmpty {
-        // A press answered with another page, as a chat's job stop answers with its chat.
-        path = next.base.path
-        drafts.moved(to: Self.page(path))
-      }
     case .go(let to):
       app.open(to)
       Task { await read() }
     case .said(let notice):
       if let source { place(notice, source: source, form: form) }
-      if let form, !notice.refused { drafts.saved(Self.formID(form)) }
+      if let form, let revision, !notice.refused { drafts.saved(Self.formID(form), at: revision) }
       Task { await read() }
     case .error(_, let words):
       if let source { said[source] = Notice(code: .invalid, said: words, stays: true) }
@@ -132,6 +154,8 @@ import Observation
     guard case .chat(let new) = next, case .chat(let old) = view else { return }
     let order = (old.history?.messages ?? []).reversed().map(\.id)
     let newOrder = (new.history?.messages ?? []).reversed().map(\.id)
+    // The same messages lie where they lay: moving the list would only lose the reader's place inside a message.
+    guard newOrder != order else { return }
     anchor = Position.anchor(visible: visible, order: order, following: following, after: newOrder)
   }
 

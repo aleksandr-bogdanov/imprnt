@@ -62,6 +62,15 @@ import Testing
     try "new\n".write(to: file, atomically: true, encoding: .utf8)
     #expect(read(&tail) == true)
     #expect(tail.lines == ["new"])
+    // A character cut between two reads is whole once its line is.
+    let e = Array("é\n".utf8)
+    let g = try FileHandle(forWritingTo: file)
+    try g.seekToEnd(); try g.write(contentsOf: Data(e[0..<1])); try g.close()
+    #expect(read(&tail) == false)
+    let k = try FileHandle(forWritingTo: file)
+    try k.seekToEnd(); try k.write(contentsOf: Data(e[1...])); try k.close()
+    #expect(read(&tail) == true)
+    #expect(tail.lines == ["new", "é"])
     try FileManager.default.removeItem(at: file)
   }
 }

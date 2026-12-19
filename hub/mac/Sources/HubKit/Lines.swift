@@ -59,7 +59,16 @@ public enum Lines {
   public static let macFind = "Find"
   public static let macOpenInConsole = "Open in Console"
   public static let macNoLogLines = "This log has no lines yet."
+  public static let macPrograms = "Hub programs"
+  public static let macStopAsk = "Stop the Hub here? Its programs on this Mac stay stopped until you start them again."
+  public static func macNotRunning(program: String) -> String { "Not done: \(program) is not running. Start the Hub here first." }
+  public static func macServicesFailed(reason: String) -> String { "The Hub on this Mac did not answer: \(reason)" }
+  public static let macServicesSilent = "The Hub on this Mac did not answer within three minutes."
+  public static func macOtherBoard(address: String) -> String { "Not sent: this notification came from the Board at \(address), and the app now uses another Board." }
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
+  public static let navStatus = "Status"
+  public static let navChats = "Chats"
+  public static let statusKindWarning = "Warning:"
   public static let warningsHeading = "Warnings"
   public static let statusCutOffHeading = "Replies that stopped halfway"
   public static let providersHeading = "Providers"
