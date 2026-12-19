@@ -255,19 +255,15 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
 
 /**
  * The household's default machine beside its default setup (CH06): where a new chat runs when nobody names one, chosen
- * by name. A household with one machine has nothing to choose, so it reads as a line.
+ * by name. A household with one machine has nothing to choose, so it is not drawn.
  */
 function householdMachine(page: Page, v: SettingsView): string {
   const machines = v.machines ?? [];
   const chosen = v.agents.householdMachine ?? machines[0]?.machine;
-  const known = machines.some((m) => m.machine === chosen);
-  const label = t(page, "householdMachineLabel");
-  const body = machines.length > 1 || (chosen && !known)
-    ? `<form method="post" action="/presets/machine" class="form" data-group>${hiddenOf(v)}` +
-      field("household-machine", label, `<select id="household-machine" name="machine">${machineOptions(page, v, chosen)}</select>`, t(page, "householdMachineAbout")) +
-      `<div class="actions group-save"><button type="submit" formaction="/presets/machine#household-machine-at" formnovalidate>${t(page, "settingsSave")}</button></div></form>`
-    : `<div class="f"><span class="f-l">${label}</span><p>${t(page, "personMachineOnly", { machine: machines[0]?.name ?? line("personMachineMain") })}</p><p class="hint">${t(page, "householdMachineAbout")}</p></div>`;
-  return `<div id="household-machine-at" data-land="household-machine-at">${body}</div>`;
+  if (machines.length < 2 && (!chosen || machines.some((m) => m.machine === chosen))) return "";
+  return `<form method="post" action="/presets/machine" class="form" id="household-machine-at" data-group data-land="household-machine-at">${hiddenOf(v)}` +
+    field("household-machine", t(page, "householdMachineLabel"), `<select id="household-machine" name="machine">${machineOptions(page, v, chosen)}</select>`, t(page, "householdMachineAbout")) +
+    `<div class="actions group-save"><button type="submit" formaction="/presets/machine#household-machine-at" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
 /** The index of each engine's first setup. */

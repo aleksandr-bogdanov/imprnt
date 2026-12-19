@@ -85,7 +85,7 @@ test("[CH53] a chat whose channel is gone can be reconnected in words too, and a
   expect(h.discord.write(back.place, "111", "hi")).toBeNull();
 }, SLOW);
 
-test("[CH09][CH56] a channel made by hand in the chats' folder becomes a chat of the person who made it, with their defaults and no preview; one with a used name gets the next free number, and General says so", async () => {
+test("[CH09][CH56][CH06] a channel made by hand in the chats' folder becomes a chat of the person who made it, with their defaults and no preview; one with a used name gets the next free number, and General says so", async () => {
   const { h, mara } = await household();
   // Mara's own default is not the household's: another preset, another model it offers, another effort.
   const { setting } = await import("./test-chats.ts");
@@ -110,6 +110,11 @@ test("[CH09][CH56] a channel made by hand in the chats' folder becomes a chat of
   const args = h.t.engines.calls().at(-1)!.args;
   expect(args[args.indexOf("--model") + 1]).toBe("haiku");
   expect(args[args.indexOf("--effort") + 1]).toBe("low");
+  // With no machine of her own, a channel she makes by hand runs on the household's default machine (CH06).
+  setting(h, { householdMachine: "attic" });
+  h.discord.channel("herbs", 0, h.folders!.chats, "111");
+  expect(await until(h, async () => !!(await chatNamed(h, "herbs")), 40)).toBe(true);
+  expect((await chatNamed(h, "herbs"))!.machine).toBe("attic");
 }, SLOW);
 
 test("[CH09][IH15] missing View Audit Log holds only discovery: existing chats still answer and discovery resumes when granted", async () => {

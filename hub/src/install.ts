@@ -712,8 +712,9 @@ async function settingsStep(deps: InstallDeps, address: string): Promise<boolean
   // Pin the main machine's zone even when every default is accepted (IH12 BD10).
   await underSettingsLock(sql, () => saveSettings(deps.home.settings, {}, readSettings(deps.home.settings).version));
   // New chats run on the main machine until the household picks another on the Board; a choice made before is kept (CH06).
-  await underSettingsLock(sql, () => saveAgents(deps.home.settings, readSettings(deps.home.settings).version,
-    (a) => a.householdMachine === null ? setHouseholdMachine(a, deps.machine) : { agents: a, said: line("settingsSaved") }));
+  if (readSettings(deps.home.settings).agents.householdMachine === null) {
+    await underSettingsLock(sql, () => saveAgents(deps.home.settings, readSettings(deps.home.settings).version, (a) => setHouseholdMachine(a, deps.machine)));
+  }
   say(line("installSettingsHeader"), ...rows());
   let changed = false;
   for (;;) {
