@@ -5,7 +5,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 ## In one minute
 
 - The **Board** is the Hub's web page. It opens in a browser over **Tailscale**, with **no password**. `BD01` `BD03` [`X30`](000-everywhere.md)
-- After the install, the Board, the chats and the **Mac app** are **the only controls** of the Hub. The Mac app shows the Board's pages and sends its presses through the Board's **API**, which every page and press has, so the two never disagree ([`MA`](223-mac-app.md)). `BD61` `BD62`
+- After the install, the Board, the chats and the **Mac app** are **the only controls** of the Hub. The Mac app reads and presses through the Board's **API**, which runs the same reads and press handlers as the pages, so the two never disagree ([`MA`](223-mac-app.md)). `BD61` `BD62`
 - Some Board buttons work **without the chat's agent**: **stop** a worker or a council, **cancel** a move, **change a chat's setup**, **stop or restart a chat**. [`X16`](000-everywhere.md) `BD52` `BD53` `BD54` `BD55` `BD59`
 - **Status** answers 2 questions: what needs action **now** (warnings), and how the **providers and machines** do over time. `BD15`
 - A **warning** stays until its cause is gone. Nothing clears itself. `BD23`
@@ -43,7 +43,8 @@ flowchart TD
 > - `BD55` chat moves are not built, so there is no running move to cancel.
 > - `BD01` `BD06` `BD10` `BD14` `BD26` `BD29` `BD31` `BD36` `BD37` `BD43`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `BD35` a chat's page showing its setup as the chat really runs it has tagged tests, but is not yet verified in full; a value nothing records saying "not recorded" is done.
-> - `BD61` `BD62` `BD63` `BD64` `BD65` `BD66` `BD67`: the API, the one view per page and the Logs page are not built.
+> - `BD61` `BD62` `BD63` `BD64` `BD65` `BD66` `BD67` `BD68`: the API and the Logs page are not built.
+> - `BD61`: the first version of the API has Status, Chats, a chat's page and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); Settings' tabs come next, then the rest.
 
 ## Where does it live, and how do I open it?
 
@@ -105,15 +106,16 @@ flowchart TD
 
 ## What does the API give a program?
 
-The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is the Board itself, as data.
+The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is added beside the Board's pages and changes none of them.
 
-- Every Board page answers as data at **`GET /api/v1` followed by the page's own address**, with the same query, for example `/api/v1/chats/12?before=300`. Every Board press answers at **`POST /api/v1` followed by the press's own address**, with the **same fields** as the Board's form, sent as JSON, `version` included where the form has it ([`BD46`](218-the-board.md)). A press is answered with the view of the page the Board answers that press with, its line in it. The routes a machine uses to join, sync or fetch ([`IH22`](200-install-hub.md) [`SY01`](213-vault-sync.md) [`SE04`](219-secrets.md)) and a browser's sign-in returns are not part of the API. One route table serves the pages and the API, so a page or press without its API twin cannot be added. 🔲 `BD61`
-- Each page has **one view**: what the page shows and offers, decided once. Its lines are worded from the catalog, its times worded in the household's zone beside their exact value, and each press it offers carries its label, its route and its fields. The HTML page is drawn from that view, and the API answers with it, so a line, a button or a choice cannot differ between the two. A test holds every line and every press of each view to its HTML page. 🔲 `BD62`
-- The API checks its caller **as every route does** ([`BD03`](218-the-board.md)): the Board's own name in the request, and no press sent from another website. A press is taken only as JSON, which a page of another website cannot send without asking first, and the Board never says yes to that. Anything refused gets **"not found"** and changes nothing. 🔲 `BD63`
-- Every answer that is no view carries **one catalog line**: "not found" for a route, a chat or a press that is not there, and the store's line while the database does not answer, with the code that says to try again. A press the Hub refuses, such as a stale save, is answered with its page and its line, marked as refused. 🔲 `BD64`
-- The API has a **summary** for a program that looks often: the last check and whether one runs, the warnings as Status words them with their presses, the questions waiting for a yes, and the cut-off turns waiting for their person. The summary, and any read a program marks as a read again, **start nothing**: no check, no backup job and no engine check. Opening Status still starts a check older than its limit (`BD44`). 🔲 `BD65`
+- A Board page answers as data at **`GET /api/v1` followed by the page's own address**, with the same query, for example `/api/v1/chats/12?before=-300`. A Board press answers at **`POST /api/v1` followed by the press's own address**, with the **same fields** as the Board's form, sent as JSON, `version` included where the form has it ([`BD46`](218-the-board.md)). A press is answered with the page the Board answers that press with, as data, its line in it. A page or press the API does not have yet answers "not found" before anything runs. The routes a machine uses to join, sync or fetch ([`IH22`](200-install-hub.md) [`SY01`](213-vault-sync.md) [`SE04`](219-secrets.md)) and a browser's sign-in returns are not part of the API. 🔲 `BD61`
+- An API answer is drawn from the **same reads and the same press handlers** as its page, so what it says and what a press does cannot differ from the page. Its lines are the catalog's, worded as the page words them, its times worded in the household's zone beside their exact value, and each press it offers carries its label, its route and its fields. Where a page still decides in its HTML which presses it offers or how it words a line, a test holds the API's answer to the page **both ways**: every line and press of the answer is on the page, and every press of the page is in the answer, with the same fields. 🔲 `BD62`
+- The API checks its caller **as every route does** ([`BD03`](218-the-board.md)): the Board's own name in the request, and no press sent from another website. A browser says where a press comes from; a program that is no browser, such as the Mac app, sends neither `Origin` nor `Sec-Fetch-Site`, and is served when it uses the Board's own name. A press is taken only as JSON, which a page of another website cannot send without asking first, and the Board never says yes to that. Anything refused gets **"not found"** and changes nothing, and a test keeps a press from another website refused. 🔲 `BD63`
+- Every answer that is no page carries **a code and one catalog line**: `missing` with "not found" for a route, a chat or a press that is not there, and `unavailable` with the store's line while the database does not answer, to be tried again. A press the Hub refuses is answered with its page and its line, and the code `stale` for a save over a newer change ([`BD46`](218-the-board.md)) or `invalid` for a value refused. 🔲 `BD64`
+- The API has a **summary** for a program that looks often: the last check and whether one runs, the warnings as Status words them with their presses, the questions waiting for a yes, and the cut-off turns waiting for their person. The summary, and any read a program marks as a read again, **start nothing**: no check, no backup job, no engine check and no backup tool. Opening Status still starts a check older than its limit (`BD44`). A summary that could not read the database says so, and never says that nothing is wrong. 🔲 `BD65`
 - The Board has a **Logs** page: the main machine's Hub log and each of its programs' logs, one at a time, their newest 500 lines, read from at most the last 256 KiB of the file. It shows the lines as the log holds them. 🔲 `BD66`
-- The API says **what it is** at `/api/v1/meta`: its version, the Hub's version, the main machine, the household's time zone, and the Board's pages with their names, as the Board's menu lists them. A program that finds no `/api/v1/meta` knows the Board is older than the API. 🔲 `BD67`
+- The API says **what it is** at `/api/v1/meta`: its version, the Hub's version, the main machine, the household's time zone, the Board's pages with their names as the Board's menu lists them, and which of them the API has. A program that finds no `/api/v1/meta` knows the Board is older than the API. 🔲 `BD67`
+- Settings save **one tab at a time**, as the Board's form does: a save names its tab and the settings version it was read with, and a save over a newer change is refused whole ([`BD46`](218-the-board.md)). 🔲 `BD68`
 
 ## What does Settings show?
 
@@ -220,7 +222,7 @@ The build turns each of these into an automated test.
 - Let older history move to the backups, then press **Older** until it ends: the last line names the date history moved to the backups.
 - Make 2 Discord people's Generals on one machine: the Chats table shows General for each, with its person beside it, and no machine is added to the name.
 - Write in a chat on a plan: its page and Status show its cost this week, marked at API prices.
-- Read every page of a seeded Board through the API and as HTML: each view's lines and presses are all on its page.
+- Read Status, Chats and a chat's page of a seeded Board through the API and as HTML: the lines and presses match both ways.
 - Send a press to the API from a page of another website: it gets not found, and nothing changes.
 - Poll the summary every 10 seconds for two hours: no check runs but the hourly one.
 - Ask a chat to run a command that sleeps for an hour, and press **Stop** on its page: the turn ends, and the chat asks before anything runs again. Press **Restart**: the chat's engine starts again, and the next message gets an answer.

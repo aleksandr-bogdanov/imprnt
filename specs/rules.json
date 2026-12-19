@@ -6494,10 +6494,16 @@
   "BD66": {
     "page": "218-the-board.md",
     "heading": "What does the API give a program?",
-    "unit": "H16",
+    "unit": "later",
     "test": "auto"
   },
   "BD67": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD68": {
     "page": "218-the-board.md",
     "heading": "What does the API give a program?",
     "unit": "H16",
@@ -7337,7 +7343,7 @@
   "MA09": {
     "page": "223-mac-app.md",
     "heading": "What does it show?",
-    "unit": "H16",
+    "unit": "later",
     "test": "auto"
   },
   "MA10": {
@@ -7373,7 +7379,7 @@
   "MA15": {
     "page": "223-mac-app.md",
     "heading": "What does it show?",
-    "unit": "H16",
+    "unit": "later",
     "test": "auto"
   },
   "MA16": {
@@ -7415,12 +7421,42 @@
   "MA22": {
     "page": "223-mac-app.md",
     "heading": "What does it show about this Mac?",
-    "unit": "H16",
+    "unit": "later",
     "test": "auto"
   },
   "MA23": {
     "page": "223-mac-app.md",
     "heading": "What does it show about this Mac?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MA24": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA25": {
+    "page": "223-mac-app.md",
+    "heading": "Where does it live, and how do I get it?",
+    "unit": "later",
+    "test": "auto"
+  },
+  "MA26": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA27": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA28": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
     "unit": "H16",
     "test": "auto"
   }

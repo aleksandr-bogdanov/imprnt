@@ -32,6 +32,9 @@ export const UNITS: Record<string, UnitMapping> = {
   X29: u("H1"), X30: u("H1"), X31: u(1), X32: u("H14"), X33: u(8), X34: manual("H3", "needs the throwaway Discord server and Telegram bot; the orchestrator runs it at the end of each unit that shows on them"), X35: u("H3"), X36: u("H11c"),
   X37: u(1), X38: u(2), X39: u(4), X40: u("H3"), X41: u(1), X42: u("H12"), X43: u("H8b"),
 
+  // 218 and 223: what the Mac app's first version leaves for later.
+  BD66: u("later"), MA09: u("later"), MA15: u("later"), MA22: u("later"), MA23: u("later"), MA25: u("later"),
+
   // 100 Set up a vault
   SU01: u(8), SU02: u(8), SU03: u(1), SU04: u(1), SU05: u(8), SU07: u(1), SU08: u(1), SU09: u(8), SU10: u(1), SU11: u(1),
   SU13: u(1), SU15: u(1), SU16: u(8), SU17: u(8), SU19: u(8), SU20: u(8), SU21: u(8), SU24: u(1), SU25: u(8),
