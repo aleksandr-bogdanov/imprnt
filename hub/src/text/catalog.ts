@@ -4,6 +4,7 @@
 // Hub has no button for yet; showing one on the Board adds one to the Board's gap count (X03).
 
 import { board, cli, cliGap, gap, type Entry } from "./entry.ts";
+import { MAC_LINES } from "./catalog-mac.ts";
 import { CHAT_LINES } from "./catalog-chats.ts";
 import { CUTOFF_LINES } from "./catalog-cutoff.ts";
 import { SESSION_LINES } from "./catalog-sessions.ts";
@@ -30,6 +31,7 @@ import { BOARD_PAGES_LINES } from "./catalog-board-pages.ts";
 
 const LINES = {
   ...VOICE_LINES,
+  ...MAC_LINES,
   // The CLI (IH24).
   usage: cli([
     "imprnt Hub: the household's chats, on top of imprnt Core.",
@@ -41,6 +43,7 @@ const LINES = {
     "  imprnt hub chats               run the household's chats: read Discord and Telegram, answer, post",
     "  imprnt hub mcp                 serve the Hub's own MCP tools over stdio, for an engine",
     "  imprnt hub restore --recovery <file> [--machine <name>]   bring this machine back from the backup, with the recovery file",
+    "  imprnt hub services [start|stop|restart <part>] --json   this machine's Hub programs and logs, for the Mac app",
     "",
     "  --home <folder>                the Hub's home (settings, passwords, logs); IMPRNT_HUB_HOME sets it too",
   ].join("\n")),
