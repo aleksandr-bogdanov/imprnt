@@ -22,12 +22,13 @@ import { fileLog } from "./log.ts";
 import type { Machine } from "./prerequisites.ts";
 import { FakeRunner, realRunner, type Runner } from "./runner.ts";
 import { fakeServices, type Services } from "./services.ts";
-import { managerServices } from "./service-manager.ts";
+import { macHelperPath, managerServices } from "./service-manager.ts";
+import { hubServices } from "./mac-app.ts";
 import { serviceBun } from "./service-bun.ts";
 import { connect } from "./store/postgres.ts";
 import { FakeTailscale, realTailscale, type Tailscale } from "./tailscale.ts";
 import { line, type Line, type LineKey } from "./text/catalog.ts";
-import { ask, endAnswer, show } from "./text/out.ts";
+import { ask, endAnswer, reply, show } from "./text/out.ts";
 import { said } from "./text/said.ts";
 import { joinedTo, thisMachine } from "./machines/joined.ts";
 import { parseRecovery } from "./backup/keys.ts";
@@ -48,7 +49,7 @@ import { openRouterModels } from "./engines/openrouter.ts";
 // chooses the seams: IMPRNT_HUB_FAKES=1 picks the fake services, the fake Tailscale and the fake memory probe, as every
 // test sets it. Its runner only records commands, so its install takes a person at a terminal on every platform alike.
 
-const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "mcp", "tool", "core", "restore", "help"];
+const COMMANDS = ["uninstall", "install", "check", "board", "chats", "repair", "update", "mcp", "tool", "core", "restore", "services", "help"];
 
 interface Seams { services: (home: Home) => Services; tailscale: Tailscale; runner: Runner; probe: MemoryProbe; terminal?: () => boolean }
 
@@ -159,6 +160,18 @@ async function run(argv: string[]): Promise<number> {
   if (command === undefined || command === "help" || command === "--help") { show("out", line("usage")); return 0; }
   if (!COMMANDS.includes(command)) throw new HubError("BAD_ARGUMENTS", line("unknownCommand", { word: command, words: COMMANDS.join(", ") }));
   const { home, rest } = homeOf(args);
+  // The Mac app's view of this machine's programs (MA20): it reads and changes nothing else, and needs no home.
+  if (command === "services") {
+    const services = () => {
+      const programs = hostPrograms(process.env);
+      const hub = { bun: serviceBun(programs.path), cli: import.meta.path };
+      return process.env.IMPRNT_HUB_FAKES === "1" ? seams(programs, hub).services(home)
+        : managerServices({ platform: process.platform, home, hub, programs, clock: systemClock, interactive: false });
+    };
+    const answer = await hubServices({ home, services, helper: () => process.platform !== "darwin" || existsSync(macHelperPath({ home })) }, rest);
+    reply({ ...answer });
+    return 0;
+  }
   // An existing home's values move into the secret store once, before any program of the Hub reads them (decision 1).
   if (command !== "install" && existsSync(home.root)) moveOldValues(home);
   const programs: Machine = hostPrograms(process.env);

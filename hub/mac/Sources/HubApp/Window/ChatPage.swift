@@ -51,9 +51,13 @@ struct ChatHead: View {
           }
           Text(verbatim: view.name).font(.title2.weight(.semibold)).textSelection(.enabled)
           HStack(spacing: 8) {
-            StateMark(state: view.state.state, line: view.state.line)
-            if let asOf = view.state.asOf { Text(verbatim: asOf).font(.caption).foregroundStyle(.secondary) }
-            if let again = view.state.readAgain { ControlButton(control: .link(again), model: model, source: "state/" + again.id) }
+            StateMark(state: view.state.state, line: view.state.line).fixedSize()
+            if let asOf = view.state.asOf { Text(verbatim: asOf).font(.caption).foregroundStyle(.secondary).fixedSize() }
+            if let again = view.state.readAgain {
+              ControlButton(control: .link(again), model: model, source: "state/" + again.id)
+                .buttonStyle(.link)
+                .font(.caption)
+            }
           }
           .textSelection(.enabled)
         }
@@ -149,21 +153,26 @@ struct MessageRow: View {
             Label(mark, systemImage: "scissors").font(.caption).foregroundStyle(.orange)
           }
         }
-        if let answer = message.answer {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: answer.who).font(.caption.weight(.semibold))
-            MessageText(text: answer.text).foregroundStyle(.secondary).lineLimit(3)
-          }
-          .padding(.leading, 8)
-          .overlay(alignment: .leading) { Rectangle().fill(.quaternary).frame(width: 2) }
-        }
         MessageText(text: message.text)
+        if let answer = message.answer {
+          // The answer the Hub gave to this message, under it.
+          HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "arrowshape.turn.up.left.fill").foregroundStyle(.tint).imageScale(.small)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(verbatim: answer.who).font(.callout.weight(.semibold))
+              MessageText(text: answer.text)
+            }
+          }
+          .padding(10)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+        }
       }
       .textSelection(.enabled)
       Spacer(minLength: 0)
     }
     .padding(.vertical, 5)
-    .contextMenu { CopyButton(text: message.text) }
+    .contextMenu { CopyButton(text: [message.text, message.answer?.text].compactMap { $0 }.joined(separator: "\n\n")) }
   }
 }
 
@@ -265,16 +274,21 @@ struct ChatInspector: View {
   }
 }
 
+/// A list of the setup, such as its permissions: folded under its label, which says how many it holds.
 struct ListedRow: View {
   let listed: ChatView.Setup.Listed
+  @State private var open = false
 
   var body: some View {
-    LabeledContent {
-      VStack(alignment: .trailing, spacing: 2) {
-        ForEach(listed.list, id: \.self) { Text(verbatim: $0).textSelection(.enabled) }
+    DisclosureGroup(isExpanded: $open) {
+      VStack(alignment: .leading, spacing: 3) {
+        ForEach(listed.list, id: \.self) { Text(verbatim: $0).font(.system(.callout, design: .monospaced)) }
       }
+      .textSelection(.enabled)
+      .frame(maxWidth: .infinity, alignment: .leading)
     } label: {
       Text(verbatim: listed.label)
     }
+    .contextMenu { CopyButton(text: listed.list.joined(separator: "\n")) }
   }
 }

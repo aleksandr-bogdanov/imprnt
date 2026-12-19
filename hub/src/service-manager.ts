@@ -37,6 +37,19 @@ export interface ManagerDeps {
   rootUid?: number;
   /** What runs the manager; the program on `programs.path` unless a test hands one. */
   run?: Manager;
+  /**
+   * False where no person is at a terminal to type a password, as for the Mac app (MA20): a change that would need the
+   * administrator's prompt is refused as the helper's refusal instead.
+   */
+  interactive?: boolean;
+}
+
+/** Where the Mac's service helper of this home lives: the system's helper folder, or the test fakes' stand-in. */
+export function macHelperPath(d: Pick<ManagerDeps, "home" | "uid" | "daemonDirectory" | "helperDirectory">): string {
+  const fakes = process.env.IMPRNT_HUB_FAKES === "1";
+  const directory = d.daemonDirectory ?? (fakes ? join(d.home.root, "fake-daemons") : "/Library/LaunchDaemons");
+  const helperDirectory = d.helperDirectory ?? (fakes ? join(dirname(directory), "PrivilegedHelperTools") : "/Library/PrivilegedHelperTools");
+  return join(helperDirectory, macHelperName(d.home, d.uid ?? process.getuid?.() ?? 0));
 }
 
 /** The update's own transient unit, which ends by itself and is no part of the setup to stop. */
@@ -140,9 +153,8 @@ export function managerServices(d: ManagerDeps): Services {
       if (!/^[a-zA-Z0-9_/. -]+$/.test(s)) throw new ServiceError({ key: "repairCauseHelperPath" });
       return s.replace(/ /g, "\\ ");
     };
-    const helperDirectory = d.helperDirectory ?? (process.env.IMPRNT_HUB_FAKES === "1"
-      ? join(dirname(directory), "PrivilegedHelperTools") : "/Library/PrivilegedHelperTools");
-    const helper = join(helperDirectory, helperName);
+    const helper = macHelperPath({ ...d, uid, daemonDirectory: directory });
+    const helperDirectory = dirname(helper);
     const fakes = process.env.IMPRNT_HUB_FAKES === "1";
     const rootUid = d.rootUid ?? (fakes ? process.getuid!() : 0);
     /**
@@ -207,6 +219,7 @@ export function managerServices(d: ManagerDeps): Services {
      * in place is kept and only its rule is put back, so its pinned install folder stays the one its definitions name.
      */
     const provision = async (ruleOnly = false, signal?: AbortSignal) => {
+      if (d.interactive === false) throw new ServiceError({ key: "repairCauseHelperRefused" });
       const rule = join(d.home.services, "sudoers");
       const source = join(d.home.services, "service-helper");
       writeInHome(d.home, rule, grant());

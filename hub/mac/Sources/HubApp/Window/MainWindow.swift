@@ -74,10 +74,9 @@ struct SidebarEntry: View {
         HStack {
           Label(entry.label, systemImage: Self.symbol(entry))
           Spacer(minLength: 4)
-          ViewThatFits {
-            Text(verbatim: Lines.macOpensInBrowser).font(.caption).foregroundStyle(.tertiary)
-            Image(systemName: "arrow.up.forward.square").foregroundStyle(.tertiary)
-          }
+          Image(systemName: "arrow.up.forward.square")
+            .foregroundStyle(.tertiary)
+            .accessibilityLabel(Lines.macOpensInBrowser)
         }
         .contentShape(Rectangle())
       }

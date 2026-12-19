@@ -18,6 +18,7 @@ export const MAC_LINES = {
   macBoardAddress: board("Board address"),
 
   // The menu bar and its panel (MA08).
+  macAppName: board("imprnt Hub"),
   macFine: board("Nothing needs you. Checked {time}"),
   macNeedsYou: board("{n} things need you"),
   macCannotReach: board("Cannot reach the Board"),

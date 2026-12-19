@@ -156,6 +156,7 @@ struct LogView: View {
           }
           .pickerStyle(.menu)
         }
+        if current != nil {
         Button { paused.toggle() } label: {
           if paused { Label(Lines.macFollow, systemImage: "play.fill") } else { Label(Lines.macPause, systemImage: "pause.fill") }
         }
@@ -167,7 +168,7 @@ struct LogView: View {
           Label(Lines.macOpenInConsole, systemImage: "terminal")
         }
         .help(Lines.macOpenInConsole)
-        .disabled(current == nil)
+        }
       }
     }
     .task(id: current?.path) {

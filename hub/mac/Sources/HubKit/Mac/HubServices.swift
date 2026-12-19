@@ -43,9 +43,6 @@ public struct ServicesAnswer: Decodable, Sendable, Hashable {
 public actor HubServices {
   public enum Change: String, Sendable { case start, stop, restart }
 
-  /// The Hub's command, found once in the person's login shell, where the install put it on the PATH.
-  private var found: String??
-
   public init() {}
 
   public func read() async -> ServicesAnswer {
@@ -56,19 +53,10 @@ public actor HubServices {
     await run(["services", change.rawValue] + (part.map { [$0] } ?? []) + ["--json"])
   }
 
-  private func command() async -> String? {
-    if let found { return found }
-    let out = await Run.output("/bin/zsh", ["-lc", "command -v imprnt-hub"], within: 10)
-    let path = out.flatMap { String(data: $0, encoding: .utf8) }?.trimmingCharacters(in: .whitespacesAndNewlines)
-    let result = (path?.hasPrefix("/") ?? false) ? path : nil
-    found = .some(result)
-    return result
-  }
-
+  /// The Hub's command through the person's login shell, where the install put it on the PATH with Bun beside it. A
+  /// shell that does not find it, or an answer that is no JSON, means the Hub is not installed here.
   private func run(_ args: [String]) async -> ServicesAnswer {
-    guard let program = await command() else { return ServicesAnswer(hub: false, said: Lines.macNoHub) }
-    // Through the login shell, so the Hub finds Bun and its programs on the PATH the install set.
-    let quoted = ([program] + args).map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }.joined(separator: " ")
+    let quoted = (["imprnt-hub"] + args).map { "'" + $0.replacingOccurrences(of: "'", with: "'\\''") + "'" }.joined(separator: " ")
     guard let r = await Run.result("/bin/zsh", ["-lc", "exec " + quoted], within: 180), let answer = ServicesAnswer.parse(r.out) else {
       return ServicesAnswer(hub: false, said: Lines.macNoHub)
     }

@@ -16,8 +16,9 @@ struct ChatsPage: View {
     List(selection: $selected) {
       if !view.held.isEmpty || !view.gone.isEmpty {
         Section {
-          ForEach(view.gone) { ItemRow(model: model, item: $0, symbol: "link.badge.plus").tag("item:" + $0.id) }
-          ForEach(view.held) { ItemRow(model: model, item: $0, symbol: "tray.full").tag("item:" + $0.id) }
+          // A gone channel's item has its chat's id, as its chat's row does: each list keeps an identity of its own.
+          ForEach(view.gone, id: \.goneKey) { ItemRow(model: model, item: $0, symbol: "link.badge.plus").tag($0.goneKey) }
+          ForEach(view.held, id: \.heldKey) { ItemRow(model: model, item: $0, symbol: "tray.full").tag($0.heldKey) }
         }
       }
       if let columns = view.columns, !rowsShown.isEmpty {
@@ -73,6 +74,11 @@ struct ChatsPage: View {
   }
 }
 
+private extension Item {
+  var goneKey: String { "gone/" + id }
+  var heldKey: String { "held/" + id }
+}
+
 /// A chat's own page, which the Board's chat row links to by its number (the row carries no link of its own).
 func chatLink(_ row: ChatRow) -> BoardLink {
   BoardLink(id: "open", label: row.name, path: "/chats/\(row.chat)", browser: false)
@@ -85,7 +91,7 @@ struct ChatColumns: View {
   var body: some View {
     HStack(spacing: 12) {
       Text(verbatim: columns.chat).frame(maxWidth: .infinity, alignment: .leading)
-      Text(verbatim: columns.state).frame(width: 190, alignment: .leading)
+      Text(verbatim: columns.state).frame(width: 210, alignment: .leading)
       Text(verbatim: columns.runsOn).frame(width: 130, alignment: .leading)
       Text(verbatim: columns.last).frame(width: 130, alignment: .trailing)
     }
@@ -101,6 +107,7 @@ struct ChatLine: View {
   let row: ChatRow
 
   var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
     HStack(spacing: 12) {
       HStack(spacing: 9) {
         Image(systemName: Self.platformSymbol(row.platform))
@@ -117,20 +124,21 @@ struct ChatLine: View {
         StateMark(state: row.state.state, line: row.state.line)
         if let switching = row.switching { Text(verbatim: switching).font(.caption).foregroundStyle(.secondary) }
       }
-      .frame(width: 190, alignment: .leading)
+      .frame(width: 210, alignment: .leading)
       Text(verbatim: ([row.runsOn] + row.runsOnMore).joined(separator: ", "))
         .foregroundStyle(.secondary)
-        .frame(width: 130, alignment: .leading)
+        .frame(width: 150, alignment: .leading)
       HStack(spacing: 6) {
         Text(verbatim: row.lastLine).foregroundStyle(.secondary).monospacedDigit()
         ForEach(row.controls) { ControlButton(control: $0, model: model, source: row.id + "/" + $0.id) }
       }
-      .frame(width: 130, alignment: .trailing)
+      .frame(width: 170, alignment: .trailing)
     }
     .lineLimit(1)
     .padding(.vertical, 3)
-    .overlay(alignment: .bottomLeading) {
-      ForEach(row.controls) { SaidLine(model: model, source: row.id + "/" + $0.id) }
+    .help(row.state.line)
+    // A press on the row, such as Reopen, says what it got beside the row.
+    ForEach(row.controls) { SaidLine(model: model, source: row.id + "/" + $0.id) }
     }
   }
 
