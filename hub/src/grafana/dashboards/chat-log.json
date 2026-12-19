@@ -219,7 +219,7 @@
           "format": "time_series",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select $__timeGroupAlias(at, $__interval), level as metric, count(*) as \"{{t:gfColLines}}\" from hub_v1_chat_log where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($level) or level in ($level)) and ('__all__' in ($source) or source in ($source)) and line ilike '%' || '$search' || '%' group by 1, 2 order by 1"
+          "rawSql": "select $__timeGroupAlias(at, $__interval), level as metric, count(*) as \"{{t:gfColLines}}\" from hub_v1_chat_log where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($level) or level in ($level)) and ('__all__' in ($source) or source in ($source)) and line ilike '%' || ${search:sqlstring} || '%' group by 1, 2 order by 1"
         }
       ],
       "fieldConfig": {
@@ -276,7 +276,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select at, line, level, chat, person, source from hub_v1_chat_log where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($level) or level in ($level)) and ('__all__' in ($source) or source in ($source)) and line ilike '%' || '$search' || '%' order by at desc limit 2000"
+          "rawSql": "select at, line, level, chat, person, source from hub_v1_chat_log where $__timeFilter(at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($level) or level in ($level)) and ('__all__' in ($source) or source in ($source)) and line ilike '%' || ${search:sqlstring} || '%' order by at desc limit 2000"
         }
       ],
       "fieldConfig": {
