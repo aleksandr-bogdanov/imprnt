@@ -274,7 +274,7 @@ export function startChats(given: ChatsDeps): Chats {
       if (parts.read) {
         await discordDue();
         // Each download on its own: one that takes long holds up no step and no other file (MS30).
-        const files = { sql, clock, home: deps.home, machine: deps.machine, apps: deps.apps, signal: abort.signal };
+        const files = { sql, clock, log: deps.log, home: deps.home, machine: deps.machine, apps: deps.apps, signal: abort.signal };
         for (const f of await dueFiles(files)) once(fetching, f.id, "file", () => fetchFile(files, f));
         // Each voice note's transcription on its own, beside the downloads (VN05), and the delete setting (VN33).
         for (const id of await dueVoices(voices)) once(transcribing, id, "voice", () => transcribeVoice(voices, id));

@@ -156,7 +156,7 @@ async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; outside: s
   await h.run(2);
   const [f] = await h.sql`select f.saved_at, f.tries, f.cause from files f join messages m on m.id = f.message where m.kind = 'replied'`;
   expect([f.saved_at, f.tries]).toEqual([null, 1]);
-  expect(f.cause).toEndWith("is behind a link, so nothing was saved there");
+  expect(f.cause).toBe("the destination is a link, so the file was not saved");
   expect(readdirSync(outside)).toEqual([]);
   return { h, chat: dc!.id, outside, files };
 }

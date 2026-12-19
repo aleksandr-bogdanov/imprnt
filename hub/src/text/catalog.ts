@@ -676,6 +676,8 @@ const LINES = {
   logPostFailed: board("A post in {chat} failed after {count} tries: {reason}"),
   logPostWaits: board("A post in {chat} waits {seconds} s for the platform's rate limit to reset."),
   logPostGone: board("A message of the Hub's in {chat} was deleted in the chat, so it is no longer updated."),
+  logPostRefused: board("A post in {chat} was refused for its form, so it is not tried again: {reason}"),
+  logFileFailed: board("A file in {chat} was not saved: {reason}"),
   logReadWaits: board("Reading {platform} waits {seconds} s for its rate limit to reset."),
   // Page 204 and the Board's chat pages, kept in a file of their own so no source file grows past the size at which Bun
   // keeps a cache of it in the account's home.

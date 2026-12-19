@@ -9,7 +9,7 @@ import { line, type LineKey } from "../text/catalog.ts";
 import type { ChatApp, FileKind, Incoming, IncomingFile, Platform, Replied } from "./app.ts";
 import { asJob } from "./jobs.ts";
 import { storeLine, toGeneral, type ChatRow } from "./posts.ts";
-import { causeOf, downloadFailed, mediaArrived, saveBytes, tooBig } from "../voice/media.ts";
+import { downloadFailed, fileCause, mediaArrived, saveBytes, tooBig } from "../voice/media.ts";
 
 // How a message gets in (MS01 MS02 MS03 MS04 MS26): stored before anything else happens, with its received stamp and
 // the time the person sent it, once however often the platform sends it. A stranger's message reaches no chat.
@@ -171,7 +171,7 @@ export async function storeBackground(sql: SQL, chat: number, text: string, at: 
   return rows[0]!.id;
 }
 
-export interface FileDeps { sql: SQL; clock: Clock; home: Home; machine: string; apps: Partial<Record<Platform, ChatApp>>; signal?: AbortSignal }
+export interface FileDeps { sql: SQL; clock: Clock; log: Log; home: Home; machine: string; apps: Partial<Record<Platform, ChatApp>>; signal?: AbortSignal }
 
 /** The files not saved yet whose next try is due, with what their lines and warnings name (MS30 VN16). */
 export async function dueFiles(deps: FileDeps): Promise<any[]> {
@@ -196,20 +196,25 @@ export async function fetchFile(deps: FileDeps, f: any): Promise<void> {
   const stop = new AbortController();
   const signal = deps.signal ? AbortSignal.any([stop.signal, deps.signal]) : stop.signal;
   await asJob(sql, { chat: Number(f.chat), kind: "file", label: line("jobFile"), machine: deps.machine, at: deps.clock.now() }, stop, async () => {
-    let path: string;
+    // A try that fails is stored with a fixed cause; its own words go to the log (X03 X18).
+    const failed = async (e: unknown, stage: "download" | "save") => {
+      deps.log.write("warning", "logFileFailed", { chat: f.chat_name, reason: String((e as Error)?.message ?? e) });
+      await downloadFailed(sql, deps, readSettings(deps.home.settings).settings, f, fileCause(e, stage, f.platform), deps.clock.now());
+    };
+    let bytes: Uint8Array;
     try {
       // A file the chat sent, which a reply carries, is taken from the store as it was sent (MS31 VN26).
-      const bytes = f.upload !== null ? new Uint8Array((await sql`select bytes from uploads where id = ${f.upload}`)[0].bytes)
+      bytes = f.upload !== null ? new Uint8Array((await sql`select bytes from uploads where id = ${f.upload}`)[0].bytes)
         : await app.download({ ref: f.ref, kind: f.kind, name: f.name, ...(f.origin ? { origin: f.origin } : {}) }, { signal, again: Number(f.tries) > 0 });
-      // Asked to stop while it downloaded: nothing is saved.
-      if (signal.aborted) return;
-      // A save that fails is a failed try like a failed download: tried again, and lost past the window (VN01 VN16).
-      path = saveBytes(deps.home, f, bytes);
     } catch (e) {
-      if (signal.aborted) return;
-      await downloadFailed(sql, deps, readSettings(deps.home.settings).settings, f, causeOf(e), deps.clock.now());
+      if (!signal.aborted) await failed(e, "download");
       return;
     }
+    // Asked to stop while it downloaded: nothing is saved.
+    if (signal.aborted) return;
+    let path: string;
+    // A save that fails is a failed try like a failed download: tried again, and lost past the window (VN01 VN16).
+    try { path = saveBytes(deps.home, f, bytes); } catch (e) { await failed(e, "save"); return; }
     const at = deps.clock.now();
     await sql.begin(async (tx) => {
       // Whether its message went on without it is read now, with the save: it may have while the download ran.

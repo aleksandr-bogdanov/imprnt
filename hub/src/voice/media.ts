@@ -1,9 +1,10 @@
 import type { SQL } from "bun";
 import { closeSync, openSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
-import type { ChatApp, FileKind, Platform } from "../chat/app.ts";
+import { PlatformError, type ChatApp, type FileKind, type Platform } from "../chat/app.ts";
 import { KIND_NAMES, PLATFORM_NAMES } from "../chat/intake.ts";
 import { storeLine, type ChatRow } from "../chat/posts.ts";
+import { HubError } from "../errors.ts";
 import { linkFree, personFolder, type Home } from "../home.ts";
 import type { Settings } from "../settings/settings.ts";
 import { raiseIn, warningKey, type Finding } from "../store/store.ts";
@@ -37,10 +38,10 @@ const NAME_REFUSED = new Set(["ENAMETOOLONG", "EILSEQ", "EINVAL"]);
 
 /** The folder a stored file goes in, made inside the Hub's home with no link on the way; throws when one is there. */
 function folderIn(home: Home, folder: string): void {
-  if (linkFree(home.root, folder) === "refused") throw new Error(line("causeBehindLink", { path: folder }));
+  if (linkFree(home.root, folder) === "refused") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path: folder }));
   // Only parts found missing are made here, under folders just checked to be no links.
   mkdirSync(folder, { recursive: true });
-  if (linkFree(home.root, folder) !== "ok") throw new Error(line("causeBehindLink", { path: folder }));
+  if (linkFree(home.root, folder) !== "ok") throw new HubError("BEHIND_LINK", line("causeBehindLink", { path: folder }));
 }
 
 /**
@@ -132,12 +133,22 @@ export const wordsPath = (audio: string) => join(dirname(audio), `${basename(aud
 /** The longest a download waits before its next try: the File wait, never longer than the Retry wait (VN16). */
 export const downloadWaitMs = (s: Settings) => Math.min(s.fileWait, s.retryWait * 60) * 1000;
 
-/** What a failed download is shown as: the platform's own words, short. */
-export function causeOf(e: unknown): string {
-  const text = String((e as Error)?.message ?? e).replace(/\s+/g, " ").trim();
-  const status = (e as { status?: number })?.status;
-  const said = text.length > 120 ? `${text.slice(0, 119)}.` : text;
-  return status ? `${status} ${said}`.trim() : said || line("causeUnknown");
+/**
+ * A failed download or save as people see it: a fixed cause from the catalog, never the platform's, the file system's
+ * or the store's own words, which hold paths and raw errors and go to the log only (X03 X18).
+ */
+export function fileCause(e: unknown, stage: "download" | "save", platform: Platform): string {
+  if (stage === "save") {
+    const code = (e as NodeJS.ErrnoException)?.code;
+    if (code === "BEHIND_LINK") return line("copyLinked");
+    if (code === "ENOSPC") return line("copyNoSpace");
+    if (code === "EACCES" || code === "EPERM") return line("copyDenied");
+    return line("causeSaveFailed");
+  }
+  const slots = { platform: line(PLATFORM_NAMES[platform]) };
+  // A status of 0 is a request that never reached the platform.
+  if (!(e instanceof PlatformError) || e.status === 0) return line("causeDownloadUnreached", slots);
+  return line(e.status >= 500 ? "causeDownloadUnavailable" : "causeDownloadRefused", slots);
 }
 
 /** Copy failures are shown only as fixed causes, never filesystem or remote error text (X03). */
