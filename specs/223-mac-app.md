@@ -36,7 +36,7 @@ flowchart TD
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.
-> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (Chats beside its conversation, the chat's toolbar, transcript and inspector, Status's rows, machines and usage) are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
+> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (Chats beside its conversation, the chat's toolbar, transcript and inspector) are being built. Status keeps its history, as a table, until Activity holds it. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
 
 ## Where does it live, and how do I get it?
 
@@ -130,11 +130,12 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | A chat's Timing | Took · Message · Day; Came · Picked up · Started · Answered · Sent · Meanwhile, or Nothing said | `MA24` |
 | A chat's conversation | **Show older messages** · **Copy Message** · **Copy Conversation** · No messages yet | `MA24` `MA27` |
 | Status's sections | Needs you · For information · Machines · Usage | `MA24` |
-| Status's usage | 5 hours {percent} percent · Week {percent} percent · {spent}, {period} · Nearly full; its totals {spent} spent, {atApi} at API prices | `MA24` |
+| Status's usage | 5 hours {percent} percent · Week {percent} percent · Resets {time} · {spent}, {period} · nearly full; its totals {spent} spent, {atApi} at API prices | `MA24` |
+| Status's history, until Activity | Time · Event · What · **Older** | `MA24` |
 | A chat's cost | {amount} · plan · No price · under one cent | `MA24` |
 | Status's machines | online · offline · report late · {used} of {total} GB · {n} C | `MA24` |
 | Status's gap count | Steps not done for you | `MA24` |
-| Window subtitle | a chat's state on its page; Checked {time} on Status | `MA24` |
+| Window subtitle | a chat's state on its page; Checked {time} · Checking · Check did not finish on Status | `MA24` |
 | A field changed and not saved | Not saved yet | `MA12` |
 | A setting someone changed first | Not saved: changed elsewhere · Now: {value} · button **Save Again** | `MA12` |
 | The inspector | **Show Inspector** / **Hide Inspector** · No selection | `MA14` |

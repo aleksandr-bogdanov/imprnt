@@ -19,6 +19,10 @@ import SwiftUI
     var place: Place?
     var stack: [String] = []
     var view: AnyView?
+    /// A page taller than the window, drawn whole.
+    var height: CGFloat? = nil
+    /// The answer the page shows in this picture, when not the fixture's own.
+    var page: Page? = nil
   }
 
   static func run(to folder: String) {
@@ -54,6 +58,13 @@ import SwiftUI
         let place = Place(board: p.base.path) ?? .chats
         shots.append(Shot(name: name, place: place, stack: p.base.path == place.path ? [] : [p.base.path]))
       }
+      // Status whole, busy as the fixture is, and calm: nothing waiting, nothing to read about.
+      if case .status(let busy) = try page("status") {
+        shots.append(Shot(name: "status-whole", place: .status, height: 1130, page: .status(busy)))
+        var calm = busy
+        calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
+        shots.append(Shot(name: "status-calm", place: .status, height: 1130, page: .status(calm)))
+      }
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .machines))
       shots.append(Shot(name: "programs", place: .programs))
@@ -82,9 +93,11 @@ import SwiftUI
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
     if let place = shot.place { app.place = place; app.stack = shot.stack }
+    if let page = shot.page { app.page(page.base.path).show(page) }
     let root = shot.view ?? AnyView(MainWindow().environment(app))
     let hosting = NSHostingView(rootView: root)
     hosting.sceneBridgingOptions = [.toolbars, .title]
+    let size = NSSize(width: size.width, height: shot.height ?? size.height)
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false

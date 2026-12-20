@@ -155,6 +155,11 @@ public enum Lines {
   public static let macReportLate = "report late"
   public static func macOfGigabytes(used: String, total: String) -> String { "\(used) of \(total) GB" }
   public static func macDegrees(n: String) -> String { "\(n) C" }
+  public static func macResets(time: String) -> String { "Resets \(time)" }
+  public static let macCheckFailed = "Check did not finish"
+  public static let macColTime = "Time"
+  public static let macColEvent = "Event"
+  public static let macColWhat = "What"
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
   public static let navStatus = "Status"
   public static let navChats = "Chats"
