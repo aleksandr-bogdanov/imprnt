@@ -39,9 +39,10 @@ struct StatusPage: View {
       }
       // Show in Hub Control from the menu brings what needs a person into view, once Status has drawn it (MA08 P9).
       .task(id: app.focus) {
-        guard app.focus != nil else { return }
+        guard let focus = app.focus else { return }
         try? await Task.sleep(for: .milliseconds(250))
         withAnimation { proxy.scrollTo("needs", anchor: .top) }
+        withAnimation { proxy.scrollTo(focus, anchor: .center) }
         app.focus = nil
       }
     }
@@ -55,18 +56,21 @@ struct StatusPage: View {
   }
 
   @ViewBuilder private var needsSection: some View {
-    let needs = view.needs
-    Section {
-      if let unread = view.warnings?.unread { QuietLine(text: unread) }
-      if !needs.isEmpty {
-        NeedsGrid(rows: needs, model: model)
-      } else if view.warnings?.unread == nil {
-        Text(verbatim: Lines.macFine).foregroundStyle(.secondary)
+    // An answer with no warnings yet, as a check's first answer, says nothing rather than that nothing needs you.
+    if let warnings = view.warnings {
+      let needs = view.needs
+      Section {
+        if let unread = warnings.unread { QuietLine(text: unread) }
+        if !needs.isEmpty {
+          NeedsGrid(rows: needs, model: model)
+        } else if warnings.unread == nil {
+          Text(verbatim: Lines.macFine).foregroundStyle(.secondary)
+        }
+      } header: {
+        Heading(title: Lines.macNeedsYouHeading, count: needs.count)
       }
-    } header: {
-      Heading(title: Lines.macNeedsYouHeading, count: needs.count)
+      .id("needs")
     }
-    .id("needs")
   }
 
   @ViewBuilder private var infoSection: some View {
@@ -180,6 +184,7 @@ private struct NeedsGrid: View {
         GridRow {
           cell(row) { Image(systemName: symbol(row.kind)).foregroundStyle(.secondary) }
           cell(row) { Text(verbatim: row.title).fontWeight(.medium).lineLimit(1) }
+            .id(row.id)
           cell(row) {
             VStack(alignment: .leading, spacing: 2) {
               if let value = row.value { Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1) }
@@ -187,7 +192,7 @@ private struct NeedsGrid: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
-          cell(row) { ControlsRow(controls: row.controls, owner: row.id, model: model).controlSize(.small) }
+          cell(row) { ControlsRow(controls: row.controls, owner: row.id, model: model).controlSize(.small).environment(\.pressesBordered, true) }
             .gridColumnAlignment(.trailing)
         }
       }
@@ -201,6 +206,7 @@ private struct NeedsGrid: View {
         .contextMenu { CopyButton(text: CopyText.facts([(Lines.macGapsRow, String(gaps))])) }
       }
     }
+    .textSelection(.enabled)
   }
 
   /// One cell of a row, with the row's tooltip and menu, so the whole row answers a right-click.
@@ -241,6 +247,7 @@ private struct UsageGrid: View {
         .contextMenu { CopyButton(text: CopyText.tsv([[row.name] + (row.spent.map { [$0] } ?? row.windows.map(\.line))])) }
       }
     }
+    .textSelection(.enabled)
   }
 
   private func window(_ w: UsageRow.Window) -> some View {
@@ -282,6 +289,7 @@ private struct MachinesGrid: View {
         }
       }
     }
+    .textSelection(.enabled)
     .contextMenu {
       CopyButton(text: CopyText.tsv([[""] + grid.machines] + grid.rows.map { r in [r.label] + r.cells.map { [$0.text, $0.pill].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") } }))
     }

@@ -81,6 +81,7 @@ struct ControlButton: View {
 /// one (MA14 MA28).
 struct PressButton: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.pressesBordered) private var bordered
   let action: Action
   let model: PageModel
   let source: String
@@ -104,10 +105,16 @@ struct PressButton: View {
   @ViewBuilder private func styled(_ button: some View) -> some View {
     switch action.style {
     case .primary: button.buttonStyle(.borderedProminent)
+    case .quiet where bordered: button.buttonStyle(.bordered)
     case .quiet: button.buttonStyle(.borderless)
     case .danger, .default: button.buttonStyle(.bordered)
     }
   }
+}
+
+extension EnvironmentValues {
+  /// A quiet press drawn bordered, as in a row where every press is a small bordered button beside the others.
+  @Entry var pressesBordered = false
 }
 
 /// A press waiting for its yes.

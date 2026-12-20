@@ -23,6 +23,8 @@ import SwiftUI
     var height: CGFloat? = nil
     /// The answer the page shows in this picture, when not the fixture's own.
     var page: Page? = nil
+    /// The summary the sidebar and the menu count from in this picture.
+    var summary: Summary? = nil
   }
 
   static func run(to folder: String) {
@@ -58,13 +60,6 @@ import SwiftUI
         let place = Place(board: p.base.path) ?? .chats
         shots.append(Shot(name: name, place: place, stack: p.base.path == place.path ? [] : [p.base.path]))
       }
-      // Status whole, busy as the fixture is, and calm: nothing waiting, nothing to read about.
-      if case .status(let busy) = try page("status") {
-        shots.append(Shot(name: "status-whole", place: .status, height: 1130, page: .status(busy)))
-        var calm = busy
-        calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
-        shots.append(Shot(name: "status-calm", place: .status, height: 1130, page: .status(calm)))
-      }
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .machines))
       shots.append(Shot(name: "programs", place: .programs))
@@ -73,6 +68,14 @@ import SwiftUI
         for tab in ["overview", "settings"] {
           shots.append(Shot(name: "kit-" + tab, view: AnyView(KitSample(rows: chats.rows, model: model, form: chat.change, tab: tab).environment(app))))
         }
+      }
+      // Status taller, busy as the fixture is, and calm: nothing waiting, nothing to read about, the menu's count too.
+      if case .status(let busy) = try page("status"), var quiet = app.summary {
+        shots.append(Shot(name: "status-tall", place: .status, height: 1130, page: .status(busy)))
+        var calm = busy
+        calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
+        quiet.warnings = []; quiet.asks = []; quiet.cutOff = []; quiet.waiting = 0
+        shots.append(Shot(name: "status-calm", place: .status, height: 1130, page: .status(calm), summary: quiet))
       }
       Task {
         for shot in shots {
@@ -93,7 +96,11 @@ import SwiftUI
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
     if let place = shot.place { app.place = place; app.stack = shot.stack }
-    if let page = shot.page { app.page(page.base.path).show(page) }
+    // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
+    if let page = shot.page { app.page(page.base.path).show(page); app.bar.close() }
+    if let summary = shot.summary, let address = app.address, let meta = app.meta {
+      app.stage(address: address, meta: meta, summary: summary, services: app.services)
+    }
     let root = shot.view ?? AnyView(MainWindow().environment(app))
     let hosting = NSHostingView(rootView: root)
     hosting.sceneBridgingOptions = [.toolbars, .title]
