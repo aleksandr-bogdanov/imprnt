@@ -18,7 +18,7 @@ import { NOW, startDemo } from "../demo-seed.ts";
 import { testBoard, textOf, type TestBoard } from "../test-board.ts";
 import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
-import type { Answer, ChatView, StatusView, Summary } from "./types.ts";
+import type { Answer, ChatsView, ChatView, StatusView, Summary } from "./types.ts";
 
 afterEach(doneAll);
 
@@ -193,6 +193,80 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const fewer = { ...status, warnings: { ...status.warnings!, act: status.warnings!.act.slice(1) } };
   expect(() => sameBothWays(html, fewer)).toThrow();
   expect(() => sameBothWays(html, { ...status, foot: line("notFound") + "x" })).toThrow();
+}, SLOW);
+
+test("[BD69][BD70] beside its lines, the API carries the values behind them, for a program to sort, group and format itself", async () => {
+  const d = await demo();
+  // Chats: every chat once, with its person, channel, state kind, what it runs on and its cost.
+  const chats = (await d.get("/chats")).json.page as ChatsView;
+  const count = (await d.sql`select count(*)::int as n from chats` as { n: number }[])[0]!.n;
+  expect(chats.rows.length).toBe(count);
+  expect(chats.people.map((p) => p.id)).toEqual([...new Set(chats.rows.map((r) => r.personId))].sort((x, y) => x - y));
+  expect(chats.rows.every((r) => r.engine && r.preset && r.machine && (r.channel === "discord" || r.channel === "telegram"))).toBe(true);
+  const row = (name: string) => chats.rows.find((r) => r.name === name)!;
+  expect(row("Garden plans").status).toMatchObject({ kind: "cutOff", line: line("stateCutOff"), state: "bad" });
+  expect(row("Recipes").status).toMatchObject({ kind: "answering", state: "on" });
+  expect(Number.isNaN(Date.parse(row("Recipes").status!.since!))).toBe(false);
+  expect(row("Recipes").cost).toMatchObject({ plan: true });
+  expect(row("Recipes").cost.amount).toBeGreaterThan(0);
+  const gone = chats.rows.find((r) => r.status?.kind === "gone")!;
+  expect(gone.status).toMatchObject({ line: line("stateGone"), state: "idle" });
+  expect(gone.controls.map((c) => c.id)).toEqual(["reconnect"]);
+  const archived = chats.rows.filter((r) => r.archived);
+  expect(archived.length).toBeGreaterThan(0);
+  expect(archived.every((r) => !r.status && r.state.line === line("stateArchived") && r.controls.some((c) => c.id === "reopen"))).toBe(true);
+  // A reopen asked and not yet carried out shows as one, and the list reads itself again meanwhile.
+  await d.sql`insert into requests (chat, kind, asked_at) values (${archived[0]!.chat}, 'reopen', ${d.t.clock.now()})`;
+  const asked = (await d.get("/chats")).json.page as ChatsView;
+  expect(asked.rows.find((r) => r.chat === archived[0]!.chat)!.status).toMatchObject({ kind: "reopening", line: line("stateReopening") });
+  expect(asked.refresh).toBe(20);
+  // A chat's page: its presses in one list, its overview, and each form's tips, defaults and slow answers as values.
+  const recipes = (await d.get(`/chats/${row("Recipes").chat}`)).json.page as ChatView;
+  expect(recipes.toolbar.map((c) => c.id)).toEqual(["stop", "pause", "compact", "restart"]);
+  expect(recipes.toolbar.find((c) => c.id === "restart")).toMatchObject({ confirm: line("chatRestartConfirm") });
+  expect(recipes.overview.facts.map((f) => f.id)).toEqual(["machine", "platform", "engine", "provider", "ranOn", "cost"]);
+  expect(recipes.overview.facts.find((f) => f.id === "cost")).toMatchObject({ plan: true });
+  expect(recipes.overview.permissions.length).toBeGreaterThan(0);
+  expect(recipes.overview.personId).toBe(row("Recipes").personId);
+  expect(recipes.change.apply).toBe(true);
+  const presets = recipes.change.inputs.find((i) => i.id === "preset")!;
+  expect(presets.choices!.filter((c) => c.confirm).length).toBeGreaterThan(0);
+  expect(presets.choices!.every((c) => !c.confirm || c.confirm === line("chatEngineSwitchConfirm"))).toBe(true);
+  expect(recipes.compaction.inputs[0]).toMatchObject({ tip: line("chatCompactionTip") });
+  expect(recipes.compaction.inputs[0]!.resolved).toBeTruthy();
+  expect(recipes.harvest.limit).toMatchObject({ apply: true, inputs: [{ kind: "number", min: 1 }] });
+  const slow = recipes.slowest.items[0]!;
+  expect(slow.tookSeconds).toBeGreaterThan(0);
+  expect(slow.stamps.came).toBe(slow.at);
+  expect(slow.tookSeconds).toBe(Math.round((Date.parse(slow.stamps.answered!) - Date.parse(slow.at)) / 1000));
+  const goneChat = (await d.get(`/chats/${gone.chat}`)).json.page as ChatView;
+  expect(goneChat.state).toMatchObject({ line: line("stateGone"), state: "idle" });
+  expect(goneChat.toolbar.map((c) => c.id)).toContain("reconnect");
+  // Status and the summary: each warning named by its title and state; the same questions; machines, usage and totals as numbers.
+  const status = (await d.get("/?refresh=1")).json.page as StatusView;
+  const warnings = [...status.warnings!.act, ...status.warnings!.info];
+  expect(warnings.every((w) => w.title)).toBe(true);
+  expect(warnings.find((w) => w.kind === "message-twice")).toMatchObject({ value: line("twiceValue") });
+  expect(warnings.find((w) => w.kind === "stranger")).toMatchObject({ step: line("strangerStep") });
+  const summary = (await d.get("/summary")).json as Summary;
+  expect(summary.warnings.map((w) => [w.key, w.title, w.value])).toEqual(expect.arrayContaining(warnings.filter((w) => w.group < 2).map((w) => [w.key, w.title, w.value])));
+  expect(status.asks!.map((a) => a.id)).toEqual(summary.asks.map((a) => a.id));
+  expect(status.cutOff!.items[0]).toMatchObject({ name: "Garden plans", value: line("statusCutOffValue") });
+  expect(summary.cutOff[0]).toMatchObject({ name: "Garden plans", value: line("statusCutOffValue") });
+  const machines = status.machines!.items;
+  expect(machines.map((m) => m.touch).sort()).toEqual(["offline", "online"]);
+  const facts = machines[0]!.facts!;
+  const memory = facts.find((f) => f.id === "memory")!;
+  expect(typeof memory.used).toBe("number");
+  expect(typeof memory.total).toBe("number");
+  expect(Number.isNaN(Date.parse(facts.find((f) => f.id === "report")!.at!))).toBe(false);
+  const costs = status.costs!;
+  expect([typeof costs.period, typeof costs.spent]).toEqual(["string", "number"]);
+  expect(costs.atApi).toBeGreaterThan(0);
+  expect(typeof status.gaps).toBe("number");
+  const usage = status.providers!.items.map((p) => p.usage!);
+  expect(usage.some((u) => u.kind === "plan" && u.windows!.some((w) => w.window === "fiveHours" && w.used > 0))).toBe(true);
+  expect(usage.some((u) => u.kind === "key" && typeof u.spent === "number")).toBe(true);
 }, SLOW);
 
 test("[BD62][HV36] a failed harvest's warning offers Try again and Open, on the page and in the API alike, and its chat's page Try again", async () => {

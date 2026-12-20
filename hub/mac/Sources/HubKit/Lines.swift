@@ -136,25 +136,20 @@ public enum Lines {
   public static let macNeedsYouHeading = "Needs you"
   public static let macInfoHeading = "For information"
   public static let macGapsRow = "Steps not done for you"
-  public static func macCostHeading(period: String) -> String { "Cost, \(period)" }
   public static func macCostTotals(spent: String, atApi: String) -> String { "\(spent) spent, \(atApi) at API prices" }
   public static let macCostPlan = "plan"
   public static let macNoPrice = "No price"
   public static let macUnderCent = "under one cent"
-  public static let macShowAll = "Show all"
   public static let macOnline = "online"
   public static let macReportLate = "report late"
   public static func macOfGigabytes(used: String, total: String) -> String { "\(used) of \(total) GB" }
   public static func macDegrees(n: String) -> String { "\(n) C" }
-  public static let macTime = "Time"
-  public static let macEvent = "Event"
-  public static let macWarning = "Warning"
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
   public static let navStatus = "Status"
   public static let navChats = "Chats"
-  public static let statusKindWarning = "Raised"
-  public static let statusKindSeen = "Marked seen"
-  public static let statusKindCleared = "Cleared"
+  public static let statusKindWarning = "Warning:"
+  public static let statusKindSeen = "Marked seen:"
+  public static let statusKindCleared = "Cleared:"
   public static let statusOffline = "offline"
   public static let statusNearlyFull = "nearly full"
   public static let statusHot = "hot"

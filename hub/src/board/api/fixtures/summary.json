@@ -65,7 +65,7 @@
               "2"
             ],
             "version": [
-              "54b4730d4d1642b7"
+              "0385fa00ad3ec36c"
             ],
             "from": [
               "status"
@@ -103,7 +103,7 @@
               "4"
             ],
             "version": [
-              "54b4730d4d1642b7"
+              "0385fa00ad3ec36c"
             ],
             "from": [
               "status"
@@ -209,7 +209,7 @@
       "todo": "Press Retry, or wait for the next copy, which tries again by itself.",
       "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 19:00",
       "facts": [],
-      "title": "daily copy on mac",
+      "title": "Daily copy on mac",
       "value": "the destination could not be reached, failed 2 times",
       "group": 0,
       "controls": [
@@ -226,7 +226,7 @@
               "daily"
             ],
             "attempt": [
-              "81f9dbc6-bf18-419c-bc39-f3d833933b74"
+              "39df164c-0ff1-477f-ab22-f7b9aea26140"
             ]
           },
           "style": "default",
@@ -247,7 +247,7 @@
       "facts": [
         "Last try: the platform answered 404 for the file"
       ],
-      "title": "the voice note from Sam in General Sam",
+      "title": "The voice note from Sam in General Sam",
       "value": "not transcribed",
       "step": "Ask the person to send it again",
       "group": 0,
@@ -346,7 +346,7 @@
   ],
   "asks": [
     {
-      "id": "join:6fc5c421-57f0-41e1-8fd5-37fda94b0664",
+      "id": "join:45c15638-c7bd-4838-a99d-204551b9124d",
       "title": "studio wants to join",
       "controls": [
         {
@@ -362,7 +362,7 @@
               "studio"
             ],
             "request": [
-              "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
+              "45c15638-c7bd-4838-a99d-204551b9124d"
             ]
           },
           "style": "primary"
@@ -377,7 +377,7 @@
               "studio"
             ],
             "request": [
-              "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
+              "45c15638-c7bd-4838-a99d-204551b9124d"
             ]
           },
           "style": "danger",

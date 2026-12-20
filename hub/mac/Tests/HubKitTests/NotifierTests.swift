@@ -16,6 +16,18 @@ import Testing
     #expect(again.post.isEmpty)
   }
 
+  // A warning is named by its title, with its state and any step below (MA16).
+  @Test func aWarningIsNamedByItsTitle() throws {
+    let s = try summary()
+    let all = Notifier.waiting(s)
+    let stranger = s.warnings.first { $0.kind == "stranger" }!
+    let posted = all.first { $0.identity == "w:" + stranger.key }!
+    #expect(posted.title == stranger.title && posted.title != stranger.what)
+    #expect(posted.body == stranger.value! + "\n" + stranger.step!)
+    let plain = s.warnings.first { $0.waits && $0.value != nil && $0.step == nil }!
+    #expect(all.first { $0.identity == "w:" + plain.key }?.body == plain.value)
+  }
+
   @Test func aNewThingNotifiesOnceAndAGoneOneIsTakenOut() throws {
     let s = try summary()
     var older = s

@@ -6,6 +6,7 @@ import { chatNamed, household, ownTurn, questionPost, read, tool, until } from "
 import { shownProblems } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
 import { testBoard } from "./test-board.ts";
+import { chatStatuses, heldFor, statusLine, type ChatListRow } from "./chats.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -20,11 +21,11 @@ test("[BD26][BD31][BD32][BD33][CH20] Chats lists every chat by its own name with
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived" && !(await chatNamed(h, "Old plans")))).toBe(true);
   const b = await testBoard(h.t);
   const page = await b.get("/chats");
-  expect(page.text).toContain("General Mara Lind Discord, Lind household open Claude Code opus");
-  expect(page.text).toContain("General Sam Okafor Discord, Lind household open");
-  const [open, archived] = page.text.split(" Archived ");
+  expect(page.text).toContain("General Mara Lind Discord, Lind household Open Claude Code opus");
+  expect(page.text).toContain("General Sam Okafor Discord, Lind household Open");
+  const [open, archived] = page.text.split(" Archived 1 ");
   expect(open).not.toContain("Recipes");
-  expect(archived).toContain("Recipes Mara Lind Discord, Lind household archived");
+  expect(archived).toContain("Recipes Mara Lind Discord, Lind household Archived");
   expect(archived).toContain("Reopen");
   expect(page.text).not.toContain("Old plans");
   // A chat is called by its name, never an id, and the page shows nothing a person may not be shown.
@@ -54,7 +55,7 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   // The engine was really started with those servers.
   expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain('"notes":{"command":"notes-server"');
   // The Chats list shows the model the answer came from; a failed turn and a handover after it never replace it.
-  expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord, Lind household open Claude Code opus model claude-opus-4-5-20251101");
+  expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord, Lind household Open Claude Code opus model claude-opus-4-5-20251101");
   h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model refused the request" }] });
   const failed = h.discord.say(recipes.place, "111", "again");
   expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
@@ -263,8 +264,8 @@ test("[CH53] when a person's General channel is gone too, the Board offers Recon
   expect(await until(h, async () => !!(await chatNamed(h, "General"))!.gone_at && !!(await chatNamed(h, "Recipes"))!.gone_at, 40)).toBe(true);
   const b = await testBoard(h.t);
   const page = await b.get("/chats");
-  expect(page.text).toContain("Channel gone: The channel of General was deleted in Discord. Nothing was erased. Reconnect");
-  expect(page.text).toContain("Channel gone: The channel of Recipes was deleted in Discord. Nothing was erased. Reconnect");
+  expect(page.text).toContain("Channel deleted: The channel of General was deleted in Discord. Nothing was erased. Reconnect");
+  expect(page.text).toContain("Channel deleted: The channel of Recipes was deleted in Discord. Nothing was erased. Reconnect");
   await b.post(`/chats/${mara.discord!.id}/reconnect`, {});
   expect(await until(h, async () => !(await chatNamed(h, "General"))!.gone_at)).toBe(true);
   const general = (await chatNamed(h, "General"))!;
@@ -311,3 +312,28 @@ test("[HV05] a chat's Board page sets when it is harvested: three choices, the c
   expect((await chatNamed(h, "Diary"))!.harvest_mode).toBe("nightly");
   expect((await b.post(`/chats/${diary.id}/harvest`, { mode: "sometimes" })).status).toBe(404);
 }, SLOW);
+
+test("[BD70] a chat's state has one set of words, worst first: a cut-off turn before a deleted channel, a held message with its reset, a reopen or reconnect asked; a deleted channel is normal, an archived chat's too", () => {
+  const row = (r: Partial<ChatListRow>) => ({ id: 1, state: "open", ...r }) as ChatListRow;
+  const kinds = (r: Partial<ChatListRow>, held?: Date | null) => chatStatuses(row(r), held).map((s) => s.kind);
+  expect(kinds({ cut_off: true, gone_at: new Date(), answering: true, paused: true })).toEqual(["cutOff", "gone", "answering", "paused"]);
+  expect(kinds({ fresh: false })).toEqual(["outOfTouch"]);
+  // An archived chat whose channel was deleted waits for nothing: it shows as gone, quiet, and never as a need.
+  const archived = chatStatuses(row({ state: "archived", gone_at: new Date(), cut_off: true, paused: true }));
+  expect(archived.map((s) => [s.kind, s.state])).toEqual([["gone", "idle"]]);
+  expect(kinds({ state: "archived", reopening: true })).toEqual(["reopening"]);
+  expect(kinds({ reconnecting: true, gone_at: new Date() })).toEqual(["gone", "reconnecting"]);
+  expect(kinds({ state: "making" })).toEqual(["making"]);
+  expect(kinds({})).toEqual([]);
+  // A message held for the chat names the earliest reset a plan said, and says Held where none said when.
+  const at = new Date("2026-12-12T20:00:00Z");
+  const holds = heldFor([
+    { chatId: 1, until: null, from: "", chat: "", plan: "" }, { chatId: 1, until: at, from: "", chat: "", plan: "" },
+    { chatId: 1, until: new Date("2026-12-12T22:00:00Z"), from: "", chat: "", plan: "" }, { chatId: 2, until: null, from: "", chat: "", plan: "" },
+  ]);
+  expect(holds.get(1)).toEqual(at);
+  expect(statusLine(row({}), holds, "Europe/Berlin")).toMatchObject({ line: "Held until 12 Dec 2026 at 21:00", state: "idle", status: { kind: "held" } });
+  expect(statusLine(row({ id: 2 }), holds, "Europe/Berlin").line).toBe("Held");
+  expect(statusLine(row({ id: 3 }), holds, "Europe/Berlin")).toMatchObject({ line: "Open", state: "idle", status: null });
+  expect(statusLine(row({ id: 3, state: "archived" }), holds, "Europe/Berlin").line).toBe("Archived");
+});

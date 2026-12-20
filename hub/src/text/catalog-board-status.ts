@@ -43,9 +43,9 @@ export const BOARD_STATUS_LINES = {
   statusLoadHint: board("Load above the number of processor cores means programs queue."),
   statusSendAgainHint: board("When an agent on this machine never received a message, the Hub sends it again after this long."),
   // History: what happened to a warning, as a small word before it.
-  statusKindWarning: board("Raised"),
-  statusKindCleared: board("Cleared"),
-  statusKindSeen: board("Marked seen"),
+  statusKindWarning: board("Warning:"),
+  statusKindCleared: board("Cleared:"),
+  statusKindSeen: board("Marked seen:"),
   // Cost: the period's whole, and what a plan's price means.
   statusCostTotal: board("{amount} dollars spent, {plan} dollars at API prices"),
   statusCostTotalKeys: board("{amount} dollars spent"),

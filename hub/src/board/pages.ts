@@ -120,6 +120,8 @@ const WARNING_NAMES: Partial<Record<LineKey, [LineKey, LineKey]>> = {
   harvestBehindWhy: ["harvestFailedTitle", "harvestBehindValue"], lateWhat: ["lateTitle", "lateValue"],
 };
 
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
 /** The step a person takes that no press of the card does, where the todo also names a press. */
 const STEPS: Partial<Record<string, LineKey>> = { stranger: "strangerStep", "lost-message": "lostStep" };
 
@@ -179,7 +181,8 @@ export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = fa
     id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
     what: whatLine, todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
     facts: w.facts.map((f) => sd(page, f)),
-    title: names ? sd(page, { key: names[0], ...(what.slots ? { slots: what.slots } : {}) }) : whatLine,
+    // A title that starts with a slot, such as a backup action's name, still starts a line with a capital.
+    title: names ? capital(sd(page, { key: names[0], ...(what.slots ? { slots: what.slots } : {}) })) : whatLine,
     ...(names ? { value: sd(page, { key: names[1], ...(what.slots ? { slots: what.slots } : {}) }) } : {}),
     ...(step ? { step } : {}),
     group, controls,

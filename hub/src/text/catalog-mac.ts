@@ -150,7 +150,7 @@ export const MAC_LINES = {
   macNothingSaid: board("Nothing said"),
   macMinutesUnit: board("min"),
 
-  // Status (MA24): its sections, its machines and usage as the app formats them, and its history table.
+  // Status (MA24): its sections, and its machines and usage as the app formats them.
   macUsageHeading: board("Usage"),
   macWindowFiveHours: board("5 hours {percent} percent"),
   macWindowWeek: board("Week {percent} percent"),
@@ -158,19 +158,14 @@ export const MAC_LINES = {
   macNeedsYouHeading: board("Needs you"),
   macInfoHeading: board("For information"),
   macGapsRow: board("Steps not done for you"),
-  macCostHeading: board("Cost, {period}"),
   macCostTotals: board("{spent} spent, {atApi} at API prices"),
   macCostPlan: board("plan"),
   macNoPrice: board("No price"),
   macUnderCent: board("under one cent"),
-  macShowAll: board("Show all"),
   macOnline: board("online"),
   macReportLate: board("report late"),
   macOfGigabytes: board("{used} of {total} GB"),
   macDegrees: board("{n} C"),
-  macTime: board("Time"),
-  macEvent: board("Event"),
-  macWarning: board("Warning"),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
   macNotAPart: cli("services: {part} is not a part of this machine. Use one of: {parts}."),

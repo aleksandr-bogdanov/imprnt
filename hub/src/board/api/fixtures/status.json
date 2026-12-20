@@ -91,7 +91,7 @@
                   "2"
                 ],
                 "version": [
-                  "54b4730d4d1642b7"
+                  "0385fa00ad3ec36c"
                 ],
                 "from": [
                   "status"
@@ -129,7 +129,7 @@
                   "4"
                 ],
                 "version": [
-                  "54b4730d4d1642b7"
+                  "0385fa00ad3ec36c"
                 ],
                 "from": [
                   "status"
@@ -235,7 +235,7 @@
           "todo": "Press Retry, or wait for the next copy, which tries again by itself.",
           "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 19:00",
           "facts": [],
-          "title": "daily copy on mac",
+          "title": "Daily copy on mac",
           "value": "the destination could not be reached, failed 2 times",
           "group": 0,
           "controls": [
@@ -252,7 +252,7 @@
                   "daily"
                 ],
                 "attempt": [
-                  "81f9dbc6-bf18-419c-bc39-f3d833933b74"
+                  "39df164c-0ff1-477f-ab22-f7b9aea26140"
                 ]
               },
               "style": "default",
@@ -273,7 +273,7 @@
           "facts": [
             "Last try: the platform answered 404 for the file"
           ],
-          "title": "the voice note from Sam in General Sam",
+          "title": "The voice note from Sam in General Sam",
           "value": "not transcribed",
           "step": "Ask the person to send it again",
           "group": 0,
@@ -376,7 +376,7 @@
     },
     "asks": [
       {
-        "id": "join:6fc5c421-57f0-41e1-8fd5-37fda94b0664",
+        "id": "join:45c15638-c7bd-4838-a99d-204551b9124d",
         "title": "studio wants to join",
         "controls": [
           {
@@ -392,7 +392,7 @@
                 "studio"
               ],
               "request": [
-                "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
+                "45c15638-c7bd-4838-a99d-204551b9124d"
               ]
             },
             "style": "primary"
@@ -407,7 +407,7 @@
                 "studio"
               ],
               "request": [
-                "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
+                "45c15638-c7bd-4838-a99d-204551b9124d"
               ]
             },
             "style": "danger",
@@ -734,105 +734,105 @@
           "id": "history:18",
           "at": "2026-12-12T18:40:00.000Z",
           "time": "12 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "A harvest of Recipes failed: Vault Check could not finish."
         },
         {
           "id": "history:10",
           "at": "2026-12-12T18:05:00.000Z",
           "time": "12 Dec 2026 at 19:05",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "A late message: a message in Garden plans has waited longer than its person's limit for its delivery."
         },
         {
           "id": "history:17",
           "at": "2026-12-12T17:50:00.000Z",
           "time": "12 Dec 2026 at 18:50",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "Sam failed to sync on mac."
         },
         {
           "id": "history:3",
           "at": "2026-12-12T16:40:00.000Z",
           "time": "12 Dec 2026 at 17:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "A lost message: the voice note from Sam in General Sam never reached the agent: it was not transcribed."
         },
         {
           "id": "history:2",
           "at": "2026-12-12T15:40:00.000Z",
           "time": "12 Dec 2026 at 16:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "mac · daily copy: the destination could not be reached (failed once)"
         },
         {
           "id": "history:11",
           "at": "2026-12-12T13:40:00.000Z",
           "time": "12 Dec 2026 at 14:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "Claude on mac has no working login: the sign-in expired."
         },
         {
           "id": "history:8",
           "at": "2026-12-12T11:40:00.000Z",
           "time": "12 Dec 2026 at 12:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "Someone who is not one of the household's people wrote to the bot on Telegram: Jordan."
         },
         {
           "id": "history:9",
           "at": "2026-12-11T12:40:00.000Z",
           "time": "11 Dec 2026 at 13:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "A message came twice from Discord, in Recipes. It was stored and answered once."
         },
         {
           "id": "history:12",
           "at": "2026-12-10T18:40:00.000Z",
           "time": "10 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "OpenCode is not installed on mac, so its chats cannot start."
         },
         {
           "id": "history:7",
           "at": "2026-12-09T18:40:00.000Z",
           "time": "9 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "mac is set to 4 chats; 2 fit by this week's measurements"
         },
         {
           "id": "history:6",
           "at": "2026-12-09T18:40:00.000Z",
           "time": "9 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "pi is set to 6 chats; 4 fit by this week's measurements"
         },
         {
           "id": "history:5",
           "at": "2026-12-04T18:40:00.000Z",
           "time": "4 Dec 2026 at 19:40",
-          "kind": "Marked seen",
+          "kind": "Marked seen:",
           "words": "A lost message: the photo from Robin in General never reached the agent: it was not downloaded."
         },
         {
           "id": "history:4",
           "at": "2026-12-03T18:40:00.000Z",
           "time": "3 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "A lost message: the photo from Robin in General never reached the agent: it was not downloaded."
         },
         {
           "id": "history:14",
           "at": "2026-12-02T18:40:00.000Z",
           "time": "2 Dec 2026 at 19:40",
-          "kind": "Cleared",
+          "kind": "Cleared:",
           "words": "mac is set to 3 chats; 2 fit by this week's measurements"
         },
         {
           "id": "history:13",
           "at": "2026-12-01T18:40:00.000Z",
           "time": "1 Dec 2026 at 19:40",
-          "kind": "Raised",
+          "kind": "Warning:",
           "words": "mac is set to 3 chats; 2 fit by this week's measurements"
         }
       ]

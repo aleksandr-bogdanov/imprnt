@@ -175,7 +175,6 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A warning's name | {title}: {state}, for example "Chats on mac: set to 4, 2 fit" | `BD21` |
 | A chat's state | Cut off · Not responding · Channel deleted · Held until {time} · Held · Answering · Switching · Being reopened · Being reconnected · Paused · Being made · Being archived · Being deleted · Open · Archived | `BD70` |
 | A slow answer took | {n} s · {n} min | `BD41` |
-| A history line's kind | Raised · Marked seen · Cleared | `BD25` |
 | Restart while an answer runs, asked first in the app | Restart now? The answer in progress stops and does not carry on. | `BD59` |
 | A setup change to another engine, asked first in the app | Switch engine? The talk is saved and a handover written first. | `BD54` |
 | An added machine's warning | Checked: as of {machine}'s last check, {time} | `BD45` |
