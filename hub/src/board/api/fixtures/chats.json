@@ -13,12 +13,22 @@
       "runsOn": "Runs on",
       "last": "Last message"
     },
+    "people": [
+      {
+        "id": 1,
+        "name": "Sam"
+      },
+      {
+        "id": 2,
+        "name": "Robin"
+      }
+    ],
     "refresh": 20,
     "held": [],
     "gone": [
       {
         "id": "gone:3",
-        "title": "Channel gone:",
+        "title": "Channel deleted:",
         "lines": [
           "The channel of General was deleted in Discord. Nothing was erased."
         ],
@@ -35,7 +45,7 @@
       },
       {
         "id": "gone:10",
-        "title": "Channel gone:",
+        "title": "Channel deleted:",
         "lines": [
           "The channel of Piano practice was deleted in Discord. Nothing was erased."
         ],
@@ -64,37 +74,33 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "Cut off, waiting for its person",
+              "line": "Cut off",
               "state": "bad"
             },
             "runsOn": "Codex gpt-5.5",
             "runsOnMore": [],
+            "engine": "Codex",
+            "model": "gpt-5.5",
+            "preset": "Codex gpt-5.5",
+            "machine": "pi",
             "last": {
               "at": "2026-12-10T18:40:00.000Z",
               "line": "10 Dec 2026 at 19:40"
             },
             "lastLine": "10 Dec 2026 at 19:40",
-            "controls": []
-          },
-          {
-            "id": "chat:3",
-            "chat": 3,
-            "name": "General",
-            "person": "Robin",
-            "platform": "Discord, Home",
-            "server": "Home",
-            "state": {
-              "line": "channel gone",
+            "controls": [],
+            "personId": 1,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "cutOff",
+              "line": "Cut off",
               "state": "bad"
             },
-            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
-            "runsOnMore": [],
-            "last": {
-              "at": "2026-12-11T22:40:00.000Z",
-              "line": "11 Dec 2026 at 23:40"
-            },
-            "lastLine": "11 Dec 2026 at 23:40",
-            "controls": []
+            "cost": {
+              "amount": 0.05229125,
+              "plan": true
+            }
           },
           {
             "id": "chat:10",
@@ -104,19 +110,44 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "channel gone",
+              "line": "Not responding",
               "state": "bad"
             },
             "runsOn": "Everyday helper (OpenRouter, pay as you go)",
             "runsOnMore": [
               "on mac"
             ],
+            "engine": "OpenCode",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "preset": "Everyday helper (OpenRouter, pay as you go)",
+            "machine": "mac",
             "last": {
               "at": "2026-12-12T16:40:00.000Z",
               "line": "12 Dec 2026 at 17:40"
             },
             "lastLine": "12 Dec 2026 at 17:40",
-            "controls": []
+            "controls": [
+              {
+                "id": "reconnect",
+                "type": "press",
+                "label": "Reconnect",
+                "path": "/chats/10/reconnect",
+                "fields": {},
+                "style": "default"
+              }
+            ],
+            "personId": 2,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "outOfTouch",
+              "line": "Not responding",
+              "state": "bad"
+            },
+            "cost": {
+              "amount": 0.0015365,
+              "plan": false
+            }
           }
         ]
       },
@@ -139,12 +170,29 @@
             "runsOnMore": [
               "model claude-opus-4-7"
             ],
+            "engine": "Claude Code",
+            "model": "claude-opus-4-7",
+            "preset": "Claude Code opus",
+            "machine": "pi",
             "last": {
               "at": "2026-12-12T18:38:30.000Z",
               "line": "12 Dec 2026 at 19:38"
             },
             "lastLine": "12 Dec 2026 at 19:38",
-            "controls": []
+            "controls": [],
+            "personId": 1,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "answering",
+              "line": "Answering",
+              "state": "on",
+              "since": "2026-12-12T18:38:34.000Z"
+            },
+            "cost": {
+              "amount": 1.79738,
+              "plan": true
+            }
           }
         ]
       },
@@ -160,19 +208,30 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "open",
+              "line": "Open",
               "state": "idle"
             },
             "runsOn": "Claude Code opus",
             "runsOnMore": [
               "model claude-opus-4-7"
             ],
+            "engine": "Claude Code",
+            "model": "claude-opus-4-7",
+            "preset": "Claude Code opus",
+            "machine": "pi",
             "last": {
               "at": "2026-12-11T16:40:00.000Z",
               "line": "11 Dec 2026 at 17:40"
             },
             "lastLine": "11 Dec 2026 at 17:40",
-            "controls": []
+            "controls": [],
+            "personId": 1,
+            "channel": "discord",
+            "archived": false,
+            "cost": {
+              "amount": 0.066705,
+              "plan": true
+            }
           },
           {
             "id": "chat:2",
@@ -181,19 +240,30 @@
             "person": "Sam",
             "platform": "Telegram",
             "state": {
-              "line": "open",
+              "line": "Open",
               "state": "idle"
             },
             "runsOn": "Claude Code opus",
             "runsOnMore": [
               "model claude-opus-4-7"
             ],
+            "engine": "Claude Code",
+            "model": "claude-opus-4-7",
+            "preset": "Claude Code opus",
+            "machine": "pi",
             "last": {
               "at": "2026-12-12T15:40:00.000Z",
               "line": "12 Dec 2026 at 16:40"
             },
             "lastLine": "12 Dec 2026 at 16:40",
-            "controls": []
+            "controls": [],
+            "personId": 1,
+            "channel": "telegram",
+            "archived": false,
+            "cost": {
+              "amount": 0.065165,
+              "plan": true
+            }
           },
           {
             "id": "chat:7",
@@ -202,17 +272,73 @@
             "person": "Sam",
             "platform": "Telegram",
             "state": {
-              "line": "open",
+              "line": "Open",
               "state": "idle"
             },
             "runsOn": "Everyday helper (OpenRouter, pay as you go)",
             "runsOnMore": [],
+            "engine": "OpenCode",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "preset": "Everyday helper (OpenRouter, pay as you go)",
+            "machine": "pi",
             "last": {
               "at": "2026-12-12T12:40:00.000Z",
               "line": "12 Dec 2026 at 13:40"
             },
             "lastLine": "12 Dec 2026 at 13:40",
-            "controls": []
+            "controls": [],
+            "personId": 1,
+            "channel": "telegram",
+            "archived": false,
+            "cost": {
+              "amount": 0.02633024,
+              "plan": false
+            }
+          },
+          {
+            "id": "chat:3",
+            "chat": 3,
+            "name": "General",
+            "person": "Robin",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "Channel deleted",
+              "state": "idle"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [],
+            "engine": "OpenCode",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "preset": "Everyday helper (OpenRouter, pay as you go)",
+            "machine": "pi",
+            "last": {
+              "at": "2026-12-11T22:40:00.000Z",
+              "line": "11 Dec 2026 at 23:40"
+            },
+            "lastLine": "11 Dec 2026 at 23:40",
+            "controls": [
+              {
+                "id": "reconnect",
+                "type": "press",
+                "label": "Reconnect",
+                "path": "/chats/3/reconnect",
+                "fields": {},
+                "style": "default"
+              }
+            ],
+            "personId": 2,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "gone",
+              "line": "Channel deleted",
+              "state": "idle"
+            },
+            "cost": {
+              "amount": 0.00074208,
+              "plan": false
+            }
           },
           {
             "id": "chat:4",
@@ -221,17 +347,28 @@
             "person": "Robin",
             "platform": "Telegram",
             "state": {
-              "line": "open",
+              "line": "Open",
               "state": "idle"
             },
             "runsOn": "Everyday helper (OpenRouter, pay as you go)",
             "runsOnMore": [],
+            "engine": "OpenCode",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "preset": "Everyday helper (OpenRouter, pay as you go)",
+            "machine": "pi",
             "last": {
               "at": "2026-12-12T17:50:00.000Z",
               "line": "12 Dec 2026 at 18:50"
             },
             "lastLine": "12 Dec 2026 at 18:50",
-            "controls": []
+            "controls": [],
+            "personId": 2,
+            "channel": "telegram",
+            "archived": false,
+            "cost": {
+              "amount": 0.00071066,
+              "plan": false
+            }
           },
           {
             "id": "chat:12",
@@ -240,17 +377,28 @@
             "person": "Robin",
             "platform": "Telegram",
             "state": {
-              "line": "open",
+              "line": "Open",
               "state": "idle"
             },
             "runsOn": "Codex gpt-5.5",
             "runsOnMore": [],
+            "engine": "Codex",
+            "model": "gpt-5.5",
+            "preset": "Codex gpt-5.5",
+            "machine": "pi",
             "last": {
               "at": "2026-12-09T18:40:00.000Z",
               "line": "9 Dec 2026 at 19:40"
             },
             "lastLine": "9 Dec 2026 at 19:40",
-            "controls": []
+            "controls": [],
+            "personId": 2,
+            "channel": "telegram",
+            "archived": false,
+            "cost": {
+              "amount": 0.01799875,
+              "plan": true
+            }
           }
         ]
       },
@@ -265,19 +413,35 @@
             "person": "Sam",
             "platform": "Telegram",
             "state": {
-              "line": "paused",
+              "line": "Paused",
               "state": "idle"
             },
             "runsOn": "Claude Code opus",
             "runsOnMore": [
               "model claude-opus-4-7"
             ],
+            "engine": "Claude Code",
+            "model": "claude-opus-4-7",
+            "preset": "Claude Code opus",
+            "machine": "pi",
             "last": {
               "at": "2026-12-04T18:40:00.000Z",
               "line": "4 Dec 2026 at 19:40"
             },
             "lastLine": "4 Dec 2026 at 19:40",
-            "controls": []
+            "controls": [],
+            "personId": 1,
+            "channel": "telegram",
+            "archived": false,
+            "status": {
+              "kind": "paused",
+              "line": "Paused",
+              "state": "idle"
+            },
+            "cost": {
+              "amount": null,
+              "plan": false
+            }
           }
         ]
       },
@@ -293,14 +457,30 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "being made",
+              "line": "Being made",
               "state": "idle"
             },
             "runsOn": "Claude Code opus",
             "runsOnMore": [],
+            "engine": "Claude Code",
+            "model": "opus",
+            "preset": "Claude Code opus",
+            "machine": "pi",
             "last": null,
             "lastLine": "none yet",
-            "controls": []
+            "controls": [],
+            "personId": 2,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "making",
+              "line": "Being made",
+              "state": "idle"
+            },
+            "cost": {
+              "amount": null,
+              "plan": false
+            }
           }
         ]
       }
@@ -316,11 +496,15 @@
           "platform": "Discord, Home",
           "server": "Home",
           "state": {
-            "line": "archived",
+            "line": "Archived",
             "state": "idle"
           },
           "runsOn": "Codex gpt-5.5",
           "runsOnMore": [],
+          "engine": "Codex",
+          "model": "gpt-5.5",
+          "preset": "Codex gpt-5.5",
+          "machine": "pi",
           "last": {
             "at": "2026-10-03T18:40:00.000Z",
             "line": "3 Oct 2026 at 20:40"
@@ -335,7 +519,14 @@
               "fields": {},
               "style": "default"
             }
-          ]
+          ],
+          "personId": 1,
+          "channel": "discord",
+          "archived": true,
+          "cost": {
+            "amount": null,
+            "plan": false
+          }
         },
         {
           "id": "chat:11",
@@ -345,13 +536,17 @@
           "platform": "Discord, Home",
           "server": "Home",
           "state": {
-            "line": "archived",
+            "line": "Archived",
             "state": "idle"
           },
           "runsOn": "Claude Code opus",
           "runsOnMore": [
             "model claude-opus-4-7"
           ],
+          "engine": "Claude Code",
+          "model": "claude-opus-4-7",
+          "preset": "Claude Code opus",
+          "machine": "pi",
           "last": {
             "at": "2026-09-18T18:40:00.000Z",
             "line": "18 Sep 2026 at 20:40"
@@ -366,9 +561,492 @@
               "fields": {},
               "style": "default"
             }
-          ]
+          ],
+          "personId": 2,
+          "channel": "discord",
+          "archived": true,
+          "cost": {
+            "amount": null,
+            "plan": false
+          }
         }
       ]
-    }
+    },
+    "rows": [
+      {
+        "id": "chat:1",
+        "chat": 1,
+        "name": "General",
+        "person": "Sam",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Open",
+          "state": "idle"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [
+          "model claude-opus-4-7"
+        ],
+        "engine": "Claude Code",
+        "model": "claude-opus-4-7",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-11T16:40:00.000Z",
+          "line": "11 Dec 2026 at 17:40"
+        },
+        "lastLine": "11 Dec 2026 at 17:40",
+        "controls": [],
+        "personId": 1,
+        "channel": "discord",
+        "archived": false,
+        "cost": {
+          "amount": 0.066705,
+          "plan": true
+        }
+      },
+      {
+        "id": "chat:2",
+        "chat": 2,
+        "name": "General Sam",
+        "person": "Sam",
+        "platform": "Telegram",
+        "state": {
+          "line": "Open",
+          "state": "idle"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [
+          "model claude-opus-4-7"
+        ],
+        "engine": "Claude Code",
+        "model": "claude-opus-4-7",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-12T15:40:00.000Z",
+          "line": "12 Dec 2026 at 16:40"
+        },
+        "lastLine": "12 Dec 2026 at 16:40",
+        "controls": [],
+        "personId": 1,
+        "channel": "telegram",
+        "archived": false,
+        "cost": {
+          "amount": 0.065165,
+          "plan": true
+        }
+      },
+      {
+        "id": "chat:5",
+        "chat": 5,
+        "name": "Recipes",
+        "person": "Sam",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Answering",
+          "state": "on"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [
+          "model claude-opus-4-7"
+        ],
+        "engine": "Claude Code",
+        "model": "claude-opus-4-7",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-12T18:38:30.000Z",
+          "line": "12 Dec 2026 at 19:38"
+        },
+        "lastLine": "12 Dec 2026 at 19:38",
+        "controls": [],
+        "personId": 1,
+        "channel": "discord",
+        "archived": false,
+        "status": {
+          "kind": "answering",
+          "line": "Answering",
+          "state": "on",
+          "since": "2026-12-12T18:38:34.000Z"
+        },
+        "cost": {
+          "amount": 1.79738,
+          "plan": true
+        }
+      },
+      {
+        "id": "chat:6",
+        "chat": 6,
+        "name": "Garden plans",
+        "person": "Sam",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Cut off",
+          "state": "bad"
+        },
+        "runsOn": "Codex gpt-5.5",
+        "runsOnMore": [],
+        "engine": "Codex",
+        "model": "gpt-5.5",
+        "preset": "Codex gpt-5.5",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-10T18:40:00.000Z",
+          "line": "10 Dec 2026 at 19:40"
+        },
+        "lastLine": "10 Dec 2026 at 19:40",
+        "controls": [],
+        "personId": 1,
+        "channel": "discord",
+        "archived": false,
+        "status": {
+          "kind": "cutOff",
+          "line": "Cut off",
+          "state": "bad"
+        },
+        "cost": {
+          "amount": 0.05229125,
+          "plan": true
+        }
+      },
+      {
+        "id": "chat:7",
+        "chat": 7,
+        "name": "Tax return 2026",
+        "person": "Sam",
+        "platform": "Telegram",
+        "state": {
+          "line": "Open",
+          "state": "idle"
+        },
+        "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+        "runsOnMore": [],
+        "engine": "OpenCode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "preset": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-12T12:40:00.000Z",
+          "line": "12 Dec 2026 at 13:40"
+        },
+        "lastLine": "12 Dec 2026 at 13:40",
+        "controls": [],
+        "personId": 1,
+        "channel": "telegram",
+        "archived": false,
+        "cost": {
+          "amount": 0.02633024,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:8",
+        "chat": 8,
+        "name": "Lisbon trip",
+        "person": "Sam",
+        "platform": "Telegram",
+        "state": {
+          "line": "Paused",
+          "state": "idle"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [
+          "model claude-opus-4-7"
+        ],
+        "engine": "Claude Code",
+        "model": "claude-opus-4-7",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-04T18:40:00.000Z",
+          "line": "4 Dec 2026 at 19:40"
+        },
+        "lastLine": "4 Dec 2026 at 19:40",
+        "controls": [],
+        "personId": 1,
+        "channel": "telegram",
+        "archived": false,
+        "status": {
+          "kind": "paused",
+          "line": "Paused",
+          "state": "idle"
+        },
+        "cost": {
+          "amount": null,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:9",
+        "chat": 9,
+        "name": "Bike repair",
+        "person": "Sam",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Archived",
+          "state": "idle"
+        },
+        "runsOn": "Codex gpt-5.5",
+        "runsOnMore": [],
+        "engine": "Codex",
+        "model": "gpt-5.5",
+        "preset": "Codex gpt-5.5",
+        "machine": "pi",
+        "last": {
+          "at": "2026-10-03T18:40:00.000Z",
+          "line": "3 Oct 2026 at 20:40"
+        },
+        "lastLine": "3 Oct 2026 at 20:40",
+        "controls": [
+          {
+            "id": "reopen",
+            "type": "press",
+            "label": "Reopen",
+            "path": "/chats/9/reopen",
+            "fields": {},
+            "style": "default"
+          }
+        ],
+        "personId": 1,
+        "channel": "discord",
+        "archived": true,
+        "cost": {
+          "amount": null,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:3",
+        "chat": 3,
+        "name": "General",
+        "person": "Robin",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Channel deleted",
+          "state": "idle"
+        },
+        "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+        "runsOnMore": [],
+        "engine": "OpenCode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "preset": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-11T22:40:00.000Z",
+          "line": "11 Dec 2026 at 23:40"
+        },
+        "lastLine": "11 Dec 2026 at 23:40",
+        "controls": [
+          {
+            "id": "reconnect",
+            "type": "press",
+            "label": "Reconnect",
+            "path": "/chats/3/reconnect",
+            "fields": {},
+            "style": "default"
+          }
+        ],
+        "personId": 2,
+        "channel": "discord",
+        "archived": false,
+        "status": {
+          "kind": "gone",
+          "line": "Channel deleted",
+          "state": "idle"
+        },
+        "cost": {
+          "amount": 0.00074208,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:4",
+        "chat": 4,
+        "name": "General Robin",
+        "person": "Robin",
+        "platform": "Telegram",
+        "state": {
+          "line": "Open",
+          "state": "idle"
+        },
+        "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+        "runsOnMore": [],
+        "engine": "OpenCode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "preset": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-12T17:50:00.000Z",
+          "line": "12 Dec 2026 at 18:50"
+        },
+        "lastLine": "12 Dec 2026 at 18:50",
+        "controls": [],
+        "personId": 2,
+        "channel": "telegram",
+        "archived": false,
+        "cost": {
+          "amount": 0.00071066,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:10",
+        "chat": 10,
+        "name": "Piano practice",
+        "person": "Robin",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Not responding",
+          "state": "bad"
+        },
+        "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+        "runsOnMore": [
+          "on mac"
+        ],
+        "engine": "OpenCode",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "preset": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "mac",
+        "last": {
+          "at": "2026-12-12T16:40:00.000Z",
+          "line": "12 Dec 2026 at 17:40"
+        },
+        "lastLine": "12 Dec 2026 at 17:40",
+        "controls": [
+          {
+            "id": "reconnect",
+            "type": "press",
+            "label": "Reconnect",
+            "path": "/chats/10/reconnect",
+            "fields": {},
+            "style": "default"
+          }
+        ],
+        "personId": 2,
+        "channel": "discord",
+        "archived": false,
+        "status": {
+          "kind": "outOfTouch",
+          "line": "Not responding",
+          "state": "bad"
+        },
+        "cost": {
+          "amount": 0.0015365,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:11",
+        "chat": 11,
+        "name": "Flat move",
+        "person": "Robin",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Archived",
+          "state": "idle"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [
+          "model claude-opus-4-7"
+        ],
+        "engine": "Claude Code",
+        "model": "claude-opus-4-7",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": {
+          "at": "2026-09-18T18:40:00.000Z",
+          "line": "18 Sep 2026 at 20:40"
+        },
+        "lastLine": "18 Sep 2026 at 20:40",
+        "controls": [
+          {
+            "id": "reopen",
+            "type": "press",
+            "label": "Reopen",
+            "path": "/chats/11/reopen",
+            "fields": {},
+            "style": "default"
+          }
+        ],
+        "personId": 2,
+        "channel": "discord",
+        "archived": true,
+        "cost": {
+          "amount": null,
+          "plan": false
+        }
+      },
+      {
+        "id": "chat:12",
+        "chat": 12,
+        "name": "Reading list",
+        "person": "Robin",
+        "platform": "Telegram",
+        "state": {
+          "line": "Open",
+          "state": "idle"
+        },
+        "runsOn": "Codex gpt-5.5",
+        "runsOnMore": [],
+        "engine": "Codex",
+        "model": "gpt-5.5",
+        "preset": "Codex gpt-5.5",
+        "machine": "pi",
+        "last": {
+          "at": "2026-12-09T18:40:00.000Z",
+          "line": "9 Dec 2026 at 19:40"
+        },
+        "lastLine": "9 Dec 2026 at 19:40",
+        "controls": [],
+        "personId": 2,
+        "channel": "telegram",
+        "archived": false,
+        "cost": {
+          "amount": 0.01799875,
+          "plan": true
+        }
+      },
+      {
+        "id": "chat:13",
+        "chat": 13,
+        "name": "Birthday ideas",
+        "person": "Robin",
+        "platform": "Discord, Home",
+        "server": "Home",
+        "state": {
+          "line": "Being made",
+          "state": "idle"
+        },
+        "runsOn": "Claude Code opus",
+        "runsOnMore": [],
+        "engine": "Claude Code",
+        "model": "opus",
+        "preset": "Claude Code opus",
+        "machine": "pi",
+        "last": null,
+        "lastLine": "none yet",
+        "controls": [],
+        "personId": 2,
+        "channel": "discord",
+        "archived": false,
+        "status": {
+          "kind": "making",
+          "line": "Being made",
+          "state": "idle"
+        },
+        "cost": {
+          "amount": null,
+          "plan": false
+        }
+      }
+    ]
   }
 }

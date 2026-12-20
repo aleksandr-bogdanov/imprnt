@@ -38,11 +38,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let event = NSAppleEventManager.shared().currentAppleEvent
     let atLogin = event?.eventID == AEEventID(kAEOpenApplication)
       && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
-    MainActor.assumeIsolated { AppModel.shared.startHidden = atLogin || UserDefaults.standard.bool(forKey: "atLogin") }
+    // Pictures of the views open no window of their own and reach no Board.
+    let pictures = UserDefaults.standard.string(forKey: "snapshots") != nil
+    MainActor.assumeIsolated { AppModel.shared.startHidden = atLogin || pictures || UserDefaults.standard.bool(forKey: "atLogin") }
   }
 
   func applicationDidFinishLaunching(_ notification: Foundation.Notification) {
-    MainActor.assumeIsolated { AppModel.shared.start() }
+    MainActor.assumeIsolated {
+      if let folder = UserDefaults.standard.string(forKey: "snapshots") { Snapshots.run(to: folder) } else { AppModel.shared.start() }
+    }
   }
 
   /// Closing the window keeps the app in the menu bar (MA04).

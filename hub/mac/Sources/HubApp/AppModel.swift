@@ -231,6 +231,12 @@ enum Place: Hashable {
     inFlight.remove(key(action, on: board))
   }
 
+  /// Puts a Board's answers in place with no Board behind them, for pictures of the views: with no client nothing reads
+  /// or presses.
+  func stage(address: BoardAddress, meta: Meta, summary: Summary?) {
+    self.address = address; self.meta = meta; self.summary = summary; summaryAt = .now
+  }
+
   // MARK: - Pages
 
   func page(_ path: String) -> PageModel {

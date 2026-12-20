@@ -1,6 +1,7 @@
-// The Board's API contract, version 1 (BD61 to BD67): the shapes a program such as the Mac app reads and presses with.
+// The Board's API contract, version 1 (BD61 to BD70): the shapes a program such as the Mac app reads and presses with.
 // Every string a person reads is a catalog line or a value; every repeated thing has a stable id; `ISO` is an ISO-8601
-// UTC string. A program decodes an unknown `type` of view, input or control as unsupported and opens the same Board
+// UTC string. Beside the worded lines sit the values behind them, numbers, exact times and kinds, which a program
+// sorts, groups and formats itself (BD69). A program decodes an unknown `type` of view, input or control as unsupported and opens the same Board
 // path in the browser instead.
 
 export type ISO = string;
@@ -28,7 +29,7 @@ export interface Action {
   type: "press";
   label: string; path: string; fields: Record<string, string[]>;
   style: "primary" | "default" | "quiet" | "danger";
-  /** Ask yes first, in these words. */
+  /** Ask yes first, in these words: a program's own line, not on the page (BD62). */
   confirm?: string;
   /** Seconds, when not the default. */
   timeout?: number;
@@ -43,13 +44,18 @@ export interface Input {
   kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea";
   /** Current; a switch is ["on"] or []. */
   value: string[];
-  choices?: { value: string; label: string }[];
+  /** `confirm`: a pick of it asks yes first, as a preset of another engine does. */
+  choices?: { value: string; label: string; confirm?: string }[];
   /** Offered; any value may be typed. */
   suggestions?: { value: string; label?: string }[];
   unit?: string; min?: number; max?: number; placeholder?: string; help?: string;
   /** After Show current values: what was typed, shown beside (BD56). */
   typed?: string;
   changed?: boolean;
+  /** The short tooltip a program shows for it: a program's own line, not on the page (BD62). */
+  tip?: string;
+  /** What the empty or default choice follows now: the household's value, which a program names beside "Default". */
+  resolved?: string;
 }
 export interface Form {
   id: string; title: string; about?: string; lines?: string[]; inputs: Input[]; submit: Action;
@@ -57,11 +63,23 @@ export interface Form {
   version?: string;
   /** Sent at once when a choice is picked, with no Save button: each choice of its one segmented input is a press. */
   pick?: boolean;
+  /** A program sends it as each input changes, the whole form each time, with no Save button. */
+  apply?: boolean;
 }
-export interface Fact { id: string; label: string; value: string; state?: State; meter?: number; pill?: string; hint?: string; link?: Link }
+export interface Fact {
+  id: string; label: string; value: string; state?: State; meter?: number; pill?: string; hint?: string; link?: Link;
+  /** The values behind the line: a share's used and total (GB), a count, load or degrees, a moment, an amount in US dollars. */
+  used?: number; total?: number; number?: number; at?: ISO; amount?: number | null;
+  /** The amount is what a plan's use would cost at API prices. */
+  plan?: boolean;
+  /** Nothing records it: its value says "not recorded". */
+  missing?: boolean;
+}
 export interface Item {
   id: string; title: string; subtitle?: string; state?: State; stateLine?: string;
   lines?: string[]; facts?: Fact[]; folded?: string[]; controls: Control[];
+  /** The thing by its own name, and its state in a few words, as a program lists it: a cut-off turn's chat and "reply stopped halfway". */
+  name?: string; value?: string;
 }
 export interface ViewBase {
   type: string; path: string; title: string; zoneLine: string;
@@ -98,6 +116,8 @@ export interface Summary {
 export interface Warning {
   id: string; key: string; machine: string; kind: string; raisedAt: ISO; checkedAt: ISO;
   what: string; todo: string; asOf: string; facts: string[];
+  /** The thing and where it is, its state in a few words, and the step a person takes that no control does (BD21). */
+  title: string; value?: string; step?: string;
   /** 0 offers a press, 1 a step for a person, 2 informs (folded). */
   group: 0 | 1 | 2;
   /** The Board's order: Use, Retry, Log in, Finish, Fix with an agent, Install Docker, Open, Seen. */
@@ -112,27 +132,52 @@ export interface StatusView extends ViewBase {
   /** Every field below absent: the program keeps what it shows. */
   topOnly?: boolean;
   warnings?: { unread?: string; empty?: string; act: Warning[]; info: Warning[]; infoTitle?: string };
-  /** The Grafana questions Status shows: ids "grafana:<uid>:<version>". */
+  /** The questions waiting for a yes, as the summary has them: ids "join:<request>", "grafana:<uid>:<version>", "update:<version>". */
   asks?: Item[];
   /** One item per chat with a cut-off turn waiting: id "cutoff:<chat id>". */
   cutOff?: { unread?: string; empty?: string; items: Item[] };
-  /** v1: name, and a link to /providers/<id> in the browser. */
-  providers?: { unread?: string; empty?: string; items: Item[] };
-  /** Facts: runner, memory (meter, pill), chats, load (hint), disk, temperature, last report. */
-  machines?: { unread?: string; empty?: string; items: Item[] };
-  /** Items: id "cost:<chat id>". */
-  costs?: { title: string; total?: string; about?: string; unread?: string; empty?: string; priced: Item[]; none?: { title: string; items: Item[] } };
+  /** Each provider by its name, with a link to /providers/<id> in the browser, and its use as values; state bad when a login of it is broken or its key out of credit. */
+  providers?: { unread?: string; empty?: string; items: (Item & { usage?: ProviderUsage })[] };
+  /**
+   * Facts: runner, memory (meter, pill, used, total), chats (number), load (hint, number), disk (meter, pill, used,
+   * total), temperature (pill, number), last report (at). `touch`: online, offline (out of touch), or late (its report
+   * is older than Status's limit).
+   */
+  machines?: { unread?: string; empty?: string; items: (Item & { touch?: "online" | "offline" | "late" })[] };
+  /** Items: id "cost:<chat id>". `spent` and `atApi` are the period's totals in US dollars; each chat's own is on its Chats row. */
+  costs?: { title: string; total?: string; about?: string; unread?: string; empty?: string; priced: Item[]; none?: { title: string; items: Item[] };
+    period?: string; spent?: number; atApi?: number };
   history?: { unread?: string; empty?: string; rows: { id: string; at: ISO; time: string; kind?: string; words: string; times?: string }[]; older?: string };
-  /** The gap count line. */
-  foot?: string;
+  /** The gap count line, and its number: null when it could not be read. */
+  foot?: string; gaps?: number | null;
 }
+
+/** A provider's use: a plan's windows (percent used, when each resets, whose login when not the household's), or a key's spend over the Spend period. */
+export interface ProviderUsage {
+  kind: "plan" | "key";
+  windows?: { window: "fiveHours" | "week"; used: number; resetsAt: ISO | null; personId?: number }[];
+  spent?: number | null;
+}
+
+/** A chat's state beyond its normal one (BD70), worst first. */
+export type ChatStatusKind = "cutOff" | "outOfTouch" | "gone" | "held" | "answering" | "switching" | "reopening" | "reconnecting" | "paused" | "making" | "archiving" | "deleting";
 
 export interface ChatRow {
   id: string; chat: number; name: string; person: string; platform: string; server?: string;
   state: { line: string; state: State }; runsOn: string; runsOnMore: string[]; switching?: string;
   last: When | null; lastLine: string;
-  /** Reopen on archived rows. */
+  /** Reopen on archived rows; Reconnect on a chat whose channel only the Board can bring back (CH53). */
   controls: Control[];
+  /** people[].id; `channel` the chat app it lives in, `platform` its words ("Discord, Home"). */
+  personId: number; channel: "discord" | "telegram"; archived: boolean;
+  /** Absent in its normal state, open and quiet or archived. `lines`: each message held for it, as the Board words it;
+   * `since`: when an answer or a switch began. */
+  status?: { kind: ChatStatusKind; line: string; state: State; lines?: string[]; since?: ISO };
+  /** Its cost over the Spend period, in US dollars: null when no price is recorded; `plan`: at API prices (BD58). */
+  cost: { amount: number | null; plan: boolean };
+  /** What it runs on as values: the engine's name, the model it really ran on else its setup's, the preset's name, its
+   * own effort only where it differs from the preset's, and its machine's name. Empty where it has no setup. */
+  engine: string; model: string; preset: string; effort?: string; machine: string;
 }
 export interface ChatsView extends ViewBase {
   type: "chats"; empty?: string; unread?: string;
@@ -143,6 +188,9 @@ export interface ChatsView extends ViewBase {
   gone: Item[];
   groups: { id: string; title: string; rows: ChatRow[] }[];
   archived?: { title: string; rows: ChatRow[] };
+  /** Every chat once, open and archived, for a program that groups and sorts them itself; the household's people in order. */
+  rows: ChatRow[];
+  people: { id: number; name: string }[];
 }
 
 export interface Message {
@@ -170,7 +218,16 @@ export interface ChatView extends ViewBase {
   tools?: Link;
   downloads?: Item[];
   history: { title: string; empty?: string; messages: Message[]; older?: string; newest: boolean; moved?: { line: string; link: Link } };
-  slowest: { title: string; empty?: string; items: { id: string; took: string; text: string; times: string; said: string[]; nothing?: string }[] };
+  /** Each item also as values: its message, when it came, how many seconds it took, each of its times, and each line said meanwhile at its time. */
+  slowest: { title: string; empty?: string; items: { id: string; took: string; text: string; times: string; said: string[]; nothing?: string;
+    message: number; at: ISO; tookSeconds: number; stamps: SlowStamps; meanwhile: { at: ISO; text: string }[] }[] };
+  /** Its presses in one list: Stop, Resume, Reopen or Reconnect first (style default), then Pause, Compact and Restart (style quiet). */
+  toolbar: Control[];
+  /** The facts that are no choice of Settings: machine, platform, engine, provider, the last answer's model where it differs, cost (amount, plan). */
+  overview: { facts: Fact[]; permissions: { tool: string | null; rule: string }[]; servers: string[]; tools?: Link; personId: number };
+  /** The setup change asked and not yet applied, as the change form says it. */
+  pending?: string;
 }
+export interface SlowStamps { came: ISO; pickedUp: ISO | null; started: ISO | null; answered: ISO; sent: ISO | null }
 
 export type View = StatusView | ChatsView | ChatView;

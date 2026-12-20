@@ -148,11 +148,11 @@ export async function heldLine(d: { sql: SQL; clock: Clock; apps: Partial<Record
 }
 
 /** The held messages the Board shows until they run, a message held after a refused try included: the held line's facts (AM17). */
-export async function heldMessages(sql: SQL): Promise<{ from: string; chat: string; until: Date | null; plan: string }[]> {
-  const rows = await sql`select coalesce(o.from_name, m.from_name) as from_name, c.name, h.until, h.plan from message_holds h join messages m on m.id = h.message
+export async function heldMessages(sql: SQL): Promise<{ from: string; chat: string; chatId: number; until: Date | null; plan: string }[]> {
+  const rows = await sql`select coalesce(o.from_name, m.from_name) as from_name, c.name, c.id, h.until, h.plan from message_holds h join messages m on m.id = h.message
                          left join messages o on o.id = m.carry_of join chats c on c.id = m.chat
-                         where m.outcome is null and m.answer is null and m.held = 'plan' order by m.id` as { from_name: string | null; name: string; until: Date | null; plan: string }[];
-  return rows.map((r) => ({ from: r.from_name ?? "", chat: r.name, until: r.until === null ? null : new Date(r.until), plan: r.plan }));
+                         where m.outcome is null and m.answer is null and m.held = 'plan' order by m.id` as { from_name: string | null; name: string; id: number; until: Date | null; plan: string }[];
+  return rows.map((r) => ({ from: r.from_name ?? "", chat: r.name, chatId: Number(r.id), until: r.until === null ? null : new Date(r.until), plan: r.plan }));
 }
 
 // ---- The target closed after the send (AM28) ----

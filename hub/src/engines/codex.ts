@@ -3,7 +3,7 @@ import { lstatSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { objectOf } from "./claude.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { eraseIn, type Driver, type Launch, type Refusal, type TurnEvent } from "./driver.ts";
+import { eraseIn, type Driver, type Launch, type PermissionRule, type Refusal, type TurnEvent } from "./driver.ts";
 import type { Opening, SessionDriver, Speaker } from "./session.ts";
 import { KEY_ENDPOINTS, type Preset } from "./presets.ts";
 
@@ -45,7 +45,7 @@ export function codexRefusal(said: string): Refusal | null {
 const codexProvider = (preset: Preset, keyed: boolean): string => (keyed ? `hub_${preset.provider}` : preset.provider);
 
 /** A turn's configuration as `-c` overrides, the same for a turn per message and for a kept-running session. */
-function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permissions: Line[] } {
+function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permissions: PermissionRule[] } {
   const servers: Record<string, unknown> = {};
   // Codex 0.163.0 config.schema.json, McpServer: headless approval_policy=never otherwise refuses MCP calls.
   // https://developers.openai.com/codex/config-reference/#mcp_serversiddefault_tools_approval_mode
@@ -74,8 +74,8 @@ function codexSetup(l: Launch): { overrides: string[]; servers: string[]; permis
   const overrides = Object.entries(config).flatMap(([k, v]) => ["-c", `${k}=${toml(v)}`]);
   return {
     overrides, servers: l.mcp.map((s) => s.name),
-    permissions: [line("permRule", { tool: "sandbox", rule: "danger-full-access" }),
-      ...(["approval_policy", "web_search"] as const).map((k) => line("permRule", { tool: k, rule: toml(config[k]) }))],
+    permissions: [{ tool: "sandbox", rule: "danger-full-access" },
+      ...(["approval_policy", "web_search"] as const).map((k) => ({ tool: k, rule: toml(config[k]) }))],
   };
 }
 

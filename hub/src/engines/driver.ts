@@ -61,10 +61,12 @@ export interface Started {
   env: Record<string, string>;
   /** What the engine reads on its input, when the prompt is not an argument. */
   stdin?: string;
-  /** The MCP servers and the permissions these arguments start it with, as a person reads them (BD37). */
+  /** The MCP servers and the permission rules these arguments start it with (BD37): a rule with no tool allows it. */
   servers: string[];
-  permissions: Line[];
+  permissions: PermissionRule[];
 }
+
+export interface PermissionRule { tool: string | null; rule: string }
 
 export type TurnEvent =
   /**

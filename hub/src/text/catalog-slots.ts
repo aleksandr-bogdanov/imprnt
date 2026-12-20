@@ -13,8 +13,8 @@ export const SLOT_LINES = {
   typeSlotsKeptFull: board("Chats waiting for memory"),
   // The Board's chat state (SL20 SL26).
   stateWaitingMemory: board("Waiting for memory"),
-  stateOverMemoryKept: board("Stopped · Exceeded its own memory limit; starting again."),
-  stateOverMemoryPerMessage: board("Stopped after exceeding its own memory limit; starts with the next message."),
+  stateOverMemoryKept: board("Restarting: over its memory limit"),
+  stateOverMemoryPerMessage: board("Stopped: over its memory limit"),
   // The settings file the machine cards save into, when a link stands in its place (SL10).
   settingsFileLink: board("the settings file is a link, so the Hub neither reads it nor saves over it"),
   // Each machine's card on Settings (SL10 SL11 SL12 SL15 SL26 SL28).

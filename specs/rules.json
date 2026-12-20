@@ -6509,6 +6509,18 @@
     "unit": "H16",
     "test": "auto"
   },
+  "BD69": {
+    "page": "218-the-board.md",
+    "heading": "What does the API give a program?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "BD70": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",
@@ -7455,6 +7467,12 @@
     "test": "auto"
   },
   "MA28": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA29": {
     "page": "223-mac-app.md",
     "heading": "What does it show?",
     "unit": "H16",

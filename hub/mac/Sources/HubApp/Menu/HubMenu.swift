@@ -85,7 +85,7 @@ struct HubMenu: View {
   /// does not answer (MA07).
   private var stateLine: String {
     switch app.mood {
-    case .fine: Lines.macFine(time: app.summary?.checked?.line ?? "")
+    case .fine: "\(Lines.macFine). \(Lines.macCheckedAt(time: app.summary?.checked?.line ?? ""))"
     case .needs, .checking: app.summary?.checkedLine ?? Lines.macLooking
     case .unreachable: app.address.flatMap { a in app.outage.map { $0.line(a) } } ?? Lines.macCannotReach
     case .problem(let line): line

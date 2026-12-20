@@ -36,7 +36,9 @@ public enum Notifier {
   public static func waiting(_ s: Summary) -> [HubNotification] {
     var out: [HubNotification] = []
     for w in s.warnings where w.waits {
-      out.append(HubNotification(identity: "w:\(w.key)", kind: .warning, title: w.what, body: w.todo, presses: presses(w.controls), path: "/"))
+      // Named by its title, its state and any step below; a warning without a short state keeps its todo (MA16).
+      let body = w.value.map { ([$0] + [w.step].compactMap { $0 }).joined(separator: "\n") } ?? w.todo
+      out.append(HubNotification(identity: "w:\(w.key)", kind: .warning, title: w.title, body: body, presses: presses(w.controls), path: "/"))
     }
     for a in s.asks {
       out.append(HubNotification(identity: "a:\(a.id)", kind: .ask, title: a.title, body: ([a.subtitle].compactMap { $0 } + a.lines).joined(separator: "\n"), presses: presses(a.controls), path: "/"))

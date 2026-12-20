@@ -211,7 +211,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Delete waits | {name} is not fully deleted yet: waiting for {list}. | `CH28` |
 | Delete blocked | {name} is deleted, except: {parts}. | `CH25` |
 | Channel deleted in Discord ⚠️ | The channel of {name} was deleted in Discord. Its agent and history are still here. Buttons **Reconnect** and **Delete** | `CH30` |
-| Board, General's channel gone | **Channel gone**: The channel of {chat} was deleted in Discord. Nothing was erased. Button **Reconnect** | `CH53` |
+| Board, General's channel gone | **Channel deleted**: The channel of {chat} was deleted in Discord. Nothing was erased. Button **Reconnect** | `CH53` |
 | Reconnect with Chats hidden | {chat} is not reconnected: {reason}. | `CH53` |
 | Reconnected | {chat} is back in a new channel. The old channel's messages are gone. | `CH53` |
 | In General, a channel made by hand with a used name | There is already a chat called {other}, so the channel {old} is now {new}. | `CH56` |

@@ -89,7 +89,7 @@ export const claudeDriver: Driver = {
     const settings = claudeSettings(l);
     return {
       servers: l.mcp.map((s) => s.name),
-      permissions: settings.permissions.allow.map((rule) => line("permAllow", { rule })),
+      permissions: settings.permissions.allow.map((rule) => ({ tool: null, rule })),
       args: [
         "-p", "--output-format", "stream-json", "--verbose",
         "--model", l.model, "--effort", l.preset.effort,

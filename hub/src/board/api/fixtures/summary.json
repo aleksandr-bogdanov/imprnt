@@ -18,6 +18,9 @@
       "todo": "Find out who it was, then mark it Seen.",
       "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 12:40",
       "facts": [],
+      "title": "Jordan on Telegram",
+      "value": "not one of the household",
+      "step": "Find out who it was",
       "group": 0,
       "controls": [
         {
@@ -45,6 +48,8 @@
       "todo": "Use sets it to that number.",
       "asOf": "Checked: as of mac's last check, 9 Dec 2026 at 19:40",
       "facts": [],
+      "title": "Chats on mac",
+      "value": "set to 4, 2 fit",
       "group": 0,
       "controls": [
         {
@@ -60,7 +65,7 @@
               "2"
             ],
             "version": [
-              "5e69fc0f110981f2"
+              "54b4730d4d1642b7"
             ],
             "from": [
               "status"
@@ -81,6 +86,8 @@
       "todo": "Use sets it to that number.",
       "asOf": "Checked: as of pi's last check, 9 Dec 2026 at 19:40",
       "facts": [],
+      "title": "Chats on pi",
+      "value": "set to 6, 4 fit",
       "group": 0,
       "controls": [
         {
@@ -96,7 +103,7 @@
               "4"
             ],
             "version": [
-              "5e69fc0f110981f2"
+              "54b4730d4d1642b7"
             ],
             "from": [
               "status"
@@ -117,6 +124,8 @@
       "todo": "Install OpenCode on mac from its preset, under Settings, Agent presets.",
       "asOf": "Checked: as of mac's last check, 10 Dec 2026 at 19:40",
       "facts": [],
+      "title": "OpenCode on mac",
+      "value": "not installed",
       "group": 0,
       "controls": [
         {
@@ -139,6 +148,8 @@
       "todo": "Nothing to do. Mark it Seen.",
       "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 13:40",
       "facts": [],
+      "title": "Message in Recipes",
+      "value": "came twice, answered once",
       "group": 0,
       "controls": [
         {
@@ -166,6 +177,8 @@
       "todo": "Press Sign in to sign in again on mac.",
       "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 14:40",
       "facts": [],
+      "title": "Claude login on mac",
+      "value": "the sign-in expired",
       "group": 0,
       "controls": [
         {
@@ -196,6 +209,8 @@
       "todo": "Press Retry, or wait for the next copy, which tries again by itself.",
       "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 19:00",
       "facts": [],
+      "title": "daily copy on mac",
+      "value": "the destination could not be reached, failed 2 times",
       "group": 0,
       "controls": [
         {
@@ -211,7 +226,7 @@
               "daily"
             ],
             "attempt": [
-              "6edc74e1-db4c-422b-98a5-a4d425c49438"
+              "81f9dbc6-bf18-419c-bc39-f3d833933b74"
             ]
           },
           "style": "default",
@@ -232,6 +247,9 @@
       "facts": [
         "Last try: the platform answered 404 for the file"
       ],
+      "title": "the voice note from Sam in General Sam",
+      "value": "not transcribed",
+      "step": "Ask the person to send it again",
       "group": 0,
       "controls": [
         {
@@ -259,6 +277,8 @@
       "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
       "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
       "facts": [],
+      "title": "Sam vault sync on mac",
+      "value": "did not sync",
       "group": 0,
       "controls": [
         {
@@ -286,6 +306,8 @@
       "todo": "Nothing to do here: the warning goes once that step lands. The status card in the chat says why it waits.",
       "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:05",
       "facts": [],
+      "title": "Message in Garden plans",
+      "value": "late for its delivery",
       "group": 2,
       "controls": []
     },
@@ -300,6 +322,8 @@
       "todo": "It is not tried again until you press Try again.",
       "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:40",
       "facts": [],
+      "title": "Recipes harvest",
+      "value": "Vault Check could not finish",
       "group": 0,
       "controls": [
         {
@@ -322,7 +346,7 @@
   ],
   "asks": [
     {
-      "id": "join:098ab14c-a8bb-47b4-9c36-f355dbc4aa41",
+      "id": "join:6fc5c421-57f0-41e1-8fd5-37fda94b0664",
       "title": "studio wants to join",
       "controls": [
         {
@@ -338,7 +362,7 @@
               "studio"
             ],
             "request": [
-              "098ab14c-a8bb-47b4-9c36-f355dbc4aa41"
+              "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
             ]
           },
           "style": "primary"
@@ -353,7 +377,7 @@
               "studio"
             ],
             "request": [
-              "098ab14c-a8bb-47b4-9c36-f355dbc4aa41"
+              "6fc5c421-57f0-41e1-8fd5-37fda94b0664"
             ]
           },
           "style": "danger",
@@ -366,6 +390,8 @@
     {
       "id": "cutoff:6",
       "title": "Garden plans: a reply stopped halfway. Its person decides in the chat whether it carries on.",
+      "name": "Garden plans",
+      "value": "reply stopped halfway",
       "controls": [
         {
           "id": "open",

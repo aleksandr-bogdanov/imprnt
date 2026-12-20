@@ -38,6 +38,28 @@ import Testing
     #expect(!incomplete.base.complete)
   }
 
+  // The values behind the words (BD69 BD70): the app formats them itself.
+  @Test func statusValues() throws {
+    guard case .status(let v) = try Fixtures.page("status") else { Issue.record("not status"); return }
+    let all = v.warnings!.act + v.warnings!.info
+    #expect(all.allSatisfy { !$0.title.isEmpty })
+    let twice = all.first { $0.kind == "message-twice" }!
+    #expect(twice.title.hasPrefix("Message in") && twice.value == "came twice, answered once")
+    #expect(all.first { $0.kind == "stranger" }?.step != nil)
+    #expect(v.asks?.contains { $0.id.hasPrefix("join:") } == true)
+    #expect(v.cutOff?.items.first?.name != nil && v.cutOff?.items.first?.value != nil)
+    let machines = v.machines!.items
+    #expect(machines.contains { $0.touch == .online } && machines.contains { $0.touch == .offline })
+    let memory = machines.first!.facts.first { $0.id == "memory" }!
+    #expect(memory.used != nil && memory.total != nil)
+    #expect(machines.first!.facts.first { $0.id == "report" }?.at != nil)
+    #expect(machines.first!.facts.contains { $0.missing })
+    #expect(v.costs?.spent != nil && v.costs?.atApi != nil && v.costs?.period != nil)
+    #expect(v.gaps == 0)
+    let usage = v.providers!.items.compactMap(\.usage)
+    #expect(usage.contains { $0.kind == "plan" && !$0.windows.isEmpty } && usage.contains { $0.kind == "key" && $0.spent != nil })
+  }
+
   @Test func checkAgainKeepsTheRest() throws {
     guard case .status(let full) = try Fixtures.page("status"), case .status(let top) = try Fixtures.page("status-top-only") else {
       Issue.record("not status"); return
@@ -55,6 +77,28 @@ import Testing
     #expect(!rows.isEmpty)
     #expect(rows.allSatisfy { $0.id == "chat:\($0.chat)" && !$0.state.line.isEmpty })
     #expect(v.archived?.rows.first?.controls.isEmpty == false)
+  }
+
+  @Test func chatsRows() throws {
+    guard case .chats(let v) = try Fixtures.page("chats") else { Issue.record("not chats"); return }
+    #expect(!v.people.isEmpty && v.rows.count == v.groups.flatMap(\.rows).count + (v.archived?.rows.count ?? 0))
+    #expect(v.rows.allSatisfy { r in v.people.contains { $0.id == r.personId } && !r.engine.isEmpty && !r.machine.isEmpty })
+    #expect(v.rows.contains { $0.channel == "telegram" } && v.rows.contains { $0.channel == "discord" })
+    #expect(v.rows.contains { $0.archived && $0.status == nil })
+    #expect(v.rows.contains { $0.status?.kind == .gone && $0.status?.state == .idle })
+    #expect(v.rows.contains { $0.status?.kind == .answering && $0.status?.since != nil })
+    #expect(v.rows.contains { $0.cost?.amount != nil && $0.cost?.plan == true })
+  }
+
+  @Test func chatValues() throws {
+    guard case .chat(let v) = try Fixtures.page("chat-open") else { Issue.record("not a chat"); return }
+    #expect(v.toolbar.contains { $0.id == "restart" && $0.action?.confirm != nil })
+    #expect(v.overview?.facts.contains { $0.id == "cost" && $0.amount != nil } == true)
+    #expect(v.overview?.permissions.isEmpty == false && v.overview?.personId != 0)
+    #expect(v.change?.apply == true && v.change?.inputs.first { $0.name == "preset" }?.choices.contains { $0.confirm != nil } == true)
+    #expect(v.compaction?.inputs.first?.resolved != nil && v.compaction?.inputs.first?.tip != nil)
+    let slow = v.slowest!.items.first!
+    #expect(slow.message != nil && slow.tookSeconds != nil && slow.stamps?.came != nil)
   }
 
   @Test(arguments: ["chat-open", "chat-archived", "chat-gone", "chat-cut-off", "chat-paused", "chat-before", "press-chat-done", "press-chat-invalid"])

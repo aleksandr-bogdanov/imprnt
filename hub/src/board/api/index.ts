@@ -12,7 +12,7 @@ export * from "./kit.ts";
 export { statusView, grafanaAsks } from "./status.ts";
 export { chatsView } from "./chats.ts";
 export { chatView } from "./chat.ts";
-export { metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
+export { askItems, metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
 export type * from "./types.ts";
 
 export const PREFIX = "/api/v1";

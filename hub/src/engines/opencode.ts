@@ -121,7 +121,7 @@ export const opencodeDriver: Driver = {
     };
     return {
       servers: l.mcp.map((s) => s.name),
-      permissions: Object.entries(config.permission).map(([tool, v]) => line("permRule", { tool, rule: typeof v === "string" ? v : JSON.stringify(v) })),
+      permissions: Object.entries(config.permission).map(([tool, v]) => ({ tool, rule: typeof v === "string" ? v : JSON.stringify(v) })),
       // "default" leaves the effort to the model; any other is the model's variant of that name, `provider/model#variant` (EN25).
       args: ["run", "--standalone", "--format", "json", "--model", l.preset.effort === "default" ? model : `${model}#${l.preset.effort}`, ...(l.session ? ["--session", l.session] : []), "--", l.prompt],
       env: {

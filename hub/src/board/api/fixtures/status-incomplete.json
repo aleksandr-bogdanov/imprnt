@@ -57,6 +57,7 @@
       "unread": "Cannot show this now: the Hub's database is not answering",
       "rows": []
     },
-    "foot": "How often steps the Board could not do for you were shown cannot be read now."
+    "foot": "How often steps the Board could not do for you were shown cannot be read now.",
+    "gaps": null
   }
 }

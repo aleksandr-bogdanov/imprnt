@@ -114,9 +114,14 @@ function apiPresses(v: unknown, out = { presses: [] as string[], browser: [] as 
   return out;
 }
 
-/** The keys whose strings a person reads; a message's own words are its text, light Markdown kept, and are left out. */
+/**
+ * The keys whose strings a person reads; a message's own words are its text, light Markdown kept, and are left out. A
+ * program's own lines are left out by name (BD62): an input's `tip` and a press's `confirm`. Values, such as an engine's
+ * or a model's name, an exact time or a kind, are no lines.
+ */
 const LINE_KEYS = new Set(["label", "title", "subtitle", "stateLine", "line", "what", "todo", "asOf", "value", "hint", "pill", "about", "empty", "unread", "infoTitle", "total",
-  "words", "times", "checkedLine", "failed", "pressedLine", "foot", "headAbout", "now", "took", "nothing", "cutMark", "help", "time", "day", "who", "lastLine", "runsOn", "switching", "zoneLine", "person", "platform", "server", "name"]);
+  "words", "times", "checkedLine", "failed", "pressedLine", "foot", "headAbout", "now", "took", "nothing", "cutMark", "help", "time", "day", "who", "lastLine", "runsOn", "switching", "zoneLine", "person", "platform", "server", "name",
+  "step", "pending", "period"]);
 const LINE_LISTS = new Set(["lines", "facts", "runsOnMore", "list"]);
 function apiLines(v: unknown, out: string[] = [], key = ""): string[] {
   if (typeof v === "string") { if (LINE_KEYS.has(key) || LINE_LISTS.has(key)) out.push(v); return out; }

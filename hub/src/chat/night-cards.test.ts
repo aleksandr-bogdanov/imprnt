@@ -65,7 +65,7 @@ test("[BD41] slow-answer history keeps changing slot holders and deduplicates un
   await postChat(deps, c.id);
   await keepCards(deps, c.id);
   const data = await chatData(h.sql, c.id, null, readSettings(h.t.home.settings).settings, h.t.clock.now());
-  expect(data!.slowest[0]!.said).toEqual([first, second]);
+  expect(data!.slowest[0]!.said.map((x) => x.text)).toEqual([first, second]);
   expect((await h.sql`select removed from cards where message = ${message}`)[0].removed).toBe(true);
 }, 120_000);
 
@@ -97,7 +97,7 @@ test("[BD41] the slow-answer history retains delivered card explanations after c
   await postChat(deps, c.id);
   await keepCards(deps, c.id);
   const data = await chatData(h.sql, c.id, null, readSettings(h.t.home.settings).settings, h.t.clock.now());
-  expect(data!.slowest[0]!.said).toEqual([explanation]);
+  expect(data!.slowest[0]!.said.map((x) => x.text)).toEqual([explanation]);
   expect((await h.sql`select removed from cards`)[0].removed).toBe(true);
 }, 120_000);
 

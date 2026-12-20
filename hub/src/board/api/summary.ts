@@ -9,7 +9,7 @@ import { storedMachineCards } from "../machines.ts";
 import { tabName } from "../settings/shell.ts";
 import { TABS } from "../settings/view.ts";
 import { link, ln, plain, press, when } from "./kit.ts";
-import { grafanaAsks, grafanaItems, shownOnStatus, warningOf } from "./status.ts";
+import { cutOffItems, grafanaAsks, grafanaItems, shownOnStatus, warningOf, type GrafanaAsk } from "./status.ts";
 import type { Item, Meta, Summary } from "./types.ts";
 
 // The summary a program that looks often reads (BD65), and what the API is (BD67). The summary reads what Status reads
@@ -41,6 +41,31 @@ export function metaOf(page: Page, machine: string): Meta {
   };
 }
 
+/**
+ * The questions waiting for a yes, as Status and the summary list them: a machine that asks to join, a changed
+ * dashboard's new version, a new Hub version (IH22 GF22 BD50).
+ */
+export function askItems(page: Page, cards: Awaited<ReturnType<typeof storedMachineCards>>, grafana: GrafanaAsk[], now: Date): Item[] {
+  const asks: Item[] = [];
+  for (const c of cards) {
+    // A request past its time is gone at the next look that may change the store; here it is only left out.
+    if (c.row.state !== "asking" || (c.row.join_expires_at && new Date(c.row.join_expires_at) <= now)) continue;
+    const r = c.row;
+    asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), controls: [
+      press("yes", ln(page, "machineYes"), "/machines/yes", { machine: r.machine, name: r.machine, request: r.request_id }, "primary"),
+      press("refuse", ln(page, "machineRemovePending"), "/machines/remove-pending", { machine: r.machine, request: r.request_id }, "danger", { confirm: ln(page, "confirmRemovePending", { machine: r.machine }) }),
+    ] });
+  }
+  asks.push(...grafanaItems(page, grafana));
+  const available = cards.find((c) => c.available)?.available;
+  if (available) {
+    asks.push({ id: `update:${available}`, title: ln(page, "updateAvailable", { version: available }), controls: [
+      press("update", ln(page, "updateButton"), "/machines/update", { version: available }, "primary", { confirm: ln(page, "confirmUpdate", { version: available }), timeout: 120 }),
+    ] });
+  }
+  return asks;
+}
+
 export async function summaryOf(b: SummaryBoard): Promise<Summary> {
   const page = b.page();
   const now = b.now();
@@ -63,24 +88,8 @@ export async function summaryOf(b: SummaryBoard): Promise<Summary> {
     maxWorking: Object.fromEntries((got?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])),
   };
   const list = shownOnStatus(b.shownWarnings(stored, got?.warnings ?? []), context).map((w) => warningOf(page, context, w));
-  const asks: Item[] = [];
-  for (const c of got?.cards ?? []) {
-    // A request past its time is gone at the next look that may change the store; here it is only left out.
-    if (c.row.state !== "asking" || (c.row.join_expires_at && new Date(c.row.join_expires_at) <= now)) continue;
-    const r = c.row;
-    asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), controls: [
-      press("yes", ln(page, "machineYes"), "/machines/yes", { machine: r.machine, name: r.machine, request: r.request_id }, "primary"),
-      press("refuse", ln(page, "machineRemovePending"), "/machines/remove-pending", { machine: r.machine, request: r.request_id }, "danger", { confirm: ln(page, "confirmRemovePending", { machine: r.machine }) }),
-    ] });
-  }
-  asks.push(...grafanaItems(page, got?.grafana ?? []));
-  const available = got?.cards.find((c) => c.available)?.available;
-  if (available) {
-    asks.push({ id: `update:${available}`, title: ln(page, "updateAvailable", { version: available }), controls: [
-      press("update", ln(page, "updateButton"), "/machines/update", { version: available }, "primary", { confirm: ln(page, "confirmUpdate", { version: available }), timeout: 120 }),
-    ] });
-  }
-  const cutOff: Item[] = (got?.cutOff ?? []).map((k) => ({ id: `cutoff:${k.id}`, title: ln(page, "statusCutOffChat", { chat: k.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${k.id}`, false)] }));
+  const asks = askItems(page, got?.cards ?? [], got?.grafana ?? [], now);
+  const cutOff = cutOffItems(page, got?.cutOff ?? []);
   const failed = last !== null && !last.finished && !(stored && stored > last.endedAt);
   const at = checked ? when(page, checked) : null;
   return {

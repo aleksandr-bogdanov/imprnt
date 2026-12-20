@@ -6,7 +6,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 - The **Mac app** is the Board as a **native Mac app**: a **menu bar item** and a **window**, built with Apple's own frameworks only. No web view. `MA01` `MA04`
 - It reads and presses only through the Board's own **API**, which runs the same reads and the same press handlers as the Board's pages, so the app **never disagrees** with the Board ([`BD61`](218-the-board.md) [`BD62`](218-the-board.md)). `MA06`
-- It draws **Status, Chats and a chat's page** natively, with every warning, question and press they hold. A Board page it does not draw yet **opens in the default browser**. `MA24` `MA09`
+- It draws **Status, Chats and a chat's page** natively, with every warning, question and press they hold, as values in columns and rows rather than sentences. A Board page it does not draw yet **opens in the default browser**. `MA24` `MA09`
 - Like the Board, it has **no sign-in** ([`X30`](000-everywhere.md)): it needs only the Board's address on Tailscale. `MA05`
 - It **notifies** once for each new warning, each new question waiting for a yes, and a Board it cannot reach. Without permission to notify, it works the same, quietly. `MA16` `MA17` `MA19`
 - On the Mac it runs on, it also **starts, stops and restarts** the Hub's own programs and shows their **logs** ([`X16`](000-everywhere.md)). `MA20` `MA21`
@@ -36,6 +36,7 @@ flowchart TD
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.
+> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (the sidebar by task, Chats beside its conversation, the chat's toolbar, transcript and inspector, Status's rows, machines and usage, App settings in the window, the menu's split lines) are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
 
 ## Where does it live, and how do I get it?
 
@@ -54,32 +55,40 @@ flowchart TD
 ## What does it show?
 
 - The **menu bar item** shows the Hub's state as an icon: **fine**, **needs you** with the number of things waiting, **checking**, or **cannot reach**. "Things waiting" are the warnings that offer a press or a step for a person, the questions waiting for a yes, and the cut-off turns waiting for their person, as Status counts them. Clicking it opens the Mac's own **menu**, drawn by the system with its own highlighting and shortcuts:
-  - a line with the state: nothing needs you and when it was checked, the last check, checking, or why the Board does not answer; then Status's **Check again**;
-  - when things wait, a section headed with **how many** ("1 thing needs you", "3 things need you"), then **each thing by its own name**: a warning's line, a question's or a cut-off turn's title. Each is a submenu with **every press** it offers, worded as on the Board, a press that asks a yes asking it first in a native alert worded as the Board's, and **Show in Hub Control**, which opens the window at it: Status for a warning or a question, the chat's page for a cut-off turn;
-  - this Mac's Hub programs, each with its state in words, where this Mac runs the Hub;
-  - **Open Hub Control**, **Open in Browser**, the system's own **Settings** item, and **Quit imprnt Hub**, with the Mac's usual shortcuts.
+  - a line with when the Hub was last **checked**, or checking, or why the Board does not answer; then Status's **Check again**;
+  - when things wait, a section headed with **how many** ("1 thing needs you", "3 things need you"), else one line "Nothing needs you"; then **each thing by its own name and its state**: a warning's title and value, a question's or a cut-off turn's name and value. Each is a submenu with **every press** it offers, worded as on the Board, a press that asks a yes asking it first in a native alert worded as the Board's, and **Show in Hub Control**, which opens the window at it: Status for a warning or a question, the chat's page for a cut-off turn;
+  - this Mac's Hub programs in one line while all run, else one line for each one stopped, where this Mac runs the Hub;
+  - **Open Hub Control**, **Open in Browser**, **Settings**, which opens App settings in the window, and **Quit imprnt Hub**, with the Mac's usual shortcuts.
+
+  **Show in Hub Control** selects the thing's own row in the window.
 
   A press from the menu is the window's same press, on Status: its line stands **beside its control in Hub Control**, and since the menu has closed, any line other than done, such as a refusal, is also **notified**, titled with the thing's name. ⚠️ `MA08`
-- The **window**, **Hub Control**, has a sidebar of the Board's pages, in the Board's order and under its names, and a **This Mac** group. **Every Board page and every Board press is drawn natively**: a worker's page, a provider's page, every Settings tab, a person's page, Add a setup, Add a person, Keys and logins, Machines and Backup. 🔲 `MA09`
-- The first version draws natively **Status** (warnings with their presses, questions waiting for a yes, cut-off turns, machines, costs, history, and the providers by name), **Chats**, and **a chat's page** with every control of the chat itself: its state, Stop and Restart, its setup and the change of it, compaction, status in chat, between messages, Pause, Compact, its history and slowest answers. Every other Board page opens in the default browser at the Board's same address, and says so beside its name: a provider's page, the chat's tools on its person's page, and every page in the sidebar the app does not draw. A press the Board answers with such a page is sent from the app, and its line shows in the app. ⚠️ `MA24`
+- The **window**, **Hub Control**, has a sidebar ordered by what a person does, not by the Board's menu: **Status**, **Chats** and **Activity** (what agents run now, with Stop, and what happened) at the top; then **Hub**: Machines, Accounts (keys, plan logins and tool logins) and Backup; **Setup**: Agent presets, People and Hub settings (the Board's Chats, Household and Advanced settings as one page); and **This Mac**: Hub programs with their logs, and **App settings**. Every row selects a page; none acts as a button. A page the app does not draw yet shows its name with **Open in Browser**. **Every Board page and every Board press is drawn natively**, each page as a table, an inspector for the selected row, settings applied as they change, and one line of presses. 🔲 `MA09`
+- The first version draws natively **Status**, **Chats** and **a chat's page**, each as values under a name, never as sentences, and each value once:
+  - **Status**: what needs a person (warnings with their presses, questions waiting for a yes, cut-off turns), each named by its title and its state in a few words, with any step no press does; what is for information, folded; the machines side by side, one row per fact; and **Usage**: each plan with its windows' use and when they reset, each key with its spend over the Spend period, and the period's totals. Its window subtitle says when the Hub was checked.
+  - **Chats**: the list of chats beside the selected chat's conversation, as Mail shows mail. The list is one table sorted by its column headers, by default the last message, newest first, a chat with none last; it shows Chat, State and Last message, and Engine, Model, Cost, Machine and Where on request. It is grouped by person, the open chats first and the archived ones folded under them. A chat's state shows only when it is not the normal one, in the same words as the Board's ([`BD70`](218-the-board.md)). Reopen and Reconnect are in each row's menu.
+  - **A chat**, beside the list: the conversation as one selectable text, the chat's state as the window's subtitle, its presses (Stop, Resume, Reopen or Reconnect, then Pause, Compact and Restart) in the toolbar, and an inspector with its **Overview** (machine, platform, engine, provider, the model of its last answer, its cost, permissions, tool servers, tool logins), its **Settings** (setup, model and effort, between messages, compaction, harvest and its limit, status in chat), each applied as it is changed, and its **Timing** (the slowest answers, each with its times and what the Hub said meanwhile).
+
+  Every other Board page opens in the default browser at the Board's same address: a provider's page, the chat's tools on its person's page, and every page in the sidebar the app does not draw. A press the Board answers with such a page is sent from the app, and its line shows in the app. ⚠️ `MA24`
 - **Every line comes from the text catalog** ([`X18`](000-everywhere.md)). The Board's lines arrive already worded in the API's answers. The app's own lines, such as its menu and the line for a Board it cannot reach, are made from the catalog into the app when it is built, and a check fails on any word the app's code writes itself. ✅ `MA10`
-- Times show as the Board words them, in the **household's time zone** ([`BD10`](218-the-board.md)), and the window's foot names the zone. ⚠️ `MA11`
+- Times show in the **household's time zone** ([`BD10`](218-the-board.md)): the Board's worded times as it words them, and the times the app formats from the API's exact values in that zone too. The window's foot names the zone when it is not this Mac's own. ⚠️ `MA11`
 - A view of **state** (Status, Chats, a chat) reads itself again **every 10 seconds** while it is shown, or sooner when the Board asks for sooner. A read again **never replaces** a field the person has changed and not saved, shows that unsaved change, and **never starts work** on the Hub ([`BD65`](218-the-board.md)). A form being edited keeps the settings version it was read with, so a save over someone else's newer change is refused as on the Board ([`BD46`](218-the-board.md)). ⚠️ `MA12`
 - A read again keeps the person's **place**: the selected row, the scroll position, what is unfolded and the keyboard focus. New messages in a chat never pull the reader away from older history they are reading. ⚠️ `MA26`
-- Rows have **context menus** with their presses and Copy, and every line of text can be selected and copied. ⚠️ `MA27`
-- A pressed button shows **progress** and cannot be pressed again until the Board answers. A press is sent **once**, never again by itself, and waits as long as the press may take. A refusal or failure shows **beside the control** that sent it, in the Board's words. ⚠️ `MA28`
-- The app is drawn with the Mac's **stock controls** only: forms, lists, tables, sections, menus, toolbars, alerts and links as SwiftUI and AppKit draw them, never a hand-made row, badge, box or link. It follows the Mac's **light and dark** appearance, uses the system's font and **SF Symbols**, and takes the **system accent** the person chose in System Settings for selection, links and the main press, never a brand colour. A state is always said in words beside its symbol, in the system's own green, orange or grey, never by colour alone. ⚠️ `MA13`
-- Pages and presses have **keyboard shortcuts** where the Mac has a usual one: ⌘1 Status, ⌘2 Chats, ⌘7 This Mac, ⌘R Refresh, ⇧⌘R Check again, ⌘O open this page in the browser, ⌘0 Open Hub Control from the menu bar item's menu, ⌘[ back, ⌘F find, ⌘, the app's settings, ⌘W close the window, ⌘Q quit. A press that needs a yes asks with a native confirmation, worded as the Board's. ⚠️ `MA14`
+- Rows have **context menus** with their presses and Copy, and every line of text can be selected and copied. A chat's conversation is selected and copied **across messages**, the whole of what is loaded at once, and each message has **Copy Message**. A table copies its selected rows, a section of facts copies as a whole. ⚠️ `MA27`
+- A pressed button shows **progress** and cannot be pressed again until the Board answers. A press is sent **once**, never again by itself, and waits as long as the press may take. A refusal or failure shows **beside the control** that sent it, in the Board's words; a press from a list's context menu shows its line in the list's footer. ⚠️ `MA28`
+- The app is drawn with the Mac's **stock controls** only: forms, lists, tables, sections, menus, toolbars, alerts and links as SwiftUI and AppKit draw them, never a hand-made row, badge, box or link. It follows the Mac's **light and dark** appearance, uses the system's font and **SF Symbols**, and takes the **system accent** the person chose in System Settings for selection, links and the main press, never a brand colour. A state is always said in words beside its symbol, in the system's own green, orange or grey, never by colour alone. A normal state, such as a chat whose channel was deleted, shows no warning mark. Help is a short tooltip, never a sentence beside a control. ⚠️ `MA13`
+- Pages and presses have **keyboard shortcuts** where the Mac has a usual one: ⌘1 Status, ⌘2 Chats, ⌘3 Activity, ⌘4 Machines, ⌘5 Accounts, ⌘6 Backup, ⌘7 Hub programs, ⇧⌘O Open Quickly (go to a chat or a page by its name), ⌘R Refresh, ⇧⌘R Check again, ⌘O open this page in the browser, ⌘0 Open Hub Control from the menu bar item's menu, ⌘[ back, ⌘F find, ⌘, App settings in the window, from the app's menu, the menu bar item's menu and the Dock's, ⌘W close the window, ⌘Q quit. A press that needs a yes asks with a native confirmation, worded as the Board's. ⚠️ `MA14`
+- A table with column headers **sorts** by any of them, and again in reverse, keeping its sort; the default sort of each is the one a person looks for first. 🔲 `MA29`
 - A value the Board **shows once**, a secret on **Show** ([`SE13`](219-secrets.md)) or the backup's **recovery file** ([`BK16`](214-backup.md)), shows in a sheet with **Copy**, and the recovery file also with **Save**. It is kept nowhere after the sheet closes. 🔲 `MA15`
 
 ## When does it notify?
 
 - The app notifies, through the Mac's own notifications, when it sees **for the first time**:
-  - a **warning** that asks for a press or a step of a person: its line is the title, what to do is the text;
+  - a **warning** that asks for a press or a step of a person: its title is the notification's title, its state and any step its text;
   - a **question waiting for a yes** on the Board: a machine that asks to join ([`IH22`](200-install-hub.md)), a new Hub version ([`BD50`](218-the-board.md)), a new version of a changed dashboard ([`GF22`](217-grafana.md));
   - a chat whose **cut-off turn** waits for its person ([`CT20`](206-cut-off-turn.md)).
 
-  A warning that only informs is not notified. Without the person's permission to notify, the app works the same: the menu bar still shows what waits, and the app's settings say once that notifications are off. ✅ `MA16`
+  A warning that only informs is not notified. Without the person's permission to notify, the app works the same: the menu bar still shows what waits, and App settings say that notifications are off, with **Open System Settings**. ✅ `MA16`
 - Each of these notifies **once**. A warning notifies again only after it has gone and come back. What was notified is remembered across restarts, for each Board apart. At the app's very first look at a Board, what is already there is remembered and **not** notified. A summary the Board could not read whole forgets nothing. A notification whose cause is gone is taken out of Notification Centre. ✅ `MA17`
 - A notification carries the **presses that need no field and no yes**, such as Seen, Fix with an agent, or Yes on a join under the name the machine asked with, worded as on the Board. Pressing one sends the same press, and a refused one notifies its line, titled with the thing's name. Clicking the notification opens the window at its page. ⚠️ `MA18`
 - When the Board has not answered for **10 minutes**, the app notifies once. When it answers again, it notifies once more. ✅ `MA19`
@@ -103,16 +112,32 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | An address that does not answer | Cannot reach the Board at {address}: {reason}. | `MA07` |
 | A Board older than the app | The Board at {address} is older than this app. Update the Hub with **Update all machines** on the Board. | `MA07` |
 | A view not read now | As of {time} | `MA07` |
-| Menu bar, fine | Nothing needs you. Checked {time} | `MA08` |
+| Menu bar, last check | Checked {time} | `MA08` |
+| Menu bar, fine | Nothing needs you | `MA08` |
 | Menu bar, needs you | 1 thing needs you / {n} things need you | `MA08` |
 | A thing waiting, in the menu | its own name, with its presses and **Show in Hub Control** | `MA08` |
 | Menu bar, cannot reach | Cannot reach the Board | `MA08` |
-| The menu's items | **Open Hub Control** **Open in Browser** **Quit imprnt Hub**, and the system's own **Settings** item | `MA08` |
+| The menu's items | **Open Hub Control** **Open in Browser** **Settings** **Quit imprnt Hub** | `MA08` |
+| This Mac's programs, all running | Hub programs: running | `MA08` |
 | The window's name | Hub Control | `MA09` |
-| A page the app opens in the browser | Opens in the browser | `MA24` |
+| The sidebar | Status · Chats · Activity; Hub: Machines · Accounts · Backup; Setup: Agent presets · People · Hub settings; This Mac: Hub programs · App settings | `MA09` |
+| The Go menu | Go, with **Open Quickly** | `MA14` |
+| A page the app does not draw yet | its name, button **Open in Browser** | `MA24` |
+| Chats, its columns | Chat · State · Last message; on request Engine · Model · Cost · Machine · Where | `MA24` |
+| A chat's inspector | Overview · Settings · Timing | `MA24` |
+| A chat's Overview | Machine · Platform · Engine · Provider · Last answer · Cost, {period} · Permissions, {n} rules · Tool servers · Tool logins | `MA24` |
+| A chat's Settings | Model · Agent · Vault · Status in chat; Default ({value}) for a choice that follows the household | `MA24` |
+| A chat's Timing | Took · Message · Day; Came · Picked up · Started · Answered · Sent · Meanwhile, or Nothing said | `MA24` |
+| A chat's conversation | **Show older messages** · **Copy Message** · **Copy Conversation** · No messages yet | `MA24` `MA27` |
+| Status's sections | Needs you · For information · Machines · Usage | `MA24` |
+| Status's usage | 5 hours {percent} percent · Week {percent} percent · {spent}, {period} · Nearly full; its totals {spent} spent, {atApi} at API prices | `MA24` |
+| A chat's cost | {amount} · plan · No price · under one cent | `MA24` |
+| Status's machines | online · offline · report late · {used} of {total} GB · {n} C | `MA24` |
+| Status's gap count | Steps not done for you | `MA24` |
+| Window subtitle | a chat's state on its page; Checked {time} on Status | `MA24` |
 | A field changed and not saved | Not saved yet | `MA12` |
-| Window foot | Times are {zone} | `MA11` |
-| Notifications refused | Notifications are off for this app. Turn them on in System Settings to hear about warnings. | `MA16` |
+| Window foot, when the household's zone is not this Mac's | Times are {zone} | `MA11` |
+| Notifications refused | Off in System Settings · button **Open System Settings** | `MA16` |
 | A cut-off turn notified | {chat}: a turn was cut off and waits for {person}'s answer. | `MA16` |
 | Board gone for 10 minutes | The Board has not answered for 10 minutes. | `MA19` |
 | Board back | The Board answers again. | `MA19` |
@@ -126,16 +151,16 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 
 ## Settings
 
-These are the app's own settings, kept on this Mac only.
+These are the app's own settings, kept on this Mac only, on the **App settings** page under This Mac: Board (address, state, machine, Hub version, Find the Board), Notifications, and General.
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Board address ⚠️ | The Board the app reads and presses through (`MA05`). | found at first start | the app's settings |
-| Notify warnings ⚠️ | Notifications for new warnings and cut-off turns (`MA16`). | on | the app's settings |
-| Notify questions ⚠️ | Notifications for questions waiting for a yes (`MA16`). | on | the app's settings |
-| Notify Board reachability ⚠️ | Notifications when the Board stops or starts answering (`MA19`). | on | the app's settings |
-| Open at login 🔲 | Whether the login item starts the app at login (`MA25`). | on | the app's settings |
-| Watched jobs 🔲 | The job labels shown under This Mac (`MA23`). | none | the app's settings |
+| Board address ⚠️ | The Board the app reads and presses through (`MA05`). | found at first start | App settings |
+| Warnings ⚠️ | Notifications for new warnings and cut-off turns (`MA16`). | on | App settings |
+| Questions ⚠️ | Notifications for questions waiting for a yes (`MA16`). | on | App settings |
+| Board not answering ⚠️ | Notifications when the Board stops or starts answering (`MA19`). | on | App settings |
+| Open at login 🔲 | Whether the app's login item, registered with the Mac's own login items, starts it at login (`MA25`). | on | App settings |
+| Watched jobs 🔲 | The job labels shown under This Mac (`MA23`). | none | App settings |
 
 ## Acceptance tests
 

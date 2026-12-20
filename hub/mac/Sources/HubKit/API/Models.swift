@@ -1,6 +1,6 @@
 import Foundation
 
-// The Board API's answers (spec 218 BD61-BD68), decoded tolerantly: a field missing or of another shape takes its
+// The Board API's answers (spec 218 BD61-BD70), decoded tolerantly: a field missing or of another shape takes its
 // empty value, and an unknown type of view, control or input decodes as `unsupported`, which the app draws as a link to
 // the same Board page in the browser. One odd field never fails a whole view.
 
@@ -97,9 +97,11 @@ public enum Control: Decodable, Sendable, Hashable, Identifiable {
 public struct Choice: Codable, Sendable, Hashable {
   public var value: String
   public var label: String?
+  /// The app's own question before this choice is sent, as switching to another engine asks (BD54).
+  public var confirm: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    value = c.string("value"); label = c.optional("label")
+    value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm")
   }
   public var shown: String { label ?? value }
 }
@@ -120,6 +122,10 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var help: String?
   public var typed: String?
   public var changed: Bool
+  /// A line for a tooltip, the app's own (BD62).
+  public var tip: String?
+  /// What an empty or default value comes to, for "Default (...)".
+  public var resolved: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); name = c.string("name"); label = c.string("label")
@@ -127,7 +133,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     value = c.list("value"); choices = c.list("choices"); suggestions = c.list("suggestions")
     unit = c.optional("unit"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
-    changed = c.value("changed", false)
+    changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
   }
 }
 
@@ -141,13 +147,15 @@ public struct BoardForm: Decodable, Sendable, Hashable, Identifiable {
   public var version: String?
   /// Sent at once when a choice is picked, with no Save button.
   public var pick: Bool
+  /// A form the app may send as soon as a value changes, with no Save button of its own.
+  public var apply: Bool
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); title = c.string("title"); about = c.optional("about")
     lines = c.list("lines"); inputs = c.list("inputs")
     // A submit of a type this app does not know leaves the form to be read, not sent.
     submit = (c.optional("submit") as Control?)?.action
-    version = c.optional("version"); pick = c.value("pick", false)
+    version = c.optional("version"); pick = c.value("pick", false); apply = c.value("apply", false)
   }
 }
 
@@ -160,14 +168,44 @@ public struct Fact: Decodable, Sendable, Hashable, Identifiable {
   public var pill: String?
   public var hint: String?
   public var link: BoardLink?
+  /// The values behind the words (BD69): a share as used of total, a plain number, a time, an amount in US dollars
+  /// (`plan`: at API prices), and `missing` when the machine did not say.
+  public var used: Double?
+  public var total: Double?
+  public var number: Double?
+  public var at: String?
+  public var amount: Double?
+  public var plan: Bool?
+  public var missing: Bool
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); label = c.string("label"); value = c.string("value")
     state = c.optional("state"); meter = c.optional("meter"); pill = c.optional("pill"); hint = c.optional("hint"); link = c.optional("link")
+    used = c.optional("used"); total = c.optional("total"); number = c.optional("number"); at = c.optional("at")
+    amount = c.optional("amount"); plan = c.optional("plan"); missing = c.value("missing", false)
+  }
+}
+
+/// A provider's use: a plan's windows, or a key's spend over the Spend period in US dollars (null: no price recorded).
+public struct ProviderUsage: Decodable, Sendable, Hashable {
+  public struct Window: Decodable, Sendable, Hashable {
+    public var window: String; public var used: Double; public var resetsAt: String?; public var personId: Int?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      window = c.string("window"); used = c.value("used", 0); resetsAt = c.optional("resetsAt"); personId = c.optional("personId")
+    }
+  }
+  public var kind: String
+  public var windows: [Window]
+  public var spent: Double?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    kind = c.string("kind"); windows = c.list("windows"); spent = c.optional("spent")
   }
 }
 
 public struct Item: Decodable, Sendable, Hashable, Identifiable {
+  public enum Touch: String, Decodable, Sendable { case online, offline, late }
   public var id: String
   public var title: String
   public var subtitle: String?
@@ -177,11 +215,19 @@ public struct Item: Decodable, Sendable, Hashable, Identifiable {
   public var facts: [Fact]
   public var folded: [String]
   public var controls: [Control]
+  /// The item's thing and its state in a few words, where it has them (BD69).
+  public var name: String?
+  public var value: String?
+  /// A machine's touch with the Board.
+  public var touch: Touch?
+  /// A provider's use.
+  public var usage: ProviderUsage?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); title = c.string("title"); subtitle = c.optional("subtitle")
     state = c.optional("state"); stateLine = c.optional("stateLine")
     lines = c.list("lines"); facts = c.list("facts"); folded = c.list("folded"); controls = c.list("controls")
+    name = c.optional("name"); value = c.optional("value"); touch = c.optional("touch"); usage = c.optional("usage")
   }
 }
 
@@ -199,6 +245,10 @@ public struct Warning: Decodable, Sendable, Hashable, Identifiable {
   /// 0 offers a press, 1 a step for a person, 2 only informs.
   public var group: Int
   public var controls: [Control]
+  /// The warning named by its thing and where (BD21), its state in a few words, and the step a person takes.
+  public var title: String
+  public var value: String?
+  public var step: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     key = c.string("key"); id = c.optional("id") ?? key
@@ -206,6 +256,7 @@ public struct Warning: Decodable, Sendable, Hashable, Identifiable {
     raisedAt = c.string("raisedAt"); checkedAt = c.string("checkedAt")
     what = c.string("what"); todo = c.string("todo"); asOf = c.string("asOf")
     facts = c.list("facts"); group = c.value("group", 2); controls = c.list("controls")
+    title = c.optional("title") ?? what; value = c.optional("value"); step = c.optional("step")
   }
   /// A warning that waits for someone: it offers a press or a step for a person (MA08 MA16).
   public var waits: Bool { group < 2 }
@@ -298,10 +349,13 @@ public struct StatusView: Decodable, Sendable, Hashable {
     }
     public var title: String; public var total: String?; public var about: String?; public var unread: String?; public var empty: String?
     public var priced: [Item]; public var none: None?
+    /// The Spend period in words, and its totals in US dollars: spent on keys, and plans' use at API prices.
+    public var period: String?; public var spent: Double?; public var atApi: Double?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
       title = c.string("title"); total = c.optional("total"); about = c.optional("about"); unread = c.optional("unread"); empty = c.optional("empty")
       priced = c.list("priced"); none = c.optional("none")
+      period = c.optional("period"); spent = c.optional("spent"); atApi = c.optional("atApi")
     }
   }
   public struct History: Decodable, Sendable, Hashable {
@@ -327,9 +381,12 @@ public struct StatusView: Decodable, Sendable, Hashable {
   public var costs: Costs?
   public var history: History?
   public var foot: String?
+  /// The number of gaps in the history; nil when it could not be read.
+  public var gaps: Int?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     base = try Base(from: decoder)
+    gaps = c.optional("gaps")
     checked = c.optional("checked"); checkedLine = c.string("checkedLine"); running = c.value("running", false)
     failed = c.optional("failed"); pressedLine = c.optional("pressedLine"); controls = c.list("controls")
     topOnly = c.value("topOnly", false)
@@ -381,11 +438,44 @@ public struct ChatRow: Decodable, Sendable, Hashable, Identifiable {
   public var runsOn: String
   public var runsOnMore: [String]
   public var switching: String?
+  /// A chat's state beyond its normal one (BD70), worst first; absent when it is open and quiet or archived.
+  public struct Status: Decodable, Sendable, Hashable {
+    public enum Kind: String, Decodable, Sendable {
+      case cutOff, outOfTouch, gone, held, answering, switching, reopening, reconnecting, paused, making, archiving, deleting, unknown
+    }
+    public var kind: Kind; public var line: String; public var state: BoardState?; public var lines: [String]; public var since: String?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      kind = Kind(rawValue: c.string("kind")) ?? .unknown; line = c.string("line"); state = c.optional("state")
+      lines = c.list("lines"); since = c.optional("since")
+    }
+  }
+  /// Its cost over the Spend period in US dollars: nil when no price is recorded; `plan`: at API prices.
+  public struct Cost: Decodable, Sendable, Hashable {
+    public var amount: Double?; public var plan: Bool
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      amount = c.optional("amount"); plan = c.value("plan", false)
+    }
+  }
   public var last: When?
   public var lastLine: String
   public var controls: [Control]
+  public var personId: Int
+  public var channel: String
+  public var archived: Bool
+  public var status: Status?
+  public var engine: String
+  public var model: String
+  public var preset: String
+  public var effort: String?
+  public var machine: String
+  public var cost: Cost?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
+    personId = c.value("personId", 0); channel = c.string("channel"); archived = c.value("archived", false); status = c.optional("status")
+    engine = c.string("engine"); model = c.string("model"); preset = c.string("preset"); effort = c.optional("effort")
+    machine = c.string("machine"); cost = c.optional("cost")
     id = c.string("id"); chat = c.value("chat", 0); name = c.string("name"); person = c.string("person")
     platform = c.string("platform"); server = c.optional("server")
     state = try c.decode(StateWords.self, forKey: AnyKey("state"))
@@ -417,9 +507,17 @@ public struct ChatsView: Decodable, Sendable, Hashable {
   public var gone: [Item]
   public var groups: [Group]
   public var archived: Group?
+  /// Every chat once, archived ones included, for a table the app sorts and groups itself (BD69).
+  public var rows: [ChatRow]
+  public var people: [Person]
+  public struct Person: Decodable, Sendable, Hashable, Identifiable {
+    public var id: Int; public var name: String
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); id = c.value("id", 0); name = c.string("name") }
+  }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     base = try Base(from: decoder)
+    rows = c.list("rows"); people = c.list("people")
     empty = c.optional("empty"); unread = c.optional("unread"); columns = c.optional("columns")
     held = c.list("held"); gone = c.list("gone"); groups = c.list("groups"); archived = c.optional("archived")
   }
@@ -480,10 +578,22 @@ public struct ChatView: Decodable, Sendable, Hashable {
   }
   public struct Slowest: Decodable, Sendable, Hashable {
     public struct Answer: Decodable, Sendable, Hashable, Identifiable {
+      public struct Stamps: Decodable, Sendable, Hashable {
+        public var came: String?; public var pickedUp: String?; public var started: String?; public var answered: String?; public var sent: String?
+        public init(from decoder: Decoder) throws {
+          let c = try decoder.container(keyedBy: AnyKey.self)
+          came = c.optional("came"); pickedUp = c.optional("pickedUp"); started = c.optional("started"); answered = c.optional("answered"); sent = c.optional("sent")
+        }
+      }
+      public struct Said: Decodable, Sendable, Hashable { public var at: String; public var text: String }
       public var id: String; public var took: String; public var text: String; public var times: String; public var said: [String]; public var nothing: String?
+      /// The values behind the words: the message, when it came, how long it took, each step's time, and what the Hub
+      /// said meanwhile at its time.
+      public var message: Int?; public var at: String?; public var tookSeconds: Double?; public var stamps: Stamps?; public var meanwhile: [Said]
       public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: AnyKey.self)
         id = c.string("id"); took = c.string("took"); text = c.string("text"); times = c.string("times"); said = c.list("said"); nothing = c.optional("nothing")
+        message = c.optional("message"); at = c.optional("at"); tookSeconds = c.optional("tookSeconds"); stamps = c.optional("stamps"); meanwhile = c.list("meanwhile")
       }
     }
     public var title: String; public var empty: String?; public var items: [Answer]
@@ -510,9 +620,23 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var downloads: [Item]
   public var history: History?
   public var slowest: Slowest?
+  /// The presses the chat's state allows, in order, for a toolbar.
+  public var toolbar: [Control]
+  public var overview: Overview?
+  /// A change asked and not yet carried out, in words.
+  public var pending: String?
+  public struct Overview: Decodable, Sendable, Hashable {
+    public struct Permission: Decodable, Sendable, Hashable { public var tool: String?; public var rule: String }
+    public var facts: [Fact]; public var permissions: [Permission]; public var servers: [String]; public var tools: BoardLink?; public var personId: Int
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      facts = c.list("facts"); permissions = c.list("permissions"); servers = c.list("servers"); tools = c.optional("tools"); personId = c.value("personId", 0)
+    }
+  }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     base = try Base(from: decoder)
+    toolbar = c.list("toolbar"); overview = c.optional("overview"); pending = c.optional("pending")
     chat = c.value("chat", 0); name = c.string("name"); crumb = c.optional("crumb")
     state = try c.decode(ChatRow.StateWords.self, forKey: AnyKey("state"))
     head = c.list("head"); headAbout = c.optional("headAbout"); needs = c.list("needs")

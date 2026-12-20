@@ -16,14 +16,14 @@
       "browser": false
     },
     "state": {
-      "line": "channel gone",
-      "state": "bad"
+      "line": "Channel deleted",
+      "state": "idle"
     },
     "head": [],
     "needs": [
       {
         "id": "reconnect",
-        "title": "Channel gone:",
+        "title": "Channel deleted:",
         "lines": [
           "The channel of Piano practice was deleted in Discord. Nothing was erased."
         ],
@@ -74,7 +74,9 @@
                 "value": "default",
                 "label": "Use the household default"
               }
-            ]
+            ],
+            "tip": "Keep running answers sooner and holds memory all the time",
+            "resolved": "per-message"
           }
         ]
       },
@@ -95,6 +97,7 @@
       "id": "progress",
       "title": "While it works and after the answer",
       "about": "This chat's own choices. Follow the default keeps the choice on the Settings page.",
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -113,6 +116,8 @@
             ""
           ],
           "help": "What the chat shows while it works: a status card that updates, or only a reaction on your message.",
+          "tip": "Status card that updates, or only a reaction on the message",
+          "resolved": "card",
           "choices": [
             {
               "value": "",
@@ -137,6 +142,8 @@
             ""
           ],
           "help": "What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes.",
+          "tip": "What the status card becomes once the answer is in",
+          "resolved": "keep",
           "choices": [
             {
               "value": "",
@@ -165,6 +172,8 @@
             ""
           ],
           "help": "How much of each step the status card shows, from nothing to everything.",
+          "tip": "How much of each step the status card shows",
+          "resolved": "actions",
           "choices": [
             {
               "value": "",
@@ -235,7 +244,9 @@
         {
           "id": "cost",
           "label": "Cost, 7 days",
-          "value": "0.00 dollars"
+          "value": "0.00 dollars",
+          "amount": 0.0015365,
+          "plan": false
         }
       ],
       "permissions": {
@@ -270,12 +281,149 @@
         ]
       }
     },
+    "toolbar": [
+      {
+        "id": "reconnect",
+        "type": "press",
+        "label": "Reconnect",
+        "path": "/chats/10/reconnect",
+        "fields": {},
+        "style": "default"
+      },
+      {
+        "id": "pause",
+        "type": "press",
+        "label": "Pause",
+        "path": "/chats/10/pause",
+        "fields": {},
+        "style": "quiet"
+      }
+    ],
+    "overview": {
+      "facts": [
+        {
+          "id": "machine",
+          "label": "Machine",
+          "value": "mac"
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "value": "Discord, Home"
+        },
+        {
+          "id": "engine",
+          "label": "Engine",
+          "value": "OpenCode"
+        },
+        {
+          "id": "provider",
+          "label": "Provider",
+          "value": "openrouter"
+        },
+        {
+          "id": "cost",
+          "label": "Cost, 7 days",
+          "value": "0.00 dollars",
+          "amount": 0.0015365,
+          "plan": false
+        }
+      ],
+      "permissions": [
+        {
+          "tool": "*",
+          "rule": "deny"
+        },
+        {
+          "tool": "bash",
+          "rule": "allow"
+        },
+        {
+          "tool": "read",
+          "rule": "{\"*\":\"allow\"}"
+        },
+        {
+          "tool": "list",
+          "rule": "allow"
+        },
+        {
+          "tool": "glob",
+          "rule": "allow"
+        },
+        {
+          "tool": "grep",
+          "rule": "allow"
+        },
+        {
+          "tool": "edit",
+          "rule": "allow"
+        },
+        {
+          "tool": "webfetch",
+          "rule": "allow"
+        },
+        {
+          "tool": "hub_*",
+          "rule": "allow"
+        },
+        {
+          "tool": "imprnt_*",
+          "rule": "allow"
+        },
+        {
+          "tool": "recipes_*",
+          "rule": "allow"
+        },
+        {
+          "tool": "task",
+          "rule": "deny"
+        },
+        {
+          "tool": "skill",
+          "rule": "deny"
+        },
+        {
+          "tool": "question",
+          "rule": "deny"
+        },
+        {
+          "tool": "doom_loop",
+          "rule": "deny"
+        },
+        {
+          "tool": "todowrite",
+          "rule": "deny"
+        },
+        {
+          "tool": "websearch",
+          "rule": "deny"
+        },
+        {
+          "tool": "external_directory",
+          "rule": "{\"*\":\"allow\"}"
+        }
+      ],
+      "servers": [
+        "hub",
+        "imprnt",
+        "recipes"
+      ],
+      "tools": {
+        "id": "tools",
+        "type": "link",
+        "label": "Tool logins",
+        "path": "/settings/people/2#tools",
+        "browser": true
+      },
+      "personId": 2
+    },
     "change": {
       "id": "change",
       "title": "Change its preset",
       "lines": [
         "Models its preset offers: deepseek/deepseek-v4.1-flash. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
       ],
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -293,10 +441,12 @@
           "value": [
             "8815241206f91da3"
           ],
+          "tip": "Applies from the next reply",
           "choices": [
             {
               "value": "78f1924ecb68ef62",
-              "label": "Claude Code opus"
+              "label": "Claude Code opus",
+              "confirm": "Switch engine? The talk is saved and a handover written first."
             },
             {
               "value": "8815241206f91da3",
@@ -304,7 +454,8 @@
             },
             {
               "value": "2a1518ef00dd4897",
-              "label": "Codex gpt-5.5"
+              "label": "Codex gpt-5.5",
+              "confirm": "Switch engine? The talk is saved and a handover written first."
             }
           ]
         },
@@ -341,6 +492,7 @@
     "compaction": {
       "id": "compaction",
       "title": "Compacting",
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -362,21 +514,23 @@
           "suggestions": [
             {
               "value": "off",
-              "label": "Never by itself"
+              "label": "Never"
             },
             {
               "value": "share 80",
-              "label": "When 80 percent of the context size is used"
+              "label": "At 80 percent of the context"
             },
             {
               "value": "quiet 60",
-              "label": "After an hour without messages"
+              "label": "After an hour idle"
             },
             {
               "value": "size 200000"
             }
           ],
-          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."
+          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+          "tip": "off, share N, size N or quiet N",
+          "resolved": "size 200000"
         }
       ]
     },
@@ -415,7 +569,8 @@
                 "value": "never",
                 "label": "Never"
               }
-            ]
+            ],
+            "tip": "Saved every day at 03:00, before a compact and on request"
           }
         ]
       },
@@ -423,6 +578,7 @@
       "limit": {
         "id": "harvest-limit",
         "title": "Harvest time limit, in minutes",
+        "apply": true,
         "submit": {
           "id": "save",
           "type": "press",
@@ -436,12 +592,15 @@
             "id": "limit",
             "name": "limit",
             "label": "Harvest time limit, in minutes",
-            "kind": "text",
+            "kind": "number",
+            "min": 1,
+            "max": 10080,
             "value": [
               ""
             ],
             "placeholder": "60",
-            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts."
+            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts.",
+            "tip": "Longer limit for this chat; empty uses the household's 60 min"
           }
         ]
       }
@@ -494,19 +653,41 @@
       "items": [
         {
           "id": "slow:0",
-          "took": "2 minutes",
+          "took": "2 min",
           "text": "What should I focus on next week?",
           "times": "12 Dec 2026: came 17:40, picked up 17:40, started work 17:40, answered 17:42, sent 17:42",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile."
+          "nothing": "The Hub said nothing meanwhile.",
+          "message": 35,
+          "at": "2026-12-12T16:40:00.000Z",
+          "tookSeconds": 120,
+          "stamps": {
+            "came": "2026-12-12T16:40:00.000Z",
+            "pickedUp": "2026-12-12T16:40:01.500Z",
+            "started": "2026-12-12T16:40:04.000Z",
+            "answered": "2026-12-12T16:42:00.000Z",
+            "sent": "2026-12-12T16:42:00.900Z"
+          },
+          "meanwhile": []
         },
         {
           "id": "slow:1",
-          "took": "40 seconds",
+          "took": "40 s",
           "text": "Log 40 minutes of scales and the Chopin nocturne.",
           "times": "12 Dec 2026: came 14:40, picked up 14:40, started work 14:40, answered 14:40, sent 14:40",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile."
+          "nothing": "The Hub said nothing meanwhile.",
+          "message": 34,
+          "at": "2026-12-12T13:40:00.000Z",
+          "tookSeconds": 40,
+          "stamps": {
+            "came": "2026-12-12T13:40:00.000Z",
+            "pickedUp": "2026-12-12T13:40:01.500Z",
+            "started": "2026-12-12T13:40:04.000Z",
+            "answered": "2026-12-12T13:40:40.000Z",
+            "sent": "2026-12-12T13:40:40.900Z"
+          },
+          "meanwhile": []
         }
       ]
     }

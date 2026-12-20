@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import type { Agents } from "../../engines/presets.ts";
 import { atLeast } from "../../log.ts";
-import { providersOf } from "../../logins/board.ts";
+import { providersOf, type Usage } from "../../logins/board.ts";
 import type { Said } from "../../store/store.ts";
 import { said } from "../../text/said.ts";
 import { time, type Page } from "../html.ts";
@@ -30,8 +30,14 @@ export const grafanaItems = (page: Page, asks: GrafanaAsk[]): Item[] => asks.map
   ],
 }));
 
-/** A machine's card: its last report's facts, said in words beside each bar (BD45 X19). */
-function machineItem(page: Page, d: StatusData, r: NonNullable<StatusData["reports"]>[number]): Item {
+/** One item per chat with a cut-off turn waiting, named by its chat, with its state in a few words (CT20). */
+export const cutOffItems = (page: Page, chats: { id: number; name: string }[]): Item[] => chats.map((k) => ({
+  id: `cutoff:${k.id}`, title: ln(page, "statusCutOffChat", { chat: k.name }), name: k.name, value: ln(page, "statusCutOffValue"),
+  controls: [link("open", ln(page, "buttonOpen"), `/chats/${k.id}`, false)],
+}));
+
+/** A machine's card: its last report's facts, said in words beside each bar, and the values behind them (BD45 BD69 X19). */
+function machineItem(page: Page, d: StatusData, r: NonNullable<StatusData["reports"]>[number]): NonNullable<StatusView["machines"]>["items"][number] {
   const h = r.health;
   const old = d.now.getTime() - r.at.getTime() > d.freshMinutes * 60_000;
   const touch = d.inTouch?.[r.machine] ?? true;
@@ -39,15 +45,18 @@ function machineItem(page: Page, d: StatusData, r: NonNullable<StatusData["repor
   const notRecorded = ln(page, "notRecorded");
   return {
     id: `machine:${r.machine}`, title: r.machine, state: old ? "bad" : touch ? "ok" : "idle", ...(touch ? {} : { stateLine: ln(page, "statusOffline") }),
+    touch: !touch ? "offline" : old ? "late" : "online",
     facts: [
-      { id: "runner", label: ln(page, "machineRunner"), value: h.runner ?? notRecorded },
-      { id: "memory", label: ln(page, "machineMemory"), value: ln(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb }), ...share(h.memoryUsedGb, h.memoryTotalGb) },
-      { id: "chats", label: ln(page, "machineChats"), value: h.chatsLoaded === null ? notRecorded : String(h.chatsLoaded) },
-      { id: "load", label: ln(page, "machineLoad"), value: ln(page, "machineLoadValue", { load: h.load }), hint: ln(page, "statusLoadHint") },
-      { id: "disk", label: ln(page, "machineDisk"), value: ln(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb }), ...share(h.diskUsedGb, h.diskTotalGb) },
+      { id: "runner", label: ln(page, "machineRunner"), value: h.runner ?? notRecorded, ...(h.runner === null ? { missing: true } : {}) },
+      { id: "memory", label: ln(page, "machineMemory"), value: ln(page, "machineMemoryValue", { used: h.memoryUsedGb, free: h.memoryFreeGb, total: h.memoryTotalGb }), ...share(h.memoryUsedGb, h.memoryTotalGb),
+        used: h.memoryUsedGb, total: h.memoryTotalGb },
+      { id: "chats", label: ln(page, "machineChats"), value: h.chatsLoaded === null ? notRecorded : String(h.chatsLoaded), ...(h.chatsLoaded === null ? { missing: true } : { number: h.chatsLoaded }) },
+      { id: "load", label: ln(page, "machineLoad"), value: ln(page, "machineLoadValue", { load: h.load }), hint: ln(page, "statusLoadHint"), number: h.load },
+      { id: "disk", label: ln(page, "machineDisk"), value: ln(page, "machineDiskValue", { used: h.diskUsedGb, free: h.diskFreeGb, total: h.diskTotalGb }), ...share(h.diskUsedGb, h.diskTotalGb),
+        used: h.diskUsedGb, total: h.diskTotalGb },
       { id: "temperature", label: ln(page, "machineTemperature"), value: h.temperature === null ? notRecorded : ln(page, "statusTemperatureValue", { degrees: h.temperature }),
-        ...(h.temperature !== null && h.temperature > HOT ? { pill: ln(page, "statusHot") } : {}) },
-      { id: "report", label: ln(page, "machineLastReport"), value: ln(page, old ? "asOf" : "atTime", { time: time(page, r.at) }) },
+        ...(h.temperature !== null && h.temperature > HOT ? { pill: ln(page, "statusHot") } : {}), ...(h.temperature === null ? { missing: true } : { number: h.temperature }) },
+      { id: "report", label: ln(page, "machineLastReport"), value: ln(page, old ? "asOf" : "atTime", { time: time(page, r.at) }), at: r.at.toISOString() },
     ],
     controls: [link("machine", r.machine, `/settings/machines#machine-${r.machine}`, true)],
   };
@@ -62,8 +71,10 @@ function costsOf(page: Page, d: StatusData, unread: string): NonNullable<StatusV
   const priced = d.costs.filter((c) => c.sum !== null).sort((a, b) => b.sum! - a.sum!);
   const none = d.costs.filter((c) => c.sum === null);
   const total = costTotal(page, d);
+  const sum = (plan: boolean) => priced.filter((c) => !!c.plan === plan).reduce((a, c) => a + c.sum!, 0);
   return {
     title, ...(total ? { total: plain(total) } : {}), ...(d.costs.some((c) => c.plan) ? { about: ln(page, "statusCostAbout") } : {}),
+    ...(d.period ? { period: d.period } : {}), spent: sum(false), atApi: sum(true),
     priced: priced.map(item),
     ...(none.length ? { none: { title: ln(page, none.length === 1 ? "statusCostMoreNoneOne" : "statusCostMoreNone", { n: none.length }), items: none.map(item) } } : {}),
   };
@@ -94,8 +105,8 @@ function historyOf(page: Page, d: StatusData, unread: string): NonNullable<Statu
   };
 }
 
-/** Status as data, from what the page is drawn from; `asks` are the Grafana questions the page shows. */
-export function statusView(page: Page, d: StatusData, agents: Agents, asks: GrafanaAsk[]): StatusView {
+/** Status as data, from what the page is drawn from; `asks` are the questions waiting for a yes, as the summary has them. */
+export function statusView(page: Page, d: StatusData, agents: Agents, asks: Item[], usage?: Usage[]): StatusView {
   const checked = d.lastChecked ? when(page, d.lastChecked) : null;
   const top: StatusView = {
     type: "status", path: "/", title: ln(page, "navStatus"), zoneLine: ln(page, "timesAre", { zone: page.zone }),
@@ -113,20 +124,21 @@ export function statusView(page: Page, d: StatusData, agents: Agents, asks: Graf
   const all = list.map((w) => warningOf(page, d, w));
   const act = all.filter((w) => w.group < 2).sort((a, b) => a.group - b.group);
   const info = all.filter((w) => w.group === 2);
-  const items = grafanaItems(page, asks);
   const providers = providersOf(agents);
+  const used = new Map((usage ?? []).map((u) => [u.id, u]));
   const view: StatusView = {
     ...top,
     warnings: {
       ...(d.warningsUnread ? { unread } : {}), ...(list.length || d.warningsUnread ? {} : { empty: ln(page, "noWarnings") }), act, info,
       ...(info.length ? { infoTitle: ln(page, info.length === 1 ? "statusWarningsInfoOne" : "statusWarningsInfo", { n: info.length }) } : {}),
     },
-    asks: items,
-    cutOff: d.cutOff === undefined ? { unread, items: [] } : d.cutOff.length
-      ? { items: d.cutOff.map((c) => ({ id: `cutoff:${c.id}`, title: ln(page, "statusCutOffChat", { chat: c.name }), controls: [link("open", ln(page, "buttonOpen"), `/chats/${c.id}`, false)] })) }
-      : { empty: ln(page, "statusCutOffNone"), items: [] },
+    asks,
+    cutOff: d.cutOff === undefined ? { unread, items: [] } : d.cutOff.length ? { items: cutOffItems(page, d.cutOff) } : { empty: ln(page, "statusCutOffNone"), items: [] },
     providers: d.providers === undefined ? { unread, items: [] } : providers.length
-      ? { items: providers.map((p) => ({ id: `provider:${p.id}`, title: p.name, controls: [link("open", ln(page, "providerOpen"), `/providers/${p.id}`, true)] })) }
+      ? { items: providers.map((p) => {
+        const u = used.get(p.id);
+        return { id: `provider:${p.id}`, title: p.name, controls: [link("open", ln(page, "providerOpen"), `/providers/${p.id}`, true)], ...(u ? { usage: u.usage, ...(u.bad ? { state: "bad" as const } : {}) } : {}) };
+      }) }
       : { empty: ln(page, "noProviders"), items: [] },
     machines: d.reports === undefined ? { unread, items: [] } : d.reports.length ? { items: d.reports.map((r) => machineItem(page, d, r)) } : { empty: ln(page, "notRecorded"), items: [] },
     costs: costsOf(page, d, unread),
@@ -134,5 +146,6 @@ export function statusView(page: Page, d: StatusData, agents: Agents, asks: Graf
   };
   // The gap count includes the gap lines this very answer shows (X03), so it is the last line made.
   view.foot = d.gapsBefore === undefined ? ln(page, "gapCountUnreadable") : ln(page, "gapCount", { n: d.gapsBefore + page.gaps.length });
+  view.gaps = d.gapsBefore === undefined ? null : d.gapsBefore + page.gaps.length;
   return view;
 }

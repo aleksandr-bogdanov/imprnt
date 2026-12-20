@@ -6,10 +6,12 @@ import { MAC_LINES } from "../../src/text/catalog-mac.ts";
 import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
 
 /**
- * The Board's own headings of Status, which the API does not carry: the app draws Status's sections under the words
- * the Board's page uses; and the names of Status and Chats, for the window's menu before the Board has answered.
+ * The Board's own words the API does not carry: the headings of Status's sections as the Board's page uses them, the
+ * words the app picks from a value (a history line's event, a machine's state and its pills, no chats), and the names
+ * of Status and Chats, for the window's menu before the Board has answered.
  */
-const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusKindWarning", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading"];
+const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusKindWarning", "statusKindSeen", "statusKindCleared", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading",
+  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 

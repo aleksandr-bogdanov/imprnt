@@ -69,7 +69,9 @@
                 "value": "default",
                 "label": "Use the household default"
               }
-            ]
+            ],
+            "tip": "Keep running answers sooner and holds memory all the time",
+            "resolved": "per-message"
           }
         ]
       },
@@ -98,6 +100,7 @@
       "id": "progress",
       "title": "While it works and after the answer",
       "about": "This chat's own choices. Follow the default keeps the choice on the Settings page.",
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -116,6 +119,8 @@
             ""
           ],
           "help": "What the chat shows while it works: a status card that updates, or only a reaction on your message.",
+          "tip": "Status card that updates, or only a reaction on the message",
+          "resolved": "card",
           "choices": [
             {
               "value": "",
@@ -140,6 +145,8 @@
             ""
           ],
           "help": "What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes.",
+          "tip": "What the status card becomes once the answer is in",
+          "resolved": "keep",
           "choices": [
             {
               "value": "",
@@ -168,6 +175,8 @@
             ""
           ],
           "help": "How much of each step the status card shows, from nothing to everything.",
+          "tip": "How much of each step the status card shows",
+          "resolved": "actions",
           "choices": [
             {
               "value": "",
@@ -243,7 +252,9 @@
         {
           "id": "cost",
           "label": "Cost, 7 days",
-          "value": "no price recorded"
+          "value": "no price recorded",
+          "amount": null,
+          "plan": false
         }
       ],
       "permissions": {
@@ -272,12 +283,130 @@
         ]
       }
     },
+    "toolbar": [
+      {
+        "id": "pause",
+        "type": "press",
+        "label": "Pause",
+        "path": "/chats/8/pause",
+        "fields": {},
+        "style": "quiet"
+      },
+      {
+        "id": "compact",
+        "type": "press",
+        "label": "Compact",
+        "path": "/chats/8/compact",
+        "fields": {},
+        "style": "quiet"
+      }
+    ],
+    "overview": {
+      "facts": [
+        {
+          "id": "machine",
+          "label": "Machine",
+          "value": "pi"
+        },
+        {
+          "id": "platform",
+          "label": "Platform",
+          "value": "Telegram"
+        },
+        {
+          "id": "engine",
+          "label": "Engine",
+          "value": "Claude Code"
+        },
+        {
+          "id": "provider",
+          "label": "Provider",
+          "value": "anthropic"
+        },
+        {
+          "id": "ranOn",
+          "label": "Model of the last answer",
+          "value": "claude-opus-4-7"
+        },
+        {
+          "id": "cost",
+          "label": "Cost, 7 days",
+          "value": "no price recorded",
+          "amount": null,
+          "plan": false
+        }
+      ],
+      "permissions": [
+        {
+          "tool": null,
+          "rule": "Bash"
+        },
+        {
+          "tool": null,
+          "rule": "Read"
+        },
+        {
+          "tool": null,
+          "rule": "Write"
+        },
+        {
+          "tool": null,
+          "rule": "Edit"
+        },
+        {
+          "tool": null,
+          "rule": "Glob"
+        },
+        {
+          "tool": null,
+          "rule": "Grep"
+        },
+        {
+          "tool": null,
+          "rule": "NotebookEdit"
+        },
+        {
+          "tool": null,
+          "rule": "WebSearch"
+        },
+        {
+          "tool": null,
+          "rule": "WebFetch"
+        },
+        {
+          "tool": null,
+          "rule": "mcp__hub__*"
+        },
+        {
+          "tool": null,
+          "rule": "mcp__imprnt__*"
+        },
+        {
+          "tool": null,
+          "rule": "mcp__calendar__*"
+        }
+      ],
+      "servers": [
+        "hub",
+        "imprnt",
+        "calendar"
+      ],
+      "tools": {
+        "id": "tools",
+        "type": "link",
+        "label": "Tool logins",
+        "path": "/settings/people/1#tools",
+        "browser": true
+      },
+      "personId": 1
+    },
     "change": {
       "id": "change",
       "title": "Change its preset",
       "lines": [
         "Models its preset offers: opus, sonnet. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
       ],
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -295,6 +424,7 @@
           "value": [
             "78f1924ecb68ef62"
           ],
+          "tip": "Applies from the next reply",
           "choices": [
             {
               "value": "78f1924ecb68ef62",
@@ -302,11 +432,13 @@
             },
             {
               "value": "8815241206f91da3",
-              "label": "Everyday helper (OpenRouter, pay as you go)"
+              "label": "Everyday helper (OpenRouter, pay as you go)",
+              "confirm": "Switch engine? The talk is saved and a handover written first."
             },
             {
               "value": "2a1518ef00dd4897",
-              "label": "Codex gpt-5.5"
+              "label": "Codex gpt-5.5",
+              "confirm": "Switch engine? The talk is saved and a handover written first."
             }
           ]
         },
@@ -358,6 +490,7 @@
     "compaction": {
       "id": "compaction",
       "title": "Compacting",
+      "apply": true,
       "submit": {
         "id": "save",
         "type": "press",
@@ -379,21 +512,23 @@
           "suggestions": [
             {
               "value": "off",
-              "label": "Never by itself"
+              "label": "Never"
             },
             {
               "value": "share 80",
-              "label": "When 80 percent of the context size is used"
+              "label": "At 80 percent of the context"
             },
             {
               "value": "quiet 60",
-              "label": "After an hour without messages"
+              "label": "After an hour idle"
             },
             {
               "value": "size 200000"
             }
           ],
-          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."
+          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+          "tip": "off, share N, size N or quiet N",
+          "resolved": "size 200000"
         }
       ]
     },
@@ -432,7 +567,8 @@
                 "value": "never",
                 "label": "Never"
               }
-            ]
+            ],
+            "tip": "Saved every day at 03:00, before a compact and on request"
           }
         ]
       },
@@ -440,6 +576,7 @@
       "limit": {
         "id": "harvest-limit",
         "title": "Harvest time limit, in minutes",
+        "apply": true,
         "submit": {
           "id": "save",
           "type": "press",
@@ -453,12 +590,15 @@
             "id": "limit",
             "name": "limit",
             "label": "Harvest time limit, in minutes",
-            "kind": "text",
+            "kind": "number",
+            "min": 1,
+            "max": 10080,
             "value": [
               ""
             ],
             "placeholder": "60",
-            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts."
+            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts.",
+            "tip": "Longer limit for this chat; empty uses the household's 60 min"
           }
         ]
       }
@@ -496,11 +636,22 @@
       "items": [
         {
           "id": "slow:0",
-          "took": "40 seconds",
+          "took": "40 s",
           "text": "Find three restaurants near Alfama for Friday.",
           "times": "4 Dec 2026: came 19:40, picked up 19:40, started work 19:40, answered 19:40, sent 19:40",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile."
+          "nothing": "The Hub said nothing meanwhile.",
+          "message": 30,
+          "at": "2026-12-04T18:40:00.000Z",
+          "tookSeconds": 40,
+          "stamps": {
+            "came": "2026-12-04T18:40:00.000Z",
+            "pickedUp": "2026-12-04T18:40:01.500Z",
+            "started": "2026-12-04T18:40:04.000Z",
+            "answered": "2026-12-04T18:40:40.000Z",
+            "sent": "2026-12-04T18:40:40.900Z"
+          },
+          "meanwhile": []
         }
       ]
     }

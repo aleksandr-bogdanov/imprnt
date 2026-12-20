@@ -44,7 +44,7 @@ import { URGENT } from "./settings/people.ts";
 import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
 import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
-import { machineCards, machinePress, machinesSection, personPress, renamePress, type Pressed } from "./machines.ts";
+import { machineCards, machinePress, machinesSection, personPress, renamePress, storedMachineCards, type Pressed } from "./machines.ts";
 import { slotsPart } from "./slots.ts";
 import { askToJoin, expirePendingJoins, joinState } from "../machines/join.ts";
 import { keyHash } from "../machines/machines.ts";
@@ -52,7 +52,7 @@ import { joinedTo } from "../machines/joined.ts";
 import { fileFor } from "../machines/files.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
 import { syncedCopies } from "../sync/copies.ts";
-import { providerPage, providerPress, providerStays, providersOf, providersSection } from "../logins/board.ts";
+import { providerPage, providerPress, providerStays, providersOf, providersSection, usageOf } from "../logins/board.ts";
 import { codeFor } from "../logins/command.ts";
 import { filesCaller, filesEndpoint, filesRoute, forgetAnswers, gitEndpoint, sweepGitFiles } from "../sync/serve.ts";
 import { askSyncNow } from "../sync/requests.ts";
@@ -334,7 +334,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const reports = await machineReports(q);
       const touch: Record<string, boolean> = {};
       for (const r of reports) touch[r.machine] = await inTouch(q, r.machine, machine, clock.now());
-      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch };
+      // The questions waiting for a yes, as the summary lists them, and each provider's use as values (BD69).
+      const asked = api.askItems(page, await storedMachineCards(q, clock.now(), settings.goneAfter), up ? await api.grafanaAsks(q) : [], clock.now());
+      const usage = api.apiCall.getStore() ? await usageOf(q, current, clock.now()) : undefined;
+      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch, asked, usage };
     });
     const shown = shownWarnings(stored, store?.warnings ?? []);
     // Each answer is drawn from its own read: another look at Status while this one waits on Grafana changes only `held`.
@@ -345,14 +348,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
     if (api.apiCall.getStore()) {
-      const asks = up ? (await read((q) => api.grafanaAsks(q))) ?? [] : [];
-      return json({ type: "page", page: api.statusView(page, { ...view, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, asks) }, page);
+      return json({ type: "page", page: api.statusView(page, { ...view, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }, readSettings(home.settings).agents, store?.asked ?? [], store?.usage) }, page);
     }
     // Grafana's Today framed, and the new versions of changed dashboards asked once, beside the warnings (GF09 GF22).
     const at = up;
     const asks = at ? (await read((q) => newVersionQuestions(q, page))) ?? "" : "";
     if (at) page.charts = frame(page, at, FRAMED.status);
-    return html(statusPage(page, { ...view, asks, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }), page);
+    // Grafana's questions are drawn by the page as Grafana words them; the others from the same items as the API's.
+    const askItems = (store?.asked ?? []).filter((a) => !a.id.startsWith("grafana:"));
+    return html(statusPage(page, { ...view, asks, askItems, now: clock.now(), running: running !== null, failed: last !== null && !last.finished && !(stored && stored > last.endedAt), pressed: false, ...(notice ? { notice, done } : {}) }), page);
   };
   /** Check again: the check starts in the background and the answer is drawn from what the Board holds, reading nothing. */
   const pressed = () => {
@@ -802,11 +806,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         return new Response(null, { status: 303, headers: { location: done ? `${moved[path]}?done=${encodeURIComponent(done)}` : moved[path]! } });
       }
       if (path === "/chats") {
-        const chats = await read((q) => chatsData(q, clock.now()));
+        const chats = await read((q) => chatsData(q, clock.now(), readSettings(home.settings).settings.spendPeriod));
         const held = await read((q) => heldMessages(q));
         const page = pageOf();
         const r = readSettings(home.settings);
-        if (api.apiCall.getStore()) return chats === undefined ? api.errorAnswer("unavailable") : json({ type: "page", page: api.chatsView(page, chats, r.agents, held ?? [], r.settings.timeZone) }, page);
+        if (api.apiCall.getStore()) {
+          const people = await read((q) => q`select id, name from people order by id` as Promise<{ id: number; name: string }[]>);
+          return chats === undefined || people === undefined ? api.errorAnswer("unavailable")
+            : json({ type: "page", page: api.chatsView(page, chats, r.agents, held ?? [], r.settings.timeZone, people.map((p) => ({ id: Number(p.id), name: p.name }))) }, page);
+        }
         return html(chats === undefined ? emptyPage(page, "navChats", "storeUnreadable") : chatsPage(page, chats, r.agents, held ?? [], r.settings.timeZone), page);
       }
       if (path === "/tools/callback") {

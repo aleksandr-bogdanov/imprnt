@@ -87,10 +87,10 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | General, kept-running chats fill the slots ⚠️ | A machine is short of memory, so some chats are waiting for memory. | `SL21` |
-| Board, chat state | Running · Answering · Starting · Not running: paused | `SL01` `SL18` |
+| Board, chat state | Running · Answering · Starting · Paused | `SL01` `SL18` |
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
-| Board, kept-running chat over its own limit | Stopped · Exceeded its own memory limit; starting again. | `SL26` |
-| Board, per-message chat over its own limit | Stopped after exceeding its own memory limit; starts with the next message. | `SL26` |
+| Board, kept-running chat over its own limit | Restarting: over its memory limit | `SL26` |
+| Board, per-message chat over its own limit | Stopped: over its memory limit | `SL26` |
 | Board, chat page, Keep running ✅ | Keep running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time | `SL01` |
 | Board, chat page, Start per message ✅ | Start per message: its agent starts for each message and ends after the answer, holding no memory in between | `SL06` |
 | Board, machine card ✅ | Recommended: {n}. About {size} MB per chat on {engine}, {free} free at the busiest, measured over {days} days · button **Use {n}** | `SL28` |

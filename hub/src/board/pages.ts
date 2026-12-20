@@ -8,7 +8,7 @@ import { card, controlHtml, esc, field, fold, kv, lab, layout, layoutNamed, mete
 import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
 import { said } from "../text/said.ts";
 import { ONLY_ON_THE_PAGE, link, ln, press, sd } from "./api/parts.ts";
-import type { Control, Warning as WarningView } from "./api/types.ts";
+import type { Control, Item as ItemView, Warning as WarningView } from "./api/types.ts";
 import { pill, toc } from "./html.ts";
 import { navOf } from "./html.ts";
 
@@ -42,6 +42,8 @@ export interface StatusData {
   providers?: string;
   /** The questions that wait for a person's Yes or No, such as Grafana's new dashboard versions (GF22). */
   asks?: string;
+  /** The other questions waiting for a yes, a machine that asks to join and a new Hub version, as the summary lists them (IH22 BD50). */
+  askItems?: ItemView[];
   /** Only the top of Status: nothing has been read yet that the rest could show, and a press reads nothing (BD17). */
   topOnly?: boolean;
   /** The chats with a cut-off turn's question waiting for its person (CT20). */
@@ -106,6 +108,21 @@ function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
   return w.todo;
 }
 
+/**
+ * A warning named by its thing and where it is, then its state in a few words, made from the slots of its stored line
+ * (BD21): the stored line's key picks the pair. A warning whose line has none is named by its whole line.
+ */
+const WARNING_NAMES: Partial<Record<LineKey, [LineKey, LineKey]>> = {
+  strangerWhat: ["strangerTitle", "strangerValue"], slotsAboveWhat: ["slotsAboveTitle", "slotsAboveValue"], engineMissingWhat: ["engineMissingTitle", "engineMissingValue"],
+  twiceWhat: ["twiceTitle", "twiceValue"], loginBrokenWhat: ["loginBrokenTitle", "loginBrokenValue"], backupActionFailed: ["backupFailedTitle", "backupFailedValue"],
+  statusBackupFailedOnce: ["backupFailedTitle", "backupFailedOnceValue"], lostWhat: ["lostTitle", "lostValue"], syncFailedWhat: ["syncFailedTitle", "syncFailedValue"],
+  harvestFailedWarning: ["harvestFailedTitle", "harvestFailedValue"], harvestBehindWarning: ["harvestFailedTitle", "harvestBehindValue"],
+  harvestBehindWhy: ["harvestFailedTitle", "harvestBehindValue"], lateWhat: ["lateTitle", "lateValue"],
+};
+
+/** The step a person takes that no press of the card does, where the todo also names a press. */
+const STEPS: Partial<Record<string, LineKey>> = { stranger: "strangerStep", "lost-message": "lostStep" };
+
 /** What a warning's presses need beyond the warning: the settings version Use saves from, and each failed backup's Retry. */
 export interface WarningContext { settingsVersion?: string; retries?: StatusData["retries"]; maxWorking?: StatusData["maxWorking"] }
 
@@ -153,24 +170,39 @@ export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = fa
   if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
   const todo = warningTodo(w, logIn, !!r);
   const todoLine = sd(page, todo);
+  const what = warningWhat(w.what);
+  const whatLine = sd(page, what);
+  const names = WARNING_NAMES[what.key];
+  const group = controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2;
+  const step = STEPS[w.kind] ? sd(page, { key: STEPS[w.kind]!, ...(what.slots ? { slots: what.slots } : {}) }) : group === 1 ? todoLine : undefined;
   return {
     id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
-    what: sd(page, warningWhat(w.what)), todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
+    what: whatLine, todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
     facts: w.facts.map((f) => sd(page, f)),
-    group: controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2,
-    controls,
+    title: names ? sd(page, { key: names[0], ...(what.slots ? { slots: what.slots } : {}) }) : whatLine,
+    ...(names ? { value: sd(page, { key: names[1], ...(what.slots ? { slots: what.slots } : {}) }) } : {}),
+    ...(step ? { step } : {}),
+    group, controls,
   };
 }
 
-/** A warning's card, drawn from the warning as the API answers it. */
+/**
+ * A warning's card, drawn from the warning as the API answers it: named by its title and state, what to do, its presses,
+ * and, folded, its whole line and its facts.
+ */
 function warningCard(page: Page, w: WarningView): string {
-  // Every warning keeps the time of its own observation (X19 BD45), small, with its facts folded behind it.
-  const foot = w.facts.length
-    ? `<details class="more st-facts"><summary><span class="st-asof">${esc(w.asOf)}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${w.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></details>`
+  // Every warning keeps the time of its own observation (X19 BD45), small, with its whole line and facts folded behind it.
+  const more = [...(w.value ? [w.what] : []), ...w.facts];
+  const foot = more.length
+    ? `<details class="more st-facts"><summary><span class="st-asof">${esc(w.asOf)}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${more.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></details>`
     : `<p class="st-asof">${esc(w.asOf)}</p>`;
   const actions = w.controls.map(controlHtml).join("");
-  return `<li><h3>${esc(w.what)}</h3><p class="st-todo">${esc(w.todo)}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`;
+  const head = w.value ? `${esc(w.title)}: <span class="st-value">${esc(w.value)}</span>` : esc(w.title);
+  return `<li><h3>${head}</h3><p class="st-todo">${esc(w.todo)}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`;
 }
+
+/** A question waiting for a yes, as a card beside the warnings: its line and its presses. */
+const askCard = (a: ItemView) => `<li><h3>${esc(a.title)}</h3><div class="actions">${a.controls.map(controlHtml).join("")}</div></li>`;
 
 /** A share at or past nine tenths is said in words beside its bar, so it never rests on the bar's look alone. */
 const NEARLY_FULL = 90;
@@ -268,7 +300,7 @@ export function statusPage(page: Page, d: StatusData): string {
   const unread = `<p class="empty">${t(page, "storeUnreadable")}</p>`;
   // A machine's number already at what fits has nothing left to Use, though its warning waits for the next check (SL12).
   const list = shownOnStatus(d.warnings ?? [], d);
-  const asks = d.asks ?? "";
+  const asks = (d.askItems ?? []).map(askCard).join("") + (d.asks ?? "");
   // The warnings with a press first, then those with a step for a person, in their order (a stranger's stays first,
   // MS02); the ones that only inform fold under them.
   const cards = list.map((w) => warningOf(page, d, w, true));

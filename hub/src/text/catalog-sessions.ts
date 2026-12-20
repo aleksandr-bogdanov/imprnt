@@ -25,7 +25,7 @@ export const SESSION_LINES = {
   stateNotRunning: board("Not running"),
   stateRunning: board("Running"),
   stateAnswering: board("Answering"),
-  stateNotRunningPaused: board("Not running: paused"),
+  stateNotRunningPaused: board("Paused"),
   // EN33: a session that keeps ending, on the Board after its third end in a row.
   sessionEndsWhat: board("The kept-running agent of {chat} on {machine} ended by itself {count} times in a row. It is started again each time, waiting longer in between."),
   // A session's life as a job of its chat (CH17), named as an archive waiting for it names it.

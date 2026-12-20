@@ -5,6 +5,7 @@ import { costWords } from "../board/chats.ts";
 import { inTouch } from "../chat/cards.ts";
 import type { Agents } from "../engines/presets.ts";
 import type { Read } from "../settings/settings.ts";
+import type { ProviderUsage } from "../board/api/types.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { usersOf } from "./lines.ts";
 import { HOUSEHOLD_LOGIN } from "../engines/driver.ts";
@@ -175,6 +176,37 @@ async function chatsOn(sql: SQL, page: Page, read: Read, p: Provider, now: Date,
   const li = (r: (typeof rows)[number]) => `<li><a href="/chats/${r.id}">${t(page, "providerTokens", { chat: r.name, tokens: counted(r.n) })}</a>${full && r.n ? meter(r.n / total * 100) : ""}</li>`;
   return (used.length ? `<ul class="st-chats">${used.map(li).join("")}</ul>` : "") +
     (idle.length ? fold(t(page, idle.length === 1 ? "statusProviderMoreIdleOne" : "statusProviderMoreIdle", { n: idle.length }), `<ul class="st-chats">${idle.map(li).join("")}</ul>`) : "");
+}
+
+/** A provider's use as values a program formats (LG17 LG18 BD69): a plan's windows per login, a key's spend over the Spend period. */
+export interface Usage { id: string; bad: boolean; usage: ProviderUsage }
+
+/** Each provider's use, read as Status's cards read it; `bad` when a login of it is broken or its key is out of credit (LG09). */
+export async function usageOf(sql: SQL, read: Read, now: Date): Promise<Usage[]> {
+  const out: Usage[] = [];
+  for (const p of providersOf(read.agents)) {
+    if (p.key) {
+      const since = new Date(now.getTime() - read.settings.spendPeriod * 86_400_000);
+      const r = (await sql`select sum(cost)::float8 as sum from turns where provider = ${p.provider} and at >= ${since}` as { sum: number | null }[])[0];
+      const credit = await loginRow(sql, { provider: p.provider, login: "key", machine: "" });
+      out.push({ id: p.id, bad: credit?.state === "credit", usage: { kind: "key", spent: r?.sum ?? null } });
+      continue;
+    }
+    const windows: NonNullable<ProviderUsage["windows"]> = [];
+    for (const login of [HOUSEHOLD_LOGIN, ...read.agents.logins.filter((l) => l.engine === p.engine && l.person).map((l) => `person-${l.person}`)]) {
+      const rows = await sql`select name, used, resets_at, absent from windows where engine = ${p.engine} and login = ${login}` as { name: string; used: number | null; resets_at: Date | null; absent: boolean }[];
+      // A reading counts until its window resets, as the card's rows read it (LG17 LG18).
+      const live = rows.filter((r) => !r.absent && r.used !== null && (r.resets_at === null || new Date(r.resets_at) > now));
+      const person = login === HOUSEHOLD_LOGIN ? {} : { personId: Number(login.replace("person-", "")) };
+      const five = live.find((r) => r.name === "five_hour");
+      if (five) windows.push({ window: "fiveHours", used: Number(five.used), resetsAt: five.resets_at ? new Date(five.resets_at).toISOString() : null, ...person });
+      const week = live.filter((r) => r.name.startsWith("seven_day")).sort((x, y) => Number(y.used) - Number(x.used))[0];
+      if (week) windows.push({ window: "week", used: Number(week.used), resetsAt: week.resets_at ? new Date(week.resets_at).toISOString() : null, ...person });
+    }
+    const logins = await Promise.all((await machinesOf(sql, read.agents, p.engine!)).map((m) => loginRow(sql, { provider: p.provider, login: m.login, machine: m.machine })));
+    out.push({ id: p.id, bad: logins.some((r) => r?.state === "broken" || r?.state === "missing"), usage: { kind: "plan", windows } });
+  }
+  return out;
 }
 
 /** The Status page's providers: a card each, side by side, with its windows or spend, its logins per machine, and its chats (LG10 LG17). */
