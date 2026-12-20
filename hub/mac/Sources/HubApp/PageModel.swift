@@ -53,12 +53,13 @@ import Observation
     let again = forced ?? (everRead || !opened || path.contains("history="))
     let result = again ? await Watch.again(client, path) : await client.read(path, refresh: false)
     guard gate.end(started), app.current(client) else { return }
+    // A read the app asked for on its own, such as the menu's, leaves a person's later opening an opening.
     switch result {
     case .ok(let answer):
-      everRead = true
+      if forced == nil { everRead = true }
       take(answer, from: nil)
     case .failed(let o):
-      everRead = true
+      if forced == nil { everRead = true }
       outage = o
       app.lost(o)
     case .cancelled:

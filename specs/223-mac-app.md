@@ -57,9 +57,9 @@ flowchart TD
   - a line with the state: nothing needs you and when it was checked, the last check, checking, or why the Board does not answer; then Status's **Check again**;
   - when things wait, a section headed with **how many** ("1 thing needs you", "3 things need you"), then **each thing by its own name**: a warning's line, a question's or a cut-off turn's title. Each is a submenu with **every press** it offers, worded as on the Board, a press that asks a yes asking it first in a native alert worded as the Board's, and **Show in Hub Control**, which opens the window at it: Status for a warning or a question, the chat's page for a cut-off turn;
   - this Mac's Hub programs, each with its state in words, where this Mac runs the Hub;
-  - **Open Hub Control**, **Open in Browser**, **Settings** and **Quit imprnt Hub**, with the Mac's usual shortcuts.
+  - **Open Hub Control**, **Open in Browser**, the system's own **Settings** item, and **Quit imprnt Hub**, with the Mac's usual shortcuts.
 
-  A press from the menu is the window's same press, on Status: its line stands **beside its control in Hub Control**, and a refusal or failure is also **notified**, titled with the thing's name, since the menu has closed. ⚠️ `MA08`
+  A press from the menu is the window's same press, on Status: its line stands **beside its control in Hub Control**, and since the menu has closed, any line other than done, such as a refusal, is also **notified**, titled with the thing's name. ⚠️ `MA08`
 - The **window**, **Hub Control**, has a sidebar of the Board's pages, in the Board's order and under its names, and a **This Mac** group. **Every Board page and every Board press is drawn natively**: a worker's page, a provider's page, every Settings tab, a person's page, Add a setup, Add a person, Keys and logins, Machines and Backup. 🔲 `MA09`
 - The first version draws natively **Status** (warnings with their presses, questions waiting for a yes, cut-off turns, machines, costs, history, and the providers by name), **Chats**, and **a chat's page** with every control of the chat itself: its state, Stop and Restart, its setup and the change of it, compaction, status in chat, between messages, Pause, Compact, its history and slowest answers. Every other Board page opens in the default browser at the Board's same address, and says so beside its name: a provider's page, the chat's tools on its person's page, and every page in the sidebar the app does not draw. A press the Board answers with such a page is sent from the app, and its line shows in the app. ⚠️ `MA24`
 - **Every line comes from the text catalog** ([`X18`](000-everywhere.md)). The Board's lines arrive already worded in the API's answers. The app's own lines, such as its menu and the line for a Board it cannot reach, are made from the catalog into the app when it is built, and a check fails on any word the app's code writes itself. ✅ `MA10`
@@ -69,7 +69,7 @@ flowchart TD
 - Rows have **context menus** with their presses and Copy, and every line of text can be selected and copied. ⚠️ `MA27`
 - A pressed button shows **progress** and cannot be pressed again until the Board answers. A press is sent **once**, never again by itself, and waits as long as the press may take. A refusal or failure shows **beside the control** that sent it, in the Board's words. ⚠️ `MA28`
 - The app is drawn with the Mac's **stock controls** only: forms, lists, tables, sections, menus, toolbars, alerts and links as SwiftUI and AppKit draw them, never a hand-made row, badge, box or link. It follows the Mac's **light and dark** appearance, uses the system's font and **SF Symbols**, and takes the **system accent** the person chose in System Settings for selection, links and the main press, never a brand colour. A state is always said in words beside its symbol, in the system's own green, orange or grey, never by colour alone. ⚠️ `MA13`
-- Pages and presses have **keyboard shortcuts** where the Mac has a usual one: ⌘1 Status, ⌘2 Chats, ⌘7 This Mac, ⌘R Refresh, ⇧⌘R Check again, ⌘O open this page in the browser, ⌘[ back, ⌘F find, ⌘, the app's settings, ⌘W close the window, ⌘Q quit. A press that needs a yes asks with a native confirmation, worded as the Board's. ⚠️ `MA14`
+- Pages and presses have **keyboard shortcuts** where the Mac has a usual one: ⌘1 Status, ⌘2 Chats, ⌘7 This Mac, ⌘R Refresh, ⇧⌘R Check again, ⌘O open this page in the browser, ⌘0 Open Hub Control from the menu bar item's menu, ⌘[ back, ⌘F find, ⌘, the app's settings, ⌘W close the window, ⌘Q quit. A press that needs a yes asks with a native confirmation, worded as the Board's. ⚠️ `MA14`
 - A value the Board **shows once**, a secret on **Show** ([`SE13`](219-secrets.md)) or the backup's **recovery file** ([`BK16`](214-backup.md)), shows in a sheet with **Copy**, and the recovery file also with **Save**. It is kept nowhere after the sheet closes. 🔲 `MA15`
 
 ## When does it notify?
@@ -81,7 +81,7 @@ flowchart TD
 
   A warning that only informs is not notified. Without the person's permission to notify, the app works the same: the menu bar still shows what waits, and the app's settings say once that notifications are off. ✅ `MA16`
 - Each of these notifies **once**. A warning notifies again only after it has gone and come back. What was notified is remembered across restarts, for each Board apart. At the app's very first look at a Board, what is already there is remembered and **not** notified. A summary the Board could not read whole forgets nothing. A notification whose cause is gone is taken out of Notification Centre. ✅ `MA17`
-- A notification carries the **presses that need no field and no yes**, such as Seen, Fix with an agent, or Yes on a join under the name the machine asked with, worded as on the Board. Pressing one sends the same press, and a refused one notifies its line. Clicking the notification opens the window at its page. ⚠️ `MA18`
+- A notification carries the **presses that need no field and no yes**, such as Seen, Fix with an agent, or Yes on a join under the name the machine asked with, worded as on the Board. Pressing one sends the same press, and a refused one notifies its line, titled with the thing's name. Clicking the notification opens the window at its page. ⚠️ `MA18`
 - When the Board has not answered for **10 minutes**, the app notifies once. When it answers again, it notifies once more. ✅ `MA19`
 
 ## What does it show about this Mac?
@@ -107,7 +107,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Menu bar, needs you | 1 thing needs you / {n} things need you | `MA08` |
 | A thing waiting, in the menu | its own name, with its presses and **Show in Hub Control** | `MA08` |
 | Menu bar, cannot reach | Cannot reach the Board | `MA08` |
-| The menu's items | **Open Hub Control** **Open in Browser** **Settings** **Quit imprnt Hub** | `MA08` |
+| The menu's items | **Open Hub Control** **Open in Browser** **Quit imprnt Hub**, and the system's own **Settings** item | `MA08` |
 | The window's name | Hub Control | `MA09` |
 | A page the app opens in the browser | Opens in the browser | `MA24` |
 | A field changed and not saved | Not saved yet | `MA12` |

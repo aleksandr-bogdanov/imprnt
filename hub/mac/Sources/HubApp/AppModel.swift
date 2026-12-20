@@ -169,6 +169,8 @@ enum Place: Hashable {
         alerts.post(r.post, board: client.address)
         alerts.remove(r.remove, board: client.address)
       }
+      // The menu offers Status's own Check again, so Status is read once the Board answers, with no window open.
+      if pages["/"]?.view == nil { Task { await page("/").read(again: true) } }
     } else if let o = r.outage {
       // A Board that answers, but not with the API, is classed by its meta (MA07).
       if case .unreachable = o { outage = o } else { await probe() }
@@ -378,7 +380,7 @@ enum Place: Hashable {
       MainActor.assumeIsolated {
         self.menuOpen = true
         Task {
-          if self.pages["/"]?.view == nil { await self.page("/").read(again: true) }
+          await self.page("/").read(again: true)
           await self.look()
           await self.readServices()
         }
