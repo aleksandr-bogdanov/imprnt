@@ -7,8 +7,9 @@ import SwiftUI
 //
 // - A choice (switch, picker, segments) applies when picked; a typed value applies on Return. A field left with Tab
 //   or a click keeps what was typed, marked not saved.
-// - Each apply sends the whole form with the one change and the version it was read with (Drafts.submit), so the
-//   Board reads no absent switch as off; the page read after the answer brings the new version for the next apply.
+// - Each apply sends the whole form, this one change and every other input as the Board has it, with the version it
+//   was read with (Drafts.submit(_:only:)), so the Board reads no absent switch as off and a value typed elsewhere in
+//   the form and not applied stays unsent. Once taken, only this input's draft goes.
 // - While it runs, a small spinner stands at the control's trailing edge and the rest of its form is disabled.
 // - A refusal shows under the control in the Board's words; a choice goes back to the saved value, a typed value
 //   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
@@ -119,17 +120,17 @@ struct ApplyRow: View {
   /// Sends the whole form with this change. A choice the Board marks with a question asks it first, and a no puts
   /// the saved value back.
   private func send() {
-    guard var action = model.drafts.submit(form) else { return }
+    guard var action = model.drafts.submit(form, only: input) else { return }
     let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
     if model.drafts.changed(input, in: form), let ask = choice?.confirm { action.confirm = ask }
     let after = { @MainActor in settle() }
     if action.confirm != nil {
-      model.asking = Asking(action: action, source: source, form: formKey, then: after, cancel: { @MainActor in
+      model.asking = Asking(action: action, source: source, form: formKey, input: input.name, then: after, cancel: { @MainActor in
         model.drafts.discard(input, in: form)
       })
     } else {
       Task {
-        await model.press(action, source: source, form: formKey)
+        await model.press(action, source: source, form: formKey, input: input.name)
         after()
       }
     }

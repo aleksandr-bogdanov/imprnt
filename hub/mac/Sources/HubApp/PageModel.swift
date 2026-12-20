@@ -81,13 +81,15 @@ import Observation
     await read()
   }
 
-  /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28).
-  func press(_ action: Action, source: String, form: String? = nil) async {
+  /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28). With
+  /// `input`, the press applies that one setting of the form (P3), and only its draft goes once the Board takes it.
+  func press(_ action: Action, source: String, form: String? = nil, input: String? = nil) async {
     guard let client = app.client, !pressing.contains(source), app.begin(action, on: client.address) else { return }
     pressing.insert(source)
     said[source] = nil
     if let form { for key in said.keys where key.hasPrefix(form + "/") { said[key] = nil } }
     let revision = form.map { drafts.revision(Self.formID($0)) }
+    let applied = input.map { (name: $0, sent: action.fields[$0]) }
     // An answer to a read begun before the press would show the page as it was before it.
     gate.invalidate()
     let pressed = await client.press(action)
@@ -98,7 +100,7 @@ import Observation
     gate.invalidate()
     switch pressed {
     case .answer(let answer):
-      take(answer, from: source, form: form, revision: revision)
+      take(answer, from: source, form: form, revision: revision, applied: applied)
     case .noAnswer:
       said[source] = Notice(code: .said, said: Lines.macPressNoAnswer, stays: true)
       await read()
@@ -109,7 +111,7 @@ import Observation
     await app.look()
   }
 
-  private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil) {
+  private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil, applied: (name: String, sent: [String]?)? = nil) {
     switch answer {
     case .page(let next):
       outage = nil; refused = nil; readAt = .now
@@ -118,7 +120,7 @@ import Observation
         place(notice, source: source, form: form)
       }
       // A form the Board took shows the Board's values again; a refused one keeps what was typed.
-      if let form, let revision, next.base.notice?.refused != true { drafts.saved(Self.formID(form), at: revision) }
+      if let form, let revision, next.base.notice?.refused != true { took(form, at: revision, applied: applied) }
       if Self.page(next.base.path) != Self.page(path), !next.base.path.isEmpty {
         // A press answered with another page, as Reconnect on Chats answers with its chat: that page's own model
         // takes it, and this one, its line beside the row, is read again.
@@ -137,12 +139,18 @@ import Observation
       Task { await read() }
     case .said(let notice):
       if let source { place(notice, source: source, form: form) }
-      if let form, let revision, !notice.refused { drafts.saved(Self.formID(form), at: revision) }
+      if let form, let revision, !notice.refused { took(form, at: revision, applied: applied) }
       Task { await read() }
     case .error(_, let words):
       if let source { said[source] = Notice(code: .invalid, said: words, stays: true) }
       else { refused = words }
     }
+  }
+
+  /// A form the Board took: the whole form saved, or the one setting applied.
+  private func took(_ form: String, at revision: Int, applied: (name: String, sent: [String]?)?) {
+    if let applied { drafts.applied(applied.name, in: Self.formID(form), sent: applied.sent) }
+    else { drafts.saved(Self.formID(form), at: revision) }
   }
 
   /// A refusal about one field shows under that field; any other line under what sent it.

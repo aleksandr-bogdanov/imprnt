@@ -117,6 +117,8 @@ struct Asking: Identifiable {
   let form: String?
   /// Sent from a context menu or a menu: its line goes to the press bar (P4).
   var bar = false
+  /// The one setting of the form it applies (P3).
+  var input: String? = nil
   /// What follows the Board's answer, and what a no undoes, for a setting applied as it changed (P3).
   var then: (@MainActor () -> Void)? = nil
   var cancel: (@MainActor () -> Void)? = nil
@@ -136,7 +138,7 @@ struct AskFirst: ViewModifier {
       Button(role: asking.action.style == .danger ? .destructive : nil) {
         Task {
           if asking.bar { await model.pressToBar(asking.action, source: asking.source) }
-          else { await model.press(asking.action, source: asking.source, form: asking.form) }
+          else { await model.press(asking.action, source: asking.source, form: asking.form, input: asking.input) }
           asking.then?()
         }
       } label: {

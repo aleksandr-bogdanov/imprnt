@@ -9,7 +9,9 @@ public struct Formats: Sendable {
   /// What "today" and "this year" are measured against.
   public var now: Date
 
-  public init(zone: TimeZone, locale: Locale = .autoupdatingCurrent, now: Date = .now) {
+  /// British English by default, as every word of the catalog is, so a date reads as the Board's own lines do
+  /// whatever region this Mac is set to.
+  public init(zone: TimeZone, locale: Locale = Locale(identifier: "en_GB"), now: Date = .now) {
     self.zone = zone
     self.locale = locale
     self.now = now

@@ -9,7 +9,7 @@ struct HubProgramsPage: View {
   var body: some View {
     VSplitView {
       ProgramsForm()
-        .frame(minHeight: 180, idealHeight: 260)
+        .frame(minHeight: 160, maxHeight: 400)
       LogPane()
         .frame(minHeight: 160)
     }

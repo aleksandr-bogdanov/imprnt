@@ -33,8 +33,20 @@ import SwiftUI
         guard case .page(let p) = try JSONDecoder().decode(Answer.self, from: data(name)) else { throw CocoaError(.coderReadCorrupt) }
         return p
       }
+      // This Mac as a main machine with one program stopped, its Board log a few lines long.
+      let log = out.appendingPathComponent("board.log")
+      try (1...12).map { "2026-12-12T19:\(String(format: "%02d", $0 + 20)):00 board \($0)" }.joined(separator: "\n").write(to: log, atomically: true, encoding: .utf8)
+      let parts: [[String: Any]] = [("database", Lines.macPartDatabase, true), ("board", Lines.macPartBoard, true), ("chats", Lines.macPartChats, true),
+                                    ("repair", Lines.macPartRepair, false)].map { part, label, running in
+        ["part": part, "label": label, "running": running,
+         "line": running ? Lines.macProgramRunning(program: label) : Lines.macProgramStopped(program: label)]
+      }
+      let services = ServicesAnswer.parse(try JSONSerialization.data(withJSONObject: [
+        "hub": true, "kind": "main", "machine": "pi", "parts": parts,
+        "logs": [["part": "board", "path": log.path], ["part": "chats", "path": log.path]],
+      ] as [String: Any]))
       app.stage(address: BoardAddress("demo.invalid:1337")!, meta: try JSONDecoder().decode(Meta.self, from: data("meta")),
-                summary: try JSONDecoder().decode(Summary.self, from: data("summary")))
+                summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off"] {
         let p = try page(name)
@@ -44,6 +56,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .machines))
+      shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
         for tab in ["overview", "settings"] {
@@ -114,7 +127,6 @@ private struct KitSample: View {
     self.model = model
     self.form = form
     self.tab = tab
-    UserDefaults.standard.set(tab, forKey: "inspector.sample.tab")
   }
 
   var body: some View {
@@ -160,6 +172,7 @@ private struct KitSample: View {
       .navigationTitle(Place.chats.title)
     }
     .onAppear {
+      UserDefaults.standard.set(tab, forKey: "inspector.sample.tab")
       selection = [rows[0].id]
       app.bar.show(Notice(code: .done, said: rows[0].name, stays: true))
     }

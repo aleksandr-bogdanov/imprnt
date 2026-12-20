@@ -70,6 +70,7 @@ struct Waiting: Identifiable {
   private var seen = Seen()
   private var reach = Reachability()
   private var started = false
+  private var staged = false
 
   var notifyWarnings: Bool { didSet { remembered.notifyWarnings = notifyWarnings } }
   var notifyQuestions: Bool { didSet { remembered.notifyQuestions = notifyQuestions } }
@@ -233,10 +234,12 @@ struct Waiting: Identifiable {
     inFlight.remove(key(action, on: board))
   }
 
-  /// Puts a Board's answers in place with no Board behind them, for pictures of the views: with no client nothing reads
-  /// or presses.
-  func stage(address: BoardAddress, meta: Meta, summary: Summary?) {
+  /// Puts a Board's answers and this Mac's programs in place with nothing behind them, for pictures of the views: with
+  /// no client nothing reads or presses, and this Mac's Hub program is never run.
+  func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?) {
     self.address = address; self.meta = meta; self.summary = summary; summaryAt = .now
+    self.services = services
+    staged = true
   }
 
   // MARK: - Pages
@@ -406,7 +409,7 @@ struct Waiting: Identifiable {
   // MARK: - This Mac
 
   func readServices() async {
-    guard changing == nil else { return }
+    guard changing == nil, !staged else { return }
     services = await hub.read()
   }
 

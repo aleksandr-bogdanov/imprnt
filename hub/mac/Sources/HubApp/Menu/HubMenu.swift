@@ -41,7 +41,8 @@ struct HubMenu: View {
     Text(markdown: stateLine)
     if let failed = app.summary?.failed { Text(markdown: failed) }
     if let check = app.checkAgain {
-      Button { Task { await app.page("/").pressToBar(check, source: "status/" + check.id) } } label: { Text(verbatim: check.label) }
+      // Its line stands beside the same button on Status (MA08).
+      Button { Task { await app.page("/").press(check, source: "status/" + check.id) } } label: { Text(verbatim: check.label) }
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(check.disabled || !app.confirmed || app.pressing(check))
     }

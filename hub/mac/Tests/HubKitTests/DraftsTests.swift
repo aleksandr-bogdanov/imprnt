@@ -66,6 +66,26 @@ import Testing
     #expect(!d.editing(v1))
   }
 
+  @Test func applyingOneSettingLeavesAnotherTypedValueUnsentAndKept() throws {
+    let data = json(#"{"id":"chat","title":"Chat","version":"v1","apply":true,"inputs":[{"id":"a","name":"a","label":"A","kind":"choice","value":["x"]},{"id":"b","name":"b","label":"B","kind":"text","value":["1"]}],"submit":{"id":"save","type":"press","label":"Save","path":"/chat","fields":{},"style":"primary"}}"#)
+    let form = try JSONDecoder().decode(BoardForm.self, from: data)
+    var d = Drafts(path: "/chats/5")
+    // A value typed and left with Tab, then a pick in the same form.
+    d.set(form.inputs[1], in: form, to: ["2"])
+    d.set(form.inputs[0], in: form, to: ["y"])
+    let sent = d.submit(form, only: form.inputs[0])!
+    #expect(sent.fields["a"] == ["y"] && sent.fields["b"] == ["1"] && sent.fields["version"] == ["v1"])
+    // The Board took the pick: its draft goes, the typed value stays, marked not saved, against the form's new version.
+    d.applied("a", in: form.id, sent: sent.fields["a"])
+    let v2 = try JSONDecoder().decode(BoardForm.self, from: json(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\"v1\"", with: "\"v2\"")))
+    #expect(!d.changed(v2.inputs[0], in: v2) && d.changed(v2.inputs[1], in: v2))
+    #expect(d.submit(v2, only: v2.inputs[1])!.fields["version"] == ["v2"])
+    // Changed again while the press was out: that stays.
+    d.set(form.inputs[0], in: form, to: ["z"])
+    d.applied("a", in: form.id, sent: ["y"])
+    #expect(d.value(form.inputs[0], in: form) == ["z"])
+  }
+
   @Test func anotherPageDropsWhatWasTyped() throws {
     let form = try change()
     var d = Drafts(path: "/chats/5")

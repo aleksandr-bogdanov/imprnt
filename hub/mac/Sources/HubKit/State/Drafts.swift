@@ -48,6 +48,25 @@ public struct Drafts: Sendable, Hashable {
     return action
   }
 
+  /// The press for one setting applied as it changed (P3): that input as shown, every other input as the Board has
+  /// it, so a value typed elsewhere in the form and not applied stays unsent, and the version the form was read with.
+  public func submit(_ form: BoardForm, only input: Input) -> Action? {
+    guard var action = form.submit else { return nil }
+    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = i.name == input.name ? value(i, in: form) : i.value }
+    if let version = forms[form.id]?.version ?? form.version { action.fields["version"] = [version] }
+    return action
+  }
+
+  /// One setting the Board took: its draft goes, unless it was changed again while the press was out. The form's other
+  /// drafts stay, to be sent against the form as the Board now has it, so the person's own apply never makes their next
+  /// one stale.
+  public mutating func applied(_ input: String, in form: String, sent: [String]?) {
+    guard var draft = forms[form] else { return }
+    if draft.values[input] == sent { draft.values[input] = nil }
+    draft.version = nil
+    forms[form] = draft.values.isEmpty ? nil : draft
+  }
+
   /// Where a form's draft is now, to hand back to `saved` when its submit is answered.
   public func revision(_ form: String) -> Int { forms[form]?.revision ?? 0 }
 

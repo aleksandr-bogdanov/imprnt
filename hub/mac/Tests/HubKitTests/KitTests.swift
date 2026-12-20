@@ -26,8 +26,10 @@ import Testing
     #expect(Formats.duration(240) == "4 min")
     #expect(Formats.duration(2 * 3600 + 600) == "2 h 10 min")
     #expect(Formats.duration(3 * 3600) == "3 h")
-    let f = Formats(zone: berlin, locale: gb)
+    // British English whatever this Mac's region.
+    let f = Formats(zone: berlin)
     #expect(f.amount(12.86) == "US$12.86")
+    #expect(f.time("2025-12-12T10:00:00.000Z") == "12 Dec 2025")
     #expect(f.amount(0.001) == Lines.macUnderCent)
     #expect(f.amount(0) == "US$0.00")
   }
