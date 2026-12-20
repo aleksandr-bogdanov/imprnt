@@ -190,7 +190,7 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(() => sameBothWays(html, { ...status, foot: line("notFound") + "x" })).toThrow();
 }, SLOW);
 
-test("[BD62][HV36][HV28] a failed harvest's warning offers Try again and Open, on the page and in the API alike, and its chat's page Try again", async () => {
+test("[BD62][HV36] a failed harvest's warning offers Try again and Open, on the page and in the API alike, and its chat's page Try again", async () => {
   const d = await demo();
   const id = await d.id("Recipes");
   const chat = (await d.sql`select * from chats where id = ${id}`)[0] as ChatRow;
@@ -208,7 +208,10 @@ test("[BD62][HV36][HV28] a failed harvest's warning offers Try again and Open, o
   sameBothWays(html, status);
   // The chat's own page offers its Try again as data too, and the press runs the Board's handler.
   const page = (await d.get(`/chats/${id}`)).json.page as ChatView;
-  expect(page.needs.find((n) => n.id === "harvest-failed")?.controls).toEqual([w.controls[0]!]);
+  const need = page.needs.find((n) => n.id === "harvest-failed")!;
+  expect(need.controls).toEqual([w.controls[0]!]);
+  const chatText = textOf((await d.html(`/chats/${id}`)).html);
+  for (const l of [need.title, ...need.lines!]) expect(chatText).toContain(l);
   const pressed = await d.post(`/chats/${id}/harvest-again`);
   expect(pressed.json.page.notice).toEqual({ code: "done", said: line("harvestTryAgainDone", { chat: "Recipes" }), stays: false });
 }, SLOW);

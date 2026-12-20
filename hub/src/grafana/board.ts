@@ -53,8 +53,6 @@ export async function newVersionQuestions(sql: SQL, page: Page): Promise<string>
 }
 
 /** The Install button beside the warning that Docker is missing (GF01). */
-export const installDockerButton = (page: Page) => `<form method="post" action="/grafana/docker"><button type="submit">${t(page, "buttonInstall")}</button></form>`;
-
 /** What a chart's link to a message opens: its chat, or, for a message that moved to the backups, the line that says so (GF19). */
 export async function messageLink(sql: SQL, id: number, shown: (at: Date) => string): Promise<{ chat: number } | { moved: Line } | null> {
   const m = (await sql`select chat, moved_at from messages where id = ${id}` as { chat: number; moved_at: Date | null }[])[0];

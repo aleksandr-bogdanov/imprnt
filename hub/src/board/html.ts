@@ -149,7 +149,7 @@ export const toc = (page: Page, items: [string, string][]) => `<nav class="toc" 
 export function controlHtml(c: Control): string {
   if (c.type === "link") return `<a class="btn quiet" href="${esc(c.path)}">${esc(c.label)}</a>`;
   const fields = Object.entries(c.fields).flatMap(([name, values]) => values.map((v) => `<input type="hidden" name="${esc(name)}" value="${esc(v)}">`)).join("");
-  const style = c.style === "quiet" || c.style === "danger" ? ` class="${c.style}"` : "";
+  const style = c.style === "quiet" || c.style === "danger" ? ` class="${c.style}"` : c.style === "primary" ? ` class="pri"` : "";
   const form = `<form method="post" action="${esc(c.path)}">${fields}<button type="submit"${style}${c.disabled ? " disabled" : ""}>${esc(c.label)}</button></form>`;
   return c.confirm ? confirm(esc(c.label), esc(c.confirm), form) : form;
 }
