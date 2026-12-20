@@ -145,7 +145,6 @@ struct CheckRow: View {
       Spacer()
       ControlsRow(controls: view.controls, owner: "status", model: model)
     }
-    .padding(.vertical, 4)
     .contextMenu { RowMenu(controls: view.controls, owner: "status", model: model, copy: view.checkedLine) }
   }
 }
@@ -167,7 +166,6 @@ struct WarningRow: View {
             VStack(alignment: .leading, spacing: 3) {
               ForEach(Array(warning.facts.enumerated()), id: \.offset) { Text(markdown: $0.element).foregroundStyle(.secondary) }
             }
-            .padding(.top, 2)
           } label: {
             Text(markdown: warning.asOf).font(.caption).foregroundStyle(.secondary)
           }
@@ -175,12 +173,10 @@ struct WarningRow: View {
           Text(markdown: warning.asOf).font(.caption).foregroundStyle(.secondary)
         }
         ControlsRow(controls: warning.controls, owner: warning.id, model: model)
-          .padding(.top, 2)
       }
       .textSelection(.enabled)
       Spacer(minLength: 0)
     }
-    .padding(.vertical, 4)
     .contextMenu {
       RowMenu(controls: warning.controls, owner: warning.id, model: model, copy: ([warning.what, warning.todo] + warning.facts + [warning.asOf]).joined(separator: "\n"))
     }
@@ -217,7 +213,6 @@ struct ItemRow: View {
       }
       .textSelection(.enabled)
     }
-    .padding(.vertical, 2)
     .contextMenu {
       RowMenu(controls: item.controls, owner: item.id, model: model, copy: ([item.title] + [item.subtitle].compactMap { $0 } + item.lines + item.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"))
     }
@@ -241,7 +236,6 @@ struct MachineRow: View {
       ControlsRow(controls: item.controls, owner: item.id, model: model)
     }
     .textSelection(.enabled)
-    .padding(.vertical, 4)
     .contextMenu {
       RowMenu(controls: item.controls, owner: item.id, model: model, copy: ([item.title] + item.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"))
     }
@@ -261,11 +255,9 @@ struct FactsGrid: View {
             HStack(spacing: 6) {
               if let state = fact.state { Image(systemName: StateMark.symbol(state)).foregroundStyle(StateMark.tint(state)).imageScale(.small) }
               Text(markdown: fact.value).monospacedDigit()
+              // A pill is a warning about the value, such as nearly full: its words beside the system's warning sign.
               if let pill = fact.pill {
-                Text(verbatim: pill)
-                  .font(.caption.weight(.medium))
-                  .padding(.horizontal, 6).padding(.vertical, 1)
-                  .background(Color.orange.opacity(0.18), in: Capsule())
+                Label { Text(verbatim: pill) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
               }
               if let link = fact.link {
                 Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }

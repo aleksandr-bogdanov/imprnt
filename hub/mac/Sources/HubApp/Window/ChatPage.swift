@@ -63,14 +63,11 @@ struct ChatHead: View {
         }
       }
       ForEach(view.needs) { need in
-        ItemRow(model: model, item: need, symbol: "exclamationmark.bubble")
-          .padding(10)
-          .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        GroupBox { ItemRow(model: model, item: need, symbol: "exclamationmark.bubble") }
       }
       ForEach(view.downloads) { ItemRow(model: model, item: $0, symbol: "arrow.down.circle") }
     }
-    .padding(.horizontal, 20)
-    .padding(.vertical, 14)
+    .padding()
   }
 }
 
@@ -104,7 +101,6 @@ struct HistoryList: View {
               .font(.caption.weight(.semibold))
               .foregroundStyle(.secondary)
               .frame(maxWidth: .infinity)
-              .padding(.top, 6)
           }
           MessageRow(message: message)
             .id(message.id)
@@ -155,22 +151,21 @@ struct MessageRow: View {
         MessageText(text: message.text)
         if let answer = message.answer {
           // The answer the Hub gave to this message, under it.
-          HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "arrowshape.turn.up.left.fill").foregroundStyle(.tint).imageScale(.small)
-            VStack(alignment: .leading, spacing: 2) {
-              Text(verbatim: answer.who).font(.callout.weight(.semibold))
-              MessageText(text: answer.text)
+          GroupBox {
+            HStack(alignment: .top) {
+              Image(systemName: "arrowshape.turn.up.left.fill").foregroundStyle(.tint).imageScale(.small)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: answer.who).font(.callout.weight(.semibold))
+                MessageText(text: answer.text)
+              }
+              Spacer(minLength: 0)
             }
           }
-          .padding(10)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
         }
       }
       .textSelection(.enabled)
       Spacer(minLength: 0)
     }
-    .padding(.vertical, 5)
     .contextMenu { CopyButton(text: [message.text, message.answer?.text].compactMap { $0 }.joined(separator: "\n\n")) }
   }
 }
@@ -183,11 +178,11 @@ struct MessageText: View {
     VStack(alignment: .leading, spacing: 6) {
       ForEach(Array(Self.blocks(text).enumerated()), id: \.offset) { _, block in
         if block.code {
-          Text(verbatim: block.text)
-            .font(.system(.callout, design: .monospaced))
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.quaternary.opacity(0.6), in: RoundedRectangle(cornerRadius: 6))
+          GroupBox {
+            Text(verbatim: block.text)
+              .font(.system(.callout, design: .monospaced))
+              .frame(maxWidth: .infinity, alignment: .leading)
+          }
         } else {
           Text(markdown: block.text).fixedSize(horizontal: false, vertical: true)
         }

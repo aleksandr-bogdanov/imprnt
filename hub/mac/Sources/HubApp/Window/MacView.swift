@@ -148,7 +148,7 @@ struct LogView: View {
               }
             }
             .textSelection(.enabled)
-            .padding(12)
+            .padding()
           }
           .onChange(of: tail?.lines.count) {
             if !paused, query.isEmpty, let last = lines.last { proxy.scrollTo(last.offset, anchor: .bottom) }

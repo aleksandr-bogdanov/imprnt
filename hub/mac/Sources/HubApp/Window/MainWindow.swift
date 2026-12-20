@@ -114,11 +114,12 @@ struct BoardFoot: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 3) {
       if let address = app.address {
-        HStack(spacing: 5) {
-          Image(systemName: app.outage == nil ? "circle.fill" : "circle.dashed")
-            .font(.system(size: 7))
-            .foregroundStyle(app.outage == nil ? Color.green : Color.secondary)
+        Label {
           Text(verbatim: address.shown).textSelection(.enabled)
+        } icon: {
+          Image(systemName: app.outage == nil ? "circle.fill" : "circle.dashed")
+            .imageScale(.small)
+            .foregroundStyle(app.outage == nil ? Color.green : Color.secondary)
         }
       }
       if let meta = app.meta {
@@ -128,8 +129,7 @@ struct BoardFoot: View {
     .font(.caption)
     .foregroundStyle(.secondary)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .padding(.horizontal, 14)
-    .padding(.vertical, 8)
+    .padding()
   }
 }
 
@@ -258,8 +258,7 @@ struct Banner: View {
       Spacer(minLength: 0)
     }
     .font(.callout)
-    .padding(.horizontal, 16)
-    .padding(.vertical, 9)
+    .padding()
     .background(.bar)
     .overlay(alignment: .bottom) { Divider() }
   }

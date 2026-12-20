@@ -262,21 +262,16 @@ struct RowMenu: View {
   }
 }
 
-/// A title with its count, for a section header.
+/// A title with its count, for a section header: the count as the value beside its label.
 struct Heading: View {
   let title: String
   var count: Int = 0
 
   var body: some View {
-    HStack(spacing: 6) {
+    if count > 0 {
+      LabeledContent { Text(verbatim: String(count)).monospacedDigit() } label: { Text(verbatim: title) }
+    } else {
       Text(verbatim: title)
-      if count > 0 {
-        Text(verbatim: String(count))
-          .font(.caption.weight(.semibold).monospacedDigit())
-          .padding(.horizontal, 6)
-          .padding(.vertical, 1)
-          .background(.quaternary, in: Capsule())
-      }
     }
   }
 }

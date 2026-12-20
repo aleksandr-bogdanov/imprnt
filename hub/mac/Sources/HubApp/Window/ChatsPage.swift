@@ -35,18 +35,12 @@ struct ChatsPage: View {
       }
       if let archived = view.archived, !archived.rows.isEmpty {
         Section {
-          if archivedOpen || !query.isEmpty {
+          // Folded until opened, and open while a search looks through it.
+          DisclosureGroup(isExpanded: Binding(get: { archivedOpen || !query.isEmpty }, set: { archivedOpen = $0 })) {
             ForEach(filtered(archived.rows)) { ChatLine(model: model, row: $0) }
+          } label: {
+            Heading(title: archived.title, count: archived.rows.count)
           }
-        } header: {
-          Button { withAnimation { archivedOpen.toggle() } } label: {
-            HStack(spacing: 4) {
-              Image(systemName: "chevron.right").rotationEffect(.degrees(archivedOpen ? 90 : 0)).imageScale(.small)
-              Heading(title: archived.title, count: archived.rows.count)
-            }
-            .contentShape(Rectangle())
-          }
-          .buttonStyle(.plain)
         }
       }
       if view.groups.allSatisfy(\.rows.isEmpty) {
@@ -136,7 +130,6 @@ struct ChatLine: View {
       .frame(width: ChatWidths.last, alignment: .trailing)
     }
     .lineLimit(1)
-    .padding(.vertical, 3)
     .help(row.state.line)
     // A press on the row, such as Reopen, says what it got beside the row.
     ForEach(row.controls) { SaidLine(model: model, source: row.id + "/" + $0.id) }
