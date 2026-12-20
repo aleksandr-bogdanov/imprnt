@@ -50,6 +50,9 @@ public struct Formats: Sendable {
     return formatter("dMMMy").string(from: date)
   }
 
+  /// The time of day alone, for times told apart by a day shown beside them: "06:40".
+  public func clock(_ iso: String) -> String { Self.date(iso).map { formatter("jmm").string(from: $0) } ?? iso }
+
   /// An API time worded short; a value that is no time is shown as sent.
   public func time(_ iso: String) -> String { Self.date(iso).map(time) ?? iso }
 

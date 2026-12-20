@@ -42,7 +42,8 @@ struct Waiting: Identifiable {
   var place: Place? = .status
   /// The line of the last press sent from outside a row or a form (P4).
   let bar = PressBarModel()
-  var stack: [String] = []
+  /// The chat selected on Chats, by its number: its conversation shows beside the list (MA24).
+  var chat: Int?
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
   @ObservationIgnored var openMain: (() -> Void)?
@@ -251,13 +252,18 @@ struct Waiting: Identifiable {
     return p
   }
 
-  /// The Board page shown in the window now: a chat's page, or the page picked.
-  var currentPath: String? { stack.last ?? place?.path }
+  /// The Board page shown in the window now: the chat selected on Chats, or the page picked.
+  var currentPath: String? {
+    if place == .chats, let chat { return "/chats/\(chat)" }
+    return place?.path
+  }
 
-  /// Reads the page shown again now (Command-R).
+  /// Reads the page shown again now (Command-R): on Chats, the list and the chat beside it.
   func refreshShown() {
     if place == .programs { Task { await readServices() }; return }
-    if place?.native == true, let path = currentPath { Task { await page(path).read() } }
+    guard place?.native == true, let path = place?.path else { return }
+    Task { await page(path).read() }
+    if let current = currentPath, current != path { Task { await page(current).read() } }
   }
 
   /// Status's own presses, Check again and Sync now, as the Board offers them on the Status shown last.
@@ -272,11 +278,9 @@ struct Waiting: Identifiable {
   /// Whether the app draws a Board path itself: a page it draws, or a chat's page (MA24).
   func native(_ path: String) -> Bool { Place(board: path)?.native == true }
 
-  /// Picks a page in the window. A Board page starts at its top, never inside a chat opened before, and its first read
-  /// is an opening.
+  /// Picks a page in the window; its first read is an opening. Chats keeps the chat selected, as Mail keeps a message.
   func go(_ place: Place) {
     self.place = place
-    stack = []
     if place.native, let path = place.path { page(path).opened = true }
   }
 
@@ -294,7 +298,7 @@ struct Waiting: Identifiable {
     let bare = PageModel.page(path)
     page(bare).opened = true
     self.place = place
-    stack = bare == place.path ? [] : [bare]
+    if let n = Self.chatNumber(bare) { chat = n }
     showWindow()
   }
 
@@ -308,7 +312,12 @@ struct Waiting: Identifiable {
   private func openAtLaunch(_ name: String) {
     let kept: [String: Place] = ["thismac": .programs, "logs": .programs, "settings": .appSettings]
     if let place = kept[name] ?? Place(rawValue: name) { go(place) }
-    else if name.hasPrefix("chat:") { place = .chats; stack = ["/chats/" + name.dropFirst(5)] }
+    else if name.hasPrefix("chat:") { place = .chats; chat = Int(name.dropFirst(5)) }
+  }
+
+  /// The chat a Board path shows: "/chats/5" is chat 5.
+  static func chatNumber(_ path: String) -> Int? {
+    path.hasPrefix("/chats/") ? Int(path.dropFirst("/chats/".count)) : nil
   }
 
   /// A press from a notification: the same press, sent only to the Board the notification came from, its line

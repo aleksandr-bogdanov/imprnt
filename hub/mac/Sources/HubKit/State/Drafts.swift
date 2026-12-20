@@ -120,15 +120,3 @@ public struct ReadGate: Sendable, Hashable {
     reading = false
   }
 }
-
-/// Where a reader is in a chat's history (MA26): the message at the top of what they see, which a read again keeps in
-/// place unless they were at the newest end.
-public enum Position {
-  /// The anchor to restore after a read again: the top visible message, when it is still there and the reader is not
-  /// following the newest messages.
-  public static func anchor(visible: Set<String>, order: [String], following: Bool, after newOrder: [String]) -> String? {
-    if following { return nil }
-    guard let top = order.first(where: visible.contains), newOrder.contains(top) else { return nil }
-    return top
-  }
-}

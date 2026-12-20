@@ -17,7 +17,9 @@ import SwiftUI
   struct Shot {
     let name: String
     var place: Place?
-    var stack: [String] = []
+    /// The chat selected on Chats, and the inspector's tab there.
+    var chat: Int?
+    var tab: String?
     var view: AnyView?
   }
 
@@ -48,12 +50,17 @@ import SwiftUI
       app.stage(address: BoardAddress("demo.invalid:1337")!, meta: try JSONDecoder().decode(Meta.self, from: data("meta")),
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
-      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off"] {
+      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
-        let place = Place(board: p.base.path) ?? .chats
-        shots.append(Shot(name: name, place: place, stack: p.base.path == place.path ? [] : [p.base.path]))
       }
+      shots.append(Shot(name: "status", place: .status))
+      shots.append(Shot(name: "chats", place: .chats))
+      // A chat beside the list, on each inspector tab; then an archived one and one whose channel was deleted.
+      for tab in ChatInspector.tabs.map(\.id) { shots.append(Shot(name: "chat-" + tab, place: .chats, chat: 5, tab: tab)) }
+      shots.append(Shot(name: "chat-archived", place: .chats, chat: 9, tab: "overview"))
+      shots.append(Shot(name: "chat-gone", place: .chats, chat: 10, tab: "settings"))
+      shots.append(Shot(name: "chat-cut-off", place: .chats, chat: 6, tab: "overview"))
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .machines))
       shots.append(Shot(name: "programs", place: .programs))
@@ -81,7 +88,8 @@ import SwiftUI
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
-    if let place = shot.place { app.place = place; app.stack = shot.stack }
+    if let place = shot.place { app.place = place; app.chat = shot.chat }
+    if let tab = shot.tab { UserDefaults.standard.set(tab, forKey: "inspector.chats.tab") }
     let root = shot.view ?? AnyView(MainWindow().environment(app))
     let hosting = NSHostingView(rootView: root)
     hosting.sceneBridgingOptions = [.toolbars, .title]

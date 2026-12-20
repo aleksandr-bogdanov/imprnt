@@ -72,6 +72,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct HubCommands: Commands {
   let app: AppModel
   @FocusedValue(\.hubInspector) private var inspector
+  @FocusedValue(\.hubChat) private var chat
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
@@ -102,16 +103,14 @@ struct HubCommands: Commands {
         Button(place.title) { app.go(place); app.showWindow() }
           .keyboardShortcut(place.shortcut)
       }
-      Divider()
-      Button(Lines.macGoBack) { _ = app.stack.popLast() }
-        .keyboardShortcut("[")
-        .disabled(app.stack.isEmpty)
       // Dashboards are Grafana's web pages: the Board names them when they are set up, and they open in the browser.
       if let dashboards = app.meta?.nav.first(where: { $0.path == "/dashboards" }) {
         Divider()
         Button(dashboards.label) { app.openInBrowser(dashboards.path) }
       }
     }
+
+    CommandMenu(Lines.macChatMenu) { ChatMenu(chat: chat) }
 
     CommandMenu(Lines.macGroupHub) {
       ForEach(app.statusPresses, id: \.id) { action in

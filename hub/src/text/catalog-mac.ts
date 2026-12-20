@@ -39,10 +39,8 @@ export const MAC_LINES = {
   macTimesAre: board("Times are {zone}"),
   macPressNoAnswer: board("No answer from the Board. The press may have been done: Refresh to see."),
   macRefresh: board("Refresh"),
-  macGoBack: board("Back"),
   macCopy: board("Copy"),
   macCancel: board("Cancel"),
-  macDetails: board("Details"),
   macOlder: board("Older"),
   macNewest: board("Newest"),
   macBoardPages: board("Board"),
@@ -124,6 +122,7 @@ export const MAC_LINES = {
   macColEngine: board("Engine"),
   macColModel: board("Model"),
   macColWhere: board("Where"),
+  macColCost: board("Cost"),
   macOpen: board("Open"),
 
   // A chat's page (MA24 MA27): its toolbar, conversation and inspector.
@@ -132,6 +131,7 @@ export const MAC_LINES = {
   macOverview: board("Overview"),
   macTiming: board("Timing"),
   macMore: board("More"),
+  macChatMenu: board("Chat"),
   macCopyMessage: board("Copy Message"),
   macCopyConversation: board("Copy Conversation"),
   macShowOlder: board("Show older messages"),

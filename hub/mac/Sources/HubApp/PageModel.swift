@@ -19,11 +19,13 @@ import Observation
   private(set) var pressing: Set<String> = []
   /// The line each source shows beside it: a control, a form, or one input of a form (MA28).
   private(set) var said: [String: Notice] = [:]
-  /// The message ids on screen in the history, and whether the reader follows the newest end (MA26).
-  var visible: Set<String> = []
-  var following = true
-  /// The message to keep at the top after a read again, once the list has drawn it.
-  var anchor: String?
+  /// A chat's older messages, fetched on request, and whether a fetch is under way (MA26).
+  private(set) var transcript = Transcript()
+  private(set) var fetchingOlder = false
+  /// Where the reader was in a chat's conversation when they last left it, kept while the app runs (MA26).
+  var place: ConversationPlace?
+  /// A message to bring into view in the conversation, by its id, as Show in Conversation asks.
+  var reveal: String?
   /// A press waiting for its yes (MA14).
   var asking: Asking?
   /// Whether a person opened the page: only then is its first read an opening, which may start work on the Hub, as a
@@ -72,13 +74,35 @@ import Observation
     view = next; readAt = .now; outage = nil; refused = nil; everRead = true
   }
 
-  /// Moves to another part of the same page, such as older history: what was typed stays only on the same page.
-  func move(to path: String) async {
-    self.path = path
-    drafts.moved(to: Self.page(path))
-    gate.invalidate()
-    following = path.contains("before=") ? false : true
-    await read()
+  /// A chat's conversation oldest first: the older pages fetched, then the latest read.
+  var messages: [Message] {
+    guard case .chat(let v)? = view else { return [] }
+    return transcript.messages(latest: v.history?.messages ?? [])
+  }
+
+  /// Where the next older page of a chat starts, or nil when there is none.
+  var older: String? {
+    guard case .chat(let v)? = view else { return nil }
+    return transcript.next(latest: v.history?.older)
+  }
+
+  /// Fetches the page of a chat's messages before those loaded, and adds it to the conversation. A read, which starts
+  /// nothing on the Hub (BD65); its outage shows as any read's does.
+  func fetchOlder() async {
+    guard let before = older, !fetchingOlder, let client = app.client else { return }
+    fetchingOlder = true
+    defer { fetchingOlder = false }
+    switch await Watch.again(client, path + "?before=" + before) {
+    case .ok(.page(.chat(let v))):
+      transcript.took(v.history?.messages ?? [], next: v.history?.older)
+    case .ok:
+      break
+    case .failed(let o):
+      outage = o
+      app.lost(o)
+    case .cancelled:
+      break
+    }
   }
 
   /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28). With
@@ -128,7 +152,6 @@ import Observation
         Task { await read(again: true) }
         return
       }
-      keepPlace(next)
       if case .status(let top) = next, top.topOnly, case .status(let shown) = view {
         view = .status(shown.merging(top: top))
       } else {
@@ -156,16 +179,6 @@ import Observation
   /// A refusal about one field shows under that field; any other line under what sent it.
   private func place(_ notice: Notice, source: String, form: String?) {
     if let field = notice.field, let form { said["\(form)/\(field)"] = notice } else { said[source] = notice }
-  }
-
-  /// The history keeps the reader where they were: the top message they saw stays at the top (MA26).
-  private func keepPlace(_ next: Page) {
-    guard case .chat(let new) = next, case .chat(let old) = view else { return }
-    let order = (old.history?.messages ?? []).reversed().map(\.id)
-    let newOrder = (new.history?.messages ?? []).reversed().map(\.id)
-    // The same messages lie where they lay: moving the list would only lose the reader's place inside a message.
-    guard newOrder != order else { return }
-    anchor = Position.anchor(visible: visible, order: order, following: following, after: newOrder)
   }
 
   func dismiss(_ source: String) { said[source] = nil }

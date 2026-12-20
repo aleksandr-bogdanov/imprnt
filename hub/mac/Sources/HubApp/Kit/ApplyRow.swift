@@ -78,9 +78,9 @@ struct ApplyRow: View {
       }
       .toggleStyle(.switch)
     case .choice:
+      // As wide as the row leaves it, so a long choice is cut short rather than drawn past the form's edge.
       Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
         .pickerStyle(.menu)
-        .fixedSize()
     case .segmented:
       Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
         .pickerStyle(.segmented)

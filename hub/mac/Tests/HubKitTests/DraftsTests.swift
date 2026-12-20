@@ -2,8 +2,7 @@ import Foundation
 import Testing
 @testable import HubKit
 
-// What was typed survives every read again, with the version its form was read with, and the reader keeps their place
-// (MA12 MA26).
+// What was typed survives every read again, with the version its form was read with (MA12).
 @Suite("Drafts") struct DraftsTests {
   func change(_ name: String = "chat-open") throws -> BoardForm {
     guard case .chat(let v) = try Fixtures.page(name) else { throw Fixtures.Failure.notAPage }
@@ -109,13 +108,5 @@ import Testing
     #expect(kept)
     let next = g.begin()
     #expect(next != nil)
-  }
-
-  @Test func theReaderKeepsTheirPlace() {
-    let order = ["msg:1", "msg:2", "msg:3", "msg:4"]
-    let after = ["msg:1", "msg:2", "msg:3", "msg:4", "msg:5"]
-    #expect(Position.anchor(visible: ["msg:2", "msg:3"], order: order, following: false, after: after) == "msg:2")
-    #expect(Position.anchor(visible: ["msg:3", "msg:4"], order: order, following: true, after: after) == nil)
-    #expect(Position.anchor(visible: ["msg:9"], order: order, following: false, after: after) == nil)
   }
 }

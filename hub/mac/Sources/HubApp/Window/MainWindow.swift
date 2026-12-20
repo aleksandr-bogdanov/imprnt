@@ -117,18 +117,16 @@ struct Detail: View {
   @Environment(AppModel.self) private var app
 
   var body: some View {
-    @Bindable var app = app
     switch app.place {
     case .programs?: HubProgramsPage()
     case .appSettings?: AppSettingsPage()
     case let place? where app.address == nil: NoBoardPage(place: place)
     case let place? where place.native:
       if let path = place.path, let address = app.address {
-        NavigationStack(path: $app.stack) {
-          PageScreen(path: path)
-            .navigationDestination(for: String.self) { PageScreen(path: $0, pushed: true) }
-        }
         // Another Board is another set of pages: nothing of the one left keeps reading.
+        Group {
+          if place == .chats { ChatsScreen() } else { PageScreen(path: path) }
+        }
         .id(address.shown + " " + path)
       }
     case let place?: NotNativePage(place: place)
@@ -172,13 +170,11 @@ struct NoBoardPage: View {
   }
 }
 
-/// A Board page in the window, read every 10 seconds while it is shown, or sooner when the Board asks (MA12). Its
-/// subtitle is the page's own to set (Status: when it was checked; a chat: its state).
+/// A Board page in the window, read again while it is shown. Its subtitle is the page's own to set (Status: when it
+/// was checked).
 struct PageScreen: View {
   @Environment(AppModel.self) private var app
   let path: String
-  /// Opened by a person, from a list or a link: its first read is an opening.
-  var pushed = false
 
   var body: some View {
     let model = app.page(path)
@@ -194,13 +190,19 @@ struct PageScreen: View {
           .help(Lines.macOpenInBrowser)
         }
       }
-      .task(id: ObjectIdentifier(model)) {
-        if pushed { model.opened = true }
-        while !Task.isCancelled {
-          await model.read()
-          try? await Task.sleep(for: .seconds(model.view?.every ?? 10))
-        }
+      .readsAgain(model)
+  }
+}
+
+extension View {
+  /// A Board page read every 10 seconds while it is shown, or sooner when the Board asks (MA12).
+  func readsAgain(_ model: PageModel) -> some View {
+    task(id: ObjectIdentifier(model)) {
+      while !Task.isCancelled {
+        await model.read()
+        try? await Task.sleep(for: .seconds(model.view?.every ?? 10))
       }
+    }
   }
 }
 
@@ -211,8 +213,7 @@ struct PageContent: View {
   var body: some View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
-    case .chats(let v)?: ChatsPage(model: model, view: v)
-    case .chat(let v)?: ChatPage(model: model, view: v)
+    case .chats?, .chat?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

@@ -36,7 +36,7 @@ flowchart TD
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.
-> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (Chats beside its conversation, the chat's toolbar, transcript and inspector, Status's rows, machines and usage) are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
+> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; Chats beside its conversation, with the chat's toolbar, transcript and inspector, is drawn; Status's rows, machines and usage are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
 
 ## Where does it live, and how do I get it?
 
@@ -78,7 +78,7 @@ flowchart TD
 - A pressed button shows **progress** and cannot be pressed again until the Board answers. A press is sent **once**, never again by itself, and waits as long as the press may take. A refusal or failure shows **beside the control** that sent it, in the Board's words; a press from a list's context menu shows its line in the list's footer. ⚠️ `MA28`
 - The app is drawn with the Mac's **stock controls** only: forms, lists, tables, sections, menus, toolbars, alerts and links as SwiftUI and AppKit draw them, never a hand-made row, badge, box or link. It follows the Mac's **light and dark** appearance, uses the system's font and **SF Symbols**, and takes the **system accent** the person chose in System Settings for selection, links and the main press, never a brand colour. A state is always said in words beside its symbol, in the system's own green, orange or grey, never by colour alone. A normal state, such as a chat whose channel was deleted, shows no warning mark. Help is a short tooltip, never a sentence beside a control. ⚠️ `MA13`
 - Pages and presses have **keyboard shortcuts** where the Mac has a usual one: ⌘1 Status, ⌘2 Chats, ⌘3 Activity, ⌘4 Machines, ⌘5 Accounts, ⌘6 Backup, ⌘7 Hub programs, ⇧⌘O Open Quickly (go to a chat or a page by its name), ⌘R Refresh, ⇧⌘R Check again, ⌘O open this page in the browser, ⌘0 Open Hub Control from the menu bar item's menu, ⌘[ back, ⌘F find, ⌘, App settings in the window, from the app's menu, the menu bar item's menu and the Dock's, ⌘W close the window, ⌘Q quit. A press that needs a yes asks with a native confirmation, worded as the Board's. ⚠️ `MA14`
-- A table with column headers **sorts** by any of them, and again in reverse, keeping its sort; the default sort of each is the one a person looks for first. 🔲 `MA29`
+- A table with column headers **sorts** by any of them, and again in reverse, keeping its sort; the default sort of each is the one a person looks for first. ⚠️ `MA29`
 - A value the Board **shows once**, a secret on **Show** ([`SE13`](219-secrets.md)) or the backup's **recovery file** ([`BK16`](214-backup.md)), shows in a sheet with **Copy**, and the recovery file also with **Save**. It is kept nowhere after the sheet closes. 🔲 `MA15`
 
 ## When does it notify?
