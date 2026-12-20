@@ -454,6 +454,13 @@ public struct ChatView: Decodable, Sendable, Hashable {
       form = c.optional("form"); now = c.string("now"); presses = c.list("presses"); about = c.optional("about")
     }
   }
+  public struct Harvest: Decodable, Sendable, Hashable {
+    public var form: BoardForm?; public var now: String; public var limit: BoardForm?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      form = c.optional("form"); now = c.string("now"); limit = c.optional("limit")
+    }
+  }
   public struct Setup: Decodable, Sendable, Hashable {
     public struct Listed: Decodable, Sendable, Hashable { public var label: String; public var list: [String] }
     public var title: String; public var facts: [Fact]; public var permissions: Listed?; public var servers: Listed?
@@ -498,6 +505,7 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var setup: Setup?
   public var change: BoardForm?
   public var compaction: BoardForm?
+  public var harvest: Harvest?
   public var tools: BoardLink?
   public var downloads: [Item]
   public var history: History?
@@ -509,11 +517,11 @@ public struct ChatView: Decodable, Sendable, Hashable {
     state = try c.decode(ChatRow.StateWords.self, forKey: AnyKey("state"))
     head = c.list("head"); headAbout = c.optional("headAbout"); needs = c.list("needs")
     agent = c.optional("agent"); progress = c.optional("progress"); setup = c.optional("setup")
-    change = c.optional("change"); compaction = c.optional("compaction"); tools = c.optional("tools")
+    change = c.optional("change"); compaction = c.optional("compaction"); harvest = c.optional("harvest"); tools = c.optional("tools")
     downloads = c.list("downloads"); history = c.optional("history"); slowest = c.optional("slowest")
   }
   /// The chat's forms, in the order the inspector shows them.
-  public var forms: [BoardForm] { [agent?.form, change, compaction, progress].compactMap { $0 } }
+  public var forms: [BoardForm] { [agent?.form, change, compaction, harvest?.form, harvest?.limit, progress].compactMap { $0 } }
 }
 
 public enum Page: Decodable, Sendable, Hashable {

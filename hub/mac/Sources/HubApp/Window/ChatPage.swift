@@ -241,6 +241,11 @@ struct ChatInspector: View {
         if let form = agent.form { FormSection(model: model, form: form) }
       }
       if let compaction = view.compaction { FormSection(model: model, form: compaction) }
+      if let harvest = view.harvest {
+        if let form = harvest.form { FormSection(model: model, form: form) }
+        Section { Text(markdown: harvest.now).foregroundStyle(.secondary).textSelection(.enabled) }
+        if let limit = harvest.limit { FormSection(model: model, form: limit) }
+      }
       if let progress = view.progress { FormSection(model: model, form: progress) }
       if let slowest = view.slowest {
         Section {
