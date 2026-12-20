@@ -23,7 +23,8 @@ import { moved, moveFailSaid, moveKind } from "../logins/fallback.ts";
 
 // Compacting a chat (CH41 to CH51) and changing its setup (EN15 EN22), on the chat's own machine: one conversation-
 // changing request at a time per chat, a compact's harvest first where the rules ask for one, then a handover the
-// fresh conversation starts from. An engine change's talk is harvested after it, with the chat open.
+// fresh conversation starts from. An engine change's talk is harvested after it, with the chat open. A chat set to never
+// harvest is harvested by none of them (HV05).
 
 /** The compactions and setup changes of this machine's chats, the oldest request of each chat first (CH44). */
 export async function compactions(d: LifeDeps, once: Once): Promise<void> {
@@ -86,8 +87,9 @@ async function suggest(d: LifeDeps): Promise<void> {
 
 /**
  * A compact, or an engine change, which runs the same steps but harvests afterwards (CH41 to CH46 EN22). Asked by a person with talk the vault
- * lacks, the chat first offers a harvest (CH43); by the setting it always harvests first (CH49). It waits for a running
- * turn to end, and a message meanwhile waits for it (CH44). The engines the Hub runs have no documented way to compact
+ * lacks, the chat first offers a harvest (CH43); by the setting it always harvests first (CH49). A chat set to never harvest
+ * does neither and compacts with no harvest (HV05). It waits for a running turn to end, and a message meanwhile waits for
+ * it (CH44). The engines the Hub runs have no documented way to compact
  * a conversation without a screen, so each goes on in a fresh conversation from a handover that names what the harvest
  * saved (CH46).
  */
@@ -133,13 +135,13 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
   // A chat whose channel is gone takes no new work: its compact or engine change waits for the reconnect (CH37).
   if (chat.gone_at && r.step === null) return;
   if (r.step === null) {
-    if (r.kind === "compact" && r.args.by !== "setting") {
+    if (r.kind === "compact" && r.args.by !== "setting" && !chat.never_harvest) {
       if (await unharvested(d.sql, chat)) {
         const q = await ask(kindDeps(d), { chat: chat.id, person: r.person ?? chat.person, kind: "compact-first", shows: line("lineCompactFirst"),
           buttons: [{ label: line("buttonHarvestFirst"), role: "choice" }, { label: line("buttonCompactWithout"), role: "choice" }] }, at);
         await stepTo(d.sql, r, "asking", { question: q });
       } else await closeTurns(d.sql, r, "waiting", { harvest: false });
-    } else await closeTurns(d.sql, r, "waiting", { harvest: r.kind === "compact" });
+    } else await closeTurns(d.sql, r, "waiting", { harvest: r.kind === "compact" && r.args.by === "setting" && !chat.never_harvest });
     return;
   }
   if (r.step === "asking") {
@@ -312,7 +314,9 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   let full = false;
   let saved: string[] = Array.isArray(r.args.saved) ? r.args.saved : [];
   // An engine change never waits for the vault: the Hub holds the talk, and saves it once the chat is open again (EN22).
-  if (r.kind === "compact" && r.args.harvest && !Array.isArray(r.args.saved)) {
+  // A chat set to never harvest is checked as the harvest would start, so a switch made after the ask still holds (HV05).
+  const harvest = r.kind === "compact" && !!r.args.harvest && !chat.never_harvest;
+  if (harvest && !Array.isArray(r.args.saved)) {
     // The harvest runs on the person's harvest model, the handover on the chat's own (HV31).
     const h = await harvested(d, chat, { ...runOn, model: harvestModelOf(a.people, chat.person) || runOn.model }, kind, job, r.args.by !== "setting");
     if (h.end === "waits") return;
@@ -338,7 +342,10 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   // A fresh session has no conversation to write from: it starts as any fresh turn does, from the handover before and
   // the talk since (CH46 EN22).
   const recent = session ? [] : await freshStart(d, chat, Number.MAX_SAFE_INTEGER, s.timeZone, s, roomOf(runOn.preset));
-  const prompt = [line("agentWriteHandover", { notes: r.kind === "change" ? line("agentHandoverUnsaved") : line("agentHandoverNotes", { notes: saved.length ? saved.join(", ") : line("agentNoNotes") }), keep: String(r.args.keep ?? "") || line("agentKeepAll") }), ...recent].join("\n");
+  // The handover says the talk is saved only where a harvest saved it or will (CH46 EN22 HV05).
+  const notes = r.kind === "change" ? line(chat.never_harvest ? "agentHandoverNoHarvest" : "agentHandoverUnsaved")
+    : harvest ? line("agentHandoverNotes", { notes: saved.length ? saved.join(", ") : line("agentNoNotes") }) : line("agentHandoverNoHarvest");
+  const prompt = [line("agentWriteHandover", { notes, keep: String(r.args.keep ?? "") || line("agentKeepAll") }), ...recent].join("\n");
   const stop = new AbortController();
   const ran = await gated(gate, runOn, kind, async (pass) => { const got = await asJob(sql, { ...job, kind: "handover", label: line("jobTurn"), at: clock.now() }, stop, async (_c, id) => {
     if (!(await pass())) return undefined;
@@ -371,7 +378,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     if (move) await moved(tx, chat.id, move.to, move.way);
     else if (change) await tx`update chats set preset = ${change.to.preset}, model = ${change.to.model}, effort = ${change.to.effort}, engine = ${change.to.engine}, fallback = null where id = ${chat.id}`;
     await done(tx, r, at);
-    if (r.kind === "change" && await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", person: r.person, at });
+    if (r.kind === "change" && !chat.never_harvest && await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", person: r.person, at });
   });
   if (handover) await say(d, chat, "lineHandover", { chat: chat.name, handover });
   // A move's own line names every chat that moved, once per person (EN32 X35).

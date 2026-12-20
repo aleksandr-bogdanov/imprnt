@@ -52,8 +52,10 @@ flowchart TD
   CH60 -- yes --> CH60b["`**Nothing is erased**. The preview says it expired`"]
   CH21q -- no --> CH21n["`**Nothing is erased**`"]
   CH41["`**Compact**: asked in words, on the Board, or the chat's **compaction setting** is reached`"] --> CH49a{"`Did the **compaction setting** start it?`"}
-  CH49a -- yes --> CH49w["`The chat is full, so the compact **runs anyway**. A new message **waits** for the harvest and the compact, and its card says the chat is **compacting**`"] --> CH43
-  CH49a -- no --> CH43{"`Is part of the talk **not in the vault** yet?`"}
+  CH49a -- yes --> CH49w["`The chat is full, so the compact **runs anyway**. A new message **waits** for the harvest and the compact, and its card says the chat is **compacting**`"] --> CH43n
+  CH49a -- no --> CH43n{"`Is the chat set to **never harvest**?`"}
+  CH43n -- "yes: no harvest and no question, its talk stays out of the vault" --> CH44q
+  CH43n -- no --> CH43{"`Is part of the talk **not in the vault** yet?`"}
   CH43 -- yes --> CH43b["`**Harvest first**. A person who asked may press **Compact without**`"]
   CH43b -- harvest --> CH49q{"`Did the harvest **save** it?`"}
   CH43b -- "Compact without" --> CH44q
@@ -155,14 +157,14 @@ flowchart TD
 ## How is a chat compacted?
 
 - **When** a person asks in words in the chat, the chat is compacted **with no question**. The words may say what to keep ("keep the open deadlines"). ✅ `CH41`
-- **If** the conversation holds something the vault does not, the chat first offers a harvest, with the buttons **Harvest first** and **Compact without** ([`X10`](000-everywhere.md)). ✅ `CH43`
+- **If** the conversation holds something the vault does not, the chat first offers a harvest, with the buttons **Harvest first** and **Compact without** ([`X10`](000-everywhere.md)). A chat set to **never harvest** ([`HV05`](104-harvest.md)) asks nothing and compacts with no harvest: its talk stays out of the vault. ✅ `CH43`
 - The chat keeps its **name, channel, agent setup and instructions**. Only the conversation the agent carries gets shorter. Its messages on the platform stay. ✅ `CH42`
 - **If** a turn is running, the compact waits for it to end. A message that arrives meanwhile is answered after the compact. ✅ `CH44`
-- **If** an engine cannot compact, the chat writes a **handover** and goes on in a fresh conversation that starts from it. The handover is written **after the harvest** and names the notes it saved, so the fresh conversation finds them in the vault. The person sees the handover. ✅ `CH46`
+- **If** an engine cannot compact, the chat writes a **handover** and goes on in a fresh conversation that starts from it. The handover is written **after the harvest** and names the notes it saved, so the fresh conversation finds them in the vault. With no harvest, it names none and says nothing about saving the talk. The person sees the handover. ✅ `CH46`
 - After the compact, the chat says **how big the conversation was before and after**. ✅ `CH45`
 - A chat **suggests a compact once**, when its conversation passes the **Compact suggestion** share of its context size (half by default). ✅ `CH48`
 - **Off** means only the Hub never compacts. The engine still compacts by itself near its own limit, with no harvest first. ✅ `CH51`
-- Besides the person's ask, the Hub compacts a chat **by itself only when the chat's compaction setting says so**. An agent never compacts on its own. The **compaction setting** is one of: **off**, at a **share of the model's room**, at a **fixed size** in tokens, or **after the chat has been quiet** for a set time. The household sets it for every chat, and each chat can override it. **By default** it is at a **fixed size of 200,000 tokens**. **When** the preset's room ([`EN`](207-engines-and-presets.md)) is not larger than that size, the Hub compacts at **the room minus 10%**, so its harvest runs before the engine's own compaction near its limit. A compact by setting never starts during a turn, and it **harvests first**, so no talk that is not in the vault is compacted away. The compact runs **right after its harvest**, before the chat takes its next message. It runs **even when a person writes meanwhile**, because the chat is full: the message **waits** for that harvest and the compact, the only harvest a message waits for ([`HV33`](104-harvest.md)), and its card says the chat is **compacting** ([`MS15`](201-message.md)). **If** the chat is never harvested, or the harvest fails, the compact does not run and the chat says why. ✅ `CH49`
+- Besides the person's ask, the Hub compacts a chat **by itself only when the chat's compaction setting says so**. An agent never compacts on its own. The **compaction setting** is one of: **off**, at a **share of the model's room**, at a **fixed size** in tokens, or **after the chat has been quiet** for a set time. The household sets it for every chat, and each chat can override it. **By default** it is at a **fixed size of 200,000 tokens**. **When** the preset's room ([`EN`](207-engines-and-presets.md)) is not larger than that size, the Hub compacts at **the room minus 10%**, so its harvest runs before the engine's own compaction near its limit. A compact by setting never starts during a turn, and it **harvests first**, so no talk that is not in the vault is compacted away. A chat set to **never harvest** ([`HV05`](104-harvest.md)) compacts with no harvest, and its talk stays out of the vault. The compact runs **right after its harvest**, before the chat takes its next message. It runs **even when a person writes meanwhile**, because the chat is full: the message **waits** for that harvest and the compact, the only harvest a message waits for ([`HV33`](104-harvest.md)), and its card says the chat is **compacting** ([`MS15`](201-message.md)). **If** the harvest fails, the compact does not run and the chat says why. ✅ `CH49`
 
 ## What if someone changes a chat in Discord?
 
@@ -200,7 +202,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Results for an archived chat | {count} results arrived for {name}, which is archived. Reopen it and the agent reads them. | `CH17` |
 | Reopened | {chat} is open again. | `CH20` |
 | Before a compact, something unsaved | Part of this chat is not in the vault yet. Buttons **Harvest first** and **Compact without** | `CH43` |
-| A message during a compact by setting | the "Compacting first" line of [`MS15`](201-message.md) | `CH49` |
+| A message during a compact by setting | the "Compacting first" line of [`MS15`](201-message.md), or "Compacting, never harvested" for a chat set to never harvest | `CH49` |
 | Compacted | {chat} is compacted: {before} down to {after}. Its name, setup and instructions are unchanged. | `CH45` |
 | Compacted from a handover | {chat} starts fresh from this summary: {handover} | `CH46` |
 | Under a delete preview | Press Approve within {time} to delete this chat, its agent and its history, or tell me what to change. Buttons **✅ Approve** **❌ Withdraw** ✅ | `CH21` `CH60` |
@@ -286,6 +288,7 @@ The build turns each of these into an automated test.
 - A deleted Archive category named as the cause → made again like a full one's successor; one hidden from the bot is named as hidden, `CH11` `CH15` `CH53` (5 Dec)
 - A reopen or a delete Discord refused for good tried again each second → one line ends it: the chat stays archived, or is deleted with its channel left in Discord, `CH20` `CH25` (5 Dec)
 - A channel a refused delete left in Discord came back as a new chat → never bound again, `CH25` (6 Dec)
+- A compact by setting of a chat set to never harvest does not run, and a person's compact offers it a harvest → both compact with no harvest and no question, `CH43` `CH49` [`HV05`](104-harvest.md) (20 Dec)
 - Channels a deleted Archive left with no category reopened their chats → they move into the Archive made again, `CH11` `CH14` (6 Dec)
 - A full Chats refused new chats and reopens → Chats 2 and on; a deleted Chats named as the cause, `CH02` `CH20` (6 Dec)
 - A refused rename back or a General's refused move out of Archive tried again at every channel read → one line ends it, `CH52` `CH32` (6 Dec)

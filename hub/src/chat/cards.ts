@@ -338,9 +338,9 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
     // Under memory pressure with no agent of the Hub's running, what fills the machine is other programs.
     return { key: "waitMachineFull", slots: { slots: slot === "slots" || !names.length ? (await slotCount(sql, s, chat.machine)).total : names.length, holders: names.length ? listed(names) : line("slotsOtherPrograms") } };
   }
-  // A compact by the chat's setting runs first, and the message waits for it (CH49).
-  const compacting = await sql`select 1 from requests where chat = ${m.chat} and kind = 'compact' and state = 'open' and args->>'by' = 'setting' and step in ('waiting', 'harvesting') limit 1`;
-  if (compacting.length) return { key: "waitCompacting" };
+  // A compact by the chat's setting runs first, and the message waits for it; a chat never harvested only compacts (CH49 HV05).
+  const compacting = await sql`select args->>'harvest' = 'true' as harvest from requests where chat = ${m.chat} and kind = 'compact' and state = 'open' and args->>'by' = 'setting' and step in ('waiting', 'harvesting') limit 1` as { harvest: boolean }[];
+  if (compacting.length) return { key: compacting[0]!.harvest ? "waitCompacting" : "waitCompactingOnly" };
   if ((await sql`select 1 from warnings where kind = 'setup-changed' and key like ${`%setup-changed:${m.chat}`}`).length) return { key: "waitSetupChanged" };
   if (m.acked_at) return { key: "waitSessionHas" };
   const earlier = await sql`select 1 from messages where chat = ${m.chat} and id < ${m.id} and kind <> 'replied' and outcome is null

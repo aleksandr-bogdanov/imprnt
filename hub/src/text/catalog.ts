@@ -325,7 +325,7 @@ const LINES = {
   settingDeletePreviewTime: board("Delete preview life"),
   settingDeletePreviewTimeAbout: board("How long, in minutes, a delete preview works before it expires and erases nothing."),
   settingCompaction: board("Compacting"),
-  settingCompactionAbout: board("When the Hub compacts a chat by itself, after a harvest: off; share and a percent of the context size; size and a number of tokens; or quiet and the minutes the chat has been quiet. A preset whose context size is not larger than the size compacts at the context size less a tenth"),
+  settingCompactionAbout: board("When the Hub compacts a chat by itself, after a harvest unless the chat is never harvested: off; share and a percent of the context size; size and a number of tokens; or quiet and the minutes the chat has been quiet. A preset whose context size is not larger than the size compacts at the context size less a tenth"),
   settingSuggestShare: board("Compact suggestion"),
   settingSuggestShareAbout: board("How full, in percent of the context size, a chat gets before it suggests compacting once"),
   badCompaction: board("Write off, share and a percent, size and a number of tokens of at least one thousand, or quiet and a number of minutes."),

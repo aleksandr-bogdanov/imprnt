@@ -132,6 +132,7 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Machine full ([`SL19`](205-slots.md)) | the machine that runs this chat is already answering as many chats as it can ({count}): {holders}. Your message is kept. | `MS15` |
 | Session starting ([`SL06`](205-slots.md)) 🔲 | this chat is starting, up to a minute. | `MS15` |
 | Compacting first ([`CH`](204-chats.md)) | saving this chat to the vault and compacting it first | `MS15` |
+| Compacting, never harvested ([`HV05`](104-harvest.md)) | compacting this chat first | `MS15` |
 | Session has it | the agent is thinking | `MS15` |
 | Earlier message first | still on your previous message | `MS08` |
 | Nothing explains it | starting the agent | `MS17` |

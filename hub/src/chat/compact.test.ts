@@ -10,7 +10,7 @@ import { doneAll, onDone } from "../test-home.ts";
 import { compactAt } from "./compact.ts";
 import { unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
-import { setting, type ChatHome } from "./test-chats.ts";
+import { cardUntil, driven, setting, type ChatHome } from "./test-chats.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
 import { chatPress } from "../board/chats.ts";
 import { nextDailyTime } from "../daily.ts";
@@ -818,6 +818,64 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   await chatPress(h.sql, h.t.home, chat.id, "never-harvest", form({ never: "off" }), h.t.clock.now());
   toHarvestTime(h, -60_000);
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+}, SLOW);
+
+test("[HV05][CH49] a chat set to never harvest compacts by its setting with no harvest: a message meanwhile says only that it is compacting, and the handover is not told the talk was saved", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", suggestShare: 100 });
+  const chat = await talked(h, mara.id, "Diary", 5000);
+  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  const go = driven(h, []);
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'handover' and stopped_at is null`).length > 0)).toBe(true);
+  const waiting = h.discord.say(chat.place, "111", "and the rent?");
+  expect(await cardUntil(h, waiting.id, (t) => t.includes(line("waitCompactingOnly")))).not.toContain(line("waitCompacting"));
+  go([{ text: "Handover: the diary so far." }]);
+  expect(await until(h, async () => !!(await chatNamed(h, "Diary"))!.compacted_at)).toBe(true);
+  const handing = h.t.engines.calls().find((c) => promptOf(h, c).includes("[Write a handover"))!;
+  expect(promptOf(h, handing)).toContain(line("agentHandoverNoHarvest"));
+  expect(promptOf(h, handing)).not.toContain("The harvest saved");
+  expect(harvester.runs).toEqual([]);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(true);
+}, SLOW);
+
+test("[HV05][CH43] a person's compact of a chat set to never harvest asks nothing and compacts with no harvest, and the handover is not told the talk was saved", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const chat = await talked(h, mara.id, "Diary");
+  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  h.script({ steps: [{ text: "Handover: nothing open." }] });
+  const ctx = await ownTurn(h, chat.id, mara.id, "compact this chat");
+  expect((await tool(ctx, "chat_compact")).refused).toBe(false);
+  expect(await until(h, async () => !!(await chatNamed(h, "Diary"))!.compacted_at)).toBe(true);
+  expect(await h.sql`select 1 from questions where kind = 'compact-first'`).toEqual([]);
+  const prompt = promptOf(h, h.t.engines.calls().at(-1)!);
+  expect(prompt).toContain(line("agentHandoverNoHarvest"));
+  expect(prompt).not.toContain("The harvest saved");
+  expect(harvester.runs).toEqual([]);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(true);
+}, SLOW);
+
+test("[HV05][EN22] an engine change of a chat set to never harvest asks no harvest after it, and the handover is not told the Hub saves the talk", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
+  setting(h, { presets: [opus, CODEX] });
+  const chat = await talked(h, mara.id, "Diary");
+  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
+  h.script({ steps: [{ text: "Handover: the diary so far." }] });
+  await tool(ctx, "chat_change", { setup: "gpt-5.5" });
+  await approve(h);
+  expect(await until(h, async () => (await chatNamed(h, "Diary"))!.engine === "codex")).toBe(true);
+  const prompt = promptOf(h, h.t.engines.calls().at(-1)!);
+  expect(prompt).toContain(line("agentHandoverNoHarvest"));
+  expect(prompt).not.toContain(line("agentHandoverUnsaved"));
+  await h.run(5);
+  expect(await h.sql`select 1 from requests where kind = 'harvest'`).toEqual([]);
+  expect(harvester.runs).toEqual([]);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(true);
 }, SLOW);
 
 test("[HV25] at the background work threshold the 3:00 harvest is skipped until the next one, and the chat says so; a harvest a person asks for runs anyway", async () => {
