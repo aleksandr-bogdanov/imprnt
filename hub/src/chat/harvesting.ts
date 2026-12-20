@@ -160,9 +160,11 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
     if (age < s.harvestBehind * 86_400_000) continue;
     const skipped = (await d.sql`select step from requests where chat = ${chat.id} and kind = 'harvest' and state = 'done' order by id desc limit 1` as { step: string | null }[])[0]?.step === "skipped";
     const f = chat.harvest_failed;
-    const reason = f ? { key: f.key, ...(f.slots ? { slots: f.slots } : {}) } : { key: skipped ? "harvestBehindSkipped" as const : "harvestBehindNotRun" as const };
+    // The title alone says a harvest simply has not run; a reason is added only when there is one to tell.
+    const reason = f ? { key: f.key, ...(f.slots ? { slots: f.slots } : {}) } : skipped ? { key: "harvestBehindSkipped" as const } : null;
     const days = Math.floor(age / 86_400_000);
-    findings.push({ kind: "harvest-behind", subject: String(chat.id), what: { key: "harvestBehindWarning", slots: { chat: chat.name, age: line("backupAgeDays", { days }), reason } },
+    const age_ = line("backupAgeDays", { days });
+    findings.push({ kind: "harvest-behind", subject: String(chat.id), what: reason ? { key: "harvestBehindWhy", slots: { chat: chat.name, age: age_, reason } } : { key: "harvestBehindWarning", slots: { chat: chat.name, age: age_ } },
       todo: { key: "harvestBehindTodo", slots: { chat: chat.name } }, facts: [] });
   }
   await settleWarnings(d.sql, d.machine, ["harvest-behind"], findings, now);
