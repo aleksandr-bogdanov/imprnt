@@ -1,0 +1,120 @@
+import AppKit
+import HubKit
+import SwiftUI
+
+// The menu bar item (MA08): the Hub's state as an icon, and the Mac's own menu, which the system draws with its own
+// highlighting and shortcuts: the state with Check again, each thing waiting by its name with its presses, this Mac's
+// Hub programs, and Open Hub Control, Open in Browser, Settings and Quit.
+
+struct MenuIcon: View {
+  let app: AppModel
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some View {
+    Group {
+      switch app.mood {
+      case .fine:
+        Image(systemName: "circle.hexagongrid")
+      case .needs(let n):
+        HStack {
+          Image(systemName: "circle.hexagongrid.fill")
+          Text(verbatim: String(n))
+        }
+      case .checking:
+        Image(systemName: "circle.hexagongrid").symbolEffect(.pulse, options: .repeating)
+      case .unreachable:
+        Image(systemName: "circle.dashed")
+      case .problem:
+        Image(systemName: "exclamationmark.circle")
+      }
+    }
+    .onAppear { if app.openMain == nil { app.openMain = { openWindow(id: "main") } } }
+  }
+}
+
+struct HubMenu: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.openWindow) private var openWindow
+
+  var body: some View {
+    // A menu's lines of text are the system's disabled items.
+    Text(markdown: stateLine)
+    if let failed = app.summary?.failed { Text(markdown: failed) }
+    if let check = app.checkAgain {
+      Button { Task { await app.page("/").press(check, source: "status/" + check.id) } } label: { Text(verbatim: check.label) }
+        .keyboardShortcut("r", modifiers: [.command, .shift])
+        .disabled(check.disabled || !app.confirmed || app.pressing(check))
+    }
+
+    let waiting = app.waiting
+    if !waiting.isEmpty {
+      Section {
+        ForEach(waiting) { WaitingMenu(thing: $0) }
+      } header: {
+        Text(verbatim: waiting.count == 1 ? Lines.macNeedsYouOne : Lines.macNeedsYou(n: String(waiting.count)))
+      }
+    }
+
+    if let s = app.services, s.hub {
+      Section {
+        ForEach(s.parts) { Text(verbatim: $0.line) }
+      } header: {
+        Text(verbatim: s.kindLine)
+      }
+    }
+
+    Divider()
+    Button {
+      app.openMain = { openWindow(id: "main") }
+      app.showWindow()
+    } label: {
+      Text(verbatim: Lines.macOpenHubControl)
+    }
+    .keyboardShortcut("0")
+    Button { app.openInBrowser("/") } label: { Text(verbatim: Lines.macOpenInBrowser) }
+      .keyboardShortcut("o")
+      .disabled(app.address == nil)
+    SettingsLink()
+      .keyboardShortcut(",")
+    Divider()
+    Button { NSApp.terminate(nil) } label: { Text(verbatim: Lines.macQuit) }
+      .keyboardShortcut("q")
+  }
+
+  /// The state in one line: nothing needs you and when it was checked, the last check, checking, or why the Board
+  /// does not answer (MA07).
+  private var stateLine: String {
+    switch app.mood {
+    case .fine: Lines.macFine(time: app.summary?.checked?.line ?? "")
+    case .needs, .checking: app.summary?.checkedLine ?? Lines.macLooking
+    case .unreachable: app.address.flatMap { a in app.outage.map { $0.line(a) } } ?? Lines.macCannotReach
+    case .problem(let line): line
+    }
+  }
+}
+
+/// One thing waiting, under its own name: every press it offers, as on the Board, and Show in Hub Control.
+struct WaitingMenu: View {
+  @Environment(AppModel.self) private var app
+  let thing: Waiting
+
+  var body: some View {
+    Menu {
+      ForEach(thing.controls) { control in
+        switch control {
+        case .press(let action):
+          Button(role: action.style == .danger ? .destructive : nil) { app.pressFromMenu(action, on: thing) } label: { Text(verbatim: action.label) }
+            .disabled(action.disabled || !app.confirmed || app.pressing(action))
+        case .link(let link):
+          Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }
+        case .unsupported(_, let label, let path):
+          Button { app.openInBrowser(path) } label: { Text(verbatim: label) }
+        }
+      }
+      if !thing.controls.isEmpty { Divider() }
+      Button { app.show(thing) } label: { Text(verbatim: Lines.macShowInHubControl) }
+    } label: {
+      Text(markdown: thing.title)
+    }
+  }
+}

@@ -5,107 +5,117 @@ import SwiftUI
 // a yes, the cut-off turns, the providers by name, the machines, the costs and the history.
 
 struct StatusPage: View {
+  @Environment(AppModel.self) private var app
   let model: PageModel
   let view: StatusView
   @SceneStorage("status.info") private var infoOpen = false
   @SceneStorage("status.unpriced") private var unpricedOpen = false
 
   var body: some View {
-    Form {
-      Section {
-        CheckRow(model: model, view: view)
-      }
-
-      if let w = view.warnings {
+    ScrollViewReader { proxy in
+      Form {
         Section {
-          ForEach(w.act) { WarningRow(model: model, warning: $0) }
-          ForEach(view.asks ?? []) { ItemRow(model: model, item: $0, symbol: "questionmark.bubble") }
-          if w.act.isEmpty && (view.asks ?? []).isEmpty { QuietLine(text: w.empty ?? w.unread) }
-          if !w.info.isEmpty {
-            DisclosureGroup(isExpanded: $infoOpen) {
-              ForEach(w.info) { WarningRow(model: model, warning: $0) }
-            } label: {
-              Heading(title: w.infoTitle ?? "", count: w.info.count).foregroundStyle(.secondary)
+          CheckRow(model: model, view: view)
+        }
+
+        if let w = view.warnings {
+          Section {
+            ForEach(w.act) { WarningRow(model: model, warning: $0).id($0.id) }
+            ForEach(view.asks ?? []) { ItemRow(model: model, item: $0, symbol: "questionmark.bubble").id($0.id) }
+            if w.act.isEmpty && (view.asks ?? []).isEmpty { QuietLine(text: w.empty ?? w.unread) }
+            if !w.info.isEmpty {
+              DisclosureGroup(isExpanded: $infoOpen) {
+                ForEach(w.info) { WarningRow(model: model, warning: $0) }
+              } label: {
+                Heading(title: w.infoTitle ?? "", count: w.info.count).foregroundStyle(.secondary)
+              }
+            }
+          } header: {
+            Heading(title: Lines.warningsHeading, count: w.act.count + (view.asks ?? []).count)
+          }
+        }
+
+        if let cut = view.cutOff {
+          Section {
+            ForEach(cut.items) { ItemRow(model: model, item: $0, symbol: "text.badge.xmark") }
+            if cut.items.isEmpty { QuietLine(text: cut.empty ?? cut.unread) }
+          } header: {
+            Heading(title: Lines.statusCutOffHeading, count: cut.items.count)
+          }
+        }
+
+        if let providers = view.providers {
+          Section {
+            ForEach(providers.items) { ItemRow(model: model, item: $0, symbol: "key") }
+            if providers.items.isEmpty { QuietLine(text: providers.empty ?? providers.unread) }
+          } header: {
+            Text(verbatim: Lines.providersHeading)
+          }
+        }
+
+        if let machines = view.machines {
+          Section {
+            ForEach(machines.items) { MachineRow(model: model, item: $0) }
+            if machines.items.isEmpty { QuietLine(text: machines.empty ?? machines.unread) }
+          } header: {
+            Text(verbatim: Lines.machinesHeading)
+          }
+        }
+
+        if let costs = view.costs {
+          Section {
+            if let about = costs.about { QuietLine(text: about) }
+            ForEach(costs.priced) { ItemRow(model: model, item: $0, symbol: nil) }
+            if costs.priced.isEmpty { QuietLine(text: costs.empty ?? costs.unread) }
+            if let none = costs.none, !none.items.isEmpty {
+              DisclosureGroup(isExpanded: $unpricedOpen) {
+                ForEach(none.items) { ItemRow(model: model, item: $0, symbol: nil) }
+              } label: {
+                Heading(title: none.title, count: none.items.count).foregroundStyle(.secondary)
+              }
+            }
+          } header: {
+            HStack {
+              Text(verbatim: costs.title)
+              Spacer()
+              if let total = costs.total { Text(verbatim: total).monospacedDigit().textSelection(.enabled) }
             }
           }
-        } header: {
-          Heading(title: Lines.warningsHeading, count: w.act.count + (view.asks ?? []).count)
         }
-      }
 
-      if let cut = view.cutOff {
-        Section {
-          ForEach(cut.items) { ItemRow(model: model, item: $0, symbol: "text.badge.xmark") }
-          if cut.items.isEmpty { QuietLine(text: cut.empty ?? cut.unread) }
-        } header: {
-          Heading(title: Lines.statusCutOffHeading, count: cut.items.count)
-        }
-      }
-
-      if let providers = view.providers {
-        Section {
-          ForEach(providers.items) { ItemRow(model: model, item: $0, symbol: "key") }
-          if providers.items.isEmpty { QuietLine(text: providers.empty ?? providers.unread) }
-        } header: {
-          Text(verbatim: Lines.providersHeading)
-        }
-      }
-
-      if let machines = view.machines {
-        Section {
-          ForEach(machines.items) { MachineRow(model: model, item: $0) }
-          if machines.items.isEmpty { QuietLine(text: machines.empty ?? machines.unread) }
-        } header: {
-          Text(verbatim: Lines.machinesHeading)
-        }
-      }
-
-      if let costs = view.costs {
-        Section {
-          if let about = costs.about { QuietLine(text: about) }
-          ForEach(costs.priced) { ItemRow(model: model, item: $0, symbol: nil) }
-          if costs.priced.isEmpty { QuietLine(text: costs.empty ?? costs.unread) }
-          if let none = costs.none, !none.items.isEmpty {
-            DisclosureGroup(isExpanded: $unpricedOpen) {
-              ForEach(none.items) { ItemRow(model: model, item: $0, symbol: nil) }
-            } label: {
-              Heading(title: none.title, count: none.items.count).foregroundStyle(.secondary)
+        if let history = view.history {
+          Section {
+            if !history.rows.isEmpty {
+              // One grid, so every row's time and kind keep one column each.
+              Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 9) {
+                ForEach(history.rows) { HistoryLine(row: $0) }
+              }
             }
-          }
-        } header: {
-          HStack {
-            Text(verbatim: costs.title)
-            Spacer()
-            if let total = costs.total { Text(verbatim: total).monospacedDigit().textSelection(.enabled) }
+            if history.rows.isEmpty { QuietLine(text: history.empty ?? history.unread) }
+            if let older = history.older {
+              NavigationLink(value: "/?history=" + older) {
+                Label(Lines.macOlder, systemImage: "chevron.down")
+              }
+              .buttonStyle(.link)
+            }
+          } header: {
+            Text(verbatim: Lines.historyHeading)
           }
         }
-      }
 
-      if let history = view.history {
-        Section {
-          if !history.rows.isEmpty {
-            // One grid, so every row's time and kind keep one column each.
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 9) {
-              ForEach(history.rows) { HistoryLine(row: $0) }
-            }
-          }
-          if history.rows.isEmpty { QuietLine(text: history.empty ?? history.unread) }
-          if let older = history.older {
-            NavigationLink(value: "/?history=" + older) {
-              Label(Lines.macOlder, systemImage: "chevron.down")
-            }
-            .buttonStyle(BoardLinkStyle())
-          }
-        } header: {
-          Text(verbatim: Lines.historyHeading)
+        if let foot = view.foot {
+          Section { QuietLine(text: foot).font(.caption) }
         }
       }
-
-      if let foot = view.foot {
-        Section { QuietLine(text: foot).font(.caption) }
+      .formStyle(.grouped)
+      // Show in Hub Control from the menu brings the thing waiting into view, once Status has drawn it (MA08).
+      .task(id: app.focus) {
+        guard let focus = app.focus else { return }
+        try? await Task.sleep(for: .milliseconds(250))
+        withAnimation { proxy.scrollTo(focus, anchor: .top) }
+        app.focus = nil
       }
     }
-    .formStyle(.grouped)
   }
 }
 
@@ -135,7 +145,6 @@ struct CheckRow: View {
       Spacer()
       ControlsRow(controls: view.controls, owner: "status", model: model)
     }
-    .padding(.vertical, 4)
     .contextMenu { RowMenu(controls: view.controls, owner: "status", model: model, copy: view.checkedLine) }
   }
 }
@@ -157,7 +166,6 @@ struct WarningRow: View {
             VStack(alignment: .leading, spacing: 3) {
               ForEach(Array(warning.facts.enumerated()), id: \.offset) { Text(markdown: $0.element).foregroundStyle(.secondary) }
             }
-            .padding(.top, 2)
           } label: {
             Text(markdown: warning.asOf).font(.caption).foregroundStyle(.secondary)
           }
@@ -165,12 +173,10 @@ struct WarningRow: View {
           Text(markdown: warning.asOf).font(.caption).foregroundStyle(.secondary)
         }
         ControlsRow(controls: warning.controls, owner: warning.id, model: model)
-          .padding(.top, 2)
       }
       .textSelection(.enabled)
       Spacer(minLength: 0)
     }
-    .padding(.vertical, 4)
     .contextMenu {
       RowMenu(controls: warning.controls, owner: warning.id, model: model, copy: ([warning.what, warning.todo] + warning.facts + [warning.asOf]).joined(separator: "\n"))
     }
@@ -207,7 +213,6 @@ struct ItemRow: View {
       }
       .textSelection(.enabled)
     }
-    .padding(.vertical, 2)
     .contextMenu {
       RowMenu(controls: item.controls, owner: item.id, model: model, copy: ([item.title] + [item.subtitle].compactMap { $0 } + item.lines + item.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"))
     }
@@ -231,7 +236,6 @@ struct MachineRow: View {
       ControlsRow(controls: item.controls, owner: item.id, model: model)
     }
     .textSelection(.enabled)
-    .padding(.vertical, 4)
     .contextMenu {
       RowMenu(controls: item.controls, owner: item.id, model: model, copy: ([item.title] + item.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"))
     }
@@ -251,20 +255,18 @@ struct FactsGrid: View {
             HStack(spacing: 6) {
               if let state = fact.state { Image(systemName: StateMark.symbol(state)).foregroundStyle(StateMark.tint(state)).imageScale(.small) }
               Text(markdown: fact.value).monospacedDigit()
+              // A pill is a warning about the value, such as nearly full: its words beside the system's warning sign.
               if let pill = fact.pill {
-                Text(verbatim: pill)
-                  .font(.caption.weight(.medium))
-                  .padding(.horizontal, 6).padding(.vertical, 1)
-                  .background(Color.orange.opacity(0.18), in: Capsule())
+                Label { Text(verbatim: pill) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
               }
               if let link = fact.link {
                 Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }
-                  .buttonStyle(BoardLinkStyle())
+                  .buttonStyle(.link)
               }
             }
             if let meter = fact.meter {
               ProgressView(value: min(max(meter, 0), 100), total: 100)
-                .tint(meter >= 90 ? .orange : Color.board)
+                .tint(meter >= 90 ? .orange : nil)
                 .frame(maxWidth: 220)
             }
           }

@@ -94,11 +94,12 @@ import HubKit
     for id in ids { categories["presses." + id] = nil }
   }
 
-  /// A line of the app's own: the Board gone or back, a press from a notification refused.
-  func say(_ line: String) {
+  /// A line of the app's own: the Board gone or back, or a press from a notification or the menu refused, titled with
+  /// the thing it was for.
+  func say(_ line: String, about thing: String? = nil) {
     guard let center, allowed == true else { return }
     let content = UNMutableNotificationContent()
-    content.title = line
+    if let thing { content.title = thing; content.body = line } else { content.title = line }
     center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
   }
 
@@ -111,11 +112,12 @@ import HubKit
     let path = info["path"] as? String ?? "/"
     let board = info["board"] as? String ?? ""
     let presses = Self.presses(info)
+    let thing = response.notification.request.content.title
     let chosen = response.actionIdentifier.hasPrefix("press.") ? Int(response.actionIdentifier.dropFirst(6)) : nil
     await MainActor.run {
       guard let app = self.app else { return }
       if let chosen, chosen < presses.count {
-        Task { await app.pressFromNotification(presses[chosen], board: board) }
+        Task { await app.pressFromNotification(presses[chosen], board: board, about: thing) }
       } else {
         app.open(path)
       }

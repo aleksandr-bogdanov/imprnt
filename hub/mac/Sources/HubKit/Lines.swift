@@ -12,13 +12,15 @@ public enum Lines {
   public static let macUseAddress = "Use"
   public static let macBoardAddress = "Board address"
   public static let macAppName = "imprnt Hub"
+  public static let macHubControl = "Hub Control"
   public static func macFine(time: String) -> String { "Nothing needs you. Checked \(time)" }
+  public static let macNeedsYouOne = "1 thing needs you"
   public static func macNeedsYou(n: String) -> String { "\(n) things need you" }
   public static let macCannotReach = "Cannot reach the Board"
-  public static let macOpenWindow = "Open window"
-  public static let macOpenInBrowser = "Open in browser"
-  public static let macSettings = "Settings"
-  public static let macQuit = "Quit"
+  public static let macShowInHubControl = "Show in Hub Control"
+  public static let macOpenHubControl = "Open Hub Control"
+  public static let macOpenInBrowser = "Open in Browser"
+  public static let macQuit = "Quit imprnt Hub"
   public static let macOpensInBrowser = "Opens in the browser"
   public static let macNotSaved = "Not saved yet"
   public static func macTimesAre(zone: String) -> String { "Times are \(zone)" }

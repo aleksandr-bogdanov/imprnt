@@ -21,12 +21,7 @@ struct FormSection: View {
       }
       if !form.pick, let submit = form.submit {
         HStack {
-          if model.drafts.editing(form) {
-            Label(Lines.macNotSaved, systemImage: "circle.fill")
-              .labelStyle(DotLabel())
-              .font(.caption)
-              .foregroundStyle(.orange)
-          }
+          if model.drafts.editing(form) { NotSavedMark() }
           Spacer()
           let busy = model.pressing.contains(key)
           Button {
@@ -52,12 +47,12 @@ struct FormSection: View {
   }
 }
 
-struct DotLabel: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 5) {
-      configuration.icon.font(.system(size: 6))
-      configuration.title
-    }
+/// What was typed and not saved: the words beside the dot the Mac marks an unsaved document with.
+struct NotSavedMark: View {
+  var body: some View {
+    Label { Text(verbatim: Lines.macNotSaved) } icon: { Image(systemName: "circle.fill").imageScale(.small) }
+      .font(.caption)
+      .foregroundStyle(.orange)
   }
 }
 
@@ -74,7 +69,7 @@ struct InputRow: View {
       if let typed = input.typed { Text(verbatim: typed).font(.caption).foregroundStyle(.orange).textSelection(.enabled) }
       if let help = input.help { Text(markdown: help).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
       if model.drafts.changed(input, in: form) {
-        Label(Lines.macNotSaved, systemImage: "circle.fill").labelStyle(DotLabel()).font(.caption).foregroundStyle(.orange)
+        NotSavedMark()
       }
       SaidLine(model: model, source: formKey + "/" + input.name)
     }
@@ -139,10 +134,6 @@ struct InputRow: View {
         TextEditor(text: text)
           .font(.body)
           .frame(minHeight: 70)
-          .scrollContentBackground(.hidden)
-          .padding(4)
-          .background(.background, in: RoundedRectangle(cornerRadius: 5))
-          .overlay(RoundedRectangle(cornerRadius: 5).stroke(.quaternary))
       }
     case .unsupported:
       LabeledContent {

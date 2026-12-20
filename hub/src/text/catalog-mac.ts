@@ -17,15 +17,17 @@ export const MAC_LINES = {
   macUseAddress: board("Use"),
   macBoardAddress: board("Board address"),
 
-  // The menu bar and its panel (MA08).
+  // The menu bar item and its menu (MA08), and the window's name (MA09). The menu's Settings item is the system's own.
   macAppName: board("imprnt Hub"),
+  macHubControl: board("Hub Control"),
   macFine: board("Nothing needs you. Checked {time}"),
+  macNeedsYouOne: board("1 thing needs you"),
   macNeedsYou: board("{n} things need you"),
   macCannotReach: board("Cannot reach the Board"),
-  macOpenWindow: board("Open window"),
-  macOpenInBrowser: board("Open in browser"),
-  macSettings: board("Settings"),
-  macQuit: board("Quit"),
+  macShowInHubControl: board("Show in Hub Control"),
+  macOpenHubControl: board("Open Hub Control"),
+  macOpenInBrowser: board("Open in Browser"),
+  macQuit: board("Quit imprnt Hub"),
 
   // The window (MA11 MA12 MA14 MA24 MA26 MA27 MA28).
   macOpensInBrowser: board("Opens in the browser"),

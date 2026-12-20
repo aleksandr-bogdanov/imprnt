@@ -5,16 +5,8 @@ import SwiftUI
 // The pieces every page is drawn with: a press with its progress and its line beside it (MA28), a link that says
 // where it opens (MA24), a state said in words beside its symbol (MA13), and Copy on every row (MA27).
 
-extension Color {
-  /// The Board's one accent, its teal, in light and dark (MA13).
-  static let board = Color(nsColor: NSColor(name: nil) { appearance in
-    appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-      ? NSColor(srgbRed: 0x60 / 255, green: 0xba / 255, blue: 0xba / 255, alpha: 1)
-      : NSColor(srgbRed: 0x0f / 255, green: 0x99 / 255, blue: 0x99 / 255, alpha: 1)
-  })
-}
-
-/// A state as a symbol and its words, never by colour alone (MA13).
+/// A state as a symbol and its words, never by colour alone: the system's green and orange, its accent for something
+/// under way, grey for idle (MA13).
 struct StateMark: View {
   let state: BoardState?
   let line: String?
@@ -41,7 +33,7 @@ struct StateMark: View {
     switch state {
     case .ok?: .green
     case .bad?: .orange
-    case .on?: Color.board
+    case .on?: .accentColor
     case .idle?, nil: .secondary
     }
   }
@@ -81,25 +73,6 @@ struct ControlButton: View {
         Label(label, systemImage: "arrow.up.forward.square")
       }
       .help(Lines.macOpensInBrowser)
-    }
-  }
-}
-
-/// A link drawn as the Board draws one: in its teal, never the system's blue.
-struct BoardLinkStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View { Drawn(configuration: configuration) }
-
-  private struct Drawn: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.isEnabled) private var enabled
-    @State private var hovering = false
-    var body: some View {
-      configuration.label
-        .foregroundStyle(enabled ? Color.board : Color.secondary)
-        .underline(hovering && enabled)
-        .opacity(configuration.isPressed ? 0.6 : 1)
-        .contentShape(Rectangle())
-        .onHover { hovering = $0 }
     }
   }
 }
@@ -289,21 +262,16 @@ struct RowMenu: View {
   }
 }
 
-/// A title with its count, for a section header.
+/// A title with its count, for a section header: the count as the value beside its label.
 struct Heading: View {
   let title: String
   var count: Int = 0
 
   var body: some View {
-    HStack(spacing: 6) {
+    if count > 0 {
+      LabeledContent { Text(verbatim: String(count)).monospacedDigit() } label: { Text(verbatim: title) }
+    } else {
       Text(verbatim: title)
-      if count > 0 {
-        Text(verbatim: String(count))
-          .font(.caption.weight(.semibold).monospacedDigit())
-          .padding(.horizontal, 6)
-          .padding(.vertical, 1)
-          .background(.quaternary, in: Capsule())
-      }
     }
   }
 }
