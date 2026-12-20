@@ -134,6 +134,12 @@ export interface Settings {
   chartHistory: number;
   grafanaMemory: number;
   grafanaFrontMemory: number;
+  /** Page 104's (HV01 HV15 HV28): the daily harvest's time as HH:MM in the household's zone, the silence stop and the
+   * time limit in minutes, and how many days a chat's oldest unharvested message may be before the Board warns. */
+  harvestTime: string;
+  harvestSilence: number;
+  harvestLimit: number;
+  harvestBehind: number;
 }
 
 export const ON_OFF = ["on", "off"] as const;
@@ -300,6 +306,10 @@ export const DEFAULTS = (): Settings => ({
   chartHistory: 2,
   grafanaMemory: 768,
   grafanaFrontMemory: 64,
+  harvestTime: "03:00",
+  harvestSilence: 5,
+  harvestLimit: 60,
+  harvestBehind: 2,
 });
 
 /** A time zone as typed, or why it is not one. */
@@ -482,6 +492,14 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   chartHistory: { where: "board", label: "settingChartHistory", about: "settingChartHistoryAbout", parse: whole(1, 100, "badYears"), text: String },
   grafanaMemory: { where: "board", label: "settingGrafanaMemory", about: "settingGrafanaMemoryAbout", parse: whole(64, 768, "badMegabytes"), text: String },
   grafanaFrontMemory: { where: "board", label: "settingGrafanaFrontMemory", about: "settingGrafanaFrontMemoryAbout", parse: whole(16, 64, "badMegabytes"), text: String },
+  harvestTime: {
+    where: "board", label: "settingHarvestTime", about: "settingHarvestTimeAbout",
+    parse: (text) => { const t = text.trim(); return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) ? { value: t } : { reason: line("badBackupTime") }; },
+    text: String,
+  },
+  harvestSilence: { where: "board", label: "settingHarvestSilence", about: "settingHarvestSilenceAbout", parse: whole(1, 1440, "badMinutes"), text: String },
+  harvestLimit: { where: "board", label: "settingHarvestLimit", about: "settingHarvestLimitAbout", parse: whole(1, 10_080, "badMinutes"), text: String },
+  harvestBehind: { where: "board", label: "settingHarvestBehind", about: "settingHarvestBehindAbout", parse: whole(1, 366, "badDays"), text: String },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];

@@ -1,9 +1,10 @@
 import type { SQL } from "bun";
 import type { Refusal, Window } from "../engines/driver.ts";
 import { isAgentMessage, speakerOf } from "../messages/messages.ts";
-import type { ChatRow } from "./posts.ts";
+import type { ChatRow, HarvestFailure } from "./posts.ts";
 import type { Setup } from "./setup.ts";
 import { line } from "../text/catalog.ts";
+import { settleWarnings } from "../store/store.ts";
 
 // The harvest seam: a compact, and an engine change once it is done, run Core's harvest through an admitted engine session (CH43 EN22).
 
@@ -11,7 +12,9 @@ import { line } from "../text/catalog.ts";
  * A harvest's end: whether it saved, what, and, as a turn reports them, the refusal its engine gave and the plan windows
  * it reported, which are accounted as every engine run's (LG08 LG14 LG16).
  */
-export interface Harvested { ok: boolean; saved: string[]; why?: string; refused?: Refusal | null; windows?: Window[]; keyRevision?: string }
+export interface Harvested { ok: boolean; saved: string[]; why?: string; refused?: Refusal | null; windows?: Window[]; keyRevision?: string;
+  /** Why it failed, as the chat and the Board say it, and the engine's or Core's own words, which go only to the log (HV22 HV36 X29). */
+  failure?: HarvestFailure; said?: string }
 
 /** One message of a chat's talk as a harvest reads it: who spoke, their words, and the answer they got (AM22). */
 export interface Talk { who: string | null; text: string; answer: string | null; at?: string; kind?: "hub" | "question"; decision?: { state: string; by: string | null; at: string | null }; source?: { post: number } | { question: number; stamp: string } }
@@ -21,7 +24,7 @@ export interface Harvester {
    * Harvests a chat's talk, the messages given, on the setup given, with the login it runs on: the chat's own, or the
    * new one when its own cannot run (EN22 LG02).
    */
-  run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], job?: number): Promise<Harvested>;
+  run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], job?: number, quiet?: boolean): Promise<Harvested>;
 }
 
 /**
@@ -38,9 +41,13 @@ export const REPORTS = ["background", "worker", "errand", "agent", "council"];
 export const talkText = (r: { kind: string; text: string; council_label: string | null; council_question: string | null }): string =>
   r.kind === "council" ? line("talkCouncil", { label: r.council_label ?? "", question: r.council_question ?? "" }) : r.text;
 
+/** The harvest's own lines, which say nothing of a person: a harvest that read them would find new talk in its own report (HV07). */
+export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing",
+  "lineHarvestFailedAgain", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
+
 /** The Hub's posts a harvest never reads. */
-const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
-  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed"];
+export const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES];
 
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;
@@ -50,9 +57,11 @@ export const tokensOf = (text: string): number => Math.ceil(text.length / CHARS_
 
 /**
  * The talk a harvest reads: the chat's messages, from anyone, after the last one its last successful harvest covered and
- * up to `upTo`, oldest first, each with who spoke, another chat's message by its chat and its person (CH43 AM22).
+ * up to `upTo`, oldest first, each with who spoke, another chat's message by its chat and its person (CH43 AM22). With
+ * `since`, a point a person named, everything from that point on instead, what was harvested before included (HV38).
  */
-export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number | string | null }, upTo = Number.MAX_SAFE_INTEGER, most: number | null = null): Promise<Talk[]> {
+export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number | string | null }, upTo = Number.MAX_SAFE_INTEGER, most: number | null = null, since: Date | null = null): Promise<Talk[]> {
+  const after = since ? 0 : chat.harvested_to ?? 0;
   // A withdrawn message, and another chat's message no turn took yet, is no part of the talk: it never reached the
   // agent, and the harvest never reads it (MS32 AM30). A carry-on that was answered stands for its original, with the
   // original's words and speaker and its own answer, as history reads it; an original whose carry-on was answered is
@@ -68,7 +77,8 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
                          where m.chat = ${chat.id} and m.moved_at is null and (coalesce(o.kind, m.kind) in ('person', 'brief') or coalesce(o.kind, m.kind) = any(${sql.array(REPORTS, "text")}))
                          and (m.kind <> 'carry-on' or m.answered_at is not null)
                          and not exists (select 1 from messages c where c.carry_of = m.id and c.answered_at is not null)
-                         and m.id > ${chat.harvested_to ?? 0} and m.id <= ${upTo} and m.outcome is distinct from 'withdrawn'
+                         and m.id > ${after} and m.id <= ${upTo} and (${since}::timestamptz is null or coalesce(o.sent_at, o.received_at, m.sent_at, m.received_at) >= ${since})
+                         and m.outcome is distinct from 'withdrawn'
                          and coalesce(o.outcome, m.outcome) is distinct from 'withdrawn' and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id))
                          order by m.id limit ${most}` as { kind: string; text: string; voice_words: string[]; answer: string | null; at: Date; from_name: string | null; from_person_name: string | null; name: string | null; council_label: string | null; council_question: string | null }[];
   // Transcripts belong to the message that carried them, including late words and recovered turns (HV07 VN34 CT03).
@@ -78,7 +88,7 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   // of message IDs and clocks, so a late press, edit or delivery is still due (HV07 AP15).
   const questions = await sql`select q.id, q.state || ':' || q.version as stamp, q.shows, q.details, q.answer, q.state, q.subject->>'failed' as failure, q.decided_at, coalesce(q.decided_at, q.asked_at) as at, p.name as by_name
                               from questions q left join people p on p.id = q.by_person
-                              where q.chat = ${chat.id} and q.harvested is distinct from q.state || ':' || q.version
+                              where q.chat = ${chat.id} and (q.harvested is distinct from q.state || ':' || q.version or coalesce(q.decided_at, q.asked_at) >= ${since})
                               and not (q.kind = 'zone-undo' and q.state = 'open' and q.buttons @> '[{"role":"look"}]'::jsonb)
                               order by coalesce(q.decided_at, q.asked_at), q.id limit ${most}` as
     { id: number; stamp: string; shows: string; details: string | null; answer: string | null; state: string; failure: string | null; decided_at: Date | null; at: Date; by_name: string | null }[];
@@ -87,7 +97,7 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   // Answers and agent messages are already above. Progress cards are separate; save reports repeat the vault, and the
   // Hub's lines about a chat's own compacts and setup say nothing of a person: a harvester that takes its own last
   // failure for something worth keeping fails on it again (HV07).
-  const posts = await sql`select id, text, delivered_at from posts where chat = ${chat.id} and not harvested and delivered_at is not null
+  const posts = await sql`select id, text, delivered_at from posts where chat = ${chat.id} and (not harvested or delivered_at >= ${since}) and delivered_at is not null
                           and kind <> all(${sql.array(NOT_TALK, "text")}) order by delivered_at, id limit ${most}` as { id: number; text: string; delivered_at: Date }[];
   for (const p of posts) talk.push({ source: { post: Number(p.id) }, who: null, kind: "hub", text: p.text, answer: null, at: new Date(p.delivered_at).toISOString() });
   talk.sort((a, b) => a.at!.localeCompare(b.at!));
@@ -118,3 +128,20 @@ export async function sizeOf(sql: SQL, chat: { id: number; size: number | string
                          where chat = ${chat.id} and kind <> 'replied' and id > ${chat.compacted_to ?? 0}` as { n: string }[];
   return Math.ceil((Number(rows[0]!.n) + (chat.handover?.length ?? 0)) / CHARS_PER_TOKEN);
 }
+
+/**
+ * A harvest of a chat has ended, in the caller's transaction: one that worked clears the chat's failure and its Board
+ * error; one that failed keeps its reason, and whether the next harvest tries again, with an error on the Board, which
+ * on a failure that needs a person carries Try again, until a later harvest of the chat works (HV22 HV36 X06).
+ */
+export async function harvestEnded(tx: SQL, machine: string, chat: ChatRow, failure: HarvestFailure | null, at: Date): Promise<void> {
+  await tx`update chats set harvest_failed = ${failure ? { ...failure, at: at.toISOString() } : null} where id = ${chat.id}`;
+  // A chat's error may have been raised on the machine it ran on before: one chat, one error.
+  await tx`delete from warnings where kind = 'harvest-failed' and key like ${`%/harvest-failed:${chat.id}`} and machine <> ${machine}`;
+  await settleWarnings(tx, machine, ["harvest-failed"], failure ? [{ kind: "harvest-failed", subject: String(chat.id),
+    what: { key: "harvestFailedWarning", slots: { chat: chat.name, reason: { key: failure.key, ...(failure.slots ? { slots: failure.slots } : {}) } } },
+    todo: { key: failure.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson" }, facts: [] }] : [], at, String(chat.id));
+}
+
+/** The model a person's chats are harvested with: their harvest model, else each chat's own (HV31). */
+export const harvestModelOf = (people: Record<string, { harvestModel?: string }>, person: number | string): string | undefined => people[String(person)]?.harvestModel || undefined;

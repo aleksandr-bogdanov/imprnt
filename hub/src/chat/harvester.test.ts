@@ -14,7 +14,8 @@ import { storeLine, storeLong } from "./posts.ts";
 import { talkOf, unharvested } from "./harvest.ts";
 import { request } from "./lifecycle.ts";
 import { chatHome, OPUS, runUntil, setting } from "./test-chats.ts";
-import { chatNamed, press, realVault, until } from "./test-lifecycle.ts";
+import { chatNamed, press, read, realVault, until } from "./test-lifecycle.ts";
+import { line } from "../text/catalog.ts";
 import { makeNote, voiceHome } from "../voice/test-voice.ts";
 
 afterEach(doneAll, 60_000);
@@ -322,4 +323,65 @@ test("[HV07][AP15][CH49][EN22] harvest input carries Hub lines and later button 
   expect(remaining.find((t) => t.text === "Book a second visit?")?.decision).toMatchObject({ state: "withdrawn", by: "Mara Lind" });
   expect(remaining.some((t) => t.text === "Book the plumber for Monday?")).toBe(false);
   expect((await h.sql`select state from questions where id = ${later}`)[0].state).toBe("withdrawn");
+}, 180_000);
+
+test("[HV02][HV03][HV26][HV13] asked in a chat in any words, the chat's model starts the Hub's harvest: the Hub says so at once, Core saves, and one line names the notes with Show changes and Undo; Core's own Harvest tool is refused in a chat", async () => {
+  const { h, chat, vault } = await home();
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }],
+    // Its answer is the last tool's result: Core's own Harvest tool, which a chat may not call.
+    steps: [{ call: { server: "hub", tool: "chat_harvest", arguments: {} } }, core("harvest", { action: "start" })] });
+  const m = h.discord.say(chat.place, "111", "keep what we said about money in my notes");
+  await runUntil(h, m.id, (r) => r.delivered_at !== null);
+  const saved = (l: string) => l === "Saved. New notes: Grocery budget.";
+  expect(await until(h, () => read(h, chat.place).some(saved), 250)).toBe(true);
+  const said = read(h, chat.place);
+  expect(said.some((l) => l.includes(line("mcpHarvestHubTool")))).toBe(true);
+  expect(said.indexOf("Harvesting this chat to the vault.")).toBeGreaterThan(-1);
+  expect(said.indexOf("Harvesting this chat to the vault.")).toBeLessThan(said.findIndex(saved));
+  expect(readFileSync(join(vault, "wiki", "life", "grocery-budget.md"), "utf8")).toContain("400 a month");
+  const [q] = await h.sql`select buttons from questions where kind = 'zone-undo' order by id desc limit 1`;
+  expect(q.buttons.map((b: { label: string }) => b.label)).toEqual(expect.arrayContaining([line("buttonUndo"), line("buttonShowChanges")]));
+  expect((await h.sql`select state from requests where kind = 'harvest'`).map((r: any) => r.state)).toEqual(["done"]);
+}, 180_000);
+
+test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a chat's own longer limit counts, and Core's reason is named in the chat with whether it tries again", async () => {
+  const { h, chat } = await home();
+  setting(h, { harvestSilence: 30, harvestLimit: 2, timeZone: "UTC" });
+  await h.sql`update chats set harvest_limit = 3 where id = ${chat.id}`;
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, { hang: true }] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length > 0, 250)).toBe(true);
+  await h.run(1, ["turn"]);
+  await Bun.sleep(50);
+  // Past the household's two minutes, inside the chat's three: it runs on.
+  h.t.clock.advance(150_000);
+  await h.run(3, ["turn"]);
+  expect((await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length).toBe(1);
+  h.t.clock.advance(40_000);
+  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because it ran past 3 minutes. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again."), 250)).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyPastLimit", again: false });
+  // A save Core could not make: the harvest says so, and the next one tries again.
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, core("harvest", { action: "finish", harvest: "{{harvest}}", unsaved: ["the dentist date"] })] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it could not save: the dentist date. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
+  expect((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason.key).toBe("harvestWhyUnsaved");
+  // A harvester silent past the silence stop is stopped, and the next harvest tries again.
+  setting(h, { harvestSilence: 2 });
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, { hang: true }] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "board" }, at: h.t.clock.now() });
+  expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length > 0, 250)).toBe(true);
+  await h.run(1, ["turn"]);
+  h.t.clock.advance(130_000);
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it showed no sign of life for 2 minutes. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
+}, 180_000);
+
+test("[HV31] a person's report alert off posts the daily harvest's line without a notification; the line still comes", async () => {
+  const { h, chat, mara } = await home();
+  setting(h, { people: { [String(mara.id)]: { harvestAlert: "off" } } });
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, save, finish] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+  const saved = () => h.discord.messages.find((m) => m.channel_id === chat.place && m.content.includes("Saved. New notes: Grocery budget."));
+  expect(await until(h, () => !!saved(), 250)).toBe(true);
+  expect(saved()!.flags & 4096).toBe(4096);
 }, 180_000);

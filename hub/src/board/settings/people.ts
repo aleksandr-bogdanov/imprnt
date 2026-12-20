@@ -159,6 +159,17 @@ function quiet(page: Page, p: PersonRow): string {
     `</div></details><div class="actions group-save"><button type="submit" formaction="/people/quiet#quiet" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
+/** Harvest: the model this person's chats are harvested with, and whether the daily harvest's line alerts them (HV31 X32). */
+function harvest(page: Page, v: SettingsView, p: PersonRow): string {
+  const id = String(p.id);
+  const s = v.agents.people[id] ?? {};
+  const alert = s.harvestAlert ?? "on";
+  return `<form method="post" action="/presets/harvest" class="form" data-group>${hiddenOf(v)}<input type="hidden" name="person" value="${esc(id)}">` +
+    field(`harvest-model-${id}`, t(page, "personHarvestModel"), `<input id="harvest-model-${id}" name="harvest-model" value="${esc(s.harvestModel ?? "")}" placeholder="${t(page, "personHarvestModelChat")}" autocomplete="off" spellcheck="false">`, t(page, "personHarvestModelAbout", { person: p.name })) +
+    `<fieldset class="f"><legend>${t(page, "personHarvestAlert")}</legend><div class="checks">${(["on", "off"] as const).map((x) => `<label><input type="radio" name="harvest-alert" value="${x}"${x === alert ? " checked" : ""}>${t(page, x === "on" ? "personHarvestAlertOn" : "personHarvestAlertOff")}</label>`).join("")}</div></fieldset>` +
+    `<div class="actions group-save"><button type="submit" formaction="/presets/harvest#harvest" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
+}
+
 /** A person's own page. */
 function personPage(page: Page, v: SettingsView, p: PersonRow): string {
   const id = String(p.id);
@@ -173,6 +184,7 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
   return head + join +
     group("runs-on", t(page, "personRunsOn"), runsOn(page, v, p) + planLogin(page, v, p)) +
     group("quiet", t(page, "personQuietName"), quiet(page, p)) +
+    group("harvest", t(page, "chatHarvestHeading"), harvest(page, v, p)) +
     group("councils", t(page, "councilsHeading"), `<p class="hint">${t(page, "councilsAbout")}</p>` + councilsForm(page, v.agents, id, hiddenOf(v), (v.machines ?? []).map((m) => m.name))) +
     group("tools", t(page, "toolSettingsHeading"), tools) +
     group("plugins", t(page, "pluginsHeading"), v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +

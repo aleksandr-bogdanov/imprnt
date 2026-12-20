@@ -9,11 +9,11 @@ import { presetId, roomOf, type Agents } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
 import { compactionText, parseCompaction, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, type Talk } from "./harvest.ts";
+import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, harvestModelOf, type Talk } from "./harvest.ts";
 import { asJob, betweenTurns, type NewJob } from "./jobs.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { cannotStart, chatOf, done, kindDeps, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
-import type { ChatRow } from "./posts.ts";
+import type { ChatRow, HarvestFailure } from "./posts.ts";
 import { ask, registerKind, type QuestionRow } from "./questions.ts";
 import { resolveChange, setupOf, type Asked, type Resolved, type Setup } from "./setup.ts";
 import { freshStart } from "./turns.ts";
@@ -31,11 +31,6 @@ export async function compactions(d: LifeDeps, once: Once): Promise<void> {
                               where r.state = 'open' and r.kind in ('compact', 'change', 'fresh') and c.machine = ${d.machine} order by r.chat, r.id` as RequestRow[]) {
     if (r.kind === "fresh") await freshStep({ ...d, settingsFile: d.home.settings }, r, betweenTurns);
     else await compactStep(d, r, once);
-  }
-  // Talk still to be saved after an engine change, once nothing else is changing the chat's conversation (EN22).
-  for (const r of await d.sql`select r.* from requests r join chats c on c.id = r.chat
-                              where r.state = 'open' and r.kind = 'harvest' and c.machine = ${d.machine} and c.state = 'open' and c.gone_at is null and not c.changing order by r.id` as RequestRow[]) {
-    once(`harvest:${r.chat}`, async () => { const chat = await chatOf(d.sql, r.chat); if (chat) await harvestRun(d, chat, r); });
   }
   await bySetting(d);
   await suggest(d);
@@ -202,18 +197,24 @@ const answeredTo = async (sql: SQL, chat: number): Promise<number> =>
 const lastMessage = async (sql: SQL, chat: number, taken = false): Promise<number> =>
   Number((await sql`select coalesce(max(id), 0) as n from messages where chat = ${chat} and (taken or not ${taken})` as { n: string }[])[0]!.n);
 
-type Harvest =
-  /** No slot for it now, or it gave its slot to a person's message, or the Hub is stopping: it runs again later (SL13 SL17). */
+export type Harvest =
+  /**
+   * No slot for it now, or it gave its slot to a person's message, or the Hub is stopping, or its chat is being
+   * archived or deleted: it runs again later (SL13 SL17 HV29).
+   */
   | { end: "waits" }
   /** The gate admits no run of its setup now. */
   | { end: "held" }
   | { end: "refused" }
-  | { end: "failed"; why?: string }
+  | { end: "failed"; why?: string; failure?: HarvestFailure; said?: string }
   /** `cover` marks the talk it read as saved. */
   | { end: "saved"; saved: string[]; cover: (tx: SQL) => Promise<void> };
 
-/** Harvests a chat's talk answered so far into the vault, on the setup given (CH43 CH49 EN22). */
-async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kind: "person" | "background", job: Pick<NewJob, "chat" | "machine" | "engine" | "login" | "waiter">, yields: boolean): Promise<Harvest> {
+/**
+ * Harvests a chat's talk answered so far into the vault, on the setup given (CH43 CH49 EN22), from the point a person
+ * named when `since` is given (HV38).
+ */
+export async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kind: "person" | "background", job: Pick<NewJob, "chat" | "machine" | "engine" | "login" | "waiter">, yields: boolean, since: Date | null = null, quiet = false): Promise<Harvest> {
   const { sql, clock } = d;
   // Up to the first message still waiting, which with one that comes meanwhile is not in the vault (CH43).
   const upTo = await answeredTo(sql, chat.id);
@@ -227,40 +228,23 @@ async function harvested(d: LifeDeps, chat: ChatRow, runOn: Admitted, kind: "per
     const got = await asJob(sql, { ...job, kind: "harvest", label: line("jobHarvest"), at: clock.now(), yields }, stop, async (_c, made) => {
       id = made;
       if (!(await pass())) return undefined;
-      talk = await talkOf(sql, chat, upTo);
-      return await d.harvester.run(chat, runOn, signal, talk, made);
+      talk = await talkOf(sql, chat, upTo, null, since);
+      return await d.harvester.run(chat, runOn, signal, talk, made, quiet);
     }, () => clock.now());
     return got?.done;
   }, (h) => ({ ended: h.ok ? "answered" : "failed", refused: h.refused ?? null, windows: h.windows ?? [], reason: h.why ?? null, keyRevision: h.keyRevision }));
   if (!ran) return { end: "held" };
   if (id === null || d.ending.aborted || (await sql`select 1 from jobs where id = ${id} and stop_by = 'slot'`).length) return { end: "waits" };
+  if ((await sql`select 1 from chats where id = ${chat.id} and state in ('archiving', 'deleting')`).length) return { end: "waits" };
   if (ran.refused) return { end: "refused" };
   const h = ran.done;
-  if (!h?.ok || signal.aborted) return { end: "failed", why: h?.why };
-  // Only the snapshot Core saved is covered. A question changed meanwhile remains due for the next harvest.
+  if (!h?.ok || signal.aborted) return { end: "failed", why: h?.why, ...(h?.failure ? { failure: h.failure, said: h.said } : {}) };
+  // Only the snapshot Core saved is covered. A question changed meanwhile remains due for the next harvest. A harvest
+  // again from an earlier point never moves the mark back (HV38).
   return { end: "saved", saved: h.saved, cover: async (tx) => {
-    await tx`update chats set harvested_to = ${upTo} where id = ${chat.id}`;
+    await tx`update chats set harvested_to = greatest(coalesce(harvested_to, 0), ${upTo}) where id = ${chat.id}`;
     await coveredTalk(tx, talk);
   } };
-}
-
-/**
- * The harvest an engine change leaves behind, of the talk before it, run while the chat goes on on its new engine
- * (EN22). It is background work, so it waits for the plan and gives its slot to any person's message (LG15 SL17).
- */
-async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<void> {
-  const runOn = effectiveSetup(readSettings(d.home.settings).agents, chat);
-  if (!runOn) return;
-  if (!(await unharvested(d.sql, chat))) return void await done(d.sql, r, d.clock.now());
-  const h = await harvested(d, chat, runOn, "background", { chat: chat.id, machine: d.machine, engine: runOn.preset.engine, login: runOn.login ?? null,
-    waiter: { request: Number(r.id), person: false, since: new Date(r.asked_at) } }, true);
-  if (h.end === "held") return void await leaveLine(d.sql, { request: Number(r.id) });
-  if (h.end !== "saved" && h.end !== "failed") return;
-  await d.sql.begin(async (tx) => {
-    if (h.end === "saved") await h.cover(tx);
-    await done(tx, r, d.clock.now());
-  });
-  if (h.end === "failed") await say(d, chat, "lineHarvestFailed", { chat: chat.name });
 }
 
 async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Resolved | null, move: Move | null): Promise<void> {
@@ -329,15 +313,19 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   let saved: string[] = Array.isArray(r.args.saved) ? r.args.saved : [];
   // An engine change never waits for the vault: the Hub holds the talk, and saves it once the chat is open again (EN22).
   if (r.kind === "compact" && r.args.harvest && !Array.isArray(r.args.saved)) {
-    const h = await harvested(d, chat, runOn, kind, job, r.args.by !== "setting");
+    // The harvest runs on the person's harvest model, the handover on the chat's own (HV31).
+    const h = await harvested(d, chat, { ...runOn, model: harvestModelOf(a.people, chat.person) || runOn.model }, kind, job, r.args.by !== "setting");
     if (h.end === "waits") return;
     if (h.end === "held") { await held(); return; }
     // A refusal leaves the request, to be run once the cause is gone (MS25 LG08).
     if (h.end === "refused") return;
+    // The Board's error for a failed harvest, also before a compact; its line is the compact's own (HV22 HV32).
+    if (h.end === "failed" && !d.ending.aborted) await sql.begin((tx) => harvestEnded(tx, d.machine, chat, h.failure ?? { key: "harvestWhyNoFinish", again: true }, clock.now()));
     if (h.end === "failed") { await fail(h.why === "effort" ? await effortCause(sql, runOn.preset, runOn.model, d.machine) : line(h.why === "noHarvest" ? "reasonNoHarvest" : "reasonHarvestFailed")); return; }
     saved = h.saved;
     await sql.begin(async (tx) => {
       await h.cover(tx);
+      await harvestEnded(tx, d.machine, chat, null, clock.now());
       // A handover the gate holds is written later from these notes, with no second harvest.
       await stepTo(tx, r, "harvesting", { saved });
     });

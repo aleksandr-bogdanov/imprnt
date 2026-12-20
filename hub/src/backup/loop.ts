@@ -10,6 +10,7 @@ import { checkArchives, dueChecks, goodRuns, lastGood, removeOld } from "./keep.
 import { SETUP_LOCK } from "./destinations.ts";
 import { ARCHIVES, fetchKeys, inUse, writeRecovery, type Archive } from "./keys.ts";
 import { answerRestores } from "./restore.ts";
+import { lastDailyTime } from "../daily.ts";
 
 // When copies are made (BK05 BK08 BK36 BK38 BK25), on every machine's own tick, as its vault sync is: the main machine
 // asks every machine for its copy once the daily time has passed in the Backup page's zone, through the store, and
@@ -40,26 +41,7 @@ export function startBackup(d: BackupDeps): Loop {
 
 export interface TickState { lastProbe: number; started?: boolean; removalWaits?: number }
 
-/** The instant the daily time last passed, and its date, in `zone` (BK36). */
-export function lastDailyTime(now: Date, time: string, zone: string): { day: string; at: Date } {
-  const [h, m] = time.split(":").map(Number) as [number, number];
-  const offset = (t: number) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
-      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
-    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour), Number(p.minute), Number(p.second)) - t;
-  };
-  const on = (day: string) => {
-    const [y, mo, da] = day.split("-").map(Number) as [number, number, number];
-    const wall = Date.UTC(y, mo - 1, da, h, m);
-    let t = wall - offset(wall);
-    t = wall - offset(t);
-    return new Date(t);
-  };
-  let day = dayIn(now, zone);
-  let at = on(day);
-  if (at > now) { day = dayIn(new Date(at.getTime() - 86_400_000), zone); at = on(day); }
-  return { day, at };
-}
+export { lastDailyTime };
 
 /** Back up now: one request for every machine the Hub expects, each of which makes a copy (BK08). */
 export async function askNow(d: Pick<BackupDeps, "sql" | "clock">): Promise<void> {

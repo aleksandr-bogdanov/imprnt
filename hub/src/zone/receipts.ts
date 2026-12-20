@@ -7,6 +7,9 @@ import { linkFree, writeInHome, type Home } from "../home.ts";
 // the Hub's home as the turn ends, where they wait until their line is stored. Kept apart from the line itself, which
 // the questions build, so a turn takes them without loading the questions.
 
+/** The tag of a daily harvest's receipts whose line is posted without a notification (X32). */
+export const QUIET_HARVEST = "harvest-quiet";
+
 /** Where a turn's receipts wait for their line once taken from its folder: in the Hub's home, named by the chat, so they outlive the folder (SZ17). */
 export const WAITING = "zone-receipts";
 

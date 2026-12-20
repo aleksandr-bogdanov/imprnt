@@ -22,6 +22,7 @@ export const CHATS_GROUPS: SettingsGroup[] = [
   { id: "card", label: "settingsGroupCard", keys: ["whileWorking", "afterAnswer", "detail"] },
   { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays"] },
   { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter"] },
+  { id: "harvest", label: "chatsGroupHarvest", keys: ["harvestTime", "harvestSilence", "harvestLimit", "harvestBehind"] },
 ];
 
 export const HOUSEHOLD_GROUPS: SettingsGroup[] = [

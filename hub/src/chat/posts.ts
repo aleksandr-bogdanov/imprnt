@@ -27,8 +27,13 @@ export interface ChatRow {
   fallback: string | null; fallback_said: string | null;
   /** Its own Kept running switch, or null for the household default (SL01 SL03). */
   kept?: boolean | null;
+  /** Kept out of every harvest; its own harvest time limit in minutes; its last harvest's failure while no later one worked (HV05 HV15 HV22). */
+  never_harvest?: boolean; harvest_limit?: number | null; harvest_failed?: HarvestFailure | null;
   /** The folder its conversation was made in, by its name in the work folder (SL07). */
 }
+
+/** Why a harvest failed, as its chat and the Board say it, and whether the next harvest tries again or waits for Try again (HV22 HV36). */
+export interface HarvestFailure { key: LineKey; slots?: Record<string, string>; again: boolean; at?: string }
 
 /** Page 208's and EN32's lines, each told to a person in General (LG04 LG11 LG13 LG16 LG23 LG40 EN32). */
 const LOGIN_TYPES: [LineKey, LineKey][] = [

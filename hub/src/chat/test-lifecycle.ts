@@ -10,7 +10,7 @@ import { vaultPath } from "../home.ts";
 import type { McpContext } from "../mcp/server.ts";
 import { CATEGORY } from "./discord.ts";
 import { onlyBotWrites } from "./people.ts";
-import type { ChatRow } from "./posts.ts";
+import type { ChatRow, HarvestFailure } from "./posts.ts";
 import { openApps, type TaskKind } from "./runtime.ts";
 import { chatHome, type ChatHome } from "./test-chats.ts";
 import type { Harvested, Harvester, Talk } from "./harvest.ts";
@@ -112,25 +112,27 @@ export const read = (h: ChatHome, place: string): string[] => h.discord.messages
 
 /** A harvest a test holds, fails, or lets save named notes; `stopping` holds its end after a stop, as a harvest cleaning up. */
 export class FakeHarvester implements Harvester {
-  runs: { chat: number; stopped: boolean; engine: string; model: string; login: string | null; ended: boolean; talk: Talk[] }[] = [];
+  runs: { chat: number; stopped: boolean; engine: string; model: string; login: string | null; ended: boolean; talk: Talk[]; quiet: boolean }[] = [];
   hold: Promise<void> | null = null;
   stopping: Promise<void> | null = null;
   fail = false;
   /** The chats whose harvests fail, beside `fail` for every chat's. */
   failFor = new Set<number>();
+  /** The reason a failing harvest gives, as the production harvester names one from Core's result. */
+  failure: HarvestFailure | undefined = undefined;
   saves: string[] = [];
   /** What the next harvests' engine reports, as a turn's would: a refusal, and plan windows. */
   refused: Refusal | null = null;
   windows: Window[] = [];
-  async run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[]): Promise<Harvested> {
-    const run = { chat: Number(chat.id), stopped: false, engine: setup.preset.engine, model: setup.model, login: setup.login ?? null, ended: false, talk };
+  async run(chat: ChatRow, setup: Setup & { login?: string }, signal: AbortSignal, talk: Talk[], _job?: number, quiet = false): Promise<Harvested> {
+    const run = { chat: Number(chat.id), stopped: false, engine: setup.preset.engine, model: setup.model, login: setup.login ?? null, ended: false, talk, quiet };
     this.runs.push(run);
     try {
       if (this.hold) await Promise.race([this.hold, new Promise<void>((r) => signal.addEventListener("abort", () => r(), { once: true }))]);
       // A harvest stopped through its signal saves nothing (CH23).
       if (signal.aborted) { run.stopped = true; await this.stopping; return { ok: false, saved: [] }; }
       if (this.refused) return { ok: false, saved: [], refused: this.refused, windows: this.windows };
-      if (this.fail || this.failFor.has(Number(chat.id))) return { ok: false, saved: [], windows: this.windows };
+      if (this.fail || this.failFor.has(Number(chat.id))) return { ok: false, saved: [], windows: this.windows, ...(this.failure ? { failure: this.failure } : {}) };
       return { ok: true, saved: [...this.saves], windows: this.windows };
     } finally { run.ended = true; }
   }

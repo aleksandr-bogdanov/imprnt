@@ -359,6 +359,9 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
       : t(page, "chatCutOffNoMessage", { person: q.person })) + `</p>`, "chat-needs chat-cut")).join("") +
     (away ? `<p class="note strong">${t(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) })} ${status}</p>` : "") +
     (c.state === "archived" ? `<p class="note">${t(page, "chatArchivedNote")}</p>` : "") +
+    // A failed harvest, with why and Try again, until a later harvest of the chat works (HV22 HV36).
+    (c.harvest_failed ? card(`<p><strong>${t(page, "chatHarvestFailedLead")}</strong> ${esc(line(c.harvest_failed.key, c.harvest_failed.slots as never))}. ${t(page, c.harvest_failed.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson")}</p>` +
+      `<div class="row">${button(page, `/chats/${c.id}/harvest-again#harvest`, "buttonTryAgain")}</div>`, "chat-needs") : "") +
     d.moves.map((m) => card(`<div class="row"><p class="spacer">${esc(m.label)}</p>${m.cancellable ? button(page, `/jobs/${m.id}/stop`, "buttonCancel", true) : ""}</div>`, "chat-move")).join("");
   // The model of the last answer shows when nothing recorded it or it differs from the setup's (BD29 BD35).
   const ranOn: [string, string][] = d.ranOn && setup && d.ranOn === setup.model ? [] : [[t(page, "chatRanOn"), d.ranOn ? esc(d.ranOn) : nr]];
@@ -409,7 +412,17 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     `<datalist id="compactions-${c.id}">${offered.map(([v, k]) => `<option value="${esc(v)}"${k ? ` label="${t(page, k)}"` : ""}></option>`).join("")}</datalist>` +
     `<p class="hint">${t(page, "chatCompactionAbout", { value: household })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-compaction", "compaction");
-  return needs + CHAT_NEEDS + facts + CHAT_SLOT + change + compaction + CHAT_TOOLS;
+  // Whether the chat is harvested, which is set here only, and its own longer time limit (HV05 HV15).
+  const never = !!c.never_harvest;
+  const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/never-harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
+    `<button type="submit" name="never" value="off"${never ? "" : ` aria-pressed="true" disabled`}>${t(page, "buttonHarvestOn")}</button>` +
+    `<button type="submit" name="never" value="on"${never ? ` aria-pressed="true" disabled` : ""}>${t(page, "buttonNeverHarvest")}</button></div></form>` +
+    `<p class="hint">${never ? t(page, "chatNeverHarvestNow") : t(page, "chatHarvestNow", { time: s.harvestTime })}</p>` +
+    `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, "chatHarvestLimit")}</label>` +
+    `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
+    `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
+    `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
+  return needs + CHAT_NEEDS + facts + CHAT_SLOT + change + compaction + harvest + CHAT_TOOLS;
 }
 
 /**
@@ -543,6 +556,29 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       } else await sql`update chats set compaction = null where id = ${chat.id}`;
       return line("chatCompactionSaved", { chat: chat.name });
     }
+    case "never-harvest": {
+      // Never harvest is set here alone, never from a chat (HV05).
+      const v = text("never");
+      if (v !== "on" && v !== "off") return null;
+      // A chat kept out of every harvest has no failed harvest left to try again.
+      await sql`update chats set never_harvest = ${v === "on"}, harvest_failed = case when ${v === "on"} then null else harvest_failed end where id = ${chat.id}`;
+      return line(v === "on" ? "chatNeverHarvestSaved" : "chatHarvestSaved", { chat: chat.name });
+    }
+    case "harvest-limit": {
+      // A chat's own time limit counts only where it is longer than the household's (HV15).
+      const typed = text("limit");
+      if (typed && !/^\d+$/.test(typed)) return line("settingsBad", { setting: line("chatHarvestLimit"), reason: line("badMinutes") });
+      const minutes = typed ? Number(typed) : null;
+      if (minutes !== null && (minutes < 1 || minutes > 10_080)) return line("settingsBad", { setting: line("chatHarvestLimit"), reason: line("badMinutes") });
+      await sql`update chats set harvest_limit = ${minutes} where id = ${chat.id}`;
+      return line("chatHarvestLimitSaved", { chat: chat.name });
+    }
+    case "harvest-again":
+      // Try again: the chat is harvested now, as a person asked it, also after a failure that needs a person. Its error
+      // stays until a harvest of it works (HV36).
+      if (!chat.harvest_failed) return line("harvestTryAgainNone", { chat: chat.name });
+      await request(sql, { chat: chat.id, kind: "harvest", person: chat.person, args: { by: "board" }, at: now });
+      return line("harvestTryAgainDone", { chat: chat.name });
     case "kept": {
       // The switch is the chat's own; the runtime starts or ends its agent by it at its next tick (SL01 SL18).
       const v = text("kept");

@@ -68,7 +68,9 @@ async function admit(sql: SQL, job: NewJob, stop: () => void | Promise<void>): P
     }
     // A machine being retired admits no job either (IH30): its row is held as the job is admitted, as the chat's is.
     if ((await tx`select closed from machines where machine = ${job.machine} for share` as { closed: boolean }[])[0]?.closed) return null;
-    const c = job.chat === null ? [{ chat: {} }] : await tx`select to_jsonb(c) as chat from chats c where id = ${job.chat} and state in ('open', 'making') and gone_at is null
+    // An archived chat is still harvested (HV29); it takes no other work.
+    const c = job.chat === null ? [{ chat: {} }] : await tx`select to_jsonb(c) as chat from chats c where id = ${job.chat}
+                       and (state in ('open', 'making') or (state = 'archived' and ${job.kind} = 'harvest')) and gone_at is null
                        and (${job.kind} <> 'turn' or not changing) for share` as { chat: Record<string, unknown> }[];
     if (!c[0]) return null;
     // Read once the row is held, so a hold written before it is seen (CT17). A worker's engine works in a conversation

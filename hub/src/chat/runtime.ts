@@ -24,6 +24,7 @@ import type { Harvester } from "./harvest.ts";
 import { coreHarvester } from "./harvester.ts";
 import { agentRan, dropTombstoned, lifeMachine, lifeMain, type LifeDeps } from "./lifecycle.ts";
 import { compactions } from "./compact.ts";
+import { behind, dailyHarvest, harvests } from "./harvesting.ts";
 import { loginsHere } from "./setup.ts";
 import "./asks.ts";
 import "./cutoff-kind.ts";
@@ -356,6 +357,7 @@ export function startChats(given: ChatsDeps): Chats {
   const cut = { sql, clock, machine: deps.machine, apps: deps.apps, settingsFile: deps.home.settings, boot: deps.turn.boot ?? bootId, ending: ending.signal, work: deps.turn.work, programs: deps.turn.programs, bun: deps.turn.hub.bun };
   const life: LifeDeps = { home: deps.home, sql, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, harvester: deps.harvester ?? coreHarvester(deps.turn), ending: ending.signal };
   const mainState = { lastRead: -Infinity };
+  const harvestState: { behindAt?: number } = {};
   const lifeTasks = new Set<string>();
   // A job's stop, a harvest and a handover take the engine's own time, as a turn does.
   const lifeOnce = (key: string, work: () => Promise<unknown>) => {
@@ -384,6 +386,8 @@ export function startChats(given: ChatsDeps): Chats {
         }
         await lifeMachine(life, lifeOnce);
         await compactions(life, lifeOnce);
+        // This machine's harvests, one chat at a time across the household (HV01 HV02 HV33).
+        await harvests(life, lifeOnce);
         // The plan logins asked of this machine, its ChatGPT plan windows, and its chats back from their fallback (LG04 LG27 EN32).
         await machineLogins({ sql, clock, machine: deps.machine, home: deps.home, programs: deps.turn.programs });
         await chatgptReading({ sql, clock, machine: deps.machine, home: deps.home });
@@ -397,6 +401,9 @@ export function startChats(given: ChatsDeps): Chats {
       }
       if (parts.post) {
         await lifeMain(life, mainState);
+        // The daily harvest is asked once its time passed, and the Board warns of chats behind (HV01 HV04 HV28).
+        await dailyHarvest(life);
+        await behind(life, harvestState);
         await usageLines({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });
         // Tool logins: one renewer, their links and their lines, on the main machine (LG31 LG34 LG36 LG42).
         await toolLogins({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });

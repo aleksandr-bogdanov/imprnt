@@ -46,6 +46,7 @@ export function placeOf(v: SettingsView): Place {
     case "/presets/login": return { tab: "keys", at: "plan-logins" };
     case "/presets/person": return v.presetDraft?.fields.from === "list" || (p as { from?: string }).from === "list" ? { tab: "people", at: `person-${person}` } : { tab: "people", sub: person, at: "runs-on" };
     case "/presets/councils": return { tab: "people", sub: person, at: "councils" };
+    case "/presets/harvest": return { tab: "people", sub: person, at: "harvest" };
     case "/presets/tool": return { tab: "people", sub: person, at: "tools" };
     case "/people/quiet": return { tab: "people", sub: person, at: "quiet" };
     case "/people/name": return { tab: "people", sub: person, at: "name" };

@@ -71,6 +71,8 @@ export interface Shape {
   /** Text shown folded under the message: details a person opens when they want them (X24). */
   folded?: string;
   buttons?: Button[];
+  /** Posted without a notification, where a person's report setting silences a line's alert (X32). */
+  silent?: boolean;
 }
 
 /** A person pressed a button under one of the Hub's messages. */

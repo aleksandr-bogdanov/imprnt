@@ -400,7 +400,7 @@ export async function keepQuestions(deps: QuestionDeps, chatId: number): Promise
     const v = questionView(q, zone);
     // What the message shows is its state and version: each changes it once, and nothing else does.
     const want = `${q.state}:${q.version}`;
-    await send(deps, chat, Number(q.tries), () => (q.platform_id ? app.edit(place, q.platform_id, v.text, v) : app.post(place, v.text, v)), async (r) => {
+    await send(deps, chat, Number(q.tries), () => (q.platform_id ? app.edit(place, q.platform_id, v.text, v) : app.post(place, v.text, q.subject?.silent === true ? { ...v, silent: true } : v)), async (r) => {
       if (r.ok) await sql`update questions set platform_id = ${r.id}, shown = ${want}, tries = 0, next_try_at = null where id = ${q.id}`;
       else await sql`update questions set tries = ${r.tries}, next_try_at = ${r.next} where id = ${q.id}`;
     }, !q.platform_id);
