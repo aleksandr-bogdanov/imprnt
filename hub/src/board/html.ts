@@ -3,6 +3,7 @@ import type { Said } from "../store/store.ts";
 import { line, isGap, type LineKey } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import { WORDMARK } from "./brand.ts";
+import type { Control } from "./api/types.ts";
 
 // The Board's markup: server-rendered HTML with plain forms, so every page and button works in a phone's browser with
 // no script (BD08); one stylesheet of its own does the look, and Settings adds one small script that only helps. Every word on a page comes from the catalog through `t` or
@@ -143,6 +144,15 @@ export const section = (id: string, heading: string, inner: string, opts: { meta
 
 /** A long page's index: pills that jump to its sections. */
 export const toc = (page: Page, items: [string, string][]) => `<nav class="toc" aria-label="${t(page, "tocLabel")}">${items.map(([id, l]) => `<a href="#${id}">${l}</a>`).join("")}</nav>`;
+
+/** A press or a link of an API answer as the Board draws it (BD62): a press is a form with its fields hidden in it, a link a quiet button. */
+export function controlHtml(c: Control): string {
+  if (c.type === "link") return `<a class="btn quiet" href="${esc(c.path)}">${esc(c.label)}</a>`;
+  const fields = Object.entries(c.fields).flatMap(([name, values]) => values.map((v) => `<input type="hidden" name="${esc(name)}" value="${esc(v)}">`)).join("");
+  const style = c.style === "quiet" || c.style === "danger" ? ` class="${c.style}"` : "";
+  const form = `<form method="post" action="${esc(c.path)}">${fields}<button type="submit"${style}${c.disabled ? " disabled" : ""}>${esc(c.label)}</button></form>`;
+  return c.confirm ? confirm(esc(c.label), esc(c.confirm), form) : form;
+}
 
 /** A press that interrupts or removes something asks once, in place: the first press opens the sentence and the real button. */
 export const confirm = (button: string, sentence: string, form: string) =>

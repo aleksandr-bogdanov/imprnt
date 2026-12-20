@@ -1,14 +1,14 @@
 import { FIX_KINDS } from "../repair/fix.ts";
-import { installDockerButton } from "../grafana/board.ts";
 import { atLeast } from "../log.ts";
 import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, type Level, type Settings } from "../settings/settings.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
-import { card, esc, field, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
+import { card, controlHtml, esc, field, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
 import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
 import { said } from "../text/said.ts";
-import { useButton } from "./slots.ts";
+import { ONLY_ON_THE_PAGE, link, ln, press, sd } from "./api/parts.ts";
+import type { Control, Warning as WarningView } from "./api/types.ts";
 import { pill, toc } from "./html.ts";
 import { navOf } from "./html.ts";
 
@@ -106,44 +106,70 @@ function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
   return w.todo;
 }
 
-/** A warning card and whether it asks a person for anything: a press, or a step of their own. */
-function warningCard(page: Page, d: StatusData, w: Warning): { html: string; group: 0 | 1 | 2 } {
-  // Every warning keeps the time of its own observation (X19 BD45), small, with its facts folded behind it.
-  const asOf = t(page, "checkedAsOf", { machine: w.machine, time: time(page, w.checkedAt) });
-  const foot = w.facts.length
-    ? `<details class="more st-facts"><summary><span class="st-asof">${asOf}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${w.facts.map((f) => `<li>${s(page, f)}</li>`).join("")}</ul></details>`
-    : `<p class="st-asof">${asOf}</p>`;
+/** What a warning's presses need beyond the warning: the settings version Use saves from, and each failed backup's Retry. */
+export interface WarningContext { settingsVersion?: string; retries?: StatusData["retries"]; maxWorking?: StatusData["maxWorking"] }
+
+/** The warnings Status shows: a machine's number already at what fits has nothing left to Use (SL12). */
+export const shownOnStatus = (list: Warning[], d: WarningContext) =>
+  list.filter((w) => !(w.kind === "slots-above" && d.maxWorking?.[w.machine] !== undefined && d.maxWorking[w.machine]! <= Number(w.what.slots?.fits)));
+
+/**
+ * A warning with the presses its card offers, in the card's order, and its group (BD45 BD62). The page and the API both
+ * draw it from here, so they cannot offer different presses. `onPage`: a Retry whose answer only the Backup page can
+ * show is a press there; a program gets a link to the Backup page instead (MA15).
+ */
+export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = false): WarningView {
   const subject = subjectOf(w);
-  // A machine set above its recommended number has the Use button beside its warning (SL12), answered here on Status.
-  const use = w.kind === "slots-above" ? useButton(page, w.machine, Number(w.what.slots?.fits), d.settingsVersion ?? "", "status") : "";
+  const controls: Control[] = [];
+  // A machine set above its recommended number has Use beside its warning (SL12), answered here on Status.
+  if (w.kind === "slots-above") {
+    const fits = Number(w.what.slots?.fits);
+    controls.push(press("use", ln(page, "buttonUseSlots", { fits }), "/machines/slots-use", { machine: w.machine, fits, version: d.settingsVersion ?? "", from: "status" }));
+  }
   // A failed backup action has the Retry the Backup page has, naming the same failure (BK21).
   const r = w.kind === "backup-failed" ? d.retries?.[w.key] : undefined;
-  const retry = r ? `<form method="post" action="/backup/retry"><input type="hidden" name="machine" value="${esc(r.machine)}"><input type="hidden" name="work" value="${esc(r.work)}"><input type="hidden" name="attempt" value="${esc(r.attempt)}"><button type="submit">${t(page, "backupRetry")}</button></form>`
-    : w.kind === "backup-failed" ? `<a class="btn quiet" href="/backup">${t(page, "buttonOpen")}</a>` : "";
+  if (r && !onPage && ONLY_ON_THE_PAGE.has(r.work)) controls.push(link("retry", ln(page, "backupRetry"), "/backup", true));
+  else if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
+  else if (w.kind === "backup-failed") controls.push(link("open", ln(page, "buttonOpen"), "/backup", true));
   // A plan's broken login has its Log in here, for the machine and login it names (LG03 LG11).
   const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
-  const logIn = provider && !provider.startsWith("key:") && login && on
-    ? `<form method="post" action="/providers/${esc(provider)}/login"><input type="hidden" name="machine" value="${esc(on)}"><input type="hidden" name="login" value="${esc(login)}"><button type="submit">${t(page, "buttonLogIn")}</button></form>` : "";
-  // A place a todo names opens from the card: a secret not set at its row in Keys and logins, or a person's tool on their
-  // page; a missing program at its setups in Agents.
-  const tool = subject.match(/^tool-(?:keys|logins)\/(\d+)\//);
-  const there = w.kind === "secret-not-set" ? (tool ? `/settings/people/${tool[1]}#tools` : `/settings/keys#secret-${esc(subject.replace(/[^a-zA-Z0-9-]/g, "-"))}`)
-    : w.kind === "engine-missing" ? `/settings/agents#engine-${esc(subject.split("/").at(-1) ?? "")}`
-    : w.kind === "harvest-behind" || w.kind === "harvest-failed" ? `/chats/${esc(subject)}#harvest` : "";
-  const go = there ? `<a class="btn quiet" href="${there}">${t(page, "buttonOpen")}</a>` : "";
-  // A council stuck closing has Finish from saved answers beside its warning, the council named by its key (CO39).
-  const council = w.kind === "council-stuck" ? `<form method="post" action="/councils/${esc(w.key.slice(w.key.lastIndexOf(":") + 1))}/finish"><button type="submit">${t(page, "buttonFinish")}</button></form>` : "";
-  // What code cannot repair for certain offers Fix with an agent (SR20).
-  const fix = FIX_KINDS.has(w.kind) ? `<form method="post" action="/fix"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit">${t(page, "buttonFixWithAgent")}</button></form>` : "";
-  const docker = w.kind === "grafana-no-docker" ? installDockerButton(page) : "";
-  const seen = SEEN_KINDS.has(w.kind) ? `<form method="post" action="/seen"><input type="hidden" name="key" value="${esc(w.key)}"><button type="submit" class="quiet">${t(page, "seen")}</button></form>` : "";
+  const logIn = !!provider && !provider.startsWith("key:") && !!login && !!on;
+  if (logIn) controls.push(press("login", ln(page, "buttonLogIn"), `/providers/${provider}/login`, { machine: on, login }));
+  // A council stuck closing has Finish from saved answers, the council named by its key (CO39).
+  if (w.kind === "council-stuck") controls.push(press("finish", ln(page, "buttonFinish"), `/councils/${w.key.slice(w.key.lastIndexOf(":") + 1)}/finish`));
   // A failed harvest has Try again beside its error (HV22 HV36).
-  const again = w.kind === "harvest-failed" ? `<form method="post" action="/chats/${esc(subject)}/harvest-again"><button type="submit">${t(page, "buttonTryAgain")}</button></form>` : "";
-  const actions = use + retry + logIn + council + again + fix + docker + go + seen;
-  const todo = warningTodo(w, !!logIn, !!r);
-  const said = s(page, todo);
-  const group = actions ? 0 : said && !INFO_TODOS.has(todo.key) ? 1 : 2;
-  return { html: `<li><h3>${s(page, warningWhat(w.what))}</h3><p class="st-todo">${said}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`, group };
+  if (w.kind === "harvest-failed") controls.push(press("again", ln(page, "buttonTryAgain"), `/chats/${subject}/harvest-again`));
+  // What code cannot repair for certain offers Fix with an agent (SR20).
+  if (FIX_KINDS.has(w.kind)) controls.push(press("fix", ln(page, "buttonFixWithAgent"), "/fix", { key: w.key }));
+  if (w.kind === "grafana-no-docker") controls.push(press("install", ln(page, "buttonInstall"), "/grafana/docker"));
+  // A place a todo names opens from the card: a secret not set at its row in Keys and logins, or a person's tool on their
+  // page; a missing program at its setups in Agents; a chat behind on its harvest at its Harvest card, which a program
+  // draws itself.
+  const tool = subject.match(/^tool-(?:keys|logins)\/(\d+)\//);
+  const there = w.kind === "secret-not-set" ? (tool ? `/settings/people/${tool[1]}#tools` : `/settings/keys#secret-${subject.replace(/[^a-zA-Z0-9-]/g, "-")}`)
+    : w.kind === "engine-missing" ? `/settings/agents#engine-${subject.split("/").at(-1) ?? ""}` : "";
+  if (there) controls.push(link("open", ln(page, "buttonOpen"), there, true));
+  if (w.kind === "harvest-behind" || w.kind === "harvest-failed") controls.push(link("open", ln(page, "buttonOpen"), `/chats/${subject}#harvest`, false));
+  if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
+  const todo = warningTodo(w, logIn, !!r);
+  const todoLine = sd(page, todo);
+  return {
+    id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
+    what: sd(page, warningWhat(w.what)), todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
+    facts: w.facts.map((f) => sd(page, f)),
+    group: controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2,
+    controls,
+  };
+}
+
+/** A warning's card, drawn from the warning as the API answers it. */
+function warningCard(page: Page, w: WarningView): string {
+  // Every warning keeps the time of its own observation (X19 BD45), small, with its facts folded behind it.
+  const foot = w.facts.length
+    ? `<details class="more st-facts"><summary><span class="st-asof">${esc(w.asOf)}</span> <span class="st-open">${t(page, "details")}</span></summary><ul>${w.facts.map((f) => `<li>${esc(f)}</li>`).join("")}</ul></details>`
+    : `<p class="st-asof">${esc(w.asOf)}</p>`;
+  const actions = w.controls.map(controlHtml).join("");
+  return `<li><h3>${esc(w.what)}</h3><p class="st-todo">${esc(w.todo)}</p>${actions ? `<div class="actions">${actions}</div>` : ""}${foot}</li>`;
 }
 
 /** A share at or past nine tenths is said in words beside its bar, so it never rests on the bar's look alone. */
@@ -241,13 +267,13 @@ export function statusPage(page: Page, d: StatusData): string {
 
   const unread = `<p class="empty">${t(page, "storeUnreadable")}</p>`;
   // A machine's number already at what fits has nothing left to Use, though its warning waits for the next check (SL12).
-  const list = (d.warnings ?? []).filter((w) => !(w.kind === "slots-above" && d.maxWorking?.[w.machine] !== undefined && d.maxWorking[w.machine]! <= Number(w.what.slots?.fits)));
+  const list = shownOnStatus(d.warnings ?? [], d);
   const asks = d.asks ?? "";
   // The warnings with a press first, then those with a step for a person, in their order (a stranger's stays first,
   // MS02); the ones that only inform fold under them.
-  const cards = list.map((w) => warningCard(page, d, w));
-  const act = cards.filter((c) => c.group < 2).sort((a, b) => a.group - b.group).map((c) => c.html).join("");
-  const info = cards.filter((c) => c.group === 2).map((c) => c.html);
+  const cards = list.map((w) => warningOf(page, d, w, true));
+  const act = cards.filter((c) => c.group < 2).sort((a, b) => a.group - b.group).map((c) => warningCard(page, c)).join("");
+  const info = cards.filter((c) => c.group === 2).map((c) => warningCard(page, c));
   const warnings = (d.warningsUnread ? unread : "") +
     (list.length || d.warningsUnread ? "" : `<p class="empty">${t(page, "noWarnings")}</p>`) +
     (act || asks ? `<ul class="cards st-warns">${act}${asks}</ul>` : "") +
@@ -365,4 +391,4 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }
 
-export { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, INFO_TODOS, NEARLY_FULL, costTotal, historyWords, subjectOf, warningTodo, warningWhat };
+export { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords };

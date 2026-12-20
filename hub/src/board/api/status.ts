@@ -2,19 +2,17 @@ import type { SQL } from "bun";
 import type { Agents } from "../../engines/presets.ts";
 import { atLeast } from "../../log.ts";
 import { providersOf } from "../../logins/board.ts";
-import { FIX_KINDS } from "../../repair/fix.ts";
-import { SEEN_KINDS, type Said, type Warning as Stored } from "../../store/store.ts";
+import type { Said } from "../../store/store.ts";
 import { said } from "../../text/said.ts";
 import { time, type Page } from "../html.ts";
-import { CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, INFO_TODOS, NEARLY_FULL, costTotal, historyWords, subjectOf, warningTodo, warningWhat, type StatusData } from "../pages.ts";
-import { ONLY_ON_THE_PAGE, link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
-import type { Control, Item, StatusView, Warning } from "./types.ts";
+import { CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords, shownOnStatus, warningOf, type StatusData } from "../pages.ts";
+import { link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
+import type { Item, StatusView } from "./types.ts";
 
-// Status as data (BD15 BD16 BD17): the same StatusData the page draws, with the same decisions the page makes about
-// which presses a warning offers and how its lines are worded. The two-way test holds them equal to the page (BD62).
+// Status as data (BD15 BD16 BD17): the same StatusData the page draws. A warning's presses and lines come from the
+// page's own `warningOf`, which the page draws its cards from; the two-way test holds the rest equal to the page (BD62).
 
-/** What a warning's presses need beyond the warning: the settings version Use saves from, and each failed backup's Retry. */
-export interface WarningContext { settingsVersion?: string; retries?: StatusData["retries"]; maxWorking?: StatusData["maxWorking"] }
+export { shownOnStatus, warningOf, type WarningContext } from "../pages.ts";
 
 /** A Grafana question waiting for a yes, as the store asks it (GF22). */
 export interface GrafanaAsk { uid: string; name: string; asked: string }
@@ -22,45 +20,6 @@ export interface GrafanaAsk { uid: string; name: string; asked: string }
 /** The new versions of changed dashboards asked once, read as Status reads them (GF22). */
 export const grafanaAsks = async (sql: SQL): Promise<GrafanaAsk[]> =>
   await sql`select uid, name, asked from grafana_dashboards where asked is not null and asked not like 'no:%' and asked not like 'taking:%' order by uid` as GrafanaAsk[];
-
-/** The warnings Status shows: a machine's number already at what fits has nothing left to Use (SL12). */
-export const shownOnStatus = (list: Stored[], d: WarningContext) =>
-  list.filter((w) => !(w.kind === "slots-above" && d.maxWorking?.[w.machine] !== undefined && d.maxWorking[w.machine]! <= Number(w.what.slots?.fits)));
-
-/** A warning with the presses its card offers, in the card's order, and its group (BD45 BD62). */
-export function warningOf(page: Page, d: WarningContext, w: Stored): Warning {
-  const subject = subjectOf(w);
-  const controls: Control[] = [];
-  if (w.kind === "slots-above") {
-    const fits = Number(w.what.slots?.fits);
-    controls.push(press("use", ln(page, "buttonUseSlots", { fits }), "/machines/slots-use", { machine: w.machine, fits, version: d.settingsVersion ?? "", from: "status" }));
-  }
-  const r = w.kind === "backup-failed" ? d.retries?.[w.key] : undefined;
-  // A Retry whose answer is a value shown once, or a sign-in to follow, opens the Backup page in the browser (MA15).
-  if (r && ONLY_ON_THE_PAGE.has(r.work)) controls.push(link("retry", ln(page, "backupRetry"), "/backup", true));
-  else if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
-  else if (w.kind === "backup-failed") controls.push(link("open", ln(page, "buttonOpen"), "/backup", true));
-  const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
-  const logIn = !!provider && !provider.startsWith("key:") && !!login && !!on;
-  if (logIn) controls.push(press("login", ln(page, "buttonLogIn"), `/providers/${provider}/login`, { machine: on, login }));
-  if (w.kind === "council-stuck") controls.push(press("finish", ln(page, "buttonFinish"), `/councils/${w.key.slice(w.key.lastIndexOf(":") + 1)}/finish`));
-  if (FIX_KINDS.has(w.kind)) controls.push(press("fix", ln(page, "buttonFixWithAgent"), "/fix", { key: w.key }));
-  if (w.kind === "grafana-no-docker") controls.push(press("install", ln(page, "buttonInstall"), "/grafana/docker"));
-  const tool = subject.match(/^tool-(?:keys|logins)\/(\d+)\//);
-  const there = w.kind === "secret-not-set" ? (tool ? `/settings/people/${tool[1]}#tools` : `/settings/keys#secret-${subject.replace(/[^a-zA-Z0-9-]/g, "-")}`)
-    : w.kind === "engine-missing" ? `/settings/agents#engine-${subject.split("/").at(-1) ?? ""}` : "";
-  if (there) controls.push(link("open", ln(page, "buttonOpen"), there, true));
-  if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
-  const todo = warningTodo(w, logIn, !!r);
-  const todoLine = sd(page, todo);
-  return {
-    id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
-    what: sd(page, warningWhat(w.what)), todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
-    facts: w.facts.map((f) => sd(page, f)),
-    group: controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2,
-    controls,
-  };
-}
 
 /** The Grafana questions Status shows beside the warnings, with Yes and No on the version each asks about (GF22 AP07). */
 export const grafanaItems = (page: Page, asks: GrafanaAsk[]): Item[] => asks.map((a) => ({
