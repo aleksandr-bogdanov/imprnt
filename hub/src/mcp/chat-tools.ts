@@ -176,5 +176,5 @@ async function harvest(ctx: McpContext, sql: SQL, person: number, args: Record<s
   if (from && Number.isNaN(from.getTime())) return text(line("mcpHarvestBadPoint", { point: point! }), true);
   const model = words("model");
   await request(sql, { chat: chat.id, kind: "harvest", person, from: ctx.chat, at, args: { by: "person", ...(from ? { from: from.toISOString() } : {}), ...(model ? { model } : {}) } });
-  return chat.never_harvest ? text(line("mcpHarvestNever"), true) : text(line("mcpHarvestAsked"));
+  return chat.harvest_mode === "never" ? text(line("mcpHarvestNever"), true) : text(line("mcpHarvestAsked"));
 }

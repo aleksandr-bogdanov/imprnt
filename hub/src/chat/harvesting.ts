@@ -12,7 +12,7 @@ import { joinedTo } from "../machines/joined.ts";
 import type { ChatRow, HarvestFailure } from "./posts.ts";
 
 // The harvest with the Hub (page 104): the daily harvest at the Board's time, a harvest a person asks for in a chat or
-// on the Board, and the one an engine change leaves behind (EN22), each a `harvest` request that its chat's machine
+// on the Board, and the one an engine change leaves behind (EN22), each as the chat's harvest choice allows (HV05), each a `harvest` request that its chat's machine
 // runs through Core's own Harvest tool, one chat at a time (HV33); its lines in the chat, its error on the Board, and
 // the Board's warning for a chat whose talk waits too long.
 
@@ -22,14 +22,14 @@ type By = "daily" | "person" | "board" | undefined;
 /**
  * The daily harvest, on the main machine: once the Board's harvest time has passed in the household's zone, every chat
  * with new talk is asked for a harvest, once for that day, also when the Hub starts after a time it was down for (HV01
- * HV04). A chat set to never harvest, and one whose last harvest failed for a reason that needs a person, is left out
- * (HV05 HV36). An archived chat is still harvested (HV29).
+ * HV04). Only a chat set to harvest every night is in it, and not one whose last harvest failed for a reason that needs
+ * a person (HV05 HV36). An archived chat is still harvested (HV29).
  */
 export async function dailyHarvest(d: Pick<LifeDeps, "sql" | "clock" | "home">): Promise<void> {
   const s = readSettings(d.home.settings).settings;
   const at = d.clock.now();
   await onceADay(d.sql, "harvest", at, s.harvestTime, s.timeZone, async (tx) => {
-    for (const chat of await tx`select * from chats where state in ('open', 'archived') and gone_at is null and not never_harvest
+    for (const chat of await tx`select * from chats where state in ('open', 'archived') and gone_at is null and harvest_mode = 'nightly'
                                 and coalesce((harvest_failed->>'again')::boolean, true) order by id` as ChatRow[]) {
       if (await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at });
     }
@@ -58,7 +58,8 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
   const by = r.args.by as By;
   const asked = by === "person" || by === "board";
   const read = readSettings(d.home.settings);
-  if (chat.never_harvest) {
+  // The choice as the harvest starts holds, also when it changed after the ask (HV05).
+  if (chat.harvest_mode === "never" || (by === "daily" && chat.harvest_mode !== "nightly")) {
     // Asked in the chat: it says where harvesting is set, its Board page, and harvests nothing (HV06).
     await d.sql.begin(async (tx) => {
       await done(tx, r, d.clock.now());
@@ -126,7 +127,9 @@ async function failed(d: LifeDeps, chat: ChatRow, r: RequestRow, failure: Harves
   d.log.write("error", "logHarvestFailed", { chat: chat.name, said: said || line(failure.key, failure.slots as never) });
   const s = readSettings(d.home.settings).settings;
   const reason = line(failure.key, failure.slots as never);
+  // A chat harvested only before a compact is not tried again at the next harvest time, but before its next compact.
   const [key, slots]: [LineKey, Record<string, string>] = failure.key === "harvestWhyPastLimit" ? ["lineHarvestFailedLong", { time: failure.slots?.time ?? "" }]
+    : failure.again && chat.harvest_mode === "compact" ? ["lineHarvestFailedCompact", { reason }]
     : failure.again ? ["lineHarvestFailedAgain", { reason, time: when(nextDailyTime(d.clock.now(), s.harvestTime, s.timeZone), s.timeZone) }]
     : ["lineHarvestFailedPerson", { reason }];
   await d.sql.begin(async (tx) => {
@@ -141,8 +144,8 @@ const BEHIND_EVERY = 60_000;
 
 /**
  * The Board's warning for each chat whose oldest unharvested message is older than the behind warning, with why: its
- * last harvest's failure, a night skipped at the plan's threshold, or no harvest since (HV28). A chat set to never
- * harvest is never behind.
+ * last harvest's failure, a night skipped at the plan's threshold, or no harvest since (HV28). Only a chat set to
+ * harvest every night can be behind: another one's talk waits by its own choice.
  */
 export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machine">, state: { behindAt?: number }): Promise<void> {
   const now = d.clock.now();
@@ -150,7 +153,7 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
   state.behindAt = now.getTime();
   const s = readSettings(d.home.settings).settings;
   const findings: Finding[] = [];
-  for (const chat of await d.sql`select * from chats where state in ('open', 'archived') and gone_at is null and not never_harvest order by id` as ChatRow[]) {
+  for (const chat of await d.sql`select * from chats where state in ('open', 'archived') and gone_at is null and harvest_mode = 'nightly' order by id` as ChatRow[]) {
     const oldest = (await talkOf(d.sql, chat, Number.MAX_SAFE_INTEGER, 1))[0]?.at;
     if (!oldest) continue;
     const age = now.getTime() - new Date(oldest).getTime();
@@ -165,5 +168,5 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
   await settleWarnings(d.sql, d.machine, ["harvest-behind"], findings, now);
   // A failed harvest's error lasts only while its chat is still harvested: not once it is gone or never harvested.
   await d.sql`delete from warnings w where kind = 'harvest-failed' and not exists (select 1 from chats c
-              where w.key like '%/harvest-failed:' || c.id and c.harvest_failed is not null and c.gone_at is null and not c.never_harvest)`;
+              where w.key like '%/harvest-failed:' || c.id and c.harvest_failed is not null and c.gone_at is null and c.harvest_mode <> 'never')`;
 }

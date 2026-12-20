@@ -392,9 +392,17 @@ export const SCHEMA = [
   // Hub lines and question versions are harvested independently of the person's message IDs (HV07).
   `alter table posts add column if not exists harvested boolean not null default false`,
   `alter table questions add column if not exists harvested text`,
-  // A chat kept out of every harvest, its own longer harvest time limit in minutes (null: the household's), and its last
-  // harvest's failure, with whether it tries again, until a later harvest of it works (HV05 HV15 HV22 HV36).
-  `alter table chats add column if not exists never_harvest boolean not null default false`,
+  // When a chat is harvested: nightly, compact (only before a compact, after an engine change and when a person asks) or
+  // never; its own longer harvest time limit in minutes (null: the household's); and its last harvest's failure, with
+  // whether it tries again, until a later harvest of it works (HV05 HV15 HV22 HV36).
+  `alter table chats add column if not exists harvest_mode text not null default 'nightly' check (harvest_mode in ('nightly', 'compact', 'never'))`,
+  // A store whose chats were either harvested or never harvested keeps each chat's choice.
+  `do $$ begin
+     if exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'chats' and column_name = 'never_harvest') then
+       update chats set harvest_mode = 'never' where never_harvest;
+       alter table chats drop column never_harvest;
+     end if;
+   end $$`,
   `alter table chats add column if not exists harvest_limit integer`,
   `alter table chats add column if not exists harvest_failed jsonb`,
   // Each day a piece of daily work ran, by its name and the date its time passed on (HV01 HV04).

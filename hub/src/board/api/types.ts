@@ -164,6 +164,8 @@ export interface ChatView extends ViewBase {
   setup: { title: string; facts: Fact[]; permissions?: { label: string; list: string[] }; servers?: { label: string; list: string[] } };
   change: Form;
   compaction: Form;
+  /** When it is harvested, the current choice pressed and what it does, and its own longer time limit (HV05 HV15). */
+  harvest: { form: Form; now: string; limit: Form };
   /** v1: the person's tools on their Settings page, in the browser. */
   tools?: Link;
   downloads?: Item[];

@@ -13,6 +13,9 @@ import { request } from "./lifecycle.ts";
 import { cardUntil, driven, setting, type ChatHome } from "./test-chats.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, read, startLife, tool, until } from "./test-lifecycle.ts";
 import { chatPress } from "../board/chats.ts";
+import { ADMIN_LOGIN, DATABASE_NAME } from "../home.ts";
+import { connect } from "../store/postgres.ts";
+import { SCHEMA } from "../store/store.ts";
 import { nextDailyTime } from "../daily.ts";
 import { when } from "../logins/state.ts";
 import { line } from "../text/catalog.ts";
@@ -806,7 +809,7 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   await h.run(1);
   const chat = await talked(h, mara.id, "Diary");
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "never-harvest", form({ never: "on" }), h.t.clock.now()))).toBe("Diary is never harvested now.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "never" }), h.t.clock.now()))).toBe("Diary is never harvested now.");
   const ctx = await ownTurn(h, chat.id, mara.id, "harvest this");
   expect(await tool(ctx, "chat_harvest")).toEqual({ refused: true, text: line("mcpHarvestNever") });
   expect(await until(h, () => read(h, chat.place).some((l) => /^This chat is set to never harvest\. Change it on its Board page: http:\/\/\S+\/chats\/\d+$/.test(l)))).toBe(true);
@@ -815,9 +818,55 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   expect(harvester.runs).toEqual([]);
   expect((await h.sql`select 1 from requests where kind = 'harvest' and args->>'by' = 'daily'`).length).toBe(0);
   // Back on, the next harvest time harvests it.
-  await chatPress(h.sql, h.t.home, chat.id, "never-harvest", form({ never: "off" }), h.t.clock.now());
+  await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "nightly" }), h.t.clock.now());
   toHarvestTime(h, -60_000);
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+}, SLOW);
+
+test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact is left out of the 3:00 harvest and never behind; a compact by its setting harvests it first; asked in the chat, it harvests, and a failure there says it tries again before the next compact", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", suggestShare: 100, timeZone: "UTC" });
+  await h.run(1);
+  const chat = await talked(h, mara.id, "Diary", 5000);
+  const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "compact" }), h.t.clock.now()))).toBe("Diary is harvested only before a compact now.");
+  // Three harvest times pass, so its talk is older than the behind warning: no harvest, and no warning.
+  for (let day = 0; day < 3; day++) { toHarvestTime(h, -60_000); await h.run(5); }
+  expect(harvester.runs).toEqual([]);
+  expect(await h.sql`select 1 from requests where kind = 'harvest'`).toEqual([]);
+  expect(await h.sql`select 1 from warnings where kind = 'harvest-behind'`).toEqual([]);
+  // Past its compaction setting, it is harvested first, then compacted.
+  h.script({ steps: [{ text: "Handover: the diary so far." }] });
+  await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
+  expect(await until(h, async () => !!(await chatNamed(h, "Diary"))!.compacted_at)).toBe(true);
+  expect(harvester.runs.length).toBe(1);
+  expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(false);
+  await h.sql`update chats set compaction = 'off' where id = ${chat.id}`;
+  // A person who asks is served.
+  await says(h, chat.place, "The diary moves to Sunday evenings.");
+  expect((await tool(await ownTurn(h, chat.id, mara.id, "harvest this"), "chat_harvest")).refused).toBe(false);
+  expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
+  // A failure it may try again is tried before the next compact, not at the next harvest time.
+  await says(h, chat.place, "And the gym on Mondays.");
+  harvester.fail = true;
+  harvester.failure = { key: "harvestWhySameLines", slots: { notes: "Diary" }, again: true };
+  await tool(await ownTurn(h, chat.id, mara.id, "harvest this"), "chat_harvest");
+  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because something changed the same lines meanwhile: Diary. Nothing was saved. The next harvest tries again before this chat is compacted."))).toBe(true);
+}, SLOW);
+
+test("[HV05] a store whose chats were harvested or never harvested keeps each chat's choice, however often its tables are made again", async () => {
+  const { h, mara } = await household();
+  const kept = await h.chat(mara.id, "discord", "Diary");
+  const harvested = await h.chat(mara.id, "discord", "Budget");
+  const admin = connect(h.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
+  try {
+    await admin.unsafe("alter table chats drop column harvest_mode, add column never_harvest boolean not null default false");
+    await admin.unsafe(`update chats set never_harvest = true where id = ${Number(kept.id)}`);
+    for (let pass = 0; pass < 2; pass++) for (const statement of SCHEMA) await admin.unsafe(statement);
+    expect(await admin`select name, harvest_mode from chats where id in (${kept.id}, ${harvested.id}) order by name`).toEqual([{ name: "Budget", harvest_mode: "nightly" }, { name: "Diary", harvest_mode: "never" }]);
+    expect(await admin`select 1 from information_schema.columns where table_name = 'chats' and column_name = 'never_harvest'`).toEqual([]);
+  } finally { await admin.close(); }
 }, SLOW);
 
 test("[HV05][CH49] a chat set to never harvest compacts by its setting with no harvest: a message meanwhile says only that it is compacting, and the handover is not told the talk was saved", async () => {
@@ -825,7 +874,7 @@ test("[HV05][CH49] a chat set to never harvest compacts by its setting with no h
   const { h, mara } = await household({ harvester });
   setting(h, { compaction: "off", suggestShare: 100 });
   const chat = await talked(h, mara.id, "Diary", 5000);
-  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  await h.sql`update chats set harvest_mode = 'never' where id = ${chat.id}`;
   const go = driven(h, []);
   await h.sql`update chats set compaction = 'size 2000' where id = ${chat.id}`;
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'handover' and stopped_at is null`).length > 0)).toBe(true);
@@ -844,7 +893,7 @@ test("[HV05][CH43] a person's compact of a chat set to never harvest asks nothin
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
   const chat = await talked(h, mara.id, "Diary");
-  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  await h.sql`update chats set harvest_mode = 'never' where id = ${chat.id}`;
   h.script({ steps: [{ text: "Handover: nothing open." }] });
   const ctx = await ownTurn(h, chat.id, mara.id, "compact this chat");
   expect((await tool(ctx, "chat_compact")).refused).toBe(false);
@@ -863,7 +912,7 @@ test("[HV05][EN22] an engine change of a chat set to never harvest asks no harve
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
   setting(h, { presets: [opus, CODEX] });
   const chat = await talked(h, mara.id, "Diary");
-  await h.sql`update chats set never_harvest = true where id = ${chat.id}`;
+  await h.sql`update chats set harvest_mode = 'never' where id = ${chat.id}`;
   const ctx = await ownTurn(h, chat.id, mara.id, "switch to codex");
   h.script({ steps: [{ text: "Handover: the diary so far." }] });
   await tool(ctx, "chat_change", { setup: "gpt-5.5" });

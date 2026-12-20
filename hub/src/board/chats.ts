@@ -12,7 +12,7 @@ import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { join } from "node:path";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import type { ChatRow } from "../chat/posts.ts";
+import type { ChatRow, HarvestMode } from "../chat/posts.ts";
 import { keptRunning } from "../chat/turns.ts";
 import { chatWaits } from "../slots/slots.ts";
 import { card, dot, esc, fold, kv, lab, layout, t, time, type Page } from "./html.ts";
@@ -102,6 +102,10 @@ export async function chatsData(sql: SQL, now = new Date()): Promise<(ChatListRo
 }
 
 /** A one-button form; `quiet` for a press that is not the page's main one. */
+/** A chat's harvest choices, in the order its card shows them, with what the current one does and the press's answer (HV05). */
+export const HARVEST_MODES: [HarvestMode, LineKey][] = [["nightly", "buttonHarvestNightly"], ["compact", "buttonHarvestCompact"], ["never", "buttonHarvestNever"]];
+export const HARVEST_NOW: Record<HarvestMode, LineKey> = { nightly: "chatHarvestNightlyNow", compact: "chatHarvestCompactNow", never: "chatHarvestNeverNow" };
+const HARVEST_SAVED: Record<HarvestMode, LineKey> = { nightly: "chatHarvestNightlySaved", compact: "chatHarvestCompactSaved", never: "chatHarvestNeverSaved" };
 const button = (page: Page, action: string, key: LineKey, quiet = false) => `<form method="post" action="${action}"><button type="submit"${quiet ? ` class="quiet"` : ""}>${t(page, key)}</button></form>`;
 
 const platformOf = (c: ChatListRow) => c.server_name ? line("discordServerName", { server: c.server_name }) : platformName(c.platform);
@@ -412,12 +416,11 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     `<datalist id="compactions-${c.id}">${offered.map(([v, k]) => `<option value="${esc(v)}"${k ? ` label="${t(page, k)}"` : ""}></option>`).join("")}</datalist>` +
     `<p class="hint">${t(page, "chatCompactionAbout", { value: household })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-compaction", "compaction");
-  // Whether the chat is harvested, which is set here only, and its own longer time limit (HV05 HV15).
-  const never = !!c.never_harvest;
-  const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/never-harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
-    `<button type="submit" name="never" value="off"${never ? "" : ` aria-pressed="true" disabled`}>${t(page, "buttonHarvestOn")}</button>` +
-    `<button type="submit" name="never" value="on"${never ? ` aria-pressed="true" disabled` : ""}>${t(page, "buttonNeverHarvest")}</button></div></form>` +
-    `<p class="hint">${never ? t(page, "chatNeverHarvestNow") : t(page, "chatHarvestNow", { time: s.harvestTime })}</p>` +
+  // When the chat is harvested, which is set here only, the current choice pressed, and its own longer time limit (HV05 HV15).
+  const mode = c.harvest_mode ?? "nightly";
+  const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
+    HARVEST_MODES.map(([value, key]) => `<button type="submit" name="mode" value="${value}"${mode === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`).join("") + `</div></form>` +
+    `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}</p>` +
     `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, "chatHarvestLimit")}</label>` +
     `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
@@ -556,13 +559,13 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       } else await sql`update chats set compaction = null where id = ${chat.id}`;
       return line("chatCompactionSaved", { chat: chat.name });
     }
-    case "never-harvest": {
-      // Never harvest is set here alone, never from a chat (HV05).
-      const v = text("never");
-      if (v !== "on" && v !== "off") return null;
+    case "harvest": {
+      // When a chat is harvested is set here alone, never from a chat (HV05).
+      const mode = HARVEST_MODES.find(([value]) => value === text("mode"))?.[0];
+      if (!mode) return null;
       // A chat kept out of every harvest has no failed harvest left to try again.
-      await sql`update chats set never_harvest = ${v === "on"}, harvest_failed = case when ${v === "on"} then null else harvest_failed end where id = ${chat.id}`;
-      return line(v === "on" ? "chatNeverHarvestSaved" : "chatHarvestSaved", { chat: chat.name });
+      await sql`update chats set harvest_mode = ${mode}, harvest_failed = case when ${mode === "never"} then null else harvest_failed end where id = ${chat.id}`;
+      return line(HARVEST_SAVED[mode], { chat: chat.name });
     }
     case "harvest-limit": {
       // A chat's own time limit counts only where it is longer than the household's (HV15).
