@@ -2,10 +2,22 @@ import AppKit
 import HubKit
 import SwiftUI
 
-// This Mac (MA20 MA21): the Hub's programs this Mac runs, each with whether it runs and Restart, Start and Stop the
-// Hub here, and this Mac's Hub logs, followed as they grow.
+// Hub programs under This Mac (MA20 MA21): the Hub's programs this Mac runs, each with whether it runs and Restart,
+// Start and Stop the Hub here, and below them this Mac's Hub logs, one at a time, followed as they grow.
 
-struct ThisMacView: View {
+struct HubProgramsPage: View {
+  var body: some View {
+    VSplitView {
+      ProgramsForm()
+        .frame(minHeight: 180, idealHeight: 260)
+      LogPane()
+        .frame(minHeight: 160)
+    }
+    .navigationTitle(Lines.macPrograms)
+  }
+}
+
+private struct ProgramsForm: View {
   @Environment(AppModel.self) private var app
   @State private var askingStop = false
 
@@ -54,39 +66,12 @@ struct ThisMacView: View {
         } header: {
           Text(verbatim: Lines.macAppName)
         }
-        if !s.logs.isEmpty {
-          Section {
-            ForEach(s.logs) { log in
-              Button {
-                app.logShown = log.part
-                app.place = .logs
-              } label: {
-                HStack {
-                  Label(log.part, systemImage: "doc.plaintext")
-                  Spacer()
-                  Text(verbatim: log.path).font(.caption).foregroundStyle(.secondary).truncationMode(.head).lineLimit(1)
-                }
-                .contentShape(Rectangle())
-              }
-              .buttonStyle(.plain)
-            }
-          } header: {
-            Text(verbatim: Lines.macLogs)
-          }
-        }
       }
     }
     .formStyle(.grouped)
     .confirmationDialog(Lines.macStopAsk, isPresented: $askingStop) {
       Button(role: .destructive) { Task { await app.change(.stop) } } label: { Text(verbatim: Lines.macStopHub) }
       Button(role: .cancel) {} label: { Text(verbatim: Lines.macCancel) }
-    }
-    .navigationTitle(Lines.macThisMac)
-    .toolbar {
-      ToolbarItem(placement: .primaryAction) {
-        Button { Task { await app.readServices() } } label: { Label(Lines.macRefresh, systemImage: "arrow.clockwise") }
-          .help(Lines.macRefresh)
-      }
     }
     .task { await app.readServices() }
   }
@@ -117,7 +102,8 @@ struct ChangeButton: View {
 }
 
 /// One of this Mac's Hub logs, its newest lines last, followed as it grows, with Pause, Find and Open in Console (MA21).
-struct LogView: View {
+/// The toolbar's picker names the log shown.
+private struct LogPane: View {
   @Environment(AppModel.self) private var app
   @State private var tail: LogTail?
   @State private var paused = false
@@ -161,8 +147,6 @@ struct LogView: View {
         }
       }
     }
-    .navigationTitle(Lines.macLogs)
-    .navigationSubtitle(current?.part ?? "")
     .searchable(text: $query, placement: .toolbar, prompt: Text(verbatim: Lines.macFind))
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {

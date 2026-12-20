@@ -36,7 +36,7 @@ flowchart TD
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.
-> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (the sidebar by task, Chats beside its conversation, the chat's toolbar, transcript and inspector, Status's rows, machines and usage, App settings in the window, the menu's split lines) are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
+> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need; the views that draw them (Chats beside its conversation, the chat's toolbar, transcript and inspector, Status's rows, machines and usage) are being built. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
 
 ## Where does it live, and how do I get it?
 
@@ -63,7 +63,7 @@ flowchart TD
   **Show in Hub Control** selects the thing's own row in the window.
 
   A press from the menu is the window's same press, on Status: its line stands **beside its control in Hub Control**, and since the menu has closed, any line other than done, such as a refusal, is also **notified**, titled with the thing's name. ⚠️ `MA08`
-- The **window**, **Hub Control**, has a sidebar ordered by what a person does, not by the Board's menu: **Status**, **Chats** and **Activity** (what agents run now, with Stop, and what happened) at the top; then **Hub**: Machines, Accounts (keys, plan logins and tool logins) and Backup; **Setup**: Agent presets, People and Hub settings (the Board's Chats, Household and Advanced settings as one page); and **This Mac**: Hub programs with their logs, and **App settings**. Every row selects a page; none acts as a button. A page the app does not draw yet shows its name with **Open in Browser**. **Every Board page and every Board press is drawn natively**, each page as a table, an inspector for the selected row, settings applied as they change, and one line of presses. 🔲 `MA09`
+- The **window**, **Hub Control**, has a sidebar ordered by what a person does, not by the Board's menu: **Status**, **Chats** and **Activity** (what agents run now, with Stop, and what happened) at the top; then **Hub**: Machines, Accounts (keys, plan logins and tool logins) and Backup; **Setup**: Agent presets, People and Hub settings (the Board's Chats, Household and Advanced settings as one page); and **This Mac**: Hub programs with their logs, and **App settings**. Every row selects a page; none acts as a button. A page the app does not draw yet shows its name with **Open in Browser**. **Every Board page and every Board press is drawn natively**, each page as a table, an inspector for the selected row, settings applied as they change, and one line of presses. ⚠️ `MA09`
 - The first version draws natively **Status**, **Chats** and **a chat's page**, each as values under a name, never as sentences, and each value once:
   - **Status**: what needs a person (warnings with their presses, questions waiting for a yes, cut-off turns), each named by its title and its state in a few words, with any step no press does; what is for information, folded; the machines side by side, one row per fact; and **Usage**: each plan with its windows' use and when they reset, each key with its spend over the Spend period, and the period's totals. Its window subtitle says when the Hub was checked.
   - **Chats**: the list of chats beside the selected chat's conversation, as Mail shows mail. The list is one table sorted by its column headers, by default the last message, newest first, a chat with none last; it shows Chat, State and Last message, and Engine, Model, Cost, Machine and Where on request. It is grouped by person, the open chats first and the archived ones folded under them. A chat's state shows only when it is not the normal one, in the same words as the Board's ([`BD70`](218-the-board.md)). Reopen and Reconnect are in each row's menu.
@@ -96,7 +96,7 @@ flowchart TD
 ## What does it show about this Mac?
 
 - **This Mac** shows the **Hub's programs** this Mac runs, the database, the Board, the chats and repair on the main machine, the chats and repair on an added machine ([`IH10`](200-install-hub.md)), each with whether it runs. **Start the Hub here** starts them. **Stop the Hub here** stops repair first, so nothing starts the others again ([`SR04`](215-self-repair.md)), then the rest. **Restart** restarts one program. The app asks the Hub's own program for all of this (`imprnt hub services`), which uses the Hub's own service manager and helper ([`IH04`](200-install-hub.md)) and checks first that it may: it never asks for a password, and where the helper would need one it says so in one line and changes nothing. A Mac with no Hub says so. ✅ `MA20`
-- **Logs** under This Mac shows this Mac's Hub logs, one log at a time, its newest lines last, following the file as it grows, with **Pause**, **Find** and **Open in Console**. ⚠️ `MA21`
+- **Hub programs** shows, under this Mac's programs, this Mac's Hub logs, one log at a time, its newest lines last, following the file as it grows, with **Pause**, **Find** and **Open in Console**. ⚠️ `MA21`
 - This Mac also shows **imprnt Core's** memory servers running on it, how many and since when. They belong to the agents that started them, so the app only shows them. 🔲 `MA22`
 - The person may name **watched jobs**, background jobs of their own account on this Mac, by their job label. Each shows whether it is loaded and running, its last exit status and its logs, with **Run now** and, while it runs, **Stop**. 🔲 `MA23`
 
@@ -136,6 +136,11 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Status's gap count | Steps not done for you | `MA24` |
 | Window subtitle | a chat's state on its page; Checked {time} on Status | `MA24` |
 | A field changed and not saved | Not saved yet | `MA12` |
+| A setting someone changed first | Not saved: changed elsewhere · Now: {value} · button **Save Again** | `MA12` |
+| The inspector | **Show Inspector** / **Hide Inspector** · No selection | `MA14` |
+| The line of a press sent from a menu or the toolbar | the Board's line · button **Close** | `MA28` |
+| Durations | {n} min · {h} h · {h} h {m} min | `MA11` |
+| App settings, finding the Board | **Find the Board** · Looking · Found | `MA05` |
 | Window foot, when the household's zone is not this Mac's | Times are {zone} | `MA11` |
 | Notifications refused | Off in System Settings · button **Open System Settings** | `MA16` |
 | A cut-off turn notified | {chat}: a turn was cut off and waits for {person}'s answer. | `MA16` |

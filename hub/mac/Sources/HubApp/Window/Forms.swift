@@ -166,9 +166,15 @@ struct ComboBox: NSViewRepresentable {
   @Binding var text: String
   let suggestions: [Choice]
   let placeholder: String
+  /// Return, or a pick from the list: the value is meant, not only typed.
+  var onCommit: (() -> Void)? = nil
 
   func makeNSView(context: Context) -> NSComboBox {
     let box = NSComboBox()
+    box.target = context.coordinator
+    box.action = #selector(Coordinator.commit(_:))
+    // Leaving the field keeps what was typed, unsent (P3).
+    box.cell?.sendsActionOnEndEditing = false
     box.usesDataSource = false
     box.completes = true
     box.isButtonBordered = true
@@ -198,6 +204,11 @@ struct ComboBox: NSViewRepresentable {
     func controlTextDidChange(_ note: Foundation.Notification) {
       guard let box = note.object as? NSComboBox else { return }
       parent.text = box.stringValue
+    }
+
+    @MainActor @objc func commit(_ box: NSComboBox) {
+      parent.text = box.stringValue
+      parent.onCommit?()
     }
 
     func comboBoxSelectionDidChange(_ note: Foundation.Notification) {

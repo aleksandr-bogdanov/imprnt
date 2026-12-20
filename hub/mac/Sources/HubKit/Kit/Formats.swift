@@ -1,0 +1,74 @@
+import Foundation
+
+// Times, durations and amounts as every page shows them: the server sends exact values (ISO times, seconds, US
+// dollars), the app words them, in the household's zone, so a page never shows two forms of the same time (P5 MA11).
+
+public struct Formats: Sendable {
+  public var zone: TimeZone
+  public var locale: Locale
+  /// What "today" and "this year" are measured against.
+  public var now: Date
+
+  public init(zone: TimeZone, locale: Locale = .autoupdatingCurrent, now: Date = .now) {
+    self.zone = zone
+    self.locale = locale
+    self.now = now
+  }
+
+  /// An ISO time from the API, with or without its fractional seconds.
+  public static func date(_ iso: String) -> Date? {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    if let d = f.date(from: iso) { return d }
+    f.formatOptions = [.withInternetDateTime]
+    return f.date(from: iso)
+  }
+
+  private var calendar: Calendar {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = zone
+    c.locale = locale
+    return c
+  }
+
+  /// A formatter from a template of fields, which the locale puts in its own order with its own separators.
+  private func formatter(_ template: String) -> DateFormatter {
+    let f = DateFormatter()
+    f.locale = locale
+    f.calendar = calendar
+    f.timeZone = zone
+    f.setLocalizedDateFormatFromTemplate(template)
+    return f
+  }
+
+  /// A time as short as it can be told apart: today only the time, this year the day and time, older the date.
+  public func time(_ date: Date) -> String {
+    if calendar.isDate(date, inSameDayAs: now) { return formatter("jmm").string(from: date) }
+    if calendar.isDate(date, equalTo: now, toGranularity: .year) { return formatter("dMMMjmm").string(from: date) }
+    return formatter("dMMMy").string(from: date)
+  }
+
+  /// An API time worded short; a value that is no time is shown as sent.
+  public func time(_ iso: String) -> String { Self.date(iso).map(time) ?? iso }
+
+  /// The whole date and time, for a tooltip beside a short one.
+  public func full(_ date: Date) -> String {
+    formatter("EEEEdMMMMyjmm").string(from: date)
+  }
+
+  public func full(_ iso: String) -> String { Self.date(iso).map(full) ?? iso }
+
+  /// A duration in whole minutes, with hours once it reaches one: "4 min", "2 h 10 min", "3 h".
+  public static func duration(_ seconds: Double) -> String {
+    let minutes = Int((seconds / 60).rounded())
+    let (h, m) = (minutes / 60, minutes % 60)
+    if h == 0 { return Lines.macMinutes(n: String(m)) }
+    return m == 0 ? Lines.macHours(h: String(h)) : Lines.macHoursMinutes(h: String(h), m: String(m))
+  }
+
+  /// An amount in US dollars as the system words money; above nothing but under a cent, says so.
+  public func amount(_ usd: Double) -> String {
+    if usd > 0 && usd < 0.005 { return Lines.macUnderCent }
+    return usd.formatted(.currency(code: "USD").locale(locale))
+  }
+}

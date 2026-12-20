@@ -12,7 +12,7 @@ export const MAC_LINES = {
   macUnreachable: board("Cannot reach the Board at {address}: {reason}."),
   macOlderBoard: board("The Board at {address} is older than this app. Update the Hub with **Update all machines** on the Board."),
   macAsOf: board("As of {time}"),
-  macLooking: board("Looking for the Board on this Mac and on Tailscale."),
+  macLooking: board("Looking"),
   macFindBoard: board("Find the Board"),
   macUseAddress: board("Use"),
   macBoardAddress: board("Board address"),
@@ -105,6 +105,20 @@ export const MAC_LINES = {
   macGeneral: board("General"),
   macOpenAtLogin: board("Open at login"),
   macNoBoardTitle: board("No Board"),
+  macFound: board("Found"),
+
+  // The pieces every page shares (MA12 MA27 MA28): the inspector, a setting applied as it changes, the press bar, and
+  // times and amounts as the app formats them.
+  macShowInspector: board("Show Inspector"),
+  macHideInspector: board("Hide Inspector"),
+  macNoSelection: board("No selection"),
+  macNotSavedElsewhere: board("Not saved: changed elsewhere"),
+  macNowValue: board("Now: {value}"),
+  macSaveAgain: board("Save Again"),
+  macClose: board("Close"),
+  macMinutes: board("{n} min"),
+  macHours: board("{h} h"),
+  macHoursMinutes: board("{h} h {m} min"),
 
   // Chats (MA24 MA27 MA28): the table's columns and a row's menu.
   macColEngine: board("Engine"),

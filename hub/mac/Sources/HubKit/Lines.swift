@@ -7,7 +7,7 @@ public enum Lines {
   public static func macUnreachable(address: String, reason: String) -> String { "Cannot reach the Board at \(address): \(reason)." }
   public static func macOlderBoard(address: String) -> String { "The Board at \(address) is older than this app. Update the Hub with **Update all machines** on the Board." }
   public static func macAsOf(time: String) -> String { "As of \(time)" }
-  public static let macLooking = "Looking for the Board on this Mac and on Tailscale."
+  public static let macLooking = "Looking"
   public static let macFindBoard = "Find the Board"
   public static let macUseAddress = "Use"
   public static let macBoardAddress = "Board address"
@@ -89,6 +89,17 @@ public enum Lines {
   public static let macGeneral = "General"
   public static let macOpenAtLogin = "Open at login"
   public static let macNoBoardTitle = "No Board"
+  public static let macFound = "Found"
+  public static let macShowInspector = "Show Inspector"
+  public static let macHideInspector = "Hide Inspector"
+  public static let macNoSelection = "No selection"
+  public static let macNotSavedElsewhere = "Not saved: changed elsewhere"
+  public static func macNowValue(value: String) -> String { "Now: \(value)" }
+  public static let macSaveAgain = "Save Again"
+  public static let macClose = "Close"
+  public static func macMinutes(n: String) -> String { "\(n) min" }
+  public static func macHours(h: String) -> String { "\(h) h" }
+  public static func macHoursMinutes(h: String, m: String) -> String { "\(h) h \(m) min" }
   public static let macColEngine = "Engine"
   public static let macColModel = "Model"
   public static let macColWhere = "Where"

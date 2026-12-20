@@ -60,6 +60,18 @@ public struct Drafts: Sendable, Hashable {
     forms[form] = draft
   }
 
+  /// A choice the Board refused goes back to the saved value; the form's other drafts stay (P3).
+  public mutating func discard(_ input: Input, in form: BoardForm) {
+    forms[form.id]?.values[input.name] = nil
+    if forms[form.id]?.values.isEmpty == true { forms[form.id] = nil }
+  }
+
+  /// Save Again after a stale refusal: what was typed goes with the form's version as the Board has it now, since the
+  /// person has seen the newer value beside it (BD46).
+  public mutating func rebase(_ form: String) {
+    forms[form]?.version = nil
+  }
+
   /// A move to another page drops what was typed on this one.
   public mutating func moved(to path: String) {
     if path != self.path { self.path = path; forms = [:]; last = nil }

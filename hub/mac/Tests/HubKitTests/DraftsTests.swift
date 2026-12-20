@@ -47,6 +47,25 @@ import Testing
     #expect(Drafts(path: "/settings/chats").submit(v2)!.fields["version"] == ["v2"])
   }
 
+  @Test func aRefusedChoiceGoesBackAndSaveAgainTakesTheNewVersion() throws {
+    let data = json(#"{"id":"chat","title":"Chat","version":"v1","apply":true,"inputs":[{"id":"a","name":"a","label":"A","kind":"choice","value":["x"]},{"id":"b","name":"b","label":"B","kind":"text","value":["1"]}],"submit":{"id":"save","type":"press","label":"Save","path":"/chat","fields":{},"style":"primary"}}"#)
+    let v1 = try JSONDecoder().decode(BoardForm.self, from: data)
+    let v2 = try JSONDecoder().decode(BoardForm.self, from: json(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\"v1\"", with: "\"v2\"")))
+    #expect(v1.apply)
+    var d = Drafts(path: "/chats/5")
+    d.set(v1.inputs[0], in: v1, to: ["y"])
+    d.set(v1.inputs[1], in: v1, to: ["2"])
+    // The refused choice shows the saved value again; the typed value stays.
+    d.discard(v1.inputs[0], in: v1)
+    #expect(d.value(v1.inputs[0], in: v1) == ["x"] && d.value(v1.inputs[1], in: v1) == ["2"])
+    // Refused as stale: Save Again sends what was typed with the version the Board has now.
+    #expect(d.submit(v2)!.fields["version"] == ["v1"])
+    d.rebase(v1.id)
+    #expect(d.submit(v2)!.fields["version"] == ["v2"] && d.submit(v2)!.fields["b"] == ["2"])
+    d.discard(v1.inputs[1], in: v1)
+    #expect(!d.editing(v1))
+  }
+
   @Test func anotherPageDropsWhatWasTyped() throws {
     let form = try change()
     var d = Drafts(path: "/chats/5")

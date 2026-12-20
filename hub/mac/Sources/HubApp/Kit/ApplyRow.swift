@@ -1,0 +1,171 @@
+import HubKit
+import SwiftUI
+
+// A setting applied as it is changed, with no Save button (P3 MA12 MA28), for a Board form the API marks `apply`:
+//
+//   Section { ForEach(form.inputs) { ApplyRow(model: model, form: form, input: $0) } }
+//
+// - A choice (switch, picker, segments) applies when picked; a typed value applies on Return. A field left with Tab
+//   or a click keeps what was typed, marked not saved.
+// - Each apply sends the whole form with the one change and the version it was read with (Drafts.submit), so the
+//   Board reads no absent switch as off; the page read after the answer brings the new version for the next apply.
+// - While it runs, a small spinner stands at the control's trailing edge and the rest of its form is disabled.
+// - A refusal shows under the control in the Board's words; a choice goes back to the saved value, a typed value
+//   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
+// - A done line goes to the press bar: the control itself already shows the new value.
+
+struct ApplyRow: View {
+  @Environment(AppModel.self) private var app
+  let model: PageModel
+  let form: BoardForm
+  let input: Input
+
+  private var formKey: String { "form:" + form.id }
+  private var source: String { formKey + "/" + input.name }
+  private var picks: Bool { [.choice, .segmented, .switch].contains(input.kind) }
+
+  var body: some View {
+    let busy = model.pressing.contains(source)
+    let formBusy = model.pressing.contains { $0 == formKey || $0.hasPrefix(formKey + "/") }
+    let notice = model.said[source]
+    VStack(alignment: .leading, spacing: 4) {
+      LabeledContent {
+        HStack(spacing: 6) {
+          control
+            .labelsHidden()
+            .disabled(formBusy || !app.confirmed)
+          if busy { ProgressView().controlSize(.small) }
+        }
+      } label: {
+        Text(verbatim: input.label)
+      }
+      .help(input.tip ?? input.help ?? "")
+      if let notice, notice.code == .stale {
+        Stale(now: boardValue) {
+          model.drafts.rebase(form.id)
+          model.dismiss(source)
+          send()
+        }
+      } else if let notice, notice.refused {
+        NoticeLine(notice: notice)
+      } else if !picks, !busy, model.drafts.changed(input, in: form) {
+        NotSavedMark()
+      }
+    }
+  }
+
+  // MARK: - The control, by the input's kind
+
+  private var values: Binding<[String]> {
+    Binding(get: { model.drafts.value(input, in: form) }, set: { model.drafts.set(input, in: form, to: $0) })
+  }
+
+  private var text: Binding<String> {
+    Binding(get: { values.wrappedValue.first ?? "" }, set: { values.wrappedValue = [$0] })
+  }
+
+  /// A pick: kept as typed, then sent at once.
+  private var picked: Binding<String> {
+    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; send() })
+  }
+
+  @ViewBuilder private var control: some View {
+    switch input.kind {
+    case .switch:
+      Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) {
+        Text(verbatim: input.label)
+      }
+      .toggleStyle(.switch)
+    case .choice:
+      Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
+        .pickerStyle(.menu)
+        .fixedSize()
+    case .segmented:
+      Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
+        .pickerStyle(.segmented)
+        .fixedSize()
+    case .text where !input.suggestions.isEmpty:
+      ComboBox(text: text, suggestions: input.suggestions, placeholder: input.placeholder ?? "", onCommit: send)
+        .frame(minWidth: 140, maxWidth: 240)
+    case .number:
+      HStack(spacing: 6) {
+        field.multilineTextAlignment(.trailing).frame(width: 70)
+        if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
+      }
+    case .text, .textarea:
+      field
+    case .unsupported:
+      Button { app.openInBrowser(model.path) } label: { Label(Lines.macOpenInBrowser, systemImage: "arrow.up.forward.square") }
+    }
+  }
+
+  private var choices: some View {
+    ForEach(input.choices, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+  }
+
+  private var field: some View {
+    TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
+      .onSubmit(send)
+  }
+
+  /// The value the Board holds now, as its choices word it.
+  private var boardValue: String {
+    let shown = input.value.map { v in input.choices.first { $0.value == v }?.shown ?? v }.joined(separator: ", ")
+    return [shown, input.unit].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+  }
+
+  // MARK: - Applying
+
+  /// Sends the whole form with this change. A choice the Board marks with a question asks it first, and a no puts
+  /// the saved value back.
+  private func send() {
+    guard var action = model.drafts.submit(form) else { return }
+    let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
+    if model.drafts.changed(input, in: form), let ask = choice?.confirm { action.confirm = ask }
+    let after = { @MainActor in settle() }
+    if action.confirm != nil {
+      model.asking = Asking(action: action, source: source, form: formKey, then: after, cancel: { @MainActor in
+        model.drafts.discard(input, in: form)
+      })
+    } else {
+      Task {
+        await model.press(action, source: source, form: formKey)
+        after()
+      }
+    }
+  }
+
+  /// After the Board's answer: a done line to the press bar, a refused pick back to the saved value.
+  private func settle() {
+    guard let notice = model.said[source] else { return }
+    if !notice.refused {
+      app.bar.show(notice)
+      model.dismiss(source)
+    } else if picks, notice.code == .invalid {
+      model.drafts.discard(input, in: form)
+    }
+  }
+}
+
+/// A setting someone else changed first: what was typed stays, the Board's value beside it, and Save Again.
+private struct Stale: View {
+  let now: String
+  let again: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Label {
+        Text(verbatim: Lines.macNotSavedElsewhere)
+      } icon: {
+        Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.red)
+      }
+      .font(.callout)
+      HStack {
+        Text(verbatim: Lines.macNowValue(value: now)).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+        Spacer()
+        Button(action: again) { Text(verbatim: Lines.macSaveAgain) }
+          .controlSize(.small)
+      }
+    }
+  }
+}

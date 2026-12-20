@@ -161,4 +161,14 @@ import Observation
   }
 
   func dismiss(_ source: String) { said[source] = nil }
+
+  /// A press from the toolbar, a context menu or a menu: the same press, its line in the press bar rather than beside
+  /// a control that is no longer on screen (P4).
+  func pressToBar(_ action: Action, source: String) async {
+    await press(action, source: source)
+    if let notice = said[source] {
+      app.bar.show(notice)
+      said[source] = nil
+    }
+  }
 }

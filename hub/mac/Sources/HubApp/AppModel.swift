@@ -5,19 +5,17 @@ import Observation
 // The app's state: the Board it reaches, what the Board says about itself, the summary the menu bar and the
 // notifications are drawn from, the window's place, and this Mac's Hub programs.
 
-/// A thing waiting for a person, as the menu names it: its Status row's id, its name, its controls, and the page it is
-/// shown on.
+/// A thing waiting for a person, as the menu names it: its Status row's id, its name and its state in a few words, its
+/// controls, and the page it is shown on.
 struct Waiting: Identifiable {
   let id: String
   let title: String
+  var value: String?
   let controls: [Control]
   let path: String
-}
 
-enum Place: Hashable {
-  case page(String)
-  case thisMac
-  case logs
+  /// "Name: state", as the menu lists it (MA08).
+  var line: String { [title, value].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ") }
 }
 
 @MainActor @Observable final class AppModel {
@@ -29,7 +27,7 @@ enum Place: Hashable {
   private(set) var meta: Meta?
   /// Why the Board gives no usable answer now; nil while it answers (MA07).
   private(set) var outage: Outage?
-  private(set) var summary: Summary?
+  private(set) var summary: Summary? { didSet { badgeDock() } }
   private(set) var summaryAt: Date?
   private(set) var looking = false
   /// A look asked for while one was under way: it runs again once that one ends.
@@ -41,7 +39,9 @@ enum Place: Hashable {
   private(set) var foundNone = false
 
   // The window.
-  var place: Place? = .page("/")
+  var place: Place? = .status
+  /// The line of the last press sent from outside a row or a form (P4).
+  let bar = PressBarModel()
   var stack: [String] = []
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
@@ -86,6 +86,8 @@ enum Place: Hashable {
     started = true
     alerts.start(app: self)
     watchMenu()
+    // With no Board yet, the window opens where its address is found or typed.
+    if remembered.address == nil { place = .appSettings }
     if let opening = UserDefaults.standard.string(forKey: "openPage") { openAtLaunch(opening) }
     Task {
       if let kept = remembered.address { await use(kept) } else { await find() }
@@ -103,7 +105,7 @@ enum Place: Hashable {
       await readServices()
       while true {
         try? await Task.sleep(for: .seconds(15))
-        if menuOpen || place == .thisMac || place == .logs { await readServices() }
+        if menuOpen || place == .programs { await readServices() }
       }
     }
   }
@@ -246,51 +248,50 @@ enum Place: Hashable {
     return p
   }
 
-  /// The page shown in the window now.
-  var currentPath: String? {
-    if let last = stack.last { return last }
-    if case .page(let p) = place { return p }
-    return nil
-  }
+  /// The Board page shown in the window now: a chat's page, or the page picked.
+  var currentPath: String? { stack.last ?? place?.path }
 
-  /// A Board page's name as the Board's menu says it.
-  func label(for path: String) -> String {
-    meta?.nav.first { $0.path == path }?.label ?? (path == "/" ? Lines.navStatus : path == "/chats" ? Lines.navChats : "")
-  }
-
-  /// Reads the page shown again now (⌘R).
+  /// Reads the page shown again now (Command-R).
   func refreshShown() {
-    switch place {
-    case .thisMac?: Task { await readServices() }
-    default: if let path = currentPath { Task { await page(path).read() } }
-    }
+    if place == .programs { Task { await readServices() }; return }
+    if place?.native == true, let path = currentPath { Task { await page(path).read() } }
   }
 
-  /// Status's Check again, as the Board offers it on the Status shown last.
-  var checkAgain: Action? {
-    guard case .status(let s)? = pages["/"]?.view else { return nil }
-    return s.controls.first?.action
+  /// Status's own presses, Check again and Sync now, as the Board offers them on the Status shown last.
+  var statusPresses: [Action] {
+    guard case .status(let s)? = pages["/"]?.view else { return [] }
+    return s.controls.compactMap(\.action)
   }
 
-  /// Whether the app draws a Board path itself: a page the API has, or a chat's page (MA24).
-  func native(_ path: String) -> Bool {
-    let bare = PageModel.page(path).components(separatedBy: "#")[0]
-    if bare == "/" || bare == "/chats" || bare.hasPrefix("/chats/") { return true }
-    return meta?.nav.contains { $0.native && $0.path == bare } ?? false
+  /// Status's Check again.
+  var checkAgain: Action? { statusPresses.first { $0.path == "/check" } }
+
+  /// Whether the app draws a Board path itself: a page it draws, or a chat's page (MA24).
+  func native(_ path: String) -> Bool { Place(board: path)?.native == true }
+
+  /// Picks a page in the window. A Board page starts at its top, never inside a chat opened before, and its first read
+  /// is an opening.
+  func go(_ place: Place) {
+    self.place = place
+    stack = []
+    if place.native, let path = place.path { page(path).opened = true }
+  }
+
+  /// App settings in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
+  /// is set first, so a window opened from nothing starts there.
+  func openSettings() {
+    go(.appSettings)
+    showWindow()
   }
 
   /// Opens a Board path: in the window when the app draws it, otherwise in the browser.
   /// A person's opening: the page is read as opened, and the window comes forward, from the panel or a notification too.
   func open(_ path: String, browser: Bool = false) {
-    if browser || !native(path) { openInBrowser(path); return }
+    guard !browser, let place = Place(board: path), place.native else { openInBrowser(path); return }
     let bare = PageModel.page(path)
     page(bare).opened = true
-    if bare == "/" || bare == "/chats" || meta?.nav.contains(where: { $0.path == bare }) == true {
-      place = .page(bare); stack = []
-    } else {
-      if case .page("/chats") = place {} else { place = .page("/chats") }
-      stack = [bare]
-    }
+    self.place = place
+    stack = bare == place.path ? [] : [bare]
     showWindow()
   }
 
@@ -299,15 +300,12 @@ enum Place: Hashable {
     NSWorkspace.shared.open(address.page(path))
   }
 
-  /// `-openPage status|chats|chat:<n>|thismac|logs` at launch opens the window there.
+  /// `-openPage <page>|chat:<n>` at launch opens the window there: a page by its name (status, chats, programs,
+  /// appSettings, ...), with thismac, logs and settings kept as names of the pages that hold them now.
   private func openAtLaunch(_ name: String) {
-    switch name {
-    case "chats": place = .page("/chats")
-    case "thismac": place = .thisMac
-    case "logs": place = .logs
-    default:
-      if name.hasPrefix("chat:") { place = .page("/chats"); stack = ["/chats/" + name.dropFirst(5)] }
-    }
+    let kept: [String: Place] = ["thismac": .programs, "logs": .programs, "settings": .appSettings]
+    if let place = kept[name] ?? Place(rawValue: name) { go(place) }
+    else if name.hasPrefix("chat:") { place = .chats; stack = ["/chats/" + name.dropFirst(5)] }
   }
 
   /// A press from a notification: the same press, sent only to the Board the notification came from, its line
@@ -338,12 +336,12 @@ enum Place: Hashable {
   /// The things waiting, as Status counts them: warnings that offer a press or a step, questions, cut-off turns (MA08).
   var waiting: [Waiting] {
     guard let s = summary else { return [] }
-    let warnings = s.warnings.filter(\.waits).map { Waiting(id: $0.id, title: $0.what, controls: $0.controls, path: "/") }
-    let asks = s.asks.map { Waiting(id: $0.id, title: $0.title, controls: $0.controls, path: "/") }
+    let warnings = s.warnings.filter(\.waits).map { Waiting(id: $0.id, title: $0.title, value: $0.value, controls: $0.controls, path: "/") }
+    let asks = s.asks.map { Waiting(id: $0.id, title: $0.name ?? $0.title, value: $0.value, controls: $0.controls, path: "/") }
     // A cut-off turn is shown on its chat's page, where it is answered.
     let cutOff = s.cutOff.map { c in
       let link = c.controls.compactMap { if case .link(let l) = $0, !l.browser { l } else { nil } }.first
-      return Waiting(id: c.id, title: c.title, controls: c.controls, path: link?.path ?? "/")
+      return Waiting(id: c.id, title: c.name ?? c.title, value: c.value, controls: c.controls, path: link?.path ?? "/")
     }
     return warnings + asks + cutOff
   }
@@ -426,7 +424,10 @@ enum Place: Hashable {
 
   /// The menu bar's state (MA08). Only a whole summary says nothing needs you; a Board that answers, but not with the
   /// API, says why, and only a Board that does not answer at all is "cannot reach".
-  enum Mood { case fine, needs(Int), checking, unreachable, problem(String) }
+  enum Mood {
+    case fine, needs(Int), checking, unreachable, problem(String)
+    var fine: Bool { if case .fine = self { true } else { false } }
+  }
 
   var mood: Mood {
     if case .unreachable = outage { return .unreachable }
@@ -439,12 +440,16 @@ enum Place: Hashable {
     return .fine
   }
 
+  /// Times and amounts worded in the household's zone (MA11 P5).
+  var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current) }
+
   /// A time worded in the household's zone, for the app's own lines (MA11).
-  func time(_ date: Date) -> String {
-    let f = DateFormatter()
-    f.timeZone = meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current
-    f.dateStyle = Calendar.current.isDateInToday(date) ? .none : .short
-    f.timeStyle = .short
-    return f.string(from: date)
+  func time(_ date: Date) -> String { formats.time(date) }
+
+  /// The Dock's badge: the number of things waiting, the menu bar's and Status's same number, while the app is in the
+  /// Dock.
+  func badgeDock() {
+    let n = summary?.waiting ?? 0
+    NSApp?.dockTile.badgeLabel = n > 0 ? String(n) : nil
   }
 }

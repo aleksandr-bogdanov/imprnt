@@ -115,6 +115,11 @@ struct Asking: Identifiable {
   let action: Action
   let source: String
   let form: String?
+  /// Sent from a context menu or a menu: its line goes to the press bar (P4).
+  var bar = false
+  /// What follows the Board's answer, and what a no undoes, for a setting applied as it changed (P3).
+  var then: (@MainActor () -> Void)? = nil
+  var cancel: (@MainActor () -> Void)? = nil
   var id: String { source }
 }
 
@@ -129,11 +134,15 @@ struct AskFirst: ViewModifier {
       presenting: model.asking
     ) { asking in
       Button(role: asking.action.style == .danger ? .destructive : nil) {
-        Task { await model.press(asking.action, source: asking.source, form: asking.form) }
+        Task {
+          if asking.bar { await model.pressToBar(asking.action, source: asking.source) }
+          else { await model.press(asking.action, source: asking.source, form: asking.form) }
+          asking.then?()
+        }
       } label: {
         Text(verbatim: asking.action.label)
       }
-      Button(role: .cancel) {} label: { Text(verbatim: Lines.macCancel) }
+      Button(role: .cancel) { asking.cancel?() } label: { Text(verbatim: Lines.macCancel) }
     }
   }
 }
@@ -219,20 +228,8 @@ extension Text {
   }
 }
 
-/// Copy, for every row's context menu (MA27).
-struct CopyButton: View {
-  let text: String
-  var body: some View {
-    Button {
-      NSPasteboard.general.clearContents()
-      NSPasteboard.general.setString(text, forType: .string)
-    } label: {
-      Label(Lines.macCopy, systemImage: "doc.on.doc")
-    }
-  }
-}
-
-/// The presses and links of a row, in its context menu, then Copy (MA27).
+/// The presses and links of a row, in its context menu, then Copy (MA27). A press from here shows its line in the
+/// press bar, since the menu is gone once it is picked (P4).
 struct RowMenu: View {
   @Environment(AppModel.self) private var app
   let controls: [Control]
@@ -245,8 +242,8 @@ struct RowMenu: View {
       switch c {
       case .press(let a):
         Button {
-          if a.confirm != nil { model.asking = Asking(action: a, source: owner + "/" + a.id, form: nil) }
-          else { Task { await model.press(a, source: owner + "/" + a.id) } }
+          if a.confirm != nil { model.asking = Asking(action: a, source: owner + "/" + a.id, form: nil, bar: true) }
+          else { Task { await model.pressToBar(a, source: owner + "/" + a.id) } }
         } label: {
           Text(verbatim: a.label)
         }

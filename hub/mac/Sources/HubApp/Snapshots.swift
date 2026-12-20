@@ -39,12 +39,16 @@ import SwiftUI
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
-        if p.base.path == "/" || p.base.path == "/chats" { shots.append(Shot(name: name, place: .page(p.base.path))) }
-        else { shots.append(Shot(name: name, place: .page("/chats"), stack: [p.base.path])) }
+        let place = Place(board: p.base.path) ?? .chats
+        shots.append(Shot(name: name, place: place, stack: p.base.path == place.path ? [] : [p.base.path]))
       }
-      shots.append(Shot(name: "app-settings", view: AnyView(AppSettings().environment(app))))
+      shots.append(Shot(name: "app-settings", place: .appSettings))
+      shots.append(Shot(name: "placeholder", place: .machines))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
-        shots.append(Shot(name: "probe", view: AnyView(Probe(columns: chats.columns, rows: chats.rows, messages: chat.history?.messages ?? []))))
+        let model = app.page(chat.base.path)
+        for tab in ["overview", "settings"] {
+          shots.append(Shot(name: "kit-" + tab, view: AnyView(KitSample(rows: chats.rows, model: model, form: chat.change, tab: tab).environment(app))))
+        }
       }
       Task {
         for shot in shots {
@@ -91,35 +95,73 @@ import SwiftUI
 private let windowImage = unsafeBitCast(dlsym(dlopen(nil, RTLD_NOW), "CGWindowListCreateImage"),
                                         to: (@convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?).self)
 
-/// A sortable table and a selectable text view, drawn as the window will use them, to show the pictures hold both.
-private struct Probe: View {
-  let columns: ChatsView.Columns?
+/// The shared pieces drawn together as a page uses them, so they are seen working: a table with person sections, kept
+/// sort and Copy, the inspector with tabs and copyable facts, settings that apply as changed, and the press bar.
+private struct KitSample: View {
+  @Environment(AppModel.self) private var app
   let rows: [ChatRow]
-  let messages: [Message]
-  @State private var order = [KeyPathComparator(\ChatRow.name)]
+  let model: PageModel
+  let form: BoardForm?
+  let tab: String
+  @State private var selection: Set<ChatRow.ID> = []
+  private var kept = KeptTable<ChatRow>("sample", sorts: [
+    ("last", KeyPathComparator(\ChatRow.last?.at, comparator: EmptyLast<String>(), order: .reverse)),
+    ("chat", KeyPathComparator(\ChatRow.name)),
+  ])
+
+  init(rows: [ChatRow], model: PageModel, form: BoardForm?, tab: String) {
+    self.rows = rows
+    self.model = model
+    self.form = form
+    self.tab = tab
+    UserDefaults.standard.set(tab, forKey: "inspector.sample.tab")
+  }
 
   var body: some View {
-    HSplitView {
-      Table(rows.sorted(using: order), sortOrder: $order) {
-        TableColumn(columns?.chat ?? "", value: \.name)
-        TableColumn(columns?.state ?? "") { Text(verbatim: $0.status?.line ?? $0.state.line) }
-        TableColumn(Lines.macColEngine, value: \.engine)
+    let people = Dictionary(grouping: rows, by: \.person).sorted { $0.key < $1.key }
+    NavigationSplitView {
+      List { Label(Place.chats.title, systemImage: Place.chats.symbol) }
+    } detail: {
+      Table(of: ChatRow.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
+        TableColumn(Lines.navChats, value: \.name).customizationID("chat")
+        TableColumn(Lines.macState) { Text(verbatim: $0.status?.line ?? "") }.customizationID("state")
+        TableColumn(Lines.macColEngine, value: \.engine).customizationID("engine").defaultVisibility(.hidden)
+        TableColumn(Lines.macCame, value: \.last?.at, comparator: EmptyLast<String>()) { row in
+          Text(verbatim: row.last.map { app.formats.time($0.at) } ?? "").help(row.last.map { app.formats.full($0.at) } ?? "")
+        }
+        .customizationID("last")
+      } rows: {
+        ForEach(people, id: \.key) { person, rows in
+          Section(person) { ForEach(rows.sorted(using: kept.order)) { TableRow($0) } }
+        }
       }
-      TextPane(text: messages.map { "\($0.who), \($0.time)\n\($0.text)" }.joined(separator: "\n\n"))
+      .collectionTable(selection: selection, copy: { ids in rows.filter { ids.contains($0.id) }.map { [$0.name, $0.person] } }) { _ in
+        Button { } label: { Text(verbatim: Lines.macOpen) }
+      }
+      .hubInspector("sample", tabs: [InspectorTab(id: "overview", title: Lines.macOverview), InspectorTab(id: "settings", title: Lines.macSettings)]) { tab in
+        if let row = rows.first(where: { selection.contains($0.id) }) {
+          Form {
+            if tab == "settings", let form {
+              Section { ForEach(form.inputs) { ApplyRow(model: model, form: form, input: $0) } }
+            } else {
+              FactsSection(facts: [
+                LabeledFact(label: Lines.macMachine, value: row.machine),
+                LabeledFact(label: Lines.macColEngine, value: row.engine),
+                LabeledFact(label: Lines.macColModel, value: row.model),
+              ])
+            }
+          }
+          .formStyle(.grouped)
+        } else {
+          NoSelection()
+        }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
+      .navigationTitle(Place.chats.title)
+    }
+    .onAppear {
+      selection = [rows[0].id]
+      app.bar.show(Notice(code: .done, said: rows[0].name, stays: true))
     }
   }
-}
-
-private struct TextPane: NSViewRepresentable {
-  let text: String
-  func makeNSView(context: Context) -> NSScrollView {
-    let scroll = NSTextView.scrollableTextView()
-    let view = scroll.documentView as! NSTextView
-    view.isEditable = false
-    view.font = .systemFont(ofSize: NSFont.systemFontSize)
-    view.textContainerInset = NSSize(width: 12, height: 12)
-    view.string = text
-    return scroll
-  }
-  func updateNSView(_ scroll: NSScrollView, context: Context) {}
 }

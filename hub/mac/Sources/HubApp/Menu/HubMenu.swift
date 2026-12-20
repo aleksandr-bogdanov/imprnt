@@ -41,13 +41,16 @@ struct HubMenu: View {
     Text(markdown: stateLine)
     if let failed = app.summary?.failed { Text(markdown: failed) }
     if let check = app.checkAgain {
-      Button { Task { await app.page("/").press(check, source: "status/" + check.id) } } label: { Text(verbatim: check.label) }
+      Button { Task { await app.page("/").pressToBar(check, source: "status/" + check.id) } } label: { Text(verbatim: check.label) }
         .keyboardShortcut("r", modifiers: [.command, .shift])
         .disabled(check.disabled || !app.confirmed || app.pressing(check))
     }
 
+    Divider()
     let waiting = app.waiting
-    if !waiting.isEmpty {
+    if waiting.isEmpty {
+      if app.mood.fine { Text(verbatim: Lines.macFine) }
+    } else {
       Section {
         ForEach(waiting) { WaitingMenu(thing: $0) }
       } header: {
@@ -55,11 +58,13 @@ struct HubMenu: View {
       }
     }
 
+    // This Mac's programs: one line while all run, else one line for each stopped.
     if let s = app.services, s.hub {
-      Section {
-        ForEach(s.parts) { Text(verbatim: $0.line) }
-      } header: {
-        Text(verbatim: s.kindLine)
+      Divider()
+      if s.parts.allSatisfy(\.running) {
+        Text(verbatim: Lines.macHubRunning)
+      } else {
+        ForEach(s.parts.filter { !$0.running }) { Text(verbatim: $0.line) }
       }
     }
 
@@ -74,21 +79,27 @@ struct HubMenu: View {
     Button { app.openInBrowser("/") } label: { Text(verbatim: Lines.macOpenInBrowser) }
       .keyboardShortcut("o")
       .disabled(app.address == nil)
-    SettingsLink()
-      .keyboardShortcut(",")
+    Button {
+      app.openMain = { openWindow(id: "main") }
+      app.openSettings()
+    } label: {
+      Text(verbatim: Lines.macSettings)
+    }
+    .keyboardShortcut(",")
     Divider()
     Button { NSApp.terminate(nil) } label: { Text(verbatim: Lines.macQuit) }
       .keyboardShortcut("q")
   }
 
-  /// The state in one line: nothing needs you and when it was checked, the last check, checking, or why the Board
-  /// does not answer (MA07).
+  /// When the Hub was last checked, or checking, or why the Board does not answer (MA07 MA08). The time is the app's
+  /// own wording of the check's exact time, in the household's zone.
   private var stateLine: String {
     switch app.mood {
-    case .fine: "\(Lines.macFine). \(Lines.macCheckedAt(time: app.summary?.checked?.line ?? ""))"
-    case .needs, .checking: app.summary?.checkedLine ?? Lines.macLooking
-    case .unreachable: app.address.flatMap { a in app.outage.map { $0.line(a) } } ?? Lines.macCannotReach
-    case .problem(let line): line
+    case .unreachable: return app.address.flatMap { a in app.outage.map { $0.line(a) } } ?? Lines.macCannotReach
+    case .problem(let line): return line
+    case .fine, .needs, .checking:
+      guard let summary = app.summary, !summary.running, let at = summary.checked?.at else { return Lines.macChecking }
+      return Lines.macCheckedAt(time: app.formats.time(at))
     }
   }
 }
@@ -114,7 +125,7 @@ struct WaitingMenu: View {
       if !thing.controls.isEmpty { Divider() }
       Button { app.show(thing) } label: { Text(verbatim: Lines.macShowInHubControl) }
     } label: {
-      Text(markdown: thing.title)
+      Text(markdown: thing.line)
     }
   }
 }

@@ -24,11 +24,6 @@ import SwiftUI
       MenuIcon(app: app)
     }
     .menuBarExtraStyle(.menu)
-
-    Settings {
-      AppSettings()
-        .environment(app)
-    }
   }
 }
 
@@ -51,35 +46,83 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   /// Closing the window keeps the app in the menu bar (MA04).
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+  /// A click on the Dock icon brings the window forward where it was left.
+  func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+    MainActor.assumeIsolated { AppModel.shared.showWindow() }
+    return false
+  }
+
+  /// The Dock's menu: Settings, as in the app's menu (decision 6).
+  func applicationDockMenu(_ sender: NSApplication) -> NSMenu? {
+    let menu = NSMenu()
+    menu.addItem(NSMenuItem(title: Lines.macSettings, action: #selector(openSettings), keyEquivalent: ""))
+    menu.items.forEach { $0.target = self }
+    return menu
+  }
+
+  @objc private func openSettings() {
+    MainActor.assumeIsolated { AppModel.shared.openSettings() }
+  }
 }
 
-/// The window's keyboard shortcuts, where the Mac has a usual one (MA14).
+/// The app's menus (P8 MA14): Settings in the app menu; the View menu's Refresh, sidebar and inspector; Go, every page
+/// with its shortcut; and Hub, Status's own presses and the Board in the browser. Every command a page offers is also
+/// here, with the Mac's usual shortcut where one exists.
 struct HubCommands: Commands {
   let app: AppModel
+  @FocusedValue(\.hubInspector) private var inspector
 
   var body: some Commands {
+    CommandGroup(replacing: .appSettings) {
+      Button(Lines.macSettings) { app.openSettings() }
+        .keyboardShortcut(",")
+    }
+
+    SidebarCommands()
     CommandGroup(before: .sidebar) {
-      Button(app.label(for: "/")) { app.open("/") }
-        .keyboardShortcut("1")
-      Button(app.label(for: "/chats")) { app.open("/chats") }
-        .keyboardShortcut("2")
-      Button(Lines.macThisMac) { app.place = .thisMac; app.stack = [] }
-        .keyboardShortcut("7")
-      Divider()
       Button(Lines.macRefresh) { app.refreshShown() }
         .keyboardShortcut("r")
-      if let check = app.checkAgain {
-        Button(check.label) { Task { await app.page("/").press(check, source: "status/" + check.id) } }
-          .keyboardShortcut("r", modifiers: [.command, .shift])
-          .disabled(check.disabled || !app.confirmed || app.pressing(check))
+      Button(inspector?.shown.wrappedValue == true ? Lines.macHideInspector : Lines.macShowInspector) {
+        inspector?.shown.wrappedValue.toggle()
       }
-      Button(Lines.macOpenInBrowser) { app.openInBrowser(app.currentPath ?? "/") }
-        .keyboardShortcut("o")
-        .disabled(app.address == nil)
+      .keyboardShortcut("i", modifiers: [.option, .command])
+      .disabled(inspector == nil)
+      if let inspector, inspector.tabs.count > 1 {
+        ForEach(Array(inspector.tabs.prefix(3).enumerated()), id: \.element.id) { i, tab in
+          Button(tab.title) { inspector.select(tab.id); inspector.shown.wrappedValue = true }
+            .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.option, .command])
+        }
+      }
+      Divider()
+    }
+
+    CommandMenu(Lines.macGoMenu) {
+      ForEach(Place.allCases) { place in
+        Button(place.title) { app.go(place); app.showWindow() }
+          .keyboardShortcut(place.shortcut)
+      }
+      Divider()
       Button(Lines.macGoBack) { _ = app.stack.popLast() }
         .keyboardShortcut("[")
         .disabled(app.stack.isEmpty)
+      // Dashboards are Grafana's web pages: the Board names them when they are set up, and they open in the browser.
+      if let dashboards = app.meta?.nav.first(where: { $0.path == "/dashboards" }) {
+        Divider()
+        Button(dashboards.label) { app.openInBrowser(dashboards.path) }
+      }
+    }
+
+    CommandMenu(Lines.macGroupHub) {
+      ForEach(app.statusPresses, id: \.id) { action in
+        Button(action.label) { Task { await app.page("/").pressToBar(action, source: "status/" + action.id) } }
+          .keyboardShortcut(action.path == "/check" ? KeyboardShortcut("r", modifiers: [.command, .shift]) : nil)
+          .disabled(action.disabled || !app.confirmed || app.pressing(action))
+      }
       Divider()
+      Button(Lines.macOpenInBrowser) { app.openInBrowser(app.currentPath ?? "/") }
+        .keyboardShortcut("o")
+        .disabled(app.address == nil)
     }
   }
 }
