@@ -139,7 +139,7 @@ export const CHAT_LINES = {
   chatHarvestNow: board("Saved to the vault every day at {time} and whenever someone asks in the chat."),
   chatNeverHarvestNow: board("Never harvested, also when someone asks in the chat."),
   chatHarvestLimit: board("Harvest time limit, in minutes"),
-  chatHarvestLimitAbout: board("Empty follows the household's {minutes} minutes. Only a longer limit counts."),
+  chatHarvestLimitAbout: board("Empty follows the household's limit of {minutes} min. Only a longer limit counts."),
   chatNeverHarvestSaved: board("{chat} is never harvested now."),
   chatHarvestSaved: board("{chat} is harvested again."),
   chatHarvestLimitSaved: board("Harvest time limit for {chat} saved."),
