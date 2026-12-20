@@ -1,3 +1,4 @@
+import AppKit
 import HubKit
 import SwiftUI
 
@@ -12,8 +13,9 @@ struct AppSettings: View {
         .tabItem { Label(Lines.macNotifications, systemImage: "bell.badge") }
     }
     .frame(width: 520)
-    .tint(.board)
     .fixedSize(horizontal: false, vertical: true)
+    // Opened from the menu while the app has no window, Settings comes forward as the Mac's own settings windows do.
+    .onAppear { NSApp.activate(ignoringOtherApps: true) }
   }
 }
 

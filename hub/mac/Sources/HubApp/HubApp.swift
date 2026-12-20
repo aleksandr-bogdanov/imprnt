@@ -2,14 +2,15 @@ import AppKit
 import HubKit
 import SwiftUI
 
-// The Mac app (page 223): a menu bar item and one window, drawn with SwiftUI and AppKit only (MA01 MA04).
+// The Mac app (page 223): a menu bar item with the Mac's own menu, and one window, Hub Control, drawn with SwiftUI
+// and AppKit only (MA01 MA04).
 
 @main struct HubApp: App {
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var app = AppModel.shared
 
   var body: some Scene {
-    Window(Lines.macAppName, id: "main") {
+    Window(Lines.macHubControl, id: "main") {
       MainWindow()
         .environment(app)
     }
@@ -17,12 +18,12 @@ import SwiftUI
     .commands { HubCommands(app: app) }
 
     MenuBarExtra {
-      MenuPanel()
+      HubMenu()
         .environment(app)
     } label: {
       MenuIcon(app: app)
     }
-    .menuBarExtraStyle(.window)
+    .menuBarExtraStyle(.menu)
 
     Settings {
       AppSettings()

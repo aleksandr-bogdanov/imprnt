@@ -18,7 +18,6 @@ struct MainWindow: View {
     } detail: {
       Detail()
     }
-    .tint(.board)
     .onAppear {
       app.openMain = { openWindow(id: "main") }
       // Started at login, the app stays in the menu bar: the window the Mac opens at launch is closed at once.

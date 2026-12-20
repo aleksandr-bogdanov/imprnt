@@ -48,7 +48,7 @@ struct ChatHead: View {
             if let asOf = view.state.asOf { Text(verbatim: asOf).font(.caption).foregroundStyle(.secondary).fixedSize() }
             if let again = view.state.readAgain {
               ControlButton(control: .link(again), model: model, source: "state/" + again.id)
-                .buttonStyle(BoardLinkStyle())
+                .buttonStyle(.link)
                 .font(.caption)
                 .fixedSize()
             }
@@ -89,7 +89,7 @@ struct HistoryList: View {
           Button { Task { await model.move(to: "/chats/\(view.chat)?before=\(older)") } } label: {
             Label(Lines.macOlder, systemImage: "chevron.up")
           }
-          .buttonStyle(BoardLinkStyle())
+          .buttonStyle(.link)
           .frame(maxWidth: .infinity)
         }
         if let moved = history?.moved {
@@ -116,7 +116,7 @@ struct HistoryList: View {
           Button { Task { await model.move(to: "/chats/\(view.chat)") } } label: {
             Label(Lines.macNewest, systemImage: "chevron.down")
           }
-          .buttonStyle(BoardLinkStyle())
+          .buttonStyle(.link)
           .frame(maxWidth: .infinity)
         }
       }
@@ -143,7 +143,7 @@ struct MessageRow: View {
     HStack(alignment: .top, spacing: 10) {
       Image(systemName: message.hub ? "circle.hexagongrid.fill" : "person.crop.circle.fill")
         .font(.title2)
-        .foregroundStyle(message.hub ? Color.board : Color.secondary)
+        .foregroundStyle(message.hub ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
       VStack(alignment: .leading, spacing: 4) {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           Text(verbatim: message.who).font(.body.weight(.semibold))

@@ -5,6 +5,15 @@ import Observation
 // The app's state: the Board it reaches, what the Board says about itself, the summary the menu bar and the
 // notifications are drawn from, the window's place, and this Mac's Hub programs.
 
+/// A thing waiting for a person, as the menu names it: its Status row's id, its name, its controls, and the page it is
+/// shown on.
+struct Waiting: Identifiable {
+  let id: String
+  let title: String
+  let controls: [Control]
+  let path: String
+}
+
 enum Place: Hashable {
   case page(String)
   case thisMac
@@ -39,10 +48,10 @@ enum Place: Hashable {
   @ObservationIgnored var openMain: (() -> Void)?
   /// Started by the login item: the app starts in the menu bar, with no window (MA25).
   @ObservationIgnored var startHidden = false
-  /// Whether the menu bar's panel is open: This Mac's programs are read while it or This Mac shows them.
-  var panelOpen = false {
-    didSet { if panelOpen { Task { await readServices() } } }
-  }
+  /// The thing waiting that Show in Hub Control asked Status to bring into view.
+  var focus: String?
+  /// Whether the menu bar item's menu is open: This Mac's programs are read while it or This Mac shows them.
+  private var menuOpen = false
   /// The presses under way, by Board, route and fields, wherever they were sent from: the window, the panel or a
   /// notification. The same press is never sent twice at once.
   private(set) var inFlight: Set<String> = []
@@ -76,6 +85,7 @@ enum Place: Hashable {
     guard !started else { return }
     started = true
     alerts.start(app: self)
+    watchMenu()
     if let opening = UserDefaults.standard.string(forKey: "openPage") { openAtLaunch(opening) }
     Task {
       if let kept = remembered.address { await use(kept) } else { await find() }
@@ -87,11 +97,13 @@ enum Place: Hashable {
         await look()
       }
     }
-    // This Mac's programs, read every 15 seconds while something shows them: each read runs the Hub's program.
+    // This Mac's programs, read once for the menu, then every 15 seconds while something shows them: each read runs
+    // the Hub's program.
     Task {
+      await readServices()
       while true {
         try? await Task.sleep(for: .seconds(15))
-        if panelOpen || place == .thisMac || place == .logs { await readServices() }
+        if menuOpen || place == .thisMac || place == .logs { await readServices() }
       }
     }
   }
@@ -291,25 +303,91 @@ enum Place: Hashable {
   }
 
   /// A press from a notification: the same press, sent only to the Board the notification came from, its line
-  /// notified when it is refused or not sent (MA18). After a cold start it waits for the Board's first answer.
-  func pressFromNotification(_ action: Action, board: String) async {
+  /// notified under the thing's name when it is refused or not sent (MA18). After a cold start it waits for the Board's
+  /// first answer.
+  func pressFromNotification(_ action: Action, board: String, about thing: String) async {
     for _ in 0..<40 where client == nil || (meta == nil && outage == nil) {
       try? await Task.sleep(for: .milliseconds(500))
     }
-    guard let client, let address else { alerts.say(Lines.macCannotReach); return }
-    guard address.shown == board else { alerts.say(Lines.macOtherBoard(address: board)); return }
+    guard let client, let address else { alerts.say(Lines.macCannotReach, about: thing); return }
+    guard address.shown == board else { alerts.say(Lines.macOtherBoard(address: board), about: thing); return }
     guard begin(action, on: address) else { return }
     let pressed = await client.press(action)
     end(action, on: address)
     switch pressed {
-    case .answer(.said(let notice)) where notice.refused: alerts.say(notice.said)
-    case .answer(.page(let v)) where v.base.notice?.refused == true: alerts.say(v.base.notice!.said)
-    case .answer(.error(_, let words)): alerts.say(words)
+    case .answer(.said(let notice)) where notice.refused: alerts.say(notice.said, about: thing)
+    case .answer(.page(let v)) where v.base.notice?.refused == true: alerts.say(v.base.notice!.said, about: thing)
+    case .answer(.error(_, let words)): alerts.say(words, about: thing)
     case .answer: break
-    case .noAnswer: alerts.say(Lines.macPressNoAnswer)
-    case .notSent: alerts.say(outage?.line(address) ?? Lines.macCannotReach)
+    case .noAnswer: alerts.say(Lines.macPressNoAnswer, about: thing)
+    case .notSent: alerts.say(outage?.line(address) ?? Lines.macCannotReach, about: thing)
     }
     await look()
+  }
+
+  // MARK: - The menu bar item's menu
+
+  /// The things waiting, as Status counts them: warnings that offer a press or a step, questions, cut-off turns (MA08).
+  var waiting: [Waiting] {
+    guard let s = summary else { return [] }
+    let warnings = s.warnings.filter(\.waits).map { Waiting(id: $0.id, title: $0.what, controls: $0.controls, path: "/") }
+    let asks = s.asks.map { Waiting(id: $0.id, title: $0.title, controls: $0.controls, path: "/") }
+    // A cut-off turn is shown on its chat's page, where it is answered.
+    let cutOff = s.cutOff.map { c in
+      let link = c.controls.compactMap { if case .link(let l) = $0, !l.browser { l } else { nil } }.first
+      return Waiting(id: c.id, title: c.title, controls: c.controls, path: link?.path ?? "/")
+    }
+    return warnings + asks + cutOff
+  }
+
+  /// A press from the menu: Status's same press, under the same control, so its line stands beside that control in the
+  /// window; the menu has closed, so a line other than done is also notified under the thing's name (MA08 MA28).
+  func pressFromMenu(_ action: Action, on thing: Waiting) {
+    if let ask = action.confirm, !confirmed(ask, action) { return }
+    let source = thing.id + "/" + action.id
+    let status = page("/")
+    Task {
+      await status.press(action, source: source)
+      if let notice = status.said[source], notice.code != .done { alerts.say(notice.said, about: thing.title) }
+    }
+  }
+
+  /// The Board's yes for a press from the menu, asked in the Mac's own alert, worded as the Board's (MA14).
+  private func confirmed(_ ask: String, _ action: Action) -> Bool {
+    NSApp.activate(ignoringOtherApps: true)
+    let alert = NSAlert()
+    alert.messageText = ask
+    alert.addButton(withTitle: action.label).hasDestructiveAction = action.style == .danger
+    alert.addButton(withTitle: Lines.macCancel)
+    return alert.runModal() == .alertFirstButtonReturn
+  }
+
+  /// Show in Hub Control: the window at the thing waiting, Status scrolled to it or the chat's page.
+  func show(_ thing: Waiting) {
+    if thing.path == "/" { focus = thing.id }
+    open(thing.path)
+  }
+
+  /// The menu reads what it shows as it opens: Status for its Check again, the summary, and This Mac's programs, each
+  /// read again, which starts nothing (BD65). Menus are the system's, so their opening is the system's notification.
+  private func watchMenu() {
+    let center = NotificationCenter.default
+    center.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: .main) { note in
+      // A menu's tracking starts at its root; any of the app's menus opening reads again, which costs only a read.
+      guard (note.object as? NSMenu)?.supermenu == nil else { return }
+      MainActor.assumeIsolated {
+        self.menuOpen = true
+        Task {
+          if self.pages["/"]?.view == nil { await self.page("/").read(again: true) }
+          await self.look()
+          await self.readServices()
+        }
+      }
+    }
+    center.addObserver(forName: NSMenu.didEndTrackingNotification, object: nil, queue: .main) { note in
+      guard (note.object as? NSMenu)?.supermenu == nil else { return }
+      MainActor.assumeIsolated { self.menuOpen = false }
+    }
   }
 
   func notificationsChanged() { notificationsAllowed = alerts.allowed }
