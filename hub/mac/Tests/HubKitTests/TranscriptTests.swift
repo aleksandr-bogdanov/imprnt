@@ -13,17 +13,26 @@ import Testing
   @Test func olderPagesAddToTheConversationOldestFirst() throws {
     let latest = try history("chat-open")
     var t = Transcript()
+    t.read(latest.messages)
     #expect(t.next(latest: latest.older) == latest.older)
-    let shown = t.messages(latest: latest.messages)
-    #expect(shown.map(\.id) == latest.messages.reversed().map(\.id))
+    #expect(t.messages.map(\.id) == latest.messages.reversed().map(\.id))
 
     let before = try history("chat-before")
     t.took(before.messages, next: before.older)
-    let all = t.messages(latest: latest.messages)
-    #expect(Set(all.map(\.id)) == Set(latest.messages.map(\.id) + before.messages.map(\.id)))
-    #expect(all.map(\.at) == all.map(\.at).sorted())
+    #expect(Set(t.messages.map(\.id)) == Set(latest.messages.map(\.id) + before.messages.map(\.id)))
+    #expect(t.messages.map(\.at) == t.messages.map(\.at).sorted())
     // Once a page was fetched, the next starts where that page ends, not where the latest read does.
     #expect(t.next(latest: latest.older) == before.older)
+  }
+
+  @Test func aMessageThatLeavesTheLatestPageStays() throws {
+    let latest = try history("chat-open").messages
+    var t = Transcript()
+    t.read(latest)
+    // A new message arrives: the latest page moves on by one and its oldest message falls out of it.
+    t.read(Array(latest.dropLast()))
+    #expect(t.messages.count == latest.count)
+    #expect(t.messages.first?.id == latest.last?.id)
   }
 
   @Test func theLatestReadWinsForAMessageInBoth() throws {
@@ -31,14 +40,16 @@ import Testing
     var t = Transcript()
     var stale = latest.messages[1]
     stale.answer = nil
-    t.took([stale], next: nil)
-    let shown = t.messages(latest: latest.messages)
-    #expect(shown.filter { $0.id == stale.id }.count == 1)
-    #expect(shown.first { $0.id == stale.id }?.answer != nil)
+    t.read([stale])
+    t.read(latest.messages)
+    #expect(t.messages.filter { $0.id == stale.id }.count == 1)
+    #expect(t.messages.first { $0.id == stale.id }?.answer != nil)
   }
 
   @Test func aDayIsShownWhereItChanges() throws {
-    let shown = Transcript().messages(latest: try history("chat-open").messages)
+    var t = Transcript()
+    t.read(try history("chat-open").messages)
+    let shown = t.messages
     let segments = Transcript.segments(shown)
     #expect(segments.first?.day == true)
     for (i, s) in segments.enumerated().dropFirst() {

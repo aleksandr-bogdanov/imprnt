@@ -4,35 +4,34 @@ import Foundation
 // the text. A read again changes only the segments that differ, so what the reader selected and where they scrolled
 // stay where they were.
 
-/// The messages of one chat loaded so far: the older pages fetched on request, and the latest read, which the page
-/// reads again every few seconds. Older pages accumulate, so "the whole conversation" is everything loaded.
+/// The messages of one chat loaded so far: every read of the latest page and every older page fetched on request,
+/// kept by id. A message that falls out of the latest page as new ones arrive stays, so "the whole conversation" is
+/// everything loaded.
 public struct Transcript: Sendable, Hashable {
-  public private(set) var older: [Message] = []
+  public private(set) var kept: [String: Message] = [:]
   /// Where the next older page starts, once one was fetched; before that the latest read's own.
   private var cursor: String?
   private var fetched = false
 
   public init() {}
 
-  /// The conversation oldest first: the older pages, then the latest read (sent newest first), which wins for a
-  /// message in both.
-  public func messages(latest: [Message]) -> [Message] {
-    var byID: [String: Message] = [:]
-    for m in older { byID[m.id] = m }
-    for m in latest { byID[m.id] = m }
-    return byID.values.sorted { ($0.at, $0.message) < ($1.at, $1.message) }
+  /// A read of the latest page: its messages kept, a changed one replacing what was kept.
+  public mutating func read(_ latest: [Message]) {
+    for m in latest { kept[m.id] = m }
   }
 
-  /// Where the next older page starts, or nil when there is none.
-  public func next(latest older: String?) -> String? { fetched ? cursor : older }
-
-  /// An older page read: its messages kept, and its own cursor for the page before it.
+  /// An older page fetched: its messages kept, and its own cursor for the page before it.
   public mutating func took(_ page: [Message], next: String?) {
-    let known = Set(older.map(\.id))
-    older += page.filter { !known.contains($0.id) }
+    for m in page where kept[m.id] == nil { kept[m.id] = m }
     cursor = next
     fetched = true
   }
+
+  /// The conversation oldest first.
+  public var messages: [Message] { kept.values.sorted { ($0.at, $0.message) < ($1.at, $1.message) } }
+
+  /// Where the next older page starts, or nil when there is none.
+  public func next(latest older: String?) -> String? { fetched ? cursor : older }
 
   /// One message as the text draws it: with the day above it when the day changes.
   public struct Segment: Sendable, Hashable {

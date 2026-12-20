@@ -87,9 +87,9 @@ private struct NeedsStrip: View {
           VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
               if download { ProgressView().controlSize(.mini) }
-              Text(markdown: item.title).fontWeight(.medium)
-              Text(markdown: item.lines.joined(separator: " ")).foregroundStyle(.secondary)
-              Spacer(minLength: 8)
+              // One paragraph, so a narrow pane wraps it as text rather than as two columns.
+              (Text(markdown: item.title).fontWeight(.medium) + Text(verbatim: " ") + Text(markdown: item.lines.joined(separator: " ")).foregroundStyle(.secondary))
+                .frame(maxWidth: .infinity, alignment: .leading)
               ForEach(item.controls) { ControlButton(control: $0, model: model, source: "need/" + item.id + "/" + $0.id).controlSize(.small) }
             }
             .textSelection(.enabled)

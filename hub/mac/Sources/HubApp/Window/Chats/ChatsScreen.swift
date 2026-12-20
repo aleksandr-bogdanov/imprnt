@@ -17,6 +17,9 @@ struct ChatsScreen: View {
     let list = app.page(Place.chats.path!)
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
+    // The split lies inside the sidebar's and the inspector's edges: across them, each pane's share of the window
+    // would count toward its minimum and force the window wider than the screen.
+    GeometryReader { g in
     HSplitView {
       Group {
         if list.view == nil { PageContent(model: list) } else { ChatsList(model: list, query: query, handle: handle) }
@@ -24,11 +27,15 @@ struct ChatsScreen: View {
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))
       .readsAgain(list)
-      .frame(minWidth: 280, idealWidth: 380, maxWidth: 640)
+      .frame(minWidth: 260, idealWidth: 300, maxWidth: 420)
       Group {
         if let chat { ChatPane(model: chat, handle: handle).id(ObjectIdentifier(chat)) } else { NoSelection() }
       }
       .frame(minWidth: 320, maxWidth: .infinity)
+    }
+    .padding(.leading, g.safeAreaInsets.leading)
+    .padding(.trailing, g.safeAreaInsets.trailing)
+    .ignoresSafeArea(.container, edges: .horizontal)
     }
     .hubInspector("chats", tabs: ChatInspector.tabs) { tab in
       if let chat, let view { ChatInspector(model: chat, view: view, tab: tab) } else { NoSelection() }

@@ -72,13 +72,16 @@ import Observation
   /// A page a press elsewhere answered with: shown as read now.
   func show(_ next: Page) {
     view = next; readAt = .now; outage = nil; refused = nil; everRead = true
+    keep(next)
+  }
+
+  /// A chat's latest messages join those loaded, by id (MA26).
+  private func keep(_ next: Page) {
+    if case .chat(let v) = next { transcript.read(v.history?.messages ?? []) }
   }
 
   /// A chat's conversation oldest first: the older pages fetched, then the latest read.
-  var messages: [Message] {
-    guard case .chat(let v)? = view else { return [] }
-    return transcript.messages(latest: v.history?.messages ?? [])
-  }
+  var messages: [Message] { transcript.messages }
 
   /// Where the next older page of a chat starts, or nil when there is none.
   var older: String? {
@@ -152,6 +155,7 @@ import Observation
         Task { await read(again: true) }
         return
       }
+      keep(next)
       if case .status(let top) = next, top.topOnly, case .status(let shown) = view {
         view = .status(shown.merging(top: top))
       } else {

@@ -71,10 +71,10 @@ struct ChatsList: View {
     let sections = sections
     Table(of: ChatEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.chatsColChat, value: \.name) { NameCell(entry: $0) }
-        .width(min: 120, ideal: 170)
+        .width(min: 90, ideal: 130)
         .customizationID("chat")
       TableColumn(Lines.chatsColState, value: \.rank) { StateCell(entry: $0, busy: busy($0)) }
-        .width(min: 70, ideal: 110)
+        .width(min: 60, ideal: 90)
         .customizationID("state")
       TableColumn(Lines.chatsColLast, value: \.last, comparator: EmptyLast<String>()) { e in
         Text(verbatim: e.last.map { app.formats.time($0) } ?? "")
@@ -82,7 +82,7 @@ struct ChatsList: View {
           .foregroundStyle(.secondary)
           .help(e.last.map { app.formats.full($0) } ?? "")
       }
-      .width(min: 60, ideal: 96)
+      .width(min: 60, ideal: 100)
       .customizationID("last")
       TableColumn(Lines.macColEngine, value: \.engine) { Text(verbatim: $0.engine) }
         .width(min: 60, ideal: 90)
@@ -133,7 +133,7 @@ struct ChatsList: View {
     }
     .onChange(of: selection) { pick() }
     .onChange(of: app.chat, initial: true) { follow() }
-    .onChange(of: rows) { follow() }
+    .onChange(of: rows.contains { $0.chat == app.chat }) { follow() }
   }
 
   // MARK: - Rows
