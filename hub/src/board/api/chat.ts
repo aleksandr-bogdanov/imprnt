@@ -9,7 +9,7 @@ import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
 import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
-import { QUIET_KINDS, STATES, agentState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
+import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, STATES, agentState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
 import { link, ln, noticeOf, plain, press } from "./kit.ts";
 import type { ChatView, Control, Fact, Form, Input, Item, Message, State } from "./types.ts";
 
@@ -172,6 +172,20 @@ function compactionOf(page: Page, s: Settings, d: ChatPageData): Form {
   };
 }
 
+/** When it is harvested, a pick of three with what the current one does, and its own longer time limit (HV05 HV15). */
+function harvestOf(page: Page, s: Settings, d: ChatPageData): ChatView["harvest"] {
+  const c = d.chat;
+  const mode = c.harvest_mode ?? "nightly";
+  return {
+    form: { id: "harvest", title: ln(page, "chatHarvestHeading"), pick: true, submit: save(page, `/chats/${c.id}/harvest`),
+      inputs: [{ id: "mode", name: "mode", label: ln(page, "chatHarvestHeading"), kind: "segmented", value: [mode], choices: HARVEST_MODES.map(([value, key]) => ({ value, label: ln(page, key) })) }] },
+    now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }),
+    limit: { id: "harvest-limit", title: ln(page, "chatHarvestLimit"), submit: save(page, `/chats/${c.id}/harvest-limit`),
+      inputs: [{ id: "limit", name: "limit", label: ln(page, "chatHarvestLimit"), kind: "text", value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
+        placeholder: String(s.harvestLimit), help: ln(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit }) }] },
+  };
+}
+
 /** Its history, newest first, and its slowest answers with what the Hub said meanwhile (BD40 BD41 BD57). */
 function historyOf(page: Page, d: ChatPageData): Pick<ChatView, "history" | "slowest"> {
   const cut = new Set((d.cutOff ?? []).flatMap((q) => q.message === null ? [] : [q.message]));
@@ -226,6 +240,7 @@ export function chatView(i: ChatInput): ChatView {
     setup: setupOf(page, i.home, i.programs, i.agents, d),
     change: changeOf(page, i.agents, d),
     compaction: compactionOf(page, i.settings, d),
+    harvest: harvestOf(page, i.settings, d),
     ...(i.tools ? { tools: link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, true) } : {}),
     ...(i.downloads?.length ? { downloads: i.downloads.map((x, n) => ({ id: `download:${n}`, title: ln(page, "stillDownloading", {
       kind: ln(page, KIND_NAMES[x.kind]), time: time(page, new Date(x.received_at)), tries: x.tries, cause: x.cause ?? ln(page, "causeUnknown") }), controls: [] })) } : {}),

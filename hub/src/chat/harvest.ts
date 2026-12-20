@@ -43,7 +43,7 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
 
 /** The harvest's own lines, which say nothing of a person: a harvest that read them would find new talk in its own report (HV07). */
 export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing",
-  "lineHarvestFailedAgain", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
+  "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
 /** The Hub's posts a harvest never reads. */
 export const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",

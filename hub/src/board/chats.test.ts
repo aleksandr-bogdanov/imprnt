@@ -289,3 +289,25 @@ test("[CH41] Compact on a chat's Board page compacts it, offering the harvest fi
   await press(h, "compact-first", "Compact without");
   expect(await until(h, async () => !!(await chatNamed(h, "Recipes"))!.compacted_at)).toBe(true);
 }, SLOW);
+
+test("[HV05] a chat's Board page sets when it is harvested: three choices, the current one pressed, with what it does", async () => {
+  const { h, mara } = await household();
+  const diary = await h.chat(mara.id, "discord", "Diary");
+  const b = await testBoard(h.t);
+  const pressed = (html: string) => [...html.matchAll(/<button type="submit" name="mode" value="(\w+)" aria-pressed="true"/g)].map((m) => m[1]);
+  let page = await b.get(`/chats/${diary.id}`);
+  expect(pressed(page.html)).toEqual(["nightly"]);
+  expect(page.text).toContain("Every night Only before a compact Never Saved to the vault every day at 03:00, before a compact, after an engine change and whenever someone asks in the chat.");
+  page = await b.post(`/chats/${diary.id}/harvest`, { mode: "compact" });
+  expect(page.text).toContain("Diary is harvested only before a compact now.");
+  expect(pressed(page.html)).toEqual(["compact"]);
+  expect(page.text).toContain("Not saved at 03:00. Saved to the vault before a compact, after an engine change and whenever someone asks in the chat.");
+  page = await b.post(`/chats/${diary.id}/harvest`, { mode: "never" });
+  expect(page.text).toContain("Diary is never harvested now.");
+  expect(pressed(page.html)).toEqual(["never"]);
+  expect(page.text).toContain("Never harvested, also when someone asks in the chat, before a compact or after an engine change.");
+  page = await b.post(`/chats/${diary.id}/harvest`, { mode: "nightly" });
+  expect(page.text).toContain("Diary is harvested every night now.");
+  expect((await chatNamed(h, "Diary"))!.harvest_mode).toBe("nightly");
+  expect((await b.post(`/chats/${diary.id}/harvest`, { mode: "sometimes" })).status).toBe(404);
+}, SLOW);

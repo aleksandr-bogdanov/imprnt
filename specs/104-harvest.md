@@ -8,7 +8,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 - A person or an agent starts it through Core's **Harvest tool**, with `start` and then `finish`. **Code, not the model, decides** whether it worked. `HV20`
 - A harvest is **all or nothing**. It writes **its own git branch** of the vault, and Core **merges** the branch only when **everything saved** and the check found no new problem. Otherwise **nothing is merged** and the next harvest reads the same messages. It **never deletes** a note. `HV19` `HV22` `HV33` `HV34` `HV35`
 - A person can ask to **harvest again from a point** they name, such as "since Monday". **When a message is older than what a note says, the note stays as it is**, and the model checks the Undo tool for what the person undid before it saves a fact again. `HV37` `HV38`
-- **With the Hub**, the Hub harvests **every chat at 3:00**, **one chat after another**, and **immediately** when a person asks in any words. A harvest gives its slot to a person's message, and runs again later. The chat shows a line with **Show changes** and **Undo**, and a failure shows on the Board. See the last section. `HV01` `HV02` `HV03` `HV13` `HV39`
+- **With the Hub**, the Hub harvests **every chat at 3:00**, unless the chat is set to harvest **only before a compact** or **never**, **one chat after another**, and **immediately** when a person asks in any words. A harvest gives its slot to a person's message, and runs again later. The chat shows a line with **Show changes** and **Undo**, and a failure shows on the Board. See the last section. `HV01` `HV02` `HV03` `HV13` `HV39`
 
 Words on this page:
 - **Vault**: the person's notes, as files in a git repository. **imprnt Core** (Core) keeps it.
@@ -134,6 +134,7 @@ The build turns each of these into an automated test.
 - The working copy held a full copy of every raw record → large ones are linked, `HV33` (16 Dec)
 - A harvest switch for each person, and Approve to turn it back on → harvesting is always on, and never harvest is set only on the chat's Board page, `HV27` `HV31` `HV05` `HV06` (19 Dec)
 - A compact by setting harvests every chat first → a chat set to never harvest is never harvested: not before a compact or after an engine change either, `HV05` `HV32` (20 Dec)
+- A chat's harvest a two-way switch, harvested or never harvested → three choices: every night, only before a compact, or never, `HV05` `HV01` `HV28` `HV31` (20 Dec)
 - Trimmed to behaviour: the merge guards that repeat `HV33` and the open duplicate question; the branch deleted at the end; why an unreadable file fails `HV21`; `HV37` restating [`IG45`](101-save-a-note.md), with its Hub line and row; the Hub `HV38` line → `HV38` and `HV25`; the compact exception said once in `HV33`; Undo and alert lines → [`X32`](000-everywhere.md) [`X37`](000-everywhere.md); the Approve buttons → [`AP`](212-approve.md); the "What do people see?" paragraph → [`X03`](000-everywhere.md) (29 Nov)
 
 </details>
@@ -148,10 +149,10 @@ Words with the Hub:
 
 ```mermaid
 flowchart TD
-  HV01["`**3:00**, or a person **asks to harvest**, maybe **from a point** and **with a model** they name`"] --> HV05{"`Is this chat set to **never harvest**?`"}
-  HV05 -- "yes, and 3:00 started it" --> HV05b["`**Skipped**`"]
-  HV05 -- "yes, and a person asked" --> HV06["`The chat says so and points to its **Board page**`"]
-  HV05 -- no --> HV25{"`Is it the **3:00** harvest, with the plan at the **background work threshold**?`"}
+  HV01["`**3:00**, or a person **asks to harvest**, maybe **from a point** and **with a model** they name`"] --> HV05{"`What is this chat's **harvest** set to?`"}
+  HV05 -- "never, or only before a compact, and 3:00 started it" --> HV05b["`**Skipped**`"]
+  HV05 -- "never, and a person asked" --> HV06["`The chat says so and points to its **Board page**`"]
+  HV05 -- "every night, or only before a compact and a person asked" --> HV25{"`Is it the **3:00** harvest, with the plan at the **background work threshold**?`"}
   HV25 -- yes --> HV25b["`**Skipped** until the next 3:00, and the chat says so`"]
   HV25 -- no --> HV33{"`Is a harvest of **another chat** running?`"}
   HV33 -- yes --> HV33b["`It **waits its turn**`"] --> HV33
@@ -177,7 +178,7 @@ flowchart TD
 
 ### When does it run?
 
-- **When** 3:00 household time passes, every chat with new messages is harvested. **The Board** sets the time. ✅ `HV01`
+- **When** 3:00 household time passes, every chat set to harvest **every night** that has new messages is harvested. **The Board** sets the time. ✅ `HV01`
 - **The Hub harvests one chat at a time.** A harvest starts when the one before it has ended, so a chat's harvest may wait for another chat's. ✅ `HV33`
 - **When** a person asks a Hub chat to harvest, in any words and any language, the chat's model starts **the Hub's harvest**, with its lines, Board error and stops. ✅ `HV02`
 - **When** a person asks for a harvest, the Hub **answers immediately**: **"Harvesting this chat to the vault."** ✅ `HV03` `HV26`
@@ -185,8 +186,12 @@ flowchart TD
 - **If** the plan is at the background work threshold, the **3:00 harvest** of a chat is **skipped** until the next 3:00, and the chat says so. A harvest a person asks for **runs anyway**. ✅ `HV25`
 - An archived chat is still harvested. While a chat archives, moves or is deleted, its harvest **waits**. A move runs its own harvest first, before it starts, unless the chat is set to never harvest ([`MV`](220-move-a-chat.md)). ⚠️ `HV29`
 - **If** the Hub was down at 3:00, it harvests when it starts. ✅ `HV04`
-- **Harvesting is always on** for every person, with their harvest model. The only way to keep a chat out is **never harvest** (`HV05`). ✅ `HV31`
-- A chat set to **never harvest** is **never harvested, by anything**: not at 3:00, not when a person asks, not before a compact ([`CH43`](204-chats.md) [`CH49`](204-chats.md)) and not after an engine change ([`EN22`](207-engines-and-presets.md)). A compact of such a chat leaves its talk out of the vault. It is set **only on the chat's page on the Board**. ✅ `HV05`
+- **Harvesting is always on** for every person, with their harvest model. The only way to harvest a chat less is its own **harvest** choice (`HV05`). ✅ `HV31`
+- Each chat's **harvest** is one of three choices, set **only on the chat's page on the Board**: ✅ `HV05`
+  - **Every night**, the default: the 3:00 harvest, a person's ask, before a compact and after an engine change.
+  - **Only before a compact**, for a chat whose talk should reach the vault without a harvest every night: no 3:00 harvest. It is harvested when it is about to lose its talk, before a compact ([`CH43`](204-chats.md) [`CH49`](204-chats.md)) and after an engine change ([`EN22`](207-engines-and-presets.md)), and **when a person asks**.
+  - **Never**, below.
+- A chat set to **never harvest** is **never harvested, by anything**: not at 3:00, not when a person asks, not before a compact ([`CH43`](204-chats.md) [`CH49`](204-chats.md)) and not after an engine change ([`EN22`](207-engines-and-presets.md)). A compact of such a chat leaves its talk out of the vault. ✅ `HV05`
 - **When** a person asks to harvest such a chat, the chat says it is set to never harvest and links its Board page. Nothing is harvested. ✅ `HV06`
 - **When** a compact by setting is due ([`CH49`](204-chats.md)), a chat not set to never harvest (`HV05`) is **harvested first**, even at the background work threshold. Its saves show in the chat's write line (`HV13`). **If** that harvest fails, the compact does not happen, and the chat says why. ✅ `HV32`
 
@@ -212,7 +217,7 @@ flowchart TD
 - The Board shows an **error** for a failed harvest. The error stays until a later harvest of that chat works ([`X06`](000-everywhere.md)). ✅ `HV22`
 - After a failed harvest, **the next harvest reads the same messages**. ✅ `HV36`
 - Each failure reason is either **tries again** or **needs a person**, as the list of failure reasons below says. **Needs a person**: the chat is not harvested again until a person presses **Try again** on the Board's error. ⚠️ `HV36`
-- The Board **warns** when a chat's oldest unharvested message is **more than 2 days old**. ✅ `HV28`
+- The Board **warns** when a chat's oldest unharvested message is **more than 2 days old**. A chat set to harvest only before a compact, or never, gets no such warning: its talk waits by its own choice. ✅ `HV28`
 
 <details><summary>The failure reasons</summary>
 
@@ -236,6 +241,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A request to harvest again | Harvesting this chat again from {point}, with {model}. | `HV38` |
 | Nothing to save | Nothing worth keeping this time. You can ask me to read it again from any point, with another model. | `HV14` `HV38` |
 | Failed, tries again | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again at {time}. | `HV22` `HV36` |
+| Failed, tries again, a chat harvested only before a compact | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again before this chat is compacted. | `HV22` `HV36` `HV05` |
 | Failed, needs a person | The harvest has failed because {reason}. Nothing was saved. It will not try again until someone presses Try again on the Board. | `HV22` `HV36` |
 | Failed, ran too long | The harvest has failed because it ran past {time}. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again. | `HV15` `HV36` |
 | Board, failed | **A harvest failed**, the reason, and a **Try again** button. It goes when a later harvest of the chat works. | `HV22` `HV36` |
@@ -244,7 +250,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Harvest time | When the daily harvest runs. | 3:00, household time | Board |
-| Never harvest | Keeps one chat out of every harvest, also before a compact and after an engine change. | off: the chat is harvested | each chat, Board |
+| Harvest | When this chat is harvested: every night; only before a compact, after an engine change and when a person asks; or never, not even then. | every night | each chat, Board |
 | Harvest model | The model that harvests this person's chats. | the model of their chats | each person, Board |
 | Report alert | Whether the line of a daily harvest that saved notes comes with a notification ([`X32`](000-everywhere.md)). | on | each person, Board |
 | Silence stop | The Hub stops a harvester that is silent this long. | 5 minutes | Board |
@@ -257,6 +263,7 @@ Acceptance tests with the Hub:
 - Let two chats have new messages before 3:00: the second chat's harvest starts after the first one has ended.
 - Ask a chat to **harvest**, in your own words: an answer comes immediately.
 - Set a chat to **never harvest** and ask it to harvest: it says the chat is set to never harvest and links its Board page.
+- Set a chat to harvest **only before a compact** and let 3:00 pass: it gets no harvest line. Ask it to harvest: it harvests. Fill it past its compaction setting: it harvests, then compacts.
 - On the default model on a Raspberry Pi, ask a chat with a day of talk to harvest: it finishes inside the time limit and names its notes.
 - Write in a chat while its harvest runs: the answer comes as fast as usual.
 - Fill a chat past its compaction setting and write while the harvest before the compact runs: the card says the chat is compacting, and the answer comes after the compact.

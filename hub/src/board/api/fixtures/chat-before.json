@@ -410,6 +410,72 @@
         }
       ]
     },
+    "harvest": {
+      "form": {
+        "id": "harvest",
+        "title": "Harvest",
+        "pick": true,
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/chats/5/harvest",
+          "fields": {},
+          "style": "primary"
+        },
+        "inputs": [
+          {
+            "id": "mode",
+            "name": "mode",
+            "label": "Harvest",
+            "kind": "segmented",
+            "value": [
+              "nightly"
+            ],
+            "choices": [
+              {
+                "value": "nightly",
+                "label": "Every night"
+              },
+              {
+                "value": "compact",
+                "label": "Only before a compact"
+              },
+              {
+                "value": "never",
+                "label": "Never"
+              }
+            ]
+          }
+        ]
+      },
+      "now": "Saved to the vault every day at 03:00, before a compact, after an engine change and whenever someone asks in the chat.",
+      "limit": {
+        "id": "harvest-limit",
+        "title": "Harvest time limit, in minutes",
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/chats/5/harvest-limit",
+          "fields": {},
+          "style": "primary"
+        },
+        "inputs": [
+          {
+            "id": "limit",
+            "name": "limit",
+            "label": "Harvest time limit, in minutes",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "placeholder": "60",
+            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts."
+          }
+        ]
+      }
+    },
     "tools": {
       "id": "tools",
       "type": "link",
