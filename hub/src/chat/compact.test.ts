@@ -987,7 +987,7 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   // Its talk is more than two days old now: the Board says why it is behind.
   const behind = await h.sql`select what from warnings where kind = 'harvest-behind'` as any[];
   expect(behind.length).toBe(1);
-  expect(behind[0].what).toMatchObject({ key: "harvestBehindWarning", slots: { reason: { key: "harvestWhyCheck" } } });
+  expect(behind[0].what).toMatchObject({ key: "harvestBehindWarning", slots: { chat: "Budget", reason: { key: "harvestWhyCheck" } } });
   // Past its time limit: the line says to give the chat a longer one.
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
   harvester.failure = { key: "harvestWhyPastLimit", slots: { time: "60 minutes" }, again: false };

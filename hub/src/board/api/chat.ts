@@ -10,7 +10,7 @@ import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
 import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
 import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, STATES, agentState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
-import { link, ln, noticeOf, plain, press } from "./kit.ts";
+import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
 import type { ChatView, Control, Fact, Form, Input, Item, Message, State } from "./types.ts";
 
 // A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 CH49 CH53 CT20 PC20 SL01): its state, the presses that
@@ -57,7 +57,7 @@ function headOf(page: Page, d: ChatPageData): { head: Control[]; headAbout?: str
   return { head, ...(restart ? { headAbout: ln(page, "chatRestartAbout") } : {}) };
 }
 
-/** What needs a person: a gone channel, a cut-off turn, its machine out of touch, the archived note, a move to cancel (CH53 CT20 BD55). */
+/** What needs a person: a gone channel, a cut-off turn, its machine out of touch, the archived note, a failed harvest, a move to cancel (CH53 CT20 BD55 HV36). */
 function needsOf(page: Page, d: ChatPageData): Item[] {
   const c = d.chat;
   const out: Item[] = [];
@@ -72,6 +72,12 @@ function needsOf(page: Page, d: ChatPageData): Item[] {
       controls: [link("status", ln(page, "chatOutOfTouchSee"), "/", false)] });
   }
   if (c.state === "archived") out.push({ id: "archived", title: ln(page, "chatArchivedNote"), controls: [] });
+  // A failed harvest, with why and Try again, until a later harvest of the chat works (HV22 HV36).
+  const f = c.harvest_failed;
+  if (f) {
+    out.push({ id: "harvest-failed", title: ln(page, "chatHarvestFailedLead"), lines: [`${sd(page, { key: f.key, ...(f.slots ? { slots: f.slots } : {}) })}.`, ln(page, f.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson")],
+      controls: [press("again", ln(page, "buttonTryAgain"), `/chats/${c.id}/harvest-again`)] });
+  }
   for (const m of d.moves) out.push({ id: `move:${m.id}`, title: m.label, controls: m.cancellable ? [press("cancel", ln(page, "buttonCancel"), `/jobs/${m.id}/stop`, {}, "quiet")] : [] });
   return out;
 }

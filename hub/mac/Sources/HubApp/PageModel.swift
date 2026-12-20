@@ -43,8 +43,8 @@ import Observation
   /// A form's id from the key its lines are kept under ("form:<id>").
   static func formID(_ key: String) -> String { key.hasPrefix("form:") ? String(key.dropFirst(5)) : key }
 
-  /// A path without its query: what drafts belong to.
-  static func page(_ path: String) -> String { String(path.split(separator: "?", maxSplits: 1).first ?? "") }
+  /// A path without its query or its place on the page: what drafts belong to, and which page it opens.
+  static func page(_ path: String) -> String { String(path.split(maxSplits: 1, whereSeparator: { $0 == "?" || $0 == "#" }).first ?? "") }
 
   /// Reads the page: a person's first read as an opening, every other one as a read again, which starts nothing
   /// (BD65). No read starts while a press waits for its answer, which shows the page as the press left it.

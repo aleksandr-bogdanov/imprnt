@@ -162,7 +162,7 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
     const f = chat.harvest_failed;
     const reason = f ? { key: f.key, ...(f.slots ? { slots: f.slots } : {}) } : { key: skipped ? "harvestBehindSkipped" as const : "harvestBehindNotRun" as const };
     const days = Math.floor(age / 86_400_000);
-    findings.push({ kind: "harvest-behind", subject: String(chat.id), what: { key: "harvestBehindWarning", slots: { age: line("backupAgeDays", { days }), reason } },
+    findings.push({ kind: "harvest-behind", subject: String(chat.id), what: { key: "harvestBehindWarning", slots: { chat: chat.name, age: line("backupAgeDays", { days }), reason } },
       todo: { key: "harvestBehindTodo", slots: { chat: chat.name } }, facts: [] });
   }
   await settleWarnings(d.sql, d.machine, ["harvest-behind"], findings, now);

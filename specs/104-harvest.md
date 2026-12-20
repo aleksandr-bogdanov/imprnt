@@ -245,7 +245,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Failed, needs a person | The harvest has failed because {reason}. Nothing was saved. It will not try again until someone presses Try again on the Board. | `HV22` `HV36` |
 | Failed, ran too long | The harvest has failed because it ran past {time}. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again. | `HV15` `HV36` |
 | Board, failed | **A harvest failed**, the reason, and a **Try again** button. It goes when a later harvest of the chat works. | `HV22` `HV36` |
-| Board, behind | Not harvested for {age}: {reason}. | `HV28` [`X18`](000-everywhere.md) |
+| Board, behind | {chat} not harvested for {age}: {reason}. | `HV28` [`X18`](000-everywhere.md) |
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|

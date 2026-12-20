@@ -52,7 +52,26 @@
       }
     ],
     "headAbout": "Restart ends its engine now; work in progress stops and does not carry on by itself.",
-    "needs": [],
+    "needs": [
+      {
+        "id": "harvest-failed",
+        "title": "A harvest failed:",
+        "lines": [
+          "Vault Check could not finish.",
+          "It is not tried again until you press Try again."
+        ],
+        "controls": [
+          {
+            "id": "again",
+            "type": "press",
+            "label": "Try again",
+            "path": "/chats/5/harvest-again",
+            "fields": {},
+            "style": "default"
+          }
+        ]
+      }
+    ],
     "agent": {
       "form": {
         "id": "kept",

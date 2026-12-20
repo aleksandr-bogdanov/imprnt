@@ -22,7 +22,7 @@ const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
   /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(slots-use|yes|remove-pending|update)$/, /^\/backup\/retry$/,
-  /^\/councils\/\d+\/finish$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit)$/,
+  /^\/councils\/\d+\/finish$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
 ];
 
 export interface ApiBoard<T> {

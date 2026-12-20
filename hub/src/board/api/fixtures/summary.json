@@ -60,7 +60,7 @@
               "2"
             ],
             "version": [
-              "6af9c8b227b99fb0"
+              "5e69fc0f110981f2"
             ],
             "from": [
               "status"
@@ -96,7 +96,7 @@
               "4"
             ],
             "version": [
-              "6af9c8b227b99fb0"
+              "5e69fc0f110981f2"
             ],
             "from": [
               "status"
@@ -211,7 +211,7 @@
               "daily"
             ],
             "attempt": [
-              "b3906c56-63fc-49da-92a6-f67ab1d7d80e"
+              "6edc74e1-db4c-422b-98a5-a4d425c49438"
             ]
           },
           "style": "default",
@@ -288,11 +288,41 @@
       "facts": [],
       "group": 2,
       "controls": []
+    },
+    {
+      "id": "pi/harvest-failed:5",
+      "key": "pi/harvest-failed:5",
+      "machine": "pi",
+      "kind": "harvest-failed",
+      "raisedAt": "2026-12-12T18:40:00.000Z",
+      "checkedAt": "2026-12-12T18:40:00.000Z",
+      "what": "A harvest of Recipes failed: Vault Check could not finish.",
+      "todo": "It is not tried again until you press Try again.",
+      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:40",
+      "facts": [],
+      "group": 0,
+      "controls": [
+        {
+          "id": "again",
+          "type": "press",
+          "label": "Try again",
+          "path": "/chats/5/harvest-again",
+          "fields": {},
+          "style": "default"
+        },
+        {
+          "id": "open",
+          "type": "link",
+          "label": "Open",
+          "path": "/chats/5#harvest",
+          "browser": false
+        }
+      ]
     }
   ],
   "asks": [
     {
-      "id": "join:80b52711-1a7b-407d-9946-1a7114025c34",
+      "id": "join:098ab14c-a8bb-47b4-9c36-f355dbc4aa41",
       "title": "studio wants to join",
       "controls": [
         {
@@ -308,7 +338,7 @@
               "studio"
             ],
             "request": [
-              "80b52711-1a7b-407d-9946-1a7114025c34"
+              "098ab14c-a8bb-47b4-9c36-f355dbc4aa41"
             ]
           },
           "style": "primary"
@@ -323,7 +353,7 @@
               "studio"
             ],
             "request": [
-              "80b52711-1a7b-407d-9946-1a7114025c34"
+              "098ab14c-a8bb-47b4-9c36-f355dbc4aa41"
             ]
           },
           "style": "danger",
@@ -347,6 +377,6 @@
       ]
     }
   ],
-  "waiting": 11,
+  "waiting": 12,
   "zoneLine": "Times are Europe/Berlin"
 }

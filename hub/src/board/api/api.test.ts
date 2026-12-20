@@ -5,6 +5,8 @@ import { machineLogin } from "../../home.ts";
 import { machineSlots, readSettings } from "../../settings/settings.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
+import { harvestEnded } from "../../chat/harvest.ts";
+import type { ChatRow } from "../../chat/posts.ts";
 import { askToJoin } from "../../machines/join.ts";
 import { scramVerifier } from "../../machines/verifier.ts";
 import { readdirSync } from "node:fs";
@@ -186,6 +188,32 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const fewer = { ...status, warnings: { ...status.warnings!, act: status.warnings!.act.slice(1) } };
   expect(() => sameBothWays(html, fewer)).toThrow();
   expect(() => sameBothWays(html, { ...status, foot: line("notFound") + "x" })).toThrow();
+}, SLOW);
+
+test("[BD62][HV36] a failed harvest's warning offers Try again and Open, on the page and in the API alike, and its chat's page Try again", async () => {
+  const d = await demo();
+  const id = await d.id("Recipes");
+  const chat = (await d.sql`select * from chats where id = ${id}`)[0] as ChatRow;
+  await d.sql.begin((tx) => harvestEnded(tx, "pi", chat, { key: "harvestWhyCheck", again: false }, d.t.clock.now()));
+  const status = (await d.get("/?refresh=1")).json.page as StatusView;
+  const w = status.warnings!.act.find((x) => x.kind === "harvest-failed")!;
+  expect(w.what).toContain("Recipes");
+  expect(w.controls).toEqual([
+    { id: "again", type: "press", label: line("buttonTryAgain"), path: `/chats/${id}/harvest-again`, fields: {}, style: "default" },
+    { id: "open", type: "link", label: line("buttonOpen"), path: `/chats/${id}#harvest`, browser: false },
+  ]);
+  // The page draws the same card from the same warning: its Try again form and its Open link, in that order.
+  const html = (await d.html("/")).html;
+  expect(html).toContain(`<form method="post" action="/chats/${id}/harvest-again"><button type="submit">${line("buttonTryAgain")}</button></form><a class="btn quiet" href="/chats/${id}#harvest">`);
+  sameBothWays(html, status);
+  // The chat's own page offers its Try again as data too, and the press runs the Board's handler.
+  const page = (await d.get(`/chats/${id}`)).json.page as ChatView;
+  const need = page.needs.find((n) => n.id === "harvest-failed")!;
+  expect(need.controls).toEqual([w.controls[0]!]);
+  const chatText = textOf((await d.html(`/chats/${id}`)).html);
+  for (const l of [need.title, ...need.lines!]) expect(chatText).toContain(l);
+  const pressed = await d.post(`/chats/${id}/harvest-again`);
+  expect(pressed.json.page.notice).toEqual({ code: "done", said: line("harvestTryAgainDone", { chat: "Recipes" }), stays: false });
 }, SLOW);
 
 test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, with the same fields and the same effect", async () => {

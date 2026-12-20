@@ -32,6 +32,10 @@ try {
   const post0 = Number((await sql`select id from posts where chat = ${recipes} and kind = 'secretShown'` as { id: number }[])[0]!.id);
   const lost = (await sql`select key from warnings where kind = 'lost-message' order by key limit 1` as { key: string }[])[0]!.key;
   const join0 = (await sql`select machine, request_id from machines where state = 'asking'` as { machine: string; request_id: string }[])[0]!;
+  // A harvest that failed and waits for a person, so Status, the summary and the chat's page carry its Try again and Open.
+  const { harvestEnded } = await import("../../chat/harvest.ts");
+  const recipesRow = (await sql`select * from chats where id = ${recipes}`)[0] as import("../../chat/posts.ts").ChatRow;
+  await sql.begin((tx) => harvestEnded(tx, t.machine, recipesRow, { key: "harvestWhyCheck", again: false }, t.clock.now()));
 
   // Reads.
   await keep("meta", await get("/meta"));

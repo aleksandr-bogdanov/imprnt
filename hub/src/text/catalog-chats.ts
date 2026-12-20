@@ -122,7 +122,7 @@ export const CHAT_LINES = {
   harvestFailedWarning: board("A harvest of {chat} failed: {reason}."),
   harvestFailedTodoAgain: board("The next harvest tries again."),
   harvestFailedTodoPerson: board("It is not tried again until you press Try again."),
-  harvestBehindWarning: board("Not harvested for {age}: {reason}."),
+  harvestBehindWarning: board("{chat} not harvested for {age}: {reason}."),
   harvestBehindTodo: board("Open {chat} on the Board."),
   harvestBehindNotRun: board("its harvest has not run since"),
   harvestBehindSkipped: board("the plan was almost used up at harvest time"),
