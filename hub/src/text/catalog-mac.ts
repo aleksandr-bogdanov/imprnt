@@ -180,6 +180,11 @@ export const MAC_LINES = {
   macReportLate: board("report late"),
   macOfGigabytes: board("{used} of {total} GB"),
   macDegrees: board("{n} C"),
+  macResets: board("Resets {time}"),
+  macCheckFailed: board("Check did not finish"),
+  macColTime: board("Time"),
+  macColEvent: board("Event"),
+  macColWhat: board("What"),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
   macNotAPart: cli("services: {part} is not a part of this machine. Use one of: {parts}."),

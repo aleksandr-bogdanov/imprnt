@@ -51,7 +51,7 @@ export function askItems(page: Page, cards: Awaited<ReturnType<typeof storedMach
     // A request past its time is gone at the next look that may change the store; here it is only left out.
     if (c.row.state !== "asking" || (c.row.join_expires_at && new Date(c.row.join_expires_at) <= now)) continue;
     const r = c.row;
-    asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), controls: [
+    asks.push({ id: `join:${r.request_id}`, title: ln(page, "machineWantsToJoin", { machine: r.machine }), name: r.machine, value: ln(page, "machineJoinValue"), controls: [
       press("yes", ln(page, "machineYes"), "/machines/yes", { machine: r.machine, name: r.machine, request: r.request_id }, "primary"),
       press("refuse", ln(page, "machineRemovePending"), "/machines/remove-pending", { machine: r.machine, request: r.request_id }, "danger", { confirm: ln(page, "confirmRemovePending", { machine: r.machine }) }),
     ] });

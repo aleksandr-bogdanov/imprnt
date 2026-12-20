@@ -111,5 +111,6 @@ test.skipIf(!swift)("[MA16][MA17][MA18][MA19] the notifier: once for each new th
 test.skipIf(!swift)("[MA05] finding the Board: this Mac first, then the online Tailscale machines that answer the API", () => suite("Discovery"), 600_000);
 test.skipIf(!swift)("[MA06][MA07] the client: reads and presses only through the API, a press sent once and only to a Board that answered, and why a Board does not answer", () => suite("Client"), 600_000);
 test.skipIf(!swift)("[MA12][MA26] drafts and place: what was typed survives a read again with its form's version, a read begun before a press is dropped, the reader keeps their place", () => suite("Drafts"), 600_000);
+test.skipIf(!swift)("[MA24] Status as values: what needs a person counted as the menu counts it, each plan's windows and key's spend, the machines side by side", () => suite("StatusRows"), 600_000);
 test.skipIf(!swift)("[BD61][MA24] the app decodes the API's real answers, and an unknown kind opens in the browser", () => suite("Decoding"), 600_000);
 test.skipIf(!swift)("[MA20][MA21] this Mac's programs as the Hub's command says them, and a log followed as it grows", () => suite("Services"), 600_000);

@@ -34,6 +34,7 @@ export const MACHINE_LINES = {
   machineVersion: board("Hub {version}"),
   machineLastSeen: board("Last seen {time}"),
   machineWantsToJoin: board("{machine} wants to join"),
+  machineJoinValue: board("wants to join"),
   machineNameLabel: board("Name"),
   machineRemovePending: board("Refuse"),
   machinePendingRemoved: board("Refused {machine}. Its name is free again"),

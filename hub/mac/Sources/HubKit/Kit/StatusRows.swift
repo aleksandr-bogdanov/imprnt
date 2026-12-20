@@ -1,0 +1,164 @@
+import Foundation
+
+// Status as values (MA24): what needs a person in one list, each plan's and key's use in a few words, and the machines
+// side by side with one row per fact. The app only draws these; what is shown, and how it is worded, is decided here.
+
+/// A thing on Status: a warning, a question waiting for a yes or a cut-off turn, named by its thing and its state in a
+/// few words, with its presses and the step a person takes that none of them does.
+public struct NeedRow: Identifiable, Hashable, Sendable {
+  public enum Kind: Sendable { case warning, ask, cutOff, info }
+  public var id: String
+  public var kind: Kind
+  public var title: String
+  public var value: String?
+  public var step: String?
+  /// The Board's whole line and its facts, for the tooltip and Copy.
+  public var more: [String]
+  public var controls: [Control]
+  /// When a warning was raised.
+  public var raisedAt: String?
+
+  public init(warning w: Warning) {
+    id = w.id; kind = w.waits ? .warning : .info; title = w.title; value = w.value; step = w.step
+    more = (w.value == nil ? [] : [w.what]) + w.facts
+    controls = w.controls; raisedAt = w.raisedAt
+  }
+
+  public init(ask: Item) {
+    id = ask.id; kind = .ask; title = ask.name ?? ask.title; value = ask.value; step = nil; more = []; controls = ask.controls
+  }
+
+  public init(cutOff: Item) {
+    id = cutOff.id; kind = .cutOff; title = cutOff.name ?? cutOff.title; value = cutOff.value; step = nil; more = []; controls = cutOff.controls
+  }
+
+  /// "Title: value", then the step and the rest, one per line, as Copy puts it.
+  public var copy: String {
+    ([[title, value].compactMap { $0 }.joined(separator: ": ")] + [step].compactMap { $0 } + more).joined(separator: "\n")
+  }
+}
+
+/// A plan's or a key's use: a plan's windows, each worded with its share used, or a key's spend over the period.
+public struct UsageRow: Identifiable, Hashable, Sendable {
+  public struct Window: Hashable, Sendable {
+    public var line: String
+    /// Percent used, 0 to 100.
+    public var used: Double
+    public var full: Bool
+    public var resetsAt: String?
+  }
+  public var id: String
+  public var name: String
+  public var windows: [Window]
+  /// A key's spend in words; nil for a plan.
+  public var spent: String?
+}
+
+/// The machines side by side: a column per machine, a row per fact.
+public struct MachineGrid: Hashable, Sendable {
+  public struct Cell: Hashable, Sendable {
+    public var text: String
+    public var meter: Double?
+    /// A real risk in words: nearly full, hot, a late report.
+    public var pill: String?
+    public var hint: String?
+    /// Not recorded: shown quietly.
+    public var missing = false
+  }
+  public struct Row: Identifiable, Hashable, Sendable {
+    public var id: String
+    public var label: String
+    public var cells: [Cell]
+  }
+  public var machines: [String]
+  public var rows: [Row]
+}
+
+/// A window at nine tenths or more is said to be nearly full, as the Board says it beside the same window.
+let nearlyFull = 90.0
+
+/// The facts in the order a person reads a machine: its memory and disk together, then load, agents, heat and when it
+/// last reported. A fact the Board adds later comes after them.
+private let factOrder = ["runner", "memory", "disk", "load", "chats", "temperature", "report"]
+
+extension StatusView {
+  /// What needs a person, as the menu bar counts it: warnings that offer a press or a step, questions waiting for a
+  /// yes, and cut-off turns.
+  public var needs: [NeedRow] {
+    (warnings?.act ?? []).map(NeedRow.init(warning:)) + (asks ?? []).map(NeedRow.init(ask:)) + (cutOff?.items ?? []).map(NeedRow.init(cutOff:))
+  }
+
+  /// The warnings that only inform.
+  public var forInformation: [NeedRow] { (warnings?.info ?? []).map(NeedRow.init(warning:)) }
+
+  /// Each plan with its windows and each key with its spend over the Spend period.
+  public func usage(_ f: Formats) -> [UsageRow] {
+    (providers?.items ?? []).map { p in
+      let u = p.usage
+      let windows = (u?.windows ?? []).compactMap { w -> UsageRow.Window? in
+        let percent = String(Int(w.used.rounded()))
+        let line: String
+        switch w.window {
+        case "fiveHours": line = Lines.macWindowFiveHours(percent: percent)
+        case "week": line = Lines.macWindowWeek(percent: percent)
+        default: return nil
+        }
+        return UsageRow.Window(line: line, used: min(max(w.used, 0), 100), full: w.used >= nearlyFull, resetsAt: w.resetsAt)
+      }
+      var spent: String?
+      if u?.kind == "key" {
+        let amount = u?.spent.map(f.amount) ?? Lines.macNoPrice
+        spent = costs?.period.map { Lines.macKeySpent(spent: amount, period: $0) } ?? amount
+      }
+      return UsageRow(id: p.id, name: p.title, windows: windows, spent: spent)
+    }
+  }
+
+  /// The period's totals: what keys spent, and what plans' use would cost at API prices.
+  public func costTotals(_ f: Formats) -> String? {
+    guard let spent = costs?.spent, let atApi = costs?.atApi else { return nil }
+    return Lines.macCostTotals(spent: f.amount(spent), atApi: f.amount(atApi))
+  }
+
+  /// The machines side by side, their state first. A fact no machine recorded is left out.
+  public func machineGrid(_ f: Formats) -> MachineGrid? {
+    guard let items = machines?.items, !items.isEmpty else { return nil }
+    let ids = items.flatMap { $0.facts.map(\.id) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+      .sorted { (factOrder.firstIndex(of: $0) ?? factOrder.count) < (factOrder.firstIndex(of: $1) ?? factOrder.count) }
+    var rows = [MachineGrid.Row(id: "state", label: Lines.macState, cells: items.map { m in
+      switch m.touch {
+      case .offline?: MachineGrid.Cell(text: Lines.statusOffline)
+      case .late?: MachineGrid.Cell(text: "", pill: Lines.macReportLate)
+      case .online?, nil: MachineGrid.Cell(text: Lines.macOnline)
+      }
+    })]
+    for id in ids {
+      let facts = items.map { m in m.facts.first { $0.id == id } }
+      guard let label = facts.compactMap({ $0?.label }).first, facts.contains(where: { $0 != nil && !$0!.missing }) else { continue }
+      rows.append(MachineGrid.Row(id: id, label: label, cells: facts.map { $0.map { cell($0, f) } ?? MachineGrid.Cell(text: "") }))
+    }
+    return MachineGrid(machines: items.map(\.title), rows: rows)
+  }
+}
+
+/// One fact as a short value: a share as used of total, a number, degrees, a time; the Board's words otherwise.
+private func cell(_ fact: Fact, _ f: Formats) -> MachineGrid.Cell {
+  if fact.missing { return MachineGrid.Cell(text: fact.value, missing: true) }
+  var c = MachineGrid.Cell(text: fact.value, meter: fact.meter, pill: fact.pill, hint: fact.hint)
+  if let used = fact.used, let total = fact.total {
+    c.text = Lines.macOfGigabytes(used: number(used, f), total: number(total, f))
+    c.hint = fact.value
+  } else if let at = fact.at {
+    c.text = f.time(at)
+    c.hint = f.full(at)
+  } else if let n = fact.number {
+    c.text = fact.id == "temperature" ? Lines.macDegrees(n: number(n, f)) : number(n, f)
+    c.hint = fact.hint ?? fact.value
+  }
+  return c
+}
+
+/// A number with at most one decimal, in the household's words.
+private func number(_ x: Double, _ f: Formats) -> String {
+  x.formatted(.number.precision(.fractionLength(0...1)).locale(f.locale))
+}
