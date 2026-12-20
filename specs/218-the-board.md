@@ -44,8 +44,8 @@ flowchart TD
 > - `BD01` `BD06` `BD10` `BD14` `BD26` `BD29` `BD31` `BD36` `BD37` `BD43`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `BD35` a chat's page showing its setup as the chat really runs it has tagged tests, but is not yet verified in full; a value nothing records saying "not recorded" is done.
 > - `BD66` the Logs page and `BD68` a Settings save through the API are not built.
-> - `BD62` the two-way test covers Status, Chats and each chat of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
-> - `BD61`: the first version of the API has Status, Chats, a chat's page and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); Settings' tabs come next, then the rest.
+> - `BD62` the two-way test covers Status, Chats, each chat, Workers, each worker and Settings' Machines tab of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
+> - `BD61`: the API has Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines tab and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); Settings' other tabs come next, then the rest.
 
 ## Where does it live, and how do I open it?
 
@@ -91,7 +91,7 @@ flowchart TD
 - A lost message's warning stays until its media arrives or a person presses **Seen** ([`VN19`](203-voice-photos.md)). Every other warning follows [`X06`](000-everywhere.md). ✅ `BD23`
 - The warning of a machine retired as gone, which names what it held ([`SE20`](219-secrets.md)), also stays until a person presses **Seen**. ✅ `BD23`
 - **Machines** shows each machine's health: runner, memory used of total, agents running, load, free disk, temperature, last report. ✅ `BD24`
-- Status has a **history list** for repairs, announcements and warnings. ✅ `BD25`
+- Status has a **history list** for repairs, announcements and warnings. A line about a warning names what happened to it, then the warning by its **title** and its **state**, as its card names it (`BD21`), for example "Cleared: OpenCode on mac: not installed"; its whole line is its tooltip. ✅ `BD25`
 
 ## What do Chats and a chat's page show?
 
@@ -119,7 +119,9 @@ The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is add
 - Beside its worded lines, an API answer carries **the values behind them**, so a program sorts, groups and formats them itself in the household's zone: exact times, amounts as numbers, kinds as fixed names. In the first version:
   - **Chats**: every chat in one list, with its person's id and the household's people in order, its platform (`discord` or `telegram`), whether it is archived, its state as a kind with its line and, while it answers or switches, since when, what it runs on as engine, model, preset, effort when it differs from the preset's, and machine, and its cost over the Spend period as an amount, and whether that is at API prices for a plan.
   - **A chat's page**: its presses in one list, the state's press first; its overview facts, its permissions as tool and rule, its tool servers, its person's id; each choice's value when it follows the household's; the setup change asked and not yet applied; and each slow answer's message, when it came, how many seconds it took, each of its times, and each line said meanwhile with its time.
-  - **Status and the summary**: each warning's title, state and step; each cut-off turn's chat name and state; each question waiting for a yes, the same on Status as in the summary; each machine's facts as numbers (used and total, load, agents, degrees, when it reported, and which it did not report) and whether it is online, offline or late; each provider's use, a plan's windows with the share used, when each resets and whose login it is, and a key's spend over the Spend period, marked bad when a login of it is broken or the key is out of credit; the period's cost totals; and the gap count as a number.
+  - **Status and the summary**: each warning's title, state and step; each cut-off turn's chat name and state; each question waiting for a yes, the same on Status as in the summary; each machine's facts as numbers (used and total, load, agents, degrees, when it reported, and which it did not report) and whether it is online, offline or late; each provider's use, a plan's windows with the share used, when each resets and whose login it is, and a key's spend over the Spend period, marked bad when a login of it is broken or the key is out of credit; the period's cost totals; the gap count as a number; and each history line's event (`raised`, `seen` or `cleared`) with the warning's title and state.
+  - **Workers**: each worker and council once, running or finished, as values: its kind, task, chat, setup, machine, state as a fixed name with its line, when it started and ended, its cost as an amount and its tokens; and on a worker's own page every command with its input, its result and why it has none, and what its engine reported, each redacted as the page redacts it ([`X27`](000-everywhere.md)).
+  - **Settings' Machines tab**: each machine with its role (`main` or `added`), version, when it was last seen, its update's state, its working chats' numbers as a form, the number recommended and the answers held for memory this week; each join request with when it asked; and the version every machine can update to.
 
   A press that asks first, such as a change of setup to another engine or Restart while an answer runs, carries its confirm. ✅ `BD69`
 - The API says **what it is** at `/api/v1/meta`: its version, the Hub's version, the main machine, the household's time zone, the Board's pages with their names as the Board's menu lists them, and which of them the API has. A program that finds no `/api/v1/meta` knows the Board is older than the API. ✅ `BD67`
@@ -142,7 +144,7 @@ These buttons need **no answer from the chat's agent**. They work while the chat
 - A council on the **Workers** page has a **Stop** button. The council stops as if the person said stop, the answers stay, and the chat gets one line: [`CO38`](210-councils.md). ✅ `BD53`
 - A chat's page **changes its setup**: preset, engine and model. The change applies from the chat's next reply, as a change asked in the chat does ([`EN15`](207-engines-and-presets.md)), so a chat whose plan ran out can move to another provider ([`LG`](208-logins-and-usage.md)). A change of **engine** runs the same handover steps as a compact ([`CH46`](204-chats.md)). ✅ `BD54`
 - A moving chat's page shows the **move** with a **Cancel** button, for as long as the move can still be cancelled ([`MV32`](220-move-a-chat.md) [`MV34`](220-move-a-chat.md)). A cancel there is the same as a cancel asked in words. ⚠️ `BD55`
-- A chat's page has **Stop** and **Restart**, for emergencies. **Stop** stops the chat's running turn, as the status card's Stop does ([`PC30`](202-progress.md)). **Restart** restarts the chat's engine, as a stall restart does ([`SR05`](215-self-repair.md)). Either way the cut-off turn **never carries on by itself** ([`CT06`](206-cut-off-turn.md)). ✅ `BD59`
+- A chat's page has **Stop** and **Restart**, for emergencies. **Stop** stops the chat's running turn, as the status card's Stop does ([`PC30`](202-progress.md)). **Restart** restarts the chat's engine, as a stall restart does ([`SR05`](215-self-repair.md)). Either way the cut-off turn **never carries on by itself** ([`CT06`](206-cut-off-turn.md)). On **Chats**, a chat whose turn runs has the same **Stop** in its row. ✅ `BD59`
 
 ## What else is on these pages?
 

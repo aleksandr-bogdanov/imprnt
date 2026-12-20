@@ -1,0 +1,386 @@
+{
+  "type": "page",
+  "page": {
+    "type": "machines",
+    "path": "/settings/machines",
+    "title": "Machines",
+    "zoneLine": "Times are Europe/Berlin",
+    "joinsTitle": "Join requests",
+    "complete": true,
+    "machines": [
+      {
+        "id": "machine:pi",
+        "machine": "pi",
+        "name": "pi",
+        "role": "main",
+        "roleLine": "Main machine: holds the database, the chat connections and the Board",
+        "version": "0.2.0-beta.8",
+        "lastSeen": "2026-12-12T18:40:00.000Z",
+        "rename": {
+          "id": "name:pi",
+          "title": "Name",
+          "inputs": [
+            {
+              "id": "name",
+              "name": "name",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                "pi"
+              ]
+            }
+          ],
+          "submit": {
+            "id": "rename",
+            "type": "press",
+            "label": "Edit name",
+            "path": "/machines/name",
+            "fields": {
+              "machine": [
+                "pi"
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "slots": {
+          "form": {
+            "id": "slots:pi",
+            "title": "pi",
+            "apply": true,
+            "version": "187274b402482dcd",
+            "inputs": [
+              {
+                "id": "maxWorking",
+                "name": "maxWorking",
+                "label": "Chats at once",
+                "kind": "number",
+                "value": [
+                  "5"
+                ],
+                "unit": "chats",
+                "min": 1,
+                "max": 1000,
+                "help": "At least 1 per kept-running chat plus the spare places, and never below the fewest"
+              },
+              {
+                "id": "spare",
+                "name": "spare",
+                "label": "Spare places",
+                "kind": "number",
+                "value": [
+                  "1"
+                ],
+                "unit": "chats",
+                "min": 0,
+                "max": 1000,
+                "help": "Places kept free beyond the kept-running chats"
+              },
+              {
+                "id": "fewest",
+                "name": "fewest",
+                "label": "Fewest chats at once",
+                "kind": "number",
+                "value": [
+                  "2"
+                ],
+                "unit": "chats",
+                "min": 1,
+                "max": 1000
+              },
+              {
+                "id": "margin",
+                "name": "margin",
+                "label": "Memory left free",
+                "kind": "number",
+                "value": [
+                  "1024"
+                ],
+                "unit": "MB",
+                "min": 0,
+                "max": 1048576,
+                "help": "By the recommended number"
+              },
+              {
+                "id": "ownLimit",
+                "name": "ownLimit",
+                "label": "Memory limit per chat",
+                "kind": "number",
+                "value": [
+                  ""
+                ],
+                "unit": "MB",
+                "min": 1,
+                "max": 1048576,
+                "help": "A chat using more is stopped. Empty: no limit"
+              },
+              {
+                "id": "sendAgain",
+                "name": "sendAgain",
+                "label": "Send again after",
+                "kind": "number",
+                "value": [
+                  "30"
+                ],
+                "unit": "seconds",
+                "min": 1,
+                "max": 3600,
+                "help": "When an agent on this machine never received a message, the Hub sends it again after this long."
+              }
+            ],
+            "submit": {
+              "id": "save",
+              "type": "press",
+              "label": "Save",
+              "path": "/machines/slots",
+              "fields": {
+                "machine": [
+                  "pi"
+                ],
+                "version": [
+                  "187274b402482dcd"
+                ]
+              },
+              "style": "default"
+            }
+          },
+          "max": 5,
+          "held": 0,
+          "heldLine": "Held back for memory this week: 0 times",
+          "recommendedLines": []
+        }
+      },
+      {
+        "id": "machine:mac",
+        "machine": "mac",
+        "name": "mac",
+        "role": "added",
+        "roleLine": "Added machine: runs its own chats",
+        "version": "0.2.0-beta.3",
+        "lastSeen": "2026-12-12T18:38:00.000Z",
+        "rename": {
+          "id": "name:mac",
+          "title": "Name",
+          "inputs": [
+            {
+              "id": "name",
+              "name": "name",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                "mac"
+              ]
+            }
+          ],
+          "submit": {
+            "id": "rename",
+            "type": "press",
+            "label": "Edit name",
+            "path": "/machines/name",
+            "fields": {
+              "machine": [
+                "mac"
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "slots": {
+          "form": {
+            "id": "slots:mac",
+            "title": "mac",
+            "apply": true,
+            "version": "187274b402482dcd",
+            "inputs": [
+              {
+                "id": "maxWorking",
+                "name": "maxWorking",
+                "label": "Chats at once",
+                "kind": "number",
+                "value": [
+                  "5"
+                ],
+                "unit": "chats",
+                "min": 1,
+                "max": 1000,
+                "help": "At least 1 per kept-running chat plus the spare places, and never below the fewest"
+              },
+              {
+                "id": "spare",
+                "name": "spare",
+                "label": "Spare places",
+                "kind": "number",
+                "value": [
+                  "1"
+                ],
+                "unit": "chats",
+                "min": 0,
+                "max": 1000,
+                "help": "Places kept free beyond the kept-running chats"
+              },
+              {
+                "id": "fewest",
+                "name": "fewest",
+                "label": "Fewest chats at once",
+                "kind": "number",
+                "value": [
+                  "2"
+                ],
+                "unit": "chats",
+                "min": 1,
+                "max": 1000
+              },
+              {
+                "id": "margin",
+                "name": "margin",
+                "label": "Memory left free",
+                "kind": "number",
+                "value": [
+                  "1024"
+                ],
+                "unit": "MB",
+                "min": 0,
+                "max": 1048576,
+                "help": "By the recommended number"
+              },
+              {
+                "id": "ownLimit",
+                "name": "ownLimit",
+                "label": "Memory limit per chat",
+                "kind": "number",
+                "value": [
+                  ""
+                ],
+                "unit": "MB",
+                "min": 1,
+                "max": 1048576,
+                "help": "A chat using more is stopped. Empty: no limit"
+              },
+              {
+                "id": "sendAgain",
+                "name": "sendAgain",
+                "label": "Send again after",
+                "kind": "number",
+                "value": [
+                  "30"
+                ],
+                "unit": "seconds",
+                "min": 1,
+                "max": 3600,
+                "help": "When an agent on this machine never received a message, the Hub sends it again after this long."
+              }
+            ],
+            "submit": {
+              "id": "save",
+              "type": "press",
+              "label": "Save",
+              "path": "/machines/slots",
+              "fields": {
+                "machine": [
+                  "mac"
+                ],
+                "version": [
+                  "187274b402482dcd"
+                ]
+              },
+              "style": "default"
+            }
+          },
+          "max": 5,
+          "held": 0,
+          "heldLine": "Held back for memory this week: 0 times",
+          "recommendedLines": []
+        },
+        "retire": {
+          "about": "Retire machine: for a machine still here. It first syncs its vault copies. It was lost or broken: its card then offers Retire as lost, without that sync. What it had not synced is lost",
+          "controls": [
+            {
+              "id": "gone",
+              "type": "press",
+              "label": "It was lost or broken",
+              "path": "/machines/gone",
+              "fields": {
+                "machine": [
+                  "mac"
+                ]
+              },
+              "style": "quiet"
+            },
+            {
+              "id": "retire",
+              "type": "press",
+              "label": "Retire machine",
+              "path": "/machines/retire",
+              "fields": {
+                "machine": [
+                  "mac"
+                ]
+              },
+              "style": "danger",
+              "confirm": "Retire mac? The Hub stops expecting it for good."
+            }
+          ]
+        }
+      }
+    ],
+    "joins": [
+      {
+        "id": "join:studio",
+        "machine": "studio",
+        "title": "studio wants to join",
+        "askedAt": "2026-12-12T18:37:00.000Z",
+        "form": {
+          "id": "join:studio",
+          "title": "studio wants to join",
+          "inputs": [
+            {
+              "id": "name",
+              "name": "name",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                "studio"
+              ]
+            }
+          ],
+          "submit": {
+            "id": "yes",
+            "type": "press",
+            "label": "Let it join",
+            "path": "/machines/yes",
+            "fields": {
+              "machine": [
+                "studio"
+              ],
+              "request": [
+                "b25c2e68-ea8b-46a5-9d68-10cbd4c9d8e8"
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "remove": {
+          "id": "remove",
+          "type": "press",
+          "label": "Refuse",
+          "path": "/machines/remove-pending",
+          "fields": {
+            "machine": [
+              "studio"
+            ],
+            "request": [
+              "b25c2e68-ea8b-46a5-9d68-10cbd4c9d8e8"
+            ]
+          },
+          "style": "quiet",
+          "confirm": "Refuse studio? Its name becomes free again"
+        }
+      }
+    ],
+    "notice": {
+      "code": "stale",
+      "said": "Not saved: someone changed these settings after you opened the page",
+      "stays": true
+    }
+  }
+}

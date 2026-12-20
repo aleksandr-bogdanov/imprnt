@@ -85,6 +85,29 @@ function historyWords(w: Said): Said {
   return { ...w, slots: Object.fromEntries(Object.entries(w.slots).map(([k, v]) => [k, typeof v === "object" ? historyWords(v) : v])) };
 }
 
+/** What happened to a warning, by the history line's key. */
+const HISTORY_EVENTS: Partial<Record<LineKey, "raised" | "seen" | "cleared">> = { historyRaised: "raised", historyGone: "cleared", historySeen: "seen" };
+
+/**
+ * A history line as Status lists it, on the page and in the API alike (BD25): a line about a warning names what
+ * happened to it, then the warning by its title and state as its card names it; any other line is its whole line.
+ * `whole` is the line as stored, uncounted, for a tooltip.
+ */
+export function historyRowOf(page: Page, w: Said): { event?: "raised" | "seen" | "cleared"; kind?: string; title: string; value?: string; whole: string } {
+  const shown = historyWords(w);
+  const whole = said(shown);
+  const event = HISTORY_EVENTS[w.key];
+  const inner = w.slots?.what;
+  if (!event || typeof inner !== "object") return { title: sd(page, shown), whole };
+  const what = warningWhat(inner);
+  const names = WARNING_NAMES[what.key];
+  const slots = what.slots ? { slots: what.slots } : {};
+  return {
+    event, kind: ln(page, HISTORY_KINDS[w.key]!), whole,
+    ...(names ? { title: capital(sd(page, { key: names[0], ...slots })), value: sd(page, { key: names[1], ...slots }) } : { title: sd(page, historyWords(inner)) }),
+  };
+}
+
 /** A press that did what it said fades; one that did not stays until the page is left. */
 const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAsked"), line("statusSyncAsked"), line("statusSeenDone"), line("statusSeenAlready")]);
 
@@ -239,19 +262,18 @@ function historyList(page: Page, d: StatusData, unread: string): string {
   // Identical lines of the same minute are one row with their count.
   const rows: { at: string; what: Said; words: string; n: number }[] = [];
   for (const h of d.history.filter((x) => atLeast(x.level, d.logLevel))) {
-    const what = historyWords(h.what);
     const at = time(page, h.at);
-    const words = said(what);
+    const words = said(historyWords(h.what));
     const last = rows.at(-1);
     if (last && last.at === at && last.words === words) last.n++;
-    else rows.push({ at, what, words, n: 1 });
+    else rows.push({ at, what: h.what, words, n: 1 });
   }
   if (!rows.length) return `<p class="empty">${t(page, "noHistory")}</p>`;
-  // What happened to a warning leads its line in a small bold word, so a raised one and a cleared one tell apart at a glance.
+  // What happened to a warning leads its line in a small bold word, so a raised one and a cleared one tell apart at a
+  // glance; the warning follows by its title and state, its whole line in the tooltip.
   const words = (w: Said) => {
-    const kind = HISTORY_KINDS[w.key];
-    const inner = w.slots?.what;
-    return kind && typeof inner === "object" ? `<b class="st-kind">${t(page, kind)}</b> ${s(page, inner)}` : s(page, w);
+    const h = historyRowOf(page, w);
+    return `<span title="${esc(h.whole)}">${h.kind ? `<b class="st-kind">${esc(h.kind)}</b> ` : ""}${esc(h.title)}${h.value ? `: ${esc(h.value)}` : ""}</span>`;
   };
   const row = (r: (typeof rows)[number]) => `<li><time>${esc(r.at)}</time> <span>${words(r.what)}${r.n > 1 ? ` ${t(page, "statusHistoryTimes", { n: r.n })}` : ""}</span></li>`;
   const rest = rows.slice(HISTORY_OPEN);

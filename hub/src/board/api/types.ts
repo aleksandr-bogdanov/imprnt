@@ -147,10 +147,17 @@ export interface StatusView extends ViewBase {
   /** Items: id "cost:<chat id>". `spent` and `atApi` are the period's totals in US dollars; each chat's own is on its Chats row. */
   costs?: { title: string; total?: string; about?: string; unread?: string; empty?: string; priced: Item[]; none?: { title: string; items: Item[] };
     period?: string; spent?: number; atApi?: number };
-  history?: { unread?: string; empty?: string; rows: { id: string; at: ISO; time: string; kind?: string; words: string; times?: string }[]; older?: string };
+  /**
+   * A line about a warning carries `event`, the catalog's word for it in `kind`, and the warning by its `title` and
+   * `value`, as its card names it (BD25); any other line is its whole line as `title`. `older`: the cursor of the page
+   * before, read at `/?history=<older>`.
+   */
+  history?: { unread?: string; empty?: string; rows: HistoryRow[]; older?: string };
   /** The gap count line, and its number: null when it could not be read. */
   foot?: string; gaps?: number | null;
 }
+
+export interface HistoryRow { id: string; at: ISO; time: string; event?: "raised" | "seen" | "cleared"; kind?: string; title: string; value?: string; times?: string }
 
 /** A provider's use: a plan's windows (percent used, when each resets, whose login when not the household's), or a key's spend over the Spend period. */
 export interface ProviderUsage {
@@ -166,7 +173,7 @@ export interface ChatRow {
   id: string; chat: number; name: string; person: string; platform: string; server?: string;
   state: { line: string; state: State }; runsOn: string; runsOnMore: string[]; switching?: string;
   last: When | null; lastLine: string;
-  /** Reopen on archived rows; Reconnect on a chat whose channel only the Board can bring back (CH53). */
+  /** Stop while a turn runs (BD59); Reopen on archived rows; Reconnect on a chat whose channel only the Board can bring back (CH53). */
   controls: Control[];
   /** people[].id; `channel` the chat app it lives in, `platform` its words ("Discord, Home"). */
   personId: number; channel: "discord" | "telegram"; archived: boolean;
@@ -230,4 +237,59 @@ export interface ChatView extends ViewBase {
 }
 export interface SlowStamps { came: ISO; pickedUp: ISO | null; started: ISO | null; answered: ISO; sent: ISO | null }
 
-export type View = StatusView | ChatsView | ChatView;
+/** A worker's or a council's state as a fixed name; `stateLine` words it as the page does. */
+export type WorkState = "waiting" | "working" | "done" | "failed" | "stopped";
+
+/**
+ * One thing an agent does or did, on Workers: a worker, a council, or a worker's or council's job with no worker of its
+ * own. `worker`: its own page, `/workers/<worker>`. Times are when it started (null while it waits) and ended; `cost`
+ * in US dollars, null when none is recorded; `tokens` in and out. A council's state is its stage's (BD53 CO36).
+ */
+export interface WorkRow {
+  id: string; kind: "worker" | "council"; worker?: number;
+  task: string; chatId: number; chat: string; setup?: string; machine?: string;
+  state: WorkState; stateLine?: string;
+  startedAt: ISO | null; endedAt?: ISO | null;
+  cost?: number | null; tokens?: { input: number; output: number };
+  /** Stop while it runs; Finish for a council stuck closing. */
+  controls: Control[];
+}
+/** Workers (WK15 WK16): what runs now, and what ran, newest first. */
+export interface WorkersView extends ViewBase {
+  type: "workers"; empty?: string; unread?: string;
+  running: WorkRow[]; finished: WorkRow[];
+}
+/**
+ * A worker's own page (WK17): its facts as the page lists them, its commands with their input, its result or why it has
+ * none, and what its engine reported, each redacted as the page redacts it (X27).
+ */
+export interface WorkerView extends ViewBase {
+  type: "worker"; row: WorkRow; facts: Fact[];
+  commands: { name: string; input?: string }[];
+  result?: string; why?: string; reported: string[];
+}
+
+/**
+ * A machine on Settings' Machines tab (IH14 IH21 IH29 IH30 IH32 IH33 SL10 SL28): `rename` and `slots` are forms; `held`:
+ * the answers it held for memory this week; `recommended`: the number of working chats that fits, with `use` setting it;
+ * `anyway`: a save held back above that number, to be saved anyway; `retire`: an added machine's Retire and Retire as
+ * lost, with the preview of what is lost once asked.
+ */
+export interface MachineRow {
+  id: string; machine: string; name: string; role: "main" | "added"; roleLine: string;
+  version: string | null; lastSeen: ISO; older?: string;
+  update?: { state: "asked" | "running" | "done" | "failed"; line: string; controls: Control[] };
+  rename: Form;
+  slots?: { form: Form; max: number; recommended?: number; recommendedLines?: string[]; use?: Action; below?: string; held: number; heldLine: string; anyway?: { line: string; control: Action } };
+  retire?: { about: string; controls: Control[]; preview?: { line: string; control: Action } };
+}
+/** Settings' Machines tab: Update every machine while a version waits, each machine, and the join requests (BD50). */
+export interface MachinesView extends ViewBase {
+  type: "machines"; unread?: string;
+  update?: { version: string; line: string; control: Action };
+  machines: MachineRow[];
+  joinsTitle: string; joinsEmpty?: string;
+  joins: { id: string; machine: string; title: string; askedAt: ISO | null; form: Form; remove: Action }[];
+}
+
+export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView;

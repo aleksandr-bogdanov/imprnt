@@ -6,7 +6,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 - The **Mac app** is the Board as a **native Mac app**: a **menu bar item** and a **window**, built with Apple's own frameworks only. No web view. `MA01` `MA04`
 - It reads and presses only through the Board's own **API**, which runs the same reads and the same press handlers as the Board's pages, so the app **never disagrees** with the Board ([`BD61`](218-the-board.md) [`BD62`](218-the-board.md)). `MA06`
-- It draws **Status, Chats and a chat's page** natively, with every warning, question and press they hold, as values in columns and rows rather than sentences. A Board page it does not draw yet **opens in the default browser**. `MA24` `MA09`
+- It draws **Status, Chats, a chat's page, Activity and Machines** natively, with every warning, question and press they hold, as values in columns and rows rather than sentences. A Board page it does not draw yet **opens in the default browser**. `MA24` `MA09`
 - Like the Board, it has **no sign-in** ([`X30`](000-everywhere.md)): it needs only the Board's address on Tailscale. `MA05`
 - It **notifies** once for each new warning, each new question waiting for a yes, and a Board it cannot reach. Without permission to notify, it works the same, quietly. `MA16` `MA17` `MA19`
 - On the Mac it runs on, it also **starts, stops and restarts** the Hub's own programs and shows their **logs** ([`X16`](000-everywhere.md)). `MA20` `MA21`
@@ -36,7 +36,7 @@ flowchart TD
 > - `MA09` every Board page drawn natively: the first version draws Status, Chats and a chat's page (`MA24`); Settings' tabs come next, then the rest.
 > - `MA15` a value shown once comes with the pages that show one: Keys and logins, and Backup.
 > - `MA22` `MA23` `MA25`: Core's servers, watched jobs, and shipping in the npm package with its install command come after the first version.
-> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats and a chat need, and Chats beside its conversation and Status are drawn. Status keeps its history, as a table, until Activity holds it. Activity, Machines, Accounts and the Setup pages come after them, each with its API view.
+> - The window's redesign (`MA08` `MA09` `MA11` `MA14` `MA24` `MA27` `MA28` `MA29`): the Board's API carries every value Status, Chats, a chat, Workers and Settings' Machines tab need, and Status, Chats beside its conversation, Activity, Machines, Hub programs and Open Quickly are drawn. Accounts, Backup and the Setup pages come after them, each with its API view; Open Quickly gains their rows then.
 
 ## Where does it live, and how do I get it?
 
@@ -64,10 +64,12 @@ flowchart TD
 
   A press from the menu is the window's same press, on Status: its line stands **beside its control in Hub Control**, and since the menu has closed, any line other than done, such as a refusal, is also **notified**, titled with the thing's name. ⚠️ `MA08`
 - The **window**, **Hub Control**, has a sidebar ordered by what a person does, not by the Board's menu: **Status**, **Chats** and **Activity** (what agents run now, with Stop, and what happened) at the top; then **Hub**: Machines, Accounts (keys, plan logins and tool logins) and Backup; **Setup**: Agent presets, People and Hub settings (the Board's Chats, Household and Advanced settings as one page); and **This Mac**: Hub programs with their logs, and **App settings**. Every row selects a page; none acts as a button. A page the app does not draw yet shows its name with **Open in Browser**. **Every Board page and every Board press is drawn natively**, each page as a table, an inspector for the selected row, settings applied as they change, and one line of presses. ⚠️ `MA09`
-- The first version draws natively **Status**, **Chats** and **a chat's page**, each as values under a name, never as sentences, and each value once:
-  - **Status**: what needs a person (warnings with their presses, questions waiting for a yes, cut-off turns), each named by its title and its state in a few words, with any step no press does; what is for information, folded; the machines side by side, one row per fact; and **Usage**: each plan with its windows' use and when they reset, each key with its spend over the Spend period, and the period's totals. Its window subtitle says when the Hub was checked.
+- The app draws natively **Status**, **Chats**, **a chat's page**, **Activity** and **Machines**, each as values under a name, never as sentences, and each value once:
+  - **Status**: what needs a person (warnings with their presses, questions waiting for a yes, cut-off turns), each named by its title and its state in a few words, with any step no press does; what is for information, folded; the machines side by side, one row per fact; and **Usage**: each plan with its windows' use and when they reset, each key with its spend over the Spend period, and the period's totals. Its window subtitle says when the Hub was checked. A machine's name opens it on Machines.
   - **Chats**: the list of chats beside the selected chat's conversation, as Mail shows mail. The list is one table sorted by its column headers, by default the last message, newest first, a chat with none last; it shows Chat, State and Last message, and Engine, Model, Cost, Machine and Where on request. It is grouped by person, the open chats first and the archived ones folded under them. A chat's state shows only when it is not the normal one, in the same words as the Board's ([`BD70`](218-the-board.md)). Reopen and Reconnect are in each row's menu.
   - **A chat**, beside the list: the conversation as one selectable text, the chat's state as the window's subtitle, its presses (Stop, Resume, Reopen or Reconnect, then Pause, Compact and Restart) in the toolbar, and an inspector with its **Overview** (machine, platform, engine, provider, the model of its last answer, its cost, permissions, tool servers, tool logins), its **Settings** (setup, model and effort, between messages, compaction, harvest and its limit, status in chat), each applied as it is changed, and its **Timing** (the slowest answers, each with its times and what the Hub said meanwhile).
+  - **Activity**: one table of what runs now, each answer in progress, worker and council, and folded under it what ran **Earlier**: finished workers and councils and Status's history, newest first, with **Older** for the history before. Its columns are Time, What, Kind, Chat, Machine, Took and Cost; a state shows only when it is not the normal one, such as Failed or Stopped. A filter picks All, Agents or Events. **Stop** is in the row's menu and on ⌘., and works without the agent ([`BD52`](218-the-board.md) [`BD53`](218-the-board.md) [`BD59`](218-the-board.md)); Open Chat is the row's main action. The inspector shows a worker's **Overview**, its **Commands** with their input, and its **Report**, its result and what its engine reported, as one selectable text; an answer's or an event's facts. The window subtitle says how many run.
+  - **Machines**: one table of the household's machines, with role, state, version, memory, disk, load, temperature, agents and last report, the join requests above them with **Let it join** and **Refuse**, and **Update all machines** in the toolbar while a newer version waits. The inspector shows a machine's **Overview** (its health, its name with **Rename**, its update with **Retry**), its **Working chats** (the numbers, applied as they are changed, the number recommended with **Use**, and the answers held for memory this week) and, for an added machine, **Retire machine** and **It was lost or broken**, each asking first.
 
   Every other Board page opens in the default browser at the Board's same address: a provider's page, the chat's tools on its person's page, and every page in the sidebar the app does not draw. A press the Board answers with such a page is sent from the app, and its line shows in the app. ⚠️ `MA24`
 - **Every line comes from the text catalog** ([`X18`](000-everywhere.md)). The Board's lines arrive already worded in the API's answers. The app's own lines, such as its menu and the line for a Board it cannot reach, are made from the catalog into the app when it is built, and a check fails on any word the app's code writes itself. ✅ `MA10`
@@ -96,7 +98,7 @@ flowchart TD
 ## What does it show about this Mac?
 
 - **This Mac** shows the **Hub's programs** this Mac runs, the database, the Board, the chats and repair on the main machine, the chats and repair on an added machine ([`IH10`](200-install-hub.md)), each with whether it runs. **Start the Hub here** starts them. **Stop the Hub here** stops repair first, so nothing starts the others again ([`SR04`](215-self-repair.md)), then the rest. **Restart** restarts one program. The app asks the Hub's own program for all of this (`imprnt hub services`), which uses the Hub's own service manager and helper ([`IH04`](200-install-hub.md)) and checks first that it may: it never asks for a password, and where the helper would need one it says so in one line and changes nothing. A Mac with no Hub says so. ✅ `MA20`
-- **Hub programs** shows, under this Mac's programs, this Mac's Hub logs, one log at a time, its newest lines last, following the file as it grows, with **Pause**, **Find** and **Open in Console**. ⚠️ `MA21`
+- **Hub programs** shows this Mac's programs as a table, and below it the selected program's log, its newest lines last, following the file as it grows, with **Pause**, a filter that keeps only the lines with its words, and **Open in Console**. ⚠️ `MA21`
 - This Mac also shows **imprnt Core's** memory servers running on it, how many and since when. They belong to the agents that started them, so the app only shows them. 🔲 `MA22`
 - The person may name **watched jobs**, background jobs of their own account on this Mac, by their job label. Each shows whether it is loaded and running, its last exit status and its logs, with **Run now** and, while it runs, **Stop**. 🔲 `MA23`
 
@@ -131,7 +133,14 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | A chat's conversation | **Show older messages** · **Copy Message** · **Copy Conversation** · No messages yet | `MA24` `MA27` |
 | Status's sections | Needs you · For information · Machines · Usage | `MA24` |
 | Status's usage | 5 hours {percent} percent · Week {percent} percent · Resets {time} · {spent}, {period} · nearly full; its totals {spent} spent, {atApi} at API prices | `MA24` |
-| Status's history, until Activity | Time · Event · What · **Older** | `MA24` |
+| Activity, its sections and columns | Running · Earlier · Time · What · Kind · Chat · Machine · Took · Cost · **Older** | `MA24` |
+| Activity, its kinds and filter | Answer · Worker · Council · Warning · Event; All · Agents · Events | `MA24` |
+| Activity's inspector | Overview · Commands · Report; Task · Chat · Setup · Machine · Started · Took · Cost · Tokens | `MA24` |
+| Activity's subtitle | {n} running | `MA24` |
+| Machines' columns | Machine · Role · State · Version · Memory · Disk · Load · Temperature · Agents · Reported | `MA24` |
+| Machines' inspector | Overview · Working chats; Recommended · Held for memory, 7 days | `MA24` |
+| Open Quickly | Open Quickly · Go to a chat or a page · No match | `MA14` |
+| Hub programs' columns | Program · State | `MA21` |
 | A chat's cost | {amount} · plan · No price · under one cent | `MA24` |
 | Status's machines | online · offline · report late · {used} of {total} GB · {n} C | `MA24` |
 | Status's gap count | Steps not done for you | `MA24` |
@@ -151,7 +160,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Buttons for this Mac's Hub | **Start the Hub here** **Stop the Hub here** **Restart** | `MA20` |
 | A program's state | {program}: running / {program}: stopped | `MA20` |
 | The helper needs a password | Not done: the Hub's helper on this Mac needs an administrator. Run the Hub's install on this Mac again. | `MA20` |
-| A log | buttons **Pause** **Find** **Open in Console** | `MA21` |
+| A log | buttons **Pause** **Filter** **Open in Console** | `MA21` |
 | Core's servers | imprnt Core: {n} memory servers running, the oldest since {time}. | `MA22` |
 | A watched job | {label}: running / not running, last exit {status} · buttons **Run now** **Stop** | `MA23` |
 

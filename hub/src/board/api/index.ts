@@ -12,17 +12,19 @@ export * from "./kit.ts";
 export { statusView, grafanaAsks } from "./status.ts";
 export { chatsView } from "./chats.ts";
 export { chatView } from "./chat.ts";
+export { workersView, workerView } from "./workers.ts";
+export { machinesView } from "./machines.ts";
 export { askItems, metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
 export type * from "./types.ts";
 
 export const PREFIX = "/api/v1";
 
-/** The pages the API has (MA24): Status, Chats and a chat's page. */
-const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/];
+/** The pages the API has (MA24): Status, Chats, a chat's page, Workers, a worker's page and Settings' Machines tab. */
+const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
-  /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(slots-use|yes|remove-pending|update)$/, /^\/backup\/retry$/,
-  /^\/councils\/\d+\/finish$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
+  /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/retry$/,
+  /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
 ];
 
 export interface ApiBoard<T> {

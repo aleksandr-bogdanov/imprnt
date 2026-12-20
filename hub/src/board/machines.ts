@@ -10,6 +10,8 @@ import { machineRows, type MachineRow } from "../machines/machines.ts";
 import { goneOffered, lastSeen, retire, sayGone } from "../machines/retire.ts";
 import { latestSettings } from "../machines/settings-copy.ts";
 import { askUpdate, lastUpdates, type UpdateRow } from "../machines/update.ts";
+import type { Said } from "../store/store.ts";
+import { sd } from "./api/parts.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -68,17 +70,25 @@ const hidden = (name: string, value: string) => `<input type="hidden" name="${na
 const button = (page: Page, action: string, label: Parameters<typeof t>[1], machine?: string, version?: string, quiet = false) =>
   `<form method="post" action="${action}">${machine === undefined ? "" : hidden("machine", machine)}${version === undefined ? "" : hidden("version", version)}<button type="submit"${quiet ? ` class="quiet"` : ""} formaction="${action}#${machine === undefined ? "machines" : `machine-${esc(machine)}`}">${t(page, label)}</button></form>`;
 
-/** How a machine's newest update went, as its card says it (BD50). */
-function updateLine(page: Page, c: MachineCard): string {
+/** How a machine's newest update went, as its card says it, and whether it offers Retry (BD50 IH29). */
+export function updateOf(c: MachineCard, said: (one: Said) => string): { state: UpdateRow["state"]; line: string; retry: boolean } | undefined {
   const u = c.update;
-  if (!u) return "";
+  if (!u) return undefined;
   const name = c.row.name;
   const kept = c.row.version ?? line("notRecorded");
-  if (u.state === "done") return `<p class="hint">${t(page, "updateLanded", { machine: name, version: u.version ?? kept })}</p>`;
+  if (u.state === "done") return { state: u.state, line: line("updateLanded", { machine: name, version: u.version ?? kept }), retry: false };
   // A failed recovery cannot say which version the machine keeps (IH29).
   const recovered = u.cause?.key !== "updateCauseNotRecovered" && u.cause?.key !== "updateCauseInterrupted";
-  if (u.state === "failed") return `<div class="note strong"><p>${t(page, recovered ? "updateFailed" : "updateFailedBroken", { machine: name, cause: u.cause ? s(page, u.cause) : "", version: kept })}</p><div class="actions">${button(page, "/machines/update", "updateRetry", c.row.machine)}</div></div>`;
-  return `<p class="note"><span class="working">${t(page, "updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") })}</span></p>`;
+  if (u.state === "failed") return { state: u.state, line: line(recovered ? "updateFailed" : "updateFailedBroken", { machine: name, cause: u.cause ? said(u.cause) : "", version: kept }), retry: true };
+  return { state: u.state, line: line("updateRunning", { machine: name, step: line(u.step ?? "updateStepAsked") }), retry: false };
+}
+
+function updateLine(page: Page, c: MachineCard): string {
+  const u = updateOf(c, (one) => sd(page, one));
+  if (!u) return "";
+  if (u.state === "done") return `<p class="hint">${esc(u.line)}</p>`;
+  if (u.retry) return `<div class="note strong"><p>${esc(u.line)}</p><div class="actions">${button(page, "/machines/update", "updateRetry", c.row.machine)}</div></div>`;
+  return `<p class="note"><span class="working">${esc(u.line)}</span></p>`;
 }
 
 /** Machines: the update note, a card per machine, then join requests; a Retire as lost preview when one was asked for. */

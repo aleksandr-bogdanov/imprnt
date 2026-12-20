@@ -1,0 +1,89 @@
+{
+  "type": "page",
+  "page": {
+    "type": "worker",
+    "path": "/workers/1",
+    "title": "Compare supermarket prices for next week's meal plan",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "refresh": 20,
+    "row": {
+      "id": "worker:1",
+      "kind": "worker",
+      "worker": 1,
+      "task": "Compare supermarket prices for next week's meal plan",
+      "chatId": 5,
+      "chat": "Recipes",
+      "setup": "Claude Code opus",
+      "machine": "pi",
+      "state": "working",
+      "stateLine": "Working",
+      "startedAt": "2026-12-12T18:28:05.000Z",
+      "cost": 0.2925,
+      "tokens": {
+        "input": 48000,
+        "output": 2100
+      },
+      "controls": [
+        {
+          "id": "stop",
+          "type": "press",
+          "label": "Stop",
+          "path": "/workers/1/stop",
+          "fields": {},
+          "style": "quiet"
+        }
+      ]
+    },
+    "facts": [
+      {
+        "id": "name",
+        "label": "Name",
+        "value": "recipes-saffron"
+      },
+      {
+        "id": "chat",
+        "label": "Chat",
+        "value": "Recipes"
+      },
+      {
+        "id": "setup",
+        "label": "Preset",
+        "value": "Claude Code opus"
+      },
+      {
+        "id": "machine",
+        "label": "Machine",
+        "value": "pi"
+      },
+      {
+        "id": "cost",
+        "label": "Cost",
+        "value": "$0.29",
+        "amount": 0.2925
+      },
+      {
+        "id": "tokens",
+        "label": "Tokens",
+        "value": "48,000 tokens in, 2,100 tokens out"
+      },
+      {
+        "id": "started",
+        "label": "Started",
+        "value": "12 Dec 2026 at 19:28",
+        "at": "2026-12-12T18:28:05.000Z"
+      }
+    ],
+    "commands": [
+      {
+        "name": "WebSearch",
+        "input": "supermarket price chickpeas 400g"
+      },
+      {
+        "name": "Read",
+        "input": "notes/meal-plan.md"
+      }
+    ],
+    "reported": []
+  }
+}

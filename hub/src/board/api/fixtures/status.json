@@ -91,7 +91,7 @@
                   "2"
                 ],
                 "version": [
-                  "4560028659762ba8"
+                  "187274b402482dcd"
                 ],
                 "from": [
                   "status"
@@ -129,7 +129,7 @@
                   "4"
                 ],
                 "version": [
-                  "4560028659762ba8"
+                  "187274b402482dcd"
                 ],
                 "from": [
                   "status"
@@ -252,7 +252,7 @@
                   "daily"
                 ],
                 "attempt": [
-                  "b5d68d5f-b515-49bd-a23d-74153a328438"
+                  "cdd18cb7-e93a-408a-8b29-a7fff36f6f63"
                 ]
               },
               "style": "default",
@@ -376,7 +376,7 @@
     },
     "asks": [
       {
-        "id": "join:b1cf14d2-b695-42be-b1b1-5755063eed7f",
+        "id": "join:b25c2e68-ea8b-46a5-9d68-10cbd4c9d8e8",
         "title": "studio wants to join",
         "name": "studio",
         "value": "wants to join",
@@ -394,7 +394,7 @@
                 "studio"
               ],
               "request": [
-                "b1cf14d2-b695-42be-b1b1-5755063eed7f"
+                "b25c2e68-ea8b-46a5-9d68-10cbd4c9d8e8"
               ]
             },
             "style": "primary"
@@ -409,7 +409,7 @@
                 "studio"
               ],
               "request": [
-                "b1cf14d2-b695-42be-b1b1-5755063eed7f"
+                "b25c2e68-ea8b-46a5-9d68-10cbd4c9d8e8"
               ]
             },
             "style": "danger",
@@ -736,106 +736,136 @@
           "id": "history:18",
           "at": "2026-12-12T18:40:00.000Z",
           "time": "12 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "A harvest of Recipes failed: Vault Check could not finish."
+          "title": "Recipes harvest",
+          "value": "Vault Check could not finish"
         },
         {
           "id": "history:10",
           "at": "2026-12-12T18:05:00.000Z",
           "time": "12 Dec 2026 at 19:05",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "A late message: a message in Garden plans has waited longer than its person's limit for its delivery."
+          "title": "Message in Garden plans",
+          "value": "late for its delivery"
         },
         {
           "id": "history:17",
           "at": "2026-12-12T17:50:00.000Z",
           "time": "12 Dec 2026 at 18:50",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "Sam failed to sync on mac."
+          "title": "Sam vault sync on mac",
+          "value": "did not sync"
         },
         {
           "id": "history:3",
           "at": "2026-12-12T16:40:00.000Z",
           "time": "12 Dec 2026 at 17:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "A lost message: the voice note from Sam in General Sam never reached the agent: it was not transcribed."
+          "title": "The voice note from Sam in General Sam",
+          "value": "not transcribed"
         },
         {
           "id": "history:2",
           "at": "2026-12-12T15:40:00.000Z",
           "time": "12 Dec 2026 at 16:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "mac · daily copy: the destination could not be reached (failed once)"
+          "title": "Daily copy on mac",
+          "value": "the destination could not be reached, failed once"
         },
         {
           "id": "history:11",
           "at": "2026-12-12T13:40:00.000Z",
           "time": "12 Dec 2026 at 14:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "Claude on mac has no working login: the sign-in expired."
+          "title": "Claude login on mac",
+          "value": "the sign-in expired"
         },
         {
           "id": "history:8",
           "at": "2026-12-12T11:40:00.000Z",
           "time": "12 Dec 2026 at 12:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "Someone who is not one of the household's people wrote to the bot on Telegram: Jordan."
+          "title": "Jordan on Telegram",
+          "value": "not one of the household"
         },
         {
           "id": "history:9",
           "at": "2026-12-11T12:40:00.000Z",
           "time": "11 Dec 2026 at 13:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "A message came twice from Discord, in Recipes. It was stored and answered once."
+          "title": "Message in Recipes",
+          "value": "came twice, answered once"
         },
         {
           "id": "history:12",
           "at": "2026-12-10T18:40:00.000Z",
           "time": "10 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "OpenCode is not installed on mac, so its chats cannot start."
+          "title": "OpenCode on mac",
+          "value": "not installed"
         },
         {
           "id": "history:7",
           "at": "2026-12-09T18:40:00.000Z",
           "time": "9 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "mac is set to 4 chats; 2 fit by this week's measurements"
+          "title": "Chats on mac",
+          "value": "set to 4, 2 fit"
         },
         {
           "id": "history:6",
           "at": "2026-12-09T18:40:00.000Z",
           "time": "9 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "pi is set to 6 chats; 4 fit by this week's measurements"
+          "title": "Chats on pi",
+          "value": "set to 6, 4 fit"
         },
         {
           "id": "history:5",
           "at": "2026-12-04T18:40:00.000Z",
           "time": "4 Dec 2026 at 19:40",
+          "event": "seen",
           "kind": "Marked seen:",
-          "words": "A lost message: the photo from Robin in General never reached the agent: it was not downloaded."
+          "title": "The photo from Robin in General",
+          "value": "not downloaded"
         },
         {
           "id": "history:4",
           "at": "2026-12-03T18:40:00.000Z",
           "time": "3 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "A lost message: the photo from Robin in General never reached the agent: it was not downloaded."
+          "title": "The photo from Robin in General",
+          "value": "not downloaded"
         },
         {
           "id": "history:14",
           "at": "2026-12-02T18:40:00.000Z",
           "time": "2 Dec 2026 at 19:40",
+          "event": "cleared",
           "kind": "Cleared:",
-          "words": "mac is set to 3 chats; 2 fit by this week's measurements"
+          "title": "Chats on mac",
+          "value": "set to 3, 2 fit"
         },
         {
           "id": "history:13",
           "at": "2026-12-01T18:40:00.000Z",
           "time": "1 Dec 2026 at 19:40",
+          "event": "raised",
           "kind": "Warning:",
-          "words": "mac is set to 3 chats; 2 fit by this week's measurements"
+          "title": "Chats on mac",
+          "value": "set to 3, 2 fit"
         }
       ]
     },

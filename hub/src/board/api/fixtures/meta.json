@@ -21,7 +21,7 @@
       "id": "workers",
       "path": "/workers",
       "label": "Workers",
-      "native": false
+      "native": true
     },
     {
       "id": "watchers",
@@ -65,7 +65,7 @@
       "id": "machines",
       "path": "/settings/machines",
       "label": "Machines",
-      "native": false
+      "native": true
     },
     {
       "id": "keys",

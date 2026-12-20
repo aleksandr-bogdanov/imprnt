@@ -1,0 +1,163 @@
+{
+  "type": "page",
+  "page": {
+    "type": "workers",
+    "path": "/workers",
+    "title": "Workers",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "refresh": 20,
+    "running": [
+      {
+        "id": "worker:1",
+        "kind": "worker",
+        "worker": 1,
+        "task": "Compare supermarket prices for next week's meal plan",
+        "chatId": 5,
+        "chat": "Recipes",
+        "setup": "Claude Code opus",
+        "machine": "pi",
+        "state": "working",
+        "stateLine": "Working",
+        "startedAt": "2026-12-12T18:28:05.000Z",
+        "cost": 0.2925,
+        "tokens": {
+          "input": 48000,
+          "output": 2100
+        },
+        "controls": [
+          {
+            "id": "stop",
+            "type": "press",
+            "label": "Stop",
+            "path": "/workers/1/stop",
+            "fields": {},
+            "style": "quiet"
+          }
+        ]
+      },
+      {
+        "id": "worker:2",
+        "kind": "worker",
+        "worker": 2,
+        "task": "Find beginner arrangements of the Chopin nocturne in E-flat",
+        "chatId": 10,
+        "chat": "Piano practice",
+        "setup": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "mac",
+        "state": "waiting",
+        "stateLine": "Waiting to start",
+        "startedAt": null,
+        "cost": null,
+        "tokens": {
+          "input": 0,
+          "output": 0
+        },
+        "controls": [
+          {
+            "id": "stop",
+            "type": "press",
+            "label": "Stop",
+            "path": "/workers/2/stop",
+            "fields": {},
+            "style": "quiet"
+          }
+        ]
+      },
+      {
+        "id": "council:1",
+        "kind": "council",
+        "task": "Mortgage renewal",
+        "chatId": 1,
+        "chat": "General",
+        "state": "working",
+        "stateLine": "the seats are answering",
+        "startedAt": "2026-12-12T18:15:00.000Z",
+        "controls": [
+          {
+            "id": "stop",
+            "type": "press",
+            "label": "Stop",
+            "path": "/councils/1/stop",
+            "fields": {},
+            "style": "quiet"
+          }
+        ]
+      }
+    ],
+    "finished": [
+      {
+        "id": "worker:4",
+        "kind": "worker",
+        "worker": 4,
+        "task": "Work out how much compost the three raised beds need",
+        "chatId": 6,
+        "chat": "Garden plans",
+        "setup": "Codex gpt-5.5",
+        "machine": "pi",
+        "state": "failed",
+        "stateLine": "Failed",
+        "startedAt": "2026-12-11T16:40:05.000Z",
+        "endedAt": "2026-12-11T16:42:00.000Z",
+        "cost": 0.0335,
+        "tokens": {
+          "input": 22000,
+          "output": 600
+        },
+        "controls": []
+      },
+      {
+        "id": "worker:3",
+        "kind": "worker",
+        "worker": 3,
+        "task": "Sort the 2026 receipts into the five claim categories",
+        "chatId": 7,
+        "chat": "Tax return 2026",
+        "setup": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "pi",
+        "state": "done",
+        "stateLine": "Done",
+        "startedAt": "2026-12-10T18:40:05.000Z",
+        "endedAt": "2026-12-10T18:49:00.000Z",
+        "cost": 0.02414,
+        "tokens": {
+          "input": 310000,
+          "output": 18000
+        },
+        "controls": []
+      },
+      {
+        "id": "worker:5",
+        "kind": "worker",
+        "worker": 5,
+        "task": "Check which books on the list the library has",
+        "chatId": 12,
+        "chat": "Reading list",
+        "setup": "Codex gpt-5.5",
+        "machine": "pi",
+        "state": "stopped",
+        "stateLine": "Stopped",
+        "startedAt": "2026-12-07T18:40:05.000Z",
+        "endedAt": "2026-12-07T18:40:30.000Z",
+        "cost": null,
+        "tokens": {
+          "input": 0,
+          "output": 0
+        },
+        "controls": []
+      },
+      {
+        "id": "council:2",
+        "kind": "council",
+        "task": "Heat pump",
+        "chatId": 1,
+        "chat": "General",
+        "state": "done",
+        "stateLine": "done",
+        "startedAt": "2026-12-06T18:40:00.000Z",
+        "endedAt": "2026-12-06T18:55:00.000Z",
+        "controls": []
+      }
+    ]
+  }
+}

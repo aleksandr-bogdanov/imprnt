@@ -45,7 +45,7 @@ import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./set
 import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
 import { machineCards, machinePress, machinesSection, personPress, renamePress, storedMachineCards, type Pressed } from "./machines.ts";
-import { slotsPart } from "./slots.ts";
+import { slotsData, slotsPart } from "./slots.ts";
 import { askToJoin, expirePendingJoins, joinState } from "../machines/join.ts";
 import { keyHash } from "../machines/machines.ts";
 import { joinedTo } from "../machines/joined.ts";
@@ -406,8 +406,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
   interface PartPress { secrets?: SecretsView; toolNote?: string; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
-    // The API has no Settings page yet: a press answered with it is answered with its line (MA24).
-    if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
+    // The API has Settings' Machines tab; a press answered with another tab is answered with its line (MA24).
+    if (api.apiCall.getStore()) return extra.tab === "machines" || extra.press?.action.startsWith("/machines/") ? await machinesData(extra, pressed)
+      : api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
     const r = readSettings(home.settings);
     const page = pageOf();
     // The people, each with the app they write from, their Discord server and the setups their open chats run on.
@@ -492,6 +493,22 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     }
     return html(settingsPage(page, { ...base, ...(sub !== undefined ? { sub } : {}), panes }), page);
   };
+  /**
+   * Settings' Machines tab as data, with a press's line. A program's read again changes nothing: it reads the cards as
+   * stored, a join request past its time among them, and starts no engine check (BD65).
+   */
+  const machinesData = async (extra: Partial<SettingsView>, pressed: Pressed) => {
+    const r = readSettings(home.settings);
+    const page = pageOf();
+    const now = clock.now();
+    const got = await read(async (q) => {
+      const cards = api.apiCall.getStore()?.refresh ? await storedMachineCards(q, now, r.settings.goneAfter) : await machineCards(q, now, r.settings.goneAfter);
+      const slots = new Map(await Promise.all(cards.filter((c) => c.row.state === "joined").map(async (c) => [c.row.machine, await slotsData(q, r, c.row.machine, now)] as const)));
+      return { cards, slots };
+    });
+    const view = api.machinesView(page, r, got?.cards, got?.slots ?? new Map(), pressed);
+    return json({ type: "page", page: { ...view, ...(extra.notice ? { notice: api.noticeOf(extra.notice, !!extra.stale || refused(extra.notice)) } : {}) } }, page);
+  };
   /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
   const pressOf = (path: string, form: { get(name: string): unknown }) => {
     const text = (name: string) => { const v = form.get(name); return typeof v === "string" && v ? v : undefined; };
@@ -539,8 +556,12 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const workerView = async (id: number, notice?: ReturnType<typeof line>) => {
     const w = await read((q) => workerData(q, id));
     const page = pageOf();
-    if (w === undefined) return html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
+    if (w === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
     if (w === null) return missing(`/workers/${id}`);
+    if (api.apiCall.getStore()) {
+      const view = api.workerView(page, w, readSettings(home.settings).agents);
+      return json({ type: "page", page: { ...view, ...(notice ? { notice: api.noticeOf(notice, notice === line("jobStopNotSent") || notice === line("workersUnreadable")) } : {}) } }, page);
+    }
     return html(workerPage(page, w, readSettings(home.settings).agents, notice), page);
   };
 
@@ -753,6 +774,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (path === "/workers") {
         const rows = await read((q) => workersData(q));
         const page = pageOf();
+        if (api.apiCall.getStore()) return rows === undefined ? api.errorAnswer("unavailable") : json({ type: "page", page: api.workersView(page, rows, readSettings(home.settings).agents) }, page);
         const open = new URL(request.url).searchParams.get("finished") === "1";
         return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents, undefined, open), page);
       }
@@ -1053,10 +1075,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         : q.begin((tx) => finishCouncil(tx, id, readSettings(home.settings).agents, clock.now())));
       if (done === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : html(emptyPage(page, "navWorkers", "workersUnreadable"), page);
       const said = line(done ? (council[2] === "stop" ? "councilBoardStopped" : "councilBoardFinished") : council[2] === "stop" ? "jobStopNotSent" : "councilFinishNotStarted");
-      // The API has no Workers page yet: the press is answered with its line (MA24).
-      if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(said, !done) });
       const rows = await read((q) => workersData(q));
-      return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents, line(done ? (council[2] === "stop" ? "councilBoardStopped" : "councilBoardFinished") : council[2] === "stop" ? "jobStopNotSent" : "councilFinishNotStarted")), page);
+      if (api.apiCall.getStore()) {
+        return rows === undefined ? api.errorAnswer("unavailable") : json({ type: "page", page: { ...api.workersView(page, rows, readSettings(home.settings).agents), notice: api.noticeOf(said, !done) } }, page);
+      }
+      return html(rows === undefined ? emptyPage(page, "navWorkers", "workersUnreadable") : workersPage(page, rows, readSettings(home.settings).agents, said), page);
     }
     // A worker's, a council's or a move's Stop or Cancel: the job stops as if its chat stopped it (BD52 BD53 BD55).
     const job = path.match(/^\/jobs\/(\d+)\/stop$/);

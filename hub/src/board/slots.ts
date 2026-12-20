@@ -4,18 +4,20 @@ import { gigabytes, holdsThisWeek, recommend } from "../slots/memory.ts";
 import { slotCount } from "../slots/slots.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { esc, t, type Page } from "./html.ts";
+import { ln } from "./api/parts.ts";
 
 // Each machine's working chats on Settings (SL10 SL11 SL12 SL15 SL26 SL28): its numbers, its recommended number with
 // what it is made of and a Use button, the answers it held for memory this week, and a number above the recommendation
 // saved only after a warning that names it. Status's warning has the same Use button. Every form here keeps the
 // settings' stale-page rule: a save from a page opened before another change is refused, and what was typed stays (BD46).
 
-const KEYS = Object.keys(SLOT_RANGES) as (keyof MachineSlots)[];
+export const SLOT_KEYS = Object.keys(SLOT_RANGES) as (keyof MachineSlots)[];
+const KEYS = SLOT_KEYS;
 
 /** What each number counts, shown beside its field. */
-const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "statusUnitChats", spare: "statusUnitChats", fewest: "statusUnitChats", margin: "statusUnitMegabytes", ownLimit: "statusUnitMegabytes" };
+export const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "statusUnitChats", spare: "statusUnitChats", fewest: "statusUnitChats", margin: "statusUnitMegabytes", ownLimit: "statusUnitMegabytes" };
 
-type Typed = Partial<Record<keyof MachineSlots | "sendAgain", string>>;
+export type Typed = Partial<Record<keyof MachineSlots | "sendAgain", string>>;
 
 /**
  * A save of one machine's numbers the Board did not make: what was typed, kept in its fields (BD46); with `fits`, held
@@ -34,28 +36,55 @@ const cardId = (machine: string) => `machine-${esc(machine)}`;
 export const useButton = (page: Page, machine: string, fits: number, version: string, from?: "status") =>
   `<form method="post" action="/machines/slots-use">${hidden("machine", machine)}${hidden("fits", fits)}${hidden("version", version)}${from ? hidden("from", from) : ""}<button type="submit"${from ? "" : ` formaction="/machines/slots-use#${cardId(machine)}"`}>${t(page, "buttonUseSlots", { fits })}</button></form>`;
 
+/**
+ * One machine's working chats as the store and the settings hold them: its numbers, how many it may run, the number
+ * that fits with what it is made of, the answers it held for memory this week, and its Send again after (CT02).
+ */
+export async function slotsData(sql: SQL, read: Read, machine: string, now: Date) {
+  return {
+    set: machineSlots(read, machine),
+    count: await slotCount(sql, read, machine),
+    rec: await recommend(sql, read, machine, now),
+    held: await holdsThisWeek(sql, machine, now),
+    again: String((await sql`select send_again_after from in_touch where machine = ${machine}` as { send_again_after: number }[])[0]?.send_again_after ?? 30),
+  };
+}
+export type SlotsData = Awaited<ReturnType<typeof slotsData>>;
+
+/** The lines beside the numbers: below the minimum (SL11), and what the recommended number is made of (SL28). */
+export function slotsLines(page: Page, d: SlotsData, name: string): { below?: string; recommended: string[]; held: string } {
+  const rec = d.rec;
+  return {
+    // Below the minimum, it runs as the minimum and says so (SL11).
+    ...(d.count.set < d.count.minimum ? { below: `${ln(page, "slotsBelowWhat", { machine: name, set: d.count.set, least: d.count.minimum })} ${ln(page, "slotsBelowTodo")}` } : {}),
+    // What it is made of shows from the first estimate on (SL28).
+    recommended: rec ? [...(rec.first ? [ln(page, "slotsRecommendedFirst", { fits: rec.fits, days: rec.days })] : []),
+      ln(page, "slotsRecommended", { fits: rec.fits, size: rec.size, engine: rec.engine, free: gigabytes(rec.free), days: rec.days })] : [],
+    held: ln(page, "slotsHolds", { held: d.held }),
+  };
+}
+
+/** What a field of a machine's numbers shows: what was typed and kept, else its setting. */
+export const slotValue = (d: SlotsData, k: keyof MachineSlots | "sendAgain", typed?: Typed): string =>
+  typed?.[k] ?? (k === "sendAgain" ? d.again : d.set[k] === null ? "" : String(d.set[k]));
+
 /** One machine's working chats part of its card. */
 export async function slotsPart(sql: SQL, page: Page, read: Read, machine: string, name: string, now: Date, kept?: Kept): Promise<string> {
-  const set = machineSlots(read, machine);
-  const count = await slotCount(sql, read, machine);
-  const rec = await recommend(sql, read, machine, now);
+  const d = await slotsData(sql, read, machine, now);
+  const rec = d.rec;
+  const lines = slotsLines(page, d, name);
   const out: string[] = [];
-  // Below the minimum, it runs as the minimum and says so (SL11).
-  if (count.set < count.minimum) out.push(`<p>${t(page, "slotsBelowWhat", { machine: name, set: count.set, least: count.minimum })} ${t(page, "slotsBelowTodo")}</p>`);
-  if (rec) {
-    // What it is made of shows from the first estimate on (SL28).
-    if (rec.first) out.push(`<p>${t(page, "slotsRecommendedFirst", { fits: rec.fits, days: rec.days })}</p>`);
-    out.push(`<p>${t(page, "slotsRecommended", { fits: rec.fits, size: rec.size, engine: rec.engine, free: gigabytes(rec.free), days: rec.days })}</p>`);
-    out.push(useButton(page, machine, rec.fits, read.version));
-  }
-  out.push(`<p class="hint">${t(page, "slotsHolds", { held: await holdsThisWeek(sql, machine, now) })}</p>`);
+  if (lines.below) out.push(`<p>${esc(lines.below)}</p>`);
+  for (const l of lines.recommended) out.push(`<p>${esc(l)}</p>`);
+  if (rec) out.push(useButton(page, machine, rec.fits, read.version));
+  out.push(`<p class="hint">${esc(lines.held)}</p>`);
   const typed = kept?.machine === machine ? kept.typed : undefined;
   if (typed && kept!.fits !== undefined) {
     out.push(`<p>${t(page, "slotsAbove", { fits: kept!.fits })}</p><form method="post" action="/machines/slots">${hidden("machine", machine)}${hidden("version", kept!.version)}${hidden("anyway", "1")}` +
       KEYS.filter((k) => typed[k] !== undefined).map((k) => hidden(k, typed[k]!)).join("") + (typed.sendAgain !== undefined ? hidden("sendAgain", typed.sendAgain) : "") + `<button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "buttonSaveAnyway")}</button></form>`);
   }
   const field = (k: keyof MachineSlots) => {
-    const v = typed?.[k] ?? (set[k] === null ? "" : String(set[k]));
+    const v = slotValue(d, k, typed);
     const r = SLOT_RANGES[k];
     // A whole number in its range, with its unit; a refused value that is no number stays as typed, in a text box (BD46).
     const kind = /^\d*$/.test(v) ? `type="number" min="${r.min}" max="${r.max}" step="1"` : `type="text"`;
@@ -64,12 +93,12 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
       `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div>${SLOT_ABOUTS[k] ? `<p class="hint">${t(page, SLOT_ABOUTS[k])}</p>` : ""}</div>`;
   };
   // How long the main machine waits before it sends a message to this machine again, kept with the machine (CT02).
-  const again = typed?.sendAgain ?? String((await sql`select send_again_after from in_touch where machine = ${machine}` as { send_again_after: number }[])[0]?.send_again_after ?? 30);
+  const again = slotValue(d, "sendAgain", typed);
   const sendId = `send-again-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}`;
   const sendAgain = `<div class="field"><label for="${sendId}">${t(page, "machineSendAgain")}</label><div class="with-unit"><input id="${sendId}" type="number" name="sendAgain" min="1" max="3600" step="1" inputmode="numeric" value="${esc(again)}">` +
     `<span class="unit">${t(page, "statusUnitSeconds")}</span></div><p class="hint">${t(page, "statusSendAgainHint")}</p></div>`;
   const more = KEYS.filter((k) => k !== "maxWorking");
-  const open = typed !== undefined && (more.some((k) => typed[k] !== undefined && typed[k] !== String(set[k] ?? "")) || typed.sendAgain !== undefined);
+  const open = typed !== undefined && (more.some((k) => typed[k] !== undefined && typed[k] !== String(d.set[k] ?? "")) || typed.sendAgain !== undefined);
   out.push(`<form method="post" action="/machines/slots" data-group>${hidden("machine", machine)}${hidden("version", read.version)}${field("maxWorking")}` +
     `<details class="more"${open ? " open" : ""}><summary>${t(page, "machineAdvanced")}</summary><div class="more-body">${more.map(field).join("")}${sendAgain}</div></details>` +
     `<div class="actions group-save"><button type="submit" formaction="/machines/slots#${cardId(machine)}">${t(page, "settingsSave")}</button></div></form>`);

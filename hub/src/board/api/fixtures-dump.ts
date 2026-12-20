@@ -48,7 +48,12 @@ try {
   await keep("chat-cut-off", await get(`/chats/${await chatId("Garden plans")}`));
   await keep("chat-paused", await get(`/chats/${await chatId("Lisbon trip")}`));
   await keep("chat-before", await get(`/chats/${recipes}?before=-${post0}`));
-  await keep("error-missing", await get("/workers"));
+  await keep("workers", await get("/workers"));
+  const worker = async (state: string) => Number((await sql`select id from workers where state = ${state} and council is null order by id limit 1` as { id: number }[])[0]!.id);
+  await keep("worker-working", await get(`/workers/${await worker("working")}`));
+  await keep("worker-done", await get(`/workers/${await worker("done")}`));
+  await keep("machines", await get("/settings/machines"));
+  await keep("error-missing", await get("/backup"));
 
   // Presses: one answer of each kind.
   await keep("press-error-missing", await post("/presets/remove", { preset: ["anything"] }));
@@ -56,8 +61,10 @@ try {
   await keep("press-status-done", await post("/seen", { key: [lost] }));
   await keep("press-chat-done", await post(`/chats/${await chatId("Lisbon trip")}/resume`));
   await keep("press-chat-invalid", await post(`/chats/${recipes}/compaction`, { compaction: ["sometimes"] }));
-  await keep("press-said-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
-  await keep("press-said-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
+  await keep("press-machines-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
+  await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
+  const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;
+  await keep("press-said-done", await post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }));
   await keep("status-top-only", await post("/check"));
   await sql.close();
 

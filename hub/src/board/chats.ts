@@ -184,7 +184,8 @@ export function chatsPage(page: Page, chats: (ChatListRow & { reconnect: boolean
     `<div class="c" data-k="${t(page, "chatsColState")}">${listState(page, c, holds, zone)}</div>` +
     `<div class="c" data-k="${t(page, "chatsColRunsOn")}">${runsOn(page, a, c)}</div>` +
     `<div class="c" data-k="${t(page, "chatsColLast")}">${c.last_message_at ? `<time>${esc(time(page, new Date(c.last_message_at)))}</time>` : `<span class="soft">${t(page, "chatsLastNone")}</span>`}</div>` +
-    `<div class="c act">${c.state === "archived" ? button(page, `/chats/${c.id}/reopen`, "buttonReopen") : ""}</div></li>`;
+    // A running turn's Stop, the chat page's same press (BD59).
+    `<div class="c act">${c.answering_since ? button(page, `/chats/${c.id}/stop`, "chatStop") : ""}${c.state === "archived" ? button(page, `/chats/${c.id}/reopen`, "buttonReopen") : ""}</div></li>`;
   let first = true;
   const table = (rows: ChatListRow[]) => { const h = first ? head : ""; first = false; return `<ul class="rows chats-t">${h}${rows.map(row).join("")}</ul>`; };
   // The state column holds each row's own word: in a group of one state it repeats the label, so it shows only where

@@ -15,7 +15,7 @@ import { LIVE } from "../councils/councils.ts";
 // password shows (X27).
 // Stop is the only control, and it needs no agent: one press, as an emergency button is (BD52 BD53).
 
-const STATES: Record<WorkerRow["state"], LineKey> = { waiting: "workerStateWaiting", working: "workerStateWorking", done: "workerStateDone", failed: "workerStateFailed", stopped: "workerStateStopped" };
+export const STATES: Record<WorkerRow["state"], LineKey> = { waiting: "workerStateWaiting", working: "workerStateWorking", done: "workerStateDone", failed: "workerStateFailed", stopped: "workerStateStopped" };
 
 /** The state as its dot shows it: only a worker at work moves; done is a still teal, failed is ink. */
 const DOTS: Record<WorkerRow["state"], string> = { waiting: dot("idle"), working: dot("on"), done: `<span class="dot ok" aria-hidden="true"></span>`, failed: dot("bad"), stopped: dot("idle") };
@@ -23,7 +23,7 @@ const DOTS: Record<WorkerRow["state"], string> = { waiting: dot("idle"), working
 export interface WorkerItem extends WorkerRow { chat_name: string; cost: number | null; input: number | null; output: number | null; events: TurnEvent[] | null; ran_preset: Preset | null; reported_events?: unknown[] }
 
 /** A council's or another job's Stop, for a job with no worker of its own (BD52 BD53). */
-export interface JobItem { id: number; kind: string; label: string; chat: string }
+export interface JobItem { id: number; kind: string; label: string; chat: string; chat_id: number }
 
 export interface WorkersData { live: WorkerItem[]; finished: WorkerItem[]; jobs: JobItem[]; councils: CouncilItem[] }
 
@@ -38,7 +38,7 @@ export async function workersData(sql: SQL): Promise<WorkersData> {
   const live = await sql.unsafe(`${ITEM} where w.state in ('waiting', 'working') and w.council is null order by w.id`) as WorkerItem[];
   const finished = await sql.unsafe(`${ITEM} where w.state in ('done', 'failed', 'stopped') and w.council is null order by w.ended_at desc, w.id desc limit 100`) as WorkerItem[];
   // A council is stopped here too; a council seat shows only inside its council (BD53 WK15).
-  const jobs = await sql`select j.id, j.kind, j.label, c.name as chat from jobs j join chats c on c.id = j.chat
+  const jobs = await sql`select j.id, j.kind, j.label, c.name as chat, c.id as chat_id from jobs j join chats c on c.id = j.chat
                          where j.kind in ('worker', 'council') and j.stopped_at is null and not exists (select 1 from workers w where w.job = j.id) order by j.id` as JobItem[];
   return { live, finished, jobs, councils: await councilsData(sql) };
 }
@@ -53,7 +53,7 @@ const button = (page: Page, action: string, key: LineKey) => `<form method="post
  * Seconds after which a page with something running reads itself again; never after a press, whose address is a POST's.
  * A read closes every fold, so it comes seldom enough to read a fold opened in between, as on Chats.
  */
-const REFRESH = 20;
+export const REFRESH = 20;
 
 /** One shimmer per screen (the one label that is live): the first caller that asks gets it. */
 export function shimmerOnce(): () => string {
@@ -71,13 +71,16 @@ function marked(page: Page, key: LineKey, slots: Record<string, string | number>
  * The setup a worker runs on, or ran on, in words: the one its run recorded, its chat's effort and its person's
  * fallback included (WK36); else the one it was started on, while the settings hold it (X03).
  */
-const setupWords = (a: Agents, w: WorkerItem) => { const p = w.ran_preset ?? findPreset(a, w.preset); return p ? presetName(p) : line("workerSetupGone"); };
+export const setupWords = (a: Agents, w: WorkerItem) => { const p = w.ran_preset ?? findPreset(a, w.preset); return p ? presetName(p) : line("workerSetupGone"); };
 
 /** Its cost as a person reads it: the slot of a line that escapes it once. */
-const costWords = (w: WorkerItem) => (w.cost === null ? line("workerNoCost") : line("workerCostShort", { amount: Number(w.cost).toFixed(2) }));
+export const costWords = (w: WorkerItem) => (w.cost === null ? line("workerNoCost") : line("workerCostShort", { amount: Number(w.cost).toFixed(2) }));
+
+/** Its tokens in and out as a person reads them. */
+export const usageWords = (w: WorkerItem) => line("workerUsage", { input: Math.round(w.input ?? 0).toLocaleString("en-GB"), output: Math.round(w.output ?? 0).toLocaleString("en-GB") });
 
 /** A command's input as a person reads it: one text field is just its text; anything else its redacted JSON (X27). */
-function inputWords(input: Record<string, unknown> | undefined): { line: string; whole: string } | null {
+export function inputWords(input: Record<string, unknown> | undefined): { line: string; whole: string } | null {
   if (!input || !Object.keys(input).length) return null;
   const shown = cleaned(input) as Record<string, unknown>;
   const only = Object.values(shown);
@@ -85,7 +88,7 @@ function inputWords(input: Record<string, unknown> | undefined): { line: string;
   return { line: JSON.stringify(shown), whole: JSON.stringify(shown, null, 2) };
 }
 
-const isLive = (w: WorkerItem) => w.state === "waiting" || w.state === "working";
+export const isLive = (w: WorkerItem) => w.state === "waiting" || w.state === "working";
 
 /** An input short enough to read on its line; a longer one folds under the command's name. */
 const SHORT_INPUT = 140;
@@ -147,7 +150,7 @@ export function workersPage(page: Page, d: WorkersData, a: Agents, notice?: stri
   if (counts.length) page.aside = `<span class="wk-aside">${counts.join(`<span aria-hidden="true">·</span>`)}</span>`;
   // The list reads itself again while anything on it runs; it has nothing to type into (BD08).
   if ((d.live.length || d.jobs.length || liveCouncils.length) && !notice && !open) page.refresh = REFRESH;
-  const usage = (w: WorkerItem) => t(page, "workerUsage", { input: Math.round(w.input ?? 0).toLocaleString("en-GB"), output: Math.round(w.output ?? 0).toLocaleString("en-GB") });
+  const usage = (w: WorkerItem) => esc(usageWords(w));
   const commandsFold = (w: WorkerItem) => {
     const n = (w.events ?? []).filter((e) => e.kind === "tool").length;
     if (!n) return `<p class="soft small">${t(page, "workerNoCommands")}</p>`;
@@ -195,7 +198,7 @@ export function workerPage(page: Page, w: WorkerItem, a: Agents, notice?: string
     [t(page, "workerFactSetup"), esc(setupWords(a, w))],
     [t(page, "workerFactMachine"), esc(w.machine)],
     [t(page, "workerFactCost"), esc(costWords(w))],
-    [t(page, "workerFactTokens"), t(page, "workerUsage", { input: Math.round(w.input ?? 0).toLocaleString("en-GB"), output: Math.round(w.output ?? 0).toLocaleString("en-GB") })],
+    [t(page, "workerFactTokens"), esc(usageWords(w))],
     [t(page, "workerFactStarted"), when(w.started_at)],
     ...(live ? [] : [[t(page, "workerFactEnded"), when(w.ended_at)] as [string, string]]),
   ]);

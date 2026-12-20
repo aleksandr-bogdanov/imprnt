@@ -31,13 +31,13 @@ export interface SummaryBoard {
 }
 
 /** The pages the API draws; every other page opens in the browser. */
-const NATIVE = new Set(["/", "/chats"]);
+const NATIVE = new Set(["/", "/chats", "/workers", "/settings/machines"]);
 
 export function metaOf(page: Page, machine: string): Meta {
   return {
     api: 1, hub: hubVersion(), machine, zone: page.zone, zoneLine: ln(page, "timesAre", { zone: page.zone }),
     nav: navOf(page.dashboards).map((n) => ({ id: n.path === "/" ? "status" : n.path.slice(1), path: n.path, label: ln(page, n.key), native: NATIVE.has(n.path) })),
-    settings: TABS.map((tab) => ({ id: tab, path: `/settings/${tab}`, label: plain(tabName(page, tab)), native: false })),
+    settings: TABS.map((tab) => ({ id: tab, path: `/settings/${tab}`, label: plain(tabName(page, tab)), native: NATIVE.has(`/settings/${tab}`) })),
   };
 }
 

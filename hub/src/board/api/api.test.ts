@@ -18,7 +18,7 @@ import { NOW, startDemo } from "../demo-seed.ts";
 import { testBoard, textOf, type TestBoard } from "../test-board.ts";
 import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
-import type { Answer, ChatsView, ChatView, StatusView, Summary } from "./types.ts";
+import type { Answer, ChatsView, ChatView, Form, MachinesView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
 
 afterEach(doneAll);
 
@@ -133,8 +133,8 @@ function apiLines(v: unknown, out: string[] = [], key = ""): string[] {
   return out;
 }
 
-/** The page and its answer offer the same presses both ways, and every line of the answer is on the page (BD62). */
-function sameBothWays(html: string, view: unknown) {
+/** The page and its answer offer the same presses both ways, and every line of the answer is on the page (BD62). A page with nothing to press, as a finished worker's, says so with `presses` false. */
+function sameBothWays(html: string, view: unknown, presses_ = true) {
   const page = htmlPresses(html);
   const { presses, browser } = apiPresses(view);
   // A press of a part the API opens in the browser (a provider's page, the person's tools) is covered by that link.
@@ -142,7 +142,7 @@ function sameBothWays(html: string, view: unknown) {
   expect(page.filter((p) => !presses.includes(p) && !covered(p))).toEqual([]);
   expect(presses.filter((p) => !page.includes(p))).toEqual([]);
   // Each page holds presses and lines, so an empty side never passes by having nothing to compare.
-  expect(page.length).toBeGreaterThan(0);
+  expect(page.length > 0).toBe(presses_);
   expect(apiLines(view).length).toBeGreaterThan(5);
   const text = textOf(html);
   expect(apiLines(view).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !text.includes(l))).toEqual([]);
@@ -154,7 +154,8 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const meta = await d.get("/meta");
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
-  expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats"]);
+  expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers"]);
+  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/machines"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
   const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;
@@ -169,14 +170,17 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   await d.sql`insert into backup_work (machine, work, action, attempt, args) values ('pi', 'setup', '', 'demo-attempt', '{}'::jsonb)`;
   await warn("pi", "backup-failed", "setup");
   const chats = (await d.sql`select id from chats order by id` as { id: number }[]).map((c) => `/chats/${c.id}`);
-  for (const path of ["/", "/chats", ...chats]) {
+  // Each worker's own page, a council's seats never among them; only a live worker has something to press.
+  const workers = await d.sql`select id, state in ('waiting', 'working') as live from workers where council is null order by id` as { id: number; live: boolean }[];
+  // Workers with its finished fold open, which the page shows by its own address.
+  for (const path of ["/", "/chats", ...chats, "/workers?finished=1", "/settings/machines", ...workers.map((w) => `/workers/${w.id}`)]) {
     const html = await d.html(path);
     const api = await d.get(path === "/" ? "/?refresh=1" : path);
     // A seeded route that answers not found fails here, on either side.
     expect([path, html.status, api.status]).toEqual([path, 200, 200]);
     expect(api.headers.get("content-type")).toContain("application/json");
     expect((api.json as Answer).type).toBe("page");
-    sameBothWays(html.html, (api.json as { page: unknown }).page);
+    sameBothWays(html.html, (api.json as { page: unknown }).page, !workers.some((w) => path === `/workers/${w.id}` && !w.live));
   }
   // A page of older history from a cursor that is a value the Hub revealed, whose post has a negative id (BD40).
   const recipes = await d.id("Recipes");
@@ -315,7 +319,7 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(used.type).toBe("status");
   expect(machineSlots(readSettings(t.home.settings), "pi").maxWorking).toBe(4);
   // A press over a newer change is refused whole and said stale (BD46 BD64).
-  expect(said(await d.post("/machines/slots-use", { machine: ["mac"], fits: ["2"], version: [settings.version], from: ["status"] }))).toMatchObject({ code: "stale", stays: true });
+  expect(page(await d.post("/machines/slots-use", { machine: ["mac"], fits: ["2"], version: [settings.version], from: ["status"] }))).toMatchObject({ type: "machines", notice: { code: "stale", stays: true } });
   const retry = await one<{ attempt: string }>(sql`select attempt from backup_work where machine = 'mac' and attempt is not null`);
   // A Retry whose answer is a value shown once is the Backup page's: not found here, before anything runs (MA15).
   expect((await d.post("/backup/retry", { machine: ["mac"], work: ["setup"], attempt: [retry.attempt] })).status).toBe(404);
@@ -325,15 +329,15 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(noticeOf(line("backupRestoreGone"), backupStays(line("backupRestoreGone")))).toMatchObject({ code: "said", stays: true });
   expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(0);
   const council = await one<{ id: number }>(sql`select id from councils where state = 'running'`);
-  expect(said(await d.post(`/councils/${council.id}/finish`)).said).toBe(line("councilFinishNotStarted"));
+  expect(page(await d.post(`/councils/${council.id}/finish`))).toMatchObject({ type: "workers", notice: { said: line("councilFinishNotStarted") } });
   const join = await one<{ machine: string; request_id: string }>(sql`select machine, request_id from machines where state = 'asking'`);
-  expect(said(await d.post("/machines/remove-pending", { machine: [join.machine], request: [join.request_id] }))).toMatchObject({ code: "done", said: line("machinePendingRemoved", { machine: join.machine }) });
+  expect(page(await d.post("/machines/remove-pending", { machine: [join.machine], request: [join.request_id] })).notice).toMatchObject({ code: "done", said: line("machinePendingRemoved", { machine: join.machine }) });
   expect((await sql`select 1 from machines where machine = ${join.machine} and state = 'asking'`).length).toBe(0);
   await askToJoin(sql, { machine: "loft", key: "6".repeat(64), verifier: scramVerifier("loft-password"), address: null }, t.clock.now());
   const loft = await one<{ request_id: string }>(sql`select request_id from machines where machine = 'loft'`);
-  expect(said(await d.post("/machines/yes", { machine: ["loft"], name: ["loft"], request: [loft.request_id] })).code).not.toBe("invalid");
+  expect(page(await d.post("/machines/yes", { machine: ["loft"], name: ["loft"], request: [loft.request_id] })).notice.code).not.toBe("invalid");
   expect((await one<{ state: string }>(sql`select state from machines where machine = 'loft'`)).state).not.toBe("asking");
-  expect([line("updateAsked"), line("updateNothingAsked")]).toContain(said(await d.post("/machines/update", { version: ["0.3.0"] })).said);
+  expect([line("updateAsked"), line("updateNothingAsked")]).toContain(page(await d.post("/machines/update", { version: ["0.3.0"] })).notice.said);
   // A broken login's Log in is sent from the program, and the machine is asked to log in (LG03 MA24).
   expect(said(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] }))).toEqual({ code: "done", said: line("loginSent"), stays: false });
   expect((await sql`select 1 from plan_logins where engine = 'claude-code' and machine = 'mac' and state = 'asked'`).length).toBe(1);
@@ -401,13 +405,67 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(unlisted.json).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect(readSettings(t.home.settings).version).toBe(before.version);
   expect(readSettings(t.home.settings).agents.presets).toHaveLength(before.agents.presets.length);
-  for (const path of ["/settings", "/workers", "/backup", "/providers/codex", "/messages/1", "/api/v1/"]) expect((await d.get(path)).json?.code).toBe("missing");
+  for (const path of ["/settings", "/settings/agents", "/backup", "/providers/codex", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
   // Check again answers at once with the top of Status, and the check runs (BD17).
   const top = page(await d.post("/check")) as StatusView;
   expect(top).toMatchObject({ topOnly: true, running: true, pressedLine: line("checkPressed") });
   expect(top.warnings).toBeUndefined();
   expect(d.board.checking()).toBe(true);
   await d.board.pending();
+}, SLOW);
+
+test("[BD52][BD53][BD59][BD65][BD69][X27] Workers and Machines as data: their presses run the page's handlers and answer with the page, a read again starts nothing, and what a worker wrote is redacted", async () => {
+  const d = await demo();
+  const { sql, t } = d;
+  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
+  // Workers: what runs now and what ran, as values, each with its page's own presses.
+  const workers = page(await d.get("/workers")) as WorkersView;
+  expect(workers.running.map((r) => [r.kind, r.state])).toEqual([["worker", "working"], ["worker", "waiting"], ["council", "working"]]);
+  expect(workers.finished.map((r) => r.state).sort()).toEqual(["done", "done", "failed", "stopped"]);
+  const working = workers.running[0]!;
+  expect(working).toMatchObject({ chat: "Recipes", stateLine: line("workerStateWorking"), tokens: { input: 48_000, output: 2_100 } });
+  expect(working.cost).toBeGreaterThan(0);
+  expect(Number.isNaN(Date.parse(working.startedAt!))).toBe(false);
+  // A worker's own page: its commands with their input, its result, and Stop answered with the page and its line.
+  const done = workers.finished.find((r) => r.state === "done" && r.kind === "worker")!;
+  const own = page(await d.get(`/workers/${done.worker}`)) as WorkerView;
+  expect(own.commands.map((c) => c.name)).toEqual(["bash", "write"]);
+  expect(own.commands[0]!.input).toBe("ls receipts | wc -l");
+  expect(own.result).toContain("Sorted 64 receipts");
+  expect(own.facts.map((f) => f.id)).toEqual(["name", "chat", "setup", "machine", "cost", "tokens", "started", "ended"]);
+  const stopped = page(await d.post(`/workers/${working.worker}/stop`)) as WorkerView;
+  expect(stopped).toMatchObject({ type: "worker", notice: { said: line("jobStopSent") } });
+  expect((await sql`select 1 from jobs where id = (select job from workers where id = ${working.worker}) and stop_asked`).length).toBe(1);
+  const council = workers.running.find((r) => r.kind === "council")!;
+  expect(page(await d.post(council.controls[0]!.type === "press" ? council.controls[0]!.path : ""))).toMatchObject({ type: "workers", notice: { said: line("councilBoardStopped") } });
+  // A secret a worker wrote, in its result, a command's input and its engine's report, is shown redacted, as on the page.
+  const secret = "sk-" + "a1".repeat(16);
+  await sql`update workers set result = ${`Done with ${secret}`}, reported_events = ${JSON.stringify([{ kind: "text", text: `key ${secret}` }])}::text::jsonb where id = ${done.worker}`;
+  const shown = JSON.stringify((await d.get(`/workers/${done.worker}`)).json);
+  expect(shown).not.toContain(secret);
+  expect((await d.html(`/workers/${done.worker}`)).html).not.toContain(secret);
+  // Machines: the cards as values, the working chats as a form applied whole, a refusal stale on an old version.
+  const machines = page(await d.get("/settings/machines")) as MachinesView;
+  expect(machines.machines.map((m) => [m.machine, m.role])).toEqual([["pi", "main"], ["mac", "added"]]);
+  const mac = machines.machines.find((m) => m.machine === "mac")!;
+  expect(mac.slots!.form).toMatchObject({ apply: true, version: readSettings(t.home.settings).version });
+  expect(mac.retire!.controls.map((c) => c.id)).toEqual(["gone", "retire"]);
+  const fields = (form: Form, change: Record<string, string>) =>
+    ({ ...Object.fromEntries(form.inputs.map((i) => [i.name, [change[i.name] ?? i.value[0] ?? ""]])), ...form.submit.fields });
+  const saved = page(await d.post("/machines/slots", fields(mac.slots!.form, { fewest: "1" }))) as MachinesView;
+  expect(saved.notice).toMatchObject({ code: "done", said: line("settingsSaved") });
+  expect(machineSlots(readSettings(t.home.settings), "mac").fewest).toBe(1);
+  expect((page(await d.post("/machines/slots", fields(mac.slots!.form, { fewest: "2" }))) as MachinesView).notice).toMatchObject({ code: "stale" });
+  expect((page(await d.post("/machines/name", { machine: ["mac"], name: ["studio-mac"] })) as MachinesView).machines.find((m) => m.machine === "mac")!.name).toBe("studio-mac");
+  // A read again reads the cards as stored: a join request past its time stays, and no engine check starts (BD65).
+  await sql`update machines set join_expires_at = ${new Date(t.clock.now().getTime() - 60_000)} where state = 'asking'`;
+  const again = (await d.get("/settings/machines?refresh=1")).json.page as MachinesView;
+  expect(again.joins.length).toBe(1);
+  expect((await sql`select 1 from machines where state = 'asking'`).length).toBe(1);
+  expect((await sql`select 1 from jobs where kind = 'engine-check'`).length).toBe(0);
+  // A chat whose turn runs has Stop in its row, the chat page's same press (BD59).
+  const recipes = ((await d.get("/chats")).json.page as ChatsView).rows.find((r) => r.name === "Recipes")!;
+  expect(recipes.controls.map((c) => c.id)).toEqual(["stop"]);
 }, SLOW);
 
 test("[BD63] the API serves a program that sends no Origin under the Board's own name, and refuses a press from another website", async () => {

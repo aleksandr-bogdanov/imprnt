@@ -5,8 +5,8 @@ import { providersOf, type Usage } from "../../logins/board.ts";
 import type { Said } from "../../store/store.ts";
 import { said } from "../../text/said.ts";
 import { time, type Page } from "../html.ts";
-import { CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords, shownOnStatus, warningOf, type StatusData } from "../pages.ts";
-import { link, ln, noticeOf, plain, press, sd, when } from "./kit.ts";
+import { CHECK_REFRESH, DONE_NOTICES, HOT, NEARLY_FULL, costTotal, historyRowOf, historyWords, shownOnStatus, warningOf, type StatusData } from "../pages.ts";
+import { link, ln, noticeOf, plain, press, when } from "./kit.ts";
 import type { Item, StatusView } from "./types.ts";
 
 // Status as data (BD15 BD16 BD17): the same StatusData the page draws. A warning's presses and lines come from the
@@ -84,22 +84,18 @@ function historyOf(page: Page, d: StatusData, unread: string): NonNullable<Statu
   if (d.history === undefined) return { unread, rows: [] };
   const rows: { id: number; at: Date; time: string; what: Said; words: string; n: number }[] = [];
   for (const h of (d.history as (typeof d.history[number] & { id: number })[]).filter((x) => atLeast(x.level, d.logLevel))) {
-    const what = historyWords(h.what);
     const at = time(page, h.at);
     // Lines are grouped by their words uncounted; each line shown counts its gaps once below, as the page's do (X03).
-    const words = said(what);
+    const words = said(historyWords(h.what));
     const last = rows.at(-1);
     if (last && last.time === at && last.words === words) last.n++;
-    else rows.push({ id: h.id, at: h.at, time: at, what, words, n: 1 });
+    else rows.push({ id: h.id, at: h.at, time: at, what: h.what, words, n: 1 });
   }
   if (!rows.length) return { empty: ln(page, "noHistory"), rows: [] };
   return {
     rows: rows.map((r) => {
-      const kind = HISTORY_KINDS[r.what.key];
-      const inner = r.what.slots?.what;
-      const led = kind && typeof inner === "object";
-      return { id: `history:${r.id}`, at: r.at.toISOString(), time: r.time, ...(led ? { kind: ln(page, kind) } : {}), words: led ? sd(page, inner) : sd(page, r.what),
-        ...(r.n > 1 ? { times: ln(page, "statusHistoryTimes", { n: r.n }) } : {}) };
+      const { whole: _, ...shown } = historyRowOf(page, r.what);
+      return { id: `history:${r.id}`, at: r.at.toISOString(), time: r.time, ...shown, ...(r.n > 1 ? { times: ln(page, "statusHistoryTimes", { n: r.n }) } : {}) };
     }),
     ...(d.historyNext ? { older: d.historyNext } : {}),
   };

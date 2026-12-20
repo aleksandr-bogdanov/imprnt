@@ -179,7 +179,16 @@
               "line": "12 Dec 2026 at 19:38"
             },
             "lastLine": "12 Dec 2026 at 19:38",
-            "controls": [],
+            "controls": [
+              {
+                "id": "stop",
+                "type": "press",
+                "label": "Stop",
+                "path": "/chats/5/stop",
+                "fields": {},
+                "style": "default"
+              }
+            ],
             "personId": 1,
             "channel": "discord",
             "archived": false,
@@ -662,7 +671,16 @@
           "line": "12 Dec 2026 at 19:38"
         },
         "lastLine": "12 Dec 2026 at 19:38",
-        "controls": [],
+        "controls": [
+          {
+            "id": "stop",
+            "type": "press",
+            "label": "Stop",
+            "path": "/chats/5/stop",
+            "fields": {},
+            "style": "default"
+          }
+        ],
         "personId": 1,
         "channel": "discord",
         "archived": false,

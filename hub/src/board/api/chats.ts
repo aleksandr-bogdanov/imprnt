@@ -30,7 +30,7 @@ function runsOn(page: Page, a: Agents, c: ChatListRow): Pick<ChatRow, "runsOn" |
   };
 }
 
-/** A chat as a row: its state in the list's words, and the Board's presses for it: Reopen, and Reconnect where only the Board can (CH53). */
+/** A chat as a row: its state in the list's words, and the Board's presses for it: Stop while a turn runs, Reopen, and Reconnect where only the Board can (BD59 CH53). */
 export function chatRow(page: Page, a: Agents, c: ChatListRow & { reconnect?: boolean }, held: Held[] = [], zone = page.zone): ChatRow {
   const holds = heldFor(held);
   const s = statusLine(c, holds, zone);
@@ -45,6 +45,8 @@ export function chatRow(page: Page, a: Agents, c: ChatListRow & { reconnect?: bo
     state: { line: s.line, state: s.state }, ...runsOn(page, a, c),
     last, lastLine: last ? last.line : ln(page, "chatsLastNone"),
     controls: [
+      // A running turn's Stop, the chat page's same press (BD59).
+      ...(c.answering_since ? [press("stop", ln(page, "chatStop"), `/chats/${c.id}/stop`)] : []),
       ...(c.state === "archived" ? [press("reopen", ln(page, "buttonReopen"), `/chats/${c.id}/reopen`)] : []),
       ...(c.reconnect ? [press("reconnect", ln(page, "buttonReconnect"), `/chats/${c.id}/reconnect`)] : []),
     ],

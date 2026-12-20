@@ -1,0 +1,87 @@
+{
+  "type": "page",
+  "page": {
+    "type": "worker",
+    "path": "/workers/3",
+    "title": "Sort the 2026 receipts into the five claim categories",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "row": {
+      "id": "worker:3",
+      "kind": "worker",
+      "worker": 3,
+      "task": "Sort the 2026 receipts into the five claim categories",
+      "chatId": 7,
+      "chat": "Tax return 2026",
+      "setup": "Everyday helper (OpenRouter, pay as you go)",
+      "machine": "pi",
+      "state": "done",
+      "stateLine": "Done",
+      "startedAt": "2026-12-10T18:40:05.000Z",
+      "endedAt": "2026-12-10T18:49:00.000Z",
+      "cost": 0.02414,
+      "tokens": {
+        "input": 310000,
+        "output": 18000
+      },
+      "controls": []
+    },
+    "facts": [
+      {
+        "id": "name",
+        "label": "Name",
+        "value": "tax-ledger"
+      },
+      {
+        "id": "chat",
+        "label": "Chat",
+        "value": "Tax return 2026"
+      },
+      {
+        "id": "setup",
+        "label": "Preset",
+        "value": "Everyday helper (OpenRouter, pay as you go)"
+      },
+      {
+        "id": "machine",
+        "label": "Machine",
+        "value": "pi"
+      },
+      {
+        "id": "cost",
+        "label": "Cost",
+        "value": "$0.02",
+        "amount": 0.02414
+      },
+      {
+        "id": "tokens",
+        "label": "Tokens",
+        "value": "310,000 tokens in, 18,000 tokens out"
+      },
+      {
+        "id": "started",
+        "label": "Started",
+        "value": "10 Dec 2026 at 19:40",
+        "at": "2026-12-10T18:40:05.000Z"
+      },
+      {
+        "id": "ended",
+        "label": "Ended",
+        "value": "10 Dec 2026 at 19:49",
+        "at": "2026-12-10T18:49:00.000Z"
+      }
+    ],
+    "commands": [
+      {
+        "name": "bash",
+        "input": "ls receipts | wc -l"
+      },
+      {
+        "name": "write",
+        "input": "notes/tax/receipts-2026.md"
+      }
+    ],
+    "result": "Sorted 64 receipts: 21 travel, 18 home office, 12 equipment, 9 training, 4 other. The table is in notes/tax/receipts-2026.md.",
+    "reported": []
+  }
+}
