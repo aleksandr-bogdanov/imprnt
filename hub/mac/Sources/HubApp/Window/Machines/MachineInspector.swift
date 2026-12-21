@@ -3,13 +3,15 @@ import SwiftUI
 
 // The selected machine (MA24): its Overview, health and version as values, its name applied on Return, its update
 // with Retry, and for an added machine Retire machine and It was lost or broken, each asking first; its Working chats,
-// each number applied as it is changed (P3), the number recommended with Use, and the answers held for memory.
+// each number applied as it is changed (P3), the number recommended with Use, and the answers held for memory; and for
+// the main machine its Log.
 
 struct MachineInspector: View {
-  static let tabs = [
-    InspectorTab(id: "overview", title: Lines.macOverview),
-    InspectorTab(id: "slots", title: Lines.macWorkingChats),
-  ]
+  /// The main machine's also has its Log, the Board's Logs page (BD66): an added machine's logs stay on it.
+  static func tabs(main: Bool) -> [InspectorTab] {
+    [InspectorTab(id: "overview", title: Lines.macOverview), InspectorTab(id: "slots", title: Lines.macWorkingChats)]
+      + (main ? [InspectorTab(id: "log", title: Lines.macLog)] : [])
+  }
 
   let model: PageModel
   let row: MachineRow
@@ -17,10 +19,14 @@ struct MachineInspector: View {
   let tab: String
 
   var body: some View {
-    Form {
-      if tab == "slots" { slots } else { overview }
+    if tab == "log", row.role == .main {
+      MachineLog()
+    } else {
+      Form {
+        if tab == "slots" { slots } else { overview }
+      }
+      .formStyle(.grouped)
     }
-    .formStyle(.grouped)
   }
 
   // MARK: - Overview

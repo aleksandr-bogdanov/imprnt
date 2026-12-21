@@ -17,7 +17,8 @@ public struct SecretRow: Decodable, Sendable, Hashable, Identifiable {
   public var group: String
   /// The group of its kind: keys, apps, plans, tools or internal.
   public var section: String
-  public var what: String
+  /// Its name as it stands alone, a row's or a sheet's title (SE12).
+  public var title: String
   public var `where`: String
   public var owner: String
   public var personId: Int?
@@ -35,7 +36,7 @@ public struct SecretRow: Decodable, Sendable, Hashable, Identifiable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); secret = c.string("secret"); kind = c.string("kind"); group = c.string("group"); section = c.string("section")
-    what = c.string("what"); `where` = c.string("where"); owner = c.string("owner"); personId = c.optional("personId")
+    title = c.string("title"); `where` = c.string("where"); owner = c.string("owner"); personId = c.optional("personId")
     holder = c.string("holder"); holderName = c.string("holderName")
     setAt = c.optional("setAt"); setBy = c.optional("setBy"); setLine = c.string("setLine")
     usedBy = c.list("usedBy"); usedLine = c.string("usedLine"); server = c.optional("server")
@@ -84,10 +85,10 @@ public struct KeysView: Decodable, Sendable, Hashable {
   }
   /// Show's answer: the value, shown once (MA15).
   public struct Shown: Decodable, Sendable, Hashable {
-    public var secret: String; public var what: String; public var value: String
+    public var secret: String; public var title: String; public var value: String
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
-      secret = c.string("secret"); what = c.string("what"); value = c.string("value")
+      secret = c.string("secret"); title = c.string("title"); value = c.string("value")
     }
   }
   public var base: Base

@@ -8,7 +8,7 @@ import SwiftUI
 
 /// A sheet Accounts shows.
 enum AccountSheet: Identifiable {
-  case show(Action, what: String)
+  case show(Action, title: String)
   case change(BoardForm)
   case login(provider: String, login: String)
   case toolKey(person: Int, form: BoardForm)
@@ -124,7 +124,7 @@ struct AccountsScreen: View {
   @ViewBuilder private func menu(_ e: AccountEntry, model: PageModel) -> some View {
     if let s = e.secrets.first {
       ForEach(s.controls.compactMap(\.action), id: \.id) { a in
-        if a.id == "show" { Button { sheet = .show(a, what: s.what) } label: { Text(verbatim: a.label) } }
+        if a.id == "show" { Button { sheet = .show(a, title: s.title) } label: { Text(verbatim: a.label) } }
         else { MenuPress(action: a, model: model, source: e.id + "/" + a.id) }
       }
       if let form = s.set { Button { sheet = .change(form) } label: { Text(verbatim: form.submit?.label ?? form.title) } }
@@ -149,7 +149,7 @@ private struct AccountSheetView: View {
 
   var body: some View {
     switch sheet {
-    case .show(let a, let what): ShowOnceSheet(action: a, what: what)
+    case .show(let a, let title): ShowOnceSheet(action: a, title: title)
     case .change(let form): SecretSheet(model: keys, form: form)
     case .login(let provider, let login): LoginSheet(model: app.page("/providers/" + provider), login: login)
     case .toolKey(let person, let form): SecretSheet(model: app.page("/settings/people/\(person)"), form: form, input: "key")

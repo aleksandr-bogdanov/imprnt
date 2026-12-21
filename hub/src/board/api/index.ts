@@ -1,6 +1,6 @@
 import type { Server } from "bun";
 import { boundedBody } from "../body.ts";
-import { ONLY_ON_THE_PAGE, apiCall, answerOf, errorAnswer } from "./kit.ts";
+import { apiCall, answerOf, errorAnswer } from "./kit.ts";
 import type { Meta, Summary } from "./types.ts";
 
 // The Board's API at /api/v1 (BD61 to BD67): a Board page as data at its own address, a press as JSON with the page's
@@ -22,18 +22,21 @@ export type * from "./types-accounts.ts";
 export { keysView, providerView } from "./accounts.ts";
 export { peopleView, personView, personAddView } from "./people.ts";
 export { searchView } from "./search.ts";
+export { backupView } from "./backup.ts";
+export { logsView } from "./logs.ts";
+export type * from "./types-backup.ts";
 
 export const PREFIX = "/api/v1";
 
 /** The pages the API has (MA24): Status, Chats, Search messages, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats,
- * Household and Advanced tabs, and Accounts and People: Keys and logins, a provider's page, People, a person's page and
- * Add a person. */
+ * Household and Advanced tabs, Accounts and People: Keys and logins, a provider's page, People, a person's page and
+ * Add a person; Backup and Logs. */
 const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
   /^\/settings\/(agents|chats|household|advanced)$/,
-  /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/];
+  /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/, /^\/backup$/, /^\/logs$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
-  /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/retry$/,
+  /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/,
   /^\/secrets\/(set|show|remove)$/, /^\/presets\/(login|person|harvest|councils|tool)$/, /^\/people\/(add|name|quiet)$/, /^\/plugins\/(save|switch)$/, /^\/tools\/(login|change|cancel|key)$/,
   /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/(login|cancel|code)$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
   /^\/settings$/, /^\/presets\/(edit|remove|household|machine|add)$/, /^\/engine-install$/,
@@ -89,10 +92,8 @@ async function answered<T>(request: Request, server: Server<T>, board: ApiBoard<
     const bytes = await boundedBody(request);
     if (bytes === null) return errorAnswer("too-large");
     const form = formOf(bytes);
-    // A Retry of a backup's setup or of a Yandex sign-in answers with a value shown once, or a sign-in to follow, which
-    // only the Backup page shows: the API does not have that press yet (MA15).
-    if (!form || (path === "/backup/retry" && ONLY_ON_THE_PAGE.has(form.get("work") ?? ""))) return errorAnswer("missing");
-    // Retry runs a backup's work again while the press waits, as long as the Backup page's own press may (BK21).
+    if (!form) return errorAnswer("missing");
+    // A backup's press runs its work while the press waits, as long as the Backup page's own press may (BK15 BK20 BK21).
     if (path.startsWith("/backup/")) server.timeout(request, 0);
     inner = new Request(new URL(path + url.search, url).href, { method: "POST", body: form.toString(), headers: { host, "content-type": "application/x-www-form-urlencoded" }, signal: request.signal });
   } else return errorAnswer("missing");

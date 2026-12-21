@@ -50,7 +50,7 @@ struct AccountInspector: View {
       Section {
         HStack(spacing: 8) {
           ForEach(s.controls.compactMap(\.action), id: \.id) { a in
-            if a.id == "show" { Button { sheet = .show(a, what: s.what) } label: { Text(verbatim: a.label) } }
+            if a.id == "show" { Button { sheet = .show(a, title: s.title) } label: { Text(verbatim: a.label) } }
             else { PressButton(action: a, model: model, source: entry.id + "/" + a.id) }
           }
           if let form = s.set { Button { sheet = .change(form) } label: { Text(verbatim: form.submit?.label ?? form.title) } }

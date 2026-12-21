@@ -23,7 +23,7 @@ struct MainWindow: View {
       // Started at login, the app stays in the menu bar: the window the Mac opens at launch is closed at once.
       if app.startHidden { dismissWindow(id: "main"); return }
       app.windowOpened()
-      app.restoreChatWindows { openWindow(value: $0) }
+      app.restoreChatWindows { openWindow(id: ChatWindow.id, value: $0) }
     }
     .onDisappear { if !app.startHidden { app.windowClosed() } }
   }
@@ -132,6 +132,7 @@ struct Detail: View {
           case .people: PeopleScreen()
           case .presets: PresetsScreen()
           case .hubSettings: HubSettingsScreen()
+          case .backup: BackupScreen()
           default: PageScreen(path: path)
           }
         }
@@ -222,7 +223,7 @@ struct PageContent: View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
     // Drawn by their own screens, which show this only until the first read.
-    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?, .search?: EmptyView()
+    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?, .backup?, .logs?, .search?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

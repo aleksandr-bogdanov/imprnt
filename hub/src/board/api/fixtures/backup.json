@@ -1,0 +1,508 @@
+{
+  "type": "page",
+  "page": {
+    "type": "backup",
+    "path": "/backup",
+    "title": "Backup",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "failures": [
+      {
+        "id": "mac:daily",
+        "machine": "mac",
+        "work": "daily",
+        "line": "mac · daily copy: the destination could not be reached (failed 2 times, last 12 Dec 2026 at 19:00)",
+        "control": {
+          "id": "retry",
+          "type": "press",
+          "label": "Retry",
+          "path": "/backup/retry",
+          "fields": {
+            "machine": [
+              "mac"
+            ],
+            "work": [
+              "daily"
+            ],
+            "attempt": [
+              "b7ccbe43-c35a-42f6-845e-43a93bde848c"
+            ]
+          },
+          "style": "quiet",
+          "timeout": 2100
+        }
+      }
+    ],
+    "destination": {
+      "name": "Home NAS",
+      "line": "Destination: Home NAS",
+      "keeps": "Keeps the newest 365 daily copies and 12 full copies.",
+      "kept": "Copies kept: 3 daily and 2 full.",
+      "controls": [
+        {
+          "id": "now",
+          "type": "press",
+          "label": "Back up now",
+          "path": "/backup/now",
+          "fields": {},
+          "style": "default"
+        },
+        {
+          "id": "recovery",
+          "type": "press",
+          "label": "Show recovery file",
+          "path": "/backup/recovery",
+          "fields": {},
+          "style": "quiet"
+        }
+      ]
+    },
+    "archives": [
+      {
+        "id": "mac:notes",
+        "machine": "mac",
+        "machineName": "mac",
+        "archive": "notes",
+        "lastGood": "2026-12-10T03:40:00.000Z",
+        "kind": "daily",
+        "kept": 2,
+        "state": "bad",
+        "line": "mac: no good notes copy since 10 Dec 2026 at 04:40, longer than 48 hours.",
+        "controls": [
+          {
+            "id": "retry",
+            "type": "press",
+            "label": "Retry",
+            "path": "/backup/retry",
+            "fields": {
+              "machine": [
+                "mac"
+              ],
+              "work": [
+                "daily"
+              ],
+              "attempt": [
+                "b7ccbe43-c35a-42f6-845e-43a93bde848c"
+              ]
+            },
+            "style": "quiet",
+            "timeout": 2100
+          }
+        ]
+      },
+      {
+        "id": "mac:chats",
+        "machine": "mac",
+        "machineName": "mac",
+        "archive": "chats",
+        "lastGood": "2026-12-10T03:40:00.000Z",
+        "kind": "daily",
+        "kept": 2,
+        "state": "bad",
+        "line": "mac: no good chats copy since 10 Dec 2026 at 04:40, longer than 48 hours.",
+        "controls": [
+          {
+            "id": "retry",
+            "type": "press",
+            "label": "Retry",
+            "path": "/backup/retry",
+            "fields": {
+              "machine": [
+                "mac"
+              ],
+              "work": [
+                "daily"
+              ],
+              "attempt": [
+                "b7ccbe43-c35a-42f6-845e-43a93bde848c"
+              ]
+            },
+            "style": "quiet",
+            "timeout": 2100
+          }
+        ]
+      },
+      {
+        "id": "pi:notes",
+        "machine": "pi",
+        "machineName": "pi",
+        "archive": "notes",
+        "lastGood": "2026-12-11T03:40:00.000Z",
+        "kind": "daily",
+        "kept": 3,
+        "state": "ok",
+        "controls": []
+      },
+      {
+        "id": "pi:chats",
+        "machine": "pi",
+        "machineName": "pi",
+        "archive": "chats",
+        "lastGood": "2026-12-11T03:40:00.000Z",
+        "kind": "daily",
+        "kept": 3,
+        "state": "ok",
+        "controls": []
+      }
+    ],
+    "pick": {
+      "title": "Pick the destination",
+      "about": "Pick where the copies go: a storage place this machine already knows, or Yandex Disk.",
+      "empty": "No other destination is ready. Connect Yandex Disk to add one.",
+      "yandex": {
+        "id": "yandex",
+        "type": "press",
+        "label": "Connect Yandex Disk",
+        "path": "/backup/yandex",
+        "fields": {},
+        "style": "default"
+      }
+    },
+    "ticks": {
+      "id": "ticks",
+      "title": "What each machine copies",
+      "apply": true,
+      "inputs": [
+        {
+          "id": "mac:notes",
+          "name": "mac:notes",
+          "kind": "switch",
+          "value": [],
+          "label": "notes and settings"
+        },
+        {
+          "id": "mac:chats",
+          "name": "mac:chats",
+          "kind": "switch",
+          "value": [
+            "on"
+          ],
+          "label": "chats"
+        },
+        {
+          "id": "mac:settings",
+          "name": "mac:settings",
+          "kind": "switch",
+          "value": [],
+          "label": "this machine's own settings files"
+        },
+        {
+          "id": "pi:notes",
+          "name": "pi:notes",
+          "kind": "switch",
+          "value": [
+            "on"
+          ],
+          "label": "notes and settings"
+        },
+        {
+          "id": "pi:chats",
+          "name": "pi:chats",
+          "kind": "switch",
+          "value": [
+            "on"
+          ],
+          "label": "chats"
+        },
+        {
+          "id": "pi:settings",
+          "name": "pi:settings",
+          "kind": "switch",
+          "value": [
+            "on"
+          ],
+          "label": "this machine's own settings files"
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save what each machine copies",
+        "path": "/backup/ticks",
+        "fields": {},
+        "style": "default"
+      }
+    },
+    "grid": [
+      {
+        "machine": "mac",
+        "name": "mac"
+      },
+      {
+        "machine": "pi",
+        "name": "pi"
+      }
+    ],
+    "settings": {
+      "id": "settings",
+      "title": "Backup settings",
+      "apply": true,
+      "version": "d910f8fe450b116f",
+      "inputs": [
+        {
+          "id": "backupTime",
+          "name": "backupTime",
+          "label": "Daily time",
+          "help": "When the nightly copies start.",
+          "kind": "text",
+          "value": [
+            "03:00"
+          ]
+        },
+        {
+          "id": "backupZone",
+          "name": "backupZone",
+          "label": "Timezone",
+          "help": "The zone of the daily time.",
+          "kind": "text",
+          "value": [
+            "Europe/Berlin"
+          ]
+        },
+        {
+          "id": "backupDaily",
+          "name": "backupDaily",
+          "label": "Daily copy",
+          "help": "On: a copy is made every night.",
+          "kind": "switch",
+          "value": [
+            "on"
+          ]
+        },
+        {
+          "id": "backupFull",
+          "name": "backupFull",
+          "label": "Full copy",
+          "help": "On: a full copy is made too, once every full copy period.",
+          "kind": "switch",
+          "value": [
+            "on"
+          ]
+        },
+        {
+          "id": "backupFullPeriod",
+          "name": "backupFullPeriod",
+          "label": "Full copy period",
+          "help": "How long after a machine's last full copy it makes the next.",
+          "kind": "text",
+          "value": [
+            "1 month"
+          ],
+          "suggestions": [
+            {
+              "value": "1 week"
+            },
+            {
+              "value": "2 weeks"
+            },
+            {
+              "value": "1 month"
+            },
+            {
+              "value": "3 months"
+            }
+          ]
+        },
+        {
+          "id": "backupDailyKeep",
+          "name": "backupDailyKeep",
+          "label": "Daily copies to keep",
+          "help": "How many daily copies each archive keeps.",
+          "kind": "number",
+          "value": [
+            "365"
+          ],
+          "unit": "copies",
+          "min": 1
+        },
+        {
+          "id": "backupFullKeep",
+          "name": "backupFullKeep",
+          "label": "Full copies to keep",
+          "help": "How many full copies each archive keeps.",
+          "kind": "number",
+          "value": [
+            "12"
+          ],
+          "unit": "copies",
+          "min": 1
+        },
+        {
+          "id": "backupFirstRetry",
+          "name": "backupFirstRetry",
+          "label": "First retry wait",
+          "help": "How long, in minutes, after a failed copy the first retry runs. Each later wait doubles.",
+          "kind": "number",
+          "value": [
+            "15"
+          ],
+          "unit": "minutes",
+          "min": 1
+        },
+        {
+          "id": "backupLongestRetry",
+          "name": "backupLongestRetry",
+          "label": "Longest retry wait",
+          "help": "The wait between retries, in minutes, stops growing here.",
+          "kind": "number",
+          "value": [
+            "240"
+          ],
+          "unit": "minutes",
+          "min": 1
+        },
+        {
+          "id": "backupCheckPeriod",
+          "name": "backupCheckPeriod",
+          "label": "Archive check period",
+          "help": "How often, in days, the Hub reads the copies back at the destination to check they are whole.",
+          "kind": "number",
+          "value": [
+            "7"
+          ],
+          "unit": "days",
+          "min": 1
+        },
+        {
+          "id": "backupWarningTime",
+          "name": "backupWarningTime",
+          "label": "Warning time",
+          "help": "How many hours notes or chats may go without a good copy before the Hub warns you in your General chat.",
+          "kind": "number",
+          "value": [
+            "48"
+          ],
+          "unit": "hours",
+          "min": 1
+        },
+        {
+          "id": "backupSecrets",
+          "name": "backupSecrets",
+          "label": "Back up keys and logins",
+          "help": "Whether the Hub's secrets go into the notes archive: on or off.",
+          "kind": "switch",
+          "value": []
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save the backup settings",
+        "path": "/backup/settings",
+        "fields": {
+          "version": [
+            "d910f8fe450b116f"
+          ]
+        },
+        "style": "default"
+      }
+    },
+    "restore": {
+      "title": "Restore a file",
+      "about": "Pick a copy, then a file in it.",
+      "lines": [],
+      "copies": [
+        {
+          "id": 4,
+          "line": "pi: chats, daily copy of 11 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "chats",
+          "kind": "daily",
+          "at": "2026-12-11T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 3,
+          "line": "pi: notes, daily copy of 11 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "notes",
+          "kind": "daily",
+          "at": "2026-12-11T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 8,
+          "line": "mac: chats, daily copy of 10 Dec 2026 at 04:40",
+          "machine": "mac",
+          "machineName": "mac",
+          "archive": "chats",
+          "kind": "daily",
+          "at": "2026-12-10T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 7,
+          "line": "mac: notes, daily copy of 10 Dec 2026 at 04:40",
+          "machine": "mac",
+          "machineName": "mac",
+          "archive": "notes",
+          "kind": "daily",
+          "at": "2026-12-10T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 2,
+          "line": "pi: chats, daily copy of 10 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "chats",
+          "kind": "daily",
+          "at": "2026-12-10T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 1,
+          "line": "pi: notes, daily copy of 10 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "notes",
+          "kind": "daily",
+          "at": "2026-12-10T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 10,
+          "line": "mac: chats, full copy of 6 Dec 2026 at 04:40",
+          "machine": "mac",
+          "machineName": "mac",
+          "archive": "chats",
+          "kind": "full",
+          "at": "2026-12-06T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 9,
+          "line": "mac: notes, full copy of 6 Dec 2026 at 04:40",
+          "machine": "mac",
+          "machineName": "mac",
+          "archive": "notes",
+          "kind": "full",
+          "at": "2026-12-06T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 6,
+          "line": "pi: chats, full copy of 6 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "chats",
+          "kind": "full",
+          "at": "2026-12-06T03:40:00.000Z",
+          "destination": "Home NAS"
+        },
+        {
+          "id": 5,
+          "line": "pi: notes, full copy of 6 Dec 2026 at 04:40",
+          "machine": "pi",
+          "machineName": "pi",
+          "archive": "notes",
+          "kind": "full",
+          "at": "2026-12-06T03:40:00.000Z",
+          "destination": "Home NAS"
+        }
+      ]
+    }
+  }
+}

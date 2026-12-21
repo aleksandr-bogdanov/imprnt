@@ -145,66 +145,6 @@ private struct SheetFoot<Content: View>: View {
   }
 }
 
-/// A value the Board shows once (MA15 SE13): asked for with its own press when the sheet opens, held only in the sheet,
-/// gone when it closes. The answer goes to no page, draft or line.
-struct ShowOnceSheet: View {
-  @Environment(AppModel.self) private var app
-  @Environment(\.dismiss) private var dismiss
-  let action: Action
-  let what: String
-  @State private var value: String?
-  @State private var failed: String?
-
-  init(action: Action, what: String, value: String? = nil) {
-    self.action = action
-    self.what = what
-    // A value given here is a picture's: no press is sent.
-    _value = State(initialValue: value)
-  }
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      Text(verbatim: Lines.macValueOf(what: what)).font(.headline)
-      if let value {
-        Text(verbatim: value)
-          .font(.body.monospaced())
-          .textSelection(.enabled)
-          .padding(8)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.background.secondary, in: .rect(cornerRadius: 6))
-      } else if let failed {
-        NoticeLine(notice: Notice(code: .invalid, said: failed, stays: true))
-      } else {
-        ProgressView().controlSize(.small)
-      }
-      HStack {
-        Spacer()
-        Button { if let value { Copy.put(value) } } label: { Text(verbatim: Lines.macCopy) }
-          .disabled(value == nil)
-        Button { dismiss() } label: { Text(verbatim: Lines.macDone) }
-          .keyboardShortcut(.defaultAction)
-      }
-    }
-    .padding(20)
-    .frame(width: 440)
-    .task { await ask() }
-    .onDisappear { value = nil }
-  }
-
-  private func ask() async {
-    guard value == nil, let client = app.client, app.begin(action, on: client.address) else { return }
-    let pressed = await client.press(action)
-    app.end(action, on: client.address)
-    switch pressed {
-    case .answer(.page(.keys(let v))):
-      if let shown = v.shown { value = shown.value } else { failed = v.base.notice?.said ?? Lines.macPressNoAnswer }
-    case .answer(.error(_, let words)): failed = words
-    case .answer(.said(let notice)): failed = notice.said
-    default: failed = Lines.macPressNoAnswer
-    }
-  }
-}
-
 /// A value changed or set: typed hidden, sent with the form's own fields, held in the sheet alone.
 struct SecretSheet: View {
   @Environment(AppModel.self) private var app

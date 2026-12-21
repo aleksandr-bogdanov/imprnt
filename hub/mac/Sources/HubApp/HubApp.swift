@@ -18,10 +18,16 @@ import SwiftUI
     .commands { HubCommands(app: app) }
 
     // A chat in a window of its own, by the chat's id, so two can sit side by side; the Mac opens them again at launch.
-    WindowGroup(for: Int.self) { $chat in
+    WindowGroup(id: ChatWindow.id, for: Int.self) { $chat in
       if let chat { ChatWindow(chat: chat).environment(app) }
     }
     .defaultSize(width: 820, height: 760)
+
+    WindowGroup(id: BackupHistoryWindow.id, for: Int.self) { copy in
+      BackupHistoryWindow(copy: copy.wrappedValue)
+        .environment(app)
+    }
+    .defaultSize(width: 640, height: 560)
 
     MenuBarExtra {
       HubMenu()
@@ -126,7 +132,7 @@ struct HubCommands: Commands {
       }
     }
 
-    CommandMenu(Lines.macChatMenu) { ChatMenu(chat: chat) { app.openInNewWindow($0) { openWindow(value: $0) } } }
+    CommandMenu(Lines.macChatMenu) { ChatMenu(chat: chat) { app.openInNewWindow($0) { openWindow(id: ChatWindow.id, value: $0) } } }
 
     CommandMenu(Lines.macGroupHub) {
       ForEach(app.statusPresses, id: \.id) { action in

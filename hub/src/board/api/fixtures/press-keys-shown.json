@@ -35,7 +35,7 @@
         "kind": "bot",
         "group": "apps",
         "section": "apps",
-        "what": "the Discord bot token",
+        "title": "Discord bot token",
         "where": "Household · on pi",
         "owner": "Household",
         "holder": "pi",
@@ -76,7 +76,7 @@
         ],
         "set": {
           "id": "set:bots/discord@pi",
-          "title": "the Discord bot token",
+          "title": "Discord bot token",
           "inputs": [
             {
               "id": "value",
@@ -106,7 +106,7 @@
         "kind": "bot",
         "group": "apps",
         "section": "apps",
-        "what": "the Telegram bot token",
+        "title": "Telegram bot token",
         "where": "Household · on pi",
         "owner": "Household",
         "holder": "pi",
@@ -146,7 +146,7 @@
         ],
         "set": {
           "id": "set:bots/telegram@pi",
-          "title": "the Telegram bot token",
+          "title": "Telegram bot token",
           "inputs": [
             {
               "id": "value",
@@ -176,7 +176,7 @@
         "kind": "key",
         "group": "keys",
         "section": "keys",
-        "what": "the openrouter key",
+        "title": "OpenRouter key",
         "where": "Household · on pi",
         "owner": "Household",
         "holder": "pi",
@@ -221,7 +221,7 @@
         ],
         "set": {
           "id": "set:keys/openrouter@pi",
-          "title": "the openrouter key",
+          "title": "OpenRouter key",
           "inputs": [
             {
               "id": "value",
@@ -251,14 +251,14 @@
         "kind": "password",
         "group": "internal",
         "section": "internal",
-        "what": "the database administrator password",
+        "title": "Database administrator password",
         "where": "Household · on pi",
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-21T04:08:10.625Z",
+        "setAt": "2026-12-21T04:48:29.924Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:08 by the install",
+        "setLine": "Set 21 Dec 2026 at 05:48 by the install",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -284,14 +284,14 @@
         "kind": "password",
         "group": "internal",
         "section": "internal",
-        "what": "the database password",
+        "title": "Database password",
         "where": "Household · on pi",
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-21T04:08:11.615Z",
+        "setAt": "2026-12-21T04:48:30.910Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:08 by the install",
+        "setLine": "Set 21 Dec 2026 at 05:48 by the install",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -317,7 +317,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "what": "the Claude Code plan login",
+        "title": "Claude plan login",
         "where": "Everyone · on mac",
         "owner": "Everyone",
         "holder": "mac",
@@ -343,7 +343,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "what": "the Claude Code plan login",
+        "title": "Claude plan login",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
@@ -369,7 +369,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "what": "the Codex plan login",
+        "title": "ChatGPT plan login",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
@@ -390,7 +390,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "what": "the Codex plan login",
+        "title": "ChatGPT plan login",
         "where": "Robin · on mac",
         "owner": "Robin",
         "holder": "mac",
@@ -410,7 +410,7 @@
         "kind": "tool-key",
         "group": "tools",
         "section": "tools",
-        "what": "the recipes key",
+        "title": "recipes key",
         "where": "Robin · on pi",
         "owner": "Robin",
         "personId": 2,
@@ -441,7 +441,7 @@
         "kind": "tool-login",
         "group": "tools",
         "section": "tools",
-        "what": "the calendar login",
+        "title": "calendar login",
         "where": "Sam · on pi",
         "owner": "Sam",
         "personId": 1,
@@ -490,7 +490,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "7e99cb9a2299a65d"
+                "d910f8fe450b116f"
               ],
               "person-label-1": [
                 "Sam"
@@ -533,7 +533,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "7e99cb9a2299a65d"
+                "d910f8fe450b116f"
               ],
               "person-label-1": [
                 "Sam"
@@ -631,7 +631,7 @@
           "path": "/presets/login",
           "fields": {
             "version": [
-              "7e99cb9a2299a65d"
+              "d910f8fe450b116f"
             ],
             "person-label-1": [
               "Sam"
@@ -649,7 +649,7 @@
     },
     "shown": {
       "secret": "keys/openrouter",
-      "what": "the openrouter key",
+      "title": "OpenRouter key",
       "value": "sk-or-v1-demo-0123456789abcdef"
     }
   }

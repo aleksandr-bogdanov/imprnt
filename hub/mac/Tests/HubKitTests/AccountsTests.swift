@@ -45,6 +45,9 @@ import Testing
     // A key by its provider's id, with its spend; a secret on several holders is one row.
     let key = rows.first { $0.id == "provider:key-openrouter" }!
     #expect(key.section == .keys && !key.usage.isEmpty && key.provider == "key-openrouter")
+    // Each row is named as its name stands alone, the name Status's Usage gives the same thing (SE12).
+    #expect(key.name == "OpenRouter key")
+    #expect(rows.allSatisfy { !$0.name.hasPrefix("the ") })
     #expect(Set(rows.map(\.id)).count == rows.count)
     // A person's tool logins, named by a link from a chat.
     let tools = rows.filter { $0.named(by: "tools:2") }

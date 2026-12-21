@@ -223,7 +223,7 @@ struct ChatsList: View {
   private func primary(_ ids: Set<String>) {
     if NSApp.currentEvent?.type == .keyDown { handle.focus(); return }
     guard ids.count == 1, let row = rows.first(where: { ids.contains($0.id) }) else { return }
-    app.openInNewWindow(row.chat) { openWindow(value: $0) }
+    app.openInNewWindow(row.chat) { openWindow(id: ChatWindow.id, value: $0) }
   }
 
   private func pick() {
@@ -249,7 +249,7 @@ struct ChatsList: View {
   /// One chat's menu: the Board page in the browser, then the presses the row offers (Reopen, Reconnect). Their line
   /// goes to the press bar, since the menu is gone once picked (P4).
   @ViewBuilder private func menu(_ row: ChatRow) -> some View {
-    Button { app.openInNewWindow(row.chat) { openWindow(value: $0) } } label: { Text(verbatim: Lines.macOpenInNewWindow) }
+    Button { app.openInNewWindow(row.chat) { openWindow(id: ChatWindow.id, value: $0) } } label: { Text(verbatim: Lines.macOpenInNewWindow) }
     Button { app.openInBrowser("/chats/\(row.chat)") } label: { Text(verbatim: Lines.macOpenInBrowser) }
     if !row.controls.isEmpty { Divider() }
     ForEach(row.controls) { control in

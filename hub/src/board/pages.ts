@@ -8,7 +8,7 @@ import { card, controlHtml, esc, field, fold, kv, lab, layout, layoutNamed, mete
 import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
 import { fits, said, sentence } from "../text/said.ts";
 import { WARNING_NAMES } from "../text/warning-names.ts";
-import { ONLY_ON_THE_PAGE, link, ln, press, sd } from "./api/parts.ts";
+import { link, ln, press, sd } from "./api/parts.ts";
 import type { Control, Item as ItemView, Warning as WarningView } from "./api/types.ts";
 import { pill, toc } from "./html.ts";
 import { navOf } from "./html.ts";
@@ -151,10 +151,9 @@ export const shownOnStatus = (list: Warning[], d: WarningContext) =>
 
 /**
  * A warning with the presses its card offers, in the card's order, and its group (BD45 BD62). The page and the API both
- * draw it from here, so they cannot offer different presses. `onPage`: a Retry whose answer only the Backup page can
- * show is a press there; a program gets a link to the Backup page instead (MA15).
+ * draw it from here, so they cannot offer different presses.
  */
-export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = false): WarningView {
+export function warningOf(page: Page, d: WarningContext, w: Warning): WarningView {
   const subject = subjectOf(w);
   const controls: Control[] = [];
   // A machine set above its recommended number has Use beside its warning (SL12), answered here on Status.
@@ -164,8 +163,7 @@ export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = fa
   }
   // A failed backup action has the Retry the Backup page has, naming the same failure (BK21).
   const r = w.kind === "backup-failed" ? d.retries?.[w.key] : undefined;
-  if (r && !onPage && ONLY_ON_THE_PAGE.has(r.work)) controls.push(link("retry", ln(page, "backupRetry"), "/backup", true));
-  else if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
+  if (r) controls.push(press("retry", ln(page, "backupRetry"), "/backup/retry", { machine: r.machine, work: r.work, attempt: r.attempt }, "default", { timeout: 35 * 60 }));
   else if (w.kind === "backup-failed") controls.push(link("open", ln(page, "buttonOpen"), "/backup", true));
   // A plan's broken login has its Log in here, for the machine and login it names (LG03 LG11).
   const [provider, login, on] = w.kind === "login-broken" ? (() => { const p = subject.split("/"); return [p.slice(0, -2).join("/"), p.at(-2) ?? "", p.at(-1) ?? ""]; })() : ["", "", ""];
@@ -319,7 +317,7 @@ export function statusPage(page: Page, d: StatusData): string {
   const asks = (d.askItems ?? []).map(askCard).join("") + (d.asks ?? "");
   // The warnings with a press first, then those with a step for a person, in their order (a stranger's stays first,
   // MS02); the ones that only inform fold under them.
-  const cards = list.map((w) => warningOf(page, d, w, true));
+  const cards = list.map((w) => warningOf(page, d, w));
   const act = cards.filter((c) => c.group < 2).sort((a, b) => a.group - b.group).map((c) => warningCard(page, c)).join("");
   const info = cards.filter((c) => c.group === 2).map((c) => warningCard(page, c));
   const warnings = (d.warningsUnread ? unread : "") +

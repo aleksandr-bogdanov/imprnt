@@ -6,6 +6,8 @@ import SwiftUI
 // subtitle the chat's state. Its inspector is kept by the window, so each window shows or hides its own.
 
 struct ChatWindow: View {
+  /// The window group's id: backup history's windows are keyed by a number too.
+  static let id = "chat"
   @Environment(AppModel.self) private var app
   @Environment(\.dismissWindow) private var dismissWindow
   let chat: Int
