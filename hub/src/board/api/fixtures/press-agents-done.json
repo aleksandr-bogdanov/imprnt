@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times are Europe/Berlin",
     "complete": true,
-    "version": "d21e3b54cdf387fe",
+    "version": "f59a39b2b3745326",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -174,7 +174,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d21e3b54cdf387fe"
+                "f59a39b2b3745326"
               ],
               "person-label-1": [
                 "Sam"
@@ -342,7 +342,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -1832,7 +1832,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d21e3b54cdf387fe"
+                "f59a39b2b3745326"
               ],
               "person-label-1": [
                 "Sam"
@@ -1933,7 +1933,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -1966,7 +1966,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2003,7 +2003,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "d21e3b54cdf387fe"
+                "f59a39b2b3745326"
               ],
               "person-label-1": [
                 "Sam"
@@ -2178,7 +2178,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d21e3b54cdf387fe"
+                "f59a39b2b3745326"
               ],
               "person-label-1": [
                 "Sam"
@@ -2256,7 +2256,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2289,7 +2289,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2326,7 +2326,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "d21e3b54cdf387fe"
+                "f59a39b2b3745326"
               ],
               "person-label-1": [
                 "Sam"
@@ -2405,7 +2405,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "d21e3b54cdf387fe"
+            "f59a39b2b3745326"
           ],
           "person-label-1": [
             "Sam"
@@ -2426,7 +2426,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "d21e3b54cdf387fe"
+      "version": "f59a39b2b3745326"
     },
     "add": {
       "title": "Add a preset",
@@ -2614,7 +2614,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2649,7 +2649,105 @@
               },
               "style": "primary"
             }
-          }
+          },
+          "efforts": [
+            {
+              "model": "opus",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "fable",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "sonnet",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "haiku",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "codex-plan",
@@ -2787,7 +2885,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2819,7 +2917,30 @@
               },
               "style": "primary"
             }
-          }
+          },
+          "efforts": [
+            {
+              "model": "gpt-5.5",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "codex-key",
@@ -2971,7 +3092,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3000,7 +3121,30 @@
               },
               "style": "primary"
             }
-          }
+          },
+          "efforts": [
+            {
+              "model": "deepseek/deepseek-v4.1-flash",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                }
+              ]
+            }
+          ]
         },
         {
           "id": "opencode-key",
@@ -4484,7 +4628,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d21e3b54cdf387fe"
+                  "f59a39b2b3745326"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -4513,7 +4657,34 @@
               },
               "style": "primary"
             }
-          }
+          },
+          "efforts": [
+            {
+              "model": "deepseek/deepseek-v4.1-flash",
+              "choices": [
+                {
+                  "value": "default",
+                  "label": "Engine default"
+                },
+                {
+                  "value": "none",
+                  "label": "none"
+                },
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            }
+          ]
         }
       ]
     },

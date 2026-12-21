@@ -339,7 +339,7 @@ export interface AgentsView extends ViewBase {
   type: "agents"; version: string; empty?: string; noHousehold?: string;
   presets: PresetRow[];
   machine?: Form;
-  add: { title: string; lead: string; combos: { id: string; engine: string; pays: "plan" | "key"; label: string; line: string; form: Form }[] };
+  add: { title: string; lead: string; combos: { id: string; engine: string; pays: "plan" | "key"; label: string; line: string; form: Form; efforts: PresetRow["efforts"] }[] };
   /** The preset a press was about, under its new ID when a save gave it one (EN04). */
   landed?: string;
 }

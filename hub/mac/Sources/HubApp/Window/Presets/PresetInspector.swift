@@ -20,7 +20,7 @@ struct PresetInspector: View {
         Section {
           ForEach(form.inputs.filter { !row.more.contains($0.name) }) { input in
             if input.name != "model-other" || model.drafts.value(field("model", in: form) ?? input, in: form).first == "" {
-              ApplyRow(model: model, form: form, input: shaped(input, in: form), applies: false)
+              ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped(input, in: form, model: model, efforts: row.efforts), applies: false)
             }
           }
           DisclosureGroup(isExpanded: $more) {
@@ -74,6 +74,7 @@ struct PresetInspector: View {
       }
     }
     .formStyle(.grouped)
+    .modifier(EffortFollowsModel(model: model, form: row.form, efforts: row.efforts))
   }
 
   /// The household's default: the default says so and moves every other chat to it on request; any other becomes it,
@@ -102,15 +103,6 @@ struct PresetInspector: View {
   }
 
   private func field(_ name: String, in form: BoardForm) -> Input? { form.inputs.first { $0.name == name } }
-
-  /// Effort offers what the model picked takes (EN25).
-  private func shaped(_ input: Input, in form: BoardForm) -> Input {
-    guard input.name == "effort", let picked = field("model", in: form).map({ model.drafts.value($0, in: form).first ?? "" }),
-          let choices = row.efforts(for: picked) else { return input }
-    var shaped = input
-    shaped.choices = choices
-    return shaped
-  }
 
   private func changed(_ form: BoardForm) -> Bool { form.inputs.contains { model.drafts.changed($0, in: form) } }
 }
@@ -148,12 +140,15 @@ struct AddPresetSheet: View {
         }
         if let form = picked?.form {
           Section {
-            ForEach(form.inputs.filter { shows($0, in: form) }) { ApplyRow(model: model, form: form, input: $0, applies: false) }
+            ForEach(form.inputs.filter { shows($0, in: form) }) {
+              ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped($0, in: form, model: model, efforts: picked?.efforts ?? []), applies: false)
+            }
           }
           SaidLine(model: model, source: "form:" + form.id)
         }
       }
       .formStyle(.grouped)
+      .modifier(EffortFollowsModel(model: model, form: picked?.form, efforts: picked?.efforts ?? []))
       Divider()
       HStack {
         Spacer()
@@ -185,6 +180,34 @@ struct AddPresetSheet: View {
       if let notice = model.said["form:" + form.id] { app.bar.show(notice); model.dismiss("form:" + form.id) }
       if case .agents(let v)? = model.view { added(v.landed) }
       dismiss()
+    }
+  }
+}
+
+/// Effort offers what the model picked takes, and on another model keeps its value when that model takes it, else
+/// medium, else the first, as the web page does (EN25).
+struct EffortFollowsModel: ViewModifier {
+  let model: PageModel
+  let form: BoardForm?
+  let efforts: [PresetRow.Efforts]
+
+  private static func picked(_ form: BoardForm, _ model: PageModel) -> String? {
+    form.inputs.first { $0.name == "model" }.map { model.drafts.value($0, in: form).first ?? "" }
+  }
+
+  static func shaped(_ input: Input, in form: BoardForm, model: PageModel, efforts: [PresetRow.Efforts]) -> Input {
+    guard input.name == "effort", let picked = picked(form, model), let choices = efforts.first(where: { $0.model == picked })?.choices else { return input }
+    var shaped = input
+    shaped.choices = choices
+    return shaped
+  }
+
+  func body(content: Content) -> some View {
+    content.onChange(of: form.flatMap { Self.picked($0, model) }) {
+      guard let form, let picked = Self.picked(form, model), let effort = form.inputs.first(where: { $0.name == "effort" }),
+            let takes = efforts.first(where: { $0.model == picked })?.choices.map(\.value), !takes.isEmpty else { return }
+      let was = model.drafts.value(effort, in: form).first ?? ""
+      if !takes.contains(was) { model.drafts.set(effort, in: form, to: [takes.contains("medium") ? "medium" : takes[0]]) }
     }
   }
 }

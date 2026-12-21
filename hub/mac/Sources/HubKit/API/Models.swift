@@ -910,9 +910,11 @@ public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
 public struct AgentsView: Decodable, Sendable, Hashable {
   public struct Combo: Decodable, Sendable, Hashable, Identifiable {
     public var id: String; public var engine: String; public var pays: String; public var label: String; public var line: String; public var form: BoardForm?
+    public var efforts: [PresetRow.Efforts]
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
       id = c.string("id"); engine = c.string("engine"); pays = c.string("pays"); label = c.string("label"); line = c.string("line"); form = c.optional("form")
+      efforts = c.list("efforts")
     }
   }
   public struct Add: Decodable, Sendable, Hashable {

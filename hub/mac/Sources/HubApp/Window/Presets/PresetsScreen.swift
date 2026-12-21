@@ -67,16 +67,16 @@ struct PresetsScreen: View {
   private func table(view: AgentsView, presets: [PresetRow], model: PageModel) -> some View {
     Table(of: PresetRow.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.macName, value: \.name) { NameCell(row: $0) }
-        .width(min: 140, ideal: 200)
+        .width(min: 140, ideal: 190)
         .customizationID("name")
       TableColumn(Lines.macColEngine, value: \.engineLine) { Text(verbatim: $0.engineLine) }
-        .width(min: 70, ideal: 85, max: 110)
+        .width(min: 95, ideal: 95, max: 120)
         .customizationID("engine")
       TableColumn(Lines.macColPays, value: \.paysWord) { r in Text(verbatim: r.paysWord).foregroundStyle(.secondary).help(r.paysLine) }
         .width(min: 35, ideal: 40, max: 60)
         .customizationID("pays")
       TableColumn(Lines.macColModel, value: \.model) { Text(verbatim: $0.model) }
-        .width(min: 80, ideal: 120)
+        .width(min: 80, ideal: 110)
         .customizationID("model")
       TableColumn(Lines.macColEffort, value: \.effort) { r in Text(verbatim: r.efforts(for: r.model)?.first { $0.value == r.effort }?.shown ?? r.effort) }
         .width(min: 50, ideal: 70, max: 110)

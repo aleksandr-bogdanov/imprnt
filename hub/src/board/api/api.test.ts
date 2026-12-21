@@ -598,6 +598,10 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
   const d = await demo();
   const { t, sql } = d;
   const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
+  // A setting's key names it across the three tabs, as a program finds it by its key alone.
+  const keys: string[] = [];
+  for (const tab of ["chats", "household", "advanced"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.map((i) => i.key)));
+  expect(new Set(keys).size).toBe(keys.length);
   // The three form tabs: every line on the page, the groups' settings together the page form's, each saved as it saves.
   for (const tab of ["chats", "household", "advanced"] as const) {
     const html = (await d.html(`/settings/${tab}`)).html;

@@ -156,6 +156,12 @@ function addForm(page: Page, v: SettingsView, combo: { engine: Engine; pays: "pl
   };
 }
 
+/** The efforts each model Add offers takes, as the web page's model options carry them (EN25). */
+function addEfforts(v: SettingsView, combo: { engine: Engine; pays: "plan" | "key" }) {
+  const maker = combo.engine === "opencode" ? "openrouter" : PLAN_PROVIDER[combo.engine];
+  return modelChoices(v, combo.engine, combo.pays).map((m) => ({ model: m, choices: efforts(effortsFor(v, { engine: combo.engine, provider: maker, model: m })) }));
+}
+
 /** The household's default machine, chosen by name, where the household has more than one (CH06). */
 function machineForm(page: Page, v: SettingsView): Form | undefined {
   const machines = v.machines ?? [];
@@ -180,7 +186,7 @@ export function agentsView(page: Page, v: SettingsView, offers: Partial<Record<E
     ...(machineForm(page, v) ? { machine: machineForm(page, v)! } : {}),
     add: {
       title: ln(page, "presetAddHeading"), lead: ln(page, "addStep1Lead"),
-      combos: COMBOS.map((c) => ({ id: c.id, engine: c.engine, pays: c.pays, label: ln(page, TILES[c.id]![0]), line: ln(page, TILES[c.id]![1]), form: addForm(page, v, c) })),
+      combos: COMBOS.map((c) => ({ id: c.id, engine: c.engine, pays: c.pays, label: ln(page, TILES[c.id]![0]), line: ln(page, TILES[c.id]![1]), form: addForm(page, v, c), efforts: addEfforts(v, c) })),
     },
     ...(landed && a.presets.some((p) => presetId(p) === landed) ? { landed } : {}),
   };

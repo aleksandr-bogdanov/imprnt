@@ -61,8 +61,8 @@ struct HubSettingsScreen: View {
       let advanced = views.filter { $0.tab == "advanced" }.flatMap(\.groups).contains { g in g.inputs.contains { SettingsForm.matches($0, query) } }
       if !common && advanced { scope = Scope.all.rawValue }
     }
-    // A setting picked in Open Quickly: shown even when it is Advanced's.
-    .onChange(of: app.setting, initial: true) {
+    // A setting picked in Open Quickly: shown even when it is Advanced's, once the tabs are read.
+    .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
       guard let key = app.setting else { return }
       if tabs.contains(where: { $0.1.tab == "advanced" && $0.1.groups.contains { g in g.inputs.contains { $0.key == key } } }) { scope = Scope.all.rawValue }
     }
@@ -164,8 +164,9 @@ private struct SettingsForm: View {
       }
       .formStyle(.grouped)
       .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
-      .onChange(of: app.setting, initial: true) {
-        guard let key = app.setting else { return }
+      // The setting picked in Open Quickly, once its row is on the page: its tab may still be loading, or All coming.
+      .onChange(of: app.setting.flatMap { key in parts.contains { $0.rows.contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
+        guard let key else { return }
         Task { @MainActor in
           withAnimation { proxy.scrollTo("setting-" + key, anchor: .center) }
           app.setting = nil

@@ -167,7 +167,7 @@ import Testing
   @Test func agents() throws {
     guard case .agents(let v) = try Fixtures.page("agents") else { Issue.record("not agents"); return }
     #expect(v.base.path == "/settings/agents" && !v.presets.isEmpty && v.add?.combos.count == 4)
-    #expect(v.add?.combos.allSatisfy { $0.form?.submit?.path == "/presets/add" } == true)
+    #expect(v.add?.combos.allSatisfy { $0.form?.submit?.path == "/presets/add" && !$0.efforts.isEmpty } == true)
     let preset = try #require(v.presets.first { $0.household?.is == true })
     #expect(preset.form?.submit?.path == "/presets/edit" && preset.remove?.control == nil && !preset.remove!.line.isEmpty)
     #expect(preset.efforts(for: preset.model) != nil && preset.usedBy?.lines.isEmpty == false)
