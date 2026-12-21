@@ -186,6 +186,57 @@ export const MAC_LINES = {
   macColEvent: board("Event"),
   macColWhat: board("What"),
 
+  // Activity (MA24): what runs now and what ran earlier, as one table, and a worker in the inspector.
+  macRunning: board("Running"),
+  macEarlier: board("Earlier"),
+  macColKind: board("Kind"),
+  macKindAnswer: board("Answer"),
+  macKindWorker: board("Worker"),
+  macKindCouncil: board("Council"),
+  macKindWarning: board("Warning"),
+  macKindSeen: board("Seen"),
+  macKindCleared: board("Cleared"),
+  macKindEvent: board("Event"),
+  macShowAll: board("All"),
+  macShowAgents: board("Agents"),
+  macShowEvents: board("Events"),
+  macShowKinds: board("Show"),
+  macCommands: board("Commands"),
+  macReport: board("Report"),
+  macColCommand: board("Command"),
+  macColInput: board("Input"),
+  macNoCommands: board("No commands yet"),
+  macNoReport: board("Nothing reported yet"),
+  macRunningCount: board("{n} running"),
+  macOpenChat: board("Open Chat"),
+  macNothingRan: board("Nothing runs, and nothing ran yet"),
+
+  // Machines (MA24): the machines as a table, with their health from Status, and one machine in the inspector.
+  macColRole: board("Role"),
+  macRoleMain: board("main"),
+  macRoleAdded: board("added"),
+  macColVersion: board("Version"),
+  macColMemory: board("Memory"),
+  macColDisk: board("Disk"),
+  macColLoad: board("Load"),
+  macColTemperature: board("Temperature"),
+  macColAgents: board("Agents"),
+  macColReported: board("Reported"),
+  macWorkingChats: board("Working chats"),
+  macRecommended: board("Recommended"),
+  macHeldForMemory: board("Held for memory, 7 days"),
+  macName: board("Name"),
+  macUpdate: board("Update"),
+
+  // Open Quickly (MA14): a chat or a page by a few letters of its name.
+  macOpenQuicklyPrompt: board("Go to a chat or a page"),
+  macNoMatch: board("No match"),
+
+  // Hub programs (MA21): the programs as a table, the selected one's log below.
+  macColProgram: board("Program"),
+  macStopped: board("Stopped"),
+  macFilter: board("Filter"),
+
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
   macNotAPart: cli("services: {part} is not a part of this machine. Use one of: {parts}."),
 } as const satisfies Record<string, Entry>;

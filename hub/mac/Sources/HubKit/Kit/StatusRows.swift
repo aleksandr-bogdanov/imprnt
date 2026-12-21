@@ -64,6 +64,8 @@ public struct MachineGrid: Hashable, Sendable {
     public var hint: String?
     /// Not recorded: shown quietly.
     public var missing = false
+    /// The value and its pill, as copied.
+    public var shown: String { [text, pill ?? ""].filter { !$0.isEmpty }.joined(separator: " ") }
   }
   public struct Row: Identifiable, Hashable, Sendable {
     public var id: String
@@ -125,19 +127,46 @@ extension StatusView {
     guard let items = machines?.items, !items.isEmpty else { return nil }
     let ids = items.flatMap { $0.facts.map(\.id) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
       .sorted { (factOrder.firstIndex(of: $0) ?? factOrder.count) < (factOrder.firstIndex(of: $1) ?? factOrder.count) }
-    var rows = [MachineGrid.Row(id: "state", label: Lines.macState, cells: items.map { m in
-      switch m.touch {
-      case .offline?: MachineGrid.Cell(text: Lines.statusOffline)
-      case .late?: MachineGrid.Cell(text: "", pill: Lines.macReportLate)
-      case .online?, nil: MachineGrid.Cell(text: Lines.macOnline)
-      }
-    })]
+    var rows = [MachineGrid.Row(id: "state", label: Lines.macState, cells: items.map(stateCell))]
     for id in ids {
       let facts = items.map { m in m.facts.first { $0.id == id } }
       guard let label = facts.compactMap({ $0?.label }).first, facts.contains(where: { $0 != nil && !$0!.missing }) else { continue }
       rows.append(MachineGrid.Row(id: id, label: label, cells: facts.map { $0.map { cell($0, f) } ?? MachineGrid.Cell(text: "") }))
     }
     return MachineGrid(machines: items.map(\.title), rows: rows)
+  }
+}
+
+extension StatusView {
+  /// Each machine's health as Machines shows it, by the machine's id: its state, and each fact as the same short value
+  /// the grid shows, in the grid's order.
+  public func health(_ f: Formats) -> [String: MachineHealth] {
+    Dictionary((machines?.items ?? []).map { m in
+      let facts = m.facts.filter { !$0.missing }
+        .sorted { (factOrder.firstIndex(of: $0.id) ?? factOrder.count) < (factOrder.firstIndex(of: $1.id) ?? factOrder.count) }
+        .map { MachineHealth.Fact(id: $0.id, label: $0.label, cell: cell($0, f)) }
+      return (m.id, MachineHealth(state: stateCell(m), facts: facts))
+    }, uniquingKeysWith: { a, _ in a })
+  }
+}
+
+/// A machine's health as values: its state, and its facts, each a label and a short value.
+public struct MachineHealth: Hashable, Sendable {
+  public struct Fact: Hashable, Sendable, Identifiable {
+    public var id: String
+    public var label: String
+    public var cell: MachineGrid.Cell
+  }
+  public var state: MachineGrid.Cell
+  public var facts: [Fact]
+  public subscript(_ id: String) -> MachineGrid.Cell? { facts.first { $0.id == id }?.cell }
+}
+
+private func stateCell(_ m: Item) -> MachineGrid.Cell {
+  switch m.touch {
+  case .offline?: MachineGrid.Cell(text: Lines.statusOffline)
+  case .late?: MachineGrid.Cell(text: "", pill: Lines.macReportLate)
+  case .online?, nil: MachineGrid.Cell(text: Lines.macOnline)
   }
 }
 

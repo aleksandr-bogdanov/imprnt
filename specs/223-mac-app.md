@@ -134,13 +134,14 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Status's sections | Needs you · For information · Machines · Usage | `MA24` |
 | Status's usage | 5 hours {percent} percent · Week {percent} percent · Resets {time} · {spent}, {period} · nearly full; its totals {spent} spent, {atApi} at API prices | `MA24` |
 | Activity, its sections and columns | Running · Earlier · Time · What · Kind · Chat · Machine · Took · Cost · **Older** | `MA24` |
-| Activity, its kinds and filter | Answer · Worker · Council · Warning · Event; All · Agents · Events | `MA24` |
-| Activity's inspector | Overview · Commands · Report; Task · Chat · Setup · Machine · Started · Took · Cost · Tokens | `MA24` |
+| Activity, its kinds and filter | Answer · Worker · Council · Warning · Seen · Cleared · Event; **Show** All · Agents · Events | `MA24` |
+| Activity's inspector | Overview · Commands · Report; Started · Took; Command · Input; No commands yet · Nothing reported yet | `MA24` |
 | Activity's subtitle | {n} running | `MA24` |
-| Machines' columns | Machine · Role · State · Version · Memory · Disk · Load · Temperature · Agents · Reported | `MA24` |
-| Machines' inspector | Overview · Working chats; Recommended · Held for memory, 7 days | `MA24` |
+| Activity's row menu, and its table with nothing in it | **Open Chat**; Nothing runs, and nothing ran yet | `MA24` |
+| Machines' columns | Machine · Role · State · Version · Memory · Disk · Load · Temperature · Agents · Reported; main · added | `MA24` |
+| Machines' inspector | Overview · Working chats; Name · Update · Recommended · Held for memory, 7 days | `MA24` |
 | Open Quickly | Open Quickly · Go to a chat or a page · No match | `MA14` |
-| Hub programs' columns | Program · State | `MA21` |
+| Hub programs' columns | Program · State; Running · Stopped | `MA21` |
 | A chat's cost | {amount} · plan · No price · under one cent | `MA24` |
 | Status's machines | online · offline · report late · {used} of {total} GB · {n} C | `MA24` |
 | Status's gap count | Steps not done for you | `MA24` |

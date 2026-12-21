@@ -103,6 +103,9 @@ struct HubCommands: Commands {
         Button(place.title) { app.go(place); app.showWindow() }
           .keyboardShortcut(place.shortcut)
       }
+      Divider()
+      Button(Lines.macOpenQuickly) { app.quickly = true; app.showWindow() }
+        .keyboardShortcut("o", modifiers: [.command, .shift])
       // Dashboards are Grafana's web pages: the Board names them when they are set up, and they open in the browser.
       if let dashboards = app.meta?.nav.first(where: { $0.path == "/dashboards" }) {
         Divider()

@@ -314,17 +314,22 @@ public struct Summary: Decodable, Sendable, Hashable {
 
 // MARK: - Views
 
+/// A line of Status's history (BD25): about a warning, what happened to it (`event`, worded in `kind`) and the warning by
+/// its title and state; any other line is its whole line as `title`.
 public struct HistoryRow: Decodable, Sendable, Hashable, Identifiable {
+  public enum Event: String, Decodable, Sendable { case raised, seen, cleared }
   public var id: String
   public var at: String
   public var time: String
+  public var event: Event?
   public var kind: String?
-  public var words: String
+  public var title: String
+  public var value: String?
   public var times: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
-    id = c.string("id"); at = c.string("at"); time = c.string("time"); kind = c.optional("kind")
-    words = c.string("words"); times = c.optional("times")
+    id = c.string("id"); at = c.string("at"); time = c.string("time"); event = c.optional("event"); kind = c.optional("kind")
+    title = c.string("title"); value = c.optional("value"); times = c.optional("times")
   }
 }
 
@@ -648,10 +653,158 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var forms: [BoardForm] { [agent?.form, change, compaction, harvest?.form, harvest?.limit, progress].compactMap { $0 } }
 }
 
+/// A worker, a council, or a job with no worker yet, on Workers (WK15 WK16): its state as a fixed name, worded by
+/// `stateLine` as the page words it; times ISO, cost in US dollars.
+public struct WorkRow: Decodable, Sendable, Hashable, Identifiable {
+  public enum Kind: String, Decodable, Sendable { case worker, council }
+  public enum State: String, Decodable, Sendable { case waiting, working, done, failed, stopped }
+  public struct Tokens: Decodable, Sendable, Hashable {
+    public var input: Double; public var output: Double
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); input = c.value("input", 0); output = c.value("output", 0) }
+  }
+  public var id: String
+  public var kind: Kind
+  public var worker: Int?
+  public var task: String
+  public var chatId: Int
+  public var chat: String
+  public var setup: String?
+  public var machine: String?
+  public var state: State
+  public var stateLine: String?
+  public var startedAt: String?
+  public var endedAt: String?
+  public var cost: Double?
+  public var tokens: Tokens?
+  public var controls: [Control]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); kind = Kind(rawValue: c.string("kind")) ?? .worker; worker = c.optional("worker"); task = c.string("task")
+    chatId = c.value("chatId", 0); chat = c.string("chat"); setup = c.optional("setup"); machine = c.optional("machine")
+    state = State(rawValue: c.string("state")) ?? .working; stateLine = c.optional("stateLine")
+    startedAt = c.optional("startedAt"); endedAt = c.optional("endedAt"); cost = c.optional("cost"); tokens = c.optional("tokens")
+    controls = c.list("controls")
+  }
+}
+
+public struct WorkersView: Decodable, Sendable, Hashable {
+  public var base: Base
+  public var empty: String?
+  public var unread: String?
+  public var running: [WorkRow]
+  public var finished: [WorkRow]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    empty = c.optional("empty"); unread = c.optional("unread"); running = c.list("running"); finished = c.list("finished")
+  }
+}
+
+/// A worker's own page (WK17): its facts, its commands with their input, its result or why it has none, and what its
+/// engine reported, redacted as the Board redacts them (X27).
+public struct WorkerView: Decodable, Sendable, Hashable {
+  public struct Command: Decodable, Sendable, Hashable {
+    public var name: String; public var input: String?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); name = c.string("name"); input = c.optional("input") }
+  }
+  public var base: Base
+  public var row: WorkRow
+  public var facts: [Fact]
+  public var commands: [Command]
+  public var result: String?
+  public var why: String?
+  public var reported: [String]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    row = try c.decode(WorkRow.self, forKey: AnyKey("row"))
+    facts = c.list("facts"); commands = c.list("commands"); result = c.optional("result"); why = c.optional("why"); reported = c.list("reported")
+  }
+}
+
+/// A machine on Settings' Machines tab: its role, version, when it was last seen, its update, its name and working
+/// chats as forms, and an added machine's Retire and Retire as lost.
+public struct MachineRow: Decodable, Sendable, Hashable, Identifiable {
+  public enum Role: String, Decodable, Sendable { case main, added }
+  public struct Update: Decodable, Sendable, Hashable {
+    public var state: String; public var line: String; public var controls: [Control]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); state = c.string("state"); line = c.string("line"); controls = c.list("controls") }
+  }
+  public struct Said: Decodable, Sendable, Hashable {
+    public var line: String; public var control: Action?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); line = c.string("line"); control = (c.optional("control") as Control?)?.action }
+  }
+  public struct Slots: Decodable, Sendable, Hashable {
+    public var form: BoardForm?; public var max: Int; public var recommended: Int?; public var recommendedLines: [String]; public var use: Action?
+    public var below: String?; public var held: Int; public var heldLine: String; public var anyway: Said?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      form = c.optional("form"); max = c.value("max", 0); recommended = c.optional("recommended"); recommendedLines = c.list("recommendedLines")
+      use = (c.optional("use") as Control?)?.action; below = c.optional("below"); held = c.value("held", 0); heldLine = c.string("heldLine"); anyway = c.optional("anyway")
+    }
+  }
+  public struct Retire: Decodable, Sendable, Hashable {
+    public var about: String; public var controls: [Control]; public var preview: Said?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); about = c.string("about"); controls = c.list("controls"); preview = c.optional("preview") }
+  }
+  public var id: String
+  public var machine: String
+  public var name: String
+  public var role: Role
+  public var roleLine: String
+  public var version: String?
+  public var lastSeen: String
+  public var older: String?
+  public var update: Update?
+  public var rename: BoardForm?
+  public var slots: Slots?
+  public var retire: Retire?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); machine = c.string("machine"); name = c.string("name"); role = Role(rawValue: c.string("role")) ?? .added
+    roleLine = c.string("roleLine"); version = c.optional("version"); lastSeen = c.string("lastSeen"); older = c.optional("older")
+    update = c.optional("update"); rename = c.optional("rename"); slots = c.optional("slots"); retire = c.optional("retire")
+  }
+}
+
+public struct MachinesView: Decodable, Sendable, Hashable {
+  public struct Join: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String; public var machine: String; public var title: String; public var askedAt: String?; public var form: BoardForm?; public var remove: Action?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      id = c.string("id"); machine = c.string("machine"); title = c.string("title"); askedAt = c.optional("askedAt"); form = c.optional("form")
+      remove = (c.optional("remove") as Control?)?.action
+    }
+  }
+  public struct Update: Decodable, Sendable, Hashable {
+    public var version: String; public var line: String; public var control: Action?
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      version = c.string("version"); line = c.string("line"); control = (c.optional("control") as Control?)?.action
+    }
+  }
+  public var base: Base
+  public var unread: String?
+  public var update: Update?
+  public var machines: [MachineRow]
+  public var joinsTitle: String
+  public var joinsEmpty: String?
+  public var joins: [Join]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    unread = c.optional("unread"); update = c.optional("update"); machines = c.list("machines")
+    joinsTitle = c.string("joinsTitle"); joinsEmpty = c.optional("joinsEmpty"); joins = c.list("joins")
+  }
+}
+
 public enum Page: Decodable, Sendable, Hashable {
   case status(StatusView)
   case chats(ChatsView)
   case chat(ChatView)
+  case workers(WorkersView)
+  case worker(WorkerView)
+  case machines(MachinesView)
   /// A view of a type this app does not draw: opened in the browser at its path.
   case unsupported(Base)
 
@@ -661,11 +814,22 @@ public enum Page: Decodable, Sendable, Hashable {
     case "status": self = .status(try StatusView(from: decoder))
     case "chats": self = .chats(try ChatsView(from: decoder))
     case "chat": self = .chat(try ChatView(from: decoder))
+    case "workers": self = .workers(try WorkersView(from: decoder))
+    case "worker": self = .worker(try WorkerView(from: decoder))
+    case "machines": self = .machines(try MachinesView(from: decoder))
     default: self = .unsupported(base)
     }
   }
   public var base: Base {
-    switch self { case .status(let v): v.base; case .chats(let v): v.base; case .chat(let v): v.base; case .unsupported(let b): b }
+    switch self {
+    case .status(let v): v.base
+    case .chats(let v): v.base
+    case .chat(let v): v.base
+    case .workers(let v): v.base
+    case .worker(let v): v.base
+    case .machines(let v): v.base
+    case .unsupported(let b): b
+    }
   }
   /// How soon to read the view again: every 10 seconds, or sooner when the Board asks for sooner (MA12).
   public var every: Double { min(10, max(2, base.refresh ?? 10)) }

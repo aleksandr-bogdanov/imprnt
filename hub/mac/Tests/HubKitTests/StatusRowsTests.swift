@@ -50,4 +50,46 @@ import Testing
     #expect(row("temperature").map(\.text) == ["71 C", "54 C"])
     #expect(row("report").map(\.text) == ["19:36", "19:40"])
   }
+
+  // Activity (MA24): answers, workers and councils running now; finished ones and Status's history earlier, newest first.
+  @Test func activityRunningThenEarlierNewestFirst() throws {
+    guard case .chats(let chats) = try Fixtures.page("chats"), case .workers(let workers) = try Fixtures.page("workers") else { throw Fixtures.Failure.notAPage }
+    let v = try status()
+    let a = Activity(chats: chats, workers: workers, history: v.history?.rows ?? [])
+    let answering: [ChatRow] = chats.rows.filter { $0.status?.kind == .answering }
+    let answers: [ActivityRow] = a.running.filter { $0.kind == .answer }
+    #expect(!answers.isEmpty)
+    #expect(answers.count == answering.count)
+    #expect(a.running.filter { $0.kind != .answer }.count == workers.running.count)
+    #expect(a.running.allSatisfy { $0.running && $0.stop != nil })
+    #expect(a.earlier.count == workers.finished.count + (v.history?.rows.count ?? 0))
+    let times = a.earlier.compactMap(\.at)
+    #expect(times == times.sorted(by: >))
+    // A worker at work says no state; a failed one says it, marked; a waiting one says it.
+    let working = try #require(a.running.first { $0.id == "worker:1" })
+    #expect(working.state == nil && working.took(now: f.now).map(Formats.duration) == "12 min")
+    let failed = try #require(a.earlier.first { $0.id == "worker:4" })
+    #expect(failed.state == "Failed" && failed.bad && !failed.running)
+    #expect(failed.took(now: f.now).map(Formats.duration) == "2 min")
+    #expect(a.running.first { $0.id == "worker:2" }?.state == "Waiting to start")
+    // A history line about a warning names what happened to it as its kind, and the warning by title and state.
+    let raised = try #require(a.earlier.first { $0.id == "history:18" })
+    #expect(raised.kind == .warning && raised.what == "Recipes harvest: Vault Check could not finish")
+    #expect(a.earlier.contains { $0.kind == .seen } && a.earlier.contains { $0.kind == .cleared })
+    #expect(ActivityRow.Show.agents.keeps(.council) && !ActivityRow.Show.agents.keeps(.warning) && ActivityRow.Show.events.keeps(.cleared))
+  }
+
+  // Machines (MA24): each machine's health by its id, as the same short values Status's grid shows.
+  @Test func machineHealthByIdAsShortValues() throws {
+    let health = try status().health(f)
+    let mac = try #require(health["machine:mac"])
+    #expect(mac.state.text == Lines.statusOffline)
+    let memory = try #require(mac["memory"])
+    #expect(memory.text == "14.6 of 16 GB")
+    #expect(memory.shown == "14.6 of 16 GB nearly full")
+    #expect(mac["temperature"]?.text == "71 C")
+    #expect(mac["runner"] == nil)
+    #expect(mac.facts.map(\.id) == ["memory", "disk", "load", "chats", "temperature", "report"])
+    #expect(health["machine:pi"]?.state.text == Lines.macOnline)
+  }
 }

@@ -1,9 +1,9 @@
 import HubKit
 import SwiftUI
 
-// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, the
-// machines side by side, and the history until Activity holds it. Each is a value under a name, shown once; colour and
-// a warning sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
+// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, and the
+// machines side by side; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
+// sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
 
 struct StatusPage: View {
   @Environment(AppModel.self) private var app
@@ -12,25 +12,12 @@ struct StatusPage: View {
   @SceneStorage("status.info") private var infoOpen = false
 
   var body: some View {
-    if model.path.contains("history=") {
-      // An older part of the history, opened from Older: only the history.
-      VStack(spacing: 0) {
-        HistoryTable(rows: view.history?.rows ?? [])
-        if let older = view.history?.older { OlderLink(older: older).padding(8) }
-      }
-    } else {
-      page
-    }
-  }
-
-  private var page: some View {
     ScrollViewReader { proxy in
       Form {
         needsSection
         infoSection
         usageSection
         machinesSection
-        historySection
       }
       .formStyle(.grouped)
       .navigationSubtitle(subtitle)
@@ -114,22 +101,6 @@ struct StatusPage: View {
       }
     }
   }
-
-  @ViewBuilder private var historySection: some View {
-    if let history = view.history {
-      Section {
-        if history.rows.isEmpty {
-          QuietLine(text: history.empty ?? history.unread)
-        } else {
-          // A table in a page that scrolls has no height of its own: about eight rows show, the rest scroll inside it.
-          HistoryTable(rows: history.rows).frame(height: CGFloat(min(history.rows.count, 8)) * 24 + 32)
-        }
-        if let older = history.older { OlderLink(older: older) }
-      } header: {
-        Text(verbatim: Lines.historyHeading)
-      }
-    }
-  }
 }
 
 /// Check again, in the toolbar with its words, since two circular arrows alone look alike: a spinner in place of its
@@ -158,7 +129,7 @@ private struct CheckAgainButton: View {
 }
 
 /// A risk in words beside its value, in the system's orange with its warning sign (MA13).
-private struct Pill: View {
+struct Pill: View {
   let text: String
 
   var body: some View {
@@ -278,7 +249,7 @@ private struct MachinesGrid: View {
       GridRow {
         Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
         ForEach(grid.machines, id: \.self) { name in
-          Button { app.go(.machines) } label: { Text(verbatim: name).fontWeight(.semibold) }
+          Button { app.machine = name; app.go(.machines) } label: { Text(verbatim: name).fontWeight(.semibold) }
             .buttonStyle(.link)
         }
       }
@@ -309,60 +280,6 @@ private struct MachinesGrid: View {
     }
     .frame(minWidth: 160, alignment: .leading)
     .help(c.hint ?? "")
-  }
-}
-
-extension HistoryRow {
-  /// What happened, as the column shows it: the Board's word without the colon that leads its line.
-  var event: String { (kind ?? "").trimmingCharacters(in: CharacterSet(charactersIn: ": ")) }
-}
-
-/// Status's history as a table, until Activity holds it: when, what happened, and to what, sorted by any column,
-/// newest first by default, and copied as rows.
-private struct HistoryTable: View {
-  @Environment(AppModel.self) private var app
-  let rows: [HistoryRow]
-  @State private var selection: Set<HistoryRow.ID> = []
-  private var kept = KeptTable<HistoryRow>("status.history", sorts: [
-    ("time", KeyPathComparator(\HistoryRow.at, order: .reverse)),
-    ("event", KeyPathComparator(\HistoryRow.event)),
-    ("what", KeyPathComparator(\HistoryRow.words)),
-  ])
-
-  init(rows: [HistoryRow]) { self.rows = rows }
-
-  var body: some View {
-    Table(of: HistoryRow.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
-      TableColumn(Lines.macColTime, value: \.at) { r in
-        Text(verbatim: app.formats.time(r.at)).monospacedDigit().help(app.formats.full(r.at))
-      }
-      .width(min: 80, ideal: 120, max: 180)
-      .customizationID("time")
-      TableColumn(Lines.macColEvent, value: \.event) { r in Text(verbatim: r.event) }
-        .width(min: 60, ideal: 90, max: 140)
-        .customizationID("event")
-      TableColumn(Lines.macColWhat, value: \.words) { r in
-        Text(markdown: words(r)).lineLimit(1).help(words(r))
-      }
-      .customizationID("what")
-    } rows: {
-      ForEach(rows.sorted(using: kept.order)) { TableRow($0) }
-    }
-    .collectionTable(selection: selection, copy: { ids in
-      rows.filter { ids.contains($0.id) }.map { [app.formats.time($0.at), $0.event, words($0)] }
-    }) { _ in EmptyView() }
-  }
-
-  private func words(_ r: HistoryRow) -> String { [r.words, r.times].compactMap { $0 }.joined(separator: " ") }
-}
-
-/// The history before the rows shown, as its own page.
-private struct OlderLink: View {
-  let older: String
-
-  var body: some View {
-    NavigationLink(value: "/?history=" + older) { Text(verbatim: Lines.macOlder) }
-      .buttonStyle(.link)
   }
 }
 

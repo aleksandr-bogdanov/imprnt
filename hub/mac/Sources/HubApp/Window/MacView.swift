@@ -2,78 +2,74 @@ import AppKit
 import HubKit
 import SwiftUI
 
-// Hub programs under This Mac (MA20 MA21): the Hub's programs this Mac runs, each with whether it runs and Restart,
-// Start and Stop the Hub here, and below them this Mac's Hub logs, one at a time, followed as they grow.
+// Hub programs under This Mac (MA20 MA21): the Hub's programs this Mac runs as a table, each with whether it runs, and
+// below it the selected program's log, followed as it grows, with a filter that keeps only the lines with its words,
+// Pause and Open in Console. Start and Stop the Hub here are in the toolbar, Restart in a program's menu.
 
 struct HubProgramsPage: View {
-  var body: some View {
-    VSplitView {
-      ProgramsForm()
-        .frame(minHeight: 160, maxHeight: 400)
-      LogPane()
-        .frame(minHeight: 160)
-    }
-    .navigationTitle(Lines.macPrograms)
-  }
-}
-
-private struct ProgramsForm: View {
   @Environment(AppModel.self) private var app
   @State private var askingStop = false
 
   var body: some View {
     let s = app.services
-    Form {
-      Section {
-        HStack(spacing: 12) {
-          Image(systemName: s?.hub == true ? "desktopcomputer" : "desktopcomputer.trianglebadge.exclamationmark")
-            .font(.title)
-            .foregroundStyle(.secondary)
-          VStack(alignment: .leading, spacing: 2) {
-            if let s { Text(verbatim: s.kindLine).font(.headline) } else { ProgressView().controlSize(.small) }
-            if let machine = s?.machine { Text(verbatim: machine).foregroundStyle(.secondary) }
+    VSplitView {
+      ProgramsTable()
+        .frame(minHeight: 120, idealHeight: 180, maxHeight: 240)
+      LogPane()
+        .frame(minHeight: 160)
+    }
+    .safeAreaInset(edge: .top, spacing: 0) {
+      if let said = app.servicesSaid { NoticeLine(notice: Notice(code: .invalid, said: said, stays: true)).padding(8) }
+    }
+    .navigationTitle(Lines.macPrograms)
+    .toolbar {
+      ToolbarItemGroup(placement: .primaryAction) {
+        // Start while any program is stopped, Stop while any runs: a Hub half up offers both.
+        if let s, s.hub {
+          if s.parts.contains(where: { !$0.running }) {
+            ChangeButton(title: Lines.macStartHub, change: .start, part: nil, prominent: true)
           }
-          .textSelection(.enabled)
-          Spacer()
-          // Start while any program is stopped, Stop while any runs: a Hub half up offers both.
-          if let s, s.hub {
-            if s.parts.contains(where: { !$0.running }) {
-              ChangeButton(title: Lines.macStartHub, change: .start, part: nil, prominent: true)
-            }
-            if s.parts.contains(where: \.running) {
-              ChangeButton(title: Lines.macStopHub, change: .stop, part: nil, prominent: false) { askingStop = true }
-            }
+          if s.parts.contains(where: \.running) {
+            ChangeButton(title: Lines.macStopHub, change: .stop, part: nil, prominent: false) { askingStop = true }
           }
-        }
-        if let said = app.servicesSaid {
-          NoticeLine(notice: Notice(code: .invalid, said: said, stays: true))
-        }
-      }
-      if let s, s.hub {
-        Section {
-          ForEach(s.parts) { part in
-            HStack {
-              Image(systemName: part.running ? "checkmark.circle.fill" : "stop.circle")
-                .foregroundStyle(part.running ? Color.green : Color.secondary)
-              Text(verbatim: part.line).textSelection(.enabled)
-              Spacer()
-              // A stopped program starts with the Hub, never alone.
-              ChangeButton(title: Lines.macRestart, change: .restart, part: part.part, prominent: false)
-                .disabled(!part.running)
-            }
-            .contextMenu { CopyButton(text: part.line) }
-          }
-        } header: {
-          Text(verbatim: Lines.macAppName)
         }
       }
     }
-    .formStyle(.grouped)
     .confirmationDialog(Lines.macStopAsk, isPresented: $askingStop) {
       Button(role: .destructive) { Task { await app.change(.stop) } } label: { Text(verbatim: Lines.macStopHub) }
       Button(role: .cancel) {} label: { Text(verbatim: Lines.macCancel) }
     }
     .task { await app.readServices() }
+  }
+}
+
+/// The programs, each with whether it runs; selecting one shows its log. A stopped program starts with the Hub, never
+/// alone, so Restart is offered only while it runs.
+private struct ProgramsTable: View {
+  @Environment(AppModel.self) private var app
+
+  var body: some View {
+    let parts = app.services?.hub == true ? app.services?.parts ?? [] : []
+    Table(parts, selection: Binding(get: { app.logShown ?? app.services?.logs.first?.part }, set: { app.logShown = $0 })) {
+      TableColumn(Lines.macColProgram) { Text(verbatim: $0.label) }
+        .width(min: 100, ideal: 180)
+      TableColumn(Lines.macState) { part in
+        Label {
+          Text(verbatim: part.running ? Lines.macRunning : Lines.macStopped)
+        } icon: {
+          Image(systemName: part.running ? "checkmark.circle.fill" : "stop.circle")
+            .foregroundStyle(part.running ? Color.green : Color.secondary)
+        }
+      }
+    }
+    .collectionTable(selection: Set([app.logShown].compactMap { $0 }), copy: { ids in
+      parts.filter { ids.contains($0.part) }.map { [$0.label, $0.running ? Lines.macRunning : Lines.macStopped] }
+    }, empty: parts.isEmpty && app.services != nil ? .none(app.services?.kindLine ?? Lines.macNoHub, symbol: "desktopcomputer") : nil) { ids in
+      if let part = parts.first(where: { ids.contains($0.part) }) {
+        Button { Task { await app.change(.restart, part: part.part) } } label: { Text(verbatim: Lines.macRestart) }
+          .disabled(!part.running || app.changing != nil)
+      }
+    }
   }
 }
 
@@ -101,75 +97,43 @@ struct ChangeButton: View {
   }
 }
 
-/// One of this Mac's Hub logs, its newest lines last, followed as it grows, with Pause, Find and Open in Console (MA21).
-/// The toolbar's picker names the log shown.
+/// The selected program's log, its newest lines last, followed as it grows, as one selectable text. The filter keeps
+/// only the lines with its words; Pause holds the text still to read (MA21).
 private struct LogPane: View {
   @Environment(AppModel.self) private var app
   @State private var tail: LogTail?
   @State private var paused = false
   @State private var query = ""
 
-  private var logs: [ServicesAnswer.Log] { app.services?.logs ?? [] }
-  private var current: ServicesAnswer.Log? { logs.first { $0.part == app.logShown } ?? logs.first }
+  private var current: ServicesAnswer.Log? {
+    let logs = app.services?.logs ?? []
+    return logs.first { $0.part == (app.logShown ?? logs.first?.part) }
+  }
 
   var body: some View {
-    @Bindable var app = app
-    let lines = shownLines
+    let needle = query.trimmingCharacters(in: .whitespaces)
+    let lines = (tail?.lines ?? []).filter { needle.isEmpty || $0.localizedCaseInsensitiveContains(needle) }
     Group {
-      if current == nil {
-        ContentUnavailableView {
-          Label(app.services?.hub == false ? (app.services?.kindLine ?? Lines.macNoHub) : Lines.macNoLogLines, systemImage: "doc.plaintext")
-        }
-      } else if lines.isEmpty {
+      if current == nil || lines.isEmpty {
         ContentUnavailableView { Label(Lines.macNoLogLines, systemImage: "doc.plaintext") }
       } else {
-        ScrollViewReader { proxy in
-          ScrollView {
-            LazyVStack(alignment: .leading, spacing: 1) {
-              ForEach(lines, id: \.offset) { line in
-                Text(highlighted(line.element))
-                  .font(.system(.callout, design: .monospaced))
-                  .frame(maxWidth: .infinity, alignment: .leading)
-                  .id(line.offset)
-              }
-            }
-            .textSelection(.enabled)
-            .padding()
-          }
-          .onChange(of: tail?.lines.count) {
-            if !paused, query.isEmpty, let last = lines.last { proxy.scrollTo(last.offset, anchor: .bottom) }
-          }
-          .onAppear { if let last = lines.last { proxy.scrollTo(last.offset, anchor: .bottom) } }
-          // Find marks every match where it stands and shows the first, the log kept whole around it.
-          .onChange(of: query) {
-            if let first = lines.first(where: { matches($0.element) }) { withAnimation { proxy.scrollTo(first.offset, anchor: .center) } }
-          }
-        }
+        ReadOnlyText(text: lines.joined(separator: "\n"), monospaced: true, follows: !paused)
       }
     }
-    .searchable(text: $query, placement: .toolbar, prompt: Text(verbatim: Lines.macFind))
+    .searchable(text: $query, placement: .toolbar, prompt: Text(verbatim: Lines.macFilter))
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
-        if logs.count > 1 {
-          Picker(selection: Binding(get: { current?.part ?? "" }, set: { app.logShown = $0 })) {
-            ForEach(logs) { Text(verbatim: $0.part).tag($0.part) }
-          } label: {
-            Text(verbatim: Lines.macLogs)
+        if let current {
+          Button { paused.toggle() } label: {
+            if paused { Label(Lines.macFollow, systemImage: "play.fill") } else { Label(Lines.macPause, systemImage: "pause.fill") }
           }
-          .pickerStyle(.menu)
-        }
-        if current != nil {
-        Button { paused.toggle() } label: {
-          if paused { Label(Lines.macFollow, systemImage: "play.fill") } else { Label(Lines.macPause, systemImage: "pause.fill") }
-        }
-        .help(paused ? Lines.macFollow : Lines.macPause)
-        Button {
-          guard let current else { return }
-          NSWorkspace.shared.open([URL(fileURLWithPath: current.path)], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Console.app"), configuration: NSWorkspace.OpenConfiguration())
-        } label: {
-          Label(Lines.macOpenInConsole, systemImage: "terminal")
-        }
-        .help(Lines.macOpenInConsole)
+          .help(paused ? Lines.macFollow : Lines.macPause)
+          Button {
+            NSWorkspace.shared.open([URL(fileURLWithPath: current.path)], withApplicationAt: URL(fileURLWithPath: "/System/Applications/Utilities/Console.app"), configuration: NSWorkspace.OpenConfiguration())
+          } label: {
+            Label(Lines.macOpenInConsole, systemImage: "terminal")
+          }
+          .help(Lines.macOpenInConsole)
         }
       }
     }
@@ -184,24 +148,5 @@ private struct LogPane: View {
         if t.read() { tail = t }
       }
     }
-  }
-
-  private var shownLines: [EnumeratedSequence<[String]>.Element] { Array((tail?.lines ?? []).enumerated()) }
-
-  private var needle: String { query.trimmingCharacters(in: .whitespaces) }
-
-  private func matches(_ line: String) -> Bool { !needle.isEmpty && line.localizedCaseInsensitiveContains(needle) }
-
-  /// A log line with every match of Find marked as the Mac marks a found word.
-  private func highlighted(_ line: String) -> AttributedString {
-    var text = AttributedString(line)
-    guard matches(line) else { return text }
-    var rest = text.startIndex..<text.endIndex
-    while let found = text[rest].range(of: needle, options: .caseInsensitive) {
-      text[found].backgroundColor = Color(nsColor: .findHighlightColor)
-      text[found].foregroundColor = .black
-      rest = found.upperBound..<text.endIndex
-    }
-    return text
   }
 }

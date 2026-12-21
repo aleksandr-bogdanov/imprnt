@@ -55,6 +55,7 @@ import Testing
     #expect(Place(board: "/chats?filter=x") == .chats)
     #expect(Place(board: "/chats/7#m12") == .chats)
     #expect(Place(board: "/settings/keys") == .accounts)
+    #expect(Place(board: "/workers/3") == .activity && Place(board: "/settings/machines#machine-pi") == .machines)
     #expect(Place(board: "/dashboards") == nil)
     #expect(Place.allCases.compactMap(\.digit) == ["1", "2", "3", "4", "5", "6", "7"])
   }

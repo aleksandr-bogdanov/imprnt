@@ -17,6 +17,7 @@ struct MainWindow: View {
       Detail()
         .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
     }
+    .sheet(isPresented: Bindable(app).quickly) { OpenQuickly() }
     .onAppear {
       app.openMain = { openWindow(id: "main") }
       // Started at login, the app stays in the menu bar: the window the Mac opens at launch is closed at once.
@@ -125,7 +126,12 @@ struct Detail: View {
       if let path = place.path, let address = app.address {
         // Another Board is another set of pages: nothing of the one left keeps reading.
         Group {
-          if place == .chats { ChatsScreen() } else { PageScreen(path: path) }
+          switch place {
+          case .chats: ChatsScreen()
+          case .activity: ActivityScreen()
+          case .machines: MachinesScreen()
+          default: PageScreen(path: path)
+          }
         }
         .id(address.shown + " " + path)
       }
@@ -213,7 +219,8 @@ struct PageContent: View {
   var body: some View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
-    case .chats?, .chat?: EmptyView()
+    // Drawn by their own screens, which show this only until the first read.
+    case .chats?, .chat?, .workers?, .worker?, .machines?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

@@ -17,14 +17,17 @@ import SwiftUI
   struct Shot {
     let name: String
     var place: Place?
-    /// The chat selected on Chats, and the inspector's tab there.
+    /// The chat selected on Chats, the row on Activity or the machine on Machines, and the page's inspector tab.
     var chat: Int?
+    var work: String? = nil
+    var machine: String? = nil
     var tab: String?
     var view: AnyView?
     /// A page taller than the window, drawn whole.
     var height: CGFloat? = nil
-    /// The answer the page shows in this picture, when not the fixture's own.
+    /// The answers the pages show in this picture, when not the fixtures' own.
     var page: Page? = nil
+    var more: [Page] = []
     /// The summary the sidebar and the menu count from in this picture.
     var summary: Summary? = nil
   }
@@ -56,7 +59,9 @@ import SwiftUI
       app.stage(address: BoardAddress("demo.invalid:1337")!, meta: try JSONDecoder().decode(Meta.self, from: data("meta")),
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
-      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused"] {
+      // The fixtures' Board answered at 19:41 on the day they were made: times and how long things ran read from then.
+      app.now = Formats.date("2026-12-12T18:41:00.000Z")
+      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
       }
@@ -68,7 +73,19 @@ import SwiftUI
       shots.append(Shot(name: "chat-gone", place: .chats, chat: 10, tab: "settings"))
       shots.append(Shot(name: "chat-cut-off", place: .chats, chat: 6, tab: "overview"))
       shots.append(Shot(name: "app-settings", place: .appSettings))
-      shots.append(Shot(name: "placeholder", place: .machines))
+      shots.append(Shot(name: "placeholder", place: .accounts))
+      // Activity busy, a running worker selected; a finished one on each tab; and calm, nothing running.
+      shots.append(Shot(name: "activity", place: .activity, work: "worker:1", tab: "overview"))
+      shots.append(Shot(name: "activity-commands", place: .activity, work: "worker:3", tab: "commands"))
+      shots.append(Shot(name: "activity-report", place: .activity, work: "worker:3", tab: "report"))
+      if case .workers(var workers) = try page("workers"), case .chats(var chats) = try page("chats") {
+        workers.running = []
+        chats.rows = chats.rows.map { r in var r = r; if r.status?.kind == .answering { r.status = nil }; return r }
+        shots.append(Shot(name: "activity-calm", place: .activity, page: .workers(workers), more: [.chats(chats)]))
+      }
+      shots.append(Shot(name: "machines", place: .machines, machine: "mac", tab: "overview"))
+      shots.append(Shot(name: "machines-slots", place: .machines, machine: "pi", tab: "slots"))
+      shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -102,10 +119,10 @@ import SwiftUI
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
-    if let place = shot.place { app.place = place; app.chat = shot.chat }
-    if let tab = shot.tab { UserDefaults.standard.set(tab, forKey: "inspector.chats.tab") }
+    if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine }
+    if let tab = shot.tab, let place = shot.place { UserDefaults.standard.set(tab, forKey: "inspector.\(place == .chats ? "chats" : place.rawValue).tab") }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
-    if let page = shot.page { app.page(page.base.path).show(page); app.bar.close() }
+    for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {
       app.stage(address: address, meta: meta, summary: summary, services: app.services)
     }

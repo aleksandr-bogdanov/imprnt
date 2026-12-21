@@ -58,7 +58,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   /// Whether the app draws the page itself; the others show their name and Open in Browser until they are built.
   public var native: Bool {
     switch self {
-    case .status, .chats, .programs, .appSettings: true
+    case .status, .chats, .activity, .machines, .programs, .appSettings: true
     default: false
     }
   }
@@ -77,11 +77,12 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     }
   }
 
-  /// The page that shows a Board path: the page itself, or for a chat's page, Chats.
+  /// The page that shows a Board path: the page itself, for a chat's page Chats, for a worker's Activity.
   public init?(board path: String) {
     let bare = String(path.split(maxSplits: 1, whereSeparator: { $0 == "?" || $0 == "#" }).first ?? "")
     if let p = Place.allCases.first(where: { $0.path == bare }) { self = p; return }
     if bare.hasPrefix("/chats/") { self = .chats; return }
+    if bare.hasPrefix("/workers/") { self = .activity; return }
     return nil
   }
 }

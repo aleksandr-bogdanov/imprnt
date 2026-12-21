@@ -7,12 +7,12 @@ import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
 
 /**
  * The Board's own words the API does not carry: the headings of Status's sections as the Board's page uses them, the
- * words the app picks from a value (a history line's event, a machine's state and its pills, no chats), and the names
- * of Status and Chats, for the window's menu before the Board has answered, and the Chats table's own column and fold
- * names, which the app draws before the list is read.
+ * words the app picks from a value (a machine's state and its pills, no chats), the names of Status and Chats, for the
+ * window's menu before the Board has answered, the Chats table's own column and fold names, which the app draws before
+ * the list is read, and Stop, which Activity's toolbar shows before a row is picked.
  */
-const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusKindWarning", "statusKindSeen", "statusKindCleared", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading", "historyHeading",
-  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived"];
+const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading",
+  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 

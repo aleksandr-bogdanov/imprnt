@@ -44,6 +44,14 @@ struct Waiting: Identifiable {
   let bar = PressBarModel()
   /// The chat selected on Chats, by its number: its conversation shows beside the list (MA24).
   var chat: Int?
+  /// The machine selected on Machines, by its name, as a machine's name on Status picks it.
+  var machine: String?
+  /// The row selected on Activity, by its id: a worker opened from a notification or a link is selected there.
+  var work: String?
+  /// Whether Open Quickly is shown over the window.
+  var quickly = false
+  /// The time the window takes as now; fixed only for pictures drawn from fixtures.
+  @ObservationIgnored var now: Date?
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
   @ObservationIgnored var openMain: (() -> Void)?
@@ -299,6 +307,8 @@ struct Waiting: Identifiable {
     page(bare).opened = true
     self.place = place
     if let n = Self.chatNumber(bare) { chat = n }
+    if bare.hasPrefix("/workers/") { work = "worker:" + bare.dropFirst("/workers/".count) }
+    if let m = path.range(of: "#machine-") { machine = String(path[m.upperBound...]) }
     showWindow()
   }
 
@@ -453,7 +463,7 @@ struct Waiting: Identifiable {
   }
 
   /// Times and amounts worded in the household's zone (MA11 P5).
-  var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current) }
+  var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current, now: now ?? .now) }
 
   /// A time worded in the household's zone, for the app's own lines (MA11).
   func time(_ date: Date) -> String { formats.time(date) }

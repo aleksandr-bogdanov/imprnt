@@ -126,10 +126,33 @@ import Testing
     #expect(!before.history!.newest)
   }
 
+  // Workers, a worker and Settings' Machines tab as values (BD61 BD69).
+  @Test func workers() throws {
+    guard case .workers(let v) = try Fixtures.page("workers") else { Issue.record("not workers"); return }
+    #expect(v.base.path == "/workers" && !v.running.isEmpty && !v.finished.isEmpty)
+    #expect(v.running.contains { $0.kind == .council } && v.running.contains { $0.state == .waiting && $0.startedAt == nil })
+    #expect(v.running.allSatisfy { $0.controls.contains { $0.id == "stop" } })
+    #expect(v.finished.contains { $0.state == .failed && $0.endedAt != nil && $0.cost != nil })
+    guard case .worker(let done) = try Fixtures.page("worker-done"), case .worker(let working) = try Fixtures.page("worker-working") else { Issue.record("not a worker"); return }
+    #expect(done.row.worker == 3 && done.result != nil && !done.commands.isEmpty && done.commands.allSatisfy { !$0.name.isEmpty })
+    #expect(done.facts.contains { $0.id == "ended" && $0.at != nil } && done.facts.contains { $0.id == "cost" && $0.amount != nil })
+    #expect(working.row.controls.contains { $0.id == "stop" } && !working.facts.contains { $0.id == "ended" })
+  }
+
+  @Test func machines() throws {
+    guard case .machines(let v) = try Fixtures.page("machines") else { Issue.record("not machines"); return }
+    #expect(v.base.path == "/settings/machines" && v.machines.count == 2)
+    let pi = try #require(v.machines.first { $0.role == .main })
+    #expect(pi.retire == nil && pi.rename?.inputs.first?.name == "name" && pi.slots?.form?.apply == true && pi.slots?.form?.version != nil)
+    let mac = try #require(v.machines.first { $0.role == .added })
+    #expect(mac.retire?.controls.map(\.id) == ["gone", "retire"] && mac.retire?.controls.last?.action?.confirm != nil)
+    #expect(v.joins.first?.form?.submit?.path == "/machines/yes" && v.joins.first?.remove?.confirm != nil)
+  }
+
   @Test func refusals() throws {
     guard case .chat(let v) = try Fixtures.page("press-chat-invalid") else { Issue.record("not a chat"); return }
     #expect(v.base.notice?.code == .invalid)
-    guard case .said(let stale) = try Fixtures.answer("press-said-stale") else { Issue.record("not said"); return }
+    guard case .machines(let machines) = try Fixtures.page("press-machines-stale"), let stale = machines.base.notice else { Issue.record("not machines"); return }
     #expect(stale.code == .stale && stale.refused)
     guard case .said(let done) = try Fixtures.answer("press-said-done") else { Issue.record("not said"); return }
     #expect(done.code == .done && !done.refused)
