@@ -132,6 +132,8 @@ struct Detail: View {
           case .machines: MachinesScreen()
           case .accounts: AccountsScreen()
           case .people: PeopleScreen()
+          case .presets: PresetsScreen()
+          case .hubSettings: HubSettingsScreen()
           default: PageScreen(path: path)
           }
         }
@@ -222,7 +224,7 @@ struct PageContent: View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
     // Drawn by their own screens, which show this only until the first read.
-    case .chats?, .chat?, .workers?, .worker?, .machines?, .keys?, .provider?, .people?, .person?, .personAdd?: EmptyView()
+    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

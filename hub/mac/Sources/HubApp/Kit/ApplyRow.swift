@@ -14,12 +14,17 @@ import SwiftUI
 // - A refusal shows under the control in the Board's words; a choice goes back to the saved value, a typed value
 //   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
 // - A done line goes to the press bar: the control itself already shows the new value.
+// - A Hub setting that differs from its default shows its name in bold, with Reset to Default in its menu, as Xcode's
+//   build settings do.
+// - In a form saved as one with its own Save (a preset's card, P3's exception), `applies` is false: a change is only
+//   kept as typed, and the form's Save sends it.
 
 struct ApplyRow: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let form: BoardForm
   let input: Input
+  var applies = true
 
   private var formKey: String { "form:" + form.id }
   private var source: String { formKey + "/" + input.name }
@@ -38,9 +43,15 @@ struct ApplyRow: View {
           if busy { ProgressView().controlSize(.small) }
         }
       } label: {
-        Text(verbatim: input.label)
+        Text(verbatim: input.label).fontWeight(input.differs ? .semibold : nil)
       }
       .help(input.tip ?? input.help ?? "")
+      .contextMenu {
+        if input.differs, applies {
+          Button { reset() } label: { Text(verbatim: Lines.macResetToDefault) }
+            .disabled(formBusy || !app.confirmed)
+        }
+      }
       if let notice, notice.code == .stale {
         Stale(now: boardValue) {
           model.drafts.rebase(form.id)
@@ -88,22 +99,29 @@ struct ApplyRow: View {
     case .text where !input.suggestions.isEmpty:
       ComboBox(text: text, suggestions: input.suggestions, placeholder: input.placeholder ?? "", onCommit: send)
         .frame(minWidth: 140, maxWidth: 240)
-    case .checks:
-      // A box per choice, each ticked or cleared applied at once, as a switch is.
-      VStack(alignment: .leading, spacing: 4) {
-        ForEach(input.choices, id: \.value) { c in
-          Toggle(isOn: Binding(get: { values.wrappedValue.contains(c.value) }, set: { on in
-            values.wrappedValue = input.choices.map(\.value).filter { $0 == c.value ? on : values.wrappedValue.contains($0) }
-            send()
-          })) { Text(verbatim: c.shown) }
-          .toggleStyle(.checkbox)
-        }
-      }
     case .number:
       HStack(spacing: 6) {
         field.multilineTextAlignment(.trailing).frame(width: 70)
         if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
       }
+    case .checks:
+      VStack(alignment: .trailing, spacing: 2) {
+        ForEach(input.choices, id: \.value) { choice in
+          // The control's labels are hidden for the row's own, so each box says its choice beside it.
+          HStack(spacing: 6) {
+            Text(verbatim: choice.shown)
+            Toggle(isOn: Binding(get: { values.wrappedValue.contains(choice.value) }, set: { on in
+              let kept = values.wrappedValue.filter { $0 != choice.value }
+              values.wrappedValue = on ? input.choices.map(\.value).filter { kept.contains($0) || $0 == choice.value } : kept
+              send()
+            })) { Text(verbatim: choice.shown) }
+            .toggleStyle(.checkbox)
+          }
+        }
+      }
+    case .secret:
+      SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
+        .onSubmit(send)
     case .text, .textarea:
       field
     case .unsupported:
@@ -131,7 +149,7 @@ struct ApplyRow: View {
   /// Sends the whole form with this change. A choice the Board marks with a question asks it first, and a no puts
   /// the saved value back.
   private func send() {
-    guard var action = model.drafts.submit(form, only: input) else { return }
+    guard applies, var action = model.drafts.submit(form, only: input) else { return }
     let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
     if model.drafts.changed(input, in: form), let ask = choice?.confirm { action.confirm = ask }
     let after = { @MainActor in settle() }
@@ -145,6 +163,12 @@ struct ApplyRow: View {
         after()
       }
     }
+  }
+
+  /// Reset to Default: the default as this input sends it, applied as any change is.
+  private func reset() {
+    model.drafts.set(input, in: form, to: input.defaultSent)
+    send()
   }
 
   /// After the Board's answer: a done line to the press bar, a refused pick back to the saved value.

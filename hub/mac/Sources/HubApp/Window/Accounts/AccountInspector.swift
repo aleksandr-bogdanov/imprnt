@@ -46,7 +46,7 @@ struct AccountInspector: View {
 
   @ViewBuilder private var overview: some View {
     FactsSection(facts: facts)
-    if let s = entry.secrets.first, entry.section != .plans {
+    if let s = entry.secrets.first, entry.section != .plans, !s.controls.isEmpty || s.set != nil {
       Section {
         HStack(spacing: 8) {
           ForEach(s.controls.compactMap(\.action), id: \.id) { a in

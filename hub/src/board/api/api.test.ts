@@ -18,7 +18,7 @@ import { NOW, startDemo } from "../demo-seed.ts";
 import { testBoard, textOf, type TestBoard } from "../test-board.ts";
 import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
-import type { Answer, ChatsView, ChatView, Form, MachinesView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
+import type { AgentsView, Answer, ChatsView, ChatView, Form, MachinesView, SettingsTabView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
 import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
 import { providersOf } from "../../logins/board.ts";
 
@@ -157,7 +157,7 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
   expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers"]);
-  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/people", "/settings/machines", "/settings/keys"]);
+  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household", "/settings/advanced"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
   const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;
@@ -408,12 +408,12 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   // A press the API does not have yet is not found before anything runs, and changes nothing (BD61).
   const before = readSettings(t.home.settings);
   const preset = before.agents.presets.at(-1)!;
-  const unlisted = await d.post("/presets/remove", { version: [before.version], preset: [`${preset.engine}:${preset.model}`] });
+  const unlisted = await d.post("/settings/current", { version: [before.version], tab: ["chats"], "draft-action": ["/presets/remove"], "draft-preset": [`${preset.engine}:${preset.model}`] });
   expect(unlisted.status).toBe(404);
   expect(unlisted.json).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect(readSettings(t.home.settings).version).toBe(before.version);
   expect(readSettings(t.home.settings).agents.presets).toHaveLength(before.agents.presets.length);
-  for (const path of ["/settings", "/settings/agents", "/backup", "/providers/nope", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
+  for (const path of ["/settings", "/settings/household/shared-notes", "/backup", "/providers/nope", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
   // Check again answers at once with the top of Status, and the check runs (BD17).
   const top = page(await d.post("/check")) as StatusView;
   expect(top).toMatchObject({ topOnly: true, running: true, pressedLine: line("checkPressed") });
@@ -679,4 +679,96 @@ test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts
   const back = list.people.flatMap((p) => p.controls)[0];
   expect(back?.type).toBe("press");
   if (back?.type === "press") expect((page(await d.post(back.path, back.fields)) as PeopleView).type).toBe("people");
+}, SLOW);
+
+/** The settings a tab's page form posts, by the setting each part makes up, as the save joins them (composeTyped). */
+function pageSettings(html: string): { keys: string[]; hidden: Record<string, string>; button: string } {
+  const form = html.match(/<form method="post" action="\/settings" data-bar>([\s\S]*?)<\/form>/)![1]!;
+  const names = new Set<string>();
+  const hidden: Record<string, string> = {};
+  for (const i of form.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)) {
+    const name = attr(i[0], "name");
+    if (!name) continue;
+    if (attr(i[0], "type") === "hidden" && (name === "tab" || name === "version")) { hidden[name] = attr(i[0], "value") ?? ""; continue; }
+    names.add(name.replace(/^(compaction)-.*$/, "$1").replace(/^(deleteAfter|repairWaits)-.*$/, "$1"));
+  }
+  const button = [...form.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find((b) => attr(b[1]!, "type") === "submit" && !attr(b[1]!, "formaction"))!;
+  return { keys: [...names].sort(), hidden, button: textOf(button[2]!) };
+}
+
+test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answer as data, a group saved at a time; Agents with its add pages, both ways", async () => {
+  const d = await demo();
+  const { t, sql } = d;
+  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
+  // A setting's key names it across the three tabs, as a program finds it by its key alone.
+  const keys: string[] = [];
+  for (const tab of ["chats", "household", "advanced"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.map((i) => i.key)));
+  expect(new Set(keys).size).toBe(keys.length);
+  // The three form tabs: every line on the page, the groups' settings together the page form's, each saved as it saves.
+  for (const tab of ["chats", "household", "advanced"] as const) {
+    const html = (await d.html(`/settings/${tab}`)).html;
+    const view = page(await d.get(`/settings/${tab}`)) as SettingsTabView;
+    const text = textOf(html);
+    expect(apiLines(view).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !text.includes(l))).toEqual([]);
+    const form = pageSettings(html);
+    expect(view.groups.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
+    expect(form.hidden).toEqual({ version: view.version, tab });
+    for (const g of view.groups) {
+      expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
+      expect(g.submit.fields.group).toHaveLength(1);
+      // Help shows as a tooltip, so it is short (BD43).
+      for (const i of g.inputs) expect(i.help!.length).toBeLessThanOrEqual(75);
+    }
+    expect(new Set(view.groups.map((g) => g.id)).size).toBe(view.groups.length);
+  }
+  // A group saved alone: a switch it does not send is off, and a switch of another group stays as it was (BD68).
+  const fields = (form: Form, change: Record<string, string[]> = {}) => ({ ...Object.fromEntries(form.inputs.map((i) => [i.name, change[i.name] ?? i.value])), ...form.submit.fields });
+  const household = page(await d.get("/settings/household")) as SettingsTabView;
+  const permissions = household.groups.find((g) => g.id === "settings:household:permissions")!;
+  const on = permissions.inputs.find((i) => i.kind === "switch" && i.value[0] === "on")!;
+  const housekeeping = household.groups.find((g) => g.id === "settings:household:housekeeping")!.inputs.filter((i) => i.kind === "switch").map((i) => [i.key, i.value]);
+  const off = page(await d.post("/settings", fields(permissions, { [on.name]: [] }))) as SettingsTabView;
+  expect(off.notice).toMatchObject({ code: "done", said: line("settingsSavedNamed", { settings: on.label }) });
+  expect(off.groups.find((g) => g.id === permissions.id)!.inputs.find((i) => i.key === on.key)!.value).toEqual([]);
+  expect(off.groups.find((g) => g.id === "settings:household:housekeeping")!.inputs.filter((i) => i.kind === "switch").map((i) => [i.key, i.value])).toEqual(housekeeping);
+  expect(readSettings(t.home.settings).version).toBe(off.version);
+  // Every tab shares the one version: a save on another tab with the old one is stale, with the new one it saves.
+  const chats = page(await d.get("/settings/chats")) as SettingsTabView;
+  expect(chats.version).toBe(off.version);
+  const harvest = chats.groups.find((g) => g.id === "settings:chats:harvest")!;
+  const stale = page(await d.post("/settings", { ...fields(harvest, { harvestLimit: ["45"] }), version: [household.version] })) as SettingsTabView;
+  expect(stale.notice).toMatchObject({ code: "stale", said: line("settingsStale") });
+  const refusedOne = page(await d.post("/settings", fields(harvest, { harvestLimit: ["soon"] }))) as SettingsTabView;
+  expect(refusedOne.notice).toMatchObject({ code: "invalid", field: "harvestLimit" });
+  expect(readSettings(t.home.settings).version).toBe(off.version);
+
+  // Agents: the tab's cards both ways, and each add combination against its own pages.
+  await sql`insert into engine_programs (machine, engine, problem) values ('mac', 'claude-code', 'engine-missing') on conflict (machine, engine) do update set problem = 'engine-missing'`;
+  const agents = page(await d.get("/settings/agents")) as AgentsView;
+  sameBothWays((await d.html("/settings/agents")).html, { ...agents, add: undefined });
+  for (const c of agents.add.combos) sameBothWays((await d.html("/settings/agents/new")).html + (await d.html(`/settings/agents/new/${c.id}`)).html, c);
+  // A preset that cannot run says why, with Install for its machine; Install asks first, then its yes is the page's.
+  const claude = agents.presets.find((p) => p.engine === "claude-code")!;
+  expect(claude.problems).toEqual([claude.offers.find((o) => o.machine === "mac")!.line]);
+  const install = claude.offers.find((o) => o.machine === "mac")!.controls[0]!;
+  const asked = page(await d.post(install.path, install.fields)) as AgentsView;
+  const offer = asked.presets.find((p) => p.id === claude.id)!.offers.find((o) => o.machine === "mac")!;
+  expect(offer.ask).toBeTruthy();
+  expect(offer.controls.map((c) => c.fields.answer![0])).toEqual(["yes", "no"]);
+  sameBothWays(await (async () => {
+    const r = await fetch(`${d.base}/engine-install`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "sec-fetch-site": "same-origin" }, body: new URLSearchParams({ machine: "mac", engine: "claude-code", answer: "preview" }).toString() });
+    return r.text();
+  })(), { ...asked, add: undefined });
+  // Save on a card with another effort lands on the preset's new ID, and its chats follow it (EN04).
+  const other = claude.form.inputs.find((i) => i.name === "effort")!.choices!.find((c) => c.value !== claude.effort)!.value;
+  const saved = page(await d.post("/presets/edit", fields(claude.form, { effort: [other] }))) as AgentsView;
+  expect(saved.notice?.code).toBe("done");
+  expect(saved.landed).not.toBe(claude.id);
+  expect(saved.presets.find((p) => p.id === saved.landed)!.effort).toBe(other);
+  // A save from before it is stale, and nothing changes.
+  expect((page(await d.post("/presets/edit", fields(claude.form))) as AgentsView).notice?.code).toBe("stale");
+  // A read again starts no engine check (BD65).
+  await sql`delete from jobs where kind = 'engine-check'`;
+  await d.get("/settings/agents?refresh=1");
+  expect((await sql`select 1 from jobs where kind = 'engine-check'`).length).toBe(0);
 }, SLOW);

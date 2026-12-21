@@ -107,8 +107,8 @@ public struct Choice: Codable, Sendable, Hashable {
 }
 
 public struct Input: Decodable, Sendable, Hashable, Identifiable {
-  /// `checks`: a box per choice, the value the choices ticked.
-  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, checks, unsupported }
+  /// `checks`: any number of its choices; `secret`: typed and never shown, such as a key.
+  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, checks, secret, unsupported }
   public var id: String
   public var name: String
   public var label: String
@@ -127,6 +127,9 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var tip: String?
   /// What an empty or default value comes to, for "Default (...)".
   public var resolved: String?
+  /// A Hub setting's key, and its default as the settings file holds it (BD69).
+  public var key: String?
+  public var defaultValue: String?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); name = c.string("name"); label = c.string("label")
@@ -135,6 +138,17 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     unit = c.optional("unit"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
+    key = c.optional("key"); defaultValue = c.optional("default")
+  }
+  /// A setting whose value is not its default: its name shows in bold, with Reset to Default.
+  public var differs: Bool {
+    guard let d = defaultValue else { return false }
+    return kind == .switch ? value != (d == "on" ? ["on"] : []) : value != [d]
+  }
+  /// The default as this input sends it.
+  public var defaultSent: [String] {
+    guard let d = defaultValue else { return value }
+    return kind == .switch ? (d == "on" ? ["on"] : []) : [d]
   }
 }
 
@@ -800,6 +814,129 @@ public struct MachinesView: Decodable, Sendable, Hashable {
   }
 }
 
+/// Settings' Chats, Household or Advanced tab (BD68 BD69): each group a form applied as it changes, saved with its tab,
+/// group and version; a copy on an added machine is read only (BD47).
+public struct SettingsTabView: Decodable, Sendable, Hashable {
+  public struct Install: Decodable, Sendable, Hashable {
+    public var title: String; public var about: String; public var facts: [Fact]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); title = c.string("title"); about = c.string("about"); facts = c.list("facts") }
+  }
+  public struct SharedNotes: Decodable, Sendable, Hashable {
+    public var title: String; public var line: String; public var link: BoardLink?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); title = c.string("title"); line = c.string("line"); link = c.optional("link") }
+  }
+  public var base: Base
+  public var tab: String
+  public var version: String
+  public var readOnly: Bool
+  public var readOnlyLine: String?
+  public var groups: [BoardForm]
+  public var install: Install?
+  public var sharedNotes: SharedNotes?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    tab = c.string("tab"); version = c.string("version"); readOnly = c.value("readOnly", false); readOnlyLine = c.optional("readOnlyLine")
+    groups = c.list("groups"); install = c.optional("install"); sharedNotes = c.optional("sharedNotes")
+  }
+}
+
+/// One machine where a preset's engine cannot run, or is not checked, waits or installs, with Install and then its yes.
+public struct EngineOffer: Decodable, Sendable, Hashable, Identifiable {
+  public var id: String; public var machine: String; public var name: String; public var line: String; public var state: String
+  public var ask: String?; public var controls: [Action]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); machine = c.string("machine"); name = c.string("name"); line = c.string("line"); state = c.string("state"); ask = c.optional("ask")
+    controls = (c.list("controls") as [Control]).compactMap(\.action)
+  }
+}
+
+/// A preset on Settings' Agents tab (EN03 EN04 EN07 EN08 EN27 IH16): its values, its card as one form saved with Save,
+/// who uses it, the household's default and its presses, Remove, and what keeps it from running.
+public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
+  public struct Efforts: Decodable, Sendable, Hashable {
+    public var model: String; public var choices: [Choice]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); model = c.string("model"); choices = c.list("choices") }
+  }
+  public struct Person: Decodable, Sendable, Hashable {
+    public var id: Int; public var name: String; public var role: String
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); id = c.value("id", 0); name = c.string("name"); role = c.string("role") }
+  }
+  public struct UsedBy: Decodable, Sendable, Hashable {
+    public var people: [Person]; public var chats: Int; public var lines: [Fact]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); people = c.list("people"); chats = c.value("chats", 0); lines = c.list("lines") }
+  }
+  public struct Household: Decodable, Sendable, Hashable {
+    public var `is`: Bool; public var line: String; public var ask: String?; public var controls: [Action]
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      `is` = c.value("is", false); line = c.string("line"); ask = c.optional("ask"); controls = (c.list("controls") as [Control]).compactMap(\.action)
+    }
+  }
+  public struct Remove: Decodable, Sendable, Hashable {
+    public var line: String; public var control: Action?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); line = c.string("line"); control = (c.optional("control") as Control?)?.action }
+  }
+  public var id: String
+  public var name: String
+  public var engine: String
+  public var engineLine: String
+  public var pays: String
+  public var paysLine: String
+  public var provider: String
+  public var model: String
+  public var effort: String
+  public var form: BoardForm?
+  public var more: [String]
+  public var efforts: [Efforts]
+  public var usedBy: UsedBy?
+  public var household: Household?
+  public var remove: Remove?
+  public var problems: [String]
+  public var offers: [EngineOffer]
+  public var links: [BoardLink]
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); name = c.string("name"); engine = c.string("engine"); engineLine = c.string("engineLine"); pays = c.string("pays"); paysLine = c.string("paysLine")
+    provider = c.string("provider"); model = c.string("model"); effort = c.string("effort"); form = c.optional("form"); more = c.list("more"); efforts = c.list("efforts")
+    usedBy = c.optional("usedBy"); household = c.optional("household"); remove = c.optional("remove"); problems = c.list("problems"); offers = c.list("offers"); links = c.list("links")
+  }
+  /// The efforts a model takes, as its card offers them.
+  public func efforts(for model: String) -> [Choice]? { efforts.first { $0.model == model }?.choices }
+}
+
+/// Settings' Agents tab: the presets, the household's default machine, and Add a preset's combinations with their forms.
+public struct AgentsView: Decodable, Sendable, Hashable {
+  public struct Combo: Decodable, Sendable, Hashable, Identifiable {
+    public var id: String; public var engine: String; public var pays: String; public var label: String; public var line: String; public var form: BoardForm?
+    public var efforts: [PresetRow.Efforts]
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      id = c.string("id"); engine = c.string("engine"); pays = c.string("pays"); label = c.string("label"); line = c.string("line"); form = c.optional("form")
+      efforts = c.list("efforts")
+    }
+  }
+  public struct Add: Decodable, Sendable, Hashable {
+    public var title: String; public var lead: String; public var combos: [Combo]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); title = c.string("title"); lead = c.string("lead"); combos = c.list("combos") }
+  }
+  public var base: Base
+  public var version: String
+  public var empty: String?
+  public var noHousehold: String?
+  public var presets: [PresetRow]
+  public var machine: BoardForm?
+  public var add: Add?
+  public var landed: String?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    base = try Base(from: decoder)
+    version = c.string("version"); empty = c.optional("empty"); noHousehold = c.optional("noHousehold"); presets = c.list("presets")
+    machine = c.optional("machine"); add = c.optional("add"); landed = c.optional("landed")
+  }
+}
+
 public enum Page: Decodable, Sendable, Hashable {
   case status(StatusView)
   case chats(ChatsView)
@@ -812,6 +949,8 @@ public enum Page: Decodable, Sendable, Hashable {
   case people(PeopleView)
   case person(PersonView)
   case personAdd(PersonAddView)
+  case settings(SettingsTabView)
+  case agents(AgentsView)
   /// A view of a type this app does not draw: opened in the browser at its path.
   case unsupported(Base)
 
@@ -829,6 +968,8 @@ public enum Page: Decodable, Sendable, Hashable {
     case "people": self = .people(try PeopleView(from: decoder))
     case "person": self = .person(try PersonView(from: decoder))
     case "person-add": self = .personAdd(try PersonAddView(from: decoder))
+    case "settings": self = .settings(try SettingsTabView(from: decoder))
+    case "agents": self = .agents(try AgentsView(from: decoder))
     default: self = .unsupported(base)
     }
   }
@@ -845,6 +986,8 @@ public enum Page: Decodable, Sendable, Hashable {
     case .people(let v): v.base
     case .person(let v): v.base
     case .personAdd(let v): v.base
+    case .settings(let v): v.base
+    case .agents(let v): v.base
     case .unsupported(let b): b
     }
   }

@@ -149,6 +149,33 @@ import Testing
     #expect(v.joins.first?.form?.submit?.path == "/machines/yes" && v.joins.first?.remove?.confirm != nil)
   }
 
+  @Test func settingsTabs() throws {
+    for tab in ["chats", "household", "advanced"] {
+      guard case .settings(let v) = try Fixtures.page("settings-" + tab) else { Issue.record("not settings"); return }
+      #expect(v.tab == tab && !v.version.isEmpty && !v.groups.isEmpty)
+      #expect(v.groups.allSatisfy { $0.apply && $0.submit?.path == "/settings" && $0.version == v.version })
+      #expect(v.groups.flatMap(\.inputs).allSatisfy { $0.key != nil && $0.defaultValue != nil && ($0.help ?? "").count <= 75 })
+    }
+    guard case .settings(let household) = try Fixtures.page("settings-household") else { return }
+    #expect(household.install != nil && household.sharedNotes?.link != nil)
+    guard case .settings(let invalid) = try Fixtures.page("press-settings-invalid"), let notice = invalid.base.notice else { Issue.record("not settings"); return }
+    #expect(notice.code == .invalid && notice.refused && notice.field != nil)
+    guard case .settings(let done) = try Fixtures.page("press-settings-done") else { Issue.record("not settings"); return }
+    #expect(done.base.notice?.code == .done)
+  }
+
+  @Test func agents() throws {
+    guard case .agents(let v) = try Fixtures.page("agents") else { Issue.record("not agents"); return }
+    #expect(v.base.path == "/settings/agents" && !v.presets.isEmpty && v.add?.combos.count == 4)
+    #expect(v.add?.combos.allSatisfy { $0.form?.submit?.path == "/presets/add" && !$0.efforts.isEmpty } == true)
+    let preset = try #require(v.presets.first { $0.household?.is == true })
+    #expect(preset.form?.submit?.path == "/presets/edit" && preset.remove?.control == nil && !preset.remove!.line.isEmpty)
+    #expect(preset.efforts(for: preset.model) != nil && preset.usedBy?.lines.isEmpty == false)
+    #expect(v.presets.contains { $0.household?.is == false && $0.household?.ask != nil && $0.remove?.control?.confirm != nil })
+    guard case .agents(let done) = try Fixtures.page("press-agents-done") else { Issue.record("not agents"); return }
+    #expect(done.base.notice?.code == .done && done.landed != nil)
+  }
+
   @Test func refusals() throws {
     guard case .chat(let v) = try Fixtures.page("press-chat-invalid") else { Issue.record("not a chat"); return }
     #expect(v.base.notice?.code == .invalid)

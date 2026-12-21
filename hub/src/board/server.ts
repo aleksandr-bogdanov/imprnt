@@ -6,7 +6,7 @@ import { personServer } from "../chat/servers.ts";
 import { asJob, endLeft, stopAsked } from "../chat/jobs.ts";
 import { clearReturn, publishReturn } from "../tools/return-address.ts";
 import { askEngineInstall, inspectEngines } from "../engines/install.ts";
-import { engineOffers, type EngineConfirmation } from "./engine-install.ts";
+import { engineOfferData, offersHtml, type EngineConfirmation } from "./engine-install.ts";
 import { backupJob } from "../backup/loop.ts";
 import { within } from "../backup/programs.ts";
 import type { Server, ServerWebSocket, SQL } from "bun";
@@ -38,7 +38,7 @@ import { setCouncils } from "../councils/board.ts";
 import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
 import { chatPage, dashboardsPage, emptyPage, emptyPageWith, notFoundPage, statusPage, type ChatView, type StatusData } from "./pages.ts";
 import { flowOf, placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
-import { composeTyped } from "./settings/fields.ts";
+import { composeTyped, refusedSetting } from "./settings/fields.ts";
 import { generatedName, COMBOS } from "./settings/agents.ts";
 import { URGENT } from "./settings/people.ts";
 import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
@@ -403,14 +403,19 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const engineStop = new AbortController();
   let engineReading: Promise<unknown> | null = null;
   let engineSettings = "";
+  /** The presses of Settings' Agents tab the API has, each answered with the tab (MA24). */
+  const AGENTS_PRESSES = new Set(["/presets/edit", "/presets/remove", "/presets/household", "/presets/machine", "/presets/add", "/engine-install"]);
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
   interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
-    // The API has Settings' Machines, Keys and logins and People tabs; a press answered with another tab is answered with its line (MA24).
+    // The API has Settings' Machines, Agents, Chats, Household, Advanced, Keys and logins and People tabs; a press
+    // answered with another tab is answered with its line (MA24).
     if (api.apiCall.getStore()) {
+      if (extra.tab === "machines" || extra.press?.action.startsWith("/machines/")) return await machinesData(extra, pressed);
+      const formTab = api.FORM_TABS.find((tab) => tab === extra.tab);
+      if (formTab) return await settingsData(formTab, extra);
       const at = placeOf({ ...readSettings(home.settings), ...extra } as SettingsView).tab;
-      if (at === "machines") return await machinesData(extra, pressed);
-      if (at !== "keys" && at !== "people") return api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
+      if (extra.tab !== "agents" && !AGENTS_PRESSES.has(extra.press?.action ?? "") && at !== "keys" && at !== "people") return api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
     }
     const r = readSettings(home.settings);
     const page = pageOf();
@@ -431,7 +436,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const joined = cards?.filter((c) => c.row.state === "joined");
     // The engines are read again only where their state shows: Agents, Machines and the index's rail, never for a person's tool press.
     const showsEngines = extra.index || extra.tab === undefined || extra.tab === "agents" || extra.tab === "machines";
-    if (showsEngines && !engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
+    // A program's read again starts no engine check (BD65).
+    if (showsEngines && !api.apiCall.getStore()?.refresh && !engineStop.signal.aborted && !engineReading && engineSettings !== r.version) {
       engineReading = read(async (sql) => {
         const stop = new AbortController();
         const signal = AbortSignal.any([engineStop.signal, stop.signal]);
@@ -454,13 +460,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       machines: joined?.map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra };
     const place = placeOf(base);
     const sub = base.press ? place.sub : extra.sub;
-    if (api.apiCall.getStore()) return await setupData(page, { ...base, ...(sub !== undefined ? { sub } : {}) }, part);
+    if (api.apiCall.getStore() && (place.tab === "keys" || place.tab === "people")) return await setupData(page, { ...base, ...(sub !== undefined ? { sub } : {}) }, part);
     // Each tab reads only what it draws.
     const panes: NonNullable<SettingsView["panes"]> = { keysUnset: keys?.unset, keysSet: keys?.set, ...(engineProblems ? { engineProblems } : {}),
       slots: Object.fromEntries((joined ?? []).map((c) => [c.row.machine, machineSlots(r, c.row.machine).maxWorking])),
       machinesNeed: cards?.some((c) => c.row.state === "asking" || c.available !== undefined || c.update?.state === "failed") ?? false };
     if (place.tab === "agents") {
-      base.engineOffers = await read(sql => engineOffers(sql, page, [...new Set(r.agents.presets.map(p => p.engine))], confirm));
+      const offers = await read(sql => engineOfferData(sql, [...new Set(r.agents.presets.map(p => p.engine))], confirm));
       // A household setup may run on any machine: the lists of the engine versions its machines run, never another's, as
       // `householdVersions` reads them (EN25).
       base.efforts = await read(async sql => await sql`with v as (select e.engine, e.version from machines m join engine_programs e on e.machine = m.machine
@@ -470,7 +476,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         order by l.engine, l.model, effort` as { engine: string; model: string; effort: string }[]);
       base.ranModels = await read(async sql => await sql`select distinct engine, model from model_efforts order by engine, model` as { engine: string; model: string }[]);
       // The page never waits long on another company's list: without it a model is typed.
-      if (r.agents.presets.some((p) => p.provider === "openrouter") || place.sub?.endsWith("-key")) base.listedModels = await Promise.race([models(), Bun.sleep(3_000).then(() => [])]);
+      if (r.agents.presets.some((p) => p.provider === "openrouter") || place.sub?.endsWith("-key") || api.apiCall.getStore()) base.listedModels = await Promise.race([models(), Bun.sleep(3_000).then(() => [])]);
+      if (api.apiCall.getStore()) {
+        const v = { ...base, panes };
+        const said = extra.notice;
+        return json({ type: "page", page: { ...api.agentsView(page, v, offers ?? {}, extra.landed),
+          ...(said ? { notice: api.noticeOf(said, !!extra.stale || refused(said) || extra.presetDraft !== undefined) } : {}) } }, page);
+      }
+      if (offers) base.engineOffers = offersHtml(page, offers);
     }
     if (place.tab === "machines") {
       // Each machine's working chats on its card (SL10 SL28).
@@ -556,6 +569,15 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       return { p, usage, logins, notes: await notesOf(q, page, r, p, now), days: (await daysOf(q, page, p)).map((d) => ({ ...d, line: dayWords(page, d) })) };
     });
     return { page, view: api.providerView(page, id, got) };
+  };
+  /** Settings' Chats, Household or Advanced tab as data, with a save's line, a refused value named by its setting (BD68). */
+  const settingsData = async (tab: api.FormTab, extra: Partial<SettingsView>) => {
+    const r = readSettings(home.settings);
+    const page = pageOf();
+    const v: SettingsView = { settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, ...extra };
+    const said = api.savedLine(v);
+    const bad = refusedSetting(v);
+    return json({ type: "page", page: { ...api.settingsTabView(page, v, tab), ...(said ? { notice: api.noticeOf(said, !!extra.stale || refused(said), bad?.key) } : {}) } }, page);
   };
   /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
   const pressOf = (path: string, form: { get(name: string): unknown }) => {
@@ -1224,6 +1246,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // A person's own default is kept by their id, and only for one of the household's people in the store.
       if ((path === "/presets/person" || path === "/presets/tool" || path === "/presets/councils" || path === "/presets/harvest") && !names[text("person")]) return missing();
       let switched: Awaited<ReturnType<typeof switchChats>> | null = null as Awaited<ReturnType<typeof switchChats>> | null;
+      const before = new Set(readSettings(home.settings).agents.presets.map(presetId));
       // A tool's login made for an address the saved settings no longer give it is retired under the same lock (LG29).
       const saved = await read((q) => underSettingsLock(q, async (tx) => {
         const done = saveAgents(home.settings, text("version"), change);
@@ -1240,7 +1263,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (saved.ok) log.write("info", "logAgentsSaved", { what: saved.said });
       const chosen = findPreset(readSettings(home.settings).agents, text("preset"));
       const said = switched && chosen ? line(switched.cannot ? "chatsSwitchedSome" : "chatsSwitched", { n: switched.asked, k: switched.cannot, setup: presetName(chosen) }) : undefined;
-      return settingsView({ notice: saved.ok ? said ?? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form),
+      // The preset the press was about, under the new ID a save gave it (EN04).
+      const landed = readSettings(home.settings).agents.presets.map(presetId).find((id) => !before.has(id)) ?? (text("preset") || undefined);
+      return settingsView({ notice: saved.ok ? said ?? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form), ...(landed ? { landed } : {}),
         ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); return d; })() } : {}) });
     }
     return missing();

@@ -36,6 +36,8 @@ import SwiftUI
     /// The window wider than the usual, and Chats' inspector hidden.
     var width: CGFloat? = nil
     var inspector = true
+    /// The page's own kept choices, such as Hub settings' Common or All.
+    var defaults: [String: String] = [:]
   }
 
   static func run(to folder: String) {
@@ -68,6 +70,7 @@ import SwiftUI
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
+                   "settings-chats", "settings-household", "settings-advanced", "press-agents-done",
                    "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
@@ -123,6 +126,14 @@ import SwiftUI
         shots.append(Shot(name: "sheet-add-person", view: AnyView(AddPersonSheet(model: model).environment(app)), page: .personAdd(refused)))
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
+      shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
+      // Agent presets, the preset a save landed on selected; the add sheet; Hub settings, Common and All.
+      shots.append(Shot(name: "presets", place: .presets))
+      if case .agents(let agents) = try page("agents"), let add = agents.add {
+        shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))
+      }
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.scope": "common"]))
+      shots.append(Shot(name: "hub-settings-all", place: .hubSettings, height: 1130, defaults: ["hubSettings.scope": "all"]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -159,6 +170,7 @@ import SwiftUI
     if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine; app.account = shot.account; app.person = shot.person }
     if let tab = shot.tab, let place = shot.place { UserDefaults.standard.set(tab, forKey: "inspector.\(place == .chats ? "chats" : place.rawValue).tab") }
     UserDefaults.standard.set(shot.inspector, forKey: "inspector.chats")
+    for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {

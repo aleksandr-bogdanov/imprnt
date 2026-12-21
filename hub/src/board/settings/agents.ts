@@ -16,22 +16,22 @@ import type { SettingsView } from "./view.ts";
 export const COMBOS = (Object.entries(PAYS) as [Engine, readonly ("plan" | "key")[]][]).flatMap(([engine, pays]) => pays.map((p) => ({ engine, pays: p, id: `${engine}-${p}` })));
 export const comboOf = (engine: string, pays: string) => COMBOS.find((c) => c.engine === engine && c.pays === pays)?.id ?? "";
 
-const TILES: Record<string, [LineKey, LineKey]> = {
+export const TILES: Record<string, [LineKey, LineKey]> = {
   "claude-code-plan": ["tileClaudePlan", "tileClaudePlanLine"], "codex-plan": ["tileCodexPlan", "tileCodexPlanLine"],
   "codex-key": ["tileCodexKey", "tileCodexKeyLine"], "opencode-key": ["tileOpenCodeKey", "tileOpenCodeKeyLine"],
 };
 
 /** Claude Code's models by their short names, each always the newest of its name; the first is recommended (EN06). */
 export const CLAUDE_MODELS = ["opus", "fable", "sonnet", "haiku"] as const;
-const CLAUDE_MODEL_NAMES: Record<string, LineKey> = { opus: "modelOpus", fable: "modelFable", sonnet: "modelSonnet", haiku: "modelHaiku" };
-const PLAN_NAMES: Partial<Record<Engine, LineKey>> = { "claude-code": "planClaude", codex: "planChatGPT" };
+export const CLAUDE_MODEL_NAMES: Record<string, LineKey> = { opus: "modelOpus", fable: "modelFable", sonnet: "modelSonnet", haiku: "modelHaiku" };
+export const PLAN_NAMES: Partial<Record<Engine, LineKey>> = { "claude-code": "planClaude", codex: "planChatGPT" };
 
 /** The effort a new setup starts on before its engine listed any (EN25): OpenCode's own default, else medium, which both plan engines take. */
-const START_EFFORT: Record<Engine, string> = { "claude-code": "medium", codex: "medium", opencode: "default" };
+export const START_EFFORT: Record<Engine, string> = { "claude-code": "medium", codex: "medium", opencode: "default" };
 
 const modelWords = (page: Page, model: string) => CLAUDE_MODEL_NAMES[model] ? t(page, CLAUDE_MODEL_NAMES[model]!) : esc(model);
 const effortWords = (page: Page, effort: string) => effort === "default" ? t(page, "effortEngineDefault") : esc(effort);
-const providerWords = (provider: string) => provider === "openrouter" ? "OpenRouter" : provider === "openai" ? "OpenAI" : provider.charAt(0).toUpperCase() + provider.slice(1);
+export const providerWords = (provider: string) => provider === "openrouter" ? "OpenRouter" : provider === "openai" ? "OpenAI" : provider.charAt(0).toUpperCase() + provider.slice(1);
 
 /** The name Add a preset gives a preset when the person leaves Name empty (EN23). */
 export function generatedName(p: { engine: string; pays: string; model: string; provider: string }): string {
@@ -40,23 +40,29 @@ export function generatedName(p: { engine: string; pays: string; model: string; 
   return line("nameKey", { model, provider: providerWords(p.provider) });
 }
 
-/** Who a preset is the default or the fallback of, each on a row of its own, and how many chats run it. */
-function usedBy(page: Page, v: SettingsView, p: Preset): string {
+/** The people a preset is the default of, those it is the fallback of, and how many chats run on it. */
+export function usedByOf(v: SettingsView, p: Preset): { defaults: { id: number; name: string }[]; fallback: { id: number; name: string }[]; chats: number } {
   const id = presetId(p);
   const a = v.agents;
   const people = v.people ?? [];
   const own = (person: number) => a.people[String(person)]?.preset;
-  const defaults = people.filter((x) => own(x.id) === id || (a.household === id && (!own(x.id) || !a.presets.some((q) => presetId(q) === own(x.id))))).map((x) => x.name);
-  const fallback = people.filter((x) => a.people[String(x.id)]?.fallback === id).map((x) => x.name);
-  return (defaults.length ? row(t(page, "presetDefaultFor"), esc(listed(defaults))) : "") +
-    (fallback.length ? row(t(page, "presetFallbackFor"), esc(listed(fallback))) : "") +
-    row(t(page, "presetChats"), String(chatsOn(v, id)));
+  const defaults = people.filter((x) => own(x.id) === id || (a.household === id && (!own(x.id) || !a.presets.some((q) => presetId(q) === own(x.id)))));
+  const fallback = people.filter((x) => a.people[String(x.id)]?.fallback === id);
+  return { defaults, fallback, chats: chatsOn(v, id) };
 }
 
-const chatsOn = (v: SettingsView, id: string) => (v.people ?? []).reduce((n, x) => n + (x.chats ?? []).filter((c) => c.preset === id).length, 0);
+/** Who a preset is the default or the fallback of, each on a row of its own, and how many chats run it. */
+function usedBy(page: Page, v: SettingsView, p: Preset): string {
+  const u = usedByOf(v, p);
+  return (u.defaults.length ? row(t(page, "presetDefaultFor"), esc(listed(u.defaults.map((x) => x.name)))) : "") +
+    (u.fallback.length ? row(t(page, "presetFallbackFor"), esc(listed(u.fallback.map((x) => x.name)))) : "") +
+    row(t(page, "presetChats"), String(u.chats));
+}
+
+export const chatsOn = (v: SettingsView, id: string) => (v.people ?? []).reduce((n, x) => n + (x.chats ?? []).filter((c) => c.preset === id).length, 0);
 
 /** Whether a key setup's key holds a value; undefined when the secret store could not be read. */
-const keySet = (v: SettingsView, key: string | undefined) => key === undefined ? false : v.panes?.keysSet === undefined ? undefined : Boolean(v.panes.keysSet[key]);
+export const keySet = (v: SettingsView, key: string | undefined) => key === undefined ? false : v.panes?.keysSet === undefined ? undefined : Boolean(v.panes.keysSet[key]);
 
 /** Problems that need a person, by setup: an engine missing or failing on a machine, or a key with no value. */
 function problems(v: SettingsView, p: Preset): number {
@@ -67,24 +73,28 @@ function problems(v: SettingsView, p: Preset): number {
 export const agentsNeed = (v: SettingsView): boolean =>
   !v.agents.presets.some((p) => presetId(p) === v.agents.household) || v.agents.presets.some((p) => problems(v, p) > 0);
 
-const hiddenOf = (v: SettingsView) => `<input type="hidden" name="version" value="${esc(v.version)}">` +
-  (v.people ?? []).map((p) => `<input type="hidden" name="person-label-${p.id}" value="${esc(p.name)}">`).join("") +
-  v.agents.presets.map((p) => `<input type="hidden" name="setup-label-${esc(presetId(p))}" value="${esc(presetName(p))}">`).join("");
+/** The fields every form of the tab sends: the settings version, and the names of the people and the presets, which its lines use. */
+export const hiddenFields = (v: SettingsView): Record<string, string> => ({
+  version: v.version,
+  ...Object.fromEntries((v.people ?? []).map((p) => [`person-label-${p.id}`, p.name])),
+  ...Object.fromEntries(v.agents.presets.map((p) => [`setup-label-${presetId(p)}`, presetName(p)])),
+});
+const hiddenOf = (v: SettingsView) => Object.entries(hiddenFields(v)).map(([k, x]) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`).join("");
 
 const field = (id: string, label: string, control: string, hint = "") => `<div class="f"><label for="${id}">${label}</label>${control}${hint ? `<p class="hint">${hint}</p>` : ""}</div>`;
-const PLAN_LINE_LABELS = { background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold" } as const;
+export const PLAN_LINE_LABELS = { background: "planLineBackground", notice: "planLineNotice", hold: "planLineHold" } as const;
 
 /** The stored keys a key setup may pay with: the one named like the provider first (F7). */
-function keyChoices(v: SettingsView, provider: string, chosen?: string): string[] {
+export function keyChoices(v: SettingsView, provider: string, chosen?: string): string[] {
   const names = Object.keys(v.panes?.keysSet ?? {});
   const all = [...new Set([provider, ...names, ...(chosen ? [chosen] : [])])];
   return all.filter((k) => k === provider || names.includes(k) || k === chosen);
 }
 
-const known = (v: SettingsView, p: { provider?: string; model: string }) => p.provider === "openrouter" ? v.listedModels?.find((m) => m.id === p.model) : undefined;
+export const known = (v: SettingsView, p: { provider?: string; model: string }) => p.provider === "openrouter" ? v.listedModels?.find((m) => m.id === p.model) : undefined;
 
 /** The efforts a model takes: what its engine listed for it on a run, else what OpenRouter says of it, else what the engine is known to take (EN25). */
-function effortsFor(v: SettingsView, p: { engine: Engine; provider?: string; model: string }, now?: string): string[] {
+export function effortsFor(v: SettingsView, p: { engine: Engine; provider?: string; model: string }, now?: string): string[] {
   const ran = (v.efforts ?? []).filter((e) => e.engine === p.engine && e.model === p.model).map((e) => e.effort);
   return effortsOf(p.engine, ran.length ? ran : known(v, p)?.efforts ?? [], now);
 }
@@ -96,7 +106,7 @@ const priceWords = (page: Page, price: { input: number; output: number } | undef
  * A model's options: Claude's by name, any other engine's under its maker, each with the efforts it takes and its price,
  * which the page's script shows as another model is picked (EN25 EN26 LG22). A model no list holds stays offered.
  */
-function modelOptions(page: Page, v: SettingsView, p: { engine: Engine; pays: string; provider?: string }, now?: string, recommended?: string): string {
+export function modelOptions(page: Page, v: SettingsView, p: { engine: Engine; pays: string; provider?: string }, now?: string, recommended?: string): string {
   const words = (m: string) => m === recommended ? t(page, "modelRecommended", { model: "\u0001" }).replace("\u0001", modelWords(page, m)) : known(v, { ...p, model: m })?.name ? esc(known(v, { ...p, model: m })!.name!) : modelWords(page, m);
   const option = (m: string) => `<option value="${esc(m)}" data-words="${known(v, { ...p, model: m })?.name ? esc(known(v, { ...p, model: m })!.name!) : modelWords(page, m)}" data-efforts="${esc(effortsFor(v, { ...p, model: m }).join(" "))}"` +
     `${p.pays === "key" ? ` data-price="${priceWords(page, known(v, { ...p, model: m })?.price)}"` : ""}${m === now ? " selected" : ""}>${words(m)}</option>`;
@@ -155,18 +165,35 @@ function editForm(page: Page, v: SettingsView, p: Preset, i: number): string {
  * Remove, at every card's foot (EN27): nothing a preset is used by is left without one, so its chats and the people set
  * to it move to the household default in the same press, and the household default itself says to choose another first.
  */
-function removePart(page: Page, v: SettingsView, p: Preset): string {
+/** What Remove says first, naming the chats that move; null for the household default, which says to choose another first. */
+export function removeWords(v: SettingsView, p: Preset): string | null {
   const id = presetId(p);
-  if (v.agents.household === id) return `<p class="hint">${t(page, "removeDefault")}</p>`;
+  if (v.agents.household === id) return null;
   const to = v.agents.presets.find((q) => presetId(q) === v.agents.household);
   const n = chatsOn(v, id);
-  const what = n && to ? t(page, n === 1 ? "confirmRemoveMovesOne" : "confirmRemoveMoves", { setup: presetName(p), n, to: presetName(to) }) : t(page, "confirmRemoveSetup", { setup: presetName(p) });
+  return n && to ? line(n === 1 ? "confirmRemoveMovesOne" : "confirmRemoveMoves", { setup: presetName(p), n, to: presetName(to) }) : line("confirmRemoveSetup", { setup: presetName(p) });
+}
+
+function removePart(page: Page, v: SettingsView, p: Preset): string {
+  const id = presetId(p);
+  const words = removeWords(v, p);
+  if (words === null) return `<p class="hint">${t(page, "removeDefault")}</p>`;
+  const what = esc(words);
   return `<div class="actions">${confirm(t(page, "presetRemove"), what,
     `<form method="post" action="/presets/remove">${hiddenOf(v)}<input type="hidden" name="preset" value="${esc(id)}"><button type="submit" formaction="/presets/remove#agents-top">${t(page, "presetRemove")}</button></form>`)}</div>`;
 }
 
 /** The chats that run on something else now, so a person can move them all here in one press. */
-const otherChats = (v: SettingsView, id: string) => (v.people ?? []).reduce((n, x) => n + (x.chats ?? []).filter((c) => c.preset !== id).length, 0);
+export const otherChats = (v: SettingsView, id: string) => (v.people ?? []).reduce((n, x) => n + (x.chats ?? []).filter((c) => c.preset !== id).length, 0);
+
+/** What Make household default asks: where new chats run, who keeps their own preset, and how many chats are on another. */
+export function householdAsk(v: SettingsView, p: Preset): string {
+  const a = v.agents;
+  const n = otherChats(v, presetId(p));
+  const own = (x: { id: number }) => { const s = a.people[String(x.id)]?.preset; return s !== undefined && a.presets.some((q) => presetId(q) === s); };
+  const others = (v.people ?? []).filter(own).map((x) => x.name);
+  return line("householdChangeConfirm", { setup: presetName(p) }) + (others.length ? ` ${line("householdChangeKeep", { others: listed(others) })}` : "") + (n ? ` ${line("householdChangeChats", { n })}` : "");
+}
 
 /**
  * The household default, in one place on every card: the card that is it says so and offers to move every other chat to
@@ -180,10 +207,7 @@ function household(page: Page, v: SettingsView, p: Preset): string {
   const form = (buttons: string) => `<form method="post" action="/presets/household">${hiddenOf(v)}<input type="hidden" name="preset" value="${esc(id)}"><div class="actions">${buttons}</div></form>`;
   if (a.household === id) return `<span class="hd-is">${t(page, "setupBadge")}</span>` +
     (n ? confirm(t(page, "chatsSwitchAll"), t(page, "chatsSwitchConfirm", { n, setup: presetName(p) }), form(press("chatsSwitchYes", true, true))) : "");
-  const people = v.people ?? [];
-  const own = (x: { id: number }) => { const s = a.people[String(x.id)]?.preset; return s !== undefined && a.presets.some((q) => presetId(q) === s); };
-  const others = people.filter(own).map((x) => x.name);
-  const sentence = t(page, "householdChangeConfirm", { setup: presetName(p) }) + (others.length ? ` ${t(page, "householdChangeKeep", { others: listed(others) })}` : "") + (n ? ` ${t(page, "householdChangeChats", { n })}` : "");
+  const sentence = esc(householdAsk(v, p));
   return confirm(t(page, "setupMakeHousehold"), sentence, form(n ? press("chatsSwitchToo", true, true) + press("chatsNewOnly", false, false) : press("setupMakeHousehold", false, true)));
 }
 
@@ -206,7 +230,7 @@ function tiles(page: Page): string {
 }
 
 /** The models used or run here, the recommended one first; a provider's own list adds the rest (EN06 EN26). */
-function modelChoices(v: SettingsView, engine: Engine, pays: string): string[] {
+export function modelChoices(v: SettingsView, engine: Engine, pays: string): string[] {
   if (engine === "claude-code") return [...CLAUDE_MODELS];
   const used = v.agents.presets.filter((p) => p.engine === engine && p.pays === pays).flatMap(modelsOf);
   const ran = (v.ranModels ?? []).filter((m) => m.engine === engine).map((m) => m.model);

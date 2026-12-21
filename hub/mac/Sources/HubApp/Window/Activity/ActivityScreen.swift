@@ -5,6 +5,8 @@ import SwiftUI
 // ran earlier, finished workers and councils and Status's history, newest first. Three Board pages make it, each read
 // again while it shows: Chats for the answers, Workers, and Status for the history; none of them is opened from here,
 // so reading them starts nothing (BD65). Stop is in the row's menu, in the toolbar and on Command-period.
+// Most rows are events, which have no chat, time taken or cost, so those columns are shown only on request and What,
+// the one every row fills, takes the width left.
 
 /// A row of the table: something that ran or happened, or the fold that holds what ran earlier.
 enum ActivityEntry: Identifiable, Hashable, Sendable {
@@ -121,19 +123,20 @@ struct ActivityScreen: View {
           .foregroundStyle(.secondary)
           .help(e.at.map { app.formats.full($0) } ?? "")
       }
-      .width(min: 70, ideal: 80, max: 100)
+      .width(min: 70, ideal: 80, max: 90)
       .customizationID("time")
       TableColumn(Lines.macColWhat, value: \.what) { WhatCell(entry: $0, busy: busy($0)) }
-        .width(min: 160, ideal: 300)
+        .width(min: 200, ideal: 560)
         .customizationID("what")
       TableColumn(Lines.macColKind, value: \.kind) { Text(verbatim: $0.kind).foregroundStyle(.secondary) }
-        .width(min: 50, ideal: 55, max: 70)
+        .width(min: 50, ideal: 60, max: 70)
         .customizationID("kind")
       TableColumn(Lines.chatsColChat, value: \.chat) { Text(verbatim: $0.chat) }
-        .width(min: 60, ideal: 80)
+        .width(min: 60, ideal: 80, max: 140)
         .customizationID("chat")
+        .defaultVisibility(.hidden)
       TableColumn(Lines.macMachine, value: \.machine) { Text(verbatim: $0.machine) }
-        .width(min: 40, ideal: 60)
+        .width(min: 40, ideal: 60, max: 100)
         .customizationID("machine")
         .defaultVisibility(.hidden)
       TableColumn(Lines.macTook) { e in
@@ -144,11 +147,13 @@ struct ActivityScreen: View {
       }
       .width(min: 75, ideal: 80, max: 90)
       .customizationID("took")
+      .defaultVisibility(.hidden)
       TableColumn(Lines.macColCost, value: \.cost, comparator: EmptyLast<Double>()) { e in
         Text(verbatim: e.cost.map { app.formats.amount($0) } ?? "").monospacedDigit()
       }
       .width(min: 60, ideal: 65, max: 90)
       .customizationID("cost")
+      .defaultVisibility(.hidden)
     } rows: {
       if !running.isEmpty {
         Section {
@@ -249,7 +254,8 @@ private struct WhatCell: View {
       HStack(spacing: 6) {
         if busy { ProgressView().controlSize(.mini) }
         else if row.running { Image(systemName: "circle.fill").font(.system(size: 7)).foregroundStyle(Color.accentColor) }
-        Text(verbatim: row.what).lineLimit(1).truncationMode(.tail)
+        // A long line wraps to a second rather than losing its end (MA24).
+        Text(verbatim: row.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
         if let state = row.state {
           Text(verbatim: state).lineLimit(1).fixedSize().foregroundStyle(row.bad ? Color.orange : Color.secondary)
         }

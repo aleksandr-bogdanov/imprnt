@@ -1,7 +1,8 @@
 import HubKit
 import SwiftUI
 
-// Open Quickly (MA14), as in Xcode: a few letters of a chat's or a page's name, then Return goes there. It only goes
+// Open Quickly (MA14), as in Xcode: a few letters of a chat's, a page's or a Hub setting's name, then Return goes there;
+// a setting opens Hub settings at its row. It only goes
 // somewhere; every press stays in the pages and the menus. Up and Down move through the matches, Escape closes it.
 
 struct OpenQuickly: View {
@@ -19,6 +20,7 @@ struct OpenQuickly: View {
     let symbol: String
     let place: Place
     var chat: Int? = nil
+    var setting: String? = nil
   }
 
   init(query: String = "") { _query = State(initialValue: query) }
@@ -59,19 +61,28 @@ struct OpenQuickly: View {
     }
     .frame(width: 520, height: 340)
     .onAppear { typing = true; picked = matches.first?.id }
+    // The settings' rows come from Hub settings' three views, read again here if that page was not shown yet (BD65).
+    .task { for path in Place.settingsTabs where app.page(path).view == nil { await app.page(path).read(again: true) } }
     .onChange(of: query) { picked = matches.first?.id }
     .onExitCommand { dismiss() }
   }
 
-  /// Pages first, then chats, each kept whose name or detail holds every word typed.
+  /// Pages first, then chats, then Hub settings once something is typed, each kept whose name or detail holds every
+  /// word typed.
   private var matches: [Target] {
     let pages = Place.allCases.map { Target(id: "page:" + $0.rawValue, title: $0.title, detail: "", symbol: $0.symbol, place: $0) }
     let rows: [ChatRow] = if case .chats(let v)? = app.page(Place.chats.path!).view { v.rows } else { [] }
     let chats = rows.map { r in
       Target(id: r.id, title: r.name, detail: r.person, symbol: r.channel == "telegram" ? "paperplane" : "number", place: .chats, chat: r.chat)
     }
+    let settings: [Target] = query.isEmpty ? [] : Place.settingsTabs.flatMap { path -> [Target] in
+      guard case .settings(let v)? = app.page(path).view else { return [] }
+      return v.groups.flatMap { g in g.inputs.map { i in
+        Target(id: "setting:" + (i.key ?? i.name), title: i.label, detail: g.title, symbol: Place.hubSettings.symbol, place: .hubSettings, setting: i.key ?? i.name)
+      } }
+    }
     let words = query.split(separator: " ").map(String.init)
-    return (pages + chats).filter { t in words.allSatisfy { t.title.localizedCaseInsensitiveContains($0) || t.detail.localizedCaseInsensitiveContains($0) } }
+    return (pages + chats + settings).filter { t in words.allSatisfy { t.title.localizedCaseInsensitiveContains($0) || t.detail.localizedCaseInsensitiveContains($0) } }
   }
 
   private func move(_ by: Int, in matches: [Target]) {
@@ -82,7 +93,11 @@ struct OpenQuickly: View {
 
   private func go(_ target: Target?) {
     guard let target else { return }
-    if let chat = target.chat { app.open("/chats/\(chat)") } else { app.go(target.place) }
+    if let chat = target.chat { app.open("/chats/\(chat)") }
+    else {
+      app.setting = target.setting
+      app.go(target.place)
+    }
     dismiss()
   }
 }

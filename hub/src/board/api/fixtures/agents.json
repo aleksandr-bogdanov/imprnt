@@ -1,0 +1,4693 @@
+{
+  "type": "page",
+  "page": {
+    "type": "agents",
+    "path": "/settings/agents",
+    "title": "Agent presets",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "version": "7e99cb9a2299a65d",
+    "presets": [
+      {
+        "id": "78f1924ecb68ef62",
+        "name": "Claude Opus on the Claude plan",
+        "engine": "claude-code",
+        "engineLine": "Claude Code",
+        "pays": "plan",
+        "paysLine": "Claude plan",
+        "provider": "anthropic",
+        "model": "opus",
+        "effort": "high",
+        "form": {
+          "id": "preset:78f1924ecb68ef62",
+          "title": "Claude Opus on the Claude plan",
+          "inputs": [
+            {
+              "id": "model",
+              "name": "model",
+              "label": "Model",
+              "kind": "choice",
+              "value": [
+                "opus"
+              ],
+              "choices": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "id": "effort",
+              "name": "effort",
+              "label": "Effort",
+              "kind": "choice",
+              "value": [
+                "high"
+              ],
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "id": "description",
+              "name": "description",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                ""
+              ],
+              "placeholder": "Claude Opus on the Claude plan",
+              "help": "What people and chats call it"
+            },
+            {
+              "id": "models",
+              "name": "models",
+              "label": "Chats may switch to",
+              "kind": "checks",
+              "value": [
+                "opus",
+                "sonnet"
+              ],
+              "choices": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "id": "room",
+              "name": "room",
+              "label": "Context size",
+              "kind": "number",
+              "value": [
+                "200000"
+              ],
+              "unit": "tokens",
+              "min": 1,
+              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+            },
+            {
+              "id": "background",
+              "name": "background",
+              "label": "Pause background work at",
+              "kind": "number",
+              "value": [
+                "85"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            },
+            {
+              "id": "notice",
+              "name": "notice",
+              "label": "Tell everyone at",
+              "kind": "number",
+              "value": [
+                "95"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            },
+            {
+              "id": "hold",
+              "name": "hold",
+              "label": "Hold all messages at",
+              "kind": "number",
+              "value": [
+                "100"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            }
+          ],
+          "submit": {
+            "id": "save",
+            "type": "press",
+            "label": "Save",
+            "path": "/presets/edit",
+            "fields": {
+              "version": [
+                "7e99cb9a2299a65d"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "78f1924ecb68ef62"
+              ],
+              "models": [
+                ""
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "more": [
+          "description",
+          "models",
+          "room",
+          "background",
+          "notice",
+          "hold"
+        ],
+        "efforts": [
+          {
+            "model": "opus",
+            "choices": [
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "medium",
+                "label": "medium"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "xhigh",
+                "label": "xhigh"
+              },
+              {
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          },
+          {
+            "model": "fable",
+            "choices": [
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "medium",
+                "label": "medium"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "xhigh",
+                "label": "xhigh"
+              },
+              {
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          },
+          {
+            "model": "sonnet",
+            "choices": [
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "medium",
+                "label": "medium"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          },
+          {
+            "model": "haiku",
+            "choices": [
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "medium",
+                "label": "medium"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "xhigh",
+                "label": "xhigh"
+              },
+              {
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          }
+        ],
+        "usedBy": {
+          "people": [
+            {
+              "id": 1,
+              "name": "Sam",
+              "role": "default"
+            }
+          ],
+          "chats": 5,
+          "lines": [
+            {
+              "id": "default",
+              "label": "Default for",
+              "value": "Sam"
+            },
+            {
+              "id": "chats",
+              "label": "Chats running",
+              "value": "5",
+              "number": 5
+            }
+          ]
+        },
+        "household": {
+          "is": true,
+          "line": "Household default",
+          "ask": "6 open chats move to Claude Opus on the Claude plan. Each finishes its reply first. One that changes engine goes on in a fresh conversation with a handover",
+          "controls": [
+            {
+              "id": "all",
+              "type": "press",
+              "label": "Switch 6 chats",
+              "path": "/presets/household",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "preset": [
+                  "78f1924ecb68ef62"
+                ],
+                "chats": [
+                  "all"
+                ]
+              },
+              "style": "primary"
+            }
+          ]
+        },
+        "remove": {
+          "line": "To remove this one, make another preset the household default first"
+        },
+        "problems": [],
+        "offers": [
+          {
+            "id": "claude-code:mac",
+            "machine": "mac",
+            "name": "mac",
+            "line": "Not checked on mac yet",
+            "state": "unknown",
+            "controls": []
+          }
+        ],
+        "links": [
+          {
+            "id": "sign-ins",
+            "type": "link",
+            "label": "Sign-ins",
+            "path": "/providers/claude-code",
+            "browser": true
+          }
+        ]
+      },
+      {
+        "id": "8815241206f91da3",
+        "name": "Everyday helper (OpenRouter, pay as you go)",
+        "engine": "opencode",
+        "engineLine": "OpenCode",
+        "pays": "key",
+        "paysLine": "OpenRouter key",
+        "provider": "openrouter",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "effort": "default",
+        "form": {
+          "id": "preset:8815241206f91da3",
+          "title": "Everyday helper (OpenRouter, pay as you go)",
+          "inputs": [
+            {
+              "id": "model",
+              "name": "model",
+              "label": "Model",
+              "kind": "choice",
+              "value": [
+                "deepseek/deepseek-v4.1-flash"
+              ],
+              "choices": [
+                {
+                  "value": "deepseek/deepseek-v4.1-flash",
+                  "label": "DeepSeek V4.1 Flash"
+                },
+                {
+                  "value": "prime-intellect/intellect-4",
+                  "label": "INTELLECT-4"
+                },
+                {
+                  "value": "prime-intellect/intellect-4:free",
+                  "label": "INTELLECT-4 (free)"
+                },
+                {
+                  "value": "meta/muse-glimmer-1.5",
+                  "label": "Muse Glimmer 1.5"
+                },
+                {
+                  "value": "~google/gemini-helium-latest",
+                  "label": "Gemini Helium Latest"
+                },
+                {
+                  "value": "google/gemini-helium",
+                  "label": "Gemini Helium"
+                },
+                {
+                  "value": "mistralai/mistral-5-flash",
+                  "label": "Mistral 5 Flash"
+                },
+                {
+                  "value": "mistralai/mistral-5-nano",
+                  "label": "Mistral 5 Nano"
+                },
+                {
+                  "value": "nex-agi/nex-ic",
+                  "label": "Nex-IC"
+                },
+                {
+                  "value": "scaledown/toolcall-fast:free",
+                  "label": "Toolcall Fast (free)"
+                },
+                {
+                  "value": "deepseek/deepseek-v4.1-flash-1214",
+                  "label": "DeepSeek V4.1 Flash 1214"
+                },
+                {
+                  "value": "deepseek/deepseek-v4.1-flash-1214:tee",
+                  "label": "DeepSeek V4.1 Flash 1214 (TEE)"
+                },
+                {
+                  "value": "openai/gpt-6.3-astra",
+                  "label": "GPT-6.3 Astra"
+                },
+                {
+                  "value": "google/gemini-nano-banana-3",
+                  "label": "Nano Banana 3"
+                },
+                {
+                  "value": "meta/muse-ember-1.1",
+                  "label": "Muse Ember 1.1"
+                },
+                {
+                  "value": "qwen/qwen4-35b-a3b",
+                  "label": "Qwen4 35B A3B"
+                },
+                {
+                  "value": "qwen/qwen4-35b-a3b:tee",
+                  "label": "Qwen4 35B A3B (TEE)"
+                },
+                {
+                  "value": "minimax/minimax-m4",
+                  "label": "MiniMax M4"
+                },
+                {
+                  "value": "~recursive/flint-latest:free",
+                  "label": "Flint Latest (free)"
+                },
+                {
+                  "value": "recursive/flint-v1.1:free",
+                  "label": "Flint 1.1 (free)"
+                },
+                {
+                  "value": "z-ai/glm-5.4",
+                  "label": "GLM 5.4"
+                },
+                {
+                  "value": "amazon/ergo-1.0",
+                  "label": "Amazon Ergo"
+                },
+                {
+                  "value": "amazon/ergo-1.0:tee",
+                  "label": "Amazon Ergo (TEE)"
+                },
+                {
+                  "value": "scaledown/toolcall:free",
+                  "label": "Toolcall (free)"
+                },
+                {
+                  "value": "~google/gemini-carbon-latest",
+                  "label": "Gemini Carbon Latest"
+                },
+                {
+                  "value": "~google/gemini-neon-latest",
+                  "label": "Gemini Neon Latest"
+                },
+                {
+                  "value": "~moonshotai/kimi-pro-latest",
+                  "label": "Kimi Pro Latest"
+                },
+                {
+                  "value": "stepfun/step-5",
+                  "label": "Step 5"
+                },
+                {
+                  "value": "inclusionai/lingsante-3.1-air-vl",
+                  "label": "LingSante 3.1 Air VL"
+                },
+                {
+                  "value": "inclusionai/ling-3.2-air",
+                  "label": "Ling 3.2 Air"
+                },
+                {
+                  "value": "upstage/solar-mini-4-5",
+                  "label": "Solar Mini 4.5"
+                },
+                {
+                  "value": "upstage/solar-pro-4-contributor",
+                  "label": "Solar Pro 4 Contributor"
+                },
+                {
+                  "value": "xiaomi/mimo-v2.6-flash-mopd",
+                  "label": "MiMo-V2.6-Flash-MOPD"
+                },
+                {
+                  "value": "thinkingmachines/inkling-2-mini",
+                  "label": "Inkling 2 Mini"
+                },
+                {
+                  "value": "thinkingmachines/inkling-2-mini:tee",
+                  "label": "Inkling 2 Mini (TEE)"
+                },
+                {
+                  "value": "radixark/daisyrose-27b",
+                  "label": "DaisyRose 27B"
+                },
+                {
+                  "value": "google/gemini-4-neon",
+                  "label": "Gemini 4 Neon"
+                },
+                {
+                  "value": "openai/gpt-6.2-astra-pro",
+                  "label": "GPT-6.2 Astra Pro"
+                },
+                {
+                  "value": "openai/gpt-6.2-astra",
+                  "label": "GPT-6.2 Astra"
+                },
+                {
+                  "value": "openai/gpt-6.2-sol-pro",
+                  "label": "GPT-6.2 Sol Pro"
+                },
+                {
+                  "value": "openai/gpt-6.2-sol",
+                  "label": "GPT-6.2 Sol"
+                },
+                {
+                  "value": "tencent/hy4-flash",
+                  "label": "Hy4 flash"
+                },
+                {
+                  "value": "qwen/qwen4-max",
+                  "label": "Qwen4 Max"
+                },
+                {
+                  "value": "inclusionai/ling-3.2-flash",
+                  "label": "Ling 3.2 Flash"
+                },
+                {
+                  "value": "google/gemini-4-hydrogen",
+                  "label": "Gemini 4 Hydrogen"
+                },
+                {
+                  "value": "baidu/ernie-5.5-flash-preview",
+                  "label": "ERNIE-5.5-Flash-Preview"
+                },
+                {
+                  "value": "baidu/ernie-light-dt-1.0-intl",
+                  "label": "ERNIE-Light-DT-1.0"
+                },
+                {
+                  "value": "google/gemini-4-carbon",
+                  "label": "Gemini 4 Carbon"
+                },
+                {
+                  "value": "thinkingmachines/inkling-2-small",
+                  "label": "Inkling 2 Small"
+                },
+                {
+                  "value": "thinkingmachines/inkling-2-small:tee",
+                  "label": "Inkling 2 Small (TEE)"
+                },
+                {
+                  "value": "anthropic/claude-fable-5.2",
+                  "label": "Claude Fable 5.2"
+                },
+                {
+                  "value": "meta/muse-ember",
+                  "label": "Muse Ember"
+                },
+                {
+                  "value": "anthropic/claude-mythos-5.2",
+                  "label": "Claude Mythos 5.2"
+                },
+                {
+                  "value": "liquid/lfm-3-1.7b",
+                  "label": "LFM3-1.7B"
+                },
+                {
+                  "value": "liquid/lfm-3-1.7b:free",
+                  "label": "LFM3-1.7B (free)"
+                },
+                {
+                  "value": "kt/midm-k-3.0-pro",
+                  "label": "Mi:dm K 3.0 Pro"
+                },
+                {
+                  "value": "openrouter/auto",
+                  "label": "Auto Router"
+                },
+                {
+                  "value": "openrouter/auto-code",
+                  "label": "Auto Code"
+                },
+                {
+                  "value": "tencent/hy4",
+                  "label": "Hy4"
+                },
+                {
+                  "value": "motif-technologies/motif-3",
+                  "label": "Motif 3"
+                },
+                {
+                  "value": "z-ai/glm-5.3-flashx-legal",
+                  "label": "GLM 5.3 FlashX Legal"
+                },
+                {
+                  "value": "openai/gpt-5.6-cyber",
+                  "label": "GPT-5.6 Cyber"
+                },
+                {
+                  "value": "anthropic/claude-mythos-5",
+                  "label": "Claude Mythos 5"
+                },
+                {
+                  "value": "anthropic/claude-mythos-5.1",
+                  "label": "Claude Mythos 5.1"
+                },
+                {
+                  "value": "particle-ai/particle-1",
+                  "label": "Particle-1"
+                },
+                {
+                  "value": "openai/gpt-6.1-terra-pro",
+                  "label": "GPT-6.1 Terra Pro"
+                },
+                {
+                  "value": "openai/gpt-6.1-terra",
+                  "label": "GPT-6.1 Terra"
+                },
+                {
+                  "value": "moonshotai/kimi-k3.1-pro",
+                  "label": "Kimi K3.1 Pro"
+                },
+                {
+                  "value": "minimax/minimax-m3.1-flash",
+                  "label": "MiniMax M3.1 Flash"
+                },
+                {
+                  "value": "deepseek/deepseek-v4.1-flash-1017",
+                  "label": "DeepSeek V4.1 Flash 1017"
+                },
+                {
+                  "value": "deepseek/deepseek-v4.1-flash-1017:tee",
+                  "label": "DeepSeek V4.1 Flash 1017 (TEE)"
+                },
+                {
+                  "value": "elorian/glimpse",
+                  "label": "Glimpse"
+                },
+                {
+                  "value": "reflection/beam-1.0-501b-a23b",
+                  "label": "Beam 1.0 501B A23B"
+                },
+                {
+                  "value": "prism-ml/ternary-bonsai-2-9b",
+                  "label": "Ternary Bonsai 2 9B"
+                },
+                {
+                  "value": "meta/muse-spark-open",
+                  "label": "Muse Spark Open"
+                },
+                {
+                  "value": "nvidia/nemotron-3.5-super-vl",
+                  "label": "Nemotron 3.5 Super VL"
+                },
+                {
+                  "value": "nvidia/nemotron-3.5-super-vl:free",
+                  "label": "Nemotron 3.5 Super VL (free)"
+                },
+                {
+                  "value": "liquid/lfm-2.5-24b-a2b",
+                  "label": "LFM2.5-24B-A2B"
+                },
+                {
+                  "value": "google/gemini-4-argon",
+                  "label": "Gemini 4 Argon"
+                },
+                {
+                  "value": "meta/muse-wonder",
+                  "label": "Muse Wonder"
+                },
+                {
+                  "value": "anthropic/claude-haiku-5.5",
+                  "label": "Claude Haiku 5.5"
+                },
+                {
+                  "value": "google/gemini-nano-banana-2.1",
+                  "label": "Nano Banana 2.1"
+                },
+                {
+                  "value": "mistralai/mistral-large-4-0",
+                  "label": "Mistral Large 4"
+                },
+                {
+                  "value": "inclusionai/ling-3.1-flash",
+                  "label": "Ling 3.1 Flash"
+                },
+                {
+                  "value": "openai/gpt-6.1-sol-pro",
+                  "label": "GPT-6.1 Sol Pro"
+                },
+                {
+                  "value": "openai/gpt-6.1-sol",
+                  "label": "GPT-6.1 Sol"
+                },
+                {
+                  "value": "anthropic/claude-sonnet-5.5",
+                  "label": "Claude Sonnet 5.5"
+                },
+                {
+                  "value": "typesafe/jev-router",
+                  "label": "Jev Router"
+                },
+                {
+                  "value": "perceptron/perceptron-mk1.5",
+                  "label": "Perceptron Mk1.5"
+                },
+                {
+                  "value": "fireworks/ember-1",
+                  "label": "Ember-1"
+                },
+                {
+                  "value": "z-ai/glm-5.3-prime",
+                  "label": "GLM 5.3 Prime"
+                },
+                {
+                  "value": "qwen/qwen3.8-max-prime",
+                  "label": "Qwen3.8 Max Prime"
+                },
+                {
+                  "value": "aion-labs/aion-3.5-mini",
+                  "label": "Aion 3.5 Mini"
+                },
+                {
+                  "value": "aion-labs/aion-3.5",
+                  "label": "Aion 3.5"
+                },
+                {
+                  "value": "cohere/command-a-plus",
+                  "label": "Command A+"
+                },
+                {
+                  "value": "openai/gpt-6-luna-pro",
+                  "label": "GPT-6 Luna Pro"
+                },
+                {
+                  "value": "openai/gpt-6-luna",
+                  "label": "GPT-6 Luna"
+                },
+                {
+                  "value": "openai/gpt-6-sol-pro",
+                  "label": "GPT-6 Sol Pro"
+                },
+                {
+                  "value": "openai/gpt-6-sol",
+                  "label": "GPT-6 Sol"
+                },
+                {
+                  "value": "anthropic/claude-opus-5.5",
+                  "label": "Claude Opus 5.5"
+                },
+                {
+                  "value": "xiaomi/mimo-v2.6-pro-ultraspeed",
+                  "label": "MiMo-V2.6-Pro-UltraSpeed"
+                },
+                {
+                  "value": "xiaomi/mimo-v2.6-flash",
+                  "label": "MiMo-V2.6-Flash"
+                },
+                {
+                  "value": "xiaomi/mimo-v2.6-pro",
+                  "label": "MiMo-V2.6-Pro"
+                },
+                {
+                  "value": "x-ai/grok-4.7",
+                  "label": "Grok 4.7"
+                },
+                {
+                  "value": "qwen/qwen3.8-omni-flash",
+                  "label": "Qwen3.8 Omni Flash"
+                },
+                {
+                  "value": "prism-ml/ternary-bonsai-2-27b",
+                  "label": "Ternary Bonsai 2 27B"
+                },
+                {
+                  "value": "z-ai/glm-5.3-flashx",
+                  "label": "GLM 5.3 FlashX"
+                },
+                {
+                  "value": "~deepseek/deepseek-pro-latest",
+                  "label": "DeepSeek Pro Latest"
+                },
+                {
+                  "value": "~deepseek/deepseek-flash-latest",
+                  "label": "DeepSeek Flash Latest"
+                },
+                {
+                  "value": "~deepseek/deepseek-flash-latest:tee",
+                  "label": "DeepSeek Flash Latest (TEE)"
+                },
+                {
+                  "value": "~openai/gpt-astra-latest",
+                  "label": "GPT Astra Latest"
+                },
+                {
+                  "value": "~openai/gpt-sol-latest",
+                  "label": "GPT Sol Latest"
+                },
+                {
+                  "value": "~openai/gpt-terra-latest",
+                  "label": "GPT Terra Latest"
+                },
+                {
+                  "value": "~openai/gpt-luna-latest",
+                  "label": "GPT Luna Latest"
+                },
+                {
+                  "value": "sakana/fugu-ultra-v2",
+                  "label": "Fugu Ultra v2"
+                },
+                {
+                  "value": "sakana/fugu-max",
+                  "label": "Fugu Max"
+                },
+                {
+                  "value": "openai/gpt-6-astra",
+                  "label": "GPT-6 Astra"
+                },
+                {
+                  "value": "openai/gpt-6-astra-pro",
+                  "label": "GPT-6 Astra Pro"
+                },
+                {
+                  "value": "qwen/qwen3.8-max-0902",
+                  "label": "Qwen3.8 Max (0902)"
+                },
+                {
+                  "value": "meta/muse-spark-1.3",
+                  "label": "Muse Spark 1.3"
+                },
+                {
+                  "value": "google/gemini-3.8-flash",
+                  "label": "Gemini 3.8 Flash"
+                },
+                {
+                  "value": "anthropic/claude-fable-5.1",
+                  "label": "Claude Fable 5.1"
+                },
+                {
+                  "value": "ibm-granite/granite-4.2-8b",
+                  "label": "Granite 4.2 8B"
+                },
+                {
+                  "value": "~z-ai/glm-flash-latest",
+                  "label": "GLM Flash Latest"
+                },
+                {
+                  "value": "~z-ai/glm-flash-latest:tee",
+                  "label": "GLM Flash Latest (TEE)"
+                },
+                {
+                  "value": "qwen/qwen3.8-flash",
+                  "label": "Qwen3.8 Flash"
+                },
+                {
+                  "value": "z-ai/glm-5.3-flash",
+                  "label": "GLM 5.3 Flash"
+                },
+                {
+                  "value": "z-ai/glm-5.3-flash:tee",
+                  "label": "GLM 5.3 Flash (TEE)"
+                },
+                {
+                  "value": "deepseek/deepseek-v4-flash-vision-exp",
+                  "label": "DeepSeek V4 Flash Vision Exp"
+                },
+                {
+                  "value": "~z-ai/glm-latest",
+                  "label": "GLM Latest"
+                },
+                {
+                  "value": "~z-ai/glm-latest:free",
+                  "label": "GLM Latest (free)"
+                },
+                {
+                  "value": "z-ai/glm-5.3",
+                  "label": "GLM 5.3"
+                },
+                {
+                  "value": "z-ai/glm-5.3:free",
+                  "label": "GLM 5.3 (free)"
+                },
+                {
+                  "value": "qwen/qwen3.8-27b",
+                  "label": "Qwen3.8 27B"
+                },
+                {
+                  "value": "qwen/qwen3.8-27b:tee",
+                  "label": "Qwen3.8 27B (TEE)"
+                },
+                {
+                  "value": "google/gemini-3.7-flash",
+                  "label": "Gemini 3.7 Flash"
+                },
+                {
+                  "value": "bytedance-seed/seed-2-1-turbo",
+                  "label": "Seed 2.1 Turbo"
+                },
+                {
+                  "value": "qwen/qwen3.8-2.4t-a95b",
+                  "label": "Qwen3.8 2.4T A95B"
+                },
+                {
+                  "value": "deepseek/deepseek-v4-pro-0813",
+                  "label": "DeepSeek V4 Pro 0813"
+                },
+                {
+                  "value": "x-ai/grok-4.6",
+                  "label": "Grok 4.6"
+                },
+                {
+                  "value": "nvidia/nemotron-3.5-lightning",
+                  "label": "Nemotron 3.5 Lightning"
+                },
+                {
+                  "value": "nvidia/nemotron-3.5-lightning:free",
+                  "label": "Nemotron 3.5 Lightning (free)"
+                },
+                {
+                  "value": "sakana/sakana-namazu",
+                  "label": "Sakana Namazu"
+                },
+                {
+                  "value": "upstage/solar-pro4",
+                  "label": "Solar Pro 4"
+                },
+                {
+                  "value": "meta/muse-glimmer-30b",
+                  "label": "Muse Glimmer 30B"
+                },
+                {
+                  "value": "meta/muse-spark-1.2",
+                  "label": "Muse Spark 1.2"
+                },
+                {
+                  "value": "~deepseek/deepseek-v4-flash-latest",
+                  "label": "DeepSeek V4 Flash Latest"
+                },
+                {
+                  "value": "deepseek/deepseek-v4-flash-0731",
+                  "label": "DeepSeek V4 Flash 0731"
+                },
+                {
+                  "value": "thinkingmachines/inkling-small",
+                  "label": "Inkling Small"
+                },
+                {
+                  "value": "qwen/qwen3.7-flash",
+                  "label": "Qwen3.7 Flash"
+                },
+                {
+                  "value": "anthropic/claude-opus-5",
+                  "label": "Claude Opus 5"
+                },
+                {
+                  "value": "inclusionai/ling-3.0-flash",
+                  "label": "Ling 3.0 Flash"
+                },
+                {
+                  "value": "google/gemini-3.6-flash",
+                  "label": "Gemini 3.6 Flash"
+                },
+                {
+                  "value": "google/gemini-3.5-flash-lite",
+                  "label": "Gemini 3.5 Flash Lite"
+                },
+                {
+                  "value": "thinkingmachines/inkling",
+                  "label": "Inkling"
+                },
+                {
+                  "value": "openrouter/auto-beta",
+                  "label": "Auto Router (Beta)"
+                },
+                {
+                  "value": "moonshotai/kimi-k3",
+                  "label": "Kimi K3"
+                },
+                {
+                  "value": "moonshotai/kimi-k3:tee",
+                  "label": "Kimi K3 (TEE)"
+                },
+                {
+                  "value": "meta/muse-spark-1.1",
+                  "label": "Muse Spark 1.1"
+                },
+                {
+                  "value": "openai/gpt-5.6-luna-pro",
+                  "label": "GPT-5.6 Luna Pro"
+                },
+                {
+                  "value": "openai/gpt-5.6-luna",
+                  "label": "GPT-5.6 Luna"
+                },
+                {
+                  "value": "openai/gpt-5.6-terra-pro",
+                  "label": "GPT-5.6 Terra Pro"
+                },
+                {
+                  "value": "openai/gpt-5.6-terra",
+                  "label": "GPT-5.6 Terra"
+                },
+                {
+                  "value": "openai/gpt-5.6-sol-pro",
+                  "label": "GPT-5.6 Sol Pro"
+                },
+                {
+                  "value": "openai/gpt-5.6-sol",
+                  "label": "GPT-5.6 Sol"
+                },
+                {
+                  "value": "x-ai/grok-4.5",
+                  "label": "Grok 4.5"
+                },
+                {
+                  "value": "~x-ai/grok-latest",
+                  "label": "Grok Latest"
+                },
+                {
+                  "value": "aion-labs/aion-3.0-mini",
+                  "label": "Aion-3.0-Mini"
+                },
+                {
+                  "value": "aion-labs/aion-3.0",
+                  "label": "Aion-3.0"
+                },
+                {
+                  "value": "anthropic/claude-sonnet-5",
+                  "label": "Claude Sonnet 5"
+                },
+                {
+                  "value": "sakana/fugu-ultra",
+                  "label": "Fugu Ultra"
+                },
+                {
+                  "value": "google/gemini-3-pro-image",
+                  "label": "Nano Banana Pro (Gemini 3 Pro Image)"
+                },
+                {
+                  "value": "z-ai/glm-5.2",
+                  "label": "GLM 5.2"
+                },
+                {
+                  "value": "moonshotai/kimi-k2.7-code",
+                  "label": "Kimi K2.7 Code"
+                },
+                {
+                  "value": "~anthropic/claude-fable-latest",
+                  "label": "Claude Fable Latest"
+                },
+                {
+                  "value": "anthropic/claude-fable-5",
+                  "label": "Claude Fable 5"
+                },
+                {
+                  "value": "nvidia/nemotron-3-ultra-550b-a55b",
+                  "label": "Nemotron 3 Ultra"
+                },
+                {
+                  "value": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                  "label": "Nemotron 3 Ultra (free)"
+                },
+                {
+                  "value": "qwen/qwen3.7-plus",
+                  "label": "Qwen3.7 Plus"
+                },
+                {
+                  "value": "minimax/minimax-m3",
+                  "label": "MiniMax M3"
+                },
+                {
+                  "value": "stepfun/step-3.7-flash",
+                  "label": "Step 3.7 Flash"
+                },
+                {
+                  "value": "anthropic/claude-opus-4.8",
+                  "label": "Claude Opus 4.8"
+                },
+                {
+                  "value": "qwen/qwen3.7-max",
+                  "label": "Qwen3.7 Max"
+                },
+                {
+                  "value": "google/gemini-3.5-flash",
+                  "label": "Gemini 3.5 Flash"
+                },
+                {
+                  "value": "google/gemini-3.1-flash-lite",
+                  "label": "Gemini 3.1 Flash Lite"
+                },
+                {
+                  "value": "openai/gpt-chat-latest",
+                  "label": "GPT Chat Latest"
+                },
+                {
+                  "value": "x-ai/grok-4.3",
+                  "label": "Grok 4.3"
+                },
+                {
+                  "value": "mistralai/mistral-medium-3-5",
+                  "label": "Mistral Medium 3.5"
+                },
+                {
+                  "value": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                  "label": "Nemotron 3 Nano Omni (free)"
+                },
+                {
+                  "value": "~anthropic/claude-haiku-latest",
+                  "label": "Claude Haiku Latest"
+                },
+                {
+                  "value": "~openai/gpt-mini-latest",
+                  "label": "GPT Mini Latest"
+                },
+                {
+                  "value": "~google/gemini-pro-latest",
+                  "label": "Gemini Pro Latest"
+                },
+                {
+                  "value": "~moonshotai/kimi-latest",
+                  "label": "Kimi Latest"
+                },
+                {
+                  "value": "~moonshotai/kimi-latest:tee",
+                  "label": "Kimi Latest (TEE)"
+                },
+                {
+                  "value": "~google/gemini-flash-latest",
+                  "label": "Gemini Flash Latest"
+                },
+                {
+                  "value": "~anthropic/claude-sonnet-latest",
+                  "label": "Claude Sonnet Latest"
+                },
+                {
+                  "value": "qwen/qwen3.5-plus-20260420",
+                  "label": "Qwen3.5 Plus 2026-04-20"
+                },
+                {
+                  "value": "qwen/qwen3.6-flash",
+                  "label": "Qwen3.6 Flash"
+                },
+                {
+                  "value": "qwen/qwen3.6-35b-a3b",
+                  "label": "Qwen3.6 35B A3B"
+                },
+                {
+                  "value": "qwen/qwen3.6-27b",
+                  "label": "Qwen3.6 27B"
+                },
+                {
+                  "value": "qwen/qwen3.6-27b:tee",
+                  "label": "Qwen3.6 27B (TEE)"
+                },
+                {
+                  "value": "openai/gpt-5.5-pro",
+                  "label": "GPT-5.5 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.5",
+                  "label": "GPT-5.5"
+                },
+                {
+                  "value": "deepseek/deepseek-v4-pro",
+                  "label": "DeepSeek V4 Pro 0423"
+                },
+                {
+                  "value": "deepseek/deepseek-v4-flash",
+                  "label": "DeepSeek V4 Flash 0423"
+                },
+                {
+                  "value": "~anthropic/claude-opus-latest",
+                  "label": "Claude Opus Latest"
+                },
+                {
+                  "value": "openrouter/pareto-code",
+                  "label": "Pareto Code Router"
+                },
+                {
+                  "value": "moonshotai/kimi-k2.6",
+                  "label": "Kimi K2.6"
+                },
+                {
+                  "value": "anthropic/claude-opus-4.7",
+                  "label": "Claude Opus 4.7"
+                },
+                {
+                  "value": "z-ai/glm-5.1",
+                  "label": "GLM 5.1"
+                },
+                {
+                  "value": "z-ai/glm-5.1:tee",
+                  "label": "GLM 5.1 (TEE)"
+                },
+                {
+                  "value": "google/gemma-4-26b-a4b-it",
+                  "label": "Gemma 4 26B A4B "
+                },
+                {
+                  "value": "google/gemma-4-26b-a4b-it:free",
+                  "label": "Gemma 4 26B A4B  (free)"
+                },
+                {
+                  "value": "google/gemma-4-26b-a4b-it:tee",
+                  "label": "Gemma 4 26B A4B  (TEE)"
+                },
+                {
+                  "value": "google/gemma-4-31b-it",
+                  "label": "Gemma 4 31B"
+                },
+                {
+                  "value": "google/gemma-4-31b-it:free",
+                  "label": "Gemma 4 31B (free)"
+                },
+                {
+                  "value": "google/gemma-4-31b-it:tee",
+                  "label": "Gemma 4 31B (TEE)"
+                },
+                {
+                  "value": "qwen/qwen3.6-plus",
+                  "label": "Qwen3.6 Plus"
+                },
+                {
+                  "value": "z-ai/glm-5v-turbo",
+                  "label": "GLM 5V Turbo"
+                },
+                {
+                  "value": "x-ai/grok-4.20",
+                  "label": "Grok 4.20"
+                },
+                {
+                  "value": "rekaai/reka-edge",
+                  "label": "Reka Edge"
+                },
+                {
+                  "value": "minimax/minimax-m2.7",
+                  "label": "MiniMax M2.7"
+                },
+                {
+                  "value": "openai/gpt-5.4-nano",
+                  "label": "GPT-5.4 Nano"
+                },
+                {
+                  "value": "openai/gpt-5.4-mini",
+                  "label": "GPT-5.4 Mini"
+                },
+                {
+                  "value": "mistralai/mistral-small-2603",
+                  "label": "Mistral Small 4"
+                },
+                {
+                  "value": "nvidia/nemotron-3-super-120b-a12b",
+                  "label": "Nemotron 3 Super"
+                },
+                {
+                  "value": "bytedance-seed/seed-2.0-lite",
+                  "label": "Seed-2.0-Lite"
+                },
+                {
+                  "value": "qwen/qwen3.5-9b",
+                  "label": "Qwen3.5-9B"
+                },
+                {
+                  "value": "openai/gpt-5.4-pro",
+                  "label": "GPT-5.4 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.4",
+                  "label": "GPT-5.4"
+                },
+                {
+                  "value": "google/gemini-3.1-flash-lite-preview",
+                  "label": "Gemini 3.1 Flash Lite Preview"
+                },
+                {
+                  "value": "bytedance-seed/seed-2.0-mini",
+                  "label": "Seed-2.0-Mini"
+                },
+                {
+                  "value": "qwen/qwen3.5-35b-a3b",
+                  "label": "Qwen3.5-35B-A3B"
+                },
+                {
+                  "value": "qwen/qwen3.5-27b",
+                  "label": "Qwen3.5-27B"
+                },
+                {
+                  "value": "qwen/qwen3.5-27b:tee",
+                  "label": "Qwen3.5-27B (TEE)"
+                },
+                {
+                  "value": "qwen/qwen3.5-122b-a10b",
+                  "label": "Qwen3.5-122B-A10B"
+                },
+                {
+                  "value": "qwen/qwen3.5-flash-02-23",
+                  "label": "Qwen3.5-Flash"
+                },
+                {
+                  "value": "google/gemini-3.1-pro-preview-customtools",
+                  "label": "Gemini 3.1 Pro Preview Custom Tools"
+                },
+                {
+                  "value": "openai/gpt-5.3-codex",
+                  "label": "GPT-5.3-Codex"
+                },
+                {
+                  "value": "aion-labs/aion-2.0",
+                  "label": "Aion-2.0"
+                },
+                {
+                  "value": "google/gemini-3.1-pro-preview",
+                  "label": "Gemini 3.1 Pro Preview"
+                },
+                {
+                  "value": "anthropic/claude-sonnet-4.6",
+                  "label": "Claude Sonnet 4.6"
+                },
+                {
+                  "value": "qwen/qwen3.5-plus-02-15",
+                  "label": "Qwen3.5 Plus 2026-02-15"
+                },
+                {
+                  "value": "qwen/qwen3.5-397b-a17b",
+                  "label": "Qwen3.5 397B A17B"
+                },
+                {
+                  "value": "minimax/minimax-m2.5",
+                  "label": "MiniMax M2.5"
+                },
+                {
+                  "value": "z-ai/glm-5",
+                  "label": "GLM 5"
+                },
+                {
+                  "value": "anthropic/claude-opus-4.6",
+                  "label": "Claude Opus 4.6"
+                },
+                {
+                  "value": "qwen/qwen3-coder-next",
+                  "label": "Qwen3 Coder Next"
+                },
+                {
+                  "value": "openrouter/free",
+                  "label": "Free Models Router"
+                },
+                {
+                  "value": "moonshotai/kimi-k2.5",
+                  "label": "Kimi K2.5"
+                },
+                {
+                  "value": "openai/gpt-audio",
+                  "label": "GPT Audio"
+                },
+                {
+                  "value": "openai/gpt-audio-mini",
+                  "label": "GPT Audio Mini"
+                },
+                {
+                  "value": "z-ai/glm-4.7-flash",
+                  "label": "GLM 4.7 Flash"
+                },
+                {
+                  "value": "openai/gpt-5.2-codex",
+                  "label": "GPT-5.2-Codex"
+                },
+                {
+                  "value": "z-ai/glm-4.7",
+                  "label": "GLM 4.7"
+                },
+                {
+                  "value": "google/gemini-3-flash-preview",
+                  "label": "Gemini 3 Flash Preview"
+                },
+                {
+                  "value": "nvidia/nemotron-3-nano-30b-a3b",
+                  "label": "Nemotron 3 Nano 30B A3B"
+                },
+                {
+                  "value": "openai/gpt-5.2-chat",
+                  "label": "GPT-5.2 Chat"
+                },
+                {
+                  "value": "openai/gpt-5.2-pro",
+                  "label": "GPT-5.2 Pro"
+                },
+                {
+                  "value": "openai/gpt-5.2",
+                  "label": "GPT-5.2"
+                },
+                {
+                  "value": "relace/relace-search",
+                  "label": "Relace Search"
+                },
+                {
+                  "value": "z-ai/glm-4.6v",
+                  "label": "GLM 4.6V"
+                },
+                {
+                  "value": "openai/gpt-5.1-codex-max",
+                  "label": "GPT-5.1-Codex-Max"
+                },
+                {
+                  "value": "amazon/nova-2-lite-v1",
+                  "label": "Nova 2 Lite"
+                },
+                {
+                  "value": "mistralai/ministral-14b-2512",
+                  "label": "Ministral 3 14B 2512"
+                },
+                {
+                  "value": "mistralai/ministral-8b-2512",
+                  "label": "Ministral 3 8B 2512"
+                },
+                {
+                  "value": "mistralai/ministral-3b-2512",
+                  "label": "Ministral 3 3B 2512"
+                },
+                {
+                  "value": "mistralai/mistral-large-2512",
+                  "label": "Mistral Large 3 2512"
+                },
+                {
+                  "value": "deepseek/deepseek-v3.2",
+                  "label": "DeepSeek V3.2"
+                },
+                {
+                  "value": "anthropic/claude-opus-4.5",
+                  "label": "Claude Opus 4.5"
+                },
+                {
+                  "value": "openai/gpt-5.1",
+                  "label": "GPT-5.1"
+                },
+                {
+                  "value": "openai/gpt-5.1-codex",
+                  "label": "GPT-5.1-Codex"
+                },
+                {
+                  "value": "openai/gpt-5.1-codex-mini",
+                  "label": "GPT-5.1-Codex-Mini"
+                },
+                {
+                  "value": "mistralai/voxtral-small-24b-2507",
+                  "label": "Voxtral Small 24B 2507"
+                },
+                {
+                  "value": "openai/gpt-oss-safeguard-20b",
+                  "label": "gpt-oss-safeguard-20b"
+                },
+                {
+                  "value": "anthropic/claude-haiku-4.5",
+                  "label": "Claude Haiku 4.5"
+                },
+                {
+                  "value": "qwen/qwen3-vl-8b-instruct",
+                  "label": "Qwen3 VL 8B Instruct"
+                },
+                {
+                  "value": "qwen/qwen3-vl-30b-a3b-instruct",
+                  "label": "Qwen3 VL 30B A3B Instruct"
+                },
+                {
+                  "value": "z-ai/glm-4.6",
+                  "label": "GLM 4.6"
+                },
+                {
+                  "value": "anthropic/claude-sonnet-4.5",
+                  "label": "Claude Sonnet 4.5"
+                },
+                {
+                  "value": "deepseek/deepseek-v3.2-exp",
+                  "label": "DeepSeek V3.2 Exp"
+                },
+                {
+                  "value": "qwen/qwen3-vl-235b-a22b-instruct",
+                  "label": "Qwen3 VL 235B A22B Instruct"
+                },
+                {
+                  "value": "deepseek/deepseek-v3.1-terminus",
+                  "label": "DeepSeek V3.1 Terminus"
+                },
+                {
+                  "value": "qwen/qwen3-coder-flash",
+                  "label": "Qwen3 Coder Flash"
+                },
+                {
+                  "value": "qwen/qwen3-next-80b-a3b-instruct",
+                  "label": "Qwen3 Next 80B A3B Instruct"
+                },
+                {
+                  "value": "deepseek/deepseek-chat-v3.1",
+                  "label": "DeepSeek V3.1"
+                },
+                {
+                  "value": "openai/gpt-5",
+                  "label": "GPT-5"
+                },
+                {
+                  "value": "openai/gpt-5-mini",
+                  "label": "GPT-5 Mini"
+                },
+                {
+                  "value": "openai/gpt-5-nano",
+                  "label": "GPT-5 Nano"
+                },
+                {
+                  "value": "openai/gpt-oss-120b",
+                  "label": "gpt-oss-120b"
+                },
+                {
+                  "value": "openai/gpt-oss-20b",
+                  "label": "gpt-oss-20b"
+                },
+                {
+                  "value": "anthropic/claude-opus-4.1",
+                  "label": "Claude Opus 4.1"
+                },
+                {
+                  "value": "mistralai/codestral-2508",
+                  "label": "Codestral 2508"
+                },
+                {
+                  "value": "qwen/qwen3-coder-30b-a3b-instruct",
+                  "label": "Qwen3 Coder 30B A3B Instruct"
+                },
+                {
+                  "value": "qwen/qwen3-30b-a3b-instruct-2507",
+                  "label": "Qwen3 30B A3B Instruct 2507"
+                },
+                {
+                  "value": "z-ai/glm-4.5-air",
+                  "label": "GLM 4.5 Air"
+                },
+                {
+                  "value": "qwen/qwen3-coder",
+                  "label": "Qwen3 Coder 480B A35B"
+                },
+                {
+                  "value": "google/gemini-2.5-flash-lite",
+                  "label": "Gemini 2.5 Flash Lite"
+                },
+                {
+                  "value": "qwen/qwen3-235b-a22b-2507",
+                  "label": "Qwen3 235B A22B Instruct 2507"
+                },
+                {
+                  "value": "mistralai/mistral-small-3.2-24b-instruct",
+                  "label": "Mistral Small 3.2 24B"
+                },
+                {
+                  "value": "google/gemini-2.5-pro-preview",
+                  "label": "Gemini 2.5 Pro Preview 06-05"
+                },
+                {
+                  "value": "deepseek/deepseek-r1-0528",
+                  "label": "R1 0528"
+                },
+                {
+                  "value": "qwen/qwen3-30b-a3b",
+                  "label": "Qwen3 30B A3B"
+                },
+                {
+                  "value": "qwen/qwen3-14b",
+                  "label": "Qwen3 14B"
+                },
+                {
+                  "value": "qwen/qwen3-32b",
+                  "label": "Qwen3 32B"
+                },
+                {
+                  "value": "openai/gpt-4.1",
+                  "label": "GPT-4.1"
+                },
+                {
+                  "value": "openai/gpt-4.1-mini",
+                  "label": "GPT-4.1 Mini"
+                },
+                {
+                  "value": "openai/gpt-4.1-nano",
+                  "label": "GPT-4.1 Nano"
+                },
+                {
+                  "value": "meta-llama/llama-4-maverick",
+                  "label": "Llama 4 Maverick"
+                },
+                {
+                  "value": "meta-llama/llama-4-scout",
+                  "label": "Llama 4 Scout"
+                },
+                {
+                  "value": "deepseek/deepseek-chat-v3-0324",
+                  "label": "DeepSeek V3 0324"
+                },
+                {
+                  "value": "mistralai/mistral-small-3.1-24b-instruct",
+                  "label": "Mistral Small 3.1 24B"
+                },
+                {
+                  "value": "google/gemma-3-12b-it",
+                  "label": "Gemma 3 12B"
+                },
+                {
+                  "value": "cohere/command-a",
+                  "label": "Command A"
+                },
+                {
+                  "value": "google/gemma-3-27b-it",
+                  "label": "Gemma 3 27B"
+                },
+                {
+                  "value": "qwen/qwen-plus",
+                  "label": "Qwen-Plus"
+                },
+                {
+                  "value": "deepseek/deepseek-chat",
+                  "label": "DeepSeek V3"
+                },
+                {
+                  "value": "cohere/command-r7b-12-2024",
+                  "label": "Command R7B (12-2024)"
+                },
+                {
+                  "value": "meta-llama/llama-3.3-70b-instruct",
+                  "label": "Llama 3.3 70B Instruct"
+                },
+                {
+                  "value": "amazon/nova-lite-v1",
+                  "label": "Nova Lite 1.0"
+                },
+                {
+                  "value": "amazon/nova-micro-v1",
+                  "label": "Nova Micro 1.0"
+                },
+                {
+                  "value": "amazon/nova-pro-v1",
+                  "label": "Nova Pro 1.0"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-11-20",
+                  "label": "GPT-4o (2024-11-20)"
+                },
+                {
+                  "value": "qwen/qwen-2.5-72b-instruct",
+                  "label": "Qwen2.5 72B Instruct"
+                },
+                {
+                  "value": "cohere/command-r-08-2024",
+                  "label": "Command R (08-2024)"
+                },
+                {
+                  "value": "cohere/command-r-plus-08-2024",
+                  "label": "Command R+ (08-2024)"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-08-06",
+                  "label": "GPT-4o (2024-08-06)"
+                },
+                {
+                  "value": "meta-llama/llama-3.1-70b-instruct",
+                  "label": "Llama 3.1 70B Instruct"
+                },
+                {
+                  "value": "meta-llama/llama-3.1-8b-instruct",
+                  "label": "Llama 3.1 8B Instruct"
+                },
+                {
+                  "value": "mistralai/mistral-nemo",
+                  "label": "Mistral Nemo"
+                },
+                {
+                  "value": "openai/gpt-4o-mini",
+                  "label": "GPT-4o-mini"
+                },
+                {
+                  "value": "openai/gpt-4o-mini-2024-07-18",
+                  "label": "GPT-4o-mini (2024-07-18)"
+                },
+                {
+                  "value": "openai/gpt-4o",
+                  "label": "GPT-4o"
+                },
+                {
+                  "value": "openai/gpt-4o-2024-05-13",
+                  "label": "GPT-4o (2024-05-13)"
+                }
+              ]
+            },
+            {
+              "id": "effort",
+              "name": "effort",
+              "label": "Effort",
+              "kind": "choice",
+              "value": [
+                "default"
+              ],
+              "choices": [
+                {
+                  "value": "default",
+                  "label": "Engine default"
+                },
+                {
+                  "value": "none",
+                  "label": "none"
+                },
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "id": "description",
+              "name": "description",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "placeholder": "deepseek/deepseek-v4.1-flash on OpenRouter",
+              "help": "What people and chats call it"
+            },
+            {
+              "id": "key",
+              "name": "key",
+              "label": "Key",
+              "kind": "choice",
+              "value": [
+                "openrouter"
+              ],
+              "choices": [
+                {
+                  "value": "openrouter",
+                  "label": "openrouter"
+                }
+              ]
+            },
+            {
+              "id": "room",
+              "name": "room",
+              "label": "Context size",
+              "kind": "number",
+              "value": [
+                "200000"
+              ],
+              "unit": "tokens",
+              "min": 1,
+              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+            }
+          ],
+          "submit": {
+            "id": "save",
+            "type": "press",
+            "label": "Save",
+            "path": "/presets/edit",
+            "fields": {
+              "version": [
+                "7e99cb9a2299a65d"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "8815241206f91da3"
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "more": [
+          "description",
+          "key",
+          "room"
+        ],
+        "efforts": [
+          {
+            "model": "deepseek/deepseek-v4.1-flash",
+            "choices": [
+              {
+                "value": "default",
+                "label": "Engine default"
+              },
+              {
+                "value": "none",
+                "label": "none"
+              },
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "max",
+                "label": "max"
+              }
+            ]
+          }
+        ],
+        "usedBy": {
+          "people": [
+            {
+              "id": 2,
+              "name": "Robin",
+              "role": "default"
+            },
+            {
+              "id": 2,
+              "name": "Robin",
+              "role": "fallback"
+            }
+          ],
+          "chats": 4,
+          "lines": [
+            {
+              "id": "default",
+              "label": "Default for",
+              "value": "Robin"
+            },
+            {
+              "id": "fallback",
+              "label": "Fallback for",
+              "value": "Robin"
+            },
+            {
+              "id": "chats",
+              "label": "Chats running",
+              "value": "4",
+              "number": 4
+            }
+          ]
+        },
+        "household": {
+          "is": false,
+          "line": "Make household default",
+          "ask": "New chats will run on Everyday helper (OpenRouter, pay as you go). These people keep their own preset: Robin. 7 open chats are on another preset.",
+          "controls": [
+            {
+              "id": "all",
+              "type": "press",
+              "label": "Switch them too",
+              "path": "/presets/household",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "preset": [
+                  "8815241206f91da3"
+                ],
+                "chats": [
+                  "all"
+                ]
+              },
+              "style": "primary"
+            },
+            {
+              "id": "new",
+              "type": "press",
+              "label": "New chats only",
+              "path": "/presets/household",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "preset": [
+                  "8815241206f91da3"
+                ],
+                "chats": [
+                  "new"
+                ]
+              },
+              "style": "default"
+            }
+          ]
+        },
+        "remove": {
+          "line": "4 chats move to Claude Code opus, and Everyday helper (OpenRouter, pay as you go) is removed.",
+          "control": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/remove",
+            "fields": {
+              "version": [
+                "7e99cb9a2299a65d"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "8815241206f91da3"
+              ]
+            },
+            "style": "danger",
+            "confirm": "4 chats move to Claude Code opus, and Everyday helper (OpenRouter, pay as you go) is removed."
+          }
+        },
+        "problems": [],
+        "offers": [
+          {
+            "id": "opencode:mac",
+            "machine": "mac",
+            "name": "mac",
+            "line": "Not checked on mac yet",
+            "state": "unknown",
+            "controls": []
+          }
+        ],
+        "links": []
+      },
+      {
+        "id": "2a1518ef00dd4897",
+        "name": "gpt-5.5 on the ChatGPT plan",
+        "engine": "codex",
+        "engineLine": "Codex",
+        "pays": "plan",
+        "paysLine": "ChatGPT plan",
+        "provider": "openai",
+        "model": "gpt-5.5",
+        "effort": "medium",
+        "form": {
+          "id": "preset:2a1518ef00dd4897",
+          "title": "gpt-5.5 on the ChatGPT plan",
+          "inputs": [
+            {
+              "id": "model",
+              "name": "model",
+              "label": "Model",
+              "kind": "choice",
+              "value": [
+                "gpt-5.5"
+              ],
+              "choices": [
+                {
+                  "value": "gpt-5.5",
+                  "label": "gpt-5.5"
+                },
+                {
+                  "value": "",
+                  "label": "Other model..."
+                }
+              ]
+            },
+            {
+              "id": "model-other",
+              "name": "model-other",
+              "label": "Other model...",
+              "kind": "text",
+              "value": [
+                ""
+              ],
+              "placeholder": "Model name, as Codex spells it"
+            },
+            {
+              "id": "effort",
+              "name": "effort",
+              "label": "Effort",
+              "kind": "choice",
+              "value": [
+                "medium"
+              ],
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                }
+              ]
+            },
+            {
+              "id": "description",
+              "name": "description",
+              "label": "Name",
+              "kind": "text",
+              "value": [
+                ""
+              ],
+              "placeholder": "gpt-5.5 on the ChatGPT plan",
+              "help": "What people and chats call it"
+            },
+            {
+              "id": "room",
+              "name": "room",
+              "label": "Context size",
+              "kind": "number",
+              "value": [
+                "200000"
+              ],
+              "unit": "tokens",
+              "min": 1,
+              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+            },
+            {
+              "id": "background",
+              "name": "background",
+              "label": "Pause background work at",
+              "kind": "number",
+              "value": [
+                "85"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            },
+            {
+              "id": "notice",
+              "name": "notice",
+              "label": "Tell everyone at",
+              "kind": "number",
+              "value": [
+                "95"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            },
+            {
+              "id": "hold",
+              "name": "hold",
+              "label": "Hold all messages at",
+              "kind": "number",
+              "value": [
+                "100"
+              ],
+              "unit": "percent used",
+              "min": 1,
+              "max": 100
+            }
+          ],
+          "submit": {
+            "id": "save",
+            "type": "press",
+            "label": "Save",
+            "path": "/presets/edit",
+            "fields": {
+              "version": [
+                "7e99cb9a2299a65d"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "2a1518ef00dd4897"
+              ]
+            },
+            "style": "default"
+          }
+        },
+        "more": [
+          "description",
+          "room",
+          "background",
+          "notice",
+          "hold"
+        ],
+        "efforts": [
+          {
+            "model": "gpt-5.5",
+            "choices": [
+              {
+                "value": "low",
+                "label": "low"
+              },
+              {
+                "value": "medium",
+                "label": "medium"
+              },
+              {
+                "value": "high",
+                "label": "high"
+              },
+              {
+                "value": "xhigh",
+                "label": "xhigh"
+              }
+            ]
+          }
+        ],
+        "usedBy": {
+          "people": [],
+          "chats": 2,
+          "lines": [
+            {
+              "id": "chats",
+              "label": "Chats running",
+              "value": "2",
+              "number": 2
+            }
+          ]
+        },
+        "household": {
+          "is": false,
+          "line": "Make household default",
+          "ask": "New chats will run on Codex gpt-5.5. These people keep their own preset: Robin. 9 open chats are on another preset.",
+          "controls": [
+            {
+              "id": "all",
+              "type": "press",
+              "label": "Switch them too",
+              "path": "/presets/household",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "preset": [
+                  "2a1518ef00dd4897"
+                ],
+                "chats": [
+                  "all"
+                ]
+              },
+              "style": "primary"
+            },
+            {
+              "id": "new",
+              "type": "press",
+              "label": "New chats only",
+              "path": "/presets/household",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "preset": [
+                  "2a1518ef00dd4897"
+                ],
+                "chats": [
+                  "new"
+                ]
+              },
+              "style": "default"
+            }
+          ]
+        },
+        "remove": {
+          "line": "2 chats move to Claude Code opus, and Codex gpt-5.5 is removed.",
+          "control": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/remove",
+            "fields": {
+              "version": [
+                "7e99cb9a2299a65d"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "2a1518ef00dd4897"
+              ]
+            },
+            "style": "danger",
+            "confirm": "2 chats move to Claude Code opus, and Codex gpt-5.5 is removed."
+          }
+        },
+        "problems": [],
+        "offers": [
+          {
+            "id": "codex:mac",
+            "machine": "mac",
+            "name": "mac",
+            "line": "Not checked on mac yet",
+            "state": "unknown",
+            "controls": []
+          }
+        ],
+        "links": [
+          {
+            "id": "sign-ins",
+            "type": "link",
+            "label": "Sign-ins",
+            "path": "/providers/codex",
+            "browser": true
+          }
+        ]
+      }
+    ],
+    "machine": {
+      "id": "household-machine",
+      "title": "Default machine",
+      "inputs": [
+        {
+          "id": "machine",
+          "name": "machine",
+          "label": "Default machine",
+          "kind": "choice",
+          "value": [
+            "pi"
+          ],
+          "choices": [
+            {
+              "value": "pi",
+              "label": "pi (main machine)"
+            },
+            {
+              "value": "mac",
+              "label": "mac"
+            }
+          ],
+          "help": "Where a new chat runs when nobody names a machine. A person's own machine wins"
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/presets/machine",
+        "fields": {
+          "version": [
+            "7e99cb9a2299a65d"
+          ],
+          "person-label-1": [
+            "Sam"
+          ],
+          "person-label-2": [
+            "Robin"
+          ],
+          "setup-label-78f1924ecb68ef62": [
+            "Claude Code opus"
+          ],
+          "setup-label-8815241206f91da3": [
+            "Everyday helper (OpenRouter, pay as you go)"
+          ],
+          "setup-label-2a1518ef00dd4897": [
+            "Codex gpt-5.5"
+          ]
+        },
+        "style": "default"
+      },
+      "apply": true,
+      "version": "7e99cb9a2299a65d"
+    },
+    "add": {
+      "title": "Add a preset",
+      "lead": "Choose the engine, the program that runs the chats, and how it is paid. The next step asks only what that choice needs",
+      "combos": [
+        {
+          "id": "claude-code-plan",
+          "engine": "claude-code",
+          "pays": "plan",
+          "label": "Claude Code on a Claude plan",
+          "line": "Signs in with the Claude account that holds the plan. No key",
+          "form": {
+            "id": "add:claude-code-plan",
+            "title": "Claude Code on a Claude plan",
+            "about": "Second step: model and use",
+            "inputs": [
+              {
+                "id": "model",
+                "name": "model",
+                "label": "Model",
+                "kind": "choice",
+                "value": [
+                  "opus"
+                ],
+                "choices": [
+                  {
+                    "value": "opus",
+                    "label": "Opus (recommended)"
+                  },
+                  {
+                    "value": "fable",
+                    "label": "Fable"
+                  },
+                  {
+                    "value": "sonnet",
+                    "label": "Sonnet"
+                  },
+                  {
+                    "value": "haiku",
+                    "label": "Haiku"
+                  },
+                  {
+                    "value": "",
+                    "label": "Other model..."
+                  }
+                ]
+              },
+              {
+                "id": "model-other",
+                "name": "model-other",
+                "label": "Other model name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Model name, as Claude Code spells it",
+                "help": "Claude Code checks this name on its first run"
+              },
+              {
+                "id": "effort",
+                "name": "effort",
+                "label": "Effort",
+                "kind": "choice",
+                "value": [
+                  "medium"
+                ],
+                "choices": [
+                  {
+                    "value": "low",
+                    "label": "low"
+                  },
+                  {
+                    "value": "medium",
+                    "label": "medium"
+                  },
+                  {
+                    "value": "high",
+                    "label": "high"
+                  },
+                  {
+                    "value": "xhigh",
+                    "label": "xhigh"
+                  },
+                  {
+                    "value": "max",
+                    "label": "max"
+                  }
+                ],
+                "help": "Higher is slower and uses more of the plan"
+              },
+              {
+                "id": "description",
+                "name": "description",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Claude Opus on the Claude plan",
+                "help": "What people and chats call it. Left empty, it is the name shown"
+              },
+              {
+                "id": "models",
+                "name": "models",
+                "label": "Chats may switch to",
+                "kind": "checks",
+                "value": [
+                  "opus",
+                  "fable",
+                  "sonnet",
+                  "haiku"
+                ],
+                "choices": [
+                  {
+                    "value": "opus",
+                    "label": "Opus"
+                  },
+                  {
+                    "value": "fable",
+                    "label": "Fable"
+                  },
+                  {
+                    "value": "sonnet",
+                    "label": "Sonnet"
+                  },
+                  {
+                    "value": "haiku",
+                    "label": "Haiku"
+                  }
+                ]
+              },
+              {
+                "id": "room",
+                "name": "room",
+                "label": "Context size",
+                "kind": "number",
+                "value": [
+                  "200000"
+                ],
+                "unit": "tokens",
+                "min": 1,
+                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              },
+              {
+                "id": "background",
+                "name": "background",
+                "label": "Pause background work at",
+                "kind": "number",
+                "value": [
+                  "85"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              },
+              {
+                "id": "notice",
+                "name": "notice",
+                "label": "Tell everyone at",
+                "kind": "number",
+                "value": [
+                  "95"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              },
+              {
+                "id": "hold",
+                "name": "hold",
+                "label": "Hold all messages at",
+                "kind": "number",
+                "value": [
+                  "100"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              }
+            ],
+            "submit": {
+              "id": "add",
+              "type": "press",
+              "label": "Add preset",
+              "path": "/presets/add",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "from-add": [
+                  "yes"
+                ],
+                "engine": [
+                  "claude-code"
+                ],
+                "pays": [
+                  "plan"
+                ],
+                "provider": [
+                  "anthropic"
+                ],
+                "models": [
+                  ""
+                ]
+              },
+              "style": "primary"
+            }
+          },
+          "efforts": [
+            {
+              "model": "opus",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "fable",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "sonnet",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            },
+            {
+              "model": "haiku",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "codex-plan",
+          "engine": "codex",
+          "pays": "plan",
+          "label": "Codex on a ChatGPT plan",
+          "line": "Signs in with the ChatGPT account that holds the plan. No key",
+          "form": {
+            "id": "add:codex-plan",
+            "title": "Codex on a ChatGPT plan",
+            "about": "Second step: model and use",
+            "inputs": [
+              {
+                "id": "model",
+                "name": "model",
+                "label": "Model",
+                "kind": "choice",
+                "value": [
+                  "gpt-5.5"
+                ],
+                "choices": [
+                  {
+                    "value": "gpt-5.5",
+                    "label": "gpt-5.5 (recommended)"
+                  },
+                  {
+                    "value": "",
+                    "label": "Other model..."
+                  }
+                ]
+              },
+              {
+                "id": "model-other",
+                "name": "model-other",
+                "label": "Other model name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Model name, as Codex spells it",
+                "help": "Codex checks this name on its first run"
+              },
+              {
+                "id": "effort",
+                "name": "effort",
+                "label": "Effort",
+                "kind": "choice",
+                "value": [
+                  "medium"
+                ],
+                "choices": [
+                  {
+                    "value": "low",
+                    "label": "low"
+                  },
+                  {
+                    "value": "medium",
+                    "label": "medium"
+                  },
+                  {
+                    "value": "high",
+                    "label": "high"
+                  },
+                  {
+                    "value": "xhigh",
+                    "label": "xhigh"
+                  }
+                ],
+                "help": "Higher is slower and uses more of the plan"
+              },
+              {
+                "id": "description",
+                "name": "description",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "gpt-5.5 on the ChatGPT plan",
+                "help": "What people and chats call it. Left empty, it is the name shown"
+              },
+              {
+                "id": "room",
+                "name": "room",
+                "label": "Context size",
+                "kind": "number",
+                "value": [
+                  "200000"
+                ],
+                "unit": "tokens",
+                "min": 1,
+                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              },
+              {
+                "id": "background",
+                "name": "background",
+                "label": "Pause background work at",
+                "kind": "number",
+                "value": [
+                  "85"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              },
+              {
+                "id": "notice",
+                "name": "notice",
+                "label": "Tell everyone at",
+                "kind": "number",
+                "value": [
+                  "95"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              },
+              {
+                "id": "hold",
+                "name": "hold",
+                "label": "Hold all messages at",
+                "kind": "number",
+                "value": [
+                  "100"
+                ],
+                "unit": "percent used",
+                "min": 1,
+                "max": 100
+              }
+            ],
+            "submit": {
+              "id": "add",
+              "type": "press",
+              "label": "Add preset",
+              "path": "/presets/add",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "from-add": [
+                  "yes"
+                ],
+                "engine": [
+                  "codex"
+                ],
+                "pays": [
+                  "plan"
+                ],
+                "provider": [
+                  "openai"
+                ]
+              },
+              "style": "primary"
+            }
+          },
+          "efforts": [
+            {
+              "model": "gpt-5.5",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "codex-key",
+          "engine": "codex",
+          "pays": "key",
+          "label": "Codex with a key",
+          "line": "OpenAI or OpenRouter, paid per use",
+          "form": {
+            "id": "add:codex-key",
+            "title": "Codex with a key",
+            "about": "Second step: model and use",
+            "inputs": [
+              {
+                "id": "provider",
+                "name": "provider",
+                "label": "Provider",
+                "kind": "choice",
+                "value": [
+                  "openai"
+                ],
+                "choices": [
+                  {
+                    "value": "openai",
+                    "label": "OpenAI"
+                  },
+                  {
+                    "value": "openrouter",
+                    "label": "OpenRouter"
+                  }
+                ],
+                "help": "The company the key pays"
+              },
+              {
+                "id": "model",
+                "name": "model",
+                "label": "Model",
+                "kind": "choice",
+                "value": [
+                  "deepseek/deepseek-v4.1-flash"
+                ],
+                "choices": [
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash",
+                    "label": "deepseek/deepseek-v4.1-flash (recommended)"
+                  },
+                  {
+                    "value": "",
+                    "label": "Other model..."
+                  }
+                ]
+              },
+              {
+                "id": "model-other",
+                "name": "model-other",
+                "label": "Other model name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Model name, as Codex spells it",
+                "help": "Codex checks this name on its first run"
+              },
+              {
+                "id": "effort",
+                "name": "effort",
+                "label": "Effort",
+                "kind": "choice",
+                "value": [
+                  "medium"
+                ],
+                "choices": [
+                  {
+                    "value": "low",
+                    "label": "low"
+                  },
+                  {
+                    "value": "medium",
+                    "label": "medium"
+                  },
+                  {
+                    "value": "high",
+                    "label": "high"
+                  },
+                  {
+                    "value": "xhigh",
+                    "label": "xhigh"
+                  }
+                ],
+                "help": "Higher is slower and costs more"
+              },
+              {
+                "id": "key",
+                "name": "key",
+                "label": "Key",
+                "kind": "choice",
+                "value": [
+                  "openrouter"
+                ],
+                "choices": [
+                  {
+                    "value": "openrouter",
+                    "label": "The openrouter key, added 2026-11-22"
+                  },
+                  {
+                    "value": "",
+                    "label": "Paste a new key"
+                  }
+                ]
+              },
+              {
+                "id": "key-value",
+                "name": "key-value",
+                "label": "The key",
+                "kind": "secret",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Paste the key here",
+                "help": "Kept with the Hub's keys and logins when you add the preset"
+              },
+              {
+                "id": "description",
+                "name": "description",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "deepseek/deepseek-v4.1-flash on OpenAI",
+                "help": "What people and chats call it. Left empty, it is the name shown"
+              },
+              {
+                "id": "room",
+                "name": "room",
+                "label": "Context size",
+                "kind": "number",
+                "value": [
+                  "200000"
+                ],
+                "unit": "tokens",
+                "min": 1,
+                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              }
+            ],
+            "submit": {
+              "id": "add",
+              "type": "press",
+              "label": "Add preset",
+              "path": "/presets/add",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "from-add": [
+                  "yes"
+                ],
+                "engine": [
+                  "codex"
+                ],
+                "pays": [
+                  "key"
+                ]
+              },
+              "style": "primary"
+            }
+          },
+          "efforts": [
+            {
+              "model": "deepseek/deepseek-v4.1-flash",
+              "choices": [
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "medium",
+                  "label": "medium"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "xhigh"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "opencode-key",
+          "engine": "opencode",
+          "pays": "key",
+          "label": "OpenCode with a key",
+          "line": "OpenRouter or another provider, paid per use",
+          "form": {
+            "id": "add:opencode-key",
+            "title": "OpenCode with a key",
+            "about": "Second step: model and use",
+            "inputs": [
+              {
+                "id": "provider",
+                "name": "provider",
+                "label": "Provider",
+                "kind": "choice",
+                "value": [
+                  "openrouter"
+                ],
+                "choices": [
+                  {
+                    "value": "openrouter",
+                    "label": "OpenRouter"
+                  }
+                ],
+                "help": "The company the key pays"
+              },
+              {
+                "id": "model",
+                "name": "model",
+                "label": "Model",
+                "kind": "choice",
+                "value": [
+                  "deepseek/deepseek-v4.1-flash"
+                ],
+                "choices": [
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash",
+                    "label": "deepseek/deepseek-v4.1-flash (recommended)"
+                  },
+                  {
+                    "value": "prime-intellect/intellect-4",
+                    "label": "INTELLECT-4"
+                  },
+                  {
+                    "value": "prime-intellect/intellect-4:free",
+                    "label": "INTELLECT-4 (free)"
+                  },
+                  {
+                    "value": "meta/muse-glimmer-1.5",
+                    "label": "Muse Glimmer 1.5"
+                  },
+                  {
+                    "value": "~google/gemini-helium-latest",
+                    "label": "Gemini Helium Latest"
+                  },
+                  {
+                    "value": "google/gemini-helium",
+                    "label": "Gemini Helium"
+                  },
+                  {
+                    "value": "mistralai/mistral-5-flash",
+                    "label": "Mistral 5 Flash"
+                  },
+                  {
+                    "value": "mistralai/mistral-5-nano",
+                    "label": "Mistral 5 Nano"
+                  },
+                  {
+                    "value": "nex-agi/nex-ic",
+                    "label": "Nex-IC"
+                  },
+                  {
+                    "value": "scaledown/toolcall-fast:free",
+                    "label": "Toolcall Fast (free)"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash-1214",
+                    "label": "DeepSeek V4.1 Flash 1214"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash-1214:tee",
+                    "label": "DeepSeek V4.1 Flash 1214 (TEE)"
+                  },
+                  {
+                    "value": "openai/gpt-6.3-astra",
+                    "label": "GPT-6.3 Astra"
+                  },
+                  {
+                    "value": "google/gemini-nano-banana-3",
+                    "label": "Nano Banana 3"
+                  },
+                  {
+                    "value": "meta/muse-ember-1.1",
+                    "label": "Muse Ember 1.1"
+                  },
+                  {
+                    "value": "qwen/qwen4-35b-a3b",
+                    "label": "Qwen4 35B A3B"
+                  },
+                  {
+                    "value": "qwen/qwen4-35b-a3b:tee",
+                    "label": "Qwen4 35B A3B (TEE)"
+                  },
+                  {
+                    "value": "minimax/minimax-m4",
+                    "label": "MiniMax M4"
+                  },
+                  {
+                    "value": "~recursive/flint-latest:free",
+                    "label": "Flint Latest (free)"
+                  },
+                  {
+                    "value": "recursive/flint-v1.1:free",
+                    "label": "Flint 1.1 (free)"
+                  },
+                  {
+                    "value": "z-ai/glm-5.4",
+                    "label": "GLM 5.4"
+                  },
+                  {
+                    "value": "amazon/ergo-1.0",
+                    "label": "Amazon Ergo"
+                  },
+                  {
+                    "value": "amazon/ergo-1.0:tee",
+                    "label": "Amazon Ergo (TEE)"
+                  },
+                  {
+                    "value": "scaledown/toolcall:free",
+                    "label": "Toolcall (free)"
+                  },
+                  {
+                    "value": "~google/gemini-carbon-latest",
+                    "label": "Gemini Carbon Latest"
+                  },
+                  {
+                    "value": "~google/gemini-neon-latest",
+                    "label": "Gemini Neon Latest"
+                  },
+                  {
+                    "value": "~moonshotai/kimi-pro-latest",
+                    "label": "Kimi Pro Latest"
+                  },
+                  {
+                    "value": "stepfun/step-5",
+                    "label": "Step 5"
+                  },
+                  {
+                    "value": "inclusionai/lingsante-3.1-air-vl",
+                    "label": "LingSante 3.1 Air VL"
+                  },
+                  {
+                    "value": "inclusionai/ling-3.2-air",
+                    "label": "Ling 3.2 Air"
+                  },
+                  {
+                    "value": "upstage/solar-mini-4-5",
+                    "label": "Solar Mini 4.5"
+                  },
+                  {
+                    "value": "upstage/solar-pro-4-contributor",
+                    "label": "Solar Pro 4 Contributor"
+                  },
+                  {
+                    "value": "xiaomi/mimo-v2.6-flash-mopd",
+                    "label": "MiMo-V2.6-Flash-MOPD"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling-2-mini",
+                    "label": "Inkling 2 Mini"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling-2-mini:tee",
+                    "label": "Inkling 2 Mini (TEE)"
+                  },
+                  {
+                    "value": "radixark/daisyrose-27b",
+                    "label": "DaisyRose 27B"
+                  },
+                  {
+                    "value": "google/gemini-4-neon",
+                    "label": "Gemini 4 Neon"
+                  },
+                  {
+                    "value": "openai/gpt-6.2-astra-pro",
+                    "label": "GPT-6.2 Astra Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6.2-astra",
+                    "label": "GPT-6.2 Astra"
+                  },
+                  {
+                    "value": "openai/gpt-6.2-sol-pro",
+                    "label": "GPT-6.2 Sol Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6.2-sol",
+                    "label": "GPT-6.2 Sol"
+                  },
+                  {
+                    "value": "tencent/hy4-flash",
+                    "label": "Hy4 flash"
+                  },
+                  {
+                    "value": "qwen/qwen4-max",
+                    "label": "Qwen4 Max"
+                  },
+                  {
+                    "value": "inclusionai/ling-3.2-flash",
+                    "label": "Ling 3.2 Flash"
+                  },
+                  {
+                    "value": "google/gemini-4-hydrogen",
+                    "label": "Gemini 4 Hydrogen"
+                  },
+                  {
+                    "value": "baidu/ernie-5.5-flash-preview",
+                    "label": "ERNIE-5.5-Flash-Preview"
+                  },
+                  {
+                    "value": "baidu/ernie-light-dt-1.0-intl",
+                    "label": "ERNIE-Light-DT-1.0"
+                  },
+                  {
+                    "value": "google/gemini-4-carbon",
+                    "label": "Gemini 4 Carbon"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling-2-small",
+                    "label": "Inkling 2 Small"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling-2-small:tee",
+                    "label": "Inkling 2 Small (TEE)"
+                  },
+                  {
+                    "value": "anthropic/claude-fable-5.2",
+                    "label": "Claude Fable 5.2"
+                  },
+                  {
+                    "value": "meta/muse-ember",
+                    "label": "Muse Ember"
+                  },
+                  {
+                    "value": "anthropic/claude-mythos-5.2",
+                    "label": "Claude Mythos 5.2"
+                  },
+                  {
+                    "value": "liquid/lfm-3-1.7b",
+                    "label": "LFM3-1.7B"
+                  },
+                  {
+                    "value": "liquid/lfm-3-1.7b:free",
+                    "label": "LFM3-1.7B (free)"
+                  },
+                  {
+                    "value": "kt/midm-k-3.0-pro",
+                    "label": "Mi:dm K 3.0 Pro"
+                  },
+                  {
+                    "value": "openrouter/auto",
+                    "label": "Auto Router"
+                  },
+                  {
+                    "value": "openrouter/auto-code",
+                    "label": "Auto Code"
+                  },
+                  {
+                    "value": "tencent/hy4",
+                    "label": "Hy4"
+                  },
+                  {
+                    "value": "motif-technologies/motif-3",
+                    "label": "Motif 3"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3-flashx-legal",
+                    "label": "GLM 5.3 FlashX Legal"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-cyber",
+                    "label": "GPT-5.6 Cyber"
+                  },
+                  {
+                    "value": "anthropic/claude-mythos-5",
+                    "label": "Claude Mythos 5"
+                  },
+                  {
+                    "value": "anthropic/claude-mythos-5.1",
+                    "label": "Claude Mythos 5.1"
+                  },
+                  {
+                    "value": "particle-ai/particle-1",
+                    "label": "Particle-1"
+                  },
+                  {
+                    "value": "openai/gpt-6.1-terra-pro",
+                    "label": "GPT-6.1 Terra Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6.1-terra",
+                    "label": "GPT-6.1 Terra"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k3.1-pro",
+                    "label": "Kimi K3.1 Pro"
+                  },
+                  {
+                    "value": "minimax/minimax-m3.1-flash",
+                    "label": "MiniMax M3.1 Flash"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash-1017",
+                    "label": "DeepSeek V4.1 Flash 1017"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4.1-flash-1017:tee",
+                    "label": "DeepSeek V4.1 Flash 1017 (TEE)"
+                  },
+                  {
+                    "value": "elorian/glimpse",
+                    "label": "Glimpse"
+                  },
+                  {
+                    "value": "reflection/beam-1.0-501b-a23b",
+                    "label": "Beam 1.0 501B A23B"
+                  },
+                  {
+                    "value": "prism-ml/ternary-bonsai-2-9b",
+                    "label": "Ternary Bonsai 2 9B"
+                  },
+                  {
+                    "value": "meta/muse-spark-open",
+                    "label": "Muse Spark Open"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3.5-super-vl",
+                    "label": "Nemotron 3.5 Super VL"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3.5-super-vl:free",
+                    "label": "Nemotron 3.5 Super VL (free)"
+                  },
+                  {
+                    "value": "liquid/lfm-2.5-24b-a2b",
+                    "label": "LFM2.5-24B-A2B"
+                  },
+                  {
+                    "value": "google/gemini-4-argon",
+                    "label": "Gemini 4 Argon"
+                  },
+                  {
+                    "value": "meta/muse-wonder",
+                    "label": "Muse Wonder"
+                  },
+                  {
+                    "value": "anthropic/claude-haiku-5.5",
+                    "label": "Claude Haiku 5.5"
+                  },
+                  {
+                    "value": "google/gemini-nano-banana-2.1",
+                    "label": "Nano Banana 2.1"
+                  },
+                  {
+                    "value": "mistralai/mistral-large-4-0",
+                    "label": "Mistral Large 4"
+                  },
+                  {
+                    "value": "inclusionai/ling-3.1-flash",
+                    "label": "Ling 3.1 Flash"
+                  },
+                  {
+                    "value": "openai/gpt-6.1-sol-pro",
+                    "label": "GPT-6.1 Sol Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6.1-sol",
+                    "label": "GPT-6.1 Sol"
+                  },
+                  {
+                    "value": "anthropic/claude-sonnet-5.5",
+                    "label": "Claude Sonnet 5.5"
+                  },
+                  {
+                    "value": "typesafe/jev-router",
+                    "label": "Jev Router"
+                  },
+                  {
+                    "value": "perceptron/perceptron-mk1.5",
+                    "label": "Perceptron Mk1.5"
+                  },
+                  {
+                    "value": "fireworks/ember-1",
+                    "label": "Ember-1"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3-prime",
+                    "label": "GLM 5.3 Prime"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-max-prime",
+                    "label": "Qwen3.8 Max Prime"
+                  },
+                  {
+                    "value": "aion-labs/aion-3.5-mini",
+                    "label": "Aion 3.5 Mini"
+                  },
+                  {
+                    "value": "aion-labs/aion-3.5",
+                    "label": "Aion 3.5"
+                  },
+                  {
+                    "value": "cohere/command-a-plus",
+                    "label": "Command A+"
+                  },
+                  {
+                    "value": "openai/gpt-6-luna-pro",
+                    "label": "GPT-6 Luna Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6-luna",
+                    "label": "GPT-6 Luna"
+                  },
+                  {
+                    "value": "openai/gpt-6-sol-pro",
+                    "label": "GPT-6 Sol Pro"
+                  },
+                  {
+                    "value": "openai/gpt-6-sol",
+                    "label": "GPT-6 Sol"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-5.5",
+                    "label": "Claude Opus 5.5"
+                  },
+                  {
+                    "value": "xiaomi/mimo-v2.6-pro-ultraspeed",
+                    "label": "MiMo-V2.6-Pro-UltraSpeed"
+                  },
+                  {
+                    "value": "xiaomi/mimo-v2.6-flash",
+                    "label": "MiMo-V2.6-Flash"
+                  },
+                  {
+                    "value": "xiaomi/mimo-v2.6-pro",
+                    "label": "MiMo-V2.6-Pro"
+                  },
+                  {
+                    "value": "x-ai/grok-4.7",
+                    "label": "Grok 4.7"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-omni-flash",
+                    "label": "Qwen3.8 Omni Flash"
+                  },
+                  {
+                    "value": "prism-ml/ternary-bonsai-2-27b",
+                    "label": "Ternary Bonsai 2 27B"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3-flashx",
+                    "label": "GLM 5.3 FlashX"
+                  },
+                  {
+                    "value": "~deepseek/deepseek-pro-latest",
+                    "label": "DeepSeek Pro Latest"
+                  },
+                  {
+                    "value": "~deepseek/deepseek-flash-latest",
+                    "label": "DeepSeek Flash Latest"
+                  },
+                  {
+                    "value": "~deepseek/deepseek-flash-latest:tee",
+                    "label": "DeepSeek Flash Latest (TEE)"
+                  },
+                  {
+                    "value": "~openai/gpt-astra-latest",
+                    "label": "GPT Astra Latest"
+                  },
+                  {
+                    "value": "~openai/gpt-sol-latest",
+                    "label": "GPT Sol Latest"
+                  },
+                  {
+                    "value": "~openai/gpt-terra-latest",
+                    "label": "GPT Terra Latest"
+                  },
+                  {
+                    "value": "~openai/gpt-luna-latest",
+                    "label": "GPT Luna Latest"
+                  },
+                  {
+                    "value": "sakana/fugu-ultra-v2",
+                    "label": "Fugu Ultra v2"
+                  },
+                  {
+                    "value": "sakana/fugu-max",
+                    "label": "Fugu Max"
+                  },
+                  {
+                    "value": "openai/gpt-6-astra",
+                    "label": "GPT-6 Astra"
+                  },
+                  {
+                    "value": "openai/gpt-6-astra-pro",
+                    "label": "GPT-6 Astra Pro"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-max-0902",
+                    "label": "Qwen3.8 Max (0902)"
+                  },
+                  {
+                    "value": "meta/muse-spark-1.3",
+                    "label": "Muse Spark 1.3"
+                  },
+                  {
+                    "value": "google/gemini-3.8-flash",
+                    "label": "Gemini 3.8 Flash"
+                  },
+                  {
+                    "value": "anthropic/claude-fable-5.1",
+                    "label": "Claude Fable 5.1"
+                  },
+                  {
+                    "value": "ibm-granite/granite-4.2-8b",
+                    "label": "Granite 4.2 8B"
+                  },
+                  {
+                    "value": "~z-ai/glm-flash-latest",
+                    "label": "GLM Flash Latest"
+                  },
+                  {
+                    "value": "~z-ai/glm-flash-latest:tee",
+                    "label": "GLM Flash Latest (TEE)"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-flash",
+                    "label": "Qwen3.8 Flash"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3-flash",
+                    "label": "GLM 5.3 Flash"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3-flash:tee",
+                    "label": "GLM 5.3 Flash (TEE)"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4-flash-vision-exp",
+                    "label": "DeepSeek V4 Flash Vision Exp"
+                  },
+                  {
+                    "value": "~z-ai/glm-latest",
+                    "label": "GLM Latest"
+                  },
+                  {
+                    "value": "~z-ai/glm-latest:free",
+                    "label": "GLM Latest (free)"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3",
+                    "label": "GLM 5.3"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3:free",
+                    "label": "GLM 5.3 (free)"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-27b",
+                    "label": "Qwen3.8 27B"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-27b:tee",
+                    "label": "Qwen3.8 27B (TEE)"
+                  },
+                  {
+                    "value": "google/gemini-3.7-flash",
+                    "label": "Gemini 3.7 Flash"
+                  },
+                  {
+                    "value": "bytedance-seed/seed-2-1-turbo",
+                    "label": "Seed 2.1 Turbo"
+                  },
+                  {
+                    "value": "qwen/qwen3.8-2.4t-a95b",
+                    "label": "Qwen3.8 2.4T A95B"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4-pro-0813",
+                    "label": "DeepSeek V4 Pro 0813"
+                  },
+                  {
+                    "value": "x-ai/grok-4.6",
+                    "label": "Grok 4.6"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3.5-lightning",
+                    "label": "Nemotron 3.5 Lightning"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3.5-lightning:free",
+                    "label": "Nemotron 3.5 Lightning (free)"
+                  },
+                  {
+                    "value": "sakana/sakana-namazu",
+                    "label": "Sakana Namazu"
+                  },
+                  {
+                    "value": "upstage/solar-pro4",
+                    "label": "Solar Pro 4"
+                  },
+                  {
+                    "value": "meta/muse-glimmer-30b",
+                    "label": "Muse Glimmer 30B"
+                  },
+                  {
+                    "value": "meta/muse-spark-1.2",
+                    "label": "Muse Spark 1.2"
+                  },
+                  {
+                    "value": "~deepseek/deepseek-v4-flash-latest",
+                    "label": "DeepSeek V4 Flash Latest"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4-flash-0731",
+                    "label": "DeepSeek V4 Flash 0731"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling-small",
+                    "label": "Inkling Small"
+                  },
+                  {
+                    "value": "qwen/qwen3.7-flash",
+                    "label": "Qwen3.7 Flash"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-5",
+                    "label": "Claude Opus 5"
+                  },
+                  {
+                    "value": "inclusionai/ling-3.0-flash",
+                    "label": "Ling 3.0 Flash"
+                  },
+                  {
+                    "value": "google/gemini-3.6-flash",
+                    "label": "Gemini 3.6 Flash"
+                  },
+                  {
+                    "value": "google/gemini-3.5-flash-lite",
+                    "label": "Gemini 3.5 Flash Lite"
+                  },
+                  {
+                    "value": "thinkingmachines/inkling",
+                    "label": "Inkling"
+                  },
+                  {
+                    "value": "openrouter/auto-beta",
+                    "label": "Auto Router (Beta)"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k3",
+                    "label": "Kimi K3"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k3:tee",
+                    "label": "Kimi K3 (TEE)"
+                  },
+                  {
+                    "value": "meta/muse-spark-1.1",
+                    "label": "Muse Spark 1.1"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-luna-pro",
+                    "label": "GPT-5.6 Luna Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-luna",
+                    "label": "GPT-5.6 Luna"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-terra-pro",
+                    "label": "GPT-5.6 Terra Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-terra",
+                    "label": "GPT-5.6 Terra"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-sol-pro",
+                    "label": "GPT-5.6 Sol Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.6-sol",
+                    "label": "GPT-5.6 Sol"
+                  },
+                  {
+                    "value": "x-ai/grok-4.5",
+                    "label": "Grok 4.5"
+                  },
+                  {
+                    "value": "~x-ai/grok-latest",
+                    "label": "Grok Latest"
+                  },
+                  {
+                    "value": "aion-labs/aion-3.0-mini",
+                    "label": "Aion-3.0-Mini"
+                  },
+                  {
+                    "value": "aion-labs/aion-3.0",
+                    "label": "Aion-3.0"
+                  },
+                  {
+                    "value": "anthropic/claude-sonnet-5",
+                    "label": "Claude Sonnet 5"
+                  },
+                  {
+                    "value": "sakana/fugu-ultra",
+                    "label": "Fugu Ultra"
+                  },
+                  {
+                    "value": "google/gemini-3-pro-image",
+                    "label": "Nano Banana Pro (Gemini 3 Pro Image)"
+                  },
+                  {
+                    "value": "z-ai/glm-5.2",
+                    "label": "GLM 5.2"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k2.7-code",
+                    "label": "Kimi K2.7 Code"
+                  },
+                  {
+                    "value": "~anthropic/claude-fable-latest",
+                    "label": "Claude Fable Latest"
+                  },
+                  {
+                    "value": "anthropic/claude-fable-5",
+                    "label": "Claude Fable 5"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3-ultra-550b-a55b",
+                    "label": "Nemotron 3 Ultra"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3-ultra-550b-a55b:free",
+                    "label": "Nemotron 3 Ultra (free)"
+                  },
+                  {
+                    "value": "qwen/qwen3.7-plus",
+                    "label": "Qwen3.7 Plus"
+                  },
+                  {
+                    "value": "minimax/minimax-m3",
+                    "label": "MiniMax M3"
+                  },
+                  {
+                    "value": "stepfun/step-3.7-flash",
+                    "label": "Step 3.7 Flash"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-4.8",
+                    "label": "Claude Opus 4.8"
+                  },
+                  {
+                    "value": "qwen/qwen3.7-max",
+                    "label": "Qwen3.7 Max"
+                  },
+                  {
+                    "value": "google/gemini-3.5-flash",
+                    "label": "Gemini 3.5 Flash"
+                  },
+                  {
+                    "value": "google/gemini-3.1-flash-lite",
+                    "label": "Gemini 3.1 Flash Lite"
+                  },
+                  {
+                    "value": "openai/gpt-chat-latest",
+                    "label": "GPT Chat Latest"
+                  },
+                  {
+                    "value": "x-ai/grok-4.3",
+                    "label": "Grok 4.3"
+                  },
+                  {
+                    "value": "mistralai/mistral-medium-3-5",
+                    "label": "Mistral Medium 3.5"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+                    "label": "Nemotron 3 Nano Omni (free)"
+                  },
+                  {
+                    "value": "~anthropic/claude-haiku-latest",
+                    "label": "Claude Haiku Latest"
+                  },
+                  {
+                    "value": "~openai/gpt-mini-latest",
+                    "label": "GPT Mini Latest"
+                  },
+                  {
+                    "value": "~google/gemini-pro-latest",
+                    "label": "Gemini Pro Latest"
+                  },
+                  {
+                    "value": "~moonshotai/kimi-latest",
+                    "label": "Kimi Latest"
+                  },
+                  {
+                    "value": "~moonshotai/kimi-latest:tee",
+                    "label": "Kimi Latest (TEE)"
+                  },
+                  {
+                    "value": "~google/gemini-flash-latest",
+                    "label": "Gemini Flash Latest"
+                  },
+                  {
+                    "value": "~anthropic/claude-sonnet-latest",
+                    "label": "Claude Sonnet Latest"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-plus-20260420",
+                    "label": "Qwen3.5 Plus 2026-04-20"
+                  },
+                  {
+                    "value": "qwen/qwen3.6-flash",
+                    "label": "Qwen3.6 Flash"
+                  },
+                  {
+                    "value": "qwen/qwen3.6-35b-a3b",
+                    "label": "Qwen3.6 35B A3B"
+                  },
+                  {
+                    "value": "qwen/qwen3.6-27b",
+                    "label": "Qwen3.6 27B"
+                  },
+                  {
+                    "value": "qwen/qwen3.6-27b:tee",
+                    "label": "Qwen3.6 27B (TEE)"
+                  },
+                  {
+                    "value": "openai/gpt-5.5-pro",
+                    "label": "GPT-5.5 Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.5",
+                    "label": "GPT-5.5"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4-pro",
+                    "label": "DeepSeek V4 Pro 0423"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v4-flash",
+                    "label": "DeepSeek V4 Flash 0423"
+                  },
+                  {
+                    "value": "~anthropic/claude-opus-latest",
+                    "label": "Claude Opus Latest"
+                  },
+                  {
+                    "value": "openrouter/pareto-code",
+                    "label": "Pareto Code Router"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k2.6",
+                    "label": "Kimi K2.6"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-4.7",
+                    "label": "Claude Opus 4.7"
+                  },
+                  {
+                    "value": "z-ai/glm-5.1",
+                    "label": "GLM 5.1"
+                  },
+                  {
+                    "value": "z-ai/glm-5.1:tee",
+                    "label": "GLM 5.1 (TEE)"
+                  },
+                  {
+                    "value": "google/gemma-4-26b-a4b-it",
+                    "label": "Gemma 4 26B A4B "
+                  },
+                  {
+                    "value": "google/gemma-4-26b-a4b-it:free",
+                    "label": "Gemma 4 26B A4B  (free)"
+                  },
+                  {
+                    "value": "google/gemma-4-26b-a4b-it:tee",
+                    "label": "Gemma 4 26B A4B  (TEE)"
+                  },
+                  {
+                    "value": "google/gemma-4-31b-it",
+                    "label": "Gemma 4 31B"
+                  },
+                  {
+                    "value": "google/gemma-4-31b-it:free",
+                    "label": "Gemma 4 31B (free)"
+                  },
+                  {
+                    "value": "google/gemma-4-31b-it:tee",
+                    "label": "Gemma 4 31B (TEE)"
+                  },
+                  {
+                    "value": "qwen/qwen3.6-plus",
+                    "label": "Qwen3.6 Plus"
+                  },
+                  {
+                    "value": "z-ai/glm-5v-turbo",
+                    "label": "GLM 5V Turbo"
+                  },
+                  {
+                    "value": "x-ai/grok-4.20",
+                    "label": "Grok 4.20"
+                  },
+                  {
+                    "value": "rekaai/reka-edge",
+                    "label": "Reka Edge"
+                  },
+                  {
+                    "value": "minimax/minimax-m2.7",
+                    "label": "MiniMax M2.7"
+                  },
+                  {
+                    "value": "openai/gpt-5.4-nano",
+                    "label": "GPT-5.4 Nano"
+                  },
+                  {
+                    "value": "openai/gpt-5.4-mini",
+                    "label": "GPT-5.4 Mini"
+                  },
+                  {
+                    "value": "mistralai/mistral-small-2603",
+                    "label": "Mistral Small 4"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3-super-120b-a12b",
+                    "label": "Nemotron 3 Super"
+                  },
+                  {
+                    "value": "bytedance-seed/seed-2.0-lite",
+                    "label": "Seed-2.0-Lite"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-9b",
+                    "label": "Qwen3.5-9B"
+                  },
+                  {
+                    "value": "openai/gpt-5.4-pro",
+                    "label": "GPT-5.4 Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.4",
+                    "label": "GPT-5.4"
+                  },
+                  {
+                    "value": "google/gemini-3.1-flash-lite-preview",
+                    "label": "Gemini 3.1 Flash Lite Preview"
+                  },
+                  {
+                    "value": "bytedance-seed/seed-2.0-mini",
+                    "label": "Seed-2.0-Mini"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-35b-a3b",
+                    "label": "Qwen3.5-35B-A3B"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-27b",
+                    "label": "Qwen3.5-27B"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-27b:tee",
+                    "label": "Qwen3.5-27B (TEE)"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-122b-a10b",
+                    "label": "Qwen3.5-122B-A10B"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-flash-02-23",
+                    "label": "Qwen3.5-Flash"
+                  },
+                  {
+                    "value": "google/gemini-3.1-pro-preview-customtools",
+                    "label": "Gemini 3.1 Pro Preview Custom Tools"
+                  },
+                  {
+                    "value": "openai/gpt-5.3-codex",
+                    "label": "GPT-5.3-Codex"
+                  },
+                  {
+                    "value": "aion-labs/aion-2.0",
+                    "label": "Aion-2.0"
+                  },
+                  {
+                    "value": "google/gemini-3.1-pro-preview",
+                    "label": "Gemini 3.1 Pro Preview"
+                  },
+                  {
+                    "value": "anthropic/claude-sonnet-4.6",
+                    "label": "Claude Sonnet 4.6"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-plus-02-15",
+                    "label": "Qwen3.5 Plus 2026-02-15"
+                  },
+                  {
+                    "value": "qwen/qwen3.5-397b-a17b",
+                    "label": "Qwen3.5 397B A17B"
+                  },
+                  {
+                    "value": "minimax/minimax-m2.5",
+                    "label": "MiniMax M2.5"
+                  },
+                  {
+                    "value": "z-ai/glm-5",
+                    "label": "GLM 5"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-4.6",
+                    "label": "Claude Opus 4.6"
+                  },
+                  {
+                    "value": "qwen/qwen3-coder-next",
+                    "label": "Qwen3 Coder Next"
+                  },
+                  {
+                    "value": "openrouter/free",
+                    "label": "Free Models Router"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k2.5",
+                    "label": "Kimi K2.5"
+                  },
+                  {
+                    "value": "openai/gpt-audio",
+                    "label": "GPT Audio"
+                  },
+                  {
+                    "value": "openai/gpt-audio-mini",
+                    "label": "GPT Audio Mini"
+                  },
+                  {
+                    "value": "z-ai/glm-4.7-flash",
+                    "label": "GLM 4.7 Flash"
+                  },
+                  {
+                    "value": "openai/gpt-5.2-codex",
+                    "label": "GPT-5.2-Codex"
+                  },
+                  {
+                    "value": "z-ai/glm-4.7",
+                    "label": "GLM 4.7"
+                  },
+                  {
+                    "value": "google/gemini-3-flash-preview",
+                    "label": "Gemini 3 Flash Preview"
+                  },
+                  {
+                    "value": "nvidia/nemotron-3-nano-30b-a3b",
+                    "label": "Nemotron 3 Nano 30B A3B"
+                  },
+                  {
+                    "value": "openai/gpt-5.2-chat",
+                    "label": "GPT-5.2 Chat"
+                  },
+                  {
+                    "value": "openai/gpt-5.2-pro",
+                    "label": "GPT-5.2 Pro"
+                  },
+                  {
+                    "value": "openai/gpt-5.2",
+                    "label": "GPT-5.2"
+                  },
+                  {
+                    "value": "relace/relace-search",
+                    "label": "Relace Search"
+                  },
+                  {
+                    "value": "z-ai/glm-4.6v",
+                    "label": "GLM 4.6V"
+                  },
+                  {
+                    "value": "openai/gpt-5.1-codex-max",
+                    "label": "GPT-5.1-Codex-Max"
+                  },
+                  {
+                    "value": "amazon/nova-2-lite-v1",
+                    "label": "Nova 2 Lite"
+                  },
+                  {
+                    "value": "mistralai/ministral-14b-2512",
+                    "label": "Ministral 3 14B 2512"
+                  },
+                  {
+                    "value": "mistralai/ministral-8b-2512",
+                    "label": "Ministral 3 8B 2512"
+                  },
+                  {
+                    "value": "mistralai/ministral-3b-2512",
+                    "label": "Ministral 3 3B 2512"
+                  },
+                  {
+                    "value": "mistralai/mistral-large-2512",
+                    "label": "Mistral Large 3 2512"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v3.2",
+                    "label": "DeepSeek V3.2"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-4.5",
+                    "label": "Claude Opus 4.5"
+                  },
+                  {
+                    "value": "openai/gpt-5.1",
+                    "label": "GPT-5.1"
+                  },
+                  {
+                    "value": "openai/gpt-5.1-codex",
+                    "label": "GPT-5.1-Codex"
+                  },
+                  {
+                    "value": "openai/gpt-5.1-codex-mini",
+                    "label": "GPT-5.1-Codex-Mini"
+                  },
+                  {
+                    "value": "mistralai/voxtral-small-24b-2507",
+                    "label": "Voxtral Small 24B 2507"
+                  },
+                  {
+                    "value": "openai/gpt-oss-safeguard-20b",
+                    "label": "gpt-oss-safeguard-20b"
+                  },
+                  {
+                    "value": "anthropic/claude-haiku-4.5",
+                    "label": "Claude Haiku 4.5"
+                  },
+                  {
+                    "value": "qwen/qwen3-vl-8b-instruct",
+                    "label": "Qwen3 VL 8B Instruct"
+                  },
+                  {
+                    "value": "qwen/qwen3-vl-30b-a3b-instruct",
+                    "label": "Qwen3 VL 30B A3B Instruct"
+                  },
+                  {
+                    "value": "z-ai/glm-4.6",
+                    "label": "GLM 4.6"
+                  },
+                  {
+                    "value": "anthropic/claude-sonnet-4.5",
+                    "label": "Claude Sonnet 4.5"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v3.2-exp",
+                    "label": "DeepSeek V3.2 Exp"
+                  },
+                  {
+                    "value": "qwen/qwen3-vl-235b-a22b-instruct",
+                    "label": "Qwen3 VL 235B A22B Instruct"
+                  },
+                  {
+                    "value": "deepseek/deepseek-v3.1-terminus",
+                    "label": "DeepSeek V3.1 Terminus"
+                  },
+                  {
+                    "value": "qwen/qwen3-coder-flash",
+                    "label": "Qwen3 Coder Flash"
+                  },
+                  {
+                    "value": "qwen/qwen3-next-80b-a3b-instruct",
+                    "label": "Qwen3 Next 80B A3B Instruct"
+                  },
+                  {
+                    "value": "deepseek/deepseek-chat-v3.1",
+                    "label": "DeepSeek V3.1"
+                  },
+                  {
+                    "value": "openai/gpt-5",
+                    "label": "GPT-5"
+                  },
+                  {
+                    "value": "openai/gpt-5-mini",
+                    "label": "GPT-5 Mini"
+                  },
+                  {
+                    "value": "openai/gpt-5-nano",
+                    "label": "GPT-5 Nano"
+                  },
+                  {
+                    "value": "openai/gpt-oss-120b",
+                    "label": "gpt-oss-120b"
+                  },
+                  {
+                    "value": "openai/gpt-oss-20b",
+                    "label": "gpt-oss-20b"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-4.1",
+                    "label": "Claude Opus 4.1"
+                  },
+                  {
+                    "value": "mistralai/codestral-2508",
+                    "label": "Codestral 2508"
+                  },
+                  {
+                    "value": "qwen/qwen3-coder-30b-a3b-instruct",
+                    "label": "Qwen3 Coder 30B A3B Instruct"
+                  },
+                  {
+                    "value": "qwen/qwen3-30b-a3b-instruct-2507",
+                    "label": "Qwen3 30B A3B Instruct 2507"
+                  },
+                  {
+                    "value": "z-ai/glm-4.5-air",
+                    "label": "GLM 4.5 Air"
+                  },
+                  {
+                    "value": "qwen/qwen3-coder",
+                    "label": "Qwen3 Coder 480B A35B"
+                  },
+                  {
+                    "value": "google/gemini-2.5-flash-lite",
+                    "label": "Gemini 2.5 Flash Lite"
+                  },
+                  {
+                    "value": "qwen/qwen3-235b-a22b-2507",
+                    "label": "Qwen3 235B A22B Instruct 2507"
+                  },
+                  {
+                    "value": "mistralai/mistral-small-3.2-24b-instruct",
+                    "label": "Mistral Small 3.2 24B"
+                  },
+                  {
+                    "value": "google/gemini-2.5-pro-preview",
+                    "label": "Gemini 2.5 Pro Preview 06-05"
+                  },
+                  {
+                    "value": "deepseek/deepseek-r1-0528",
+                    "label": "R1 0528"
+                  },
+                  {
+                    "value": "qwen/qwen3-30b-a3b",
+                    "label": "Qwen3 30B A3B"
+                  },
+                  {
+                    "value": "qwen/qwen3-14b",
+                    "label": "Qwen3 14B"
+                  },
+                  {
+                    "value": "qwen/qwen3-32b",
+                    "label": "Qwen3 32B"
+                  },
+                  {
+                    "value": "openai/gpt-4.1",
+                    "label": "GPT-4.1"
+                  },
+                  {
+                    "value": "openai/gpt-4.1-mini",
+                    "label": "GPT-4.1 Mini"
+                  },
+                  {
+                    "value": "openai/gpt-4.1-nano",
+                    "label": "GPT-4.1 Nano"
+                  },
+                  {
+                    "value": "meta-llama/llama-4-maverick",
+                    "label": "Llama 4 Maverick"
+                  },
+                  {
+                    "value": "meta-llama/llama-4-scout",
+                    "label": "Llama 4 Scout"
+                  },
+                  {
+                    "value": "deepseek/deepseek-chat-v3-0324",
+                    "label": "DeepSeek V3 0324"
+                  },
+                  {
+                    "value": "mistralai/mistral-small-3.1-24b-instruct",
+                    "label": "Mistral Small 3.1 24B"
+                  },
+                  {
+                    "value": "google/gemma-3-12b-it",
+                    "label": "Gemma 3 12B"
+                  },
+                  {
+                    "value": "cohere/command-a",
+                    "label": "Command A"
+                  },
+                  {
+                    "value": "google/gemma-3-27b-it",
+                    "label": "Gemma 3 27B"
+                  },
+                  {
+                    "value": "qwen/qwen-plus",
+                    "label": "Qwen-Plus"
+                  },
+                  {
+                    "value": "deepseek/deepseek-chat",
+                    "label": "DeepSeek V3"
+                  },
+                  {
+                    "value": "cohere/command-r7b-12-2024",
+                    "label": "Command R7B (12-2024)"
+                  },
+                  {
+                    "value": "meta-llama/llama-3.3-70b-instruct",
+                    "label": "Llama 3.3 70B Instruct"
+                  },
+                  {
+                    "value": "amazon/nova-lite-v1",
+                    "label": "Nova Lite 1.0"
+                  },
+                  {
+                    "value": "amazon/nova-micro-v1",
+                    "label": "Nova Micro 1.0"
+                  },
+                  {
+                    "value": "amazon/nova-pro-v1",
+                    "label": "Nova Pro 1.0"
+                  },
+                  {
+                    "value": "openai/gpt-4o-2024-11-20",
+                    "label": "GPT-4o (2024-11-20)"
+                  },
+                  {
+                    "value": "qwen/qwen-2.5-72b-instruct",
+                    "label": "Qwen2.5 72B Instruct"
+                  },
+                  {
+                    "value": "cohere/command-r-08-2024",
+                    "label": "Command R (08-2024)"
+                  },
+                  {
+                    "value": "cohere/command-r-plus-08-2024",
+                    "label": "Command R+ (08-2024)"
+                  },
+                  {
+                    "value": "openai/gpt-4o-2024-08-06",
+                    "label": "GPT-4o (2024-08-06)"
+                  },
+                  {
+                    "value": "meta-llama/llama-3.1-70b-instruct",
+                    "label": "Llama 3.1 70B Instruct"
+                  },
+                  {
+                    "value": "meta-llama/llama-3.1-8b-instruct",
+                    "label": "Llama 3.1 8B Instruct"
+                  },
+                  {
+                    "value": "mistralai/mistral-nemo",
+                    "label": "Mistral Nemo"
+                  },
+                  {
+                    "value": "openai/gpt-4o-mini",
+                    "label": "GPT-4o-mini"
+                  },
+                  {
+                    "value": "openai/gpt-4o-mini-2024-07-18",
+                    "label": "GPT-4o-mini (2024-07-18)"
+                  },
+                  {
+                    "value": "openai/gpt-4o",
+                    "label": "GPT-4o"
+                  },
+                  {
+                    "value": "openai/gpt-4o-2024-05-13",
+                    "label": "GPT-4o (2024-05-13)"
+                  },
+                  {
+                    "value": "",
+                    "label": "Other model..."
+                  }
+                ]
+              },
+              {
+                "id": "model-other",
+                "name": "model-other",
+                "label": "Other model name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Model name, as OpenCode spells it",
+                "help": "OpenCode checks this name on its first run"
+              },
+              {
+                "id": "effort",
+                "name": "effort",
+                "label": "Effort",
+                "kind": "choice",
+                "value": [
+                  "default"
+                ],
+                "choices": [
+                  {
+                    "value": "default",
+                    "label": "Engine default"
+                  },
+                  {
+                    "value": "none",
+                    "label": "none"
+                  },
+                  {
+                    "value": "low",
+                    "label": "low"
+                  },
+                  {
+                    "value": "high",
+                    "label": "high"
+                  },
+                  {
+                    "value": "max",
+                    "label": "max"
+                  }
+                ],
+                "help": "Engine default lets OpenCode decide. Higher is slower and costs more"
+              },
+              {
+                "id": "key",
+                "name": "key",
+                "label": "Key",
+                "kind": "choice",
+                "value": [
+                  "openrouter"
+                ],
+                "choices": [
+                  {
+                    "value": "openrouter",
+                    "label": "The openrouter key, added 2026-11-22"
+                  },
+                  {
+                    "value": "",
+                    "label": "Paste a new key"
+                  }
+                ]
+              },
+              {
+                "id": "key-value",
+                "name": "key-value",
+                "label": "The key",
+                "kind": "secret",
+                "value": [
+                  ""
+                ],
+                "placeholder": "Paste the key here",
+                "help": "Kept with the Hub's keys and logins when you add the preset"
+              },
+              {
+                "id": "description",
+                "name": "description",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  ""
+                ],
+                "placeholder": "deepseek/deepseek-v4.1-flash on OpenRouter",
+                "help": "What people and chats call it. Left empty, it is the name shown"
+              },
+              {
+                "id": "room",
+                "name": "room",
+                "label": "Context size",
+                "kind": "number",
+                "value": [
+                  "200000"
+                ],
+                "unit": "tokens",
+                "min": 1,
+                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              }
+            ],
+            "submit": {
+              "id": "add",
+              "type": "press",
+              "label": "Add preset",
+              "path": "/presets/add",
+              "fields": {
+                "version": [
+                  "7e99cb9a2299a65d"
+                ],
+                "person-label-1": [
+                  "Sam"
+                ],
+                "person-label-2": [
+                  "Robin"
+                ],
+                "setup-label-78f1924ecb68ef62": [
+                  "Claude Code opus"
+                ],
+                "setup-label-8815241206f91da3": [
+                  "Everyday helper (OpenRouter, pay as you go)"
+                ],
+                "setup-label-2a1518ef00dd4897": [
+                  "Codex gpt-5.5"
+                ],
+                "from-add": [
+                  "yes"
+                ],
+                "engine": [
+                  "opencode"
+                ],
+                "pays": [
+                  "key"
+                ]
+              },
+              "style": "primary"
+            }
+          },
+          "efforts": [
+            {
+              "model": "deepseek/deepseek-v4.1-flash",
+              "choices": [
+                {
+                  "value": "default",
+                  "label": "Engine default"
+                },
+                {
+                  "value": "none",
+                  "label": "none"
+                },
+                {
+                  "value": "low",
+                  "label": "low"
+                },
+                {
+                  "value": "high",
+                  "label": "high"
+                },
+                {
+                  "value": "max",
+                  "label": "max"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

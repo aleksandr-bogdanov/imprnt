@@ -240,7 +240,6 @@ export const MAC_LINES = {
   macColSet: board("Set"),
   macLogins: board("Logins"),
   macHeldOn: board("Held on"),
-  macUsedBy: board("Used by"),
   macTurns: board("Turns"),
   macTokens: board("Tokens"),
   macLoginBroken: board("Login broken"),
@@ -251,7 +250,6 @@ export const MAC_LINES = {
   macSignInWaits: board("Waiting for the machine to open the sign-in"),
   macDone: board("Done"),
   macValueOf: board("The value of {what}"),
-  macEveryMachine: board("Every machine"),
 
   // People (MA24): the household's people as a table, a person in the inspector, a person added in a sheet.
   macColApp: board("App"),
@@ -267,8 +265,23 @@ export const MAC_LINES = {
   macEachChat: board("Each chat"),
 
   // Open Quickly (MA14): a chat or a page by a few letters of its name.
-  macOpenQuicklyPrompt: board("Go to a chat or a page"),
+  macOpenQuicklyPrompt: board("Go to a chat, a page or a setting"),
   macNoMatch: board("No match"),
+
+  // Agent presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
+  macColPays: board("Pays"),
+  macColEffort: board("Effort"),
+  macColChats: board("Chats"),
+  macColDefault: board("Default"),
+  macPaysPlan: board("Plan"),
+  macPaysKey: board("Key"),
+  macUsedBy: board("Used by"),
+  macAddPreset: board("Add Preset"),
+  macSave: board("Save"),
+
+  // Hub settings (MA24): one form of the Board's Chats, Household and Advanced settings.
+  macCommon: board("Common"),
+  macResetToDefault: board("Reset to Default"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("Program"),
