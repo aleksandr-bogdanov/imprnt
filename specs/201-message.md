@@ -106,6 +106,7 @@ flowchart TD
 - The posted answer excludes **reasoning**, including a leading `<thinking>…</thinking>` block sent as answer text. An unclosed reasoning block stays out too. If no answer remains, the **empty answer** becomes a line that says so. ✅ `MS19`
 - **If** a post fails, the Hub **keeps trying while the chat and its channel exist**. The first wait is 30 s, and each wait doubles, to at most 15 minutes. ⚠️ `MS20`
 - After **5** failed tries, one line tells the person, in that chat or their entry chat, and the card says **"Answer not delivered yet."** The tries go on. ⚠️ `MS21`
+- **If** the platform refuses a post for **its own form**, such as Discord's Invalid Form Body, no later try can land it. The post is kept undelivered, **tried no more**, and holds up nothing behind it. One short line takes its place in its chat: **"A Hub message could not be posted here."** **If** that line is refused too, it is only logged, and no line follows it. ✅ `MS33`
 - Parts arrive in order. Nothing overtakes a part that is not delivered yet. ✅ `MS22`
 - The Hub's own lines are **small grey lines** on Discord, with a **bold lead** when they matter. On Telegram they are plain short lines. ✅ `MS23`
 
@@ -146,6 +147,7 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | 5 failed tries | An answer in {chat} is stuck: {cause}. Still trying. | `MS21` |
 | 5 tries, the post may have landed | An answer in {chat} may show twice: {cause}. | `MS21` |
 | Card, not delivered | **Answer not delivered yet.** the answer is kept in the Hub and it keeps being tried | `MS21` |
+| A post refused for its form | A Hub message could not be posted here. | `MS33` |
 | Board, late stamp | **A late message**: A message has waited longer than its person's limit. | `MS07` |
 | Board, no reason | **A wait with no known reason**: A message is waiting and the Hub found no known reason for it. | `MS17` |
 
@@ -195,5 +197,6 @@ The build turns each of these into an automated test.
 - 5% of the model's context → 5% of the preset's room, `MS11` (30 Nov)
 - A refused key shown with the plan's Login refused line, and a refused effort with no line of its own → the Key refused and Effort refused lines, `MS15` (4 Dec)
 - A person's Discord and Telegram accounts → one account on one chat app, [`IH26`](200-install-hub.md) (3 Dec)
+- Every failed post tried again with no end → a post refused for its own form tried no more, with one line in its place, `MS20` `MS33` (21 Dec)
 
 </details>

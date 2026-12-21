@@ -589,6 +589,7 @@ const LINES = {
   lineFileArrived: board("{kind} has arrived. It goes with your next message."),
   lineNotDelivered: board("An answer in {chat} is stuck: {cause}. Still trying."),
   lineMaybeLanded: board("An answer in {chat} may show twice: {cause}."),
+  linePostRefused: board("A Hub message could not be posted here."),
   lineOutage: board("The Hub was down from {start} to {end}. Telegram messages you sent between {start} and {lost} may be lost, so send them again."),
   lineStranger: board("Someone outside the household wrote to the bot on {platform}: {name}. They got no answer."),
   leadAlarm: board("Alarm:"),

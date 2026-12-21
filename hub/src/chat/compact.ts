@@ -329,7 +329,8 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     saved = h.saved;
     await sql.begin(async (tx) => {
       await h.cover(tx);
-      await harvestEnded(tx, d.machine, chat, null, clock.now());
+      // Notes saved have their Saved line (HV13); a chat whose last harvest failed hears this one worked (HV41).
+      if ((await harvestEnded(tx, d.machine, chat, null, clock.now())) && !saved.length) await say({ ...d, sql: tx }, chat, "lineHarvestAfterAll");
       // A handover the gate holds is written later from these notes, with no second harvest.
       await stepTo(tx, r, "harvesting", { saved });
     });

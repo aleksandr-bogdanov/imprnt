@@ -206,10 +206,11 @@ export async function chatsToPost(sql: SQL): Promise<number[]> {
 /**
  * Posts what is stored in one chat, oldest first. A failed post is tried again after a wait that starts at Retry start
  * and doubles to Retry most, with no end (MS20), and nothing in its chat overtakes it (MS22). A post the platform refused
- * for its own form is refused the same way at every try, so it is kept undelivered, tried no more, and holds up nothing
- * behind it. During its person's quiet hours only answers to that person's own messages and the line types they marked
- * important go; the rest wait, unchanged, for the end (X26). The clock is read after each request: a post is delivered when the platform took it,
- * and its next try waits from when it failed (MS04 MS20).
+ * for its own form is refused the same way at every try, so it is kept undelivered, tried no more, holds up nothing
+ * behind it, and a line in its chat takes its place (MS33). During its person's quiet hours only answers to that
+ * person's own messages and the line types they marked important go; the rest wait, unchanged, for the end (X26). The
+ * clock is read after each request: a post is delivered when the platform took it, and its next try waits from when it
+ * failed (MS04 MS20).
  */
 export async function postChat(deps: PostDeps, id: number): Promise<void> {
   const { sql, clock } = deps;
@@ -227,7 +228,16 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     if (new Date(p.next_try_at) > clock.now()) break;
     const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage" })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
-      if (!r.ok) { await sql`update posts set tries = ${r.tries}, next_try_at = ${r.next}, cause = ${r.cause}, unsure = ${p.unsure || r.unsure}, refused_at = ${r.refused ? r.at : null} where id = ${p.id}`; return r.refused ? "refused" : undefined; }
+      if (!r.ok && r.refused) {
+        // The chat hears a message is missing, in a short line of the catalog's. That line refused too is only logged,
+        // so no refusal stores another (MS33).
+        await sql.begin(async (tx) => {
+          await tx`update posts set tries = ${r.tries}, cause = ${r.cause}, unsure = ${p.unsure || r.unsure}, refused_at = ${r.at} where id = ${p.id}`;
+          if (p.kind !== "linePostRefused") await storeLine(tx, app, chat, "linePostRefused", {}, r.at);
+        });
+        return "refused";
+      }
+      if (!r.ok) { await sql`update posts set tries = ${r.tries}, next_try_at = ${r.next}, cause = ${r.cause}, unsure = ${p.unsure || r.unsure} where id = ${p.id}`; return; }
       await sql.begin(async (tx) => {
         await tx`update posts set delivered_at = ${r.at}, platform_id = ${r.id} where id = ${p.id}`;
         if (p.message !== null) {

@@ -42,7 +42,7 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
   r.kind === "council" ? line("talkCouncil", { label: r.council_label ?? "", question: r.council_question ?? "" }) : r.text;
 
 /** The harvest's own lines, which say nothing of a person: a harvest that read them would find new talk in its own report (HV07). */
-export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing",
+export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing", "lineHarvestAfterAll",
   "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
 /** The Hub's posts a harvest never reads. */
@@ -132,15 +132,18 @@ export async function sizeOf(sql: SQL, chat: { id: number; size: number | string
 /**
  * A harvest of a chat has ended, in the caller's transaction: one that worked clears the chat's failure and its Board
  * error; one that failed keeps its reason, and whether the next harvest tries again, with an error on the Board, which
- * on a failure that needs a person carries Try again, until a later harvest of the chat works (HV22 HV36 X06).
+ * on a failure that needs a person carries Try again, until a later harvest of the chat works (HV22 HV36 X06). Gives
+ * the failure the chat held before, so a harvest that works after one can say so (HV41).
  */
-export async function harvestEnded(tx: SQL, machine: string, chat: ChatRow, failure: HarvestFailure | null, at: Date): Promise<void> {
+export async function harvestEnded(tx: SQL, machine: string, chat: ChatRow, failure: HarvestFailure | null, at: Date): Promise<HarvestFailure | null> {
+  const before = ((await tx`select harvest_failed from chats where id = ${chat.id}`)[0]?.harvest_failed ?? null) as HarvestFailure | null;
   await tx`update chats set harvest_failed = ${failure ? { ...failure, at: at.toISOString() } : null} where id = ${chat.id}`;
   // A chat's error may have been raised on the machine it ran on before: one chat, one error.
   await tx`delete from warnings where kind = 'harvest-failed' and key like ${`%/harvest-failed:${chat.id}`} and machine <> ${machine}`;
   await settleWarnings(tx, machine, ["harvest-failed"], failure ? [{ kind: "harvest-failed", subject: String(chat.id),
     what: { key: "harvestFailedWarning", slots: { chat: chat.name, reason: { key: failure.key, ...(failure.slots ? { slots: failure.slots } : {}) } } },
     todo: { key: failure.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson" }, facts: [] }] : [], at, String(chat.id));
+  return before;
 }
 
 /** The model a person's chats are harvested with: their harvest model, else each chat's own (HV31). */

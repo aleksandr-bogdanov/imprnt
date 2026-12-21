@@ -112,9 +112,12 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
   if (h.end === "failed") return void await failed(d, chat, r, h.failure ?? { key: "harvestWhyNoFinish", again: true }, h.said);
   await d.sql.begin(async (tx) => {
     await h.cover(tx);
-    await harvestEnded(tx, d.machine, chat, null, d.clock.now());
+    const failedBefore = await harvestEnded(tx, d.machine, chat, null, d.clock.now());
     await done(tx, r, d.clock.now());
+    // Notes saved have their Saved line (HV13). Else a person who asked hears there was nothing (HV14), and a chat whose
+    // last word was a failure hears this one worked (HV41).
     if (!h.saved.length && asked) await say({ ...d, sql: tx }, chat, "lineHarvestNothing");
+    else if (!h.saved.length && failedBefore) await say({ ...d, sql: tx }, chat, "lineHarvestAfterAll");
   });
 }
 
