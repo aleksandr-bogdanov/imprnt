@@ -79,7 +79,7 @@ flowchart TD
 ## Where does it live, and how do I start it?
 
 - **The Hub** owns chats. It makes the Discord channel, binds the agent, archives, reopens and deletes. **imprnt Core** takes no part, and vault notes stay as they are.
-- **In any chat, in plain words:** "make a chat about recipes", "archive this chat", "compact this chat", "delete the recipes chat", "reconnect the recipes chat". The chat's model reads the request and asks the Hub to make, archive, reopen, compact, reconnect or delete. This is the model's call, never a fixed phrase the code matches.
+- **In any chat, in plain words:** "make a chat about recipes", "archive this chat", "rename this chat to car", "compact this chat", "delete the recipes chat", "reconnect the recipes chat". The chat's model reads the request and asks the Hub to make, archive, reopen, rename, compact, reconnect or delete. This is the model's call, never a fixed phrase the code matches.
 - **When** a Hub tool says no or finds nothing, such as no chat by the name asked, its answer tells the chat **never to search the Hub's files, database or source for why**: what its own next call cannot put right, it **says to the person and asks**. A fresh session's start text says the same: the Hub's own files, database and source are not for a chat to investigate. ✅ `CH62`
 - **Discord by hand:** see [What if someone changes a chat in Discord?](#what-if-someone-changes-a-chat-in-discord).
 - **A handover:** if the person asks to carry the current talk over, General writes it into the request. The preview shows it before anyone presses Approve.
@@ -106,12 +106,13 @@ flowchart TD
 
 ## How are chats named?
 
-- A name shaped like an agent number, such as **#7**, is refused on creation, a Discord rename, and a channel made by hand. A rename is put back; a hand-made channel stays unbound until renamed. ✅ `AM02`
+- A name shaped like an agent number, such as **#7**, is refused on creation, a rename in words, a Discord rename, and a channel made by hand. A rename is put back; a hand-made channel stays unbound until renamed. ✅ `AM02`
 
 - Chat names are **unique in the household**: no 2 chats, of one person or of 2 people, have the same name. The one exception is the Discord Generals, which are all called General (`CH58`). ✅ `CH54`
 - 2 names are the same when they differ only in **case** and in what Discord adds to a channel name: **dashes** for spaces, and **emoji**. "Recipes", "recipes" and "🍲-recipes" are one name. ✅ `CH54`
 - **If** a new chat is asked with a name another chat uses, the preview proposes the **next free name** with a number ("Recipes 2") and says why. The person can change it with a correction, which follows the same rule. ✅ `CH55`
 - **If** a channel made **by hand** has a name another chat uses, the Hub adds the next free number to the channel's name. General says so. When Discord refuses for good to rename it, the channel stays unbound and General says so once; the Hub asks Discord again only when the channel is renamed again, and binds it as it is once no other chat uses its name. ✅ `CH56`
+- **When** a person asks in words, in any of their chats, to **rename** one of their chats, this one or another by its name, the Hub renames it **at once, with no question**, as an archive is (`CH10`): its Discord channel takes the new name, and the chat, the Board and General use it. An archived chat is renamed too and stays archived. A name another chat uses gets the next free number, as a rename by hand does (`CH52`), and the reply says so. A name shaped like an agent number is refused (`AM02`), and so is a name of only emoji or nothing. A General is never renamed (`CH58`). A Telegram chat is not renamed: new chats are only on Discord, the Hub changes no title on Telegram (`CH59`), and a Telegram General is named by the Hub (`CH58`). A chat whose channel was deleted is not renamed until it is reconnected (`CH53`). A rename Discord refuses for good is said once, in the reply, and the chat keeps its name. ✅ `CH63`
 - An **archived** chat keeps its name, and so does a chat whose channel was deleted in Discord: no other chat can take it. A chat **deleted** by the Hub frees its name. ✅ `CH57`
 - A Discord person's **General** is the channel **#general** in their own server, called **General** on the Board and in the lines: no person's name and no number, since no 2 people share a server ([`IH26`](200-install-hub.md)). A channel named general that no chat holds, already in the server, is never passed over for another name: Add asks to use it as the General or to rename it general-old ([`IH26`](200-install-hub.md)). In the three lists of the whole household's chats that show no person beside each chat (a provider's chats on Status, what uses a secret on Secrets, and the charts), a Discord General shows as **General · {person}**. ✅ `CH58`
 - A Telegram person's **General** is named **General {person}**, with the person's name, and takes the next free number when another chat has that name. A rename of the person on the Board renames it the same way, while it still has the name the Hub gave it ([`BD60`](218-the-board.md)). ✅ `CH58`
@@ -214,6 +215,13 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, General's channel gone | **Channel deleted**: The channel of {chat} was deleted in Discord. Nothing was erased. Button **Reconnect** | `CH53` |
 | Reconnect with Chats hidden | {chat} is not reconnected: {reason}. | `CH53` |
 | Reconnected | {chat} is back in a new channel. The old channel's messages are gone. | `CH53` |
+| Renamed in words | {old} is now called {new}. | `CH63` |
+| Renamed in words, name already used | There is already a chat called {other}, so {old} is now called {new}. | `CH63` |
+| Rename in words Discord refused | {chat} is not renamed: Discord refused ({said}). | `CH63` |
+| Rename of a General asked | {chat} is a General, whose name never changes. | `CH63` |
+| Rename of a Telegram chat asked | {chat} is on Telegram, where the Hub renames no chat. | `CH63` |
+| Rename asked with no name, or only emoji | A chat needs a name with a letter or a number, so {chat} is not renamed. | `CH63` |
+| Rename of a chat whose channel is deleted asked | The channel of {chat} was deleted in Discord. Reconnect it first. | `CH63` |
 | In General, a channel made by hand with a used name | There is already a chat called {other}, so the channel {old} is now {new}. | `CH56` |
 | In General, a channel made by hand with a used name Discord refused to rename | The channel {chat} has the same name as the chat {other}, and Discord would not rename it ({said}). Rename it yourself to connect it. | `CH56` |
 | In General, a channel renamed to a used name |You renamed  {old} to {name}, which is taken, so it is now {new}. | `CH52` |
@@ -247,6 +255,7 @@ The build turns each of these into an automated test.
 - For each engine (Claude Code, Codex, OpenCode): in a long chat, say "compact this chat". One line shows the size before and after, and the next answer still knows what you were working on.
 - With an engine that cannot compact, fill a chat close to its context size with talk the vault does not have, then compact. The harvest saves it, the handover names those notes, and the fresh conversation answers a question about that talk.
 - Rename a chat's channel in Discord. Within a minute the Board shows the new name.
+- In a chat, say "rename this chat to car". Its channel is #car at once, with no question, and the Board shows car. From General, ask to rename it to the name of another chat: it gets the next free number, and the reply says so. Ask to rename General: it says a General keeps its name.
 - Ask a chat to delete itself and approve. The channel is gone and General says the chat is deleted.
 - Ask for a delete and wait longer than the delete preview time. The buttons are gone, nothing is erased, and the preview says it expired.
 - Ask for a delete, write in the chat, then approve within the hour. The whole chat is gone, the new messages too.
@@ -300,5 +309,6 @@ The build turns each of these into an automated test.
 - A channel the Hub put into Chats and a Chats deleted before the next channel read stayed with no category → the Chats is kept from the put, `CH02` (7 Dec)
 - A channel the Hub did not make with a new person's General name could be bound as their General → it keeps its name, and the General takes the next free number, `CH58` [`IH26`](200-install-hub.md) (7 Dec)
 - Each person's General named General {person}, private to its person and the bot even on a shared server → a Discord General is #general in the person's own server, and new chats and Generals get no permissions of their own, `CH58` `CH02` `CH53` `CH61` [`IH26`](200-install-hub.md) (14 Dec)
+- A chat renamed only in Discord by hand → also in words, in any of the person's chats, `CH63` (21 Dec)
 
 </details>

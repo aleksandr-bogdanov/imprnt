@@ -3321,6 +3321,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "CH63": {
+    "page": "204-chats.md",
+    "heading": "How are chats named?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SL01": {
     "page": "205-slots.md",
     "heading": "Which chats stay running?",

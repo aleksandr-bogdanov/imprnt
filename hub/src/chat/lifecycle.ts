@@ -54,7 +54,7 @@ export interface LifeDeps {
 /** Runs a piece of work once at a time under its key, tracked by the runtime. */
 export type Once = (key: string, work: () => Promise<unknown>) => void;
 
-export type RequestKind = "archive" | "reopen" | "reconnect" | "compact" | "delete" | "change" | "retry" | "fresh" | "harvest";
+export type RequestKind = "archive" | "reopen" | "reconnect" | "compact" | "delete" | "change" | "retry" | "fresh" | "harvest" | "rename";
 
 export interface RequestRow { id: number; chat: number; kind: RequestKind; person: number | null; from_chat: number | null; args: Record<string, any>; asked_at: Date; state: string; step: string | null; told: string[] }
 
@@ -158,8 +158,9 @@ export async function lifeMain(d: LifeDeps, state: MainState): Promise<void> {
     await followChannels(d, state.ignoredChannels ??= new Map());
   }
   await makingMain(d);
-  for (const r of await d.sql`select * from requests where state = 'open' and kind in ('archive', 'reopen', 'reconnect', 'delete', 'retry') order by id` as RequestRow[]) {
+  for (const r of await d.sql`select * from requests where state = 'open' and kind in ('archive', 'reopen', 'reconnect', 'delete', 'retry', 'rename') order by id` as RequestRow[]) {
     if (r.kind === "retry") { await retryChat(d, r.chat); await done(d.sql, r, d.clock.now()); }
+    else if (r.kind === "rename") await renameAsked(d, r);
     else if (r.kind === "archive") await archive(d, r);
     else if (r.kind === "reopen") await reopen(d, r);
     else if (r.kind === "reconnect") await reconnect(d, r);
@@ -309,6 +310,19 @@ async function inChats(d: LifeDeps, discord: Discord, chat: ChatRow, ch: Discord
   }
 }
 
+/**
+ * A chat takes a name, renamed by hand in Discord or asked in words (CH52 CH63): the next free number when another chat
+ * uses it, its channel renamed to that unless the channel already shows it, and the store kept to the name the channel
+ * shows, so the next channel read sees no rename of its own. Discord's refusal is thrown, and nothing is stored then.
+ */
+async function nameChat(d: LifeDeps, discord: Discord, chat: ChatRow, wanted: string, shown: string | null): Promise<{ name: string; taken: boolean }> {
+  const used = await taken(d.sql, wanted, chat.id, chat.general && chat.platform === "discord");
+  const name = used ? await freeName(d.sql, wanted, chat.id) : wanted;
+  const channel = name === shown ? shown : (await discord.modifyChannel(chat.place, { name })).name;
+  await d.sql`update chats set name = ${name}, name_key = ${nameKey(name)}, channel_name = ${channel} where id = ${chat.id}`;
+  return { name, taken: used };
+}
+
 /** A channel renamed in Discord renames the chat; a name another chat uses gets the next free number, and General says so (CH52). */
 async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: string): Promise<void> {
   if (AGENT_ID.test(nameKey(name))) {
@@ -316,15 +330,33 @@ async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: strin
     await sayGeneral(d, chat.person, "chatNameIsAgentId", { chat: name });
     return;
   }
-  if (!(await taken(d.sql, name, chat.id, chat.general && chat.platform === "discord"))) {
-    await d.sql`update chats set name = ${name}, name_key = ${nameKey(name)}, channel_name = ${name} where id = ${chat.id}`;
+  let got: { name: string; taken: boolean };
+  try { got = await nameChat(d, discord, chat, name, name); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameTaken"); return; }
+  if (got.taken) await sayGeneral(d, chat.person, "lineRenamedTaken", { old: chat.name, name, new: got.name });
+}
+
+/**
+ * A rename asked in words (CH63), done at once in the chat's own server: the reply names the name it got, with the next
+ * free number when another chat uses the one asked, and a refusal for good is said there once, the chat keeping its name.
+ */
+async function renameAsked(d: LifeDeps, r: RequestRow): Promise<void> {
+  const at = d.clock.now();
+  const chat = await chatOf(d.sql, r.chat);
+  const discord = discordOf(d);
+  if (!chat || !discord || !chat.place || chat.gone_at) { await done(d.sql, r, at); return; }
+  const wanted = String(r.args.name);
+  let got: { name: string; taken: boolean };
+  try { got = await nameChat(d, discord, chat, wanted, null); } catch (e) {
+    logStep(d, e);
+    if (!forGood(e)) return;
+    await d.sql.begin(async (tx) => {
+      await done(tx, r, at);
+      await say({ ...d, sql: tx }, whereTo(r), "chatRenameRefused", { chat: chat.name, said: said(e) });
+    });
     return;
   }
-  const free = await freeName(d.sql, name, chat.id);
-  let ch: DiscordChannel;
-  try { ch = await discord.modifyChannel(chat.place, { name: free }); } catch (e) { await renameRefused(d, chat, name, e, "reasonNameTaken"); return; }
-  await d.sql`update chats set name = ${free}, name_key = ${nameKey(free)}, channel_name = ${ch.name} where id = ${chat.id}`;
-  await sayGeneral(d, chat.person, "lineRenamedTaken", { old: chat.name, name, new: free });
+  await done(d.sql, r, at);
+  await say(d, whereTo(r), got.taken ? "chatRenamedTaken" : "chatRenamed", { old: chat.name, new: got.name, other: wanted });
 }
 
 /**
