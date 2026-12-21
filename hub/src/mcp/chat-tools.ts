@@ -4,7 +4,7 @@ import { chatOf, request, type RequestKind } from "../chat/lifecycle.ts";
 import { timeOn } from "../daily.ts";
 import { thisMachine } from "../machines/joined.ts";
 import { turnIn } from "../chat/asker.ts";
-import { nameKey } from "../chat/names.ts";
+import { AGENT_ID, nameKey } from "../chat/names.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { activeSetup, type Asked } from "../chat/setup.ts";
 import "../chat/asks.ts";
@@ -21,7 +21,7 @@ import type { HubTool, McpContext } from "./server.ts";
 // request. Every one of them counts only while the turn of the engine making the call answers that person's own
 // message, which the Hub reads from the store by the engine's own folder, never from the agent's word (CH16 CH38 X43):
 // a starting brief, background work and a fix get a refusal. A new chat, a delete and a setup change are questions with
-// Approve (CH04 CH21 EN15); the rest run at once (CH10 CH20 CH41 CH53).
+// Approve (CH04 CH21 EN15); the rest run at once (CH10 CH20 CH41 CH53 CH63).
 
 const chatArg = { type: "string", description: line("mcpChatArg") };
 
@@ -33,6 +33,9 @@ export const CHAT_TOOLS: HubTool[] = [
   }, required: ["name"], additionalProperties: false } },
   { name: "chat_archive", description: line("mcpArchiveAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_reopen", description: line("mcpReopenAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
+  { name: "chat_rename", description: line("mcpRenameAbout"), inputSchema: { type: "object", properties: {
+    chat: chatArg, name: { type: "string", description: line("mcpRenameArg") },
+  }, required: ["name"], additionalProperties: false } },
   { name: "chat_compact", description: line("mcpCompactAbout"), inputSchema: { type: "object", properties: { chat: chatArg, keep: { type: "string", description: line("mcpKeepArg") } }, additionalProperties: false } },
   { name: "chat_harvest", description: line("mcpHarvestAbout"), inputSchema: { type: "object", properties: {
     from: { type: "string", description: line("mcpHarvestFromArg") }, model: { type: "string", description: line("mcpHarvestModelArg") },
@@ -104,6 +107,16 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
       case "chat_reopen":
         if (chat.state !== "archived") return text(line("chatNotArchived", { chat: chat.name }), true);
         return await asked("reopen");
+      case "chat_rename": {
+        const wanted = typeof args.name === "string" ? args.name.trim() : "";
+        if (chat.platform !== "discord") return text(line("chatRenameTelegram", { chat: chat.name }), true);
+        if (chat.general) return text(line("chatGeneralNamed", { chat: chat.name }), true);
+        if (chat.gone_at) return text(line("chatRenameGone", { chat: chat.name }), true);
+        if (chat.state !== "open" && chat.state !== "archived") return text(line("chatNotOpen", { chat: chat.name }), true);
+        if (!nameKey(wanted)) return text(line("chatRenameNoName", { chat: chat.name }), true);
+        if (AGENT_ID.test(nameKey(wanted))) return text(line("chatNameIsAgentId", { chat: wanted }), true);
+        return await asked("rename", { name: wanted });
+      }
       case "chat_compact":
         if (chat.state !== "open") return text(line("chatNotOpen", { chat: chat.name }), true);
         return await asked("compact", { by: "person", keep: typeof args.keep === "string" ? args.keep : "" });
