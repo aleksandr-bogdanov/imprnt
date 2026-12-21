@@ -177,7 +177,6 @@ export const MAC_LINES = {
   macKeySpent: board("{spent}, {period}"),
   macNeedsYouHeading: board("Needs you"),
   macInfoHeading: board("For information"),
-  macGapsRow: board("Steps not done for you"),
   macCostTotals: board("{spent} spent, {atApi} at API prices"),
   macCostPlan: board("plan"),
   macNoPrice: board("No price"),

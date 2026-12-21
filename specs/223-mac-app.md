@@ -167,7 +167,6 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Hub programs' columns | Program · State; Running · Stopped | `MA21` |
 | A chat's cost | {amount} · plan · No price · under one cent | `MA24` |
 | Status's machines | online · offline · report late · {used} of {total} GB · {n} C | `MA24` |
-| Status's gap count | Steps not done for you | `MA24` |
 | Window subtitle | a chat's state on its page; Checked {time} · Checking · Check did not finish on Status | `MA24` |
 | A field changed and not saved | Not saved yet | `MA12` |
 | A setting someone changed first | Not saved: changed elsewhere · Now: {value} · button **Save Again** | `MA12` |

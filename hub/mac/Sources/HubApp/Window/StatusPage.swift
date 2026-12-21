@@ -62,14 +62,13 @@ struct StatusPage: View {
 
   @ViewBuilder private var infoSection: some View {
     let info = view.forInformation
-    let gaps = view.gaps ?? 0
-    if !info.isEmpty || gaps > 0 {
+    if !info.isEmpty {
       Section {
         DisclosureGroup(isExpanded: $infoOpen) {
-          NeedsGrid(rows: info, model: model, gaps: gaps)
+          NeedsGrid(rows: info, model: model)
             .padding(.top, 6)
         } label: {
-          Heading(title: Lines.macInfoHeading, count: info.count + (gaps > 0 ? 1 : 0))
+          Heading(title: Lines.macInfoHeading, count: info.count)
         }
       }
     }
@@ -98,6 +97,9 @@ struct StatusPage: View {
         if let grid = view.machineGrid(app.formats) { MachinesGrid(grid: grid) } else { QuietLine(text: machines.empty ?? machines.unread) }
       } header: {
         Text(verbatim: Lines.machinesHeading)
+      } footer: {
+        // How often a step had no button yet, as the Board's foot says it: a measure of the Hub, not something to do.
+        if let foot = view.foot { Text(verbatim: foot).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled) }
       }
     }
   }
@@ -139,14 +141,13 @@ struct Pill: View {
   }
 }
 
-/// Things on Status in aligned columns: symbol, title, value with the step under it, and the presses with their lines.
+/// Things on Status in aligned columns: symbol, title, value with the step and the presses' lines under it, and the
+/// presses alone in the last column, so a line a press gets back has the row's width and leaves the buttons in place.
 /// A title or value too long for its column is cut, whole in the tooltip; each row's menu has its presses and Copy.
 private struct NeedsGrid: View {
   @Environment(AppModel.self) private var app
   let rows: [NeedRow]
   let model: PageModel
-  /// The count of steps the Board could not do for a person, a row of its own when above 0.
-  var gaps = 0
   /// The row whose findings are open, so a person reads what a fix would touch before pressing it.
   @State private var opened: String?
 
@@ -169,27 +170,21 @@ private struct NeedsGrid: View {
                       .labelStyle(TrailingIcon())
                   }
                   .buttonStyle(.link)
+                  // The grid's text selection would take the click on the words, leaving only the chevron a button.
+                  .textSelection(.disabled)
                   .popover(isPresented: Binding(get: { opened == row.id }, set: { if !$0 { opened = nil } }), arrowEdge: .bottom) {
                     Findings(title: row.title, value: value, lines: row.findings)
                   }
                 }
               }
               if let step = row.step { Text(verbatim: step).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
+              ForEach(row.controls) { c in SaidLine(model: model, source: row.id + "/" + c.id) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
           }
-          cell(row) { ControlsRow(controls: row.controls, owner: row.id, model: model).controlSize(.small).environment(\.pressesBordered, true) }
+          cell(row) { ControlsRow(controls: row.controls, owner: row.id, model: model, saidBeside: false).controlSize(.small).environment(\.pressesBordered, true) }
             .gridColumnAlignment(.trailing)
         }
-      }
-      if gaps > 0 {
-        if !rows.isEmpty { Divider() }
-        GridRow {
-          Image(systemName: "info.circle").foregroundStyle(.secondary)
-          Text(verbatim: Lines.macGapsRow).fontWeight(.medium)
-          Text(verbatim: String(gaps)).monospacedDigit().foregroundStyle(.secondary)
-        }
-        .contextMenu { CopyButton(text: CopyText.facts([(Lines.macGapsRow, String(gaps))])) }
       }
     }
     .textSelection(.enabled)
@@ -359,6 +354,8 @@ struct FactsGrid: View {
               if let link = fact.link {
                 Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }
                   .buttonStyle(.link)
+                  // The grid's text selection would take the click on the words, leaving only the chevron a button.
+                  .textSelection(.disabled)
               }
             }
             if let meter = fact.meter {

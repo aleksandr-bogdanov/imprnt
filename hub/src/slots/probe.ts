@@ -123,8 +123,15 @@ export function systemProbe(clock: Clock, read: typeof readProgram = readProgram
     async pressure(signal) {
       let level: number;
       if (linux) {
-        // PSI: the share of the last 10 seconds some task waited on memory.
-        if (!existsSync("/proc/pressure/memory")) throw new NoReading("memory pressure");
+        // PSI: the share of the last 10 seconds some task waited on memory. Raspberry Pi OS boots with it off, so
+        // there the kernel's own estimate of memory available without swapping stands in: under a tenth is pressure.
+        if (!existsSync("/proc/pressure/memory")) {
+          const info = readFileSync("/proc/meminfo", "utf8");
+          const kb = (name: string) => Number(info.match(new RegExp(`^${name}:\\s+(\\d+) kB`, "m"))?.[1] ?? NaN);
+          const total = kb("MemTotal"), available = kb("MemAvailable");
+          if (!(total > 0) || !Number.isFinite(available)) throw new NoReading("memory pressure");
+          return available < total / 10;
+        }
         level = Number(readFileSync("/proc/pressure/memory", "utf8").match(/^some avg10=([\d.]+)/m)?.[1] ?? NaN);
         if (!Number.isFinite(level)) throw new NoReading("memory pressure");
         return level > 10;

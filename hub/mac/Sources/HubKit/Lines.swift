@@ -151,7 +151,6 @@ public enum Lines {
   public static func macKeySpent(spent: String, period: String) -> String { "\(spent), \(period)" }
   public static let macNeedsYouHeading = "Needs you"
   public static let macInfoHeading = "For information"
-  public static let macGapsRow = "Steps not done for you"
   public static func macCostTotals(spent: String, atApi: String) -> String { "\(spent) spent, \(atApi) at API prices" }
   public static let macCostPlan = "plan"
   public static let macNoPrice = "No price"

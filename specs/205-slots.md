@@ -73,7 +73,7 @@ flowchart TD
 
 - **When** a message comes, it **waits for the first answer on that machine to end**, and then takes that slot. A kept-running chat is never stopped to make room. ✅ `SL13`
 - A chat **in the middle of an answer** is never stopped to make room. The waiting chat gets the slot after that answer. ✅ `SL14`
-- **If** the system reports **memory pressure**, the machine starts **no new per-message answer** until it eases. Kept-running chats still answer. The Board counts these holds for the week, so a number set too high shows. ✅ `SL15`
+- **If** the system reports **memory pressure**, the machine starts **no new per-message answer** until it eases. Kept-running chats still answer. The Board counts these holds for the week, so a number set too high shows. A Linux system that boots with pressure reporting off, as Raspberry Pi OS does, is under pressure when the memory it counts as available is less than a tenth of all its memory. ✅ `SL15`
 - **While** a message waits for a slot, its chat **says why**. It names the chats that hold the slots, never by id. ✅ `SL19`
 - **While** a chat waits for a slot, the Board says it waits for a slot. ⚠️ `SL20`
 - **If** chats wait because kept-running chats fill every slot, the person's General **says so once**. ⚠️ `SL21`

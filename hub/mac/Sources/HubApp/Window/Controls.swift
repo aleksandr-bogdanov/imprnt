@@ -161,6 +161,8 @@ struct ControlsRow: View {
   let controls: [Control]
   let owner: String
   let model: PageModel
+  /// False where the row draws the presses' lines itself, under its value.
+  var saidBeside = true
 
   var body: some View {
     if !controls.isEmpty {
@@ -170,8 +172,10 @@ struct ControlsRow: View {
             ControlButton(control: c, model: model, source: owner + "/" + c.id)
           }
         }
-        ForEach(controls) { c in
-          SaidLine(model: model, source: owner + "/" + c.id)
+        if saidBeside {
+          ForEach(controls) { c in
+            SaidLine(model: model, source: owner + "/" + c.id)
+          }
         }
       }
     }

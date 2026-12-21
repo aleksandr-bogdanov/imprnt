@@ -47,6 +47,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
       && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
     // Pictures of the views open no window of their own and reach no Board.
     let pictures = UserDefaults.standard.string(forKey: "snapshots") != nil
+    // Pictures are drawn off screen while a person works: no Dock icon, and the app never takes the focus.
+    if pictures { NSApp.setActivationPolicy(.accessory) }
     MainActor.assumeIsolated { AppModel.shared.startHidden = atLogin || pictures || UserDefaults.standard.bool(forKey: "atLogin") }
   }
 
