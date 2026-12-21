@@ -1004,3 +1004,53 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   expect(await until(h, async () => (await h.sql`select 1 from warnings where kind = 'harvest-behind'`).length === 0)).toBe(true);
   expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget has no failed harvest to try again.");
 }, SLOW);
+
+test("[HV41] a harvest that works after a failed one and saves nothing says so in one line, the one before a compact too; one with no failure before, or one that saves notes, adds no such line", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  await h.run(1);
+  const chat = await talked(h, mara.id, "Budget");
+  const afterAll = () => read(h, chat.place).filter((l) => l === "Harvested after all: nothing new to keep.").length;
+  const daily = async () => {
+    const id = await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
+    expect(await until(h, async () => (await h.sql`select 1 from requests where id = ${id} and state = 'done'`).length > 0)).toBe(true);
+    await h.run(2);
+  };
+  // The night's harvest fails, the next one works with nothing to keep: the chat hears it worked.
+  harvester.fail = true;
+  harvester.failure = { key: "harvestWhySameLines", slots: { notes: "Grocery budget" }, again: true };
+  await daily();
+  expect(read(h, chat.place).at(-1)).toStartWith("The harvest has failed because");
+  harvester.fail = false;
+  await daily();
+  expect(read(h, chat.place).at(-1)).toBe("Harvested after all: nothing new to keep.");
+  expect((await chatNamed(h, "Budget"))!.harvest_failed).toBeNull();
+  // No failure before: nothing to say.
+  await says(h, chat.place, "The rent is 900.");
+  await daily();
+  expect(afterAll()).toBe(1);
+  // A retry that saves notes has its Saved line, never this one.
+  await says(h, chat.place, "The phone bill is 30.");
+  harvester.fail = true;
+  await daily();
+  harvester.fail = false;
+  harvester.saves = ["finances/phone"];
+  await daily();
+  expect(afterAll()).toBe(1);
+  expect((await chatNamed(h, "Budget"))!.harvest_failed).toBeNull();
+  // The harvest before a compact: failed, then worked with nothing to keep, the line comes before the compact's own.
+  harvester.saves = [];
+  await says(h, chat.place, "The water bill is 20.");
+  harvester.fail = true;
+  await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.harvest_failed)).toBe(true);
+  harvester.fail = false;
+  h.script({ steps: [{ text: "Handover: budget 400, rent 900." }] });
+  await request(h.sql, { chat: chat.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
+  expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
+  await h.run(2);
+  expect(afterAll()).toBe(2);
+  const lines = read(h, chat.place);
+  expect(lines.indexOf("Harvested after all: nothing new to keep.", lines.findIndex((l) => l.startsWith("Budget is not compacted")))).toBeLessThan(lines.findIndex((l) => l.startsWith("Budget is compacted")));
+}, SLOW);

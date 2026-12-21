@@ -115,6 +115,7 @@ export const CHAT_LINES = {
   harvestUpdated: board("Updated: {titles}."),
   harvestNew: board("New notes: {titles}."),
   lineHarvestNothing: board("Nothing worth keeping this time. You can ask me to read it again from any point, with another model."),
+  lineHarvestAfterAll: board("Harvested after all: nothing new to keep."),
   lineHarvestFailedAgain: board("The harvest has failed because {reason}. Nothing was saved. The next harvest tries again at {time}."),
   lineHarvestFailedCompact: board("The harvest has failed because {reason}. Nothing was saved. The next harvest tries again before this chat is compacted."),
   lineHarvestFailedPerson: board("The harvest has failed because {reason}. Nothing was saved. It will not try again until someone presses Try again on the Board."),

@@ -136,6 +136,7 @@ The build turns each of these into an automated test.
 - A compact by setting harvests every chat first → a chat set to never harvest is never harvested: not before a compact or after an engine change either, `HV05` `HV32` (20 Dec)
 - A chat's harvest a two-way switch, harvested or never harvested → three choices: every night, only before a compact, or never, `HV05` `HV01` `HV28` `HV31` (20 Dec)
 - A failed harvest named a save that was not redone, without why → with why Core refused it, in the chat, the log and the Board's error, `HV19` `HV22` (21 Dec)
+- A harvest that worked after a failed one and saved nothing said nothing unless a person asked → one line says it worked, `HV41` (21 Dec)
 - Trimmed to behaviour: the merge guards that repeat `HV33` and the open duplicate question; the branch deleted at the end; why an unreadable file fails `HV21`; `HV37` restating [`IG45`](101-save-a-note.md), with its Hub line and row; the Hub `HV38` line → `HV38` and `HV25`; the compact exception said once in `HV33`; Undo and alert lines → [`X32`](000-everywhere.md) [`X37`](000-everywhere.md); the Approve buttons → [`AP`](212-approve.md); the "What do people see?" paragraph → [`X03`](000-everywhere.md) (29 Nov)
 
 </details>
@@ -216,6 +217,7 @@ flowchart TD
 - A harvest running when a person approves the delete of its chat **stops and saves nothing**: the page [`CH23`](204-chats.md).
 - A failed harvest's **reason** shows in the chat, in the log and in the Board's error. A save Core refused shows with why Core refused it. ✅ `HV22`
 - The Board shows an **error** for a failed harvest. The error stays until a later harvest of that chat works ([`X06`](000-everywhere.md)). ✅ `HV22`
+- **When** a harvest works after the chat's last harvest failed and saves nothing, one chat line says so: **"Harvested after all: nothing new to keep."** This holds for every harvest, the one before a compact included, so the failure is never the chat's last word. One that saves notes has its Saved line (`HV13`), and one a person asked for its Nothing to save line (`HV14`). ✅ `HV41`
 - After a failed harvest, **the next harvest reads the same messages**. ✅ `HV36`
 - Each failure reason is either **tries again** or **needs a person**, as the list of failure reasons below says. **Needs a person**: the chat is not harvested again until a person presses **Try again** on the Board's error. ⚠️ `HV36`
 - The Board **warns** when a chat's oldest unharvested message is **more than 2 days old**. A chat set to harvest only before a compact, or never, gets no such warning: its talk waits by its own choice. ✅ `HV28`
@@ -241,6 +243,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Saved | Saved. Updated: {titles}. New notes: {titles}. (empty parts left out) Buttons **Show changes** **Undo** ([`X32`](000-everywhere.md)) | `HV13` |
 | A request to harvest again | Harvesting this chat again from {point}, with {model}. | `HV38` |
 | Nothing to save | Nothing worth keeping this time. You can ask me to read it again from any point, with another model. | `HV14` `HV38` |
+| Worked after a failed one, nothing to save | Harvested after all: nothing new to keep. | `HV41` |
 | Failed, tries again | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again at {time}. | `HV22` `HV36` |
 | Failed, tries again, a chat harvested only before a compact | The harvest has failed because {reason}. Nothing was saved. The next harvest tries again before this chat is compacted. | `HV22` `HV36` `HV05` |
 | Failed, needs a person | The harvest has failed because {reason}. Nothing was saved. It will not try again until someone presses Try again on the Board. | `HV22` `HV36` |

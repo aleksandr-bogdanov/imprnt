@@ -1417,6 +1417,12 @@
     "reason": "retired: the ID appears only in a Retired line",
     "retired": true
   },
+  "HV41": {
+    "page": "104-harvest.md",
+    "heading": "When does it stop, and what if it fails?",
+    "unit": "hub",
+    "test": "auto"
+  },
   "DC01": {
     "page": "106-documents.md",
     "heading": "Where does it live?",
@@ -2511,6 +2517,12 @@
     "page": "201-message.md",
     "heading": "In what order does a chat answer?",
     "unit": "H4",
+    "test": "auto"
+  },
+  "MS33": {
+    "page": "201-message.md",
+    "heading": "How does the answer get out?",
+    "unit": "H3",
     "test": "auto"
   },
   "PC01": {
