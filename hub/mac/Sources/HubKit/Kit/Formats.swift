@@ -62,6 +62,17 @@ public struct Formats: Sendable {
 
   public func listed(_ iso: String) -> String { Self.date(iso).map(listed) ?? iso }
 
+  /// A calendar day the API sends as "2026-12-12", told the way the locale tells a day ("Sat 12 Dec").
+  public func day(_ ymd: String) -> String {
+    let parse = DateFormatter()
+    parse.calendar = calendar
+    parse.timeZone = zone
+    parse.locale = Locale(identifier: "en_US_POSIX")
+    parse.dateFormat = "yyyy-MM-dd"
+    guard let date = parse.date(from: ymd) else { return ymd }
+    return formatter(calendar.isDate(date, equalTo: now, toGranularity: .year) ? "EEEdMMM" : "EEEdMMMy").string(from: date)
+  }
+
   /// The time of day alone, for times told apart by a day shown beside them: "06:40".
   public func clock(_ iso: String) -> String { Self.date(iso).map { formatter("jmm").string(from: $0) } ?? iso }
 

@@ -142,7 +142,7 @@ struct AccountInspector: View {
           LabeledContent {
             Text(verbatim: "\(d.turns) · \(d.tokens.formatted()) · \(d.cost.map(app.formats.amount) ?? Lines.macNoPrice)").monospacedDigit()
           } label: {
-            Text(verbatim: d.day)
+            Text(verbatim: app.formats.day(d.day))
           }
           .help(d.line)
           .contextMenu { CopyButton(text: d.line) }

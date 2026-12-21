@@ -27,6 +27,8 @@ import Testing
     #expect(f.listed("2026-12-12T18:38:00.000Z") == "19:38")
     #expect(f.listed("2026-12-10T18:40:00Z") == "10 Dec")
     #expect(f.listed("2025-12-12T10:00:00.000Z") == "12/12/2025")
+    #expect(f.day("2026-12-12") == "Sat 12 Dec")
+    #expect(f.day("2025-12-12") == "Fri, 12 Dec 2025")
   }
 
   @Test func durationsAndAmounts() {
