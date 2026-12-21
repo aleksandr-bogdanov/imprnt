@@ -75,7 +75,7 @@ import SwiftUI
       // The list at the usual width and a wider one, the inspector shown and hidden.
       for width in [1180, 1440] as [CGFloat] {
         for inspector in [true, false] {
-          shots.append(Shot(name: "chats-\(Int(width))" + (inspector ? "" : "-bare"), place: .chats, chat: 10, tab: "overview", width: width, inspector: inspector))
+          shots.append(Shot(name: "chats-\(Int(width))" + (inspector ? "" : "-bare"), place: .chats, chat: 5, tab: "overview", width: width, inspector: inspector))
         }
       }
       shots.append(Shot(name: "app-settings", place: .appSettings))

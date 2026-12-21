@@ -155,7 +155,7 @@ struct ChatsList: View {
     let state = max(measure([Lines.chatsColState], header), words + 12)
     let last = max(measure([Lines.chatsColLast], header) + 14, measure(rows.compactMap { $0.last.map { formats.listed($0.at) } }, .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)))
     // The table's gap beside each column and its inset margins.
-    return (state, last, nameWidth + state + last + 3 * 20 + 24)
+    return (state, last, nameWidth + state + last + 3 * 12 + 24)
   }
 
   // MARK: - Rows
