@@ -44,6 +44,8 @@ struct ChatsList: View {
   let model: PageModel
   let query: String
   let handle: ConversationHandle
+  /// The list's width, which its Chat, State and Last message columns share.
+  let width: CGFloat
   @State private var selection: Set<String> = []
   /// The people whose archived chats are unfolded, by id.
   @SceneStorage("chats.archived") private var unfolded = ""
@@ -60,23 +62,25 @@ struct ChatsList: View {
     ("where", KeyPathComparator(\ChatEntry.place)),
   ])
 
-  init(model: PageModel, query: String, handle: ConversationHandle) {
+  init(model: PageModel, query: String, handle: ConversationHandle, width: CGFloat) {
     self.model = model
     self.query = query
     self.handle = handle
+    self.width = width
   }
 
   private var view: ChatsView? { if case .chats(let v)? = model.view { v } else { nil } }
 
   var body: some View {
     let sections = sections
-    let widths = Self.widths(rows, app.formats)
+    let needs = Self.widths(rows, app.formats)
+    let widths = ChatsSplit.columns(list: width, state: needs.state, last: needs.last, times: needs.times)
     Table(of: ChatEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.chatsColChat, value: \.name) { NameCell(entry: $0) }
-        .width(min: Self.nameWidth, ideal: Self.nameWidth)
+        .width(widths.name)
         .customizationID("chat")
-      TableColumn(Lines.chatsColState, value: \.rank) { StateCell(entry: $0, busy: busy($0)) }
-        .width(min: widths.state, ideal: widths.state)
+      TableColumn(Lines.chatsColState, value: \.rank) { StateCell(entry: $0, busy: busy($0), words: widths.state > ChatsSplit.mark) }
+        .width(widths.state)
         .customizationID("state")
       TableColumn(Lines.chatsColLast, value: \.last, comparator: EmptyLast<String>()) { e in
         Text(verbatim: e.last.map { app.formats.listed($0) } ?? "")
@@ -84,7 +88,7 @@ struct ChatsList: View {
           .foregroundStyle(.secondary)
           .help(e.last.map { app.formats.full($0) } ?? "")
       }
-      .width(min: widths.last, ideal: widths.last)
+      .width(widths.last)
       .customizationID("last")
       TableColumn(Lines.macColEngine, value: \.engine) { Text(verbatim: $0.engine) }
         .width(min: 60, ideal: 90)
@@ -143,9 +147,9 @@ struct ChatsList: View {
   /// Room for a chat name of about twenty letters with its symbol.
   static let nameWidth: CGFloat = 150
 
-  /// What the State and Last message columns need for the words they hold, and the least the list needs to show them
-  /// whole beside a typical name: the conversation beside the list gives way first.
-  static func widths(_ rows: [ChatRow], _ formats: Formats) -> (state: CGFloat, last: CGFloat, list: CGFloat) {
+  /// What the State and Last message columns need for the words they hold, their times alone, and the list's width
+  /// that shows them whole beside a typical name, until the person drags it (MA24).
+  static func widths(_ rows: [ChatRow], _ formats: Formats) -> (state: CGFloat, last: CGFloat, times: CGFloat, list: CGFloat) {
     let measure = { (words: [String], font: NSFont) in words.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0 }
     let body = NSFont.systemFont(ofSize: NSFont.systemFontSize)
     let header = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
@@ -153,9 +157,9 @@ struct ChatsList: View {
     // its time, is cut and whole in its tooltip. The sort mark beside the header of the column sorted by.
     let words = min(measure(rows.compactMap { $0.status?.line }, body), 100)
     let state = max(measure([Lines.chatsColState], header), words + 12)
-    let last = max(measure([Lines.chatsColLast], header) + 14, measure(rows.compactMap { $0.last.map { formats.listed($0.at) } }, .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)))
-    // The table's gap beside each column and its inset margins.
-    return (state, last, nameWidth + state + last + 3 * 12 + 24)
+    let times = measure(rows.compactMap { $0.last.map { formats.listed($0.at) } }, .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)) + 8
+    let last = max(measure([Lines.chatsColLast], header) + 14, times)
+    return (state, last, times, nameWidth + state + last + ChatsSplit.tableEdges)
   }
 
   // MARK: - Rows
@@ -288,10 +292,12 @@ private struct NameCell: View {
 }
 
 /// A state only when it is not the normal one: a dot for something under way (the accent) or for something that needs
-/// a person (orange), the words always beside it; a quiet state in grey with no dot (MA13).
+/// a person (orange), the words beside it while the column has room for them; a quiet state in grey with no dot (MA13).
+/// The words are always in the tooltip.
 private struct StateCell: View {
   let entry: ChatEntry
   let busy: Bool
+  let words: Bool
 
   var body: some View {
     if let status = entry.row?.status {
@@ -303,9 +309,9 @@ private struct StateCell: View {
             .font(.system(size: 7))
             .foregroundStyle(status.state == .bad ? Color.orange : Color.accentColor)
         }
-        Text(verbatim: status.line).foregroundStyle(status.state == .idle ? .secondary : .primary)
+        if words { Text(verbatim: status.line).foregroundStyle(status.state == .idle ? .secondary : .primary) }
       }
-      .help(status.lines.joined(separator: "\n"))
+      .help(([status.line] + status.lines).joined(separator: "\n"))
     } else if busy {
       ProgressView().controlSize(.mini)
     }

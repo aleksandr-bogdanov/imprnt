@@ -5,9 +5,10 @@ import SwiftUI
 // Pictures of the window's views drawn from the Board API's fixtures, light and dark, with no Board behind them, so a
 // view can be looked at without a running Hub. Run from hub/mac:
 //
-//   swift run HubApp -snapshots /path/to/folder [-fixtures /path/to/fixtures]
+//   swift run HubApp -snapshots /path/to/folder [-fixtures /path/to/fixtures] [-only chats,chat-]
 //
-// It writes one PNG per view and appearance (status-light.png, chats-dark.png, ...) and quits. The fixtures default to
+// It writes one PNG per view and appearance (status-light.png, chats-dark.png, ...), or only those whose names start
+// with one of `-only`'s, and quits. The fixtures default to
 // hub/src/board/api/fixtures; `bun hub/src/board/api/fixtures-dump.ts` from the repo root makes them again.
 
 @MainActor enum Snapshots {
@@ -150,12 +151,16 @@ import SwiftUI
         shots.append(Shot(name: "status-calm", place: .status, height: 1130, page: .status(calm), summary: quiet))
       }
       Task {
-        for shot in shots {
+        let split = await checkSplit()
+        print(split.map { "split check failed: " + $0 } ?? "split check: ok")
+        let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
+        for shot in shots where only?.contains(where: shot.name.hasPrefix) ?? true {
           for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             await draw(shot, appearance: appearance, to: out.appendingPathComponent("\(shot.name)-\(look).png"))
           }
         }
         print(out.path)
+        if split != nil { exit(1) }
         NSApp.terminate(nil)
       }
     } catch {
@@ -194,6 +199,59 @@ import SwiftUI
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)
     }
     window.close()
+  }
+}
+
+extension Snapshots {
+  /// Chats in one live window: the inspector hidden and shown again and again at the usual width and at a narrow one.
+  /// The window must keep its width throughout, the conversation must keep about 60 characters a line beside the open
+  /// inspector at the usual width, and the list must take the width kept from a drag. What went wrong, or nil.
+  static func checkSplit() async -> String? {
+    let app = AppModel.shared
+    app.place = .chats; app.chat = 5
+    let defaults = UserDefaults.standard
+    defaults.set(true, forKey: "inspector.chats")
+    defaults.removeObject(forKey: "chats.listWidth")
+    defer { defaults.removeObject(forKey: "chats.listWidth"); defaults.set(true, forKey: "inspector.chats") }
+    let hosting = NSHostingView(rootView: MainWindow().environment(app))
+    hosting.sceneBridgingOptions = [.toolbars, .title]
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+                          backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = hosting
+    window.setContentSize(size)
+    window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+    window.orderFrontRegardless()
+    defer { window.close() }
+    func settle() async { try? await Task.sleep(for: .seconds(0.8)) }
+    func scrolls(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrolls) }
+    func conversation() -> NSRect? {
+      scrolls(hosting).first { $0.documentView is ConversationText }.map { $0.convert($0.bounds, to: nil) }
+    }
+    await settle()
+    for width in [size.width, 820] {
+      window.setContentSize(NSSize(width: width, height: size.height))
+      await settle()
+      for i in 0..<6 {
+        defaults.set(i % 2 == 1, forKey: "inspector.chats")
+        await settle()
+        if window.frame.width != width { return "the window went from \(Int(width)) to \(Int(window.frame.width)) points as the inspector was \(i % 2 == 1 ? "shown" : "hidden")" }
+      }
+      if width == size.width, let conversation = conversation(), conversation.width < ChatsSplit.comfortable - 20 {
+        return "the conversation is \(Int(conversation.width)) points beside the open inspector at \(Int(width))"
+      }
+    }
+    // The list as wide as the width kept from a drag: 180 points wider moves the conversation over by as much.
+    window.setContentSize(size)
+    defaults.set(false, forKey: "inspector.chats")
+    var edges: [CGFloat] = []
+    for kept in [300, 480] {
+      defaults.set(kept, forKey: "chats.listWidth")
+      await settle()
+      edges.append(conversation()?.minX ?? 0)
+    }
+    if edges[1] - edges[0] != 180 { return "a list kept 180 points wider moved the conversation by \(Int(edges[1] - edges[0]))" }
+    return nil
   }
 }
 

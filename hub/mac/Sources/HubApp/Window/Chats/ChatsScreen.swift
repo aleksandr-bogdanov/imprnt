@@ -12,31 +12,43 @@ struct ChatsScreen: View {
   @State private var query = ""
   @State private var handle = ConversationHandle()
   @State private var keys: Any?
+  /// The list's width as the person dragged it, kept across launches; 0 until then, the columns' own width.
+  @AppStorage("chats.listWidth") private var wanted: Double = 0
+  /// The page's whole width, which the list and the conversation share.
+  @State private var room: CGFloat = 0
+  /// The list's width shown when a drag of the divider began.
+  @State private var dragFrom: CGFloat?
 
   var body: some View {
     let list = app.page(Place.chats.path!)
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
     let rows: [ChatRow] = if case .chats(let v)? = list.view { v.rows } else { [] }
-    let listWidth = ChatsList.widths(rows, app.formats).list
-    // The list as wide as its columns need whole, the conversation the rest: it wraps, so it gives way first. The pair
-    // asks the window for no least width, since one here counts the sidebar the page lies under twice and forces the
-    // window wider; a split view fighting the window for room loops until AppKit stops the app when the inspector opens.
+    let listWidth = ChatsSplit.list(room: room, wanted: wanted > 0 ? wanted : ChatsList.widths(rows, app.formats).list)
+    // The list and the conversation share the page's width by arithmetic, not by a split view: the page lies under the
+    // sidebar and the inspector, and a split view here counted their hidden widths toward its panes' least widths,
+    // forcing the window wider each time the inspector came back.
     HStack(spacing: 0) {
       Group {
-        if list.view == nil { PageContent(model: list) } else { ChatsList(model: list, query: query, handle: handle) }
+        if list.view == nil { PageContent(model: list) } else { ChatsList(model: list, query: query, handle: handle, width: listWidth) }
       }
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))
       .readsAgain(list)
       .frame(width: listWidth)
-      Divider()
+      ListDivider { by in
+        guard let by else { dragFrom = nil; return }
+        let from = dragFrom ?? listWidth
+        dragFrom = from
+        wanted = ChatsSplit.dragged(from: from, by: by)
+      }
       Group {
         if let chat { ChatPane(model: chat, handle: handle).id(ObjectIdentifier(chat)) } else { NoSelection() }
       }
       .frame(minWidth: 0, maxWidth: .infinity)
     }
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
     .hubInspector("chats", tabs: ChatInspector.tabs) { tab in
       if let chat, let view { ChatInspector(model: chat, view: view, tab: tab) } else { NoSelection() }
     }
@@ -71,6 +83,28 @@ struct ChatsScreen: View {
         return event
       }
     }
+  }
+}
+
+/// The line between the list and the conversation, dragged to set the list's width (MA24). Its grip reaches a few
+/// points either side of the line, as a split view's divider does.
+private struct ListDivider: View {
+  /// The drag's distance from where it began, then nil when it ends.
+  let moved: (CGFloat?) -> Void
+
+  var body: some View {
+    Divider()
+      .overlay {
+        Color.clear
+          .frame(width: 8)
+          .contentShape(Rectangle())
+          .onHover { over in if over { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+          // Measured on the screen: the divider moves under the pointer as it is dragged.
+          .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+            .onChanged { moved($0.translation.width) }
+            .onEnded { _ in moved(nil) })
+      }
+      .zIndex(1)
   }
 }
 
