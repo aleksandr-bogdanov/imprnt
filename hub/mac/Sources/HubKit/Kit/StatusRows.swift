@@ -17,11 +17,13 @@ public struct NeedRow: Identifiable, Hashable, Sendable {
   public var controls: [Control]
   /// When a warning was raised.
   public var raisedAt: String?
+  /// What a warning found, one per line (a Vault Check's problems), shown under the row when it is opened.
+  public var findings: [String] = []
 
   public init(warning w: Warning) {
     id = w.id; kind = w.waits ? .warning : .info; title = w.title; value = w.value; step = w.step
     more = (w.value == nil ? [] : [w.what]) + w.facts
-    controls = w.controls; raisedAt = w.raisedAt
+    controls = w.controls; raisedAt = w.raisedAt; findings = w.facts
   }
 
   public init(ask: Item) {

@@ -147,6 +147,8 @@ private struct NeedsGrid: View {
   let model: PageModel
   /// The count of steps the Board could not do for a person, a row of its own when above 0.
   var gaps = 0
+  /// The row whose findings are open, so a person reads what a fix would touch before pressing it.
+  @State private var opened: String?
 
   var body: some View {
     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
@@ -158,7 +160,20 @@ private struct NeedsGrid: View {
             .id(row.id)
           cell(row) {
             VStack(alignment: .leading, spacing: 2) {
-              if let value = row.value { Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1) }
+              if let value = row.value {
+                if row.findings.isEmpty {
+                  Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1)
+                } else {
+                  Button { opened = row.id } label: {
+                    Label { Text(verbatim: value) } icon: { Image(systemName: "chevron.right") }
+                      .labelStyle(TrailingIcon())
+                  }
+                  .buttonStyle(.link)
+                  .popover(isPresented: Binding(get: { opened == row.id }, set: { if !$0 { opened = nil } }), arrowEdge: .bottom) {
+                    Findings(title: row.title, value: value, lines: row.findings)
+                  }
+                }
+              }
               if let step = row.step { Text(verbatim: step).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -360,3 +375,35 @@ struct FactsGrid: View {
   }
 }
 
+
+/// A label with its icon after its title, as a disclosure's value reads ("86 problems >").
+struct TrailingIcon: LabelStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    HStack(spacing: 4) { configuration.title; configuration.icon.imageScale(.small) }
+  }
+}
+
+/// A warning's findings in a popover: every line, selectable as one text, with Copy for the whole list.
+private struct Findings: View {
+  let title: String
+  let value: String
+  let lines: [String]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Text(verbatim: title).font(.headline)
+        Text(verbatim: value).foregroundStyle(.secondary)
+        Spacer()
+        CopyButton(text: lines.joined(separator: "\n"))
+      }
+      ScrollView {
+        Text(verbatim: lines.joined(separator: "\n"))
+          .textSelection(.enabled)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+    }
+    .padding()
+    .frame(width: 560, height: min(480, CGFloat(lines.count) * 22 + 70))
+  }
+}
