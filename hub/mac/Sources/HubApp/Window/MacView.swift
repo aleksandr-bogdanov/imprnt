@@ -99,6 +99,24 @@ struct ChangeButton: View {
   }
 }
 
+/// A log's lines as one selectable text, its newest last, kept at its end as it grows unless paused, only the lines
+/// with the filter's words (MA21 P7): Hub programs' logs on this Mac, and the main machine's on Machines.
+struct LogText: View {
+  let lines: [String]
+  let filter: String
+  let paused: Bool
+
+  var body: some View {
+    let needle = filter.trimmingCharacters(in: .whitespaces)
+    let shown = lines.filter { needle.isEmpty || $0.localizedCaseInsensitiveContains(needle) }
+    if shown.isEmpty {
+      ContentUnavailableView { Label(Lines.macNoLogLines, systemImage: "doc.plaintext") }
+    } else {
+      ReadOnlyText(text: shown.joined(separator: "\n"), monospaced: true, follows: !paused)
+    }
+  }
+}
+
 /// The selected program's log, its newest lines last, followed as it grows, as one selectable text. The filter keeps
 /// only the lines with its words; Pause holds the text still to read (MA21).
 private struct LogPane: View {
@@ -113,15 +131,7 @@ private struct LogPane: View {
   }
 
   var body: some View {
-    let needle = query.trimmingCharacters(in: .whitespaces)
-    let lines = (tail?.lines ?? []).filter { needle.isEmpty || $0.localizedCaseInsensitiveContains(needle) }
-    Group {
-      if current == nil || lines.isEmpty {
-        ContentUnavailableView { Label(Lines.macNoLogLines, systemImage: "doc.plaintext") }
-      } else {
-        ReadOnlyText(text: lines.joined(separator: "\n"), monospaced: true, follows: !paused)
-      }
-    }
+    LogText(lines: current == nil ? [] : tail?.lines ?? [], filter: query, paused: paused)
     .searchable(text: $query, placement: .toolbar, prompt: Text(verbatim: Lines.macFilter))
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {

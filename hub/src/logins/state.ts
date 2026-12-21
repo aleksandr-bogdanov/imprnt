@@ -8,7 +8,7 @@ import { findPreset, linesOf, presetId, presetName, type Agents, type Preset } f
 import type { Home } from "../home.ts";
 import { readSettings, type Read } from "../settings/settings.ts";
 import { raiseIn, warningKey, type Said } from "../store/store.ts";
-import { line, type Line } from "../text/catalog.ts";
+import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { loginOf, setupOf, type Setup } from "../chat/setup.ts";
 
 export { loginOf };
@@ -330,6 +330,16 @@ export async function waitCause(sql: SQL, read: Read, chat: ChatRow, now: Date, 
  * A provider as a person reads it: a plan by its engine's plan, a key by the provider its presets name, never by the
  * key's own name, which only the Hub's accounting keeps (LG17 LG40).
  */
+/** A key's provider as its own name is written, where the catalog has it; else its word with a capital. */
+const KEY_PROVIDERS: Partial<Record<string, LineKey>> = { openai: "statusProviderOpenai", openrouter: "statusProviderOpenrouter" };
+export const keyProvider = (provider: string): string => { const k = KEY_PROVIDERS[provider]; return k ? line(k) : provider.charAt(0).toUpperCase() + provider.slice(1); };
+
+/** A key by the name Status gives the provider it pays (LG17 SE12): "OpenRouter key". */
+export const keyName = (a: Agents, key: string): Line => line("providerKey", { provider: keyProvider(a.presets.find((p) => p.pays === "key" && p.key === key)?.provider ?? key) });
+
+/** A plan by the name Status gives it (LG17 SE12): "Claude plan". */
+export const planName = (a: Agents, engine: string): Line => line("providerPlan", { provider: String(providerName(a, engine)) });
+
 export function providerName(a: Agents, provider: string): Line | string {
   if (provider === "claude-code") return line("providerClaude");
   if (provider === "codex") return line("providerChatGpt");

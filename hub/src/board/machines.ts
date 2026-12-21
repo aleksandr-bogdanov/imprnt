@@ -120,6 +120,8 @@ export function machinesSection(page: Page, cards: MachineCard[] | undefined, pr
     const name = `<details class="more"><summary>${t(page, "machineEditName")}</summary><form method="post" action="/machines/name">${hidden("machine", r.machine)}<div class="field"><label for="name-${id}">${t(page, "machineNameLabel")}</label><div class="row"><input id="name-${id}" class="short" autocomplete="off" autocapitalize="off" spellcheck="false" name="name" value="${esc(r.name)}"><button type="submit" formaction="/machines/name#${id}">${t(page, "machineRename")}</button></div></div></form></details>`;
     return `<li class="mach-row" id="${id}" data-land="${id}"><div class="sr-head"><h3>${esc(r.name)}</h3><span class="soft">${t(page, added ? "machineAddedKind" : "machineMainKind")}</span></div>` +
       `<p class="hint">${t(page, "machineLastSeen", { time: time(page, c.seen) })}. ${t(page, "machineVersion", { version: r.version ?? line("notRecorded") })}</p>` +
+      // The main machine's logs are read on the Board (BD66).
+      (added ? "" : `<p class="hint"><a href="/logs">${t(page, "navLogs")}</a></p>`) +
       (c.older ? `<p class="note">${t(page, "settingsOlderCopy", { machine: r.name })}</p>` : "") + updateLine(page, c) +
       (slots?.get(r.machine) ?? "") + name + retire + `</li>`;
   }).join("");

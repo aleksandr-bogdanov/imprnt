@@ -2,18 +2,19 @@ import { randomUUID } from "node:crypto";
 import type { SQL } from "bun";
 import type { Page } from "../board/html.ts";
 import { confirm, dot, esc, field, layout, refused, s as said, section, t, time, toast } from "../board/html.ts";
-import { DEFAULTS, ON_OFF, readSettings, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey } from "../settings/settings.ts";
-import { settleWarnings, warnings } from "../store/store.ts";
+import { DEFAULTS, ON_OFF, readSettings, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey, type Settings } from "../settings/settings.ts";
+import { settleWarnings, warnings, type Said } from "../store/store.ts";
 import { machineShown } from "../sync/copies.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { ticksOf } from "./contents.ts";
 import { failureSubject, workFailed, workOk, type BackupDeps } from "./copy.ts";
 import { installTools } from "./programs.ts";
-import { destinationList, relayYandex, setUp, startYandex, switchLine, type SignIn } from "./destinations.ts";
-import { goodRuns, lastGood as lastGood_ } from "./keep.ts";
-import { ARCHIVES, inUse, readRecovery } from "./keys.ts";
+import { destinationList, relayYandex, setUp, startYandex, switchLine, type Choice, type SignIn } from "./destinations.ts";
+import { goodRuns } from "./keep.ts";
+import { ARCHIVES, inUse, readRecovery, type Archive } from "./keys.ts";
 import { askNow } from "./loop.ts";
 import { archivedHistory, filesIn, restoreOne, restoreAction, recoveryForCopy } from "./restore.ts";
+import type { HistoryEntry } from "./history-transcript.ts";
 
 // The Backup page of the Board (page 214): the destination and the switch to a new one, today's good copies, the counts
 // kept, failures with their Retry, Back up now, what each machine copies, the settings with their switches, the
@@ -22,16 +23,16 @@ import { archivedHistory, filesIn, restoreOne, restoreAction, recoveryForCopy } 
 /** What a press on the page said, and what it shows besides. */
 export interface Pressed { notice?: Line; recovery?: string; copy?: number; history?: boolean; signin?: SignIn | null; draft?: Partial<Record<SettingKey, string>> }
 
-const BACKUP_KEYS = SETTING_KEYS.filter((k) => SETTINGS[k].where === "backup");
+export const BACKUP_KEYS = SETTING_KEYS.filter((k) => SETTINGS[k].where === "backup");
 
 /** The settings of the page that are switches: on or off, shown as a box to tick (BK06 BK24). */
-const SWITCHES = BACKUP_KEYS.filter((k) => (ON_OFF as readonly unknown[]).includes(DEFAULTS()[k]));
+export const SWITCHES = BACKUP_KEYS.filter((k) => (ON_OFF as readonly unknown[]).includes(DEFAULTS()[k]));
 
 /**
  * The number settings of the page, each with the word its number counts (BK06): a number field for the phone's number
  * pad, its form sent with no browser check, so the server's own refusal is the only one.
  */
-const UNITS: Partial<Record<SettingKey, LineKey>> = {
+export const UNITS: Partial<Record<SettingKey, LineKey>> = {
   backupDailyKeep: "backupUnitCopies", backupFullKeep: "backupUnitCopies", backupFirstRetry: "backupUnitMinutes",
   backupLongestRetry: "backupUnitMinutes", backupCheckPeriod: "backupUnitDays", backupWarningTime: "backupUnitHours",
 };
@@ -42,7 +43,7 @@ const FADES = () => new Set<string>([line("settingsSaved"), line("backupNowAsked
 export const backupStays = (notice: string): boolean => refused(notice) || !FADES().has(notice);
 
 /** Periods a full copy is often made after, offered as suggestions: any period the setting takes may be typed. */
-const PERIODS = ["1 week", "2 weeks", "1 month", "3 months"];
+export const PERIODS = ["1 week", "2 weeks", "1 month", "3 months"];
 
 /** A setting's field: a switch is a box to tick (its press maps an unticked box to off), a time a time, a number a number. */
 function settingField(page: Page, k: SettingKey, value: string): string {
@@ -66,8 +67,111 @@ const zonesList = (now: string) => {
   return `<datalist id="bk-zones">${(all.includes(now) ? all : [now, ...all]).map((z) => `<option value="${esc(z)}"></option>`).join("")}</datalist>`;
 };
 
+/** A machine's archive at the active destination: its last good copy, of which kind, and how many copies are kept (BK12 BK23). */
+export interface ArchiveCopies { archive: Archive; good: Date | null; kind: string | null; kept: number }
+
+/** A failed action with its Retry, named by its own attempt (BK21 BK32). */
+export interface Failure { machine: string; work: string; attempt: string; what: Said }
+
+/** A copy a file is restored from (BK15 BK35): only a good one, named by its destination when there are several. */
+export interface RestoreCopy { id: number; destination: string; machine: string; machineName: string; archive: Archive; kind: string; at: Date }
+
+/**
+ * What the Backup page shows, read once for the page and for the API alike (BD61 BD62). `files` and `history` of a
+ * picked copy are read from its archive only when asked for: null when they were not read.
+ */
+export interface BackupData {
+  pressed: Pressed;
+  version: string; settings: Settings;
+  failures: Failure[];
+  dests: { id: number; name: string; state: string }[];
+  choices: Choice[];
+  signin: SignIn | null;
+  active?: { id: number; name: string };
+  switching: string | null;
+  kept: { daily: number; full: number };
+  now: number; late: number;
+  machines: { machine: string; name: string; archives: ArchiveCopies[]; ticks: { notes: boolean; chats: boolean; settings: boolean } }[];
+  copies: RestoreCopy[];
+  places: number;
+  picked?: { copy: number; machine: string | null; archive: string | null; listed: boolean; files: { file: string; shown: string }[] | null; history?: HistoryEntry[] | null };
+  asked: { machine: string; said: string | null }[];
+}
+
+/** Reads the Backup page's facts. `archives`: a picked copy's files and history are read from the archive too. */
+export async function backupData(d: BackupDeps, p: Pressed = {}, signal?: AbortSignal, archives = true): Promise<BackupData> {
+  const r = readSettings(d.home.settings);
+  const failures: Failure[] = [];
+  for (const w of (await warnings(d.sql)).filter((x) => x.kind === "backup-failed")) {
+    const subject = w.key.slice(w.key.indexOf(":") + 1);
+    const row = (await d.sql`select work, attempt from backup_work where machine = ${w.machine} and (case when action = '' then work else work || ':' || action end) = ${subject}` as { work: string; attempt: string | null }[])[0];
+    if (row?.attempt) failures.push({ machine: w.machine, work: row.work, attempt: row.attempt, what: w.what });
+  }
+  const dests = await inUse(d.sql);
+  const active = dests.find((x) => x.state === "active") ?? dests[0];
+  const joined = (await d.sql`select machine from machines where state = 'joined' order by machine` as { machine: string }[]).map((m) => m.machine);
+  const kept = active ? await d.sql`select machine, archive, count(*)::int as n from backup_copies where destination = ${active.id} and removed_at is null group by machine, archive` as { machine: string; archive: string; n: number }[] : [];
+  const machines: BackupData["machines"] = [];
+  for (const m of joined) {
+    const runs = active ? await goodRuns(d.sql, active.id, m) : [];
+    const archives = ARCHIVES.map((a): ArchiveCopies => {
+      const run = runs.find((x) => x.parts.includes(a));
+      return { archive: a, good: run?.at ?? null, kind: run?.kind ?? null, kept: kept.find((k) => k.machine === m && k.archive === a)?.n ?? 0 };
+    });
+    machines.push({ machine: m, name: await machineShown(d.sql, m), archives, ticks: await ticksOf(d.sql, m) });
+  }
+  const byKind = active ? await d.sql`select kind, count(distinct run)::int as n from backup_copies where destination = ${active.id} and removed_at is null group by kind` as { kind: string; n: number }[] : [];
+  const rows = await d.sql`select c.id, c.destination, d.name as destination_name, c.machine, c.archive, c.kind, c.run, c.made_at from backup_copies c join backup_destinations d on d.id = c.destination where c.removed_at is null order by c.made_at desc, c.id desc` as { id: number; destination: number; destination_name: string; machine: string; archive: Archive; kind: string; run: string; made_at: Date }[];
+  const eligible = new Map<string, Awaited<ReturnType<typeof goodRuns>>>();
+  const copies: RestoreCopy[] = [];
+  for (const c of rows) {
+    const group = `${c.destination}:${c.machine}`;
+    if (!eligible.has(group)) eligible.set(group, await goodRuns(d.sql, c.destination, c.machine, { checked: false }));
+    if (!eligible.get(group)!.some((x) => x.run === c.run && x.kind === c.kind)) continue;
+    copies.push({ id: Number(c.id), destination: c.destination_name, machine: c.machine, machineName: await machineShown(d.sql, c.machine), archive: c.archive, kind: c.kind, at: new Date(c.made_at) });
+  }
+  let picked: BackupData["picked"];
+  if (p.copy !== undefined) {
+    const root = (await d.sql`select machine, archive from backup_copies where id = ${p.copy}` as { machine: string; archive: string }[])[0];
+    const here = root?.machine === d.machine ? d.home.root : null;
+    picked = {
+      copy: p.copy, machine: root?.machine ?? null, archive: root?.archive ?? null, listed: rows.some((c) => Number(c.id) === p.copy),
+      files: archives ? (await filesIn(d, p.copy, signal)).map((f) => ({ file: f, shown: shownPath(f, here) })) : null,
+      ...(p.history ? { history: archives ? await archivedHistory(d, p.copy, signal) : null } : {}),
+    };
+  }
+  const asked = await d.sql`select machine, said from backup_restores where asked_at > ${new Date(d.clock.now().getTime() - 86_400_000)} order by id` as { machine: string; said: { text: string } | null }[];
+  return {
+    pressed: p, version: r.version, settings: r.settings, failures, dests, choices: destinationList(d), signin: p.signin ?? null,
+    ...(active ? { active: { id: active.id, name: active.name } } : {}),
+    switching: await switchLine(d.sql),
+    kept: { daily: byKind.find((k) => k.kind === "daily")?.n ?? 0, full: byKind.find((k) => k.kind === "full")?.n ?? 0 },
+    now: d.clock.now().getTime(), late: Number(r.settings.backupWarningTime) * 3_600_000,
+    machines, copies, places: new Set(rows.map((c) => c.destination)).size, ...(picked ? { picked } : {}),
+    asked: asked.map((q) => ({ machine: q.machine, said: q.said?.text ?? null })),
+  };
+}
+
+/** A machine's archive as the page words its state: late or without a good copy is bad (BK23). */
+export function archiveState(page: Page, x: BackupData, name: string, a: ArchiveCopies): { bad: boolean; line: string } {
+  const archive = line(a.archive === "notes" ? "backupNotes" : "backupChats");
+  const now = x.now;
+  if (!a.good) return { bad: true, line: t(page, "backupNoGoodYet", { machine: name, archive }) };
+  if (now - a.good.getTime() > x.late) return { bad: true, line: t(page, "backupLate", { machine: name, archive, time: time(page, a.good), hours: Number(x.settings.backupWarningTime) }) };
+  return { bad: false, line: t(page, "backupTodayCopies", { machine: name, archive, time: time(page, a.good) }) };
+}
+
+/** The name of a copy a file is restored from, as the picker words it. */
+export const copyWords = (page: Page, x: BackupData, c: RestoreCopy): string =>
+  t(page, x.places > 1 ? "backupRestoreCopyAt" : "backupRestoreCopy", { destination: c.destination, machine: c.machineName, kind: c.kind === "full" ? line("backupActionFull") : line("backupActionDaily"), archive: line(c.archive === "notes" ? "backupNotes" : "backupChats"), time: time(page, c.at) });
+
 export async function backupPage(page: Page, d: BackupDeps, p: Pressed = {}, signal?: AbortSignal): Promise<string> {
-  const s = readSettings(d.home.settings);
+  return backupHtml(page, await backupData(d, p, signal));
+}
+
+function backupHtml(page: Page, x: BackupData): string {
+  const p = x.pressed;
+  const s = { settings: x.settings, version: x.version };
   const parts: string[] = [];
   // What the press did, at the foot of the screen; a line that says it did not happen stays.
   if (p.notice) toast(page, esc(p.notice), backupStays(p.notice));
@@ -76,126 +180,100 @@ export async function backupPage(page: Page, d: BackupDeps, p: Pressed = {}, sig
     parts.push(`<div class="card bk-recovery"><h2>${t(page, "backupRecoveryHeading")}</h2><p class="note strong">${t(page, "backupKeepRecovery")}</p><textarea readonly rows="12" cols="80">${esc(p.recovery)}</textarea></div>`);
   }
   // Each failed action with its Retry, which names that one failure, until it is pressed or the same work succeeds (BK21 BK32).
-  const failures: string[] = [];
-  for (const w of (await warnings(d.sql)).filter((x) => x.kind === "backup-failed")) {
-    const subject = w.key.slice(w.key.indexOf(":") + 1);
-    const row = (await d.sql`select work, attempt from backup_work where machine = ${w.machine} and (case when action = '' then work else work || ':' || action end) = ${subject}` as { work: string; attempt: string | null }[])[0];
-    if (!row?.attempt) continue;
-    const { work, attempt } = row;
-    failures.push(`<li><form method="post" action="/backup/retry"><p class="bk-fail">${dot("bad")}<span>${said(page, w.what)}</span> <input type="hidden" name="machine" value="${esc(w.machine)}"><input type="hidden" name="work" value="${esc(work)}"><input type="hidden" name="attempt" value="${esc(attempt)}"><button type="submit" class="quiet">${t(page, "backupRetry")}</button></p></form></li>`);
-  }
+  const failures = x.failures.map((f) =>
+    `<li><form method="post" action="/backup/retry"><p class="bk-fail">${dot("bad")}<span>${said(page, f.what)}</span> <input type="hidden" name="machine" value="${esc(f.machine)}"><input type="hidden" name="work" value="${esc(f.work)}"><input type="hidden" name="attempt" value="${esc(f.attempt)}"><button type="submit" class="quiet">${t(page, "backupRetry")}</button></p></form></li>`);
   const failed = failures.length ? `<ul class="rows bk-fails">${failures.join("")}</ul>` : "";
-  const dests = await inUse(d.sql);
-  const choices = destinationList(d);
-  const ready = choices.filter((c) => c.ready);
-  const signin = p.signin;
+  const dests = x.dests;
+  const ready = x.choices.filter((c) => c.ready);
+  const signin = x.signin;
   // With no destination ready there is nothing to pick: the page says so and offers the one way to get one.
   const pickForm = ready.length
     ? `<form method="post" action="/backup/setup"><div class="bk-choices" role="radiogroup">${ready.map((c, i) => `<label><input type="radio" name="destination" value="${esc(c.remote)}"${ready.length === 1 && i === 0 && !dests.length ? " checked" : ""}> ${esc(c.name)}</label>`).join("")}</div>` +
       `<div class="actions"><button type="submit">${t(page, dests.length ? "backupUse" : "backupSetUp")}</button></div></form>`
     : `<p class="note">${t(page, dests.length ? "backupNoOtherRemote" : "backupNoRemote")}</p>`;
-  const yandex = (choices.some((c) => !c.ready) ? `<form method="post" action="/backup/yandex"><button type="submit"${ready.length ? ` class="quiet"` : ""}>${t(page, "backupYandexStart")}</button></form>` : "")
+  const yandex = (x.choices.some((c) => !c.ready) ? `<form method="post" action="/backup/yandex"><button type="submit"${ready.length ? ` class="quiet"` : ""}>${t(page, "backupYandexStart")}</button></form>` : "")
     // The link is the Board's own, which works from any machine's browser, and the address it ends on comes back here.
     + (signin?.state === "waiting" && signin.link ? `<ol class="trail bk-signin"><li data-state="running"><a href="/backup/yandex/auth">${t(page, "backupYandexOpen")}</a></li><li data-state="pending"><form method="post" action="/backup/yandex-done"><input type="hidden" name="signin" value="${esc(signin.action)}">${field("bk-address", t(page, "backupYandexPaste"), `<input id="bk-address" name="address" type="url" inputmode="url" autocomplete="off">`)}<div class="actions"><button type="submit">${t(page, "backupYandexSend")}</button></div></form></li></ol>` : "")
     + (signin?.state === "done" ? `<p class="note">${t(page, "backupYandexDone")}</p>` : "");
   const pickInner = `<p class="soft">${t(page, "backupPickAbout")}</p>${pickForm}${yandex}`;
-  if (!dests.length) {
+  if (!x.active) {
     return layout(page, "navBackup", parts.join("") + (failed ? `<div class="card">${failed}</div>` : "") +
       `<div class="empty-state"><p>${t(page, "noBackups")}</p><p>${t(page, "backupNoneAbout")}</p></div>` +
       `<div class="card bk-pick"><h2>${t(page, "backupPick")}</h2>${pickInner}</div>`);
   }
-  const active = dests.find((x) => x.state === "active") ?? dests[0]!;
-  const now = d.clock.now().getTime();
-  const late = Number(s.settings.backupWarningTime) * 3_600_000;
-  const machines = (await d.sql`select machine from machines where state = 'joined' order by machine` as { machine: string }[]).map((m) => m.machine);
   // The state first: where the copies go, then each machine's last good copy of each archive, then what failed.
   // A machine late with a copy, or with none, is named first, in words that say so; one whose two archives landed in the
   // same minute takes one line.
   const behind: string[] = [];
   const lastGood: string[] = [];
   const ok = `<span class="dot ok" aria-hidden="true"></span>`;
-  for (const m of machines) {
-    const name = await machineShown(d.sql, m);
-    const goods = await Promise.all(ARCHIVES.map(async (a) => ({ a, good: await lastGood_(d, active.id, m, a) })));
-    const fine = goods.filter((g) => g.good && now - g.good.getTime() <= late);
-    const at = fine.map((g) => time(page, g.good!));
-    if (fine.length === 2 && at[0] === at[1]) lastGood.push(`<li>${ok}<span>${t(page, "backupBothCopies", { machine: name, time: at[0]! })}</span></li>`);
-    for (const { a, good } of goods) {
-      const archive = line(a === "notes" ? "backupNotes" : "backupChats");
-      if (!good) behind.push(`<li>${dot("bad")}<span>${t(page, "backupNoGoodYet", { machine: name, archive })}</span></li>`);
-      else if (now - good.getTime() > late) behind.push(`<li>${dot("bad")}<span>${t(page, "backupLate", { machine: name, archive, time: time(page, good), hours: Number(s.settings.backupWarningTime) })}</span></li>`);
-      else if (!(fine.length === 2 && at[0] === at[1])) lastGood.push(`<li>${ok}<span>${t(page, "backupTodayCopies", { machine: name, archive, time: time(page, good) })}</span></li>`);
+  for (const m of x.machines) {
+    const fine = m.archives.filter((a) => !archiveState(page, x, m.name, a).bad);
+    const at = fine.map((a) => time(page, a.good!));
+    const together = fine.length === 2 && at[0] === at[1];
+    if (together) lastGood.push(`<li>${ok}<span>${t(page, "backupBothCopies", { machine: m.name, time: at[0]! })}</span></li>`);
+    for (const a of m.archives) {
+      const st = archiveState(page, x, m.name, a);
+      if (st.bad) behind.push(`<li>${dot("bad")}<span>${st.line}</span></li>`);
+      else if (!together) lastGood.push(`<li>${ok}<span>${st.line}</span></li>`);
     }
   }
-  const sw = await switchLine(d.sql);
-  const kept = (await d.sql`select kind, count(distinct run)::int as n from backup_copies where destination = ${active.id} and removed_at is null group by kind` as { kind: string; n: number }[]);
   const both = s.settings.backupDaily === "off" && s.settings.backupFull === "off" ? `<p class="note strong">${t(page, "backupBothOff")}</p>` : "";
-  const state = `<div class="card bk-state"><div class="card-head"><h2>${t(page, "backupDestination", { name: active.name })}</h2></div>` +
-    (sw ? `<p class="note">${esc(sw)}</p>` : "") + both +
+  const state = `<div class="card bk-state"><div class="card-head"><h2>${t(page, "backupDestination", { name: x.active.name })}</h2></div>` +
+    (x.switching ? `<p class="note">${esc(x.switching)}</p>` : "") + both +
     failed + (behind.length || lastGood.length ? `<ul class="rows bk-good">${behind.join("")}${lastGood.join("")}</ul>` : "") +
-    `<p class="soft small">${t(page, "backupKeeps", { daily: s.settings.backupDailyKeep, full: s.settings.backupFullKeep })} ${t(page, "backupCopiesKept", { daily: kept.find((k) => k.kind === "daily")?.n ?? 0, full: kept.find((k) => k.kind === "full")?.n ?? 0 })}</p>` +
+    `<p class="soft small">${t(page, "backupKeeps", { daily: s.settings.backupDailyKeep, full: s.settings.backupFullKeep })} ${t(page, "backupCopiesKept", { daily: x.kept.daily, full: x.kept.full })}</p>` +
     `<div class="actions"><form method="post" action="/backup/now"><button type="submit">${t(page, "backupNow")}</button></form>` +
     `<form method="post" action="/backup/recovery"><button type="submit" class="quiet">${t(page, "backupShowRecovery")}</button></form></div></div>`;
   // What each machine copies (BK04).
-  const ticks: string[] = [];
-  for (const m of machines) {
-    const tk = await ticksOf(d.sql, m);
-    const box = (k: "notes" | "chats" | "settings", label: "backupTickNotes" | "backupTickChats" | "backupTickSettings") =>
-      `<label><input type="checkbox" name="${esc(m)}:${k}" value="on"${tk[k] ? " checked" : ""}> ${t(page, label)}</label>`;
-    ticks.push(`<fieldset class="bk-ticks"><legend>${esc(await machineShown(d.sql, m))}</legend>${box("notes", "backupTickNotes")}${box("chats", "backupTickChats")}${box("settings", "backupTickSettings")}</fieldset>`);
-  }
+  const ticks = x.machines.map((m) => {
+    const box = (k: "notes" | "chats" | "settings", label: LineKey) =>
+      `<label><input type="checkbox" name="${esc(m.machine)}:${k}" value="on"${m.ticks[k] ? " checked" : ""}> ${t(page, label)}</label>`;
+    return `<fieldset class="bk-ticks"><legend>${esc(m.name)}</legend>${box("notes", "backupTickNotes")}${box("chats", "backupTickChats")}${box("settings", "backupTickSettings")}</fieldset>`;
+  });
   const ticksForm = `<form method="post" action="/backup/ticks#ticks">${ticks.join("")}<div class="actions"><button type="submit">${t(page, "backupTicksSave")}</button></div></form>`;
   // The settings of page 214; the two copies and Back up secrets are switches (BK06 BK24).
   // A refused save shows what was typed again, in its open section, so nothing typed is lost.
-  const fields = BACKUP_KEYS.map((k) => settingField(page, k, p.draft?.[k] ?? (SETTINGS[k].text as (v: unknown) => string)(s.settings[k]))).join("");
+  const fields = BACKUP_KEYS.map((k) => settingField(page, k, settingText(x, k))).join("");
   const settingsForm = `<form method="post" action="/backup/settings#settings"><input type="hidden" name="version" value="${esc(s.version)}"><div class="fields c2">${fields}</div>` +
-    `${zonesList(String(s.settings.backupZone))}<datalist id="bk-periods">${PERIODS.map((x) => `<option value="${x}"></option>`).join("")}</datalist>` +
+    `${zonesList(String(s.settings.backupZone))}<datalist id="bk-periods">${PERIODS.map((v) => `<option value="${v}"></option>`).join("")}</datalist>` +
     `<div class="actions"><button type="submit" formnovalidate>${t(page, "backupSettingsSave")}</button></div></form>`;
   // A file from any machine's daily or full copy (BK15); one on another machine is restored there.
-  const copies = await d.sql`select c.id, c.destination, d.name as destination_name, c.machine, c.archive, c.kind, c.run, c.made_at from backup_copies c join backup_destinations d on d.id = c.destination where c.removed_at is null order by c.made_at desc, c.id desc` as { id: number; destination: number; destination_name: string; machine: string; archive: string; kind: string; run: string; made_at: Date }[];
-  const list: string[] = [];
-  const places = new Set(copies.map((c) => c.destination)).size;
-  const eligible = new Map<string, Awaited<ReturnType<typeof goodRuns>>>();
-  for (const c of copies) {
-    const group = `${c.destination}:${c.machine}`;
-    if (!eligible.has(group)) eligible.set(group, await goodRuns(d.sql, c.destination, c.machine, { checked: false }));
-    if (!eligible.get(group)!.some((r) => r.run === c.run && r.kind === c.kind)) continue;
-    const picked = p.copy === Number(c.id);
-    // The destination is named only when the copies are at more than one.
-    const words = t(page, places > 1 ? "backupRestoreCopyAt" : "backupRestoreCopy", { destination: c.destination_name, machine: await machineShown(d.sql, c.machine), kind: c.kind === "full" ? line("backupActionFull") : line("backupActionDaily"), archive: line(c.archive === "notes" ? "backupNotes" : "backupChats"), time: time(page, new Date(c.made_at)) });
-    list.push(`<li${picked ? ` class="bk-picked"` : ""}><a href="/backup?copy=${Number(c.id)}#restore"${picked ? ` aria-current="true"` : ""}>${words}</a></li>`);
-  }
+  const list = x.copies.map((c) => {
+    const picked = p.copy === c.id;
+    return `<li${picked ? ` class="bk-picked"` : ""}><a href="/backup?copy=${c.id}#restore"${picked ? ` aria-current="true"` : ""}>${copyWords(page, x, c)}</a></li>`;
+  });
   const restore: string[] = [];
-  if (p.copy !== undefined && p.history) {
-    const rows = await archivedHistory(d, p.copy, signal);
+  const k = x.picked;
+  if (k?.history !== undefined) {
+    const rows = k.history;
     restore.push(rows === null ? `<p class="note">${t(page, "backupHistoryUnavailable")}</p>`
       : `<h3>${t(page, "chatHistoryHeading")}</h3>` + (`<ul class="rows">${rows.map((r) => `<li><strong>${esc(r.name)}</strong> <time>${esc(time(page, new Date(r.at)))}</time><p>${esc(r.text)}</p>${r.answer === null ? "" : `<p>${esc(r.answer)}</p>`}</li>`).join("")}</ul>`));
   }
-  if (p.copy !== undefined) {
-    const root = (await d.sql`select machine, archive from backup_copies where id = ${p.copy}` as { machine: string; archive: string }[])[0];
+  if (k) {
     const more = [
-      root?.archive === "chats" && !p.history ? `<a class="btn quiet" href="/backup?copy=${p.copy}&amp;history=1#restore">${t(page, "backupReadHistory")}</a>` : "",
-      copies.some((c) => Number(c.id) === p.copy) ? `<form method="post" action="/backup/recovery"><input type="hidden" name="copy" value="${p.copy}"><button type="submit" class="quiet">${t(page, "backupCopyRecovery")}</button></form>` : "",
+      k.archive === "chats" && k.history === undefined ? `<a class="btn quiet" href="/backup?copy=${k.copy}&amp;history=1#restore">${t(page, "backupReadHistory")}</a>` : "",
+      k.listed ? `<form method="post" action="/backup/recovery"><input type="hidden" name="copy" value="${k.copy}"><button type="submit" class="quiet">${t(page, "backupCopyRecovery")}</button></form>` : "",
     ].join("");
     if (more) restore.push(`<div class="actions">${more}</div>`);
     // Restoring replaces the file on its machine, so the press asks once, in place.
-    const files = (await filesIn(d, p.copy, signal)).map((f) => {
-      const shown = esc(shownPath(f, root?.machine === d.machine ? d.home.root : null));
-      return `<li><span class="mono bk-file">${shown}</span>${confirm(t(page, "backupRestoreThis"), t(page, "backupConfirmRestore", { file: shownPath(f, root?.machine === d.machine ? d.home.root : null) }),
-        `<form method="post" action="/backup/restore"><input type="hidden" name="copy" value="${p.copy}"><input type="hidden" name="file" value="${esc(f)}"><button type="submit">${t(page, "backupRestoreThis")}</button></form>`)}</li>`;
-    });
+    const files = (k.files ?? []).map((f) =>
+      `<li><span class="mono bk-file">${esc(f.shown)}</span>${confirm(t(page, "backupRestoreThis"), t(page, "backupConfirmRestore", { file: f.shown }),
+        `<form method="post" action="/backup/restore"><input type="hidden" name="copy" value="${k.copy}"><input type="hidden" name="file" value="${esc(f.file)}"><button type="submit">${t(page, "backupRestoreThis")}</button></form>`)}</li>`);
     if (files.length) restore.push(`<ul class="rows bk-files">${files.join("")}</ul>`);
-    else if (!p.history) restore.push(`<p class="note">${t(page, "backupFilesNone")}</p>`);
+    else if (k.history === undefined) restore.push(`<p class="note">${t(page, "backupFilesNone")}</p>`);
   }
-  const asked = await d.sql`select machine, file, said from backup_restores where asked_at > ${new Date(d.clock.now().getTime() - 86_400_000)} order by id` as { machine: string; file: string; said: { text: string } | null }[];
-  const answers = asked.map((q) => `<p class="note">${q.said ? esc(q.said.text) : t(page, "backupRestoreWaiting", { machine: q.machine })}</p>`).join("");
+  const answers = x.asked.map((q) => `<p class="note">${q.said !== null ? esc(q.said) : t(page, "backupRestoreWaiting", { machine: q.machine })}</p>`).join("");
   const restoreInner = `<p class="soft">${t(page, "backupRestorePick")}</p>${answers}<ul class="rows bk-copies">${list.join("")}</ul>${restore.join("")}`;
-  const restoreSection = section("restore", t(page, "backupRestoreHeading"), restoreInner, { open: p.copy !== undefined || asked.length > 0 });
+  const restoreSection = section("restore", t(page, "backupRestoreHeading"), restoreInner, { open: p.copy !== undefined || x.asked.length > 0 });
   const setup = section("ticks", t(page, "backupTicks"), ticksForm) + section("settings", t(page, "backupSettingsHeading"), settingsForm, { open: !!p.draft }) +
     section("destination", t(page, "backupPick"), pickInner, { open: !!signin });
   // A picked copy is what the person is working on, so its files come right after the state.
   return layout(page, "navBackup", parts.join("") + state + restoreSection + `<h2 class="lab"><span>${t(page, "backupSetupHeading")}</span></h2>` + setup);
 }
+
+/** A setting's value as its field shows it: what was typed when a save was refused, else the saved value. */
+export const settingText = (x: BackupData, k: SettingKey): string => x.pressed.draft?.[k] ?? (SETTINGS[k].text as (v: unknown) => string)(x.settings[k]);
 
 /** A file as the picker shows it: no path of the machine's own (X03), a shared note by its place in the zone. */
 function shownPath(f: string, root: string | null): string {

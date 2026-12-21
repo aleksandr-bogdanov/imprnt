@@ -58,11 +58,11 @@ async function atticPlan(x: Household): Promise<string> {
 test("[SE05] what the Hub can make, it makes: each machine's database password and its key for the vault copies are listed as set by the install or the join, with no form to type one", async () => {
   const x = await twoMachines();
   await x.joined();
-  const main = await rowOf(x, "the database password · Household · on " + x.h.t.machine);
+  const main = await rowOf(x, "Database password · Household · on " + x.h.t.machine);
   expect(main!.text).toContain("by the install");
-  const attic = await rowOf(x, "the database password · Household · on Attic");
+  const attic = await rowOf(x, "Database password · Household · on Attic");
   expect(attic!.text).toMatch(/· Set .+ by the machine's join · Used by the Hub's programs on Attic/);
-  const key = await rowOf(x, "the vault copies key · Household · on Attic");
+  const key = await rowOf(x, "Vault copies key · Household · on Attic");
   expect(key!.text).toMatch(/· Set .+ by the machine's join ·/);
   // The attic's password stays on the attic: the main machine keeps no copy of it and lists none there (SE03 SR24).
   expect(await rowOf(x, `Attic's database password · Household · on ${x.h.t.machine}`)).toBeNull();

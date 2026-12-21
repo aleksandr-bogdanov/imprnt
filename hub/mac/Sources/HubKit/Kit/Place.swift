@@ -58,8 +58,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   /// Whether the app draws the page itself; the others show their name and Open in Browser until they are built.
   public var native: Bool {
     switch self {
-    case .status, .chats, .activity, .machines, .accounts, .presets, .people, .hubSettings, .programs, .appSettings: true
-    default: false
+    case .status, .chats, .activity, .machines, .accounts, .backup, .presets, .people, .hubSettings, .programs, .appSettings: true
     }
   }
 

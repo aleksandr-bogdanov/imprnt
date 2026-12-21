@@ -91,7 +91,7 @@ extension KeysView {
       let key = name.hasPrefix("keys/") ? "key-" + name.dropFirst("keys/".count) : nil
       let id = key.map { "provider:" + $0 } ?? "secret:" + name
       let unset = held.contains { $0.setAt == nil }
-      return AccountEntry(id: id, section: section, name: first.what, whose: first.owner, state: unset ? first.setLine : "", bad: unset && section != .hub,
+      return AccountEntry(id: id, section: section, name: first.title, whose: first.owner, state: unset ? first.setLine : "", bad: unset && section != .hub,
                           usage: usageLine(usage[id]), setAt: latest(held), setLine: held.first(where: { $0.setAt == latest(held) })?.setLine ?? first.setLine,
                           secrets: held, provider: key, personId: first.tool?.personId ?? first.personId, usageRow: usage[id])
     }

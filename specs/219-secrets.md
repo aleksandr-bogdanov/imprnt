@@ -81,7 +81,7 @@ flowchart TD
 
 ## What does the Board show?
 
-- The Board lists **every secret** with its owner, its holder, **set or not set**, **when** it was set, **by whom**, and **which chats and parts use it**. By whom is the install, or the account a sign-in used ([`LG41`](208-logins-and-usage.md)). A value typed on the Board says only that, since the Board has no sign-in ([`X30`](000-everywhere.md)). ✅ `SE12`
+- The Board lists **every secret** with its owner, its holder, **set or not set**, **when** it was set, **by whom**, and **which chats and parts use it**. By whom is the install, or the account a sign-in used ([`LG41`](208-logins-and-usage.md)). A value typed on the Board says only that, since the Board has no sign-in ([`X30`](000-everywhere.md)). A secret has **two forms of its name**: one that stands alone, as a row's or a table cell's title, for example **OpenRouter key**, the same name Status gives the provider it pays, and one inside a sentence, for example "Saved the openrouter key". ✅ `SE12`
 - A value **never shows unasked** ([`X27`](000-everywhere.md)). It shows only on a press of **Show**: on the Board, or in a chat, where asking for it gets a Show button and **no refusal or warning text**. A plan login has no Show, since the Hub never reads it (`SE03`), and neither have the machine keys, the backup keys and the backup login. Every other value has one, the Hub's own database and Grafana passwords included. The recovery file: [`BK40`](214-backup.md). ✅ `SE13`
 - A value shown in a chat **stays on that chat's platform, so treat it as no longer private**. ✅ `SE13`
 
@@ -109,7 +109,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Board, a secret's row ✅ | {secret} · {owner} · on {holder} · set {time} by {who} · set {time} on the Board · not set · used by {users} · button **Show** | `SE12` `SE13` |
+| Board, a secret's row ✅ | {name} · {owner} · on {holder} · set {time} by {who} · set {time} on the Board · not set · used by {users} · button **Show** | `SE12` `SE13` |
 | Board, before a remove ✅ | {secret} is still used by {users}. They stop working until it is set again. Button **Remove** | `SE15` |
 | Board, after a retire ✅ | {machine} is retired, and its secrets are removed. Only the provider can end these, which it held: {secrets}. | `SE16` |
 | Board and General, retired as gone ✅ | {machine} was retired as lost and held {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |

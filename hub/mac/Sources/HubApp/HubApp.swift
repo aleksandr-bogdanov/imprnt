@@ -17,6 +17,12 @@ import SwiftUI
     .defaultSize(width: 1180, height: 760)
     .commands { HubCommands(app: app) }
 
+    WindowGroup(id: BackupHistoryWindow.id, for: Int.self) { copy in
+      BackupHistoryWindow(copy: copy.wrappedValue)
+        .environment(app)
+    }
+    .defaultSize(width: 640, height: 560)
+
     MenuBarExtra {
       HubMenu()
         .environment(app)

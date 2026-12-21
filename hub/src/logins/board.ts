@@ -12,7 +12,7 @@ import { HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import type { Home } from "../home.ts";
 import { codeName, pasteCode } from "./command.ts";
 import { takeSecret } from "../secrets/store.ts";
-import { chatsOnPlans, loginRow, providerName } from "./state.ts";
+import { chatsOnPlans, keyName, loginRow, planName } from "./state.ts";
 
 // The Board's view of logins and usage (LG10 LG17 LG18 LG20 LG40 LG09 LG03 to LG07): the Status page lists every
 // provider with its windows or its spend, its logins per machine and its chats; a provider's own page has each machine's
@@ -25,15 +25,11 @@ import { chatsOnPlans, loginRow, providerName } from "./state.ts";
  */
 export interface Provider { id: string; provider: string; engine: string | null; key: string | null; name: string }
 
-/** A key's provider as its own name is written, where the catalog has it; else its word with a capital. */
-const KEY_PROVIDERS: Partial<Record<string, LineKey>> = { openai: "statusProviderOpenai", openrouter: "statusProviderOpenrouter" };
-const keyProvider = (provider: string) => { const k = KEY_PROVIDERS[provider]; return k ? line(k) : provider.charAt(0).toUpperCase() + provider.slice(1); };
-
 export function providersOf(a: Agents): Provider[] {
   const out = new Map<string, Provider>();
   for (const p of a.presets) {
-    if (p.pays === "plan") out.set(p.engine, { id: p.engine, provider: p.engine, engine: p.engine, key: null, name: line("providerPlan", { provider: String(providerName(a, p.engine)) }) });
-    else if (p.key) out.set(`key:${p.key}`, { id: `key-${p.key}`, provider: `key:${p.key}`, engine: null, key: p.key, name: line("providerKey", { provider: keyProvider(p.provider) }) });
+    if (p.pays === "plan") out.set(p.engine, { id: p.engine, provider: p.engine, engine: p.engine, key: null, name: planName(a, p.engine) });
+    else if (p.key) out.set(`key:${p.key}`, { id: `key-${p.key}`, provider: `key:${p.key}`, engine: null, key: p.key, name: keyName(a, p.key) });
   }
   return [...out.values()];
 }

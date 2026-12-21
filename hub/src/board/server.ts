@@ -59,7 +59,8 @@ import { askSyncNow } from "../sync/requests.ts";
 import { recoveryProof, keysFor, keysOf } from "../backup/keys.ts";
 import { readingFor, rejoinFor } from "../backup/restore.ts";
 import { yandexLink } from "../backup/destinations.ts";
-import { backupPage, backupPress, backupStays, type BackupBoard } from "../backup/board.ts";
+import { logsPage, readLog } from "./logs.ts";
+import { backupData, backupPage, backupPress, type BackupBoard, type Pressed as BackupPressed } from "../backup/board.ts";
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
@@ -857,8 +858,22 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         // The Backup page, with the files of the copy picked, if any (BK15).
         const page = pageOf();
         const picked = new URL(request.url).searchParams.get("copy");
-        const body = await ownedBackup(request, (q, signal) => backupPage(page, backupDeps(q), { signin: backupBoard.signin, ...(picked && /^\d+$/.test(picked) ? { copy: Number(picked), history: new URL(request.url).searchParams.get("history") === "1" } : {}) }, signal));
+        const asked: BackupPressed = { signin: backupBoard.signin, ...(picked && /^\d+$/.test(picked) ? { copy: Number(picked), history: new URL(request.url).searchParams.get("history") === "1" } : {}) };
+        if (api.apiCall.getStore()) {
+          // A read again, or one with no copy picked, reads the store alone: no backup job, no archive (BD65).
+          const data = api.apiCall.getStore()!.refresh || asked.copy === undefined ? await read((q) => backupData(backupDeps(q), asked, undefined, false))
+            : await ownedBackup(request, (q, signal) => backupData(backupDeps(q), asked, signal));
+          return json({ type: "page", page: api.backupView(page, data) }, page);
+        }
+        const body = await ownedBackup(request, (q, signal) => backupPage(page, backupDeps(q), asked, signal));
         return html(body ?? emptyPage(page, "navBackup", "storeUnreadable"), page);
+      }
+      if (path === "/logs") {
+        // The main machine's logs, one at a time, by its name in the page's own list (BD66).
+        const page = pageOf();
+        const shown = readLog(home, new URL(request.url).searchParams.get("log") ?? "hub", clock.now());
+        if (!shown) return api.apiCall.getStore() ? api.errorAnswer("missing") : missing();
+        return api.apiCall.getStore() ? json({ type: "page", page: api.logsView(page, home, shown) }, page) : html(logsPage(page, home, shown), page);
       }
       const worker = path.match(/^\/workers\/(\d+)$/);
       if (worker) return await workerView(Number(worker[1]));
@@ -970,17 +985,16 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const backup = path.match(/^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/);
     if (backup) {
       const page = pageOf();
-      let said: string | undefined;
       const body = await ownedBackup(request, async (q, signal) => {
         const pressed = await backupPress(backupDeps(q), backupBoard, backup[1]!, form, signal);
-        said = pressed?.notice;
-        // The API has no Backup page yet: the press is answered with its line, and the page's archive tools are not run (MA24).
-        if (api.apiCall.getStore()) return pressed === null ? null : "";
-        return pressed === null ? null : await backupPage(page, backupDeps(q), { ...pressed, signin: backupBoard.signin }, signal);
+        if (pressed === null) return null;
+        // A program gets the page as data; a picked copy's files are read again only when it asks for them (BD65).
+        if (api.apiCall.getStore()) return api.backupView(page, await backupData(backupDeps(q), { ...pressed, signin: backupBoard.signin }, signal, false));
+        return await backupPage(page, backupDeps(q), { ...pressed, signin: backupBoard.signin }, signal);
       });
       if (body === null) return missing();
-      if (api.apiCall.getStore()) return body === undefined ? api.errorAnswer("unavailable") : api.answerOf({ type: "said", notice: api.noticeOf(said ?? "", backupStays(said ?? "")) });
-      return html(body ?? emptyPage(page, "navBackup", "storeUnreadable"), page);
+      if (api.apiCall.getStore()) return body === undefined || typeof body === "string" ? api.errorAnswer("unavailable") : json({ type: "page", page: body }, page);
+      return html(typeof body === "string" ? body : emptyPage(page, "navBackup", "storeUnreadable"), page);
     }
     if (path === "/grafana/new-version") {
       // Yes or No on a new version of a dashboard somebody changed (GF22).

@@ -4,6 +4,11 @@ import { board } from "./entry.ts";
 // them into its own (X18).
 
 export const BOARD_PAGES_LINES = {
+  // Logs (BD66): the main machine's Hub log and its programs' logs, one at a time.
+  navLogs: board("Logs"),
+  logsNewest: board("The newest {n} lines of {log}, as of {time}."),
+  logsEmpty: board("This log has no lines yet."),
+  logHub: board("Hub"),
   // Workers (WK15 WK16 WK17).
   workersAbout: board("A worker is a task a chat hands off to run on its own. Its chat gets the result when it is done."),
   workersRunningOne: board("1 worker running"),

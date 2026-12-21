@@ -1,7 +1,7 @@
 import { ENGINE_NAMES } from "../../engines/presets.ts";
 import { type LoginRow, type Provider } from "../../logins/board.ts";
 import { setByWho, toolWhereWords, usedWords, whereWords, type SecretRowData, type SecretsView } from "../../secrets/board.ts";
-import { secretName } from "../../secrets/list.ts";
+import { secretName, secretTitle } from "../../secrets/list.ts";
 import { line } from "../../text/catalog.ts";
 import { listed } from "../../chat/posts.ts";
 import { time, type Page } from "../html.ts";
@@ -23,7 +23,7 @@ function secretOf(page: Page, d: SecretRowData, people: Map<number, string>): Se
   return {
     id: `secret:${e.name}@${e.holder}`, secret: e.name, kind: d.kind,
     group: d.group as SecretRow["group"], section: SECTION[d.kind as keyof typeof SECTION] ?? "internal",
-    what: e.what, where: plain(whereWords(page, d)), owner: d.owner, ...(personId !== undefined ? { personId } : {}),
+    title: e.title, where: plain(whereWords(page, d)), owner: d.owner, ...(personId !== undefined ? { personId } : {}),
     holder: e.holder, holderName: e.holderName,
     setAt: e.setAt ? e.setAt.toISOString() : null, setBy: e.setBy, setLine: plain(isSet ? setWordsOf(page, d) : ln(page, "secretNotSet")),
     usedBy: d.users, usedLine: plain(usedWords(page, d.users)),
@@ -34,7 +34,7 @@ function secretOf(page: Page, d: SecretRowData, people: Map<number, string>): Se
     ],
     ...(d.set ? {
       set: {
-        id: `set:${e.name}@${e.holder}`, title: e.what,
+        id: `set:${e.name}@${e.holder}`, title: e.title,
         inputs: [{ id: "value", name: "value", label: ln(page, "secretValueLabel"), kind: "text", value: [] }],
         submit: press("set", ln(page, isSet ? "buttonSecretChange" : "buttonSecretSet"), "/secrets/set", { name: e.name }),
       } satisfies Form,
@@ -95,7 +95,7 @@ export function keysView(page: Page, v: SettingsView, got: { rows: SecretRowData
         control: press("remove", ln(page, "buttonSecretRemove"), "/secrets/remove", { name: s.confirm.name, yes: "yes" }, "danger"),
       },
     } : {}),
-    ...(s.shown ? { shown: { secret: s.shown.name, what: shown?.e.what ?? secretName(s.shown.name), value: s.shown.value } } : {}),
+    ...(s.shown ? { shown: { secret: s.shown.name, title: shown?.e.title ?? secretTitle(s.shown.name, v.agents), value: s.shown.value } } : {}),
   };
 }
 

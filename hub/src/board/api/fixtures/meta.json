@@ -33,7 +33,7 @@
       "id": "backup",
       "path": "/backup",
       "label": "Backup",
-      "native": false
+      "native": true
     },
     {
       "id": "settings",

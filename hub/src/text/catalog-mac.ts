@@ -249,7 +249,6 @@ export const MAC_LINES = {
   macOpenSignIn: board("Open Sign-in Page"),
   macSignInWaits: board("Waiting for the machine to open the sign-in"),
   macDone: board("Done"),
-  macValueOf: board("The value of {what}"),
 
   // People (MA24): the household's people as a table, a person in the inspector, a person added in a sheet.
   macColApp: board("App"),
@@ -287,6 +286,33 @@ export const MAC_LINES = {
   macColProgram: board("Program"),
   macStopped: board("Stopped"),
   macFilter: board("Filter"),
+
+  // Backup (MA24 MA15): the destination, each machine's archives, what each copies, the settings, and the sheets.
+  macDestination: board("Destination"),
+  macChange: board("Change"),
+  macCopies: board("Copies"),
+  macColArchive: board("Archive"),
+  macColLastGood: board("Last good copy"),
+  macColKept: board("Kept"),
+  macArchiveNotes: board("Notes"),
+  macArchiveChats: board("Chats"),
+  macColSettingsFiles: board("Settings files"),
+  macKindDaily: board("Daily"),
+  macKindFull: board("Full"),
+  macBackUpNow: board("Back Up Now"),
+  macRestoreFile: board("Restore a File"),
+  macShowRecovery: board("Show Recovery File"),
+  macRestoreMachine: board("Restore a Machine"),
+  macColCopy: board("Copy"),
+  macFiles: board("Files"),
+  macSearch: board("Search"),
+  macRecoveryFileName: board("imprnt-hub-recovery.txt"),
+  macRestoreMachineAbout: board("A lost machine comes back from the backup with the recovery file."),
+  macRestoreMachineSave: board("1. Save the recovery file where the new machine can read it."),
+  macRestoreMachineRun: board("2. On the new machine, where the imprnt command is installed, run this in a terminal; an added machine also names itself with --machine and its name:"),
+  macRestoreMachineCommand: board("imprnt hub restore --recovery {file}"),
+  macRestoreMachineAfter: board("3. It says when the machine is back, and what to do next."),
+  macLog: board("Log"),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
   macNotAPart: cli("services: {part} is not a part of this machine. Use one of: {parts}."),

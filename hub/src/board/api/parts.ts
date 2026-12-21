@@ -28,6 +28,3 @@ export const press = (id: string, label: string, path: string, fields: Record<st
 });
 
 export const link = (id: string, label: string, path: string, browser: boolean): Link => ({ id, type: "link", label, path, browser });
-
-/** The backup work whose Retry the API leaves to the Backup page: its answer is a value shown once, or a sign-in to follow (MA15). */
-export const ONLY_ON_THE_PAGE = new Set(["setup", "yandex"]);

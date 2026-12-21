@@ -9,7 +9,7 @@ import { harvestEnded } from "../../chat/harvest.ts";
 import type { ChatRow } from "../../chat/posts.ts";
 import { askToJoin } from "../../machines/join.ts";
 import { scramVerifier } from "../../machines/verifier.ts";
-import { readdirSync } from "node:fs";
+import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { LINE_KEYS as CATALOG_KEYS, isGap, line } from "../../text/catalog.ts";
 import { keepGaps } from "../../text/gaps.ts";
@@ -20,6 +20,10 @@ import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
 import type { AgentsView, Answer, ChatsView, ChatView, Form, MachinesView, SettingsTabView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
 import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+import type { BackupView, LogsView } from "./types-backup.ts";
+import { backupRig } from "../../backup/test-backup.ts";
+import { copyNow } from "../../backup/copy.ts";
+import { readRecovery } from "../../backup/keys.ts";
 import { providersOf } from "../../logins/board.ts";
 
 afterEach(doneAll);
@@ -156,7 +160,7 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const meta = await d.get("/meta");
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
-  expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers"]);
+  expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers", "/backup"]);
   expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household", "/settings/advanced"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
@@ -313,7 +317,6 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   const ids = { recipes: await d.id("Recipes"), bike: await d.id("Bike repair"), piano: await d.id("Piano practice"), lisbon: await d.id("Lisbon trip"), tax: await d.id("Tax return 2026"), garden: await d.id("Garden plans") };
   const one = async <T>(q: Promise<unknown>) => ((await q) as T[])[0]!;
   const page = (g: Got) => { expect(g.status).toBe(200); expect(g.json.type).toBe("page"); return g.json.page; };
-  const said = (g: Got) => { expect(g.status).toBe(200); expect(g.json.type).toBe("said"); return g.json.notice; };
 
   // Status's presses.
   const lost = (await one<{ key: string }>(sql`select key from warnings where kind = 'lost-message'`)).key;
@@ -329,10 +332,8 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   // A press over a newer change is refused whole and said stale (BD46 BD64).
   expect(page(await d.post("/machines/slots-use", { machine: ["mac"], fits: ["2"], version: [settings.version], from: ["status"] }))).toMatchObject({ type: "machines", notice: { code: "stale", stays: true } });
   const retry = await one<{ attempt: string }>(sql`select attempt from backup_work where machine = 'mac' and attempt is not null`);
-  // A Retry whose answer is a value shown once is the Backup page's: not found here, before anything runs (MA15).
-  expect((await d.post("/backup/retry", { machine: ["mac"], work: ["setup"], attempt: [retry.attempt] })).status).toBe(404);
-  expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(1);
-  expect(said(await d.post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }))).toEqual({ code: "done", said: line("backupRetried"), stays: false });
+  // A Retry answers with the Backup page and its line, as the page's own press does (BK21).
+  expect(page(await d.post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }))).toMatchObject({ type: "backup", notice: { code: "done", said: line("backupRetried"), stays: false } });
   // A Retry's other outcomes, as a failed restore's line, stay to be read, as the Backup page's toast keeps them.
   expect(noticeOf(line("backupRestoreGone"), backupStays(line("backupRestoreGone")))).toMatchObject({ code: "said", stays: true });
   expect((await sql`select 1 from backup_work where machine = 'mac' and attempt = ${retry.attempt}`).length).toBe(0);
@@ -413,7 +414,7 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(unlisted.json).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect(readSettings(t.home.settings).version).toBe(before.version);
   expect(readSettings(t.home.settings).agents.presets).toHaveLength(before.agents.presets.length);
-  for (const path of ["/settings", "/settings/household/shared-notes", "/backup", "/providers/nope", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
+  for (const path of ["/settings", "/settings/household/shared-notes", "/watchers", "/providers/nope", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
   // Check again answers at once with the top of Status, and the check runs (BD17).
   const top = page(await d.post("/check")) as StatusView;
   expect(top).toMatchObject({ topOnly: true, running: true, pressedLine: line("checkPressed") });
@@ -771,4 +772,80 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
   await sql`delete from jobs where kind = 'engine-check'`;
   await d.get("/settings/agents?refresh=1");
   expect((await sql`select 1 from jobs where kind = 'engine-check'`).length).toBe(0);
+}, SLOW);
+
+test("[BD61][BD62][BD65][BD66][BK04][BK06][BK21] Backup and Logs answer as data with the page's own presses and lines, both ways; Backup's presses answer with the page", async () => {
+  const d = await demo();
+  mkdirSync(d.t.home.logs, { recursive: true });
+  writeFileSync(join(d.t.home.logs, "board.log"), Array.from({ length: 700 }, (_, i) => `2026-12-12 board line ${i}`).join("\n") + "\n");
+  for (const path of ["/backup", "/logs", "/logs?log=board"]) {
+    const html = await d.html(path);
+    const api = await d.get(path);
+    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+    expect(api.headers.get("cache-control")).toBe("no-store");
+    sameBothWays(html.html, (api.json as { page: unknown }).page, path === "/backup");
+  }
+  // A log is its newest 500 lines, picked by its name; anything else is not there (BD66).
+  const logs = (await d.get("/logs?log=board")).json.page as LogsView;
+  expect([logs.entries.length, logs.entries.at(-1)]).toEqual([500, "2026-12-12 board line 699"]);
+  writeFileSync(join(d.t.home.logs, "chats.log"), "");
+  expect(((await d.get("/logs?log=chats")).json.page as LogsView)).toMatchObject({ log: "chats", entries: [], empty: line("logsEmpty") });
+  expect(((await d.get("/logs")).json.page as LogsView).log).toBe("hub");
+  expect((await d.get("/logs?log=../settings")).status).toBe(404);
+  // Each machine's archives with their last good copy as values; the mac's failed daily copy has its Retry in its rows (BK21).
+  const backup = (await d.get("/backup")).json.page as BackupView;
+  expect(backup.archives.map((a) => a.id).sort()).toEqual(["mac:chats", "mac:notes", "pi:chats", "pi:notes"]);
+  expect(backup.archives.find((a) => a.id === "pi:notes")).toMatchObject({ kind: "daily", kept: 3, state: "ok" });
+  expect(backup.archives.find((a) => a.id === "mac:notes")!.controls.map((c) => c.id)).toEqual(["retry"]);
+  // The ticks apply whole, as the page's Save sends them: a box not sent is off (BK04).
+  const fields = (form: Form, change: Record<string, string[]> = {}) => ({ ...form.submit.fields, ...Object.fromEntries(form.inputs.map((i) => [i.name, change[i.name] ?? i.value])) });
+  const ticked = (await d.post("/backup/ticks", fields(backup.ticks!, { "mac:chats": [] }))).json.page as BackupView;
+  expect([ticked.type, ticked.notice?.code]).toEqual(["backup", "done"]);
+  expect(ticked.ticks!.inputs.find((i) => i.name === "mac:chats")!.value).toEqual([]);
+  expect(ticked.ticks!.inputs.find((i) => i.name === "pi:notes")!.value).toEqual(["on"]);
+  // A setting applies with the form's version; a refused value and a save over a newer change say so (BD46 BK06).
+  const saved = (await d.post("/backup/settings", fields(backup.settings, { backupDailyKeep: ["30"] }))).json.page as BackupView;
+  expect(saved.notice?.code).toBe("done");
+  expect(saved.settings.inputs.find((i) => i.name === "backupDailyKeep")!.value).toEqual(["30"]);
+  expect(((await d.post("/backup/settings", fields(saved.settings, { backupDailyKeep: ["none"] }))).json.page as BackupView).notice?.code).toBe("invalid");
+  expect(((await d.post("/backup/settings", fields(backup.settings))).json.page as BackupView).notice?.code).toBe("stale");
+  expect(((await d.post("/backup/now")).json.page as BackupView).notice).toMatchObject({ code: "done", said: line("backupNowAsked") });
+  // A read again, a copy picked or not, starts no backup job and reads no archive (BD65).
+  const copy = backup.restore.copies[0]!;
+  await d.sql`delete from jobs where kind = 'backup'`;
+  expect(((await d.get(`/backup?copy=${copy.id}&refresh=1`)).json.page as BackupView).restore.picked).toMatchObject({ copy: copy.id, files: null });
+  await d.get("/backup?refresh=1");
+  expect((await d.sql`select 1 from jobs where kind = 'backup'`).length).toBe(0);
+  // The two-way test bites on Backup too.
+  const html = (await d.html("/backup")).html;
+  expect(() => sameBothWays(html, { ...backup, destination: { ...backup.destination!, controls: backup.destination!.controls.slice(1) } })).toThrow();
+}, SLOW);
+
+test("[BD62][BD57][BK15][BK39][BK40][MA15] a picked copy with its files and chat history answers as data both ways; Show recovery file answers with the file once", async () => {
+  const r = await backupRig();
+  const d = caller(`http://127.0.0.1:${r.board.port}`);
+  expect(await copyNow(r.deps, { manual: true })).toMatchObject({ daily: "ok" });
+  const ids = async (archive: string) => Number((await r.h.sql`select id from backup_copies where archive = ${archive} order by id desc limit 1` as { id: number }[])[0]!.id);
+  const notes = await ids("notes");
+  const chats = await ids("chats");
+  for (const path of [`/backup?copy=${notes}`, `/backup?copy=${chats}`, `/backup?copy=${chats}&history=1`]) {
+    const html = await d.html(path);
+    const api = await d.get(path);
+    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+    sameBothWays(html.html, (api.json as { page: unknown }).page);
+  }
+  const picked = ((await d.get(`/backup?copy=${notes}`)).json.page as BackupView).restore.picked!;
+  expect(picked.files!.length).toBeGreaterThan(0);
+  expect(picked.files![0]!.control).toMatchObject({ path: "/backup/restore", fields: { copy: [String(notes)] } });
+  expect(((await d.get(`/backup?copy=${chats}&history=1`)).json.page as BackupView).restore.picked!.history).toBeDefined();
+  // Show recovery file answers with the file and its two keys, marked never to be stored; no read holds it (MA15 BK40).
+  const shown = await d.post("/backup/recovery");
+  expect(shown.headers.get("cache-control")).toBe("no-store");
+  const recovery = (shown.json.page as BackupView).recovery!;
+  expect(recovery.text).toBe(readRecovery(r.h.t.home)!);
+  expect(recovery.keys.map((k) => k.archive)).toEqual(["notes", "chats"]);
+  expect(JSON.stringify((await d.get("/backup")).json)).not.toContain(recovery.keys[0]!.value);
+  // A file restored through the API answers with the page and the Board's line (BK15).
+  const restored = (await d.post(picked.files![0]!.control.path, picked.files![0]!.control.fields)).json.page as BackupView;
+  expect(restored.notice?.said).toBeTruthy();
 }, SLOW);

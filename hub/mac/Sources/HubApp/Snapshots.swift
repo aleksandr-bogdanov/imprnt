@@ -38,6 +38,8 @@ import SwiftUI
     var inspector = true
     /// The page's own kept choices, such as Hub settings' Common or All.
     var defaults: [String: String] = [:]
+    /// A sheet: drawn at its own size, not the window's.
+    var sheet = false
   }
 
   static func run(to folder: String) {
@@ -71,7 +73,7 @@ import SwiftUI
       var shots: [Shot] = []
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
                    "settings-chats", "settings-household", "settings-advanced", "press-agents-done",
-                   "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add"] {
+                   "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add", "backup", "logs"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
       }
@@ -89,7 +91,6 @@ import SwiftUI
         }
       }
       shots.append(Shot(name: "app-settings", place: .appSettings))
-      shots.append(Shot(name: "placeholder", place: .backup))
       // Activity busy, a running worker selected; a finished one on each tab; and calm, nothing running.
       shots.append(Shot(name: "activity", place: .activity, work: "worker:1", tab: "overview"))
       shots.append(Shot(name: "activity-commands", place: .activity, work: "worker:3", tab: "commands"))
@@ -101,6 +102,32 @@ import SwiftUI
       }
       shots.append(Shot(name: "machines", place: .machines, machine: "mac", tab: "overview"))
       shots.append(Shot(name: "machines-slots", place: .machines, machine: "pi", tab: "slots"))
+      shots.append(Shot(name: "machines-log", place: .machines, machine: "pi", tab: "log"))
+      // Backup, and its sheets.
+      shots.append(Shot(name: "backup", place: .backup, height: 1130))
+      if case .backup(let backup) = try page("backup"), case .backup(let recovery) = try page("press-backup-recovery"),
+         case .backup(let copy) = try page("backup-copy") {
+        let model = app.page(backup.base.path)
+        if let show = backup.destination?.recovery {
+          shots.append(Shot(name: "sheet-recovery", view: AnyView(ShowOnceSheet(action: show, shown: ShownOnce.of(.backup(recovery))).environment(app)), sheet: true))
+        }
+        shots.append(Shot(name: "sheet-destination", view: AnyView(DestinationSheet(model: model).environment(app)), sheet: true))
+        shots.append(Shot(name: "sheet-restore-machine", view: AnyView(RestoreMachineSheet(recovery: backup.destination?.recovery).environment(app)), sheet: true))
+        // The newest copy picked, with files as opening it lists them: the demo's copies have no archive to list.
+        if let first = copy.restore?.copies.first, var answer = try JSONSerialization.jsonObject(with: data("backup-copy")) as? [String: Any],
+           var page = answer["page"] as? [String: Any], var restore = page["restore"] as? [String: Any] {
+          let files = ["notes/Recipes.md", "notes/Garden.md", "notes/Lisbon.md", "settings/settings.json"].map { file in
+            ["file": file, "shown": file, "control": ["type": "press", "id": "restore", "label": Lines.macRestoreFile, "path": "/backup/restore",
+                                                    "fields": ["copy": [String(first.id)], "file": [file]], "style": "default"]] as [String: Any]
+          }
+          restore["picked"] = ["copy": first.id, "machine": first.machine, "archive": first.archive, "files": files]
+          page["restore"] = restore; page["path"] = "/backup?copy=\(first.id)"; answer["page"] = page
+          if case .page(let picked) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: answer)) {
+            app.page("/backup?copy=\(first.id)").show(picked)
+            shots.append(Shot(name: "sheet-restore-file", view: AnyView(RestoreFileSheet(backup: model).environment(app)), sheet: true))
+          }
+        }
+      }
       // Accounts: a plan on each tab, a key, a person's tool logins; and its sheets.
       for tab in AccountInspector.tabs.map(\.id) { shots.append(Shot(name: "accounts-" + tab, place: .accounts, account: "provider:claude-code", tab: tab)) }
       shots.append(Shot(name: "accounts-key", place: .accounts, account: "provider:key-openrouter", tab: "overview"))
@@ -109,21 +136,21 @@ import SwiftUI
          let openrouter = keys.secrets.first(where: { $0.secret == "keys/openrouter" }) {
         let model = app.page(keys.base.path)
         if let show = openrouter.controls.compactMap(\.action).first(where: { $0.id == "show" }) {
-          shots.append(Shot(name: "sheet-show", view: AnyView(ShowOnceSheet(action: show, what: openrouter.what, value: shown.shown?.value).environment(app))))
+          shots.append(Shot(name: "sheet-show", view: AnyView(ShowOnceSheet(action: show, title: openrouter.title, shown: shown.shown.map { ShownOnce(value: $0.value) }).environment(app)), sheet: true))
         }
-        if let form = openrouter.set { shots.append(Shot(name: "sheet-change", view: AnyView(SecretSheet(model: model, form: form).environment(app)))) }
-        if let add = keys.planLogins?.add { shots.append(Shot(name: "sheet-plan-login", view: AnyView(FormSheet(model: model, form: add, title: Lines.macAddPlanLogin).environment(app)))) }
+        if let form = openrouter.set { shots.append(Shot(name: "sheet-change", view: AnyView(SecretSheet(model: model, form: form).environment(app)), sheet: true)) }
+        if let add = keys.planLogins?.add { shots.append(Shot(name: "sheet-plan-login", view: AnyView(FormSheet(model: model, form: add, title: Lines.macAddPlanLogin).environment(app)), sheet: true)) }
       }
       if case .provider(let pending) = try page("press-provider-pending") {
         let model = app.page("/providers/sheet")
         model.show(.provider(pending))
-        shots.append(Shot(name: "sheet-login", view: AnyView(LoginSheet(model: model, login: "login:mac:household").environment(app))))
+        shots.append(Shot(name: "sheet-login", view: AnyView(LoginSheet(model: model, login: "login:mac:household").environment(app)), sheet: true))
       }
       // People: a person on each tab, and Add a person after a refused Add.
       for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
       if case .personAdd(let refused) = try page("press-person-add-invalid") {
         let model = app.page("/settings/people/new")
-        shots.append(Shot(name: "sheet-add-person", view: AnyView(AddPersonSheet(model: model).environment(app)), page: .personAdd(refused)))
+        shots.append(Shot(name: "sheet-add-person", view: AnyView(AddPersonSheet(model: model).environment(app)), page: .personAdd(refused), sheet: true))
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
@@ -179,8 +206,9 @@ import SwiftUI
     let root = shot.view ?? AnyView(MainWindow().environment(app))
     let hosting = NSHostingView(rootView: root)
     hosting.sceneBridgingOptions = [.toolbars, .title]
-    let size = NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+    // A sheet is drawn as the sheet it is, at the size it takes; a page in the window's.
+    let size = shot.sheet ? hosting.fittingSize : NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: appearance)

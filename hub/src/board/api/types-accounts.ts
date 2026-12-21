@@ -5,8 +5,8 @@ import type { Action, Control, Form, ISO, Link, ProviderUsage, State, ViewBase }
 // each worded line beside the values a program sorts and formats itself.
 
 /**
- * A secret on one holder, as Keys and logins lists it (SE12): `secret` its name in the store, `what` the secret as
- * people read it, `where` whose it is and where it is held. `group` is the Board's group for it, Needs you first;
+ * A secret on one holder, as Keys and logins lists it (SE12): `secret` its name in the store, `title` its name as it
+ * stands alone, `where` whose it is and where it is held. `group` is the Board's group for it, Needs you first;
  * `section` the group of its kind, set or not. `setBy` is install, join, board, sign-in or account:<account>.
  * `tool`: a person's tool login or key, which their page sets.
  */
@@ -14,7 +14,7 @@ export interface SecretRow {
   id: string; secret: string; kind: string;
   group: "needs" | "keys" | "apps" | "plans" | "tools" | "internal";
   section: "keys" | "apps" | "plans" | "tools" | "internal";
-  what: string; where: string; owner: string; personId?: number;
+  title: string; where: string; owner: string; personId?: number;
   holder: string; holderName: string;
   setAt: ISO | null; setBy: string | null; setLine: string;
   usedBy: string[]; usedLine: string;
@@ -42,7 +42,7 @@ export interface KeysView extends ViewBase {
   secrets: SecretRow[];
   planLogins: { title: string; about: string; empty?: string; items: PlanLoginRow[]; add: Form };
   confirm?: { secret: string; line: string; users: string[]; control: Action };
-  shown?: { secret: string; what: string; value: string };
+  shown?: { secret: string; title: string; value: string };
 }
 
 /**

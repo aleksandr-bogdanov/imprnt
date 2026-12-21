@@ -65,7 +65,7 @@ test("[SE12][SE02][SE04][SE06] a bot token typed at install: the Board lists it 
   expect([row.holder, row.set_by]).toEqual([t.machine, "install"]);
   const b = await testBoard(t);
   const page = await b.get("/secrets");
-  expect(page.text).toContain(`the Telegram bot token · Household · on ${t.machine} · Set ${shown(new Date(row.set_at))} by the install · Used by the Telegram chats`);
+  expect(page.text).toContain(`Telegram bot token · Household · on ${t.machine} · Set ${shown(new Date(row.set_at))} by the install · Used by the Telegram chats`);
   expect(page.html.includes(token)).toBe(false);
   // No copy anywhere else: the settings, every log, the vaults, the fake HOME, the engines' records, the database (SE04).
   expect(await copiesOf(t.root, [t.home], sql, token, [file])).toEqual([]);
@@ -168,11 +168,11 @@ test("[SE13] Show on the Board reveals the value on the page that press returns,
   const list = await b.get("/secrets");
   expect(list.html.includes(key)).toBe(false);
   const shownPage = await b.post("/secrets/show", { name: "keys/openrouter" });
-  expect(shownPage.text.includes(`the openrouter key: ${key}`)).toBe(true);
+  expect(shownPage.text.includes(`OpenRouter key: ${key}`)).toBe(true);
   expect((await b.get("/secrets")).html.includes(key)).toBe(false);
   // A plan login is listed, by the account its sign-in used, with no Show: the Hub never reads it (SE03).
-  const plan = list.html.split("<li>").find((r) => r.includes("the Claude Code plan login"))!;
-  expect(textOf(plan)).toContain(`the Claude Code plan login · Everyone · on ${h.t.machine} · Set`);
+  const plan = list.html.split("<li>").find((r) => r.includes("Claude plan login"))!;
+  expect(textOf(plan)).toContain(`Claude plan login · Everyone · on ${h.t.machine} · Set`);
   expect(textOf(plan)).toContain("by mara@example.test");
   expect(plan).not.toContain("/secrets/show");
   expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code plan login has no value the Hub can show.");
@@ -327,7 +327,7 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   expect(done.text).toContain("Removed the openrouter key");
   expect(existsSync(join(h.t.home.keys, "openrouter"))).toBe(false);
   expect((await h.sql`select set_at, set_by from secrets where name = 'keys/openrouter'`)[0]).toEqual({ set_at: null, set_by: null });
-  expect((await b.get("/secrets")).text).toContain(`the openrouter key · Household · on ${h.t.machine} · Not set`);
+  expect((await b.get("/secrets")).text).toContain(`OpenRouter key · Household · on ${h.t.machine} · Not set`);
   await h.start();
   const before = h.t.engines.calls().length;
   const row = await ask(h, general, "111", "hello");
@@ -386,7 +386,7 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
   expect(page).toContain("Telegram needs the Telegram bot token, which is not set.");
   // The apps open without the unreadable one, and the Secrets page still lists every secret.
   expect(Object.keys(await openApps(h.t.home, h.sql))).toEqual([]);
-  expect((await b.get("/secrets")).text).toContain(`the Discord bot token · Household · on ${h.t.machine}`);
+  expect((await b.get("/secrets")).text).toContain(`Discord bot token · Household · on ${h.t.machine}`);
   chmodSync(join(h.t.home.bots, "discord"), 0o600);
   await b.post("/secrets/set", { name: "bots/telegram", value: h.telegram.token });
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
@@ -436,17 +436,17 @@ test("[SE12][SE15][SE19] what uses a key is what runs on it now: a chat and a wo
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
   for (const p of [mara, sam]) await b.post("/secrets/set", { name: `tool-keys/${p}/tasks`, value: madeUp("tk-") });
   const row = async (starts: string) => textOf((await b.get("/secrets")).html.split("<li>").find((r) => textOf(r).startsWith(starts))!);
-  expect(await row("the openrouter key")).toContain(`Used by General · Mara Lind and the worker Fallback runner`);
+  expect(await row("OpenRouter key")).toContain(`Used by General · Mara Lind and the worker Fallback runner`);
   // A worker's proxy acts for its chat's person: Sam's worker in Mara's chat uses neither's key, Sam's own in his chat his.
-  expect(await row("the tasks key · Mara Lind")).toContain(`Used by General · Mara Lind and the worker Asked by Mara`);
-  expect(await row("the tasks key · Sam Okafor")).toContain("Used by General · Sam Okafor and the worker Fallback runner");
+  expect(await row("tasks key · Mara Lind")).toContain(`Used by General · Mara Lind and the worker Asked by Mara`);
+  expect(await row("tasks key · Sam Okafor")).toContain("Used by General · Sam Okafor and the worker Fallback runner");
 }, SLOW);
 
 test("[SE12][SE19] a tool's fixed key counts as set only while the tool's own reader takes it: once the tool's address changes, the Board shows it not set and the check warns", async () => {
   const { h, b, mara, general } = await keyHome();
   setting(h, { people: { [String(mara)]: { mcp: { tasks: { url: "https://tasks.example.test/mcp", login: "key" } } } } });
   await b.post("/secrets/set", { name: `tool-keys/${mara}/tasks`, value: madeUp("tk-") });
-  const row = async () => (await b.get("/secrets")).text.split(/(?=the \w+ (?:key|login|bot token|database))/).find((r) => r.startsWith("the tasks key"))!;
+  const row = async () => (await b.get("/secrets")).text.split(/(?=\b\w+ (?:key|login|bot token|password) · )/).find((r) => r.startsWith("tasks key"))!;
   expect(await row()).toContain("· Set");
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "secret-not-set").map((f) => String(said_(f.what)));
@@ -466,11 +466,11 @@ test("[SE01][SE02][SE03] the list names every secret the Hub uses, each with wha
   const text = (await b.get("/secrets")).text;
   const m = h.t.machine;
   for (const row of [
-    `the Discord bot token · Household · on ${m} · Set`,
-    `the openrouter key · Household · on ${m} · Set`,
-    `the tasks key · Mara Lind · on ${m} · Set`,
-    `the Codex plan login · Everyone · on ${m} · Set`,
-    `the database password · Household · on ${m} · Set`,
+    `Discord bot token · Household · on ${m} · Set`,
+    `OpenRouter key · Household · on ${m} · Set`,
+    `tasks key · Mara Lind · on ${m} · Set`,
+    `ChatGPT plan login · Everyone · on ${m} · Set`,
+    `Database password · Household · on ${m} · Set`,
   ]) expect(text).toContain(row);
   expect(text).toContain("Used by General · Mara Lind");
   // A plan login is listed but held by its engine, never by the store: no file of it, no row of a value (SE03).

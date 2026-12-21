@@ -6,7 +6,7 @@ import { board, cli } from "./entry.ts";
 export const SECRET_LINES = {
   // The Board's list (SE12 SE13 SE15), and page 219's table of lines verbatim.
   secretsNone: board("No keys or logins yet"),
-  secretRowHead: board("{secret} · {owner} · on {holder}"),
+  secretRowHead: board("{name} · {owner} · on {holder}"),
   secretSetBy: board("Set {time} by {who}"),
   secretSetOnBoard: board("Set {time} on the Board"),
   secretNotSet: board("Not set"),
@@ -63,6 +63,21 @@ export const SECRET_LINES = {
   secretBackupKey: board("the {archive} backup key"),
   secretBackupLogin: board("the backup destination's login"),
   secretRecoveryFile: board("the recovery file"),
+  // Each secret by its name as it stands alone, as a row's or a table cell's title (SE12); a key and a plan login take
+  // the name Status gives the provider they pay.
+  secretBotName: board("{app} bot token"),
+  secretToolKeyName: board("{tool} key"),
+  secretToolLoginName: board("{tool} login"),
+  secretPlanLoginName: board("{plan} login"),
+  secretPasswordName: board("Database password"),
+  secretAdminPasswordName: board("Database administrator password"),
+  secretMachineKeyName: board("Vault copies key"),
+  secretSignInName: board("{tool} sign-in in progress"),
+  secretCodeName: board("Code pasted for the {plan} login"),
+  secretBackupKeyNotesName: board("Notes backup key"),
+  secretBackupKeyChatsName: board("Chats backup key"),
+  secretBackupLoginName: board("Backup destination's login"),
+  secretRecoveryFileName: board("Recovery file"),
   secretOwnerHousehold: board("Household"),
   secretOwnerEveryone: board("Everyone"),
   // Who set it, when not typed on the Board (SE12).

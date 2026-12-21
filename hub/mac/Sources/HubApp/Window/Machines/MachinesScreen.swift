@@ -50,7 +50,7 @@ struct MachinesScreen: View {
     .modifier(AskFirst(model: model))
     .readsAgain(model)
     .readsAgain(status)
-    .hubInspector("machines", tabs: MachineInspector.tabs) { tab in
+    .hubInspector("machines", tabs: MachineInspector.tabs(main: selected?.machine.role == .main)) { tab in
       if let selected { MachineInspector(model: model, row: selected.machine, health: selected.health, tab: tab) } else { NoSelection() }
     }
     .navigationTitle(Place.machines.title)

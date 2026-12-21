@@ -86,7 +86,7 @@ export async function secretsData(sql: SQL, home: Home, read: Read, machine: str
 
 /** The line under a secret's name: whose it is and where it is held, as the row's sentence has it after the name (SE12). */
 export function whereWords(page: Page, d: SecretRowData): string {
-  const after = t(page, "secretRowHead", { secret: MARK, owner: d.owner, holder: d.e.holderName }).split(MARK)[1] ?? "";
+  const after = t(page, "secretRowHead", { name: MARK, owner: d.owner, holder: d.e.holderName }).split(MARK)[1] ?? "";
   return after.startsWith(" · ") ? after.slice(3) : after;
 }
 
@@ -107,11 +107,11 @@ export const toolWhereWords = (page: Page, d: SecretRowData, people: Map<number,
 function rowOf(page: Page, d: SecretRowData, people: Map<number, string>, shown: { name: string; value: string } | null): string {
   const { e, users, servers } = d;
   // The secret's name is the row's title and where it is held a soft line under it; the sentence reads the same (SE12).
-  const head = t(page, "secretRowHead", { secret: MARK, owner: d.owner, holder: e.holderName });
+  const head = t(page, "secretRowHead", { name: MARK, owner: d.owner, holder: e.holderName });
   const [before = "", after = ""] = head.split(MARK);
   const sep = `<span class="sep"> · </span>`;
   const where = after.startsWith(" · ") ? `${sep}<span class="sec-line sec-where">${after.slice(3)}</span>` : `<span class="sec-line sec-where">${after}</span>`;
-  const title = `<strong class="sec-name">${before}${esc(e.what)}</strong>${where}`;
+  const title = `<strong class="sec-name">${before}${esc(e.title)}</strong>${where}`;
   const usedLine = users.length >= FOLD_USERS
     ? `<details class="more sec-used"><summary>${t(page, users.length === 1 ? "secretUsedCountOne" : "secretUsedCount", { n: users.length })}</summary><p>${esc(listed(users))}</p></details>`
     : `<span class="sec-line">${t(page, "secretUsedBy", { users: users.length ? listed(users) : line("partNothing") })}</span>`;
@@ -131,7 +131,7 @@ function rowOf(page: Page, d: SecretRowData, people: Map<number, string>, shown:
   // Remove asks first, on the page its press returns, naming everything that still uses the secret (SE15).
   const remove = d.remove ? `<form method="post" action="/secrets/remove">${hiddenName(e)}<button type="submit" class="quiet">${t(page, "buttonSecretRemove")}</button></form>` : "";
   // The value in its own box, its words outside it.
-  const value = isShown ? `<p class="sec-value">${t(page, "secretShownLabel", { secret: e.what, value: MARK }).replace(MARK, `</span><code>${esc(shown.value)}</code>`).replace(/^/, "<span>")}</p>` : "";
+  const value = isShown ? `<p class="sec-value">${t(page, "secretShownLabel", { secret: e.title, value: MARK }).replace(MARK, `</span><code>${esc(shown.value)}</code>`).replace(/^/, "<span>")}</p>` : "";
   const buttons = show || remove ? `<div class="actions">${show}${remove}</div>` : "";
   // A person's tool login and tool key are set on that person's page, so their rows lead there.
   const login = d.person ? `<p class="sec-go"><a href="/settings/people/${esc(d.person)}#tools">${toolWhereWords(page, d, people)}</a></p>` : "";

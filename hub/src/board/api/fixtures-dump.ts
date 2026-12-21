@@ -5,7 +5,7 @@
 // may run beside it. Reads come first, presses after them, and the answers of a Board whose database stopped last.
 // The test home's folder is written as <home>.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 process.env.IMPRNT_HUB_FAKES = "1";
 process.env.IMPRNT_HUB_TEST_PORT ??= "5489";
@@ -61,7 +61,11 @@ try {
   const people = (await sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
   for (const [i, id] of people.entries()) await keep(`person-${i + 1}`, await get(`/settings/people/${id}`));
   await keep("person-add", await get("/settings/people/new"));
-  await keep("error-missing", await get("/backup"));
+  await keep("error-missing", await get("/watchers"));
+  await keep("backup", await get("/backup"));
+  const copy = (await sql`select id from backup_copies where machine = 'pi' and archive = 'chats' order by made_at desc limit 1` as { id: number }[])[0]!.id;
+  await keep("backup-copy", await get(`/backup?copy=${copy}&refresh=1`));
+  await keep("logs", await get("/logs"));
 
   // Presses: one answer of each kind.
   await keep("press-error-missing", await post("/settings/current", { tab: ["chats"] }));
@@ -72,7 +76,12 @@ try {
   await keep("press-machines-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
   await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
   const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;
-  await keep("press-said-done", await post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }));
+  await keep("press-backup-retried", await post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }));
+  // A recovery file of made-up keys, as a destination's setup leaves it (BK39).
+  const { recoveryFile, recoveryText } = await import("../../backup/keys.ts");
+  mkdirSync(dirname(recoveryFile(t.home)), { recursive: true });
+  writeFileSync(recoveryFile(t.home), recoveryText({ keys: { notes: "demo-notes-key-0000", chats: "demo-chats-key-0000" }, main: t.machine, board: null, destinations: ["nas:imprnt-hub-backup"], config: "[nas]\ntype = local\n" }), { mode: 0o600 });
+  await keep("press-backup-recovery", await post("/backup/recovery"));
   await keep("press-keys-shown", await post("/secrets/show", { name: ["keys/openrouter"] }));
   await keep("press-keys-confirm", await post("/secrets/remove", { name: ["keys/openrouter"] }));
   await keep("press-provider-pending", await post("/providers/claude-code/login", { machine: ["mac"], login: ["household"] }));

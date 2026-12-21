@@ -181,7 +181,8 @@ import Testing
     #expect(v.base.notice?.code == .invalid)
     guard case .machines(let machines) = try Fixtures.page("press-machines-stale"), let stale = machines.base.notice else { Issue.record("not machines"); return }
     #expect(stale.code == .stale && stale.refused)
-    guard case .said(let done) = try Fixtures.answer("press-said-done") else { Issue.record("not said"); return }
+    let line = Data(#"{"type":"said","notice":{"code":"done","said":"Saved.","stays":false}}"#.utf8)
+    guard case .said(let done) = try JSONDecoder().decode(Answer.self, from: line) else { Issue.record("not said"); return }
     #expect(done.code == .done && !done.refused)
     guard case .error(let code, let said) = try Fixtures.answer("error-unavailable") else { Issue.record("not an error"); return }
     #expect(code == "unavailable" && !said.isEmpty)
@@ -190,9 +191,9 @@ import Testing
   }
 
   @Test func unknownKindsAreUnsupported() throws {
-    let page = try JSONDecoder().decode(Answer.self, from: json(#"{"type":"page","page":{"type":"backup","path":"/backup","title":"B","zoneLine":"","complete":true}}"#))
+    let page = try JSONDecoder().decode(Answer.self, from: json(#"{"type":"page","page":{"type":"watchers","path":"/watchers","title":"W","zoneLine":"","complete":true}}"#))
     guard case .page(.unsupported(let base)) = page else { Issue.record("not unsupported"); return }
-    #expect(base.path == "/backup")
+    #expect(base.path == "/watchers")
     let control = try JSONDecoder().decode(Control.self, from: json(#"{"id":"x","type":"upload","label":"Up","path":"/x"}"#))
     #expect(control == .unsupported(id: "x", label: "Up", path: "/x"))
     let input = try JSONDecoder().decode(Input.self, from: json(#"{"id":"a","name":"a","label":"A","kind":"colour","value":["red"]}"#))

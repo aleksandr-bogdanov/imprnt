@@ -1,8 +1,8 @@
 import { householdName } from "../chat/names.ts";
 import type { SQL } from "bun";
-import { ENGINE_NAMES, type Engine } from "../engines/presets.ts";
+import { ENGINE_NAMES, type Agents, type Engine } from "../engines/presets.ts";
 import { loginOf } from "../chat/setup.ts";
-import { effectiveSetup } from "../logins/state.ts";
+import { effectiveSetup, keyName, planName } from "../logins/state.ts";
 import { PLATFORM_NAMES } from "../chat/intake.ts";
 import type { Platform } from "../chat/app.ts";
 import { ADMIN_LOGIN, machineLogin, type Home } from "../home.ts";
@@ -24,8 +24,10 @@ export interface Entry {
   setAt: Date | null;
   /** install, join, board, sign-in, or account:<account>. */
   setBy: string | null;
-  /** The secret as people read it, on this holder (SE02). */
+  /** The secret as people read it inside a sentence, on this holder (SE02). */
   what: Line;
+  /** Its name as it stands alone, a row's title (SE12). */
+  title: Line;
 }
 
 /** The cluster administrator's password, by its name in the store. */
@@ -49,6 +51,26 @@ export function secretName(name: string): Line {
     case "code": return line("secretCode", { engine: line(ENGINE_NAMES[a as Engine]) });
     case "backup-key": return line("secretBackupKey", { archive: line(a === "notes" ? "backupNotes" : "backupChats") });
     case "backup-login": return line(a === "rclone" ? "secretBackupLogin" : "secretRecoveryFile");
+    default: return line("secretUnknown");
+  }
+}
+
+/** A secret's name as it stands alone (SE12): a key and a plan login by the name Status gives the provider they pay. */
+export function secretTitle(name: string, a: Agents): Line {
+  const [, x = "", y = ""] = name.split("/");
+  switch (kindOf(name)) {
+    case "bot": return line("secretBotName", { app: line(PLATFORM_NAMES[x as Platform]) });
+    case "key": return keyName(a, x);
+    case "tool-key": return line("secretToolKeyName", { tool: y });
+    case "tool-login": return line("secretToolLoginName", { tool: y });
+    case "plan-login": return line("secretPlanLoginName", { plan: planName(a, x) });
+    case "password": return line(name === ADMIN_PASSWORD ? "secretAdminPasswordName" : name === GRAFANA_PASSWORD ? "secretGrafanaLogin" : "secretPasswordName");
+    case "grafana-admin": return line("secretGrafanaAdmin");
+    case "machine-key": return line("secretMachineKeyName");
+    case "sign-in": return line("secretSignInName", { tool: y });
+    case "code": return line("secretCodeName", { plan: planName(a, x) });
+    case "backup-key": return line(x === "notes" ? "secretBackupKeyNotesName" : "secretBackupKeyChatsName");
+    case "backup-login": return line(x === "rclone" ? "secretBackupLoginName" : "secretRecoveryFileName");
     default: return line("secretUnknown");
   }
 }
@@ -151,11 +173,14 @@ export async function entries(sql: SQL, home: Home, read: Read, main: string): P
   if (!machines.has(main)) machines.set(main, main);
   const out = new Map<string, Entry>();
   // A machine's password the main machine keeps for it says whose it is (SE03).
-  const what = (name: string, holder: string): Line => {
+  // A machine's password the main machine keeps names that machine, alone or in a sentence alike.
+  const theirs = (name: string, holder: string): Line | null => {
     const of = kindOf(name) === "password" ? loginOwner(name, machines) : null;
-    return of && of !== holder ? line("secretPasswordOf", { machine: machines.get(of)! }) : secretName(name);
+    return of && of !== holder ? line("secretPasswordOf", { machine: machines.get(of)! }) : null;
   };
-  const put = (e: Omit<Entry, "holderName" | "what">) => { if (machines.has(e.holder)) out.set(`${e.name}\n${e.holder}`, { ...e, holderName: machines.get(e.holder)!, what: what(e.name, e.holder) }); };
+  const put = (e: Omit<Entry, "holderName" | "what" | "title">) => {
+    if (machines.has(e.holder)) out.set(`${e.name}\n${e.holder}`, { ...e, holderName: machines.get(e.holder)!, what: theirs(e.name, e.holder) ?? secretName(e.name), title: theirs(e.name, e.holder) ?? secretTitle(e.name, read.agents) });
+  };
   for (const r of await secretRows(sql)) put({ name: r.name, holder: r.holder, setAt: r.set_at ? new Date(r.set_at) : null, setBy: r.set_by });
   const plans = await sql`select provider, login, machine, account, coalesce(since, checked_at) as at from logins where worked and provider in ('claude-code', 'codex')
                           union all select engine, login, machine, null, ended_at from plan_logins p where state = 'done'

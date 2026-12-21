@@ -5,6 +5,7 @@
 // path in the browser instead.
 
 import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+import type { BackupView, LogsView } from "./types-backup.ts";
 
 export type ISO = string;
 
@@ -347,4 +348,4 @@ export interface AgentsView extends ViewBase {
 }
 
 export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView | SettingsTabView | AgentsView
-  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView;
+  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView | BackupView | LogsView;
