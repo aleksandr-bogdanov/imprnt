@@ -63,8 +63,13 @@ struct Waiting: Identifiable {
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
   @ObservationIgnored var openMain: (() -> Void)?
-  /// Started by the login item: the app starts in the menu bar, with no window (MA25).
+  /// Started by the login item: the app starts in the menu bar, with no window, until a person opens one (MA25).
   @ObservationIgnored var startHidden = false
+  /// How many of the app's windows are open: while any is, the app shows in the Dock and the app switcher (MA04).
+  @ObservationIgnored private var windowsOpen = 0
+  /// Quitting: the windows closing now stay kept, to open again at the next launch.
+  @ObservationIgnored var quitting = false
+  @ObservationIgnored private var restored = false
   /// The thing waiting that Show in Hub Control asked Status to bring into view.
   var focus: String?
   /// Whether the menu bar item's menu is open: This Mac's programs are read while it or This Mac shows them.
@@ -435,7 +440,52 @@ struct Waiting: Identifiable {
 
   func notificationsChanged() { notificationsAllowed = alerts.allowed }
 
+  /// A chat in a window of its own, opened by a person (MA24): its first read is an opening.
+  func openInNewWindow(_ chat: Int, with open: (Int) -> Void) {
+    startHidden = false
+    page("/chats/\(chat)").opened = true
+    open(chat)
+    NSApp.activate(ignoringOtherApps: true)
+  }
+
+  /// The chats open in windows of their own, kept by the app itself: the Mac brings windows back at launch only when
+  /// the person turned off closing them on quit (MA24).
+  private var chatWindows: [Int] {
+    get { UserDefaults.standard.array(forKey: "chatWindows") as? [Int] ?? [] }
+    set { UserDefaults.standard.set(newValue, forKey: "chatWindows") }
+  }
+
+  func chatWindowOpened(_ chat: Int) {
+    windowOpened()
+    if !chatWindows.contains(chat) { chatWindows.append(chat) }
+  }
+
+  func chatWindowClosed(_ chat: Int) {
+    windowClosed()
+    if !quitting { chatWindows.removeAll { $0 == chat } }
+  }
+
+  /// The chat windows left open at the last quit, once a launch, when the main window first shows.
+  func restoreChatWindows(with open: (Int) -> Void) {
+    guard !restored else { return }
+    restored = true
+    chatWindows.forEach(open)
+  }
+
+  func windowOpened() {
+    windowsOpen += 1
+    NSApp.setActivationPolicy(.regular)
+    NSApp.activate(ignoringOtherApps: true)
+    badgeDock()
+  }
+
+  func windowClosed() {
+    windowsOpen -= 1
+    if windowsOpen == 0 { NSApp.setActivationPolicy(.accessory) }
+  }
+
   func showWindow() {
+    startHidden = false
     openMain?()
     NSApp.activate(ignoringOtherApps: true)
   }

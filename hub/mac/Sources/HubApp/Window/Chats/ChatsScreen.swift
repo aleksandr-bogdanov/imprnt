@@ -10,7 +10,6 @@ import SwiftUI
 struct ChatsScreen: View {
   @Environment(AppModel.self) private var app
   @State private var handle = ConversationHandle()
-  @State private var keys: Any?
   /// The list's width as the person dragged it, kept across launches; 0 until then, the columns' own width.
   @AppStorage("chats.listWidth") private var wanted: Double = 0
   /// The page's whole width, which the list and the conversation share.
@@ -69,26 +68,61 @@ struct ChatsScreen: View {
       }
     }
     .focusedSceneValue(\.hubChat, chat.flatMap { model in view.map { ChatCommands(model: model, view: $0, handle: handle) } })
-    .onAppear { keys = routeKeys() }
-    .onDisappear { if let keys { NSEvent.removeMonitor(keys) } }
+    .findKeys(handle)
+  }
+}
+
+extension View {
+  /// Command-F goes to the conversation's find bar wherever the keyboard is in this view's window, as in Mail;
+  /// Option-Command-F to the window's filter. A local monitor sees the keys before the menus and the focused view do,
+  /// and every window's monitor sees every key, so each acts only on its own window's.
+  func findKeys(_ handle: ConversationHandle) -> some View { modifier(FindKeys(handle: handle)) }
+}
+
+private struct FindKeys: ViewModifier {
+  let handle: ConversationHandle
+  @State private var keys: Any?
+  @State private var window = WindowBox()
+
+  func body(content: Content) -> some View {
+    content
+      .background(WindowReader(box: window))
+      .onAppear { keys = monitor() }
+      .onDisappear { if let keys { NSEvent.removeMonitor(keys) } }
   }
 
-  /// Command-F goes to the conversation's find bar wherever the keyboard is, as in Mail; Option-Command-F to the
-  /// list's filter. A local monitor sees the keys before the menus and the focused view do.
-  private func routeKeys() -> Any? {
-    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [handle] event in
-      guard event.charactersIgnoringModifiers == "f", let window = event.window, window.isKeyWindow else { return event }
+  private func monitor() -> Any? {
+    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [handle, window] event in
+      guard event.charactersIgnoringModifiers == "f", let own = window.window, event.window === own else { return event }
       switch event.modifierFlags.intersection(.deviceIndependentFlagsMask) {
       case [.command]:
         return handle.find() ? nil : event
       case [.command, .option]:
-        guard let field = window.toolbar?.items.compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first else { return event }
-        window.makeFirstResponder(field)
+        guard let field = own.toolbar?.items.compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first else { return event }
+        own.makeFirstResponder(field)
         return nil
       default:
         return event
       }
     }
+  }
+}
+
+/// The window a view is in, as AppKit has it.
+@MainActor final class WindowBox {
+  weak var window: NSWindow?
+}
+
+private struct WindowReader: NSViewRepresentable {
+  let box: WindowBox
+  func makeNSView(context: Context) -> NSView { Reader(box: box) }
+  func updateNSView(_ view: NSView, context: Context) {}
+
+  final class Reader: NSView {
+    let box: WindowBox
+    init(box: WindowBox) { self.box = box; super.init(frame: .zero) }
+    required init?(coder: NSCoder) { nil }
+    override func viewDidMoveToWindow() { box.window = window }
   }
 }
 
@@ -116,7 +150,7 @@ private struct ListDivider: View {
 
 /// The chat's presses in the toolbar: the one its state calls for (Stop, Resume, Reopen or Reconnect) with its name,
 /// and the rest in More, with Copy Conversation. A press shows its progress in its button, its line in the press bar.
-private struct ChatPresses: View {
+struct ChatPresses: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let view: ChatView
@@ -158,6 +192,11 @@ private struct ChatPresses: View {
   let model: PageModel
   let view: ChatView
   let handle: ConversationHandle
+  /// Shown in a window of its own, which Open in New Window has no use for.
+  var own = false
+
+  /// The chat's id, from its page's address.
+  var chat: Int? { Int(model.path.dropFirst("/chats/".count)) }
 
   private var presses: [Action] { view.toolbar.compactMap(\.action) }
   /// The press the chat's state calls for, at most one.
@@ -197,6 +236,7 @@ extension FocusedValues {
 /// keys.
 struct ChatMenu: View {
   let chat: ChatCommands?
+  let newWindow: (Int) -> Void
 
   var body: some View {
     if let state = chat?.state {
@@ -214,5 +254,8 @@ struct ChatMenu: View {
     Button(Lines.macCopyConversation) { chat?.copy() }
       .keyboardShortcut("c", modifiers: [.command, .shift])
       .disabled(chat == nil)
+    Divider()
+    Button(Lines.macOpenInNewWindow) { if let id = chat?.chat { newWindow(id) } }
+      .disabled(chat?.chat == nil || chat?.own == true)
   }
 }

@@ -41,6 +41,7 @@ enum ChatEntry: Identifiable, Hashable, Sendable {
 
 struct ChatsList: View {
   @Environment(AppModel.self) private var app
+  @Environment(\.openWindow) private var openWindow
   let model: PageModel
   let query: String
   let handle: ConversationHandle
@@ -134,7 +135,7 @@ struct ChatsList: View {
         }
       }
     }
-    .collectionTable(selection: selection, copy: copy, primary: { _ in handle.focus() }, empty: empty(sections)) { ids in
+    .collectionTable(selection: selection, copy: copy, primary: primary, empty: empty(sections)) { ids in
       if ids.count == 1, let row = rows.first(where: { ids.contains($0.id) }) { menu(row) }
     }
     .onChange(of: selection) { pick() }
@@ -218,6 +219,13 @@ struct ChatsList: View {
   // MARK: - Selection
 
   /// One chat picked shows it beside the list; the Archived row and several chats change nothing.
+  /// Return moves to the conversation; a double-click opens the chat in a window of its own (MA24).
+  private func primary(_ ids: Set<String>) {
+    if NSApp.currentEvent?.type == .keyDown { handle.focus(); return }
+    guard ids.count == 1, let row = rows.first(where: { ids.contains($0.id) }) else { return }
+    app.openInNewWindow(row.chat) { openWindow(value: $0) }
+  }
+
   private func pick() {
     guard selection.count == 1, let row = rows.first(where: { selection.contains($0.id) }), row.chat != app.chat else { return }
     app.page("/chats/\(row.chat)").opened = true
@@ -241,6 +249,7 @@ struct ChatsList: View {
   /// One chat's menu: the Board page in the browser, then the presses the row offers (Reopen, Reconnect). Their line
   /// goes to the press bar, since the menu is gone once picked (P4).
   @ViewBuilder private func menu(_ row: ChatRow) -> some View {
+    Button { app.openInNewWindow(row.chat) { openWindow(value: $0) } } label: { Text(verbatim: Lines.macOpenInNewWindow) }
     Button { app.openInBrowser("/chats/\(row.chat)") } label: { Text(verbatim: Lines.macOpenInBrowser) }
     if !row.controls.isEmpty { Divider() }
     ForEach(row.controls) { control in

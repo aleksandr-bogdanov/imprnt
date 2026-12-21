@@ -134,6 +134,8 @@ export const MAC_LINES = {
   macTiming: board("Timing"),
   macMore: board("More"),
   macChatMenu: board("Chat"),
+  // A chat in a window of its own, beside the main window (MA24).
+  macOpenInNewWindow: board("Open in New Window"),
   macCopyMessage: board("Copy Message"),
   macCopyConversation: board("Copy Conversation"),
   macShowOlder: board("Show older messages"),

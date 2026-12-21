@@ -93,6 +93,8 @@ import SwiftUI
       }
       // Messages found across the chats, one picked and shown in its chat.
       shots.append(Shot(name: "chats-messages", place: .chats, chat: 5, tab: "overview", search: "store-cupboard"))
+      // A chat in a window of its own, at its usual size.
+      shots.append(Shot(name: "chat-window", view: AnyView(ChatWindow(chat: 5).environment(app)), width: 820))
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .backup))
       // Activity busy, a running worker selected; a finished one on each tab; and calm, nothing running.
@@ -254,7 +256,15 @@ extension Snapshots {
     for kept in [300, 480] {
       defaults.set(kept, forKey: "chats.listWidth")
       await settle()
-      edges.append(conversation()?.minX ?? 0)
+      // The inspector folding away and the window's width coming back animate: measured once the edge stops moving.
+      var edge = conversation()?.minX ?? 0
+      for _ in 0..<20 {
+        try? await Task.sleep(for: .seconds(0.2))
+        let now = conversation()?.minX ?? 0
+        if now == edge { break }
+        edge = now
+      }
+      edges.append(edge)
     }
     if edges[1] - edges[0] != 180 { return "a list kept 180 points wider moved the conversation by \(Int(edges[1] - edges[0]))" }
     return nil

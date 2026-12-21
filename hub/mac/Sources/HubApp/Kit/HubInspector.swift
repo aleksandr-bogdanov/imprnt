@@ -24,6 +24,7 @@ extension FocusedValues {
   @Entry var hubInspector: InspectorControl?
 }
 
+/// Shown or hidden, and its tab, kept per page for the whole app.
 private struct HubInspector<Inner: View>: ViewModifier {
   @AppStorage private var shown: Bool
   @AppStorage private var tab: String
@@ -36,6 +37,17 @@ private struct HubInspector<Inner: View>: ViewModifier {
     self.tabs = tabs
     self.inner = inner
   }
+
+  func body(content: Content) -> some View {
+    content.modifier(InspectorBody(shown: $shown, tab: $tab, tabs: tabs, inner: inner))
+  }
+}
+
+private struct InspectorBody<Inner: View>: ViewModifier {
+  @Binding var shown: Bool
+  @Binding var tab: String
+  let tabs: [InspectorTab]
+  let inner: (String) -> Inner
 
   /// The tab kept, while the page still has it.
   private var current: String { tabs.contains { $0.id == tab } ? tab : tabs.first?.id ?? "" }
@@ -74,6 +86,12 @@ extension View {
   /// The inspector for a page; `content` draws the tab picked (its id, or "" for a page with no tabs).
   func hubInspector<Inner: View>(_ page: String, tabs: [InspectorTab] = [], @ViewBuilder content: @escaping (String) -> Inner) -> some View {
     modifier(HubInspector(page: page, tabs: tabs, inner: content))
+  }
+
+  /// The inspector kept by its own window, as a chat's own window keeps it: two windows side by side each show or hide
+  /// theirs.
+  func hubInspector<Inner: View>(shown: Binding<Bool>, tab: Binding<String>, tabs: [InspectorTab], @ViewBuilder content: @escaping (String) -> Inner) -> some View {
+    modifier(InspectorBody(shown: shown, tab: tab, tabs: tabs, inner: content))
   }
 }
 

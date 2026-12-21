@@ -21,13 +21,11 @@ struct MainWindow: View {
     .onAppear {
       app.openMain = { openWindow(id: "main") }
       // Started at login, the app stays in the menu bar: the window the Mac opens at launch is closed at once.
-      if app.startHidden { app.startHidden = false; dismissWindow(id: "main"); return }
-      // While the window is open the app shows in the Dock and the app switcher (MA04).
-      NSApp.setActivationPolicy(.regular)
-      NSApp.activate(ignoringOtherApps: true)
-      app.badgeDock()
+      if app.startHidden { dismissWindow(id: "main"); return }
+      app.windowOpened()
+      app.restoreChatWindows { openWindow(value: $0) }
     }
-    .onDisappear { NSApp.setActivationPolicy(.accessory) }
+    .onDisappear { if !app.startHidden { app.windowClosed() } }
   }
 }
 

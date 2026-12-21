@@ -17,6 +17,12 @@ import SwiftUI
     .defaultSize(width: 1180, height: 760)
     .commands { HubCommands(app: app) }
 
+    // A chat in a window of its own, by the chat's id, so two can sit side by side; the Mac opens them again at launch.
+    WindowGroup(for: Int.self) { $chat in
+      if let chat { ChatWindow(chat: chat).environment(app) }
+    }
+    .defaultSize(width: 820, height: 760)
+
     MenuBarExtra {
       HubMenu()
         .environment(app)
@@ -42,6 +48,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     MainActor.assumeIsolated {
       if let folder = UserDefaults.standard.string(forKey: "snapshots") { Snapshots.run(to: folder) } else { AppModel.shared.start() }
     }
+  }
+
+  /// The chat windows open as the app quits open again at the next launch (MA24).
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    MainActor.assumeIsolated { AppModel.shared.quitting = true }
+    return .terminateNow
   }
 
   /// Closing the window keeps the app in the menu bar (MA04).
@@ -73,6 +85,7 @@ struct HubCommands: Commands {
   let app: AppModel
   @FocusedValue(\.hubInspector) private var inspector
   @FocusedValue(\.hubChat) private var chat
+  @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
@@ -113,7 +126,7 @@ struct HubCommands: Commands {
       }
     }
 
-    CommandMenu(Lines.macChatMenu) { ChatMenu(chat: chat) }
+    CommandMenu(Lines.macChatMenu) { ChatMenu(chat: chat) { app.openInNewWindow($0) { openWindow(value: $0) } } }
 
     CommandMenu(Lines.macGroupHub) {
       ForEach(app.statusPresses, id: \.id) { action in
