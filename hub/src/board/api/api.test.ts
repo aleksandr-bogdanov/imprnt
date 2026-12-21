@@ -228,7 +228,8 @@ test("[BD69][BD70] beside its lines, the API carries the values behind them, for
   const recipes = (await d.get(`/chats/${row("Recipes").chat}`)).json.page as ChatView;
   expect(recipes.toolbar.map((c) => c.id)).toEqual(["stop", "pause", "compact", "restart"]);
   expect(recipes.toolbar.find((c) => c.id === "restart")).toMatchObject({ confirm: line("chatRestartConfirm") });
-  expect(recipes.overview.facts.map((f) => f.id)).toEqual(["machine", "platform", "engine", "provider", "ranOn", "cost"]);
+  expect(recipes.overview.facts.map((f) => f.id)).toEqual(["agent", "machine", "platform", "engine", "provider", "ranOn", "cost"]);
+  expect(recipes.overview.facts[0]).toMatchObject({ label: line("chatKeptLabel"), value: line("stateAnswering"), state: "on" });
   expect(recipes.overview.facts.find((f) => f.id === "cost")).toMatchObject({ plan: true });
   expect(recipes.overview.permissions.length).toBeGreaterThan(0);
   expect(recipes.overview.personId).toBe(row("Recipes").personId);
@@ -245,6 +246,9 @@ test("[BD69][BD70] beside its lines, the API carries the values behind them, for
   expect(slow.tookSeconds).toBe(Math.round((Date.parse(slow.stamps.answered!) - Date.parse(slow.at)) / 1000));
   const goneChat = (await d.get(`/chats/${gone.chat}`)).json.page as ChatView;
   expect(goneChat.state).toMatchObject({ line: line("stateGone"), state: "idle" });
+  expect(goneChat.overview.facts.some((f) => f.id === "agent")).toBe(false);
+  // Every chat's page says its state in the list's words, from the same function.
+  for (const r of asked.rows) expect(((await d.get(`/chats/${r.chat}`)).json.page as ChatView).state).toMatchObject({ line: r.state.line, state: r.state.state });
   expect(goneChat.toolbar.map((c) => c.id)).toContain("reconnect");
   // Status and the summary: each warning named by its title and state; the same questions; machines, usage and totals as numbers.
   const status = (await d.get("/?refresh=1")).json.page as StatusView;
@@ -293,6 +297,8 @@ test("[BD62][HV36] a failed harvest's warning offers Try again and Open, on the 
   const page = (await d.get(`/chats/${id}`)).json.page as ChatView;
   const need = page.needs.find((n) => n.id === "harvest-failed")!;
   expect(need.controls).toEqual([w.controls[0]!]);
+  // Named as Status names it, its thing and its state in a few words.
+  expect(need).toMatchObject({ name: line("chatHarvestFailedName"), value: w.value });
   const chatText = textOf((await d.html(`/chats/${id}`)).html);
   for (const l of [need.title, ...need.lines!]) expect(chatText).toContain(l);
   const pressed = await d.post(`/chats/${id}/harvest-again`);

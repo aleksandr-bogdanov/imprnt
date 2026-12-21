@@ -47,6 +47,9 @@ export const BOARD_CHATS_LINES = {
   chatOutOfTouch: board("Its machine, {machine}, has not reported since {time}. Messages wait until it is back."),
   chatOutOfTouchNever: board("Its machine, {machine}, has not reported yet. Messages wait until it is back."),
   chatOutOfTouchSee: board("See it on Status"),
+  // The same things named and valued, as a program lists them beside their presses (BD69).
+  chatOutOfTouchValue: board("not reported since {time}"),
+  chatOutOfTouchNeverValue: board("not reported yet"),
   chatArchivedNote: board("Archived: it answers nothing until it is reopened."),
   chatsSwitchingTo: board("Moving to {setup}"),
   chatChangePending: board("Asked: {parts}, from its next reply."),

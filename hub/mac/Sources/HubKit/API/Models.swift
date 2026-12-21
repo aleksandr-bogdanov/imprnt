@@ -427,10 +427,10 @@ public struct Base: Decodable, Sendable, Hashable {
 
 public struct ChatRow: Decodable, Sendable, Hashable, Identifiable {
   public struct StateWords: Decodable, Sendable, Hashable {
-    public var line: String; public var state: BoardState?; public var asOf: String?; public var readAgain: BoardLink?
+    public var line: String; public var state: BoardState?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
-      line = c.string("line"); state = c.optional("state"); asOf = c.optional("asOf"); readAgain = c.optional("readAgain")
+      line = c.string("line"); state = c.optional("state")
     }
   }
   public var id: String

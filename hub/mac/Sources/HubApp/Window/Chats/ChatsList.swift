@@ -1,3 +1,4 @@
+import AppKit
 import HubKit
 import SwiftUI
 
@@ -69,20 +70,21 @@ struct ChatsList: View {
 
   var body: some View {
     let sections = sections
+    let widths = Self.widths(rows, app.formats)
     Table(of: ChatEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.chatsColChat, value: \.name) { NameCell(entry: $0) }
-        .width(min: 90, ideal: 130)
+        .width(min: Self.nameWidth, ideal: Self.nameWidth)
         .customizationID("chat")
       TableColumn(Lines.chatsColState, value: \.rank) { StateCell(entry: $0, busy: busy($0)) }
-        .width(min: 60, ideal: 90)
+        .width(min: widths.state, ideal: widths.state)
         .customizationID("state")
       TableColumn(Lines.chatsColLast, value: \.last, comparator: EmptyLast<String>()) { e in
-        Text(verbatim: e.last.map { app.formats.time($0) } ?? "")
+        Text(verbatim: e.last.map { app.formats.listed($0) } ?? "")
           .monospacedDigit()
           .foregroundStyle(.secondary)
           .help(e.last.map { app.formats.full($0) } ?? "")
       }
-      .width(min: 60, ideal: 100)
+      .width(min: widths.last, ideal: widths.last)
       .customizationID("last")
       TableColumn(Lines.macColEngine, value: \.engine) { Text(verbatim: $0.engine) }
         .width(min: 60, ideal: 90)
@@ -134,6 +136,26 @@ struct ChatsList: View {
     .onChange(of: selection) { pick() }
     .onChange(of: app.chat, initial: true) { follow() }
     .onChange(of: rows.contains { $0.chat == app.chat }) { follow() }
+  }
+
+  // MARK: - Widths
+
+  /// Room for a chat name of about twenty letters with its symbol.
+  static let nameWidth: CGFloat = 150
+
+  /// What the State and Last message columns need for the words they hold, and the least the list needs to show them
+  /// whole beside a typical name: the conversation beside the list gives way first.
+  static func widths(_ rows: [ChatRow], _ formats: Formats) -> (state: CGFloat, last: CGFloat, list: CGFloat) {
+    let measure = { (words: [String], font: NSFont) in words.map { ceil(($0 as NSString).size(withAttributes: [.font: font]).width) }.max() ?? 0 }
+    let body = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+    let header = NSFont.systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+    // A state's dot and its gap before the words, at most what Channel deleted takes: a longer one, as Held until with
+    // its time, is cut and whole in its tooltip. The sort mark beside the header of the column sorted by.
+    let words = min(measure(rows.compactMap { $0.status?.line }, body), 100)
+    let state = max(measure([Lines.chatsColState], header), words + 12)
+    let last = max(measure([Lines.chatsColLast], header) + 14, measure(rows.compactMap { $0.last.map { formats.listed($0.at) } }, .monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)))
+    // The table's gap beside each column and its inset margins.
+    return (state, last, nameWidth + state + last + 3 * 12 + 24)
   }
 
   // MARK: - Rows

@@ -17,26 +17,26 @@ struct ChatsScreen: View {
     let list = app.page(Place.chats.path!)
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
-    // The split lies inside the sidebar's and the inspector's edges: across them, each pane's share of the window
-    // would count toward its minimum and force the window wider than the screen.
-    GeometryReader { g in
-    HSplitView {
+    let rows: [ChatRow] = if case .chats(let v)? = list.view { v.rows } else { [] }
+    let listWidth = ChatsList.widths(rows, app.formats).list
+    // The list as wide as its columns need whole, the conversation the rest: it wraps, so it gives way first. The pair
+    // asks the window for no least width, since one here counts the sidebar the page lies under twice and forces the
+    // window wider; a split view fighting the window for room loops until AppKit stops the app when the inspector opens.
+    HStack(spacing: 0) {
       Group {
         if list.view == nil { PageContent(model: list) } else { ChatsList(model: list, query: query, handle: handle) }
       }
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))
       .readsAgain(list)
-      .frame(minWidth: 260, idealWidth: 300, maxWidth: 420)
+      .frame(width: listWidth)
+      Divider()
       Group {
         if let chat { ChatPane(model: chat, handle: handle).id(ObjectIdentifier(chat)) } else { NoSelection() }
       }
-      .frame(minWidth: 320, maxWidth: .infinity)
+      .frame(minWidth: 0, maxWidth: .infinity)
     }
-    .padding(.leading, g.safeAreaInsets.leading)
-    .padding(.trailing, g.safeAreaInsets.trailing)
-    .ignoresSafeArea(.container, edges: .horizontal)
-    }
+    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     .hubInspector("chats", tabs: ChatInspector.tabs) { tab in
       if let chat, let view { ChatInspector(model: chat, view: view, tab: tab) } else { NoSelection() }
     }

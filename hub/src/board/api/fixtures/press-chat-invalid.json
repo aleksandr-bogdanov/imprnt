@@ -24,14 +24,7 @@
     "state": {
       "line": "Answering",
       "state": "on",
-      "asOf": "as of 12 Dec 2026 at 19:40",
-      "readAgain": {
-        "id": "read",
-        "type": "link",
-        "label": "Read again",
-        "path": "/chats/5",
-        "browser": false
-      }
+      "kind": "answering"
     },
     "head": [
       {
@@ -55,11 +48,13 @@
     "needs": [
       {
         "id": "harvest-failed",
-        "title": "A harvest failed:",
+        "title": "Harvest failed:",
         "lines": [
           "Vault Check could not finish.",
           "It is not tried again until you press Try again."
         ],
+        "name": "Harvest failed",
+        "value": "Vault Check could not finish",
         "controls": [
           {
             "id": "again",
@@ -358,6 +353,13 @@
     ],
     "overview": {
       "facts": [
+        {
+          "id": "agent",
+          "label": "Agent",
+          "value": "Answering",
+          "state": "on",
+          "hint": "as of 12 Dec 2026 at 19:40"
+        },
         {
           "id": "machine",
           "label": "Machine",

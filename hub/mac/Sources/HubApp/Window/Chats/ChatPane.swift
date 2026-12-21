@@ -69,8 +69,9 @@ struct ChatPane: View {
   }
 }
 
-/// What waits for a person in this chat, one row each, with its presses at the trailing end. The archived note and a
-/// deleted channel are left out: the subtitle says the state, and Reopen or Reconnect is in the toolbar.
+/// What waits for a person in this chat, one row each as Status's Needs you names it: the thing, its state in a few
+/// words and its presses, the Board's whole line in the tooltip. The archived note and a deleted channel are left out:
+/// the subtitle says the state, and Reopen or Reconnect is in the toolbar.
 private struct NeedsStrip: View {
   let model: PageModel
   let view: ChatView
@@ -79,19 +80,41 @@ private struct NeedsStrip: View {
     view.needs.filter { $0.id != "archived" && $0.id != "reconnect" }.map { ($0, false) } + view.downloads.map { ($0, true) }
   }
 
+  /// The thing and its state in a few words; an item the Board names no thing of, by its whole title.
+  private func words(_ item: Item, download: Bool) -> some View {
+    HStack(alignment: .firstTextBaseline, spacing: 6) {
+      if download { ProgressView().controlSize(.mini) }
+      if let name = item.name {
+        Text(verbatim: name).fontWeight(.medium) + Text(verbatim: "  ") + Text(verbatim: item.value ?? "").foregroundStyle(.secondary)
+      } else {
+        Text(markdown: item.title)
+      }
+    }
+  }
+
+  private func presses(_ item: Item) -> some View {
+    ForEach(item.controls) { ControlButton(control: $0, model: model, source: "need/" + item.id + "/" + $0.id).controlSize(.small) }
+  }
+
   var body: some View {
     let items = items
     if !items.isEmpty {
       VStack(alignment: .leading, spacing: 6) {
         ForEach(items, id: \.0.id) { item, download in
           VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              if download { ProgressView().controlSize(.mini) }
-              // One paragraph, so a narrow pane wraps it as text rather than as two columns.
-              (Text(markdown: item.title).fontWeight(.medium) + Text(verbatim: " ") + Text(markdown: item.lines.joined(separator: " ")).foregroundStyle(.secondary))
-                .frame(maxWidth: .infinity, alignment: .leading)
-              ForEach(item.controls) { ControlButton(control: $0, model: model, source: "need/" + item.id + "/" + $0.id).controlSize(.small) }
+            // One line where it fits; in a narrow pane the words wrap and the presses go under them, never cut.
+            ViewThatFits(in: .horizontal) {
+              HStack(alignment: .firstTextBaseline, spacing: 8) {
+                words(item, download: download).lineLimit(1).fixedSize()
+                Spacer(minLength: 0)
+                presses(item)
+              }
+              VStack(alignment: .leading, spacing: 4) {
+                words(item, download: download).fixedSize(horizontal: false, vertical: true)
+                HStack { presses(item) }
+              }
             }
+            .help(([item.title] + item.lines).joined(separator: " "))
             .textSelection(.enabled)
             ForEach(item.controls) { SaidLine(model: model, source: "need/" + item.id + "/" + $0.id) }
           }

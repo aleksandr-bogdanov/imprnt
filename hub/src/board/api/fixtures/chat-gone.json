@@ -17,7 +17,8 @@
     },
     "state": {
       "line": "Channel deleted",
-      "state": "idle"
+      "state": "idle",
+      "kind": "gone"
     },
     "head": [],
     "needs": [

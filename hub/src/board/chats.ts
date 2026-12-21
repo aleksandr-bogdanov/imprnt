@@ -17,7 +17,7 @@ import { keptRunning } from "../chat/turns.ts";
 import { chatWaits } from "../slots/slots.ts";
 import { card, dot, esc, fold, kv, lab, layout, t, time, type Page } from "./html.ts";
 import { when } from "../logins/state.ts";
-import { isAgentMessage, speakerOf } from "../messages/messages.ts";
+import { heldMessages, isAgentMessage, speakerOf } from "../messages/messages.ts";
 import { talkText } from "../chat/harvest.ts";
 
 // The Board's Chats page and a chat's own page (BD26 to BD41 BD52 to BD59, CH20 CH41 CH53): every chat with its state
@@ -67,7 +67,8 @@ function runsOnNow(page: Page, a: Agents, c: ChatListRow): string {
 /**
  * A chat's state beyond its normal one, open and quiet or archived, as one kind and its words, the same on the Chats
  * list, a chat's page and in a program (BD70). The kinds are in the order the worst of several shows. A deleted
- * channel is a normal state, never one that needs a person: the chat keeps its agent and history.
+ * channel is a normal state, never one that needs a person: the chat keeps its agent and history, and its machine's
+ * touch does not matter to it until it is reconnected.
  */
 export type ChatStatusKind = "cutOff" | "outOfTouch" | "gone" | "held" | "answering" | "switching" | "reopening" | "reconnecting" | "paused" | "making" | "archiving" | "deleting";
 export interface ChatStatus { kind: ChatStatusKind; key: LineKey; state: "bad" | "on" | "idle" }
@@ -81,7 +82,7 @@ const STATUS_WORDS: Record<ChatStatusKind, [LineKey, ChatStatus["state"]]> = {
 export function chatStatuses(c: ChatListRow, held?: Date | null): ChatStatus[] {
   const open = c.state === "open";
   const holds: [ChatStatusKind, unknown][] = [
-    ["cutOff", open && c.cut_off], ["outOfTouch", open && c.fresh === false], ["gone", c.gone_at], ["held", held !== undefined],
+    ["cutOff", open && c.cut_off], ["outOfTouch", open && !c.gone_at && c.fresh === false], ["gone", c.gone_at], ["held", held !== undefined],
     ["answering", open && c.answering], ["switching", open && c.switching], ["reopening", c.reopening], ["reconnecting", c.reconnecting],
     ["paused", open && c.paused], ["making", c.state === "making"], ["archiving", c.state === "archiving"], ["deleting", c.state === "deleting"],
   ];
@@ -116,7 +117,7 @@ const GROUPS: [Group, LineKey][] = [["needs", "chatsGroupNeeds"], ["working", "c
 // A chat that is not open, archived ones included, is never in a group of the live ones; a deleted channel needs no
 // person. A paused or closing chat keeps its own group: nothing it waits for is answered until it is open and running again.
 const groupOf = (c: ChatListRow): Group => c.state !== "open" ? "changing" : c.paused ? "paused" : c.switching ? "changing"
-  : c.cut_off || c.fresh === false ? "needs" : c.answering ? "working" : "open";
+  : c.cut_off || (c.fresh === false && !c.gone_at) ? "needs" : c.answering ? "working" : "open";
 
 /** A chat's state as one word with its dot: teal and breathing while it is busy, ink when it needs a person, grey when quiet. */
 function listState(page: Page, c: ChatListRow, held: Map<number, Date | null>, zone: string): string {
@@ -145,12 +146,15 @@ const CUT_OFF = "exists (select 1 from questions k where k.chat = c.id and k.kin
 const ASKED = (kind: string) => `exists (select 1 from requests q where q.chat = c.id and q.kind = '${kind}' and q.state = 'open')`;
 const REQUESTED = `${ASKED("reopen")} as reopening, ${ASKED("reconnect")} as reconnecting`;
 
-export async function chatsData(sql: SQL, now = new Date(), spendDays = 7): Promise<(ChatListRow & { reconnect: boolean })[]> {
-  const rows = await sql.unsafe(`select c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on, ${ANSWERING} as answering,
+/** A chat as the list and its page both read it, so the two cannot word its state differently (BD70). */
+const CHAT_LIST_ROW = `c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on, ${ANSWERING} as answering,
     ${CUT_OFF} as cut_off, ${REQUESTED}, (select q.args->>'preset' from requests q where q.chat = c.id and q.kind = 'change' and q.state = 'open' order by q.id desc limit 1) as switching, (select name from machines m where m.machine = c.machine) as machine_name, (select kind from machines m where m.machine = c.machine) as machine_kind,
     (select min(j.started_at) from jobs j where j.chat = c.id and j.kind in ('turn', 'handover') and j.stopped_at is null) as answering_since,
     (select q.asked_at from requests q where q.chat = c.id and q.kind = 'change' and q.state = 'open' order by q.id desc limit 1) as switching_since
-    from chats c join people p on p.id = c.person order by p.id, c.id`) as ChatListRow[];
+    from chats c join people p on p.id = c.person`;
+
+export async function chatsData(sql: SQL, now = new Date(), spendDays = 7): Promise<(ChatListRow & { reconnect: boolean })[]> {
+  const rows = await sql.unsafe(`select ${CHAT_LIST_ROW} order by p.id, c.id`) as ChatListRow[];
   const since = spendSince(now, spendDays);
   // Each machine's heartbeat once, read as a chat's page reads it.
   const fresh = new Map(await Promise.all([...new Set(rows.map((r) => r.machine))].map(async (m) => [m, (await runnerHealth(sql, m, now)).fresh] as const)));
@@ -220,7 +224,10 @@ export function startsWith(home: Home, programs: Machine, a: Agents, c: ChatRow)
 }
 
 export interface ChatPageData {
+  /** Read as the Chats list reads it, its machine's touch included. */
   chat: ChatListRow;
+  /** The earliest reset of a message its plan holds for it, null when the plan has not said when; absent with none held (AM17). */
+  held?: Date | null;
   running: boolean;
   agent?: { starting?: boolean; running: boolean; fresh: boolean; at: Date | null };
   /** The model the chat's last turn really ran on, as the engine reported it, else as the Hub asked it (BD29). */
@@ -272,8 +279,10 @@ export function costWords(page: Page, c: ChatPageData["cost"]): string {
 const PAGE_SIZE = 20;
 
 export async function chatData(sql: SQL, id: number, before: number | null, s: Settings, now: Date): Promise<ChatPageData | null> {
-  const chat = (await sql.unsafe(`select c.*, (select name from discord_servers where id = c.server) as server_name, p.name as person_name, ${RAN_ON} as ran_on, ${REQUESTED} from chats c join people p on p.id = c.person where c.id = $1`, [id]) as ChatListRow[])[0];
-  if (!chat) return null;
+  const row = (await sql.unsafe(`select ${CHAT_LIST_ROW} where c.id = $1`, [id]) as ChatListRow[])[0];
+  if (!row) return null;
+  const health = await runnerHealth(sql, row.machine, now);
+  const chat: ChatListRow = { ...row, fresh: health.fresh };
   const running = await turnRuns(sql, id);
   // Another chat's message is named by its chat and its person, a carry-on of it too, read through its original as
   // engine history reads it, and is in the log only once its turn took it (AM22 AM30 CT08). A council's news is named by
@@ -325,7 +334,8 @@ export async function chatData(sql: SQL, id: number, before: number | null, s: S
   };
   return {
     chat, running, ranOn: chat.ran_on,
-    agent: { ...await runnerHealth(sql, chat.machine, now),
+    held: heldFor(await heldMessages(sql)).get(id),
+    agent: { ...health,
       starting: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is null limit 1`).length > 0,
       running: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is not null limit 1`).length > 0 },
     history: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE, slowest, mentions, kept: keptRunning(chat, s),
@@ -372,33 +382,37 @@ function agentState(d: ChatPageData): LineKey {
     : !d.agent?.fresh ? "stateOutOfTouch" : d.waits ? "stateWaitingMemory" : d.running ? "stateAnswering" : d.agent.running ? "stateRunning" : d.agent.starting ? "stateStarting" : "stateNotRunning";
 }
 
-/** The chat's own kinds that stand for its state on its page, before its agent's (BD70). */
-const CHAT_KINDS = new Set<ChatStatusKind>(["gone", "reopening", "reconnecting", "making", "archiving", "deleting"]);
-
-/**
- * A chat's state on its own page: the chat's own while its channel is deleted, a reopen or reconnect is asked, or it is
- * not open, else its agent's (X19 BD70). `agent` marks an agent's state.
- */
-function chatPageState(d: ChatPageData): { key: LineKey; state: "bad" | "on" | "idle"; agent: boolean } {
-  const c = d.chat;
-  const own = chatStatuses(c).find((x) => CHAT_KINDS.has(x.kind));
-  if (own) return { key: own.key, state: own.state, agent: false };
-  if (c.state !== "open") return { key: STATES[c.state] ?? "stateOpen", state: "idle", agent: false };
-  const key = agentState(d);
-  const state = key === "stateAnswering" || key === "stateStarting" ? "on" : key === "stateOutOfTouch" || key === "stateOverMemoryKept" || key === "stateOverMemoryPerMessage" ? "bad" : "idle";
-  return { key, state, agent: true };
+/** A chat's state on its own page, worded by the one function the Chats list words it with (BD70). */
+function chatPageState(d: ChatPageData, zone: string): ReturnType<typeof statusLine> {
+  return statusLine(d.chat, d.held === undefined ? new Map() : new Map([[Number(d.chat.id), d.held]]), zone);
 }
 
 /**
- * The state beside a chat's name, with, for its agent's, when it was read and a link that reads it again (X19). The
- * page holds fields, so it never reads itself again, and nothing beside the name moves.
+ * Its agent's state, a fact of its own beside the chat's (X19 SL01): only while the chat is open and has its channel,
+ * since otherwise no agent of it runs or is asked to.
+ */
+function agentPageState(d: ChatPageData): { key: LineKey; state: "bad" | "on" | "idle" } | null {
+  const c = d.chat;
+  if (c.state !== "open" || c.gone_at) return null;
+  const key = agentState(d);
+  const state = key === "stateAnswering" || key === "stateStarting" ? "on" : key === "stateOutOfTouch" || key === "stateOverMemoryKept" || key === "stateOverMemoryPerMessage" ? "bad" : "idle";
+  return { key, state };
+}
+
+/**
+ * The state beside a chat's name: the chat's own where it is not the normal one, then its agent's with when it was read
+ * and a link that reads it again (X19). The page holds fields, so it never reads itself again, and nothing beside the
+ * name moves.
  */
 function stateAside(page: Page, d: ChatPageData): string {
   const c = d.chat;
-  const { key, state: kind, agent } = chatPageState(d);
-  if (!agent) return `<span class="chat-state">${dot(kind)}<span class="w${kind === "on" ? " working" : ""}">${t(page, key)}</span></span>`;
-  const word = `<span class="w${key === "stateAnswering" ? " working" : kind === "bad" ? " st-bad" : ""}">${t(page, key)}</span>`;
-  return `<span class="chat-state"><span class="k">${t(page, "chatKeptLabel")}</span>${dot(kind)}${word}</span>` +
+  const s = chatPageState(d, page.zone);
+  const a = agentPageState(d);
+  const own = (s.status || c.state !== "open") && (!a || s.line !== line(a.key))
+    ? `<span class="chat-state">${dot(s.state)}<span class="w${s.state === "on" ? " working" : s.state === "bad" ? " st-bad" : ""}">${esc(s.line)}</span></span>` : "";
+  if (!a) return own;
+  const word = `<span class="w${a.key === "stateAnswering" ? " working" : a.state === "bad" ? " st-bad" : ""}">${t(page, a.key)}</span>`;
+  return own + `<span class="chat-state"><span class="k">${t(page, "chatKeptLabel")}</span>${dot(a.state)}${word}</span>` +
     (d.agent?.at ? `<small class="chat-asof">${t(page, "asOf", { time: time(page, d.agent.at) })} <a href="/chats/${c.id}">${t(page, "chatReadAgain")}</a></small>` : "");
 }
 
@@ -693,4 +707,4 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
 }
 
 export { stopFromBoard };
-export { GROUPS, QUIET_KINDS, STATES, agentState, chatPageState, clockOf, dayOf, groupOf, platformOf, type Group };
+export { GROUPS, QUIET_KINDS, STATES, agentPageState, chatPageState, clockOf, dayOf, groupOf, platformOf, type Group };

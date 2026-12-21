@@ -9,7 +9,7 @@ import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
 import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
-import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, chatPageState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
+import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
 import { keptRunning } from "../../chat/turns.ts";
 import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
 import type { ChatView, Control, Fact, Form, Input, Item, Message } from "./types.ts";
@@ -37,11 +37,17 @@ function talk(page: Page, text: string, d: ChatPageData): string {
   return out.replace(/\u0000(\d+)\u0000/g, (_, i: string) => blocks[Number(i)]!);
 }
 
-/** The state beside the chat's name, as the page says it (X19 BD70): an agent's with when it was read. */
+/** The chat's state, worded by the function the Chats list words it with, its normal one included (BD70). */
 function stateOf(page: Page, d: ChatPageData): ChatView["state"] {
-  const s = chatPageState(d);
-  return { line: ln(page, s.key), state: s.state,
-    ...(s.agent && d.agent?.at ? { asOf: ln(page, "asOf", { time: time(page, d.agent.at) }), readAgain: link("read", ln(page, "chatReadAgain"), `/chats/${d.chat.id}`, false) } : {}) };
+  const s = chatPageState(d, page.zone);
+  return { line: s.line, state: s.state, ...(s.status ? { kind: s.status.kind } : {}) };
+}
+
+/** Its agent's state as a fact of the overview, with when it was read in its tooltip (X19 SL01): only while it has one. */
+function agentFact(page: Page, d: ChatPageData): Fact[] {
+  const a = agentPageState(d);
+  if (!a) return [];
+  return [{ id: "agent", label: ln(page, "chatKeptLabel"), value: ln(page, a.key), state: a.state, ...(d.agent?.at ? { hint: ln(page, "asOf", { time: time(page, d.agent.at) }) } : {}) }];
 }
 
 /**
@@ -82,21 +88,25 @@ function needsOf(page: Page, d: ChatPageData): Item[] {
   if (d.reconnect) out.push({ id: "reconnect", title: ln(page, "boardChannelGoneLead"), lines: [ln(page, "boardChannelGone", { chat: c.name })], controls: [press("reconnect", ln(page, "buttonReconnect"), `/chats/${c.id}/reconnect`)] });
   for (const [i, q] of (d.cutOff ?? []).entries()) {
     out.push({ id: `cut:${q.message ?? `n${i}`}`, title: ln(page, "chatCutOffLead"),
-      lines: [q.at ? ln(page, "chatCutOff", { time: time(page, new Date(q.at)), person: q.person }) : ln(page, "chatCutOffNoMessage", { person: q.person })], controls: [] });
+      lines: [q.at ? ln(page, "chatCutOff", { time: time(page, new Date(q.at)), person: q.person }) : ln(page, "chatCutOffNoMessage", { person: q.person })],
+      name: ln(page, "stateCutOff"), ...(q.at ? { value: time(page, new Date(q.at)) } : {}), controls: [] });
   }
   const away = c.state === "open" && !c.gone_at && d.agent !== undefined && !d.agent.fresh;
   if (away) {
     out.push({ id: "away", title: ln(page, d.agent?.at ? "chatOutOfTouch" : "chatOutOfTouchNever", { machine: c.machine, ...(d.agent?.at ? { time: time(page, d.agent.at) } : {}) }),
+      name: c.machine, value: d.agent?.at ? ln(page, "chatOutOfTouchValue", { time: time(page, d.agent.at) }) : ln(page, "chatOutOfTouchNeverValue"),
       controls: [link("status", ln(page, "chatOutOfTouchSee"), "/", false)] });
   }
   if (c.state === "archived") out.push({ id: "archived", title: ln(page, "chatArchivedNote"), controls: [] });
   // A failed harvest, with why and Try again, until a later harvest of the chat works (HV22 HV36).
   const f = c.harvest_failed;
   if (f) {
-    out.push({ id: "harvest-failed", title: ln(page, "chatHarvestFailedLead"), lines: [`${sd(page, { key: f.key, ...(f.slots ? { slots: f.slots } : {}) })}.`, ln(page, f.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson")],
+    const why = sd(page, { key: f.key, ...(f.slots ? { slots: f.slots } : {}) });
+    out.push({ id: "harvest-failed", title: ln(page, "chatHarvestFailedLead"), lines: [`${why}.`, ln(page, f.again ? "harvestFailedTodoAgain" : "harvestFailedTodoPerson")],
+      name: ln(page, "chatHarvestFailedName"), value: why,
       controls: [press("again", ln(page, "buttonTryAgain"), `/chats/${c.id}/harvest-again`)] });
   }
-  for (const m of d.moves) out.push({ id: `move:${m.id}`, title: m.label, controls: m.cancellable ? [press("cancel", ln(page, "buttonCancel"), `/jobs/${m.id}/stop`, {}, "quiet")] : [] });
+  for (const m of d.moves) out.push({ id: `move:${m.id}`, title: m.label, name: m.label, controls: m.cancellable ? [press("cancel", ln(page, "buttonCancel"), `/jobs/${m.id}/stop`, {}, "quiet")] : [] });
   return out;
 }
 
@@ -163,8 +173,8 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
 
 /** The facts that are no choice of the chat's settings, with its permissions as rules and its tool servers (BD35 BD37 BD58). */
 const OVERVIEW = ["machine", "platform", "engine", "provider", "ranOn", "cost"];
-function overviewOf(setup: ChatView["setup"], lists: ReturnType<typeof startsWith>, tools: ChatView["tools"], personId: number): ChatView["overview"] {
-  return { facts: OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id)), permissions: lists.rules, servers: lists.servers, ...(tools ? { tools } : {}), personId };
+function overviewOf(setup: ChatView["setup"], agent: Fact[], lists: ReturnType<typeof startsWith>, tools: ChatView["tools"], personId: number): ChatView["overview"] {
+  return { facts: [...agent, ...OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id))], permissions: lists.rules, servers: lists.servers, ...(tools ? { tools } : {}), personId };
 }
 
 /** A change of setup, model or effort, applied from the chat's next reply; its models and efforts offered, any typed (BD54 EN15 EN25 EN26). */
@@ -285,7 +295,7 @@ export function chatView(i: ChatInput): ChatView {
     state: stateOf(page, d), ...headOf(page, d), needs: needsOf(page, d),
     ...(agent ? { agent } : {}),
     progress: progressOf(page, d, i.settings),
-    setup, toolbar: toolbarOf(page, d), overview: overviewOf(setup, lists, tools, Number(c.person)),
+    setup, toolbar: toolbarOf(page, d), overview: overviewOf(setup, agentFact(page, d), lists, tools, Number(c.person)),
     ...(asked && !("refused" in asked) ? { pending: ln(page, "chatChangePending", { parts: asked.parts }) } : {}),
     change: changeOf(page, i.agents, d),
     compaction: compactionOf(page, i.settings, d),

@@ -50,8 +50,6 @@ struct Waiting: Identifiable {
   var work: String?
   /// Whether Open Quickly is shown over the window.
   var quickly = false
-  /// The time the window takes as now; fixed only for pictures drawn from fixtures.
-  @ObservationIgnored var now: Date?
   @ObservationIgnored private var pages: [String: PageModel] = [:]
   /// Opens the main window; set by the first view that can (SwiftUI's openWindow lives in views).
   @ObservationIgnored var openMain: (() -> Void)?
@@ -461,6 +459,9 @@ struct Waiting: Identifiable {
     if !summary.complete { return .problem(summary.checkedLine) }
     return .fine
   }
+
+  /// The moment "today" is measured from; set only by pictures drawn from fixtures, whose clock is the demo Board's.
+  var now: Date?
 
   /// Times and amounts worded in the household's zone (MA11 P5).
   var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current, now: now ?? .now) }

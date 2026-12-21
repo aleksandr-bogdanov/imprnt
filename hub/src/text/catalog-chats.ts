@@ -126,6 +126,8 @@ export const CHAT_LINES = {
   harvestBehindWhy: board("{chat}: not harvested for {age}, {reason}"),
   harvestBehindTodo: board("Open {chat} on the Board."),
   harvestBehindSkipped: board("the plan was almost used up at harvest time"),
+  // History rows already stored name this reason; a stored line's key stays in the catalog for as long as such rows live.
+  harvestBehindNotRun: board("its harvest has not run since"),
   buttonTryAgain: board("Try again"),
   chatHarvestHeading: board("Harvest"),
   personHarvestModel: board("Harvest model"),
@@ -134,7 +136,8 @@ export const CHAT_LINES = {
   personHarvestAlert: board("Report alert"),
   personHarvestAlertOn: board("The daily harvest's line comes with a notification"),
   personHarvestAlertOff: board("The daily harvest's line comes silently"),
-  chatHarvestFailedLead: board("A harvest failed:"),
+  chatHarvestFailedLead: board("Harvest failed:"),
+  chatHarvestFailedName: board("Harvest failed"),
   buttonHarvestNightly: board("Every night"),
   buttonHarvestCompact: board("Only before a compact"),
   buttonHarvestNever: board("Never"),

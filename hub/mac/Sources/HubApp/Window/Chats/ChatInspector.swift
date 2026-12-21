@@ -66,7 +66,7 @@ private struct ChatOverview: View {
     switch f.id {
     case "ranOn": return LabeledFact(label: Lines.macLastAnswer, value: f.value, help: Lines.macLastAnswerHelp)
     case "cost": return LabeledFact(label: f.label, value: f.amount.map { app.formats.amount($0) } ?? Lines.macNoPrice, help: f.plan == true ? Lines.macCostAtApi : nil)
-    default: return LabeledFact(label: f.label, value: f.value)
+    default: return LabeledFact(label: f.label, value: f.value, help: f.hint)
     }
   }
 
