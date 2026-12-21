@@ -23,7 +23,7 @@ struct ApplyRow: View {
 
   private var formKey: String { "form:" + form.id }
   private var source: String { formKey + "/" + input.name }
-  private var picks: Bool { [.choice, .segmented, .switch].contains(input.kind) }
+  private var picks: Bool { [.choice, .segmented, .switch, .checks].contains(input.kind) }
 
   var body: some View {
     let busy = model.pressing.contains(source)
@@ -88,6 +88,17 @@ struct ApplyRow: View {
     case .text where !input.suggestions.isEmpty:
       ComboBox(text: text, suggestions: input.suggestions, placeholder: input.placeholder ?? "", onCommit: send)
         .frame(minWidth: 140, maxWidth: 240)
+    case .checks:
+      // A box per choice, each ticked or cleared applied at once, as a switch is.
+      VStack(alignment: .leading, spacing: 4) {
+        ForEach(input.choices, id: \.value) { c in
+          Toggle(isOn: Binding(get: { values.wrappedValue.contains(c.value) }, set: { on in
+            values.wrappedValue = input.choices.map(\.value).filter { $0 == c.value ? on : values.wrappedValue.contains($0) }
+            send()
+          })) { Text(verbatim: c.shown) }
+          .toggleStyle(.checkbox)
+        }
+      }
     case .number:
       HStack(spacing: 6) {
         field.multilineTextAlignment(.trailing).frame(width: 70)

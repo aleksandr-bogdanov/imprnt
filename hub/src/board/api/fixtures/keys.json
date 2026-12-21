@@ -1,0 +1,651 @@
+{
+  "type": "page",
+  "page": {
+    "type": "keys",
+    "path": "/settings/keys",
+    "title": "Keys and logins",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "groups": [
+      {
+        "id": "keys",
+        "title": "Keys"
+      },
+      {
+        "id": "apps",
+        "title": "Chat apps"
+      },
+      {
+        "id": "plans",
+        "title": "Plan logins"
+      },
+      {
+        "id": "tools",
+        "title": "Tool logins"
+      },
+      {
+        "id": "internal",
+        "title": "The Hub's own passwords"
+      }
+    ],
+    "secrets": [
+      {
+        "id": "secret:bots/discord@pi",
+        "secret": "bots/discord",
+        "kind": "bot",
+        "group": "apps",
+        "section": "apps",
+        "what": "the Discord bot token",
+        "where": "Household · on pi",
+        "owner": "Household",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-10-13T18:40:00.000Z",
+        "setBy": "install",
+        "setLine": "Set 13 Oct 2026 at 20:40 by the install",
+        "usedBy": [
+          "the Discord chats"
+        ],
+        "usedLine": "Used by the Discord chats",
+        "server": "Discord server: Home",
+        "controls": [
+          {
+            "id": "show",
+            "type": "press",
+            "label": "Show",
+            "path": "/secrets/show",
+            "fields": {
+              "name": [
+                "bots/discord"
+              ]
+            },
+            "style": "quiet"
+          },
+          {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/secrets/remove",
+            "fields": {
+              "name": [
+                "bots/discord"
+              ]
+            },
+            "style": "danger"
+          }
+        ],
+        "set": {
+          "id": "set:bots/discord@pi",
+          "title": "the Discord bot token",
+          "inputs": [
+            {
+              "id": "value",
+              "name": "value",
+              "label": "Value",
+              "kind": "text",
+              "value": []
+            }
+          ],
+          "submit": {
+            "id": "set",
+            "type": "press",
+            "label": "Change",
+            "path": "/secrets/set",
+            "fields": {
+              "name": [
+                "bots/discord"
+              ]
+            },
+            "style": "default"
+          }
+        }
+      },
+      {
+        "id": "secret:bots/telegram@pi",
+        "secret": "bots/telegram",
+        "kind": "bot",
+        "group": "apps",
+        "section": "apps",
+        "what": "the Telegram bot token",
+        "where": "Household · on pi",
+        "owner": "Household",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-10-13T18:40:00.000Z",
+        "setBy": "install",
+        "setLine": "Set 13 Oct 2026 at 20:40 by the install",
+        "usedBy": [
+          "the Telegram chats"
+        ],
+        "usedLine": "Used by the Telegram chats",
+        "controls": [
+          {
+            "id": "show",
+            "type": "press",
+            "label": "Show",
+            "path": "/secrets/show",
+            "fields": {
+              "name": [
+                "bots/telegram"
+              ]
+            },
+            "style": "quiet"
+          },
+          {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/secrets/remove",
+            "fields": {
+              "name": [
+                "bots/telegram"
+              ]
+            },
+            "style": "danger"
+          }
+        ],
+        "set": {
+          "id": "set:bots/telegram@pi",
+          "title": "the Telegram bot token",
+          "inputs": [
+            {
+              "id": "value",
+              "name": "value",
+              "label": "Value",
+              "kind": "text",
+              "value": []
+            }
+          ],
+          "submit": {
+            "id": "set",
+            "type": "press",
+            "label": "Change",
+            "path": "/secrets/set",
+            "fields": {
+              "name": [
+                "bots/telegram"
+              ]
+            },
+            "style": "default"
+          }
+        }
+      },
+      {
+        "id": "secret:keys/openrouter@pi",
+        "secret": "keys/openrouter",
+        "kind": "key",
+        "group": "keys",
+        "section": "keys",
+        "what": "the openrouter key",
+        "where": "Household · on pi",
+        "owner": "Household",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-11-22T18:40:00.000Z",
+        "setBy": "board",
+        "setLine": "Set 22 Nov 2026 at 19:40 on the Board",
+        "usedBy": [
+          "General · Robin",
+          "General Robin",
+          "Tax return 2026",
+          "Piano practice",
+          "the worker piano-allegro",
+          "seat 3 of the council Mortgage renewal"
+        ],
+        "usedLine": "Used in 6 places",
+        "controls": [
+          {
+            "id": "show",
+            "type": "press",
+            "label": "Show",
+            "path": "/secrets/show",
+            "fields": {
+              "name": [
+                "keys/openrouter"
+              ]
+            },
+            "style": "quiet"
+          },
+          {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/secrets/remove",
+            "fields": {
+              "name": [
+                "keys/openrouter"
+              ]
+            },
+            "style": "danger"
+          }
+        ],
+        "set": {
+          "id": "set:keys/openrouter@pi",
+          "title": "the openrouter key",
+          "inputs": [
+            {
+              "id": "value",
+              "name": "value",
+              "label": "Value",
+              "kind": "text",
+              "value": []
+            }
+          ],
+          "submit": {
+            "id": "set",
+            "type": "press",
+            "label": "Change",
+            "path": "/secrets/set",
+            "fields": {
+              "name": [
+                "keys/openrouter"
+              ]
+            },
+            "style": "default"
+          }
+        }
+      },
+      {
+        "id": "secret:passwords/hub_admin@pi",
+        "secret": "passwords/hub_admin",
+        "kind": "password",
+        "group": "internal",
+        "section": "internal",
+        "what": "the database administrator password",
+        "where": "Household · on pi",
+        "owner": "Household",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-12-21T03:28:35.140Z",
+        "setBy": "install",
+        "setLine": "Set 21 Dec 2026 at 04:28 by the install",
+        "usedBy": [
+          "the Hub's programs on pi"
+        ],
+        "usedLine": "Used by the Hub's programs on pi",
+        "controls": [
+          {
+            "id": "show",
+            "type": "press",
+            "label": "Show",
+            "path": "/secrets/show",
+            "fields": {
+              "name": [
+                "passwords/hub_admin"
+              ]
+            },
+            "style": "quiet"
+          }
+        ]
+      },
+      {
+        "id": "secret:passwords/hub_pi@pi",
+        "secret": "passwords/hub_pi",
+        "kind": "password",
+        "group": "internal",
+        "section": "internal",
+        "what": "the database password",
+        "where": "Household · on pi",
+        "owner": "Household",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-12-21T03:28:36.104Z",
+        "setBy": "install",
+        "setLine": "Set 21 Dec 2026 at 04:28 by the install",
+        "usedBy": [
+          "the Hub's programs on pi"
+        ],
+        "usedLine": "Used by the Hub's programs on pi",
+        "controls": [
+          {
+            "id": "show",
+            "type": "press",
+            "label": "Show",
+            "path": "/secrets/show",
+            "fields": {
+              "name": [
+                "passwords/hub_pi"
+              ]
+            },
+            "style": "quiet"
+          }
+        ]
+      },
+      {
+        "id": "secret:plan/claude-code/household@mac",
+        "secret": "plan/claude-code/household",
+        "kind": "plan-login",
+        "group": "plans",
+        "section": "plans",
+        "what": "the Claude Code plan login",
+        "where": "Everyone · on mac",
+        "owner": "Everyone",
+        "holder": "mac",
+        "holderName": "mac",
+        "setAt": "2026-12-12T13:40:00.000Z",
+        "setBy": null,
+        "setLine": "Set 12 Dec 2026 at 14:40 by the install",
+        "usedBy": [
+          "General · Sam",
+          "General Sam",
+          "Recipes",
+          "Lisbon trip",
+          "Birthday ideas",
+          "the worker recipes-saffron",
+          "seat 1 of the council Mortgage renewal"
+        ],
+        "usedLine": "Used in 7 places",
+        "controls": []
+      },
+      {
+        "id": "secret:plan/claude-code/household@pi",
+        "secret": "plan/claude-code/household",
+        "kind": "plan-login",
+        "group": "plans",
+        "section": "plans",
+        "what": "the Claude Code plan login",
+        "where": "Everyone · on pi",
+        "owner": "Everyone",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-11-22T18:40:00.000Z",
+        "setBy": null,
+        "setLine": "Set 22 Nov 2026 at 19:40 by the install",
+        "usedBy": [
+          "General · Sam",
+          "General Sam",
+          "Recipes",
+          "Lisbon trip",
+          "Birthday ideas",
+          "the worker recipes-saffron",
+          "seat 1 of the council Mortgage renewal"
+        ],
+        "usedLine": "Used in 7 places",
+        "controls": []
+      },
+      {
+        "id": "secret:plan/codex/household@pi",
+        "secret": "plan/codex/household",
+        "kind": "plan-login",
+        "group": "plans",
+        "section": "plans",
+        "what": "the Codex plan login",
+        "where": "Everyone · on pi",
+        "owner": "Everyone",
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": "2026-11-27T18:40:00.000Z",
+        "setBy": null,
+        "setLine": "Set 27 Nov 2026 at 19:40 by the install",
+        "usedBy": [
+          "Garden plans",
+          "seat 2 of the council Mortgage renewal"
+        ],
+        "usedLine": "Used by Garden plans and seat 2 of the council Mortgage renewal",
+        "controls": []
+      },
+      {
+        "id": "secret:plan/codex/person-2@mac",
+        "secret": "plan/codex/person-2",
+        "kind": "plan-login",
+        "group": "plans",
+        "section": "plans",
+        "what": "the Codex plan login",
+        "where": "Robin · on mac",
+        "owner": "Robin",
+        "holder": "mac",
+        "holderName": "mac",
+        "setAt": "2026-12-03T18:40:00.000Z",
+        "setBy": null,
+        "setLine": "Set 3 Dec 2026 at 19:40 by the install",
+        "usedBy": [
+          "reading-list"
+        ],
+        "usedLine": "Used by reading-list",
+        "controls": []
+      },
+      {
+        "id": "secret:tool-keys/2/recipes@pi",
+        "secret": "tool-keys/2/recipes",
+        "kind": "tool-key",
+        "group": "tools",
+        "section": "tools",
+        "what": "the recipes key",
+        "where": "Robin · on pi",
+        "owner": "Robin",
+        "personId": 2,
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": null,
+        "setBy": null,
+        "setLine": "Not set",
+        "usedBy": [
+          "General · Robin",
+          "General Robin",
+          "Piano practice",
+          "reading-list",
+          "Birthday ideas",
+          "the worker piano-allegro"
+        ],
+        "usedLine": "Used in 6 places",
+        "controls": [],
+        "tool": {
+          "personId": 2,
+          "tool": "recipes",
+          "line": "Set on Robin's page"
+        }
+      },
+      {
+        "id": "secret:tool-logins/1/calendar@pi",
+        "secret": "tool-logins/1/calendar",
+        "kind": "tool-login",
+        "group": "tools",
+        "section": "tools",
+        "what": "the calendar login",
+        "where": "Sam · on pi",
+        "owner": "Sam",
+        "personId": 1,
+        "holder": "pi",
+        "holderName": "pi",
+        "setAt": null,
+        "setBy": null,
+        "setLine": "Not set",
+        "usedBy": [
+          "General · Sam",
+          "General Sam",
+          "Recipes",
+          "Garden plans",
+          "Tax return 2026",
+          "Lisbon trip",
+          "the worker recipes-saffron",
+          "seat 1 of the council Mortgage renewal",
+          "seat 2 of the council Mortgage renewal",
+          "seat 3 of the council Mortgage renewal"
+        ],
+        "usedLine": "Used in 10 places",
+        "controls": [],
+        "tool": {
+          "personId": 1,
+          "tool": "calendar",
+          "line": "Sign in on Sam's page"
+        }
+      }
+    ],
+    "planLogins": {
+      "title": "Whose plan login runs where",
+      "about": "A Claude or ChatGPT plan login, for everyone or for one person, kept on the machines that run it",
+      "items": [
+        {
+          "id": "login:claude-code:",
+          "engine": "claude-code",
+          "engineName": "Claude Code",
+          "person": "everyone",
+          "machines": [],
+          "provider": "claude-code",
+          "line": "Claude Code: everyone, on every machine",
+          "remove": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/login",
+            "fields": {
+              "version": [
+                "5ce9eae3c4214b1b"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "remove": [
+                "yes"
+              ],
+              "engine": [
+                "claude-code"
+              ],
+              "person": [
+                ""
+              ],
+              "machines": [
+                ""
+              ]
+            },
+            "style": "danger",
+            "confirm": "Remove this plan login?"
+          }
+        },
+        {
+          "id": "login:codex:2",
+          "engine": "codex",
+          "engineName": "Codex",
+          "personId": 2,
+          "person": "Robin",
+          "machines": [
+            "mac"
+          ],
+          "provider": "codex",
+          "line": "Codex: Robin, on mac",
+          "remove": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/login",
+            "fields": {
+              "version": [
+                "5ce9eae3c4214b1b"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "remove": [
+                "yes"
+              ],
+              "engine": [
+                "codex"
+              ],
+              "person": [
+                "2"
+              ],
+              "machines": [
+                ""
+              ]
+            },
+            "style": "danger",
+            "confirm": "Remove this plan login?"
+          }
+        }
+      ],
+      "add": {
+        "id": "plan-login",
+        "title": "Add a plan login",
+        "inputs": [
+          {
+            "id": "engine",
+            "name": "engine",
+            "label": "Engine",
+            "kind": "choice",
+            "value": [
+              "claude-code"
+            ],
+            "choices": [
+              {
+                "value": "claude-code",
+                "label": "Claude Code"
+              },
+              {
+                "value": "codex",
+                "label": "Codex"
+              }
+            ]
+          },
+          {
+            "id": "person",
+            "name": "person",
+            "label": "Whose login",
+            "kind": "choice",
+            "value": [
+              ""
+            ],
+            "choices": [
+              {
+                "value": "",
+                "label": "everyone"
+              },
+              {
+                "value": "1",
+                "label": "Sam"
+              },
+              {
+                "value": "2",
+                "label": "Robin"
+              }
+            ]
+          },
+          {
+            "id": "machines",
+            "name": "machines",
+            "label": "Machines",
+            "kind": "checks",
+            "value": [],
+            "choices": [
+              {
+                "value": "pi",
+                "label": "pi"
+              },
+              {
+                "value": "mac",
+                "label": "mac"
+              }
+            ],
+            "help": "None ticked means every machine the household's chats run on"
+          }
+        ],
+        "submit": {
+          "id": "add",
+          "type": "press",
+          "label": "Add",
+          "path": "/presets/login",
+          "fields": {
+            "version": [
+              "5ce9eae3c4214b1b"
+            ],
+            "person-label-1": [
+              "Sam"
+            ],
+            "person-label-2": [
+              "Robin"
+            ],
+            "machines": [
+              ""
+            ]
+          },
+          "style": "primary"
+        }
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { ENGINE_NAMES, modelsOf, presetId, presetName, type Preset } from "../..
 import { line, type LineKey } from "../../text/catalog.ts";
 import { esc, t, type Page } from "../html.ts";
 import { toolSettings } from "../../tools/board.ts";
-import { machineOptions, numberInput } from "./fields.ts";
+import { numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import { LIMITS, type PersonRow, type SettingsView } from "./view.ts";
 
@@ -29,20 +29,41 @@ const machineName = (v: SettingsView, id?: string) => {
   return m ? v.machines?.find((x) => x.machine === m)?.name ?? m : v.machines?.[0]?.name;
 };
 
-/** What a person's new chats run on, in one line, and whether it follows the household or is set for them (EN07 EN08). */
-function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: string; pill: string; none: boolean } {
+/**
+ * What a person's new chats run on, in one line, and whether it follows the household or is set for them (EN07 EN08):
+ * the line, the pill's words and kind, and `none` when nothing is there to run on. The setup and machine as values too.
+ */
+export function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: string; pill: string; pillWords?: string; own: boolean; none: boolean; setup?: string; machine?: string } {
   const s = v.agents.people[String(p.id)] ?? {};
   const own = ownSetup(v, p.id);
   const machine = machineName(v, s.machine);
   const on = (setup: Preset) => machine ? t(page, "personRowLine", { setup: presetName(setup), machine }) : t(page, "personRowLineNoMachine", { setup: presetName(setup) });
-  if (s.preset !== undefined && !own) return { text: t(page, "personSetupGone", { person: p.name }), pill: "", none: true };
-  if (own) return { text: on(own), pill: `<span class="pill own">${s.model ? t(page, "personSetForModel", { person: p.name, model: s.model }) : t(page, "personSetFor", { person: p.name })}</span>`, none: false };
+  const where = machine ? { machine } : {};
+  if (s.preset !== undefined && !own) return { text: t(page, "personSetupGone", { person: p.name }), pill: "", own: true, none: true };
+  if (own) {
+    const words = s.model ? t(page, "personSetForModel", { person: p.name, model: s.model }) : t(page, "personSetFor", { person: p.name });
+    return { text: on(own), pill: `<span class="pill own">${words}</span>`, pillWords: words, own: true, none: false, setup: presetName(own), ...where };
+  }
   const h = household(v);
-  if (!h) return { text: t(page, "personNoHousehold", { person: p.name }), pill: "", none: true };
-  return { text: on(h), pill: `<span class="pill inherit">${t(page, "personFollows")}</span>`, none: false };
+  if (!h) return { text: t(page, "personNoHousehold", { person: p.name }), pill: "", own: false, none: true };
+  const words = t(page, "personFollows");
+  return { text: on(h), pill: `<span class="pill inherit">${words}</span>`, pillWords: words, own: false, none: false, setup: presetName(h), ...where };
 }
 
-const appLine = (page: Page, p: PersonRow) => p.server_name ? t(page, "discordServerName", { server: p.server_name }) : p.app === "telegram" ? t(page, "appTelegram") : p.app === "discord" ? t(page, "appDiscord") : "";
+/** Back to the household default in one press, from the list, keeping the person's machine and fallback; null when the person follows it. */
+export function backToHousehold(v: SettingsView, p: PersonRow): { fields: Record<string, string> } | null {
+  const s = v.agents.people[String(p.id)] ?? {};
+  return ownSetup(v, p.id) || s.preset !== undefined ? { fields: { person: String(p.id), from: "list", preset: "", model: "", machine: s.machine ?? "", fallback: s.fallback ?? "" } } : null;
+}
+
+/** The fields every People form posts beside its own: the settings version, and each person's and setup's name. */
+export const labelFields = (v: SettingsView): Record<string, string> => ({
+  version: v.version,
+  ...Object.fromEntries((v.people ?? []).map((p) => [`person-label-${p.id}`, p.name])),
+  ...Object.fromEntries(v.agents.presets.map((p) => [`setup-label-${presetId(p)}`, presetName(p)])),
+});
+
+export const appLine = (page: Page, p: PersonRow) => p.server_name ? t(page, "discordServerName", { server: p.server_name }) : p.app === "telegram" ? t(page, "appTelegram") : p.app === "discord" ? t(page, "appDiscord") : "";
 
 /** Whether the tab waits on a person: nobody added, or someone whose new chats have nothing to run on. */
 export const peopleNeed = (page: Page, v: SettingsView): boolean =>
@@ -57,10 +78,9 @@ function list(page: Page, v: SettingsView): string {
   if (v.people === undefined) return `<p class="note">${t(page, "storeUnreadable")}</p>`;
   const rows = v.people.map((p) => {
     const r = runsOnLine(page, v, p);
-    const s = v.agents.people[String(p.id)] ?? {};
     // Back to the household default in one press, keeping the person's machine and fallback.
-    const back = ownSetup(v, p.id) || (s.preset !== undefined) ? `<form method="post" action="/presets/person">${hiddenOf(v)}<input type="hidden" name="person" value="${p.id}"><input type="hidden" name="from" value="list">` +
-      `<input type="hidden" name="preset" value=""><input type="hidden" name="model" value=""><input type="hidden" name="machine" value="${esc(s.machine ?? "")}"><input type="hidden" name="fallback" value="${esc(s.fallback ?? "")}">` +
+    const b = backToHousehold(v, p);
+    const back = b ? `<form method="post" action="/presets/person">${hiddenOf(v)}` + Object.entries(b.fields).map(([k, x]) => `<input type="hidden" name="${k}" value="${esc(x)}">`).join("") +
       `<button type="submit" class="quiet" formaction="/presets/person#person-${p.id}">${t(page, "personActionHousehold")}</button></form>` : "";
     const app = appLine(page, p);
     return `<li class="person-row" id="person-${p.id}" data-land="person-${p.id}"><a class="pr-open" href="/settings/people/${p.id}"><span class="pr-name">${esc(p.name)}${app ? ` <span class="soft">${app}</span>` : ""}</span>` +
@@ -93,60 +113,105 @@ function addPage(page: Page, v: SettingsView): string {
 /** A group of the person page: its heading, an anchor its presses land on, and its body. */
 const group = (id: string, heading: string, inner: string) => `<section class="sgrp" id="${id}"><h2 class="sgrp-h">${heading}</h2><div data-land="${id}">${inner}</div></section>`;
 
-/** Runs on: the setup, model, machine and fallback of a person's new chats, saved together (EN07 EN32). */
-function runsOn(page: Page, v: SettingsView, p: PersonRow): string {
+/** A choice of a Runs on field: its value and its words, HTML-escaped as the page shows them. */
+export interface Pick { value: string; label: string; selected: boolean }
+
+/**
+ * Runs on as its form decides it (EN07 EN32 CH06): the setups, the models of the setup in force when it has more than
+ * one, the machines when there is a choice, the fallback when something of the person's pays with a plan, each else a
+ * value kept as it is; and the line that says the chats already running keep their own setup.
+ */
+export interface RunsOnData {
+  setups: Pick[];
+  model: { picks: Pick[] } | { kept: string };
+  machine: { picks: Pick[] } | { kept: string; only: string };
+  fallback: { label: string; picks: Pick[] } | { kept: string };
+  note?: string;
+}
+
+export function runsOnData(page: Page, v: SettingsView, p: PersonRow): RunsOnData {
   const a = v.agents;
-  const id = String(p.id);
-  const s = a.people[id] ?? {};
+  const s = a.people[String(p.id)] ?? {};
   const own = ownSetup(v, p.id);
   const h = household(v);
-  const setupOptions = `<option value="">${h ? t(page, "personHouseholdNow", { setup: presetName(h) }) : t(page, "personHouseholdNone")}</option>` +
-    a.presets.map((x) => `<option value="${esc(presetId(x))}"${presetId(x) === s.preset ? " selected" : ""}>${esc(presetName(x))}</option>`).join("") +
-    (s.preset !== undefined && !own ? `<option value="${esc(s.preset)}" selected>${t(page, "settingsPreviousSetup")}</option>` : "");
+  const setups: Pick[] = [{ value: "", label: h ? t(page, "personHouseholdNow", { setup: presetName(h) }) : t(page, "personHouseholdNone"), selected: false },
+    ...a.presets.map((x) => ({ value: presetId(x), label: esc(presetName(x)), selected: presetId(x) === s.preset })),
+    ...(s.preset !== undefined && !own ? [{ value: s.preset, label: t(page, "settingsPreviousSetup"), selected: true }] : [])];
   const current = own ?? h;
   const models = current ? modelsOf(current) : [];
   // A select with one possible value is not drawn; its value is a line of text.
-  const model = models.length > 1
-    ? field(`model-${id}`, t(page, "personModel"), `<select id="model-${id}" name="model"><option value="">${t(page, "personModelSetup", { model: current!.model })}</option>${models.filter((m) => m !== current!.model).map((m) => `<option value="${esc(m)}"${m === s.model ? " selected" : ""}>${esc(m)}</option>`).join("")}</select>`)
-    : `<input type="hidden" name="model" value="${esc(s.model ?? "")}">`;
+  const model: RunsOnData["model"] = models.length > 1
+    ? { picks: [{ value: "", label: t(page, "personModelSetup", { model: current!.model }), selected: false }, ...models.filter((m) => m !== current!.model).map((m) => ({ value: m, label: esc(m), selected: m === s.model }))] }
+    : { kept: s.model ?? "" };
   const machines = v.machines ?? [];
   const known = machines.some((m) => m.machine === s.machine);
   // Empty follows the household's default machine, which the choice names, so what an unset person gets is plain.
-  const machine = machines.length > 1 || (s.machine && !known)
-    ? field(`machine-${id}`, t(page, "personMachine"), `<select id="machine-${id}" name="machine"><option value="">${t(page, "personMachineHousehold", { machine: machineName(v) ?? line("personMachineMain") })}</option>` +
-      machineOptions(page, v, s.machine) + `</select>`)
-    : `<input type="hidden" name="machine" value="${esc(s.machine ?? "")}"><p class="hint">${t(page, "personMachineOnly", { machine: machines[0]?.name ?? line("personMachineMain") })}</p>`;
+  const machine: RunsOnData["machine"] = machines.length > 1 || (s.machine && !known)
+    ? { picks: [{ value: "", label: t(page, "personMachineHousehold", { machine: machineName(v) ?? line("personMachineMain") }), selected: false },
+      ...machines.map((m, i) => ({ value: m.machine, label: i === 0 ? t(page, "personMachineMainNamed", { machine: m.name }) : esc(m.name), selected: m.machine === s.machine })),
+      ...(s.machine && !known ? [{ value: s.machine, label: esc(s.machine), selected: true }] : [])] }
+    : { kept: s.machine ?? "", only: t(page, "personMachineOnly", { machine: machines[0]?.name ?? line("personMachineMain") }) };
   // The fallback matters only when something of theirs pays with a plan (EN32).
   const plan = current?.pays === "plan" || (p.chats ?? []).some((c) => a.presets.find((x) => presetId(x) === c.preset)?.pays === "plan") || s.fallback !== undefined;
-  const fallback = plan
-    ? field(`fallback-${id}`, t(page, "personFallbackFor", { person: p.name }), `<select id="fallback-${id}" name="fallback"><option value="">${t(page, "fallbackWait")}</option>` +
-      a.presets.filter((x) => presetId(x) !== (current ? presetId(current) : "")).map((x) => `<option value="${esc(presetId(x))}"${presetId(x) === s.fallback ? " selected" : ""}>${t(page, "fallbackSwitch", { setup: presetName(x) })}</option>`).join("") +
-      (s.fallback && !a.presets.some((x) => presetId(x) === s.fallback) ? `<option value="${esc(s.fallback)}" selected>${t(page, "settingsPreviousSetup")}</option>` : "") + `</select>`)
-    : `<input type="hidden" name="fallback" value="${esc(s.fallback ?? "")}">`;
+  const fallback: RunsOnData["fallback"] = plan
+    ? { label: t(page, "personFallbackFor", { person: p.name }), picks: [{ value: "", label: t(page, "fallbackWait"), selected: false },
+      ...a.presets.filter((x) => presetId(x) !== (current ? presetId(current) : "")).map((x) => ({ value: presetId(x), label: t(page, "fallbackSwitch", { setup: presetName(x) }), selected: presetId(x) === s.fallback })),
+      ...(s.fallback && !a.presets.some((x) => presetId(x) === s.fallback) ? [{ value: s.fallback, label: t(page, "settingsPreviousSetup"), selected: true }] : [])] }
+    : { kept: s.fallback ?? "" };
   // A change applies to new chats only: the chats already running keep their own setup (CH06).
   const chats = (p.chats ?? []).length;
   const other = current ? (p.chats ?? []).filter((c) => c.preset !== presetId(current)).length : 0;
-  const note = chats ? `<p class="hint">${other ? t(page, other === 1 ? "personChatsOtherOne" : "personChatsOther", { person: p.name, n: other }) : t(page, chats === 1 ? "personChatsKeepOne" : "personChatsKeep", { person: p.name, n: chats })}</p>` : "";
+  const note = chats ? other ? t(page, other === 1 ? "personChatsOtherOne" : "personChatsOther", { person: p.name, n: other }) : t(page, chats === 1 ? "personChatsKeepOne" : "personChatsKeep", { person: p.name, n: chats }) : undefined;
+  return { setups, model, machine, fallback, ...(note ? { note } : {}) };
+}
+
+const options = (picks: Pick[]) => picks.map((x) => `<option value="${esc(x.value)}"${x.selected ? " selected" : ""}>${x.label}</option>`).join("");
+
+/** Runs on: the setup, model, machine and fallback of a person's new chats, saved together (EN07 EN32). */
+function runsOn(page: Page, v: SettingsView, p: PersonRow): string {
+  const id = String(p.id);
+  const d = runsOnData(page, v, p);
+  const model = "picks" in d.model ? field(`model-${id}`, t(page, "personModel"), `<select id="model-${id}" name="model">${options(d.model.picks)}</select>`)
+    : `<input type="hidden" name="model" value="${esc(d.model.kept)}">`;
+  const machine = "picks" in d.machine ? field(`machine-${id}`, t(page, "personMachine"), `<select id="machine-${id}" name="machine">${options(d.machine.picks)}</select>`)
+    : `<input type="hidden" name="machine" value="${esc(d.machine.kept)}"><p class="hint">${d.machine.only}</p>`;
+  const fallback = "picks" in d.fallback ? field(`fallback-${id}`, d.fallback.label, `<select id="fallback-${id}" name="fallback">${options(d.fallback.picks)}</select>`)
+    : `<input type="hidden" name="fallback" value="${esc(d.fallback.kept)}">`;
+  const note = d.note ? `<p class="hint">${d.note}</p>` : "";
   return `<form method="post" action="/presets/person" class="form" data-group>${hiddenOf(v)}<input type="hidden" name="person" value="${esc(id)}">` +
-    field(`preset-${id}`, t(page, "personDefault"), `<select id="preset-${id}" name="preset">${setupOptions}</select>`) + model + machine + fallback + note +
+    field(`preset-${id}`, t(page, "personDefault"), `<select id="preset-${id}" name="preset">${options(d.setups)}</select>`) + model + machine + fallback + note +
     `<div class="actions group-save"><button type="submit" formaction="/presets/person#runs-on" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
-/** The plan login a person signs in with, as a line linking to Keys and logins, where logins are set (LG02). */
-function planLogin(page: Page, v: SettingsView, p: PersonRow): string {
+/** The plan login a person signs in with, in words, and the words of the link to Keys and logins, where logins are set (LG02). */
+export function planLoginWords(page: Page, v: SettingsView, p: PersonRow): { line: string; link: string } {
   const own = v.agents.logins.filter((l) => l.person === String(p.id));
-  const lines = own.length ? own.map((l) => t(page, "personOwnLogin", { engine: line(ENGINE_NAMES[l.engine]), person: p.name })).join(". ") : t(page, "personHouseholdLogins");
-  return `<p>${lines} <a href="/settings/keys#plan-logins">${t(page, own.length ? "personLoginsWhere" : "personAddOwnLogin", { person: p.name })}</a></p>`;
+  return {
+    line: own.length ? own.map((l) => t(page, "personOwnLogin", { engine: line(ENGINE_NAMES[l.engine]), person: p.name })).join(". ") : t(page, "personHouseholdLogins"),
+    link: t(page, own.length ? "personLoginsWhere" : "personAddOwnLogin", { person: p.name }),
+  };
 }
 
-/** Quiet hours: from and until, what still reaches the person, and the late warnings in an Advanced fold (X26 MS13). */
-function quiet(page: Page, p: PersonRow): string {
-  const id = String(p.id);
+function planLogin(page: Page, v: SettingsView, p: PersonRow): string {
+  const w = planLoginWords(page, v, p);
+  return `<p>${w.line} <a href="/settings/keys#plan-logins">${w.link}</a></p>`;
+}
+
+/** Quiet hours as their form holds them (X26 MS13): from and until, what still reaches the person, and its kinds. */
+export function quietData(p: PersonRow): { from: string; until: string; mode: "answers" | "urgent" | "custom"; important: string[] } {
   const m = p.quiet?.match(QUIET);
   const pad = (h?: string, mm?: string) => h === undefined ? "" : `${h.padStart(2, "0")}:${mm}`;
   const [from, until] = m ? [pad(m[1], m[2]), pad(m[3], m[4])] : ["", ""];
   const set = new Set(p.important);
   const mode = set.size === 0 ? "answers" : set.size === URGENT.length && URGENT.every((k) => set.has(k)) ? "urgent" : "custom";
+  return { from, until, mode, important: p.important };
+}
+
+/** Quiet hours: from and until, what still reaches the person, and the late warnings in an Advanced fold (X26 MS13). */
+function quiet(page: Page, p: PersonRow): string {
+  const id = String(p.id);
+  const { from, until, mode } = quietData(p);
+  const set = new Set(p.important);
   const types = LINE_TYPES.map(([key, label]) => `<label><input type="checkbox" name="important" value="${esc(key)}"${set.has(key) ? " checked" : ""}>${t(page, label)}</label>`).join("");
   const modes: [string, string][] = [["answers", t(page, "quietOnlyAnswers", { person: p.name })], ["urgent", t(page, "quietUrgent")], ["custom", t(page, "quietCustom")]];
   return `<form method="post" action="/people/quiet" class="form" data-group><input type="hidden" name="person" value="${esc(id)}">` +

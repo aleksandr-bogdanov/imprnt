@@ -1,0 +1,91 @@
+import Foundation
+import Testing
+@testable import HubKit
+
+// Accounts and People from the Board API's real answers (MA24 MA15): the views decode, Accounts' rows fold each secret's
+// holders and each plan's logins into one row named as Status's Usage names it, and a group of boxes posts as the page.
+@Suite("Accounts and People") struct AccountsTests {
+  private func keys() throws -> KeysView {
+    guard case .keys(let v) = try Fixtures.page("keys") else { throw Fixtures.Failure.notAPage }
+    return v
+  }
+  private func status() throws -> StatusView {
+    guard case .status(let v) = try Fixtures.page("status") else { throw Fixtures.Failure.notAPage }
+    return v
+  }
+
+  @Test func keysDecode() throws {
+    let v = try keys()
+    #expect(v.base.path == "/settings/keys" && v.base.complete)
+    #expect(v.shown == nil && v.confirm == nil)
+    let key = v.secrets.first { $0.secret == "keys/openrouter" }!
+    #expect(key.controls.map(\.id) == ["show", "remove"] && key.set?.submit?.path == "/secrets/set")
+    #expect(v.secrets.contains { $0.tool?.personId == 2 })
+    #expect(v.planLogins?.add?.inputs.first { $0.name == "machines" }?.kind == .checks)
+    #expect(v.planLogins?.items.contains { $0.personId == 2 && $0.machines == ["mac"] } == true)
+  }
+
+  @Test func showAndRemoveAnswers() throws {
+    guard case .keys(let shown) = try Fixtures.page("press-keys-shown"), case .keys(let asked) = try Fixtures.page("press-keys-confirm") else {
+      Issue.record("not keys"); return
+    }
+    #expect(shown.shown?.secret == "keys/openrouter" && shown.shown?.value.isEmpty == false)
+    #expect(asked.confirm?.control?.fields["yes"] == ["yes"])
+    #expect(asked.confirm.map { c in c.users.allSatisfy { c.line.contains($0) } } == true)
+  }
+
+  @Test func rows() throws {
+    let rows = try keys().accounts(status: try status(), formats: Formats(zone: TimeZone(identifier: "Europe/Berlin")!))
+    // Each plan's household login, then each person's own, named as Status's Usage names them.
+    let plans = rows.filter { $0.section == .plans }
+    #expect(Set(plans.map(\.id)) == ["provider:claude-code", "provider:codex", "provider:codex/2"])
+    let claude = plans.first { $0.id == "provider:claude-code" }!
+    #expect(claude.bad && claude.state == Lines.macLoginBroken && claude.secrets.count == 2 && claude.plan != nil)
+    #expect(plans.first { $0.id == "provider:codex/2" }?.login == "person-2")
+    // A key by its provider's id, with its spend; a secret on several holders is one row.
+    let key = rows.first { $0.id == "provider:key-openrouter" }!
+    #expect(key.section == .keys && !key.usage.isEmpty && key.provider == "key-openrouter")
+    #expect(Set(rows.map(\.id)).count == rows.count)
+    // A person's tool logins, named by a link from a chat.
+    let tools = rows.filter { $0.named(by: "tools:2") }
+    #expect(!tools.isEmpty && tools.allSatisfy { $0.section == .tools && $0.personId == 2 })
+    #expect(rows.first { $0.section == .tools && $0.state.isEmpty == false } != nil)
+  }
+
+  @Test func provider() throws {
+    guard case .provider(let v) = try Fixtures.page("provider-claude-code") else { Issue.record("not provider"); return }
+    #expect(v.engine == "claude-code" && !v.logins.isEmpty && !v.days.isEmpty)
+    #expect(v.logins.allSatisfy { !$0.controls.isEmpty || $0.pending != nil })
+    guard case .provider(let pending) = try Fixtures.page("press-provider-pending") else { Issue.record("not provider"); return }
+    #expect(pending.base.refresh == 3 && pending.base.notice?.code == .done)
+    #expect(pending.logins.contains { $0.pending?.cancel != nil })
+    guard case .provider(let key) = try Fixtures.page("provider-key-openrouter") else { Issue.record("not provider"); return }
+    #expect(key.engine == nil && key.logins.isEmpty && key.usage?.kind == "key")
+  }
+
+  @Test func people() throws {
+    guard case .people(let v) = try Fixtures.page("people") else { Issue.record("not people"); return }
+    #expect(v.people.count == 2 && v.people.allSatisfy { $0.openChats > 0 })
+    #expect(v.people.contains { $0.own && $0.controls.first?.action?.path == "/presets/person" })
+    guard case .person(let p) = try Fixtures.page("person-2") else { Issue.record("not person"); return }
+    #expect(p.rename?.submit?.path == "/people/name" && p.runsOn?.form?.version != nil)
+    #expect(p.runsOn?.login?.link?.browser == false)
+    #expect(p.quiet?.form?.apply == true && p.quiet?.limits?.names.isEmpty == false)
+    #expect(p.harvest?.apply == true && p.councils?.submit?.path == "/presets/councils")
+    #expect(p.tools?.logins.first?.key != nil)
+    #expect(p.plugins?.items.first?.all?.pick == true && p.plugins?.add?.submit?.path == "/plugins/save")
+    guard case .personAdd(let add) = try Fixtures.page("press-person-add-invalid") else { Issue.record("not person-add"); return }
+    #expect(add.base.notice?.code == .invalid)
+    #expect(add.form?.inputs.first { $0.name == "account" }?.value == ["not-a-number"])
+  }
+
+  // None ticked posts the empty value after the boxes, as the page's form does, so it reads as none.
+  @Test func boxesPostAsThePage() throws {
+    guard case .person(let p) = try Fixtures.page("person-2"), let form = p.quiet?.form else { Issue.record("no quiet hours"); return }
+    let important = form.inputs.first { $0.kind == .checks }!
+    var drafts = Drafts(path: p.base.path)
+    #expect(drafts.submit(form, only: important)?.fields["important"] == [""])
+    drafts.set(important, in: form, to: [important.choices[0].value])
+    #expect(drafts.submit(form, only: important)?.fields["important"] == [important.choices[0].value, ""])
+  }
+}

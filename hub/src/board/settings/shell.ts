@@ -93,19 +93,35 @@ export function paneHead(page: Page, title: string, blurb: string, back: { href:
   return `<a class="back" href="${back.href}">${back.label}</a><div class="pane-h"><${h}>${title}</${h}>${blurb ? `<p>${blurb}</p>` : ""}</div>`;
 }
 
-export function settingsPage(page: Page, v: SettingsView): string {
-  const place = placeOf(v);
-  const tab = place.tab;
-  const index = v.index === true && !v.press;
-  // The add-person invite is an ordinary link; only Discord's fixed authorize URL is linked.
-  const invitation = v.notice?.match(/https:\/\/discord\.com\/oauth2\/authorize\?client_id=\d+&scope=bot%20applications.commands&permissions=\d+&guild_id=\d+/)?.[0];
-  const words = v.notice === undefined ? "" : esc(v.notice);
-  const said = invitation ? words.replace(esc(invitation), `<a href="${esc(invitation)}">${t(page, "discordInviteLink")}</a>`) : words;
+/** The bot's invite link in Add a person's line: only Discord's fixed authorize URL is one (BD49). */
+export const inviteOf = (notice?: string): string | undefined =>
+  notice?.match(/https:\/\/discord\.com\/oauth2\/authorize\?client_id=\d+&scope=bot%20applications.commands&permissions=\d+&guild_id=\d+/)?.[0];
+
+/**
+ * What a press's line is on Settings (BD46 BD49 BD60): refused, a part still to do (warned), an add with the bot's
+ * invite, and the page under the tab it is answered on. A clean add returns to the list it added to; anything still to
+ * do stays on the add page; a press for a person removed since answers on the list.
+ */
+export function flowOf(v: SettingsView, place: Place) {
+  const invitation = inviteOf(v.notice);
   const adding = v.press?.action === "/people/add" && v.notice !== undefined;
   const added = adding && saysLine(v.notice!, "personAddedBoard");
   // A rename or an add with a part still to do stays in the page (BD60).
   const warned = (added && saysLine(v.notice!, "personAddedBoardWarned")) || (v.press?.action === "/people/name" && v.notice !== undefined && saysLine(v.notice, "personRenamedPart"));
   const refused = v.notice !== undefined && (v.stale || v.presetDraft !== undefined || (v.typed !== undefined && !v.current) || refusals().some((r) => v.notice!.startsWith(r)) || refusedLine(v.notice) || (adding && !added));
+  const kept = adding && added && !warned && !invitation ? undefined : place.sub;
+  const sub = place.tab === "people" && kept && /^\d+$/.test(kept) && v.people && !v.people.some((p) => String(p.id) === kept) ? undefined : kept;
+  return { invitation, adding, added, warned, refused, sub };
+}
+
+export function settingsPage(page: Page, v: SettingsView): string {
+  const place = placeOf(v);
+  const tab = place.tab;
+  const index = v.index === true && !v.press;
+  const { invitation, adding, added, warned, refused, sub } = flowOf(v, place);
+  // The add-person invite is an ordinary link; only Discord's fixed authorize URL is linked.
+  const words = v.notice === undefined ? "" : esc(v.notice);
+  const said = invitation ? words.replace(esc(invitation), `<a href="${esc(invitation)}">${t(page, "discordInviteLink")}</a>`) : words;
   const bad = refusedSetting(v);
   const inFlow = refused || warned || invitation !== undefined;
   const changedWords = v.notice === line("settingsSaved") && v.changed ? (v.changed.length ? t(page, "settingsSavedNamed", { settings: v.changed.map((k) => line(SETTINGS[k].label)).join(", ") }) : t(page, "settingsSavedNothing")) : said;
@@ -121,10 +137,6 @@ export function settingsPage(page: Page, v: SettingsView): string {
   const notes = (v.current ? `<p class="note strong set-note" role="status">${t(page, "settingsCurrentShown")}</p>` : "") +
     (v.copy ? `<p class="note strong set-note">${t(page, "settingsCopyNote")}</p>` : "");
 
-  // A clean add returns to the list it added to; anything still to do stays on the add page.
-  const kept = adding && added && !warned && !invitation ? undefined : place.sub;
-  // A press for a person removed since the page was opened answers on the list.
-  const sub = tab === "people" && kept && /^\d+$/.test(kept) && v.people && !v.people.some((p) => String(p.id) === kept) ? undefined : kept;
   const back = { href: "/settings", label: t(page, "navSettings") };
   let title = tabName(page, tab);
   let body: string;

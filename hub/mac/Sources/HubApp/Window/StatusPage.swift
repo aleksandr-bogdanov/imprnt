@@ -208,7 +208,7 @@ private struct UsageGrid: View {
         if i > 0 { Divider() }
         GridRow {
           VStack(alignment: .leading, spacing: 2) {
-            Button { app.go(.accounts) } label: { Text(verbatim: row.name) }
+            Button { app.account = row.id; app.go(.accounts) } label: { Text(verbatim: row.name) }
               .buttonStyle(.link)
             if let who = row.who { Text(verbatim: who).font(.caption).foregroundStyle(.secondary) }
           }

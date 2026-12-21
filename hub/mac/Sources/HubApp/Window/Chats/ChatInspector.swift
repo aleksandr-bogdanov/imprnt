@@ -48,9 +48,10 @@ private struct ChatOverview: View {
           }
           if let tools = overview.tools {
             LabeledContent {
-              Button { app.open(tools.path, browser: tools.browser) } label: { Image(systemName: "arrow.up.forward.square") }
+              // The person's tool logins, selected on Accounts.
+              Button { app.open(tools.path, browser: tools.browser) } label: { Image(systemName: "arrow.forward.circle") }
                 .buttonStyle(.borderless)
-                .help(Lines.macOpensInBrowser)
+                .help(tools.label)
             } label: {
               Text(verbatim: Lines.macToolLogins)
             }

@@ -4,6 +4,8 @@
 // sorts, groups and formats itself (BD69). A program decodes an unknown `type` of view, input or control as unsupported and opens the same Board
 // path in the browser instead.
 
+import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+
 export type ISO = string;
 
 export type Answer =
@@ -41,8 +43,8 @@ export interface Link { id: string; type: "link"; label: string; path: string; b
 export type Control = Action | Link;
 export interface Input {
   id: string; name: string; label: string;
-  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea";
-  /** Current; a switch is ["on"] or []. */
+  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea" | "checks";
+  /** Current; a switch is ["on"] or []; checks, the choices ticked, each sent as one value of the name. */
   value: string[];
   /** `confirm`: a pick of it asks yes first, as a preset of another engine does. */
   choices?: { value: string; label: string; confirm?: string }[];
@@ -226,7 +228,7 @@ export interface ChatView extends ViewBase {
   compaction: Form;
   /** When it is harvested, the current choice pressed and what it does, and its own longer time limit (HV05 HV15). */
   harvest: { form: Form; now: string; limit: Form };
-  /** v1: the person's tools on their Settings page, in the browser. */
+  /** The person's tools, on their page in Settings, which the API has. */
   tools?: Link;
   downloads?: Item[];
   history: { title: string; empty?: string; messages: Message[]; older?: string; newest: boolean; moved?: { line: string; link: Link } };
@@ -297,4 +299,4 @@ export interface MachinesView extends ViewBase {
   joins: { id: string; machine: string; title: string; askedAt: ISO | null; form: Form; remove: Action }[];
 }
 
-export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView;
+export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView | KeysView | ProviderView | PeopleView | PersonView | PersonAddView;

@@ -19,6 +19,8 @@ import { testBoard, textOf, type TestBoard } from "../test-board.ts";
 import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
 import type { Answer, ChatsView, ChatView, Form, MachinesView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
+import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+import { providersOf } from "../../logins/board.ts";
 
 afterEach(doneAll);
 
@@ -106,7 +108,7 @@ function apiPresses(v: unknown, out = { presses: [] as string[], browser: [] as 
   const form = Array.isArray(o.inputs) && o.submit;
   if (form && o.pick) {
     const input = o.inputs[0];
-    for (const c of input.choices) out.presses.push(request(o.submit.path, { [input.name]: c.value }, c.label, input.value[0] === c.value));
+    for (const c of input.choices) out.presses.push(request(o.submit.path, { ...Object.fromEntries(Object.entries(o.submit.fields as Record<string, string[]>).map(([k, x]) => [k, x[0]!])), [input.name]: c.value }, c.label, input.value[0] === c.value));
   } else if (form) {
     out.presses.push(request(o.submit.path, { ...Object.fromEntries(o.inputs.map((i: { name: string }) => [i.name, "*"])), ...Object.fromEntries(Object.entries(o.submit.fields as Record<string, string[]>).map(([k, x]) => [k, x[0]!])) }, o.submit.label, !!o.submit.disabled));
   }
@@ -121,7 +123,7 @@ function apiPresses(v: unknown, out = { presses: [] as string[], browser: [] as 
  */
 const LINE_KEYS = new Set(["label", "title", "subtitle", "stateLine", "line", "what", "todo", "asOf", "value", "hint", "pill", "about", "empty", "unread", "infoTitle", "total",
   "words", "times", "checkedLine", "failed", "pressedLine", "foot", "headAbout", "now", "took", "nothing", "cutMark", "help", "time", "day", "who", "lastLine", "runsOn", "switching", "zoneLine", "person", "platform", "server", "name",
-  "step", "pending", "period"]);
+  "step", "pending", "period", "where", "setLine", "usedLine", "appLine", "codeLine", "linkLabel", "addLabel", "needs", "kindLine", "engineName", "machinesTitle", "usageTitle", "usageEmpty", "loginsEmpty", "failed", "note", "only", "https", "over", "old", "chat"]);
 const LINE_LISTS = new Set(["lines", "facts", "runsOnMore", "list"]);
 function apiLines(v: unknown, out: string[] = [], key = ""): string[] {
   if (typeof v === "string") { if (LINE_KEYS.has(key) || LINE_LISTS.has(key)) out.push(v); return out; }
@@ -155,7 +157,7 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
   expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers"]);
-  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/machines"]);
+  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/people", "/settings/machines", "/settings/keys"]);
   expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
   const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;
@@ -344,8 +346,8 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(page(await d.post("/machines/yes", { machine: ["loft"], name: ["loft"], request: [loft.request_id] })).notice.code).not.toBe("invalid");
   expect((await one<{ state: string }>(sql`select state from machines where machine = 'loft'`)).state).not.toBe("asking");
   expect([line("updateAsked"), line("updateNothingAsked")]).toContain(page(await d.post("/machines/update", { version: ["0.3.0"] })).notice.said);
-  // A broken login's Log in is sent from the program, and the machine is asked to log in (LG03 MA24).
-  expect(said(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] }))).toEqual({ code: "done", said: line("loginSent"), stays: false });
+  // A broken login's Log in is sent from the program, and the machine is asked to log in, answered with the provider's page (LG03 MA24).
+  expect(page(await d.post("/providers/claude-code/login", { machine: ["mac"], login: [HOUSEHOLD_LOGIN] })).notice).toEqual({ code: "done", said: line("loginSent"), stays: false });
   expect((await sql`select 1 from plan_logins where engine = 'claude-code' and machine = 'mac' and state = 'asked'`).length).toBe(1);
   // Grafana's presses answer as the page's do: here there is no Grafana, so both are not found (GF01 GF22).
   expect((await d.post("/grafana/docker")).json).toEqual({ type: "error", code: "missing", said: line("notFound") });
@@ -411,7 +413,7 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(unlisted.json).toEqual({ type: "error", code: "missing", said: line("notFound") });
   expect(readSettings(t.home.settings).version).toBe(before.version);
   expect(readSettings(t.home.settings).agents.presets).toHaveLength(before.agents.presets.length);
-  for (const path of ["/settings", "/settings/agents", "/backup", "/providers/codex", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
+  for (const path of ["/settings", "/settings/agents", "/backup", "/providers/nope", "/messages/1", "/api/v1/", "/workers/99999"]) expect((await d.get(path)).json?.code).toBe("missing");
   // Check again answers at once with the top of Status, and the check runs (BD17).
   const top = page(await d.post("/check")) as StatusView;
   expect(top).toMatchObject({ topOnly: true, running: true, pressedLine: line("checkPressed") });
@@ -577,4 +579,104 @@ test("[BD65] the summary and a read again start nothing; opening Status still st
   expect(pending()).toBe(0);
   expect(p.b.board.checking()).toBe(true);
   await p.b.settle();
+}, SLOW);
+
+test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] Keys and logins, People, each person, Add a person and each provider's page answer as data with the page's own presses and lines, both ways", async () => {
+  const d = await demo();
+  const people = (await d.sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
+  const providers = providersOf(readSettings(d.t.home.settings).agents).map((p) => p.id);
+  expect(providers).toEqual(["claude-code", "opencode", "key-openrouter", "codex"].filter((p) => providers.includes(p)));
+  for (const path of ["/settings/keys", "/settings/people", "/settings/people/new", ...people.map((p) => `/settings/people/${p}`), ...providers.map((p) => `/providers/${p}`)]) {
+    const html = await d.html(path);
+    const api = await d.get(path);
+    expect([path, html.status, api.status]).toEqual([path, 200, 200]);
+    expect(api.headers.get("cache-control")).toBe("no-store");
+    // A key's page has nothing to press; a plan's has each machine's Sign in.
+    sameBothWays(html.html, (api.json as { page: unknown }).page, !path.startsWith("/providers/key-"));
+  }
+  // The values behind the words: each secret on each holder, the plan logins, each person's tools and plugins.
+  const keys = (await d.get("/settings/keys")).json.page as KeysView;
+  expect(keys.secrets.find((x) => x.secret === "keys/openrouter")).toMatchObject({ kind: "key", section: "keys", holder: "pi", setBy: "board" });
+  expect(keys.secrets.find((x) => x.secret === "keys/openrouter")!.controls.map((c) => c.id)).toEqual(["show", "remove"]);
+  expect(keys.planLogins.items.map((l) => [l.engine, l.personId ?? null, l.machines])).toEqual([["claude-code", null, []], ["codex", people[1]!, ["mac"]]]);
+  const robin = (await d.get(`/settings/people/${people[1]}`)).json.page as PersonView;
+  expect(robin.tools.logins.map((t) => [t.tool, t.login, t.state])).toEqual([["recipes", "key", "bad"]]);
+  expect(robin.plugins.items.map((p) => p.all.inputs[0]!.value)).toEqual([["on"]]);
+  const list = (await d.get("/settings/people")).json.page as PeopleView;
+  expect(list.people.map((p) => p.personId)).toEqual(people);
+  expect(list.people.every((p) => p.openChats > 0)).toBe(true);
+  const claude = (await d.get("/providers/claude-code")).json.page as ProviderView;
+  expect(claude.logins.map((l) => l.machine).sort()).toEqual(["mac", "pi"]);
+  expect(claude.days.length).toBeGreaterThan(0);
+  expect(((await d.get("/settings/people/new")).json.page as PersonAddView).form.submit.path).toBe("/people/add");
+}, SLOW);
+
+test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts' and People's presses run the pages' handlers: Show answers once, Remove names every user first", async () => {
+  const d = await demo();
+  const { sql } = d;
+  const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
+  const fields = (form: Form, change: Record<string, string[]> = {}) =>
+    ({ ...form.submit.fields, ...Object.fromEntries(form.inputs.map((i) => [i.name, change[i.name] ?? i.value])) });
+  // Show answers with the value, marked never to be stored, and a read after it holds none (SE13 MA15).
+  const shown = await d.post("/secrets/show", { name: ["keys/openrouter"] });
+  expect(shown.headers.get("cache-control")).toBe("no-store");
+  expect((page(shown) as KeysView).shown).toMatchObject({ secret: "keys/openrouter", value: "sk-or-v1-demo-0123456789abcdef" });
+  expect(JSON.stringify((await d.get("/settings/keys")).json)).not.toContain("sk-or-v1-demo");
+  // Change replaces the value; an empty one is refused and said so.
+  const keys = (await d.get("/settings/keys")).json.page as KeysView;
+  const row = keys.secrets.find((x) => x.secret === "keys/openrouter")!;
+  expect((page(await d.post("/secrets/set", fields(row.set!, { value: ["sk-or-v1-new"] }))) as KeysView).notice).toMatchObject({ code: "done" });
+  expect((page(await d.post("/secrets/set", fields(row.set!, { value: [""] }))) as KeysView).notice).toMatchObject({ code: "invalid", said: line("secretEmpty") });
+  // Remove first answers with every user and Remove again; only that removes it (SE15).
+  const asked = page(await d.post("/secrets/remove", { name: ["keys/openrouter"] })) as KeysView;
+  expect(asked.confirm).toMatchObject({ secret: "keys/openrouter", control: { fields: { name: ["keys/openrouter"], yes: ["yes"] } } });
+  expect(asked.confirm!.users.length).toBeGreaterThan(0);
+  expect(asked.confirm!.line).toContain(asked.confirm!.users[0]!);
+  expect(asked.secrets.find((x) => x.secret === "keys/openrouter")!.setAt).not.toBeNull();
+  const removed = page(await d.post("/secrets/remove", asked.confirm!.control.fields)) as KeysView;
+  expect(removed.notice).toMatchObject({ code: "done" });
+  expect(removed.secrets.find((x) => x.secret === "keys/openrouter")!.setAt).toBeNull();
+  // A plan login added with its machines ticked, and removed (LG02).
+  const people = (await sql`select id from people order by id` as { id: number }[]).map((p) => String(p.id));
+  const added = page(await d.post("/presets/login", fields(keys.planLogins.add, { engine: ["claude-code"], person: [people[0]!], machines: ["pi"] }))) as KeysView;
+  expect(added.notice).toMatchObject({ code: "done" });
+  const mine = added.planLogins.items.find((l) => l.engine === "claude-code" && l.personId === Number(people[0]))!;
+  expect(mine.machines).toEqual(["pi"]);
+  expect((page(await d.post("/presets/login", mine.remove.fields)) as KeysView).planLogins.items.some((l) => l.id === mine.id)).toBe(false);
+  // Sign in on a provider's page answers with the page, the login on its way with Cancel, read again soon (LG03 LG06).
+  const claude = (await d.get("/providers/claude-code")).json.page as ProviderView;
+  const pi = claude.logins.find((l) => l.machine === "pi" && l.login === HOUSEHOLD_LOGIN)!;
+  const asking = page(await d.post(pi.controls[0]!.type === "press" ? pi.controls[0]!.path : "", pi.controls[0]!.type === "press" ? pi.controls[0]!.fields : {})) as ProviderView;
+  expect(asking.notice).toMatchObject({ code: "done", said: line("loginSent") });
+  const pending = asking.logins.find((l) => l.id === pi.id)!.pending!;
+  expect(asking.refresh).toBe(3);
+  expect(pending.state).toBe("asked");
+  expect((page(await d.post(pending.cancel!.path, pending.cancel!.fields)) as ProviderView).logins.find((l) => l.id === pi.id)!.pending).toBeUndefined();
+  expect((page(await d.post(pending.cancel!.path, pending.cancel!.fields)) as ProviderView).notice).toMatchObject({ code: "invalid", said: line("loginNotOpen") });
+  // A key tool's key, saved from the person's page (LG33).
+  const robin = (await d.get(`/settings/people/${people[1]}`)).json.page as PersonView;
+  const recipes = robin.tools.logins.find((x) => x.tool === "recipes")!;
+  const keyed = page(await d.post(recipes.key!.submit.path, fields(recipes.key!, { key: ["rk-demo-key"] }))) as PersonView;
+  expect(keyed.notice).toMatchObject({ code: "done", said: line("toolKeySaved") });
+  expect(keyed.tools.logins.find((x) => x.tool === "recipes")!.state).toBe("ok");
+  // Rename, a plugin's switch, quiet hours applied whole, each answered with the person's page (BD60 PL06 X26).
+  const renamed = page(await d.post("/people/name", fields(robin.rename, { name: ["Robyn"] }))) as PersonView;
+  expect([renamed.type, renamed.name]).toEqual(["person", "Robyn"]);
+  const plugin = robin.plugins.items[0]!;
+  const off = page(await d.post(plugin.all.submit.path, { ...plugin.all.submit.fields, to: ["off"] })) as PersonView;
+  expect(off.plugins.items[0]!.all.inputs[0]!.value).toEqual(["off"]);
+  const quiet = page(await d.post("/people/quiet", fields(robin.quiet.form, { "quiet-from": ["22:00"], "quiet-to": ["07:00"] }))) as PersonView;
+  expect(quiet.notice).toMatchObject({ code: "done" });
+  expect(quiet.quiet.form.inputs.find((i) => i.name === "quiet-from")!.value).toEqual(["22:00"]);
+  expect((page(await d.post("/people/quiet", fields(robin.quiet.form, { "quiet-from": ["25:00"], "quiet-to": ["07:00"] }))) as PersonView).notice).toMatchObject({ code: "invalid" });
+  // Add a person refused stays on Add a person, with what was typed and why (BD49).
+  const add = (await d.get("/settings/people/new")).json.page as PersonAddView;
+  const refusedAdd = page(await d.post("/people/add", fields(add.form, { app: ["telegram"], account: ["not-a-number"] }))) as PersonAddView;
+  expect(refusedAdd).toMatchObject({ type: "person-add", notice: { code: "invalid" } });
+  expect(refusedAdd.form.inputs.find((i) => i.name === "account")!.value).toEqual(["not-a-number"]);
+  // Use household default from the list answers with the list (EN07).
+  const list = (await d.get("/settings/people")).json.page as PeopleView;
+  const back = list.people.flatMap((p) => p.controls)[0];
+  expect(back?.type).toBe("press");
+  if (back?.type === "press") expect((page(await d.post(back.path, back.fields)) as PeopleView).type).toBe("people");
 }, SLOW);

@@ -16,7 +16,8 @@ export interface ApiCall {
 export const apiCall = new AsyncLocalStorage<ApiCall>();
 
 /** The refusals no page-specific list names: a value or a change that was not taken. */
-const REFUSALS: LineKey[] = [...CHAT_REFUSALS, "settingsBad", "lineSetupChangeRefused", "presetNotAdded", "defaultNotSaved", "personNotRenamed"];
+const REFUSALS: LineKey[] = [...CHAT_REFUSALS, "settingsBad", "lineSetupChangeRefused", "presetNotAdded", "defaultNotSaved", "personNotRenamed",
+  "personNotAdded", "secretEmpty", "secretCannotShow", "pluginNameTaken", "pluginMissing", "pluginsOver", "loginNotOpen", "toolSignInFailed", "toolNotOpen"];
 
 /**
  * A press's line as a program reads it: `stale` for a save over a newer change (BD46), `invalid` for a value or change
@@ -27,11 +28,14 @@ export function noticeOf(said: string, stays: boolean, field?: string): Notice {
   return { code, said, stays, ...(field && code === "invalid" ? { field } : {}) };
 }
 
+/** Never stored on the way or by the program: a press of Show answers with a value (SE13 MA15). */
+const NO_STORE = { "cache-control": "no-store" };
+
 const STATUS = { missing: 404, unavailable: 503, "too-large": 413 } as const;
 const SAYS = { missing: "notFound", unavailable: "storeUnreadable", "too-large": "apiTooLarge" } as const;
 
 /** An answer that is no page: its code and one catalog line (BD64). */
 export const errorAnswer = (code: keyof typeof STATUS): Response =>
-  Response.json({ type: "error", code, said: line(SAYS[code]) } satisfies Answer, { status: STATUS[code] });
+  Response.json({ type: "error", code, said: line(SAYS[code]) } satisfies Answer, { status: STATUS[code], headers: NO_STORE });
 
-export const answerOf = (a: Answer, status = 200): Response => Response.json(a, { status });
+export const answerOf = (a: Answer, status = 200): Response => Response.json(a, { status, headers: NO_STORE });

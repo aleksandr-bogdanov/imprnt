@@ -31,7 +31,7 @@ export interface SummaryBoard {
 }
 
 /** The pages the API draws; every other page opens in the browser. */
-const NATIVE = new Set(["/", "/chats", "/workers", "/settings/machines"]);
+const NATIVE = new Set(["/", "/chats", "/workers", "/settings/machines", "/settings/keys", "/settings/people"]);
 
 export function metaOf(page: Page, machine: string): Meta {
   return {

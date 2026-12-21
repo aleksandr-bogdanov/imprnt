@@ -447,7 +447,7 @@
         "type": "link",
         "label": "Tool logins",
         "path": "/settings/people/1#tools",
-        "browser": true
+        "browser": false
       },
       "personId": 1
     },
@@ -659,7 +659,7 @@
       "type": "link",
       "label": "Tool logins",
       "path": "/settings/people/1#tools",
-      "browser": true
+      "browser": false
     },
     "history": {
       "title": "History, newest first",

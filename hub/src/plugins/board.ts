@@ -12,7 +12,7 @@ import { PLUGIN_CHARACTERS, pluginOverflow, isOn, KIND_WORDS, PLUGIN_KINDS, plug
 // its one writer, so the main machine keeps it and every machine gets it (PL07). The list names the chats that still
 // run with the old instructions: a chat's conversation keeps the start text it began with until its next fresh session.
 
-interface PersonChats { id: number; name: string; chats: { id: number; name: string; session: string | null; start_print: string | null }[] }
+export interface PersonChats { id: number; name: string; chats: { id: number; name: string; session: string | null; start_print: string | null }[] }
 
 /** The household's people with their open chats, as the store lists them. */
 export async function pluginPeople(sql: SQL): Promise<PersonChats[]> {
@@ -38,14 +38,44 @@ function where(p: Plugin, chats: PersonChats["chats"], person: string): Line {
   return on.length ? line("pluginOnIn", { name: p.name, chats: listed(on.map((c) => c.name)) }) : line("pluginOff", { name: p.name });
 }
 
+/**
+ * A person's plugins as their list decides them (PL06 PL22): each plugin as it applies now (none while the list is over
+ * its length), where it is on, its switch for all chats and each chat's own, and the chats on old instructions.
+ */
+export interface PluginsData {
+  version: string; over: number; old: string[];
+  plugins: { plugin: Plugin; where: Line; all: "on" | "off"; chats: { id: number; name: string; now: "on" | "off" | "default" }[]; apart: number }[];
+}
+
+export function pluginsData(home: Home, person: PersonChats): PluginsData {
+  const r = readSettings(home.settings);
+  const list = pluginsOf(r.agents, person.id);
+  const over = pluginOverflow(list);
+  return {
+    version: r.version, over, old: oldChats(home, r.agents, person),
+    plugins: list.map((saved) => {
+      const p = over ? { ...saved, on: false, chats: {} } : saved;
+      return {
+        plugin: p, where: where(p, person.chats, person.name), all: p.on ? "on" : "off",
+        chats: person.chats.map((c) => { const own = p.chats?.[String(c.id)]; return { id: c.id, name: c.name, now: own === undefined ? "default" : own ? "on" : "off" }; }),
+        apart: person.chats.filter((c) => p.chats?.[String(c.id)] !== undefined).length,
+      };
+    }),
+  };
+}
+
+/** Whether a plugin press's line stays on screen: a refusal, a plugin gone, a name taken (PL06). */
+export const pluginStays = (home: Home, person: number, notice: string): boolean =>
+  refused(notice) || notice === line("pluginMissing") || pluginsOf(readSettings(home.settings).agents, person).some((x) => notice === line("pluginNameTaken", { name: x.name }));
+
 /** What a new plugin's form held when its save was refused, so it shows again as typed. */
 export interface PluginDraft { person: string; name: string; kind: string; text: string }
 
 /** One person's Hub plugins, on their page in Settings; a press's line shows at the foot of the screen. */
 export function personPlugins(page: Page, home: Home, person: PersonChats, notice?: Line, draft?: PluginDraft): string {
-  const r = readSettings(home.settings);
-  const version = `<input type="hidden" name="version" value="${esc(r.version)}">`;
-  if (notice) toast(page, esc(notice), refused(notice) || notice === line("pluginMissing") || pluginsOf(r.agents, person.id).some((x) => notice === line("pluginNameTaken", { name: x.name })));
+  const d = pluginsData(home, person);
+  const version = `<input type="hidden" name="version" value="${esc(d.version)}">`;
+  if (notice) toast(page, esc(notice), pluginStays(home, person.id, notice));
   const kinds = (now?: PluginKind) => PLUGIN_KINDS.map((k) => `<option value="${k}"${k === now ? " selected" : ""}>${t(page, KIND_WORDS[k])}</option>`).join("");
   // Each plugin's form has fields of its own ids, so each label names its own field.
   let forms = 0;
@@ -74,22 +104,18 @@ export function personPlugins(page: Page, home: Home, person: PersonChats, notic
       options.map(([to, words]) => `<button type="submit" name="to" value="${to}" aria-pressed="${to === now}"${to === now ? " disabled" : ""}>${words}</button>`).join("") + `</div></form>`;
   };
   const body = [person].map((person) => {
-    const list = pluginsOf(r.agents, person.id);
-    const over = pluginOverflow(list);
-    const old = oldChats(home, r.agents, person);
-    const items = list.map((saved, i) => {
-      const p = over ? { ...saved, on: false, chats: {} } : saved;
+    const { over, old } = d;
+    const list = d.plugins;
+    const items = list.map(({ plugin: p, where: at, all: now, chats, apart }, i) => {
       const card = `plugin-${person.id}-${i + 1}`;
       const forAll = t(page, "pluginForAll");
-      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, p.on ? "on" : "off", forAll, card)}</div>`;
-      const apart = person.chats.filter((c) => p.chats?.[String(c.id)] !== undefined).length;
-      const each = person.chats.map((c) => {
-        const own = p.chats?.[String(c.id)];
+      const all = `<div class="pl-row"><span class="pl-k">${forAll}</span>${switches(person.id, p, null, now, forAll, card)}</div>`;
+      const each = chats.map((c) => {
         const label = t(page, "pluginForChat", { chat: c.name });
-        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, own === undefined ? "default" : own ? "on" : "off", label, card)}</li>`;
+        return `<li class="pl-row"><span class="pl-k">${label}</span>${switches(person.id, p, c.id, c.now, label, card)}</li>`;
       }).join("");
       // The chats' own switches stay open while any chat has a choice of its own, so a press there does not hide it.
-      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(where(p, person.chats, person.name))}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
+      return `<li class="pl-card" id="${card}"><p class="pl-where"><strong>${esc(at)}</strong> <span class="soft">(${t(page, KIND_WORDS[p.kind])})</span></p>${all}` +
         (each ? `<details class="more"${apart ? " open" : ""}><summary>${apart ? t(page, "pluginPerChat", { n: apart }) : t(page, "pluginEachChat")}</summary><ul class="rows pl-chats">${each}</ul></details>` : "") +
         `<details class="more"><summary>${t(page, "pluginEdit")}</summary>${form(person.id, p)}</details></li>`;
     }).join("");

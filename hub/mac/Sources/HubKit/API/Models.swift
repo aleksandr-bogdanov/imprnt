@@ -107,7 +107,8 @@ public struct Choice: Codable, Sendable, Hashable {
 }
 
 public struct Input: Decodable, Sendable, Hashable, Identifiable {
-  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, unsupported }
+  /// `checks`: a box per choice, the value the choices ticked.
+  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, checks, unsupported }
   public var id: String
   public var name: String
   public var label: String
@@ -806,6 +807,11 @@ public enum Page: Decodable, Sendable, Hashable {
   case workers(WorkersView)
   case worker(WorkerView)
   case machines(MachinesView)
+  case keys(KeysView)
+  case provider(ProviderView)
+  case people(PeopleView)
+  case person(PersonView)
+  case personAdd(PersonAddView)
   /// A view of a type this app does not draw: opened in the browser at its path.
   case unsupported(Base)
 
@@ -818,6 +824,11 @@ public enum Page: Decodable, Sendable, Hashable {
     case "workers": self = .workers(try WorkersView(from: decoder))
     case "worker": self = .worker(try WorkerView(from: decoder))
     case "machines": self = .machines(try MachinesView(from: decoder))
+    case "keys": self = .keys(try KeysView(from: decoder))
+    case "provider": self = .provider(try ProviderView(from: decoder))
+    case "people": self = .people(try PeopleView(from: decoder))
+    case "person": self = .person(try PersonView(from: decoder))
+    case "person-add": self = .personAdd(try PersonAddView(from: decoder))
     default: self = .unsupported(base)
     }
   }
@@ -829,6 +840,11 @@ public enum Page: Decodable, Sendable, Hashable {
     case .workers(let v): v.base
     case .worker(let v): v.base
     case .machines(let v): v.base
+    case .keys(let v): v.base
+    case .provider(let v): v.base
+    case .people(let v): v.base
+    case .person(let v): v.base
+    case .personAdd(let v): v.base
     case .unsupported(let b): b
     }
   }

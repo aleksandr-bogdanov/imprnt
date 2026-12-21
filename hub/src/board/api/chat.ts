@@ -286,7 +286,7 @@ export function chatView(i: ChatInput): ChatView {
   const agent = agentOf(page, d, i.settings);
   const lists = startsWith(i.home, i.programs, i.agents, c);
   const setup = setupOf(page, i.agents, d, lists);
-  const tools = i.tools ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, true) : undefined;
+  const tools = i.tools ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, false) : undefined;
   const asked = d.pending ? resolveChange(i.agents, c, d.pending) : null;
   return {
     type: "chat", path: `/chats/${c.id}`, title: c.name, zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,

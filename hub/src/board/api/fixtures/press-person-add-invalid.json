@@ -1,0 +1,89 @@
+{
+  "type": "page",
+  "page": {
+    "type": "person-add",
+    "path": "/settings/people/new",
+    "title": "Add a person",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "about": "Each person uses one chat app. They get their own General chat and their own vault",
+    "form": {
+      "id": "person-add",
+      "title": "Add a person",
+      "inputs": [
+        {
+          "id": "app",
+          "name": "app",
+          "label": "Chat app",
+          "kind": "segmented",
+          "value": [
+            "telegram"
+          ],
+          "choices": [
+            {
+              "value": "discord",
+              "label": "Discord"
+            },
+            {
+              "value": "telegram",
+              "label": "Telegram"
+            }
+          ]
+        },
+        {
+          "id": "account",
+          "name": "account",
+          "label": "Account ID",
+          "kind": "text",
+          "value": [
+            "not-a-number"
+          ],
+          "help": "The person's own ID in the app, a long number"
+        },
+        {
+          "id": "server",
+          "name": "server",
+          "label": "Discord server ID",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "help": "The server the Hub's bot is in. Only for Discord"
+        },
+        {
+          "id": "name",
+          "name": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "help": "The name to use for them. Left empty, it is the name their chat app shows."
+        },
+        {
+          "id": "vault",
+          "name": "vault",
+          "label": "Vault they already have",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "help": "The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."
+        }
+      ],
+      "submit": {
+        "id": "add",
+        "type": "press",
+        "label": "Add person",
+        "path": "/people/add",
+        "fields": {},
+        "style": "primary"
+      }
+    },
+    "notice": {
+      "code": "invalid",
+      "said": "Not added: telegram not-a-number is not an ID. Discord and Telegram IDs are long numbers",
+      "stays": true
+    }
+  }
+}

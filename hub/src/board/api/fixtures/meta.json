@@ -53,7 +53,7 @@
       "id": "people",
       "path": "/settings/people",
       "label": "People",
-      "native": false
+      "native": true
     },
     {
       "id": "chats",
@@ -71,7 +71,7 @@
       "id": "keys",
       "path": "/settings/keys",
       "label": "Keys and logins",
-      "native": false
+      "native": true
     },
     {
       "id": "household",

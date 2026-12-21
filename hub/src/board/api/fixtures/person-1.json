@@ -1,0 +1,2194 @@
+{
+  "type": "page",
+  "page": {
+    "type": "person",
+    "path": "/settings/people/1",
+    "title": "Sam",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "personId": 1,
+    "name": "Sam",
+    "about": "Discord, Home. What Sam's new chats run on, and Sam's own settings",
+    "rename": {
+      "id": "name:1",
+      "title": "Rename",
+      "inputs": [
+        {
+          "id": "name",
+          "name": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": [
+            "Sam"
+          ]
+        }
+      ],
+      "submit": {
+        "id": "rename",
+        "type": "press",
+        "label": "Rename",
+        "path": "/people/name",
+        "fields": {
+          "person": [
+            "1"
+          ]
+        },
+        "style": "default"
+      }
+    },
+    "runsOn": {
+      "form": {
+        "id": "runs-on:1",
+        "title": "Runs on",
+        "version": "5ce9eae3c4214b1b",
+        "inputs": [
+          {
+            "id": "preset",
+            "name": "preset",
+            "label": "Preset for new chats",
+            "kind": "choice",
+            "value": [
+              ""
+            ],
+            "choices": [
+              {
+                "value": "",
+                "label": "Household default, now Claude Code opus"
+              },
+              {
+                "value": "78f1924ecb68ef62",
+                "label": "Claude Code opus"
+              },
+              {
+                "value": "8815241206f91da3",
+                "label": "Everyday helper (OpenRouter, pay as you go)"
+              },
+              {
+                "value": "2a1518ef00dd4897",
+                "label": "Codex gpt-5.5"
+              }
+            ]
+          },
+          {
+            "id": "model",
+            "name": "model",
+            "label": "Model",
+            "kind": "choice",
+            "value": [
+              ""
+            ],
+            "choices": [
+              {
+                "value": "",
+                "label": "opus (the preset's own)"
+              },
+              {
+                "value": "sonnet",
+                "label": "sonnet"
+              }
+            ]
+          },
+          {
+            "id": "machine",
+            "name": "machine",
+            "label": "Machine",
+            "kind": "choice",
+            "value": [
+              ""
+            ],
+            "choices": [
+              {
+                "value": "",
+                "label": "Household default (pi)"
+              },
+              {
+                "value": "pi",
+                "label": "pi (main machine)"
+              },
+              {
+                "value": "mac",
+                "label": "mac"
+              }
+            ]
+          },
+          {
+            "id": "fallback",
+            "name": "fallback",
+            "label": "When Sam's plan is used up",
+            "kind": "choice",
+            "value": [
+              ""
+            ],
+            "choices": [
+              {
+                "value": "",
+                "label": "Wait for it to reset"
+              },
+              {
+                "value": "8815241206f91da3",
+                "label": "Switch to Everyday helper (OpenRouter, pay as you go)"
+              },
+              {
+                "value": "2a1518ef00dd4897",
+                "label": "Switch to Codex gpt-5.5"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/presets/person",
+          "fields": {
+            "version": [
+              "5ce9eae3c4214b1b"
+            ],
+            "person-label-1": [
+              "Sam"
+            ],
+            "person-label-2": [
+              "Robin"
+            ],
+            "setup-label-78f1924ecb68ef62": [
+              "Claude Code opus"
+            ],
+            "setup-label-8815241206f91da3": [
+              "Everyday helper (OpenRouter, pay as you go)"
+            ],
+            "setup-label-2a1518ef00dd4897": [
+              "Codex gpt-5.5"
+            ],
+            "person": [
+              "1"
+            ]
+          },
+          "style": "primary"
+        }
+      },
+      "note": "Only new chats. 2 of Sam's chats run on another preset; change each on its own page",
+      "login": {
+        "line": "Uses the household's plan logins",
+        "link": {
+          "id": "logins",
+          "type": "link",
+          "label": "Add a login for Sam",
+          "path": "/settings/keys",
+          "browser": false
+        }
+      }
+    },
+    "quiet": {
+      "form": {
+        "id": "quiet:1",
+        "title": "Quiet hours",
+        "apply": true,
+        "inputs": [
+          {
+            "id": "quiet-from",
+            "name": "quiet-from",
+            "label": "Quiet from",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "placeholder": "22:00"
+          },
+          {
+            "id": "quiet-to",
+            "name": "quiet-to",
+            "label": "until",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "placeholder": "07:00"
+          },
+          {
+            "id": "important-mode",
+            "name": "important-mode",
+            "label": "What still reaches Sam",
+            "kind": "choice",
+            "value": [
+              "answers"
+            ],
+            "choices": [
+              {
+                "value": "answers",
+                "label": "Only answers to Sam's messages"
+              },
+              {
+                "value": "urgent",
+                "label": "Also urgent problems"
+              },
+              {
+                "value": "custom",
+                "label": "Choose"
+              }
+            ]
+          },
+          {
+            "id": "important",
+            "name": "important",
+            "label": "Also arrive in quiet hours",
+            "kind": "checks",
+            "value": [],
+            "choices": [
+              {
+                "value": "lineStranger",
+                "label": "A stranger wrote to the bot"
+              },
+              {
+                "value": "lineOutage",
+                "label": "Telegram messages may be lost after an outage"
+              },
+              {
+                "value": "lineNotDelivered",
+                "label": "An answer is not delivered yet"
+              },
+              {
+                "value": "lineMaybeLanded",
+                "label": "An answer may show twice"
+              },
+              {
+                "value": "lineFileMissing",
+                "label": "A file has not downloaded yet"
+              },
+              {
+                "value": "lineFileArrived",
+                "label": "A late file arrived"
+              },
+              {
+                "value": "lineNoAnswer",
+                "label": "A message got no answer"
+              },
+              {
+                "value": "lineOtherModel",
+                "label": "An answer came from another model"
+              },
+              {
+                "value": "lineSlotsKeptFull",
+                "label": "Chats waiting for memory"
+              },
+              {
+                "value": "lineLoginBroken",
+                "label": "A login needs a new sign-in"
+              },
+              {
+                "value": "lineLoginMissing",
+                "label": "A machine has no login yet"
+              },
+              {
+                "value": "lineLoginLinkCode",
+                "label": "A sign-in link and its code"
+              },
+              {
+                "value": "lineLoginLinkPaste",
+                "label": "A sign-in link whose code goes on the Board"
+              },
+              {
+                "value": "lineLoginWorks",
+                "label": "A login works again"
+              },
+              {
+                "value": "lineLoginFirst",
+                "label": "A first login works"
+              },
+              {
+                "value": "linePlanNotice",
+                "label": "A plan is running low"
+              },
+              {
+                "value": "linePlanHold",
+                "label": "A plan is used up"
+              },
+              {
+                "value": "lineKeyRefused",
+                "label": "A provider refused a key"
+              },
+              {
+                "value": "lineKeyWorks",
+                "label": "A key works again"
+              },
+              {
+                "value": "lineOutOfCredit",
+                "label": "A key is out of credit"
+              },
+              {
+                "value": "lineCreditBack",
+                "label": "A key has credit again"
+              },
+              {
+                "value": "lineFallbackOn",
+                "label": "Chats switched while a plan is used up"
+              },
+              {
+                "value": "lineFallbackOff",
+                "label": "Chats switched back after a plan reset"
+              },
+              {
+                "value": "lineToolBroken",
+                "label": "A tool needs a new login"
+              },
+              {
+                "value": "lineToolMissing",
+                "label": "A tool has no login yet"
+              },
+              {
+                "value": "lineToolBack",
+                "label": "A tool is signed in again"
+              },
+              {
+                "value": "lineSyncFailing",
+                "label": "A vault that is not syncing"
+              },
+              {
+                "value": "lineSharedStale",
+                "label": "Shared notes that may be out of date"
+              },
+              {
+                "value": "lineSecretsGone",
+                "label": "A lost machine held keys or logins"
+              },
+              {
+                "value": "lineBackupNoGood",
+                "label": "A backup with no good copy"
+              },
+              {
+                "value": "lineBackupWorks",
+                "label": "A backup that works again"
+              }
+            ]
+          },
+          {
+            "id": "ack_limit",
+            "name": "ack_limit",
+            "label": "Message not picked up",
+            "kind": "number",
+            "value": [
+              "30"
+            ],
+            "unit": "seconds",
+            "min": 1,
+            "max": 86400
+          },
+          {
+            "id": "start_limit",
+            "name": "start_limit",
+            "label": "Work not started",
+            "kind": "number",
+            "value": [
+              "60"
+            ],
+            "unit": "seconds",
+            "min": 1,
+            "max": 86400
+          },
+          {
+            "id": "step_limit",
+            "name": "step_limit",
+            "label": "No progress",
+            "kind": "number",
+            "value": [
+              "600"
+            ],
+            "unit": "seconds",
+            "min": 1,
+            "max": 86400
+          },
+          {
+            "id": "delivery_limit",
+            "name": "delivery_limit",
+            "label": "Answer not delivered",
+            "kind": "number",
+            "value": [
+              "60"
+            ],
+            "unit": "seconds",
+            "min": 1,
+            "max": 86400
+          },
+          {
+            "id": "transcribe_limit",
+            "name": "transcribe_limit",
+            "label": "Voice note not written out",
+            "kind": "number",
+            "value": [
+              "120"
+            ],
+            "unit": "seconds",
+            "min": 1,
+            "max": 86400
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/people/quiet",
+          "fields": {
+            "person": [
+              "1"
+            ],
+            "important": [
+              ""
+            ]
+          },
+          "style": "default"
+        }
+      },
+      "hint": "Both empty means no quiet hours",
+      "limits": {
+        "title": "Late warnings",
+        "about": "How long before a chat's status card says why a reply is late",
+        "names": [
+          "ack_limit",
+          "start_limit",
+          "step_limit",
+          "delivery_limit",
+          "transcribe_limit"
+        ]
+      }
+    },
+    "harvest": {
+      "id": "harvest:1",
+      "title": "Harvest",
+      "version": "5ce9eae3c4214b1b",
+      "apply": true,
+      "inputs": [
+        {
+          "id": "harvest-model",
+          "name": "harvest-model",
+          "label": "Harvest model",
+          "kind": "text",
+          "value": [
+            ""
+          ],
+          "placeholder": "each chat's own model",
+          "help": "The model that saves Sam's chats to the vault. Empty uses each chat's own model."
+        },
+        {
+          "id": "harvest-alert",
+          "name": "harvest-alert",
+          "label": "Report alert",
+          "kind": "choice",
+          "value": [
+            "on"
+          ],
+          "choices": [
+            {
+              "value": "on",
+              "label": "The daily harvest's line comes with a notification"
+            },
+            {
+              "value": "off",
+              "label": "The daily harvest's line comes silently"
+            }
+          ]
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/presets/harvest",
+        "fields": {
+          "version": [
+            "5ce9eae3c4214b1b"
+          ],
+          "person-label-1": [
+            "Sam"
+          ],
+          "person-label-2": [
+            "Robin"
+          ],
+          "setup-label-78f1924ecb68ef62": [
+            "Claude Code opus"
+          ],
+          "setup-label-8815241206f91da3": [
+            "Everyday helper (OpenRouter, pay as you go)"
+          ],
+          "setup-label-2a1518ef00dd4897": [
+            "Codex gpt-5.5"
+          ],
+          "person": [
+            "1"
+          ]
+        },
+        "style": "default"
+      }
+    },
+    "councils": {
+      "id": "councils:1",
+      "title": "Councils",
+      "about": "Several presets answer one question together, each from its own angle",
+      "version": "5ce9eae3c4214b1b",
+      "lines": [
+        "Presets to name: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Machines: pi, mac."
+      ],
+      "inputs": [
+        {
+          "id": "council",
+          "name": "council",
+          "label": "Default council",
+          "kind": "textarea",
+          "value": [
+            "Claude Code opus | | the cautious view\nCodex gpt-5.5 | | the cheapest way\nEveryday helper (OpenRouter, pay as you go)"
+          ],
+          "help": "One seat per line: preset | machine | angle. The machine and the angle may be left out."
+        },
+        {
+          "id": "councils",
+          "name": "councils",
+          "label": "Named councils",
+          "kind": "textarea",
+          "value": [
+            "money: Claude Code opus | | risk; Codex gpt-5.5 | | cost"
+          ],
+          "help": "One council per line: its name, a colon, then its seats as preset | machine | angle, separated by semicolons."
+        },
+        {
+          "id": "seats",
+          "name": "seats",
+          "label": "Default seats",
+          "kind": "number",
+          "value": [
+            ""
+          ],
+          "unit": "seats",
+          "min": 1,
+          "max": 100,
+          "placeholder": "Empty: 3 seats",
+          "help": "How many seats of their own default preset sit when they have no default council."
+        }
+      ],
+      "submit": {
+        "id": "save",
+        "type": "press",
+        "label": "Save",
+        "path": "/presets/councils",
+        "fields": {
+          "version": [
+            "5ce9eae3c4214b1b"
+          ],
+          "person-label-1": [
+            "Sam"
+          ],
+          "person-label-2": [
+            "Robin"
+          ],
+          "setup-label-78f1924ecb68ef62": [
+            "Claude Code opus"
+          ],
+          "setup-label-8815241206f91da3": [
+            "Everyday helper (OpenRouter, pay as you go)"
+          ],
+          "setup-label-2a1518ef00dd4897": [
+            "Codex gpt-5.5"
+          ],
+          "person": [
+            "1"
+          ]
+        },
+        "style": "primary"
+      }
+    },
+    "tools": {
+      "title": "Tools",
+      "about": "A tool gives Sam's chats an outside service, such as a calendar",
+      "logins": [
+        {
+          "id": "tool:1:calendar",
+          "personId": 1,
+          "tool": "calendar",
+          "url": "https://calendar.example.test/mcp",
+          "login": "sign-in",
+          "state": "bad",
+          "line": "Not signed in yet",
+          "controls": [
+            {
+              "id": "login",
+              "type": "press",
+              "label": "Sign in",
+              "path": "/tools/login",
+              "fields": {
+                "person": [
+                  "1"
+                ],
+                "tool": [
+                  "calendar"
+                ]
+              },
+              "style": "primary"
+            }
+          ]
+        }
+      ],
+      "entries": [
+        {
+          "id": "entry:1:calendar",
+          "tool": "calendar",
+          "url": "https://calendar.example.test/mcp",
+          "how": "sign-in",
+          "line": "calendar, https://calendar.example.test/mcp",
+          "remove": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/tool",
+            "fields": {
+              "version": [
+                "5ce9eae3c4214b1b"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "remove": [
+                "yes"
+              ],
+              "person": [
+                "1"
+              ],
+              "name": [
+                "calendar"
+              ]
+            },
+            "style": "danger",
+            "confirm": "Remove calendar from Sam's tools?"
+          }
+        }
+      ],
+      "add": {
+        "id": "tool:1",
+        "title": "Add a tool",
+        "inputs": [
+          {
+            "id": "name",
+            "name": "name",
+            "label": "Name",
+            "kind": "text",
+            "value": [
+              ""
+            ]
+          },
+          {
+            "id": "url",
+            "name": "url",
+            "label": "Address",
+            "kind": "text",
+            "value": [
+              ""
+            ]
+          },
+          {
+            "id": "login",
+            "name": "login",
+            "label": "Access",
+            "kind": "choice",
+            "value": [
+              "sign-in"
+            ],
+            "choices": [
+              {
+                "value": "sign-in",
+                "label": "Signs in to an account"
+              },
+              {
+                "value": "key",
+                "label": "Takes a key"
+              },
+              {
+                "value": "",
+                "label": "Open, no sign-in"
+              }
+            ]
+          },
+          {
+            "id": "clientId",
+            "name": "clientId",
+            "label": "Client ID",
+            "kind": "text",
+            "value": [
+              ""
+            ]
+          },
+          {
+            "id": "scopes",
+            "name": "scopes",
+            "label": "Scopes",
+            "kind": "text",
+            "value": [
+              ""
+            ]
+          }
+        ],
+        "submit": {
+          "id": "add",
+          "type": "press",
+          "label": "Add",
+          "path": "/presets/tool",
+          "fields": {
+            "version": [
+              "5ce9eae3c4214b1b"
+            ],
+            "person-label-1": [
+              "Sam"
+            ],
+            "person-label-2": [
+              "Robin"
+            ],
+            "setup-label-78f1924ecb68ef62": [
+              "Claude Code opus"
+            ],
+            "setup-label-8815241206f91da3": [
+              "Everyday helper (OpenRouter, pay as you go)"
+            ],
+            "setup-label-2a1518ef00dd4897": [
+              "Codex gpt-5.5"
+            ],
+            "person": [
+              "1"
+            ]
+          },
+          "style": "primary"
+        }
+      }
+    },
+    "plugins": {
+      "title": "Hub plugins",
+      "about": "Change how Sam's chats behave. A chat picks up a change when it next starts fresh. The vault's own rules win over a plugin",
+      "items": [
+        {
+          "id": "plugin:1:1",
+          "name": "Plain answers",
+          "kind": "persona",
+          "kindLine": "persona",
+          "where": "Plain answers: on for all of Sam's chats",
+          "all": {
+            "id": "plugin:1:1:all",
+            "title": "Every chat",
+            "pick": true,
+            "inputs": [
+              {
+                "id": "to",
+                "name": "to",
+                "label": "Every chat",
+                "kind": "segmented",
+                "value": [
+                  "on"
+                ],
+                "choices": [
+                  {
+                    "value": "on",
+                    "label": "On"
+                  },
+                  {
+                    "value": "off",
+                    "label": "Off"
+                  }
+                ]
+              }
+            ],
+            "submit": {
+              "id": "switch",
+              "type": "press",
+              "label": "Every chat",
+              "path": "/plugins/switch",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "name": [
+                  "Plain answers"
+                ],
+                "chat": [
+                  ""
+                ]
+              },
+              "style": "default"
+            }
+          },
+          "chats": [
+            {
+              "id": 1,
+              "chat": "General",
+              "form": {
+                "id": "plugin:1:1:1",
+                "title": "In General",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "1"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "chat": "General Sam",
+              "form": {
+                "id": "plugin:1:1:2",
+                "title": "In General Sam",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General Sam",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General Sam",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "2"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "chat": "Recipes",
+              "form": {
+                "id": "plugin:1:1:5",
+                "title": "In Recipes",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Recipes",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Recipes",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "5"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 6,
+              "chat": "Garden plans",
+              "form": {
+                "id": "plugin:1:1:6",
+                "title": "In Garden plans",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Garden plans",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Garden plans",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "6"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 7,
+              "chat": "Tax return 2026",
+              "form": {
+                "id": "plugin:1:1:7",
+                "title": "In Tax return 2026",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Tax return 2026",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Tax return 2026",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "7"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 8,
+              "chat": "Lisbon trip",
+              "form": {
+                "id": "plugin:1:1:8",
+                "title": "In Lisbon trip",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Lisbon trip",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Lisbon trip",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Plain answers"
+                    ],
+                    "chat": [
+                      "8"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            }
+          ],
+          "edit": {
+            "id": "plugin:1:1:edit",
+            "title": "Edit",
+            "inputs": [
+              {
+                "id": "name",
+                "name": "name",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  "Plain answers"
+                ]
+              },
+              {
+                "id": "kind",
+                "name": "kind",
+                "label": "Kind",
+                "kind": "choice",
+                "value": [
+                  "persona"
+                ],
+                "choices": [
+                  {
+                    "value": "persona",
+                    "label": "persona"
+                  },
+                  {
+                    "value": "instructions",
+                    "label": "standing instructions"
+                  },
+                  {
+                    "value": "voice",
+                    "label": "voice delivery"
+                  }
+                ]
+              },
+              {
+                "id": "text",
+                "name": "text",
+                "label": "Instructions",
+                "kind": "textarea",
+                "value": [
+                  "Answer briefly, in plain British English. Lead with the answer."
+                ]
+              }
+            ],
+            "submit": {
+              "id": "save",
+              "type": "press",
+              "label": "Save",
+              "path": "/plugins/save",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "was": [
+                  "Plain answers"
+                ]
+              },
+              "style": "primary"
+            }
+          }
+        },
+        {
+          "id": "plugin:1:2",
+          "name": "Metric units",
+          "kind": "instructions",
+          "kindLine": "standing instructions",
+          "where": "Metric units: on for all of Sam's chats",
+          "all": {
+            "id": "plugin:1:2:all",
+            "title": "Every chat",
+            "pick": true,
+            "inputs": [
+              {
+                "id": "to",
+                "name": "to",
+                "label": "Every chat",
+                "kind": "segmented",
+                "value": [
+                  "on"
+                ],
+                "choices": [
+                  {
+                    "value": "on",
+                    "label": "On"
+                  },
+                  {
+                    "value": "off",
+                    "label": "Off"
+                  }
+                ]
+              }
+            ],
+            "submit": {
+              "id": "switch",
+              "type": "press",
+              "label": "Every chat",
+              "path": "/plugins/switch",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "name": [
+                  "Metric units"
+                ],
+                "chat": [
+                  ""
+                ]
+              },
+              "style": "default"
+            }
+          },
+          "chats": [
+            {
+              "id": 1,
+              "chat": "General",
+              "form": {
+                "id": "plugin:1:2:1",
+                "title": "In General",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "1"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "chat": "General Sam",
+              "form": {
+                "id": "plugin:1:2:2",
+                "title": "In General Sam",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General Sam",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General Sam",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "2"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "chat": "Recipes",
+              "form": {
+                "id": "plugin:1:2:5",
+                "title": "In Recipes",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Recipes",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Recipes",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "5"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 6,
+              "chat": "Garden plans",
+              "form": {
+                "id": "plugin:1:2:6",
+                "title": "In Garden plans",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Garden plans",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Garden plans",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "6"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 7,
+              "chat": "Tax return 2026",
+              "form": {
+                "id": "plugin:1:2:7",
+                "title": "In Tax return 2026",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Tax return 2026",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Tax return 2026",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "7"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 8,
+              "chat": "Lisbon trip",
+              "form": {
+                "id": "plugin:1:2:8",
+                "title": "In Lisbon trip",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Lisbon trip",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (on)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Lisbon trip",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Metric units"
+                    ],
+                    "chat": [
+                      "8"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            }
+          ],
+          "edit": {
+            "id": "plugin:1:2:edit",
+            "title": "Edit",
+            "inputs": [
+              {
+                "id": "name",
+                "name": "name",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  "Metric units"
+                ]
+              },
+              {
+                "id": "kind",
+                "name": "kind",
+                "label": "Kind",
+                "kind": "choice",
+                "value": [
+                  "instructions"
+                ],
+                "choices": [
+                  {
+                    "value": "persona",
+                    "label": "persona"
+                  },
+                  {
+                    "value": "instructions",
+                    "label": "standing instructions"
+                  },
+                  {
+                    "value": "voice",
+                    "label": "voice delivery"
+                  }
+                ]
+              },
+              {
+                "id": "text",
+                "name": "text",
+                "label": "Instructions",
+                "kind": "textarea",
+                "value": [
+                  "Use metric units and 24-hour times."
+                ]
+              }
+            ],
+            "submit": {
+              "id": "save",
+              "type": "press",
+              "label": "Save",
+              "path": "/plugins/save",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "was": [
+                  "Metric units"
+                ]
+              },
+              "style": "primary"
+            }
+          }
+        },
+        {
+          "id": "plugin:1:3",
+          "name": "Read aloud",
+          "kind": "voice",
+          "kindLine": "voice delivery",
+          "where": "Read aloud: off",
+          "all": {
+            "id": "plugin:1:3:all",
+            "title": "Every chat",
+            "pick": true,
+            "inputs": [
+              {
+                "id": "to",
+                "name": "to",
+                "label": "Every chat",
+                "kind": "segmented",
+                "value": [
+                  "off"
+                ],
+                "choices": [
+                  {
+                    "value": "on",
+                    "label": "On"
+                  },
+                  {
+                    "value": "off",
+                    "label": "Off"
+                  }
+                ]
+              }
+            ],
+            "submit": {
+              "id": "switch",
+              "type": "press",
+              "label": "Every chat",
+              "path": "/plugins/switch",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "name": [
+                  "Read aloud"
+                ],
+                "chat": [
+                  ""
+                ]
+              },
+              "style": "default"
+            }
+          },
+          "chats": [
+            {
+              "id": 1,
+              "chat": "General",
+              "form": {
+                "id": "plugin:1:3:1",
+                "title": "In General",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "1"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 2,
+              "chat": "General Sam",
+              "form": {
+                "id": "plugin:1:3:2",
+                "title": "In General Sam",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In General Sam",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In General Sam",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "2"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 5,
+              "chat": "Recipes",
+              "form": {
+                "id": "plugin:1:3:5",
+                "title": "In Recipes",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Recipes",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Recipes",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "5"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 6,
+              "chat": "Garden plans",
+              "form": {
+                "id": "plugin:1:3:6",
+                "title": "In Garden plans",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Garden plans",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Garden plans",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "6"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 7,
+              "chat": "Tax return 2026",
+              "form": {
+                "id": "plugin:1:3:7",
+                "title": "In Tax return 2026",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Tax return 2026",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Tax return 2026",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "7"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            {
+              "id": 8,
+              "chat": "Lisbon trip",
+              "form": {
+                "id": "plugin:1:3:8",
+                "title": "In Lisbon trip",
+                "pick": true,
+                "inputs": [
+                  {
+                    "id": "to",
+                    "name": "to",
+                    "label": "In Lisbon trip",
+                    "kind": "segmented",
+                    "value": [
+                      "default"
+                    ],
+                    "choices": [
+                      {
+                        "value": "on",
+                        "label": "On"
+                      },
+                      {
+                        "value": "off",
+                        "label": "Off"
+                      },
+                      {
+                        "value": "default",
+                        "label": "Like every chat (off)"
+                      }
+                    ]
+                  }
+                ],
+                "submit": {
+                  "id": "switch",
+                  "type": "press",
+                  "label": "In Lisbon trip",
+                  "path": "/plugins/switch",
+                  "fields": {
+                    "version": [
+                      "5ce9eae3c4214b1b"
+                    ],
+                    "person": [
+                      "1"
+                    ],
+                    "name": [
+                      "Read aloud"
+                    ],
+                    "chat": [
+                      "8"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            }
+          ],
+          "edit": {
+            "id": "plugin:1:3:edit",
+            "title": "Edit",
+            "inputs": [
+              {
+                "id": "name",
+                "name": "name",
+                "label": "Name",
+                "kind": "text",
+                "value": [
+                  "Read aloud"
+                ]
+              },
+              {
+                "id": "kind",
+                "name": "kind",
+                "label": "Kind",
+                "kind": "choice",
+                "value": [
+                  "voice"
+                ],
+                "choices": [
+                  {
+                    "value": "persona",
+                    "label": "persona"
+                  },
+                  {
+                    "value": "instructions",
+                    "label": "standing instructions"
+                  },
+                  {
+                    "value": "voice",
+                    "label": "voice delivery"
+                  }
+                ]
+              },
+              {
+                "id": "text",
+                "name": "text",
+                "label": "Instructions",
+                "kind": "textarea",
+                "value": [
+                  "Keep spoken answers under a minute."
+                ]
+              }
+            ],
+            "submit": {
+              "id": "save",
+              "type": "press",
+              "label": "Save",
+              "path": "/plugins/save",
+              "fields": {
+                "version": [
+                  "5ce9eae3c4214b1b"
+                ],
+                "person": [
+                  "1"
+                ],
+                "was": [
+                  "Read aloud"
+                ]
+              },
+              "style": "primary"
+            }
+          }
+        }
+      ],
+      "add": {
+        "id": "plugin:1:new",
+        "title": "Add a Hub plugin",
+        "inputs": [
+          {
+            "id": "name",
+            "name": "name",
+            "label": "Name",
+            "kind": "text",
+            "value": [
+              ""
+            ]
+          },
+          {
+            "id": "kind",
+            "name": "kind",
+            "label": "Kind",
+            "kind": "choice",
+            "value": [
+              "persona"
+            ],
+            "choices": [
+              {
+                "value": "persona",
+                "label": "persona"
+              },
+              {
+                "value": "instructions",
+                "label": "standing instructions"
+              },
+              {
+                "value": "voice",
+                "label": "voice delivery"
+              }
+            ]
+          },
+          {
+            "id": "text",
+            "name": "text",
+            "label": "Instructions",
+            "kind": "textarea",
+            "value": [
+              ""
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save",
+          "path": "/plugins/save",
+          "fields": {
+            "version": [
+              "5ce9eae3c4214b1b"
+            ],
+            "person": [
+              "1"
+            ],
+            "fresh": [
+              "yes"
+            ]
+          },
+          "style": "primary"
+        }
+      }
+    }
+  }
+}

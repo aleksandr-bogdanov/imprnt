@@ -48,6 +48,11 @@ struct Waiting: Identifiable {
   var machine: String?
   /// The row selected on Activity, by its id: a worker opened from a notification or a link is selected there.
   var work: String?
+  /// What a link selects on Accounts: a provider by Status's id ("provider:<id>"), or a person's tool logins
+  /// ("tools:<person>").
+  var account: String?
+  /// The person selected on People, by their number.
+  var person: Int?
   /// Whether Open Quickly is shown over the window.
   var quickly = false
   @ObservationIgnored private var pages: [String: PageModel] = [:]
@@ -300,9 +305,15 @@ struct Waiting: Identifiable {
   /// Opens a Board path: in the window when the app draws it, otherwise in the browser.
   /// A person's opening: the page is read as opened, and the window comes forward, from the panel or a notification too.
   func open(_ path: String, browser: Bool = false) {
-    guard !browser, let place = Place(board: path), place.native else { openInBrowser(path); return }
+    guard !browser, var place = Place(board: path), place.native else { openInBrowser(path); return }
     let bare = PageModel.page(path)
     page(bare).opened = true
+    if bare.hasPrefix("/providers/") { account = "provider:" + bare.dropFirst("/providers/".count) }
+    if bare.hasPrefix("/settings/people/") {
+      let n = Int(bare.dropFirst("/settings/people/".count))
+      // A person's tools are their tool logins on Accounts.
+      if path.hasSuffix("#tools"), let n { place = .accounts; account = "tools:\(n)" } else { person = n }
+    }
     self.place = place
     if let n = Self.chatNumber(bare) { chat = n }
     if bare.hasPrefix("/workers/") { work = "worker:" + bare.dropFirst("/workers/".count) }

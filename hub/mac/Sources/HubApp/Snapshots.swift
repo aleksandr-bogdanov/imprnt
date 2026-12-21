@@ -21,6 +21,9 @@ import SwiftUI
     var chat: Int?
     var work: String? = nil
     var machine: String? = nil
+    /// What a link selected on Accounts, and the person selected on People.
+    var account: String? = nil
+    var person: Int? = nil
     var tab: String?
     var view: AnyView?
     /// A page taller than the window, drawn whole.
@@ -64,7 +67,8 @@ import SwiftUI
       app.stage(address: BoardAddress("demo.invalid:1337")!, meta: try JSONDecoder().decode(Meta.self, from: data("meta")),
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
-      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines"] {
+      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
+                   "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
       }
@@ -82,7 +86,7 @@ import SwiftUI
         }
       }
       shots.append(Shot(name: "app-settings", place: .appSettings))
-      shots.append(Shot(name: "placeholder", place: .accounts))
+      shots.append(Shot(name: "placeholder", place: .backup))
       // Activity busy, a running worker selected; a finished one on each tab; and calm, nothing running.
       shots.append(Shot(name: "activity", place: .activity, work: "worker:1", tab: "overview"))
       shots.append(Shot(name: "activity-commands", place: .activity, work: "worker:3", tab: "commands"))
@@ -94,6 +98,30 @@ import SwiftUI
       }
       shots.append(Shot(name: "machines", place: .machines, machine: "mac", tab: "overview"))
       shots.append(Shot(name: "machines-slots", place: .machines, machine: "pi", tab: "slots"))
+      // Accounts: a plan on each tab, a key, a person's tool logins; and its sheets.
+      for tab in AccountInspector.tabs.map(\.id) { shots.append(Shot(name: "accounts-" + tab, place: .accounts, account: "provider:claude-code", tab: tab)) }
+      shots.append(Shot(name: "accounts-key", place: .accounts, account: "provider:key-openrouter", tab: "overview"))
+      shots.append(Shot(name: "accounts-tools", place: .accounts, account: "tools:2", tab: "overview"))
+      if case .keys(let keys) = try page("keys"), case .keys(let shown) = try page("press-keys-shown"),
+         let openrouter = keys.secrets.first(where: { $0.secret == "keys/openrouter" }) {
+        let model = app.page(keys.base.path)
+        if let show = openrouter.controls.compactMap(\.action).first(where: { $0.id == "show" }) {
+          shots.append(Shot(name: "sheet-show", view: AnyView(ShowOnceSheet(action: show, what: openrouter.what, value: shown.shown?.value).environment(app))))
+        }
+        if let form = openrouter.set { shots.append(Shot(name: "sheet-change", view: AnyView(SecretSheet(model: model, form: form).environment(app)))) }
+        if let add = keys.planLogins?.add { shots.append(Shot(name: "sheet-plan-login", view: AnyView(FormSheet(model: model, form: add, title: Lines.macAddPlanLogin).environment(app)))) }
+      }
+      if case .provider(let pending) = try page("press-provider-pending") {
+        let model = app.page("/providers/sheet")
+        model.show(.provider(pending))
+        shots.append(Shot(name: "sheet-login", view: AnyView(LoginSheet(model: model, login: "login:mac:household").environment(app))))
+      }
+      // People: a person on each tab, and Add a person after a refused Add.
+      for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
+      if case .personAdd(let refused) = try page("press-person-add-invalid") {
+        let model = app.page("/settings/people/new")
+        shots.append(Shot(name: "sheet-add-person", view: AnyView(AddPersonSheet(model: model).environment(app)), page: .personAdd(refused)))
+      }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
@@ -128,7 +156,7 @@ import SwiftUI
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.
   static func draw(_ shot: Shot, appearance: NSAppearance.Name, to file: URL) async {
     let app = AppModel.shared
-    if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine }
+    if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine; app.account = shot.account; app.person = shot.person }
     if let tab = shot.tab, let place = shot.place { UserDefaults.standard.set(tab, forKey: "inspector.\(place == .chats ? "chats" : place.rawValue).tab") }
     UserDefaults.standard.set(shot.inspector, forKey: "inspector.chats")
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.

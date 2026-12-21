@@ -16,15 +16,21 @@ export { workersView, workerView } from "./workers.ts";
 export { machinesView } from "./machines.ts";
 export { askItems, metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
 export type * from "./types.ts";
+export type * from "./types-accounts.ts";
+export { keysView, providerView } from "./accounts.ts";
+export { peopleView, personView, personAddView } from "./people.ts";
 
 export const PREFIX = "/api/v1";
 
 /** The pages the API has (MA24): Status, Chats, a chat's page, Workers, a worker's page and Settings' Machines tab. */
-const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/];
+const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
+  // Accounts and People: Keys and logins, a provider's page, People, a person's page and Add a person.
+  /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */
 const POSTS = [
   /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/retry$/,
-  /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/login$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
+  /^\/secrets\/(set|show|remove)$/, /^\/presets\/(login|person|harvest|councils|tool)$/, /^\/people\/(add|name|quiet)$/, /^\/plugins\/(save|switch)$/, /^\/tools\/(login|change|cancel|key)$/,
+  /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/(login|cancel|code)$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
 ];
 
 export interface ApiBoard<T> {

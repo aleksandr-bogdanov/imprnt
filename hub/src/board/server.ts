@@ -37,7 +37,7 @@ import { finishCouncil, stopCouncil } from "../councils/councils.ts";
 import { setCouncils } from "../councils/board.ts";
 import { FILE_HEADERS, workerFileIn, workerFileOut } from "../workers/files.ts";
 import { chatPage, dashboardsPage, emptyPage, emptyPageWith, notFoundPage, statusPage, type ChatView, type StatusData } from "./pages.ts";
-import { placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
+import { flowOf, placeOf, settingsPage, tabOfForm } from "./settings/shell.ts";
 import { composeTyped } from "./settings/fields.ts";
 import { generatedName, COMBOS } from "./settings/agents.ts";
 import { URGENT } from "./settings/people.ts";
@@ -52,7 +52,7 @@ import { joinedTo } from "../machines/joined.ts";
 import { fileFor } from "../machines/files.ts";
 import type { VaultCopies } from "../machines/vault-copies.ts";
 import { syncedCopies } from "../sync/copies.ts";
-import { providerPage, providerPress, providerStays, providersOf, providersSection, usageOf } from "../logins/board.ts";
+import { dayWords, daysOf, loginOf, machinesOf, notesOf, providerPage, providerPress, providerStays, providersOf, providersSection, usageOf } from "../logins/board.ts";
 import { codeFor } from "../logins/command.ts";
 import { filesCaller, filesEndpoint, filesRoute, forgetAnswers, gitEndpoint, sweepGitFiles } from "../sync/serve.ts";
 import { askSyncNow } from "../sync/requests.ts";
@@ -63,10 +63,10 @@ import { backupPage, backupPress, backupStays, type BackupBoard } from "../backu
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
-import { chatToolsSection, personTools, resultPage, toolCallback, toolPress, toolResult } from "../tools/board.ts";
-import { retireUnbound, signInFor, tokenFor } from "../tools/logins.ts";
+import { chatToolsSection, httpsWords, personTools, resultPage, toolCallback, toolNoteHtml, toolPress, toolResult, toolRowOf, type ToolSaid } from "../tools/board.ts";
+import { retireUnbound, signInFor, tokenFor, toolsOf } from "../tools/logins.ts";
 import { changeRules, rulesBody, type RulesOutcome } from "../zone/board.ts";
-import { personPlugins, pluginPeople, pressPlugins, type PluginDraft } from "../plugins/board.ts";
+import { personPlugins, pluginPeople, pluginStays, pluginsData, pressPlugins, type PluginDraft } from "../plugins/board.ts";
 import { currentRules } from "../zone/rules.ts";
 import { pressFix } from "../repair/fix.ts";
 import { allFrames, frame, FRAMED, grafanaUp, messageLink, newVersionQuestions } from "../grafana/board.ts";
@@ -75,7 +75,7 @@ import { dockerStartup } from "../grafana/startup.ts";
 import { DOCKER_INSTALL, DOCKER_NAME, DOCKER_START } from "../grafana/docker.ts";
 import { installCommandRefusal } from "../install-command.ts";
 import { shownTime } from "../chat/turns.ts";
-import { secretPress, secretsBody, type SecretsView } from "../secrets/board.ts";
+import { secretPress, secretStays, secretsBody, secretsData, type SecretsView } from "../secrets/board.ts";
 import { entries } from "../secrets/list.ts";
 import { kindOf } from "../secrets/store.ts";
 import { handOut } from "../secrets/handover.ts";
@@ -404,11 +404,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   let engineReading: Promise<unknown> | null = null;
   let engineSettings = "";
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
-  interface PartPress { secrets?: SecretsView; toolNote?: string; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
+  interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
-    // The API has Settings' Machines tab; a press answered with another tab is answered with its line (MA24).
-    if (api.apiCall.getStore()) return extra.tab === "machines" || extra.press?.action.startsWith("/machines/") ? await machinesData(extra, pressed)
-      : api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
+    // The API has Settings' Machines, Keys and logins and People tabs; a press answered with another tab is answered with its line (MA24).
+    if (api.apiCall.getStore()) {
+      const at = placeOf({ ...readSettings(home.settings), ...extra } as SettingsView).tab;
+      if (at === "machines") return await machinesData(extra, pressed);
+      if (at !== "keys" && at !== "people") return api.answerOf({ type: "said", notice: api.noticeOf(extra.notice ?? "", !!extra.stale || refused(extra.notice ?? "")) });
+    }
     const r = readSettings(home.settings);
     const page = pageOf();
     // The people, each with the app they write from, their Discord server and the setups their open chats run on.
@@ -451,6 +454,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       machines: joined?.map((c) => ({ machine: c.row.machine, name: c.row.name })), ...extra };
     const place = placeOf(base);
     const sub = base.press ? place.sub : extra.sub;
+    if (api.apiCall.getStore()) return await setupData(page, { ...base, ...(sub !== undefined ? { sub } : {}) }, part);
     // Each tab reads only what it draws.
     const panes: NonNullable<SettingsView["panes"]> = { keysUnset: keys?.unset, keysSet: keys?.set, ...(engineProblems ? { engineProblems } : {}),
       slots: Object.fromEntries((joined ?? []).map((c) => [c.row.machine, machineSlots(r, c.row.machine).maxWorking])),
@@ -508,6 +512,50 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     });
     const view = api.machinesView(page, r, got?.cards, got?.slots ?? new Map(), pressed);
     return json({ type: "page", page: { ...view, ...(extra.notice ? { notice: api.noticeOf(extra.notice, !!extra.stale || refused(extra.notice)) } : {}) } }, page);
+  };
+  /**
+   * Keys and logins, People, a person's page or Add a person as data, with a press's line (SE12 BD49 BD60 LG38 PL06):
+   * the same reads as the tabs' own, the pane the page would draw chosen as the page chooses it.
+   */
+  const setupData = async (page: Page, v: SettingsView, part: PartPress) => {
+    const place = placeOf(v);
+    const flow = flowOf(v, place);
+    const answer = (view: api.View, said?: string, stays = false) => json({ type: "page", page: { ...view, ...(said ? { notice: api.noticeOf(said, stays) } : {}) } }, page);
+    if (place.tab === "keys") {
+      const got = await read((q) => secretsData(q, home, readSettings(home.settings), machine));
+      const said = part.secrets?.notice ?? v.notice;
+      const stays = part.secrets?.notice ? secretStays(got?.rows.map((d) => d.e) ?? [], part.secrets.notice) : flow.refused;
+      return answer(api.keysView(page, v, got, part.secrets), said, stays);
+    }
+    const said = part.toolSaid?.said || part.plugins?.notice || v.notice;
+    const stays = part.plugins?.notice ? pluginStays(home, Number(flow.sub), part.plugins.notice) : flow.refused || flow.warned || flow.invitation !== undefined || (said !== undefined && refused(said));
+    if (flow.sub === "new") return answer(api.personAddView(page, v, flow.invitation), said, stays);
+    const p = flow.sub ? v.people?.find((x) => String(x.id) === flow.sub) : undefined;
+    if (!p) return answer(api.peopleView(page, v), said, stays);
+    const r = readSettings(home.settings);
+    const d = await read(async (q) => {
+      const specs = toolsOf(r.agents).filter((s) => s.person === Number(p.id));
+      const rows = [];
+      for (const s of specs) rows.push(await toolRowOf(q, page, home, s));
+      const chats = (await pluginPeople(q)).find((x) => x.id === Number(p.id));
+      return { rows, https: httpsWords(page, home, specs), ...(chats ? { chats, plugins: pluginsData(home, chats) } : {}) };
+    });
+    if (d === undefined) return api.errorAnswer("unavailable");
+    return answer(api.personView(page, v, p, d), said, stays);
+  };
+  /** A provider's page as data (LG10 LG20); undefined: the store did not answer, null: no such provider. */
+  const providerData = async (id: string, sent?: number) => {
+    const r = readSettings(home.settings);
+    const p = providersOf(r.agents).find((x) => x.id === id);
+    if (!p) return null;
+    const page = pageOf();
+    const got = await read(async (q) => {
+      const now = clock.now();
+      const usage = (await usageOf(q, r, now)).find((u) => u.id === id)?.usage ?? { kind: p.key ? "key" as const : "plan" as const };
+      const logins = p.engine ? await Promise.all((await machinesOf(q, r.agents, p.engine)).map((m) => loginOf(q, page, machine, p, m, now, true, sent))) : [];
+      return { p, usage, logins, notes: await notesOf(q, page, r, p, now), days: (await daysOf(q, page, p)).map((d) => ({ ...d, line: dayWords(page, d) })) };
+    });
+    return { page, view: api.providerView(page, id, got) };
   };
   /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
   const pressOf = (path: string, form: { get(name: string): unknown }) => {
@@ -567,6 +615,11 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
 
   /** A provider's page, from the store; not found for a provider the settings do not set up (LG10 LG20). */
   const providerView = async (id: string, notice?: string, sent?: number) => {
+    if (api.apiCall.getStore()) {
+      const got = await providerData(id, sent);
+      if (!got) return missing();
+      return json({ type: "page", page: { ...got.view, ...(notice ? { notice: api.noticeOf(notice, providerStays(notice)) } : {}) } }, got.page);
+    }
     const page = pageOf();
     const at = up;
     // Spending narrowed to this provider, never the whole household's (GF09).
@@ -871,8 +924,6 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const said = await read((q) => providerPress(q, home, readSettings(home.settings), machine, press[1]!, press[2]!, form, clock.now()));
       if (said === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await providerView(press[1]!, line("storeUnreadable"));
       if (said === null) return missing();
-      // The provider's page opens in the browser: the program shows the press's line (MA24).
-      if (api.apiCall.getStore()) return api.answerOf({ type: "said", notice: api.noticeOf(said, providerStays(said)) });
       return await providerView(press[1]!, said, press[2] === "code" && said === line("loginSent") ? Number(form.get("id")) : undefined);
     }
     // A secret's Set, Change, Show or Remove (SE06 SE13 SE14 SE15).
@@ -892,7 +943,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (said === null) return missing();
       // The answer is the person's page, at their tools: a saved key or a cancel fades, a sign-in's link stays to be pressed.
       const person = String(form.get("person") ?? "");
-      return await settingsView({ tab: "people", sub: person }, null, undefined, { toolNote: said === undefined ? esc(line("storeUnreadable")) : said });
+      return await settingsView({ tab: "people", sub: person }, null, undefined, said === undefined ? { toolNote: esc(line("storeUnreadable")), toolSaid: { said: line("storeUnreadable") } } : { toolNote: toolNoteHtml(said), toolSaid: said });
     }
     const backup = path.match(/^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/);
     if (backup) {

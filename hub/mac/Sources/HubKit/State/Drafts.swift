@@ -43,16 +43,22 @@ public struct Drafts: Sendable, Hashable {
   /// The press a form's submit sends: the Board's own fields, every input as shown, and the version it was read with.
   public func submit(_ form: BoardForm) -> Action? {
     guard var action = form.submit else { return nil }
-    for input in form.inputs where input.kind != .unsupported { action.fields[input.name] = value(input, in: form) }
+    for input in form.inputs where input.kind != .unsupported { action.fields[input.name] = sent(input, value(input, in: form), form) }
     if let version = forms[form.id]?.version ?? form.version { action.fields["version"] = [version] }
     return action
+  }
+
+  /// What an input posts: a group of boxes also posts the empty value its form carries after them, so none ticked is
+  /// sent as none, as the page's form sends it.
+  private func sent(_ input: Input, _ value: [String], _ form: BoardForm) -> [String] {
+    input.kind == .checks ? value + (form.submit?.fields[input.name] ?? []) : value
   }
 
   /// The press for one setting applied as it changed (P3): that input as shown, every other input as the Board has
   /// it, so a value typed elsewhere in the form and not applied stays unsent, and the version the form was read with.
   public func submit(_ form: BoardForm, only input: Input) -> Action? {
     guard var action = form.submit else { return nil }
-    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = i.name == input.name ? value(i, in: form) : i.value }
+    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = sent(i, i.name == input.name ? value(i, in: form) : i.value, form) }
     if let version = forms[form.id]?.version ?? form.version { action.fields["version"] = [version] }
     return action
   }

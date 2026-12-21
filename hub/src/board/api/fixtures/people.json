@@ -1,0 +1,89 @@
+{
+  "type": "page",
+  "page": {
+    "type": "people",
+    "path": "/settings/people",
+    "title": "People",
+    "zoneLine": "Times are Europe/Berlin",
+    "addLabel": "Add a person",
+    "complete": true,
+    "people": [
+      {
+        "id": "person:1",
+        "personId": 1,
+        "name": "Sam",
+        "app": "discord",
+        "appLine": "Discord, Home",
+        "runsOn": "New chats: Claude Code opus on pi",
+        "pill": "Follows the household default",
+        "own": false,
+        "none": false,
+        "setup": "Claude Code opus",
+        "machine": "pi",
+        "openChats": 6,
+        "controls": []
+      },
+      {
+        "id": "person:2",
+        "personId": 2,
+        "name": "Robin",
+        "app": "discord",
+        "appLine": "Discord, Home",
+        "runsOn": "New chats: Everyday helper (OpenRouter, pay as you go) on pi",
+        "pill": "Set for Robin",
+        "own": true,
+        "none": false,
+        "setup": "Everyday helper (OpenRouter, pay as you go)",
+        "machine": "pi",
+        "openChats": 5,
+        "controls": [
+          {
+            "id": "household",
+            "type": "press",
+            "label": "Use household default",
+            "path": "/presets/person",
+            "fields": {
+              "version": [
+                "5ce9eae3c4214b1b"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-2a1518ef00dd4897": [
+                "Codex gpt-5.5"
+              ],
+              "person": [
+                "2"
+              ],
+              "from": [
+                "list"
+              ],
+              "preset": [
+                ""
+              ],
+              "model": [
+                ""
+              ],
+              "machine": [
+                ""
+              ],
+              "fallback": [
+                "8815241206f91da3"
+              ]
+            },
+            "style": "quiet"
+          }
+        ]
+      }
+    ]
+  }
+}

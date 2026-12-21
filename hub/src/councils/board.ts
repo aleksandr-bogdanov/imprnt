@@ -79,11 +79,21 @@ export function setCouncils(a: Agents, person: string, typed: { council: string;
 }
 
 /** A person's councils form on the Settings page (CO07 CO09), with the setups and machines a seat may name listed under it. */
+/** A person's councils as their form holds them (CO07): the default council's seats, the named councils, the seats asked for, and the names a seat may use. */
+export function councilsFields(page: Page, a: Agents, person: string, machines: string[] = []): { council: string; councils: string; seats: string; names?: string } {
+  const s = Object.hasOwn(a.people, person) ? a.people[person]! : {};
+  return {
+    council: (s.council ?? []).map((x) => seatText(a, x)).join("\n"),
+    councils: Object.entries(s.councils ?? {}).map(([name, seats]) => `${name}: ${seats.map((x) => seatText(a, x)).join("; ")}`).join("\n"),
+    seats: String(s.seats ?? ""),
+    ...(a.presets.length ? { names: t(page, "councilsNamesHint", { setups: a.presets.map(presetName).join(", "), machines: machines.join(", ") || line("notRecorded") }) } : {}),
+  };
+}
+
 export function councilsForm(page: Page, a: Agents, person: string, hidden: string, machines: string[] = []): string {
   const s = Object.hasOwn(a.people, person) ? a.people[person]! : {};
-  const council = (s.council ?? []).map((x) => seatText(a, x)).join("\n");
-  const councils = Object.entries(s.councils ?? {}).map(([name, seats]) => `${name}: ${seats.map((x) => seatText(a, x)).join("; ")}`).join("\n");
-  const names = a.presets.length ? `<p class="hint">${t(page, "councilsNamesHint", { setups: a.presets.map(presetName).join(", "), machines: machines.join(", ") || line("notRecorded") })}</p>` : "";
+  const { council, councils, names: hint } = councilsFields(page, a, person, machines);
+  const names = hint ? `<p class="hint">${hint}</p>` : "";
   const id = esc(person);
   return `<form method="post" action="/presets/councils">${hidden}<input type="hidden" name="person" value="${esc(person)}">` +
     `<div class="field"><label for="council-${id}">${t(page, "personCouncil")}</label><textarea name="council" id="council-${id}" rows="4" autocapitalize="off" spellcheck="false">${esc(council)}</textarea><p class="hint">${t(page, "personCouncilAbout")}</p></div>` +

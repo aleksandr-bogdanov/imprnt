@@ -1,0 +1,56 @@
+{
+  "type": "page",
+  "page": {
+    "type": "provider",
+    "path": "/providers/key-openrouter",
+    "zoneLine": "Times are Europe/Berlin",
+    "usageTitle": "Usage by day",
+    "title": "OpenRouter key",
+    "complete": true,
+    "id": "key-openrouter",
+    "provider": "key:openrouter",
+    "engine": null,
+    "key": "openrouter",
+    "name": "OpenRouter key",
+    "usage": {
+      "kind": "key",
+      "spent": 0.02931948
+    },
+    "notes": [],
+    "logins": [],
+    "days": [
+      {
+        "day": "2026-12-12",
+        "turns": 4,
+        "tokens": 44714,
+        "cost": 0.00284716,
+        "plan": false,
+        "line": "2026-12-12: 4 turns, 44,714 tokens, 0.00 dollars"
+      },
+      {
+        "day": "2026-12-11",
+        "turns": 2,
+        "tokens": 21377,
+        "cost": 0.00151863,
+        "plan": false,
+        "line": "2026-12-11: 2 turns, 21,377 tokens, 0.00 dollars"
+      },
+      {
+        "day": "2026-12-10",
+        "turns": 1,
+        "tokens": 328000,
+        "cost": 0.02414,
+        "plan": false,
+        "line": "2026-12-10: 1 turns, 328,000 tokens, 0.02 dollars"
+      },
+      {
+        "day": "2026-12-08",
+        "turns": 1,
+        "tokens": 11647,
+        "cost": 0.00081369,
+        "plan": false,
+        "line": "2026-12-08: 1 turns, 11,647 tokens, 0.00 dollars"
+      }
+    ]
+  }
+}

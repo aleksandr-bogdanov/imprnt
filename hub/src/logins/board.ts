@@ -42,7 +42,7 @@ export function providersOf(a: Agents): Provider[] {
  * The machines that can hold a plan's logins, each with the login it keeps there (LG10 LG02): the household's login and
  * each person's own, each on the machines its setting names, else on every machine the household's chats run on.
  */
-async function machinesOf(sql: SQL, a: Agents, engine: string): Promise<{ machine: string; login: string }[]> {
+export async function machinesOf(sql: SQL, a: Agents, engine: string): Promise<{ machine: string; login: string }[]> {
   const running = (await sql`select machine from in_touch order by machine` as { machine: string }[]).map((r) => r.machine);
   const settings = a.logins.filter((l) => l.engine === engine);
   const household = settings.find((l) => !l.person);
@@ -54,42 +54,46 @@ async function machinesOf(sql: SQL, a: Agents, engine: string): Promise<{ machin
 const watch = (o: OpenLogin) => `data-watch="${o.id}:${o.state}"`;
 const watched = (o: OpenLogin) => `<span hidden ${watch(o)}></span>`;
 
-interface OpenLogin { id: number; state: string; link: string | null; code: string | null; why: string | null; cancel: boolean }
+export interface OpenLogin { id: number; state: string; link: string | null; code: string | null; why: string | null; cancel: boolean }
 
 /** A login's state dot: teal when a real reply proved it, ink when it needs a person, breathing while one is on its way. */
 const loginDot = (state: "ok" | "bad" | "on" | "idle") => `<span class="dot${state === "idle" ? "" : ` ${state}`}" aria-hidden="true"></span>`;
 
-/** One machine's login as a row reads (LG09), with its button or its login on its way. */
-async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
+/**
+ * One machine's login as its row decides it (LG09 LG41): a login on its way with its link or code, or its state in a
+ * few words with the one press that starts a new one, and why the last one failed. The provider's page draws it as HTML
+ * and the API as data. `full`: the provider's own page, which names an account even when none is known; `sent`: the
+ * login whose code was just sent, which shows as being checked.
+ */
+export interface LoginRow {
+  machine: string; login: string; person?: string; personId?: number;
+  /** A login on its way: asked, running, or waiting for the person's sign-in. */
+  open?: OpenLogin;
+  checking: boolean;
+  state: "ok" | "bad" | "on" | "idle";
+  said: string;
+  /** The press that starts a new login, and whether a login is there, which makes it a change of account. */
+  button: LineKey; there: boolean;
+  failed?: string;
+}
+
+export async function loginOf(sql: SQL, page: Page, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<LoginRow> {
   const open = (await sql`select id, state, link, code, why, cancel from plan_logins where engine = ${p.engine} and login = ${m.login} and machine = ${m.machine}
                           order by id desc limit 1` as OpenLogin[])[0];
   const row = await loginRow(sql, { provider: p.provider, login: m.login, machine: m.machine });
   const touch = (await sql`select logins from in_touch where machine = ${m.machine}` as { logins: string[] }[])[0];
-  const head = `${esc(m.machine)}${m.login === HOUSEHOLD_LOGIN ? "" : ` (${esc(await personOf(sql, m.login))})`}: `;
-  const action = `/providers/${esc(p.id)}`;
-  const hidden = `<input type="hidden" name="machine" value="${esc(m.machine)}"><input type="hidden" name="login" value="${esc(m.login)}">`;
-  // The row: its dot, the machine and what its login is, and the one press at the right.
-  const rowOf = (state: Parameters<typeof loginDot>[0], said: string, press = "", more = "") =>
-    `<li class="st-lg"><div class="st-lg-row">${loginDot(state)}<span class="st-lg-st">${head}${said}</span>${press}</div>${more}</li>`;
-  if (open && ["asked", "running", "waiting"].includes(open.state)) {
-    const waiting = open.state === "waiting";
-    // While the machine works on it the page reads itself again; one with a code to paste is watched by the script
-    // instead, which never takes a half-typed code away.
-    if (full) { page.refresh = waiting ? page.refresh : 3; page.refreshTo = action; }
-    if (full && waiting && sent === Number(open.id)) return rowOf("on", t(page, "loginRowChecking"), "", watched(open));
-    const said = t(page, waiting ? "loginRowWaiting" : "loginRowAsked");
-    const cancel = `<form method="post" action="${action}/cancel"><input type="hidden" name="id" value="${open.id}"><button type="submit" class="quiet">${t(page, "buttonLoginCancel")}</button></form>`;
-    if (!full || !waiting || !open.link) return rowOf(waiting ? "bad" : "on", said, full ? cancel : "");
-    const link = `<p class="st-lg-link"><a href="${esc(open.link)}">${t(page, "loginOpenLink")}</a> <span class="mono">${esc(open.link)}</span></p>`;
-    const code = open.code ? `<p class="st-lg-code">${t(page, "loginCodeIs", { code: open.code })}</p>`
-      : `<form method="post" action="${action}/code"><input type="hidden" name="id" value="${open.id}"><div class="field"><label for="code-${open.id}">${t(page, "loginPasteLabel")}</label>` +
-        `<div class="with-unit"><input id="code-${open.id}" class="mono" name="code" value="" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button type="submit">${t(page, "buttonPasteCode")}</button></div></div></form>`;
-    return rowOf("bad", said, "", `<div class="st-lg-wait" ${watch(open)}>${link}${code}<div class="actions">${cancel}</div></div>`);
-  }
-  let said: string;
-  let state: Parameters<typeof loginDot>[0] = "idle";
+  const person = m.login === HOUSEHOLD_LOGIN ? {} : { person: await personOf(sql, m.login), personId: Number(m.login.replace("person-", "")) };
+  const base = { machine: m.machine, login: m.login, ...person };
   // A login that never worked is pressed in for the first time: Log in, as its line in General says (LG11).
   const button: LineKey = row?.worked ? "buttonLogInAgain" : "buttonLogIn";
+  if (open && ["asked", "running", "waiting"].includes(open.state)) {
+    const waiting = open.state === "waiting";
+    const checking = full && waiting && sent === Number(open.id);
+    return { ...base, open: { ...open, id: Number(open.id) }, checking, state: checking ? "on" : waiting ? "bad" : "on",
+      said: t(page, checking ? "loginRowChecking" : waiting ? "loginRowWaiting" : "loginRowAsked"), button, there: false };
+  }
+  let said: string;
+  let state: LoginRow["state"] = "idle";
   const offline = !(await inTouch(sql, m.machine, here, now));
   const held = m.login === HOUSEHOLD_LOGIN ? p.engine! : `${p.engine}/${m.login}`;
   if (row && (row.state === "broken" || row.state === "missing")) {
@@ -105,13 +109,41 @@ async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: P
   const there = !!row && row.state !== "broken" && row.state !== "missing" && !offline;
   // Status's card names an account only when one is known; the provider's own page says when none is.
   if (there && (row.account || full)) said += ` · ${row.account ? t(page, "toolAccount", { account: row.account }) : t(page, "toolAccountUnknown")}`;
-  // A machine out of touch is offered Log in too: its login waits for it, and runs once it is back (LG10).
-  const press = full ? `<form method="post" action="${action}/login">${hidden}<button type="submit"${there ? ` class="quiet"` : ""}>${t(page, there ? "buttonToolChange" : button)}</button></form>` : "";
-  const failure = open?.state === "failed" ? `<p class="note">${t(page, open.cancel ? "loginCancelFailed" : "loginRowFailed", { why: open.why ?? line("loginFailedWhy") })}</p>` : "";
-  return rowOf(state, said, press, failure);
+  const failed = open?.state === "failed" ? t(page, open.cancel ? "loginCancelFailed" : "loginRowFailed", { why: open.why ?? line("loginFailedWhy") }) : undefined;
+  return { ...base, checking: false, state, said, button, there, ...(failed ? { failed } : {}) };
 }
 
-const personOf = async (sql: SQL, login: string) =>
+/** One machine's login as a row reads (LG09), with its button or its login on its way. */
+async function loginRowHtml(sql: SQL, page: Page, read: Read, here: string, p: Provider, m: { machine: string; login: string }, now: Date, full: boolean, sent?: number): Promise<string> {
+  const l = await loginOf(sql, page, here, p, m, now, full, sent);
+  const head = `${esc(m.machine)}${l.person === undefined ? "" : ` (${esc(l.person)})`}: `;
+  const action = `/providers/${esc(p.id)}`;
+  const hidden = `<input type="hidden" name="machine" value="${esc(m.machine)}"><input type="hidden" name="login" value="${esc(m.login)}">`;
+  // The row: its dot, the machine and what its login is, and the one press at the right.
+  const rowOf = (state: Parameters<typeof loginDot>[0], said: string, press = "", more = "") =>
+    `<li class="st-lg"><div class="st-lg-row">${loginDot(state)}<span class="st-lg-st">${head}${said}</span>${press}</div>${more}</li>`;
+  const open = l.open;
+  if (open) {
+    const waiting = open.state === "waiting";
+    // While the machine works on it the page reads itself again; one with a code to paste is watched by the script
+    // instead, which never takes a half-typed code away.
+    if (full) { page.refresh = waiting ? page.refresh : 3; page.refreshTo = action; }
+    if (l.checking) return rowOf(l.state, l.said, "", watched(open));
+    const cancel = `<form method="post" action="${action}/cancel"><input type="hidden" name="id" value="${open.id}"><button type="submit" class="quiet">${t(page, "buttonLoginCancel")}</button></form>`;
+    if (!full || !waiting || !open.link) return rowOf(l.state, l.said, full ? cancel : "");
+    const link = `<p class="st-lg-link"><a href="${esc(open.link)}">${t(page, "loginOpenLink")}</a> <span class="mono">${esc(open.link)}</span></p>`;
+    const code = open.code ? `<p class="st-lg-code">${t(page, "loginCodeIs", { code: open.code })}</p>`
+      : `<form method="post" action="${action}/code"><input type="hidden" name="id" value="${open.id}"><div class="field"><label for="code-${open.id}">${t(page, "loginPasteLabel")}</label>` +
+        `<div class="with-unit"><input id="code-${open.id}" class="mono" name="code" value="" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"><button type="submit">${t(page, "buttonPasteCode")}</button></div></div></form>`;
+    return rowOf(l.state, l.said, "", `<div class="st-lg-wait" ${watch(open)}>${link}${code}<div class="actions">${cancel}</div></div>`);
+  }
+  // A machine out of touch is offered Log in too: its login waits for it, and runs once it is back (LG10).
+  const press = full ? `<form method="post" action="${action}/login">${hidden}<button type="submit"${l.there ? ` class="quiet"` : ""}>${t(page, l.there ? "buttonToolChange" : l.button)}</button></form>` : "";
+  const failure = l.failed ? `<p class="note">${l.failed}</p>` : "";
+  return rowOf(l.state, l.said, press, failure);
+}
+
+export const personOf = async (sql: SQL, login: string) =>
   (await sql`select name from people where id = ${Number(login.replace("person-", "")) || 0}` as { name: string }[])[0]?.name ?? login;
 
 /** A count of tokens, turns or chats with its thousands marked. */
@@ -129,12 +161,11 @@ async function quota(sql: SQL, page: Page, read: Read, p: Provider, now: Date): 
   if (p.key) {
     const since = new Date(now.getTime() - read.settings.spendPeriod * 86_400_000);
     const r = (await sql`select sum(cost)::float8 as sum from turns where provider = ${p.provider} and at >= ${since}` as { sum: number | null }[])[0];
-    const credit = await loginRow(sql, { provider: p.provider, login: "key", machine: "" });
     const out = `<div class="st-quota">${windowRow(page, t(page, "quotaSpent", { days: read.settings.spendPeriod, cost: costWords(page, { sum: r?.sum ?? null, plan: false, any: true }) }), null)}</div>`;
-    return out + (credit?.state === "credit" ? `<p class="note strong">${t(page, "boardOutOfCredit", { time: time(page, new Date(credit.since ?? now)) })}</p>` : "");
+    return out + (await notesOf(sql, page, read, p, now)).map((n) => `<p class="note strong">${n.line}</p>`).join("");
   }
+  const notes = await notesOf(sql, page, read, p, now);
   const parts: string[] = [];
-  const plans = await chatsOnPlans(sql, read.agents, now);
   for (const login of [HOUSEHOLD_LOGIN, ...read.agents.logins.filter((l) => l.engine === p.engine && l.person).map((l) => `person-${l.person}`)]) {
     const rows = await sql`select name, used, resets_at, absent from windows where engine = ${p.engine} and login = ${login}` as { name: string; used: number | null; resets_at: Date | null; absent: boolean }[];
     // A reading counts until its window resets; a window the engine said the plan has none of says so (LG17 LG18).
@@ -147,13 +178,42 @@ async function quota(sql: SQL, page: Page, read: Read, p: Provider, now: Date): 
     if (weeks.length) said.push(windowRow(page, t(page, "quotaWeek", { percent: Math.round(Math.max(...weeks)) }), Math.max(...weeks)));
     const who = login === HOUSEHOLD_LOGIN ? "" : `<p class="st-who">${t(page, "statusQuotaWho", { person: await personOf(sql, login) })}</p>`;
     parts.push(`<div class="st-quota">${who}${said.join(`<span class="st-sep" aria-hidden="true"> · </span>`)}</div>`);
-    // The warning holds when a chat on this login is at its own preset's notice line (LG23).
-    const noticed = plans.filter((c) => c.engine === p.engine && c.login === login && c.notice).map((c) => c.use!.used);
     // The card is the provider's already, and its bar shows the share: the note says what that share does.
-    if (noticed.length) parts.push(`<p class="note strong">${t(page, "statusPlanNotice", { percent: Math.round(Math.max(...noticed)) })}</p>`);
+    for (const n of notes.filter((n) => n.login === login)) parts.push(`<p class="note strong">${n.line}</p>`);
   }
   return parts.join("");
 }
+
+/**
+ * What a provider's use means for a person, beside its windows or spend (LG23 LG18): a key out of credit, and each plan
+ * login at a chat's own preset's notice line, by its login.
+ */
+export async function notesOf(sql: SQL, page: Page, read: Read, p: Provider, now: Date): Promise<{ login?: string; line: string }[]> {
+  if (p.key) {
+    const credit = await loginRow(sql, { provider: p.provider, login: "key", machine: "" });
+    return credit?.state === "credit" ? [{ line: t(page, "boardOutOfCredit", { time: time(page, new Date(credit.since ?? now)) }) }] : [];
+  }
+  const plans = await chatsOnPlans(sql, read.agents, now);
+  const out: { login?: string; line: string }[] = [];
+  for (const login of [HOUSEHOLD_LOGIN, ...read.agents.logins.filter((l) => l.engine === p.engine && l.person).map((l) => `person-${l.person}`)]) {
+    // The warning holds when a chat on this login is at its own preset's notice line (LG23).
+    const noticed = plans.filter((c) => c.engine === p.engine && c.login === login && c.notice).map((c) => c.use!.used);
+    if (noticed.length) out.push({ login, line: t(page, "statusPlanNotice", { percent: Math.round(Math.max(...noticed)) }) });
+  }
+  return out;
+}
+
+/** A provider's use by day, newest first, from its turns: the day in the household's zone, turns, tokens and cost (LG20). */
+export async function daysOf(sql: SQL, page: Page, p: Provider): Promise<{ day: string; turns: number; tokens: number; cost: number | null; plan: boolean }[]> {
+  return (await sql`select to_char(at at time zone ${page.zone}, 'YYYY-MM-DD') as day, count(*)::int as turns,
+                    coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)), 0)::float8 as tokens, sum(cost)::float8 as cost, bool_or(pays = 'plan') as plan
+                    from turns where provider = ${p.provider} group by 1 order by 1 desc limit 60` as { day: string; turns: number; tokens: number; cost: number | null; plan: boolean }[])
+    .map((d) => ({ ...d, turns: Number(d.turns), tokens: Number(d.tokens), cost: d.cost === null ? null : Number(d.cost), plan: !!d.plan }));
+}
+
+/** One day of a provider's use as its page says it (LG20). */
+export const dayWords = (page: Page, d: { day: string; turns: number; tokens: number; cost: number | null; plan: boolean }) =>
+  t(page, "providerDay", { day: d.day, turns: counted(d.turns), tokens: counted(d.tokens), cost: costWords(page, { sum: d.cost, plan: d.plan, any: true }) });
 
 /**
  * The chats on a provider, each with its tokens over the Spend period (LG17 LG20): the ones that used some, most first,
@@ -238,10 +298,8 @@ export async function providerPage(sql: SQL, page: Page, read: Read, here: strin
   if (notice) toast(page, esc(notice), providerStays(notice));
   const machines = p.engine ? await machinesOf(sql, read.agents, p.engine) : [];
   const rows = await Promise.all(machines.map((m) => loginRowHtml(sql, page, read, here, p, m, now, true, sent)));
-  const days = await sql`select to_char(at at time zone ${page.zone}, 'YYYY-MM-DD') as day, count(*)::int as turns,
-                         coalesce(sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)), 0)::float8 as tokens, sum(cost)::float8 as cost, bool_or(pays = 'plan') as plan
-                         from turns where provider = ${p.provider} group by 1 order by 1 desc limit 60` as { day: string; turns: number; tokens: number; cost: number | null; plan: boolean }[];
-  const day = (d: (typeof days)[number]) => `<li>${t(page, "providerDay", { day: d.day, turns: counted(d.turns), tokens: counted(d.tokens), cost: costWords(page, { sum: d.cost, plan: d.plan, any: true }) })}</li>`;
+  const days = await daysOf(sql, page, p);
+  const day = (d: (typeof days)[number]) => `<li>${dayWords(page, d)}</li>`;
   const older = days.slice(USAGE_OPEN);
   const usage = days.length
     ? `<div class="card"><ul class="rows st-days">${days.slice(0, USAGE_OPEN).map(day).join("")}</ul>` +

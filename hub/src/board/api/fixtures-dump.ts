@@ -53,6 +53,12 @@ try {
   await keep("worker-working", await get(`/workers/${await worker("working")}`));
   await keep("worker-done", await get(`/workers/${await worker("done")}`));
   await keep("machines", await get("/settings/machines"));
+  await keep("keys", await get("/settings/keys"));
+  for (const provider of ["claude-code", "codex", "key-openrouter"]) await keep(`provider-${provider}`, await get(`/providers/${provider}`));
+  await keep("people", await get("/settings/people"));
+  const people = (await sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
+  for (const [i, id] of people.entries()) await keep(`person-${i + 1}`, await get(`/settings/people/${id}`));
+  await keep("person-add", await get("/settings/people/new"));
   await keep("error-missing", await get("/backup"));
 
   // Presses: one answer of each kind.
@@ -65,6 +71,11 @@ try {
   await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
   const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;
   await keep("press-said-done", await post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }));
+  await keep("press-keys-shown", await post("/secrets/show", { name: ["keys/openrouter"] }));
+  await keep("press-keys-confirm", await post("/secrets/remove", { name: ["keys/openrouter"] }));
+  await keep("press-provider-pending", await post("/providers/claude-code/login", { machine: ["mac"], login: ["household"] }));
+  await keep("press-person-done", await post("/people/quiet", { person: [String(people[1])], "quiet-from": ["22:00"], "quiet-to": ["07:00"], "important-mode": ["answers"], important: [""] }));
+  await keep("press-person-add-invalid", await post("/people/add", { app: ["telegram"], account: ["not-a-number"], server: [""], name: [""], vault: [""] }));
   await keep("status-top-only", await post("/check"));
   await sql.close();
 
