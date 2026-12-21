@@ -28,7 +28,8 @@ interface Receipt { action: string; id: string; status: string; notes?: { title:
 
 /**
  * Core's failure reasons as the Hub names them, by how Core's answer begins each one, with whether trying again can fix
- * it (HV22 HV36). What follows Core's colon is the notes or saves it names; the rest of Core's words go to the log.
+ * it (HV22 HV36). What follows Core's colon is the notes or saves it names, a refused save with why Core refused it, so
+ * the chat, the Board's error and the log all say why; the rest of Core's words go to the log.
  */
 const CORE_REASONS: [string, HarvestFailure["key"], string | null, boolean][] = [
   ["it could not save:", "harvestWhyUnsaved", "what", true],

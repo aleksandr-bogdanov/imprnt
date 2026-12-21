@@ -74,10 +74,10 @@ flowchart TD
 
 ## What if it fails?
 
-- **If** the harvester lists anything **unsaved**, or a save returns an error and is not redone, the **whole** harvest fails. A search with no hits is no failure. ✅ `HV19`
+- **If** the harvester lists anything **unsaved**, or a save returns an error and is not redone, the **whole** harvest fails. A search with no hits is no failure. Core keeps **why it refused** each save that is not redone, in its own words from its last refusal of that save. A note refused only because another note of the same save was refused names that note with its reason. ✅ `HV19`
 - **Code** decides from the vault and Core's result, **never from the model's words**. ✅ `HV20`
 - It also fails **if** it cannot start, or its branch changes after it finished. A file or folder in the vault it cannot read, which the answer names, or a Vault Check that did not finish fails it too. ✅ `HV21`
-- A failed harvest **saves nothing**. The Harvest tool's answer gives **the reason**: something was unsaved, a save failed and was not redone, something changed the same lines meanwhile, the branch changed after the finish step, a note could not be read, Vault Check did not finish, the harvest ran past its time limit, or it could not start. ✅ `HV22`
+- A failed harvest **saves nothing**. The Harvest tool's answer gives **the reason**: something was unsaved, a save failed and was not redone (each save named with why Core refused it, on one line, such as "the new text of life/boiler (The note has no tags, or no title: it has no tags)"), something changed the same lines meanwhile, the branch changed after the finish step, a note could not be read, Vault Check did not finish, the harvest ran past its time limit, or it could not start. ✅ `HV22`
 
 ## Settings
 
@@ -135,6 +135,7 @@ The build turns each of these into an automated test.
 - A harvest switch for each person, and Approve to turn it back on → harvesting is always on, and never harvest is set only on the chat's Board page, `HV27` `HV31` `HV05` `HV06` (19 Dec)
 - A compact by setting harvests every chat first → a chat set to never harvest is never harvested: not before a compact or after an engine change either, `HV05` `HV32` (20 Dec)
 - A chat's harvest a two-way switch, harvested or never harvested → three choices: every night, only before a compact, or never, `HV05` `HV01` `HV28` `HV31` (20 Dec)
+- A failed harvest named a save that was not redone, without why → with why Core refused it, in the chat, the log and the Board's error, `HV19` `HV22` (21 Dec)
 - Trimmed to behaviour: the merge guards that repeat `HV33` and the open duplicate question; the branch deleted at the end; why an unreadable file fails `HV21`; `HV37` restating [`IG45`](101-save-a-note.md), with its Hub line and row; the Hub `HV38` line → `HV38` and `HV25`; the compact exception said once in `HV33`; Undo and alert lines → [`X32`](000-everywhere.md) [`X37`](000-everywhere.md); the Approve buttons → [`AP`](212-approve.md); the "What do people see?" paragraph → [`X03`](000-everywhere.md) (29 Nov)
 
 </details>
@@ -213,7 +214,7 @@ flowchart TD
 - **If** the harvester cannot be stopped, the harvest **fails**. The Board shows an error until the harvester is gone ([`X06`](000-everywhere.md)), and Core drops the branch after that. ✅ `HV16`
 - **If** the Hub stops during a harvest, the harvest fails. ✅ `HV18`
 - A harvest running when a person approves the delete of its chat **stops and saves nothing**: the page [`CH23`](204-chats.md).
-- A failed harvest's **reason** shows in the chat. ✅ `HV22`
+- A failed harvest's **reason** shows in the chat, in the log and in the Board's error. A save Core refused shows with why Core refused it. ✅ `HV22`
 - The Board shows an **error** for a failed harvest. The error stays until a later harvest of that chat works ([`X06`](000-everywhere.md)). ✅ `HV22`
 - After a failed harvest, **the next harvest reads the same messages**. ✅ `HV36`
 - Each failure reason is either **tries again** or **needs a person**, as the list of failure reasons below says. **Needs a person**: the chat is not harvested again until a person presses **Try again** on the Board's error. ⚠️ `HV36`
@@ -221,11 +222,11 @@ flowchart TD
 
 <details><summary>The failure reasons</summary>
 
-**Tries again:** the harvester ended without its finish step · it showed no sign of life for {time} · it was cut off before it finished · the Hub stopped while it ran · the harvester could not be stopped · it could not save: {what} · something changed the same lines meanwhile: {notes} · the vault changed after its finish step · its vault is not on this machine · the harvest model's plan is used up
+**Tries again:** the harvester ended without its finish step · it showed no sign of life for {time} · it was cut off before it finished · the Hub stopped while it ran · the harvester could not be stopped · it could not save: {what}, where a refused save carries why Core refused it, as Core's answer words it · something changed the same lines meanwhile: {notes} · the vault changed after its finish step · its vault is not on this machine · the harvest model's plan is used up
 
 **Needs a person:** it ran past {time} · Vault Check could not finish · these notes could not be written: {notes} · its notes had problems: {problems} · the harvest model refused the work · the harvest model is not offered · the vault program is missing or too old
 
-The engine's or Core's own words go to the log at error level ([`X29`](000-everywhere.md)), never into the reason.
+The engine's or Core's own words go to the log at error level ([`X29`](000-everywhere.md)). Only what a reason names comes from Core: its saves, notes or problems, and why Core refused a save.
 
 </details>
 

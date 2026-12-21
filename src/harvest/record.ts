@@ -7,10 +7,10 @@ export interface HarvestHandle { vault: string; id: string }
 /**
  * One target a call of the harvest was to save: a new note by its title, or an existing note or card by its ID.
  * It stays outstanding from a refusal until a later saved call writes or keeps that target (HV19). One with
- * no key, such as a call that names nothing it saves, never clears.
+ * no key, such as a call that names nothing it saves, never clears. `covering`: the ID a refused new note would have;
+ * a later save of that note redoes it. `why`: Core's words for its last refusal of it, which a failed finish names.
  */
-/** `covering`: the ID a refused new note would have; a later save of that note redoes it (HV19). */
-export interface Item { key: string; what: string; covering?: string }
+export interface Item { key: string; what: string; covering?: string; why?: string }
 
 /**
  * What core records of a running harvest, beside its branch's working copy, so `finish` decides from it and the vault,

@@ -227,8 +227,24 @@ test("[HV19][HV22] one save fails and is not redone, though another saves after 
   const h = k.begin();
   refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`, { tags: [] }), area: "life" }] }));
   saved(k.put(h, { notes: [boiler()] }));
-  expect(k.bad(k.done(h)).reasons).toEqual(["a save failed and was not redone: Car"]);
+  expect(k.bad(k.done(h)).reasons).toEqual(["a save failed and was not redone: Car (The note has no tags, or no title: it has no tags)"]);
   expect(k.state()).toBe(before);
+});
+
+test("[HV19][HV22] a save not redone is named with why Core refused it, in the words of its last refusal", () => {
+  const h = k.begin();
+  refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`, { tags: [] }), area: "life" }] }));
+  const last = refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA} is parked by [[life/nowhere]].`), area: "life" }] }));
+  const why = last.reasons.map((r) => r.words.replace(/\.$/, "")).join(". ");
+  expect(why).toContain("life/nowhere");
+  const f = k.bad(k.done(h));
+  expect(f.reasons).toEqual([`a save failed and was not redone: Car (${why})`]);
+  expect(f.text).toBe(`The harvest has failed because a save failed and was not redone: Car (${why}). Nothing was saved.`);
+  // A note refused only for another note of the same save names that note with its reason.
+  const h2 = k.begin();
+  refused(k.put(h2, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }, { text: plain("Bike", "No tags.", { tags: [] }), area: "life" }] }));
+  const tags = "The note has no tags, or no title: it has no tags";
+  expect(k.bad(k.done(h2)).reasons).toEqual([`a save failed and was not redone: Car (life/bike: ${tags}); Bike (${tags})`]);
 });
 
 test("[HV19] a refused save of two notes is redone only when both are saved, and a bare ID redoes no change", () => {
@@ -236,11 +252,11 @@ test("[HV19] a refused save of two notes is redone only when both are saved, and
   const h = k.begin();
   refused(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }, { text: plain("Bike", "No tags.", { tags: [] }), area: "life" }] }));
   saved(k.put(h, { notes: [{ text: plain("Car", `The car of ${MARA}.`), area: "life" }] }));
-  expect(k.bad(k.done(h)).reasons).toEqual(["a save failed and was not redone: Bike"]);
+  expect(k.bad(k.done(h)).reasons).toEqual(["a save failed and was not redone: Bike (The note has no tags, or no title: it has no tags)"]);
   const h2 = k.begin();
   refused(k.put(h2, { notes: [{ id: "life/boiler", text: plain("Boiler", "The boiler, no tags.", { tags: [] }), read: openNote(h2.tree, "life/boiler").fingerprint }] }));
   saved(k.put(h2, { notes: [{ id: "life/boiler" }] }));
-  expect(k.bad(k.done(h2)).reasons).toEqual(["a save failed and was not redone: the new text of life/boiler"]);
+  expect(k.bad(k.done(h2)).reasons).toEqual(["a save failed and was not redone: the new text of life/boiler (The note has no tags, or no title: it has no tags)"]);
 });
 
 test("[HV19] a new note refused because a note already covers it is redone by saving into that note", () => {

@@ -80,7 +80,7 @@ function verdict(r: HarvestRecord, now: Date, unsaved: string[], around: Around[
   if (now.getTime() - Date.parse(r.started) > r.limitMinutes * 60_000) reasons.push(FAILURE.pastLimit(r.limitMinutes));
   const what = unsaved.map((u) => u.trim()).filter(Boolean);
   if (what.length) reasons.push(FAILURE.unsaved(what));
-  if (r.outstanding.length) reasons.push(FAILURE.notRedone(r.outstanding.map((x) => x.what)));
+  if (r.outstanding.length) reasons.push(FAILURE.notRedone(r.outstanding));
   try { requireReadable(r.tree); } catch (e) { return [...reasons, why(e)]; }
   // What the harvester wrote into its copy around the tools counts like a save, committed and checked as any core call does (X39).
   try { around.push(commitAround(r.tree, now)); } catch (e) { return [...reasons, FAILURE.unwritten(why(e))]; }

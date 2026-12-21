@@ -16,6 +16,7 @@ import { request } from "./lifecycle.ts";
 import { chatHome, OPUS, runUntil, setting } from "./test-chats.ts";
 import { chatNamed, press, read, realVault, until } from "./test-lifecycle.ts";
 import { line } from "../text/catalog.ts";
+import { said } from "../text/said.ts";
 import { makeNote, voiceHome } from "../voice/test-voice.ts";
 
 afterEach(doneAll, 60_000);
@@ -366,6 +367,15 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it could not save: the dentist date. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
   expect((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason.key).toBe("harvestWhyUnsaved");
+  // A save Core refused and the harvester never redid: the chat, the Board's error and the log say why Core refused it.
+  const untagged = core("save", { harvest: "{{harvest}}", notes: [{ area: "life", text: "---\ntype: note\nsummary: The dentist.\n---\n# Dentist\n\nThe dentist is on Friday.\n" }] });
+  h.script({ cases: [{ when: "Harvest conversation", steps: [start, untagged, finish] }] });
+  await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "board" }, at: h.t.clock.now() });
+  const why = "it could not save: Dentist (The note has no tags, or no title: it has no tags)";
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(`The harvest has failed because ${why}. Nothing was saved. The next harvest tries again at `)), 250)).toBe(true);
+  expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
+  expect(String(said((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason))).toBe(why);
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).toContain("The harvest of Budget failed: a save failed and was not redone: Dentist (The note has no tags, or no title: it has no tags)");
   // A harvester silent past the silence stop is stopped, and the next harvest tries again.
   setting(h, { harvestSilence: 2 });
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, { hang: true }] }] });

@@ -120,8 +120,8 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
 
 /**
  * A harvest that failed: nothing was merged, and the next harvest reads the same messages (HV36). The chat says why,
- * and whether it tries again at the next harvest time or waits for Try again on the Board; the engine's or Core's own
- * words go to the log (HV22 HV15 X29).
+ * and whether it tries again at the next harvest time or waits for Try again on the Board; past what the reason names,
+ * the engine's or Core's own words go to the log (HV22 HV15 X29).
  */
 async function failed(d: LifeDeps, chat: ChatRow, r: RequestRow, failure: HarvestFailure, said?: string): Promise<void> {
   d.log.write("error", "logHarvestFailed", { chat: chat.name, said: said || line(failure.key, failure.slots as never) });

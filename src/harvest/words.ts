@@ -18,7 +18,8 @@ export const HARVEST_WORDS = {
 /** Why a harvest failed, each one plain (HV22). */
 export const FAILURE = {
   unsaved: (what: string[]) => `it could not save: ${what.join("; ")}`,
-  notRedone: (what: string[]) => `a save failed and was not redone: ${what.join("; ")}`,
+  /** Each save with why Core refused it, so the failure says why without the harvester's transcript (HV19). */
+  notRedone: (saves: { what: string; why?: string }[]) => `a save failed and was not redone: ${saves.map((s) => (s.why ? `${s.what} (${s.why})` : s.what)).join("; ")}`,
   sameLines: (notes: string[]) => `something changed the same lines meanwhile: ${list(notes)}`,
   changedAfterFinish: () => "its branch changed after the finish step",
   checkUnfinished: (why: string) => `Vault Check could not finish: ${why}`,

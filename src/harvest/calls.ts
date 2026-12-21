@@ -6,7 +6,7 @@ import type { Reason } from "../save/reasons.ts";
 import { save, type SaveAnswer, type SaveItem, type SaveRequest } from "../save/save.ts";
 import { locked } from "../vault/lock.ts";
 import { readRecord, writeRecord, type HarvestHandle, type Item } from "./record.ts";
-import { HARVEST_WORDS } from "./words.ts";
+import { HARVEST_WORDS, why } from "./words.ts";
 
 /** What a call of the Save tool or the Documents tool answers, as much of it as a harvest records. */
 interface Answer {
@@ -124,6 +124,16 @@ function run<A>(h: HarvestHandle, call: (tree: string) => { answer: A; items: It
 const failure = (e: unknown): Answer => ({ status: "refused", reasons: [{ code: "PROBLEM", rule: "HV19", note: "", words: e instanceof Error ? e.message : String(e) }] });
 
 /**
+ * Why a refused call refused this target, in Core's words on one line: its reasons about the target, else the others,
+ * each with the note it is about, since a save is refused whole for any one of its notes (HV19).
+ */
+function whyRefused(i: Item, reasons: Reason[]): string {
+  const id = i.covering ?? /^note:(.*)/.exec(i.key)?.[1];
+  const own = reasons.filter((r) => id !== undefined && r.note === id);
+  return own.length ? own.map((r) => why(r.words)).join(". ") : reasons.map((r) => (r.note ? `${r.note}: ${why(r.words)}` : why(r.words))).join(". ");
+}
+
+/**
  * Records a call's outcome in the harvest's record; the call holds the harvest's copy already. A saved call clears the
  * items it saved; a refused one leaves each of its items outstanding, or its reasons when it names none (HV19).
  */
@@ -136,8 +146,12 @@ function noted(h: HarvestHandle, a: Answer, items: Item[]): void {
     const touched = new Set([...written.map((n) => n.id), ...items.flatMap((i) => /^note:(.*)/.exec(i.key)?.[1] ?? [])]);
     rec.outstanding = rec.outstanding.filter((x) => !keys.has(x.key) && !(x.covering && touched.has(x.covering)));
   } else if (a.status === "refused" && a.reasons?.length) {
-    const fresh = items.length ? items : [{ key: "", what: a.reasons.map((x) => x.words).join(" ") }];
-    rec.outstanding.push(...fresh.filter((i) => !i.key || !rec.outstanding.some((x) => x.key === i.key)));
+    const reasons = a.reasons;
+    // A later refusal of the same target replaces the earlier one, so its reason is the one the finish names; the ID an
+    // earlier refusal placed it at still lets a save of that note redo it.
+    const earlier = (i: Item) => rec.outstanding.find((x) => x.key && x.key === i.key)?.covering;
+    const fresh = items.length ? items.map((i) => ({ ...i, covering: i.covering ?? earlier(i), why: whyRefused(i, reasons) })) : [{ key: "", what: reasons.map((x) => x.words).join(" ") }];
+    rec.outstanding = [...rec.outstanding.filter((x) => !x.key || !fresh.some((i) => i.key === x.key)), ...fresh];
   }
   writeRecord(h.vault, rec);
 }
