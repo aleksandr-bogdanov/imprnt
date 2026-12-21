@@ -185,7 +185,8 @@ import SwiftUI
       }
       Task {
         let split = await checkSplit()
-        print(split.map { "split check failed: " + $0 } ?? "split check: ok")
+        // A developer check, so it reports in key=value form rather than in the catalog's words.
+        print(split.map { "split=failed " + $0 } ?? "split=ok")
         let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
         for shot in shots where only?.contains(where: shot.name.hasPrefix) ?? true {
           for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -271,10 +272,10 @@ extension Snapshots {
       for i in 0..<6 {
         defaults.set(i % 2 == 1, forKey: "inspector.chats")
         await settle()
-        if window.frame.width != width { return "the window went from \(Int(width)) to \(Int(window.frame.width)) points as the inspector was \(i % 2 == 1 ? "shown" : "hidden")" }
+        if window.frame.width != width { return "window=\(Int(width))->\(Int(window.frame.width)) inspector=\(i % 2 == 1 ? "shown" : "hidden")" }
       }
       if width == size.width, let conversation = conversation(), conversation.width < ChatsSplit.comfortable - 20 {
-        return "the conversation is \(Int(conversation.width)) points beside the open inspector at \(Int(width))"
+        return "conversation=\(Int(conversation.width)) window=\(Int(width)) inspector=shown"
       }
     }
     // The list as wide as the width kept from a drag: 180 points wider moves the conversation over by as much.
@@ -294,7 +295,7 @@ extension Snapshots {
       }
       edges.append(edge)
     }
-    if edges[1] - edges[0] != 180 { return "a list kept 180 points wider moved the conversation by \(Int(edges[1] - edges[0]))" }
+    if edges[1] - edges[0] != 180 { return "kept-list=+180 conversation-moved=\(Int(edges[1] - edges[0]))" }
     return nil
   }
 }

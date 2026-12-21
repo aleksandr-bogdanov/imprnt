@@ -217,22 +217,10 @@ struct RestoreMachineSheet: View {
   @State private var showing = false
 
   var body: some View {
-    let command = Lines.macRestoreMachineCommand(file: Lines.macRecoveryFileName)
     VStack(alignment: .leading, spacing: 12) {
       Text(verbatim: Lines.macRestoreMachine).font(.headline)
       Text(verbatim: Lines.macRestoreMachineAbout).foregroundStyle(.secondary)
-      Text(verbatim: Lines.macRestoreMachineSave)
-      Text(verbatim: Lines.macRestoreMachineRun).fixedSize(horizontal: false, vertical: true)
-      HStack {
-        Text(verbatim: command)
-          .font(.body.monospaced())
-          .textSelection(.enabled)
-          .padding(8)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .background(.background.secondary, in: .rect(cornerRadius: 6))
-        CopyButton(text: command).labelStyle(.iconOnly).buttonStyle(.borderless)
-      }
-      Text(verbatim: Lines.macRestoreMachineAfter)
+      Text(verbatim: Lines.macRestoreMachineSteps).fixedSize(horizontal: false, vertical: true)
       HStack {
         if recovery != nil {
           Button { showing = true } label: { Text(verbatim: Lines.macShowRecovery) }

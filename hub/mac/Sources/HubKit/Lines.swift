@@ -225,7 +225,7 @@ public enum Lines {
   public static let macSetup = "Setup"
   public static let macQuietHours = "Quiet hours"
   public static let macPlugins = "Plugins"
-  public static func macToolLoginsCount(n: String) -> String { "Tool logins: \(n)" }
+  public static func macToolLoginsCount(n: String) -> String { "\(n) tool logins" }
   public static let macNewPlugin = "New Plugin"
   public static let macAddPerson = "Add Person"
   public static let macAllChats = "All chats"
@@ -267,10 +267,7 @@ public enum Lines {
   public static let macSearch = "Search"
   public static let macRecoveryFileName = "imprnt-hub-recovery.txt"
   public static let macRestoreMachineAbout = "A lost machine comes back from the backup with the recovery file."
-  public static let macRestoreMachineSave = "1. Save the recovery file where the new machine can read it."
-  public static let macRestoreMachineRun = "2. On the new machine, where the imprnt command is installed, run this in a terminal; an added machine also names itself with --machine and its name:"
-  public static func macRestoreMachineCommand(file: String) -> String { "imprnt hub restore --recovery \(file)" }
-  public static let macRestoreMachineAfter = "3. It says when the machine is back, and what to do next."
+  public static let macRestoreMachineSteps = "Save the recovery file where the new machine can read it, then run the Hub's restore at that machine's own terminal: the Board has no button for it."
   public static let macLog = "Log"
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
   public static let navStatus = "Status"

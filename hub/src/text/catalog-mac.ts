@@ -2,7 +2,7 @@
 // Lines.swift (hub/mac/scripts/lines.ts), so the app writes no word of its own (MA10). The Board's lines reach the app
 // already worded, in the API's answers.
 
-import { board, cli, type Entry } from "./entry.ts";
+import { board, cli, gap, type Entry } from "./entry.ts";
 
 export const MAC_LINES = {
   // Finding the Board and why it does not answer (MA05 MA07).
@@ -259,7 +259,7 @@ export const MAC_LINES = {
   macSetup: board("Setup"),
   macQuietHours: board("Quiet hours"),
   macPlugins: board("Plugins"),
-  macToolLoginsCount: board("Tool logins: {n}"),
+  macToolLoginsCount: board("{n} tool logins"),
   macNewPlugin: board("New Plugin"),
   macAddPerson: board("Add Person"),
   macAllChats: board("All chats"),
@@ -313,10 +313,7 @@ export const MAC_LINES = {
   macSearch: board("Search"),
   macRecoveryFileName: board("imprnt-hub-recovery.txt"),
   macRestoreMachineAbout: board("A lost machine comes back from the backup with the recovery file."),
-  macRestoreMachineSave: board("1. Save the recovery file where the new machine can read it."),
-  macRestoreMachineRun: board("2. On the new machine, where the imprnt command is installed, run this in a terminal; an added machine also names itself with --machine and its name:"),
-  macRestoreMachineCommand: board("imprnt hub restore --recovery {file}"),
-  macRestoreMachineAfter: board("3. It says when the machine is back, and what to do next."),
+  macRestoreMachineSteps: gap("Save the recovery file where the new machine can read it, then run the Hub's restore at that machine's own terminal: the Board has no button for it."),
   macLog: board("Log"),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.
