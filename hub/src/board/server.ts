@@ -23,7 +23,7 @@ import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
 import { cannotLeave, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
 import { readSettings, saveAgents, saveSettings, SETTING_KEYS, SETTINGS, underSettingsLock, type SettingKey } from "../settings/settings.ts";
 import { answers, connect } from "../store/postgres.ts";
-import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning } from "../store/store.ts";
+import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning, type WarningSaid } from "../store/store.ts";
 import type { Tailscale } from "../tailscale.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { asset, esc, refused, t, type Page } from "./html.ts";
@@ -932,7 +932,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         // Only sudo's own word that a password is required makes it the admin password's, which only a person at that
         // machine can give: one warning that says so, until Docker is there (SR16), and a gap line naming the command to
         // run by hand there (GF01). Any other failure is said by its own cause, in plain words, with no command (X03).
-        const admin: Said = { key: "repairAdmin", slots: { Machine: machine, program: { key: "programDocker" } } };
+        const admin: WarningSaid = { key: "repairAdmin", slots: { Machine: machine, program: { key: "programDocker" } } };
         if (failed === "admin") await read((q) => raiseWarning(q, machine, { kind: "needs-admin", subject: DOCKER_NAME, what: admin, todo: { key: "repairNoTodo" }, facts: [] }, clock.now()));
         return await status(failed === "admin" ? installCommandRefusal(byHand, false)! : failed === "agent" ? line("repairDockerLoginItem", { Machine: machine })
           : line("repairDockerFailed", { Machine: machine, cause: line(failed === "missing" ? "repairCauseInstallerMissing" : "repairCauseInstallerFailed") }));

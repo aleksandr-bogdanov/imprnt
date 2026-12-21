@@ -13,7 +13,7 @@ import type { Machine } from "../prerequisites.ts";
 import type { Runner } from "../runner.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
-import { settleWarnings, type Said } from "../store/store.ts";
+import { settleWarnings, type Said, type WarningSaid } from "../store/store.ts";
 import { machineShown } from "../sync/copies.ts";
 import { contentsOf, dumpDatabase, ticksOf, unsentBundles, type Contents } from "./contents.ts";
 import { ARCHIVES, fetchKeys, inUse, keyLeaf, type Archive } from "./keys.ts";
@@ -146,7 +146,7 @@ export async function workOk(sql: SQL, machine: string, work: string, at: Date, 
  * of its own, which the Retry names: a later failure of the same work is another one. `action` keeps a failure of one
  * action apart from another's of the same work.
  */
-export async function workFailed(sql: SQL, s: Settings, machine: string, work: string, reason: Said, at: Date, o: { unreachable?: boolean; notBefore?: string; what?: (w: Work) => Said; args?: Record<string, unknown>; action?: string } = {}): Promise<Work> {
+export async function workFailed(sql: SQL, s: Settings, machine: string, work: string, reason: Said, at: Date, o: { unreachable?: boolean; notBefore?: string; what?: (w: Work) => WarningSaid; args?: Record<string, unknown>; action?: string } = {}): Promise<Work> {
   const name = await machineShown(sql, machine);
   const action = o.action ?? "";
   return await sql.begin(async (tx) => {

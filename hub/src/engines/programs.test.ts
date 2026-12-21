@@ -47,7 +47,9 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   expect(cli.out).toBe(`${missing("OpenCode")}\n`);
   expect((await check(t)).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-missing", "opencode"]]);
   const b = await testBoard(t);
-  expect((await b.get("/")).text).toContain(`OpenCode is not installed on ${t.machine}, so its chats cannot start. Install OpenCode on ${t.machine} from its preset, under Settings, Agent presets.`);
+  const status = (await b.get("/")).text;
+  expect(status).toContain(`OpenCode on ${t.machine}: not installed Install OpenCode on ${t.machine} from its preset, under Settings, Agent presets.`);
+  expect(status).toContain(`OpenCode is not installed on ${t.machine}, so its chats cannot start.`);
   expect((await b.get("/")).text).not.toContain("Claude Code is missing");
   // An old Codex is nothing while no preset uses it; once one does, it is a warning that says to update it.
   t.engines.script({ version: { codex: "codex-cli 0.120.3" } });
@@ -55,8 +57,10 @@ test("[IH16] the engine programs the presets use are checked: a missing or old o
   add(t, CODEX);
   const old = (await check(t, "2026-11-30T10:05:00Z")).findings.find((f) => f.kind === "engine-old")!;
   expect(old.subject).toBe("codex");
-  const oldLine = `Codex 0.120.3 on ${t.machine} is older than the Hub runs, which is 0.163.0 or newer. Update Codex on ${t.machine} from its preset, under Settings, Agent presets.`;
-  expect((await b.get("/")).text).toContain(oldLine);
+  const oldLine = `Codex on ${t.machine}: 0.120.3, older than 0.163.0 Update Codex on ${t.machine} from its preset, under Settings, Agent presets.`;
+  const oldPage = (await b.get("/")).text;
+  expect(oldPage).toContain(oldLine);
+  expect(oldPage).toContain(`Codex 0.120.3 on ${t.machine} is older than the Hub runs, which is 0.163.0 or newer.`);
   // A version that cannot be read is a warning of its own, and the old one stays: the check never saw its cause go.
   t.engines.script({ version: { codex: "codex-cli, version unknown" } });
   expect((await check(t, "2026-11-30T10:07:00Z")).findings.map((f) => [f.kind, f.subject])).toEqual([["engine-unread", "codex"], ["engine-missing", "opencode"]]);

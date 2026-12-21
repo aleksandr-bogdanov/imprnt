@@ -5,6 +5,7 @@ import { joinedTo } from "../machines/joined.ts";
 import type { Home } from "../home.ts";
 import { checkLockKey, settleWarnings, type Finding } from "../store/store.ts";
 import { line, type LineKey } from "../text/catalog.ts";
+import type { WarningLine } from "../text/warning-names.ts";
 import type { Platform, Right } from "./app.ts";
 import { PLATFORM_NAMES } from "./intake.ts";
 import { listed } from "./posts.ts";
@@ -13,7 +14,7 @@ import { openApps } from "./runtime.ts";
 // The bot's rights (IH15): after the install and at every check, every right the bot needs is tested on each platform.
 // Optional Discord features warn independently; their permissions cannot stop ordinary messages (CH09 PC10).
 
-const FEATURES: Partial<Record<Right, LineKey>> = {
+const FEATURES: Partial<Record<Right, WarningLine>> = {
   audit: "rightsAuditWhat", reactions: "rightsReactionsWhat", files: "rightsFilesWhat",
   channels: "rightsChannelsWhat",
   threadsPublic: "rightsThreadsWhat", threadsPrivate: "rightsThreadsWhat", threadsSend: "rightsThreadsWhat",
@@ -23,13 +24,13 @@ const FEATURES: Partial<Record<Right, LineKey>> = {
  * A right missing in one chat's channel or one folder touches only the chats there (IH15): Manage Roles and Manage
  * Channels there are warnings, and only rights missing on the server stop every chat on it.
  */
-const LOCAL_FEATURES: Partial<Record<Right, LineKey>> = { ...FEATURES, roles: "rightsRolesWhat" };
+const LOCAL_FEATURES: Partial<Record<Right, WarningLine>> = { ...FEATURES, roles: "rightsRolesWhat" };
 /**
  * A folder holds no chat to stop: whatever it lacks is a warning for what really fails there (IH15). Hidden, the bot
  * cannot make or move channels in it; without Manage Roles it cannot change the folder's own settings, while each
  * chat's channel keeps its own.
  */
-const FOLDER_FEATURES: Partial<Record<Right, LineKey>> = { view: "rightsFolderHiddenWhat", channels: "rightsChannelsWhat", roles: "rightsFolderRolesWhat" };
+const FOLDER_FEATURES: Partial<Record<Right, WarningLine>> = { view: "rightsFolderHiddenWhat", channels: "rightsChannelsWhat", roles: "rightsFolderRolesWhat" };
 
 export const RIGHT_NAMES: Record<Right, LineKey> = {
   content: "rightContent", view: "rightView", send: "rightSend", documents: "rightDocuments", history: "rightHistory", files: "rightFiles", reactions: "rightReactions", channels: "rightChannels", roles: "rightRoles", audit: "rightAudit",
@@ -97,7 +98,7 @@ export async function botRights(home: Home, sql: SQL): Promise<{ findings: Findi
           const local = m.name ?? named.find((c) => c.place === m.place)?.name;
           const place = serverName ? (local ? `${serverName} · ${local}` : serverName) : local ?? m.place;
           const folder = folders.some(f => f.place === m.place);
-          const features: Partial<Record<Right, LineKey>> = m.archive ? Object.fromEntries(m.rights.map(r => [r, "rightsThreadsWhat"]))
+          const features: Partial<Record<Right, WarningLine>> = m.archive ? Object.fromEntries(m.rights.map(r => [r, "rightsThreadsWhat"]))
             : platform !== "discord" ? {} : m.server ? (stopped ? {} : FEATURES)
             : folder ? FOLDER_FEATURES : LOCAL_FEATURES;
           // One warning per feature: the rights one feature needs are one cause (X35), keyed by that feature's first

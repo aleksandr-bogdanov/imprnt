@@ -6,7 +6,8 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
 import { card, controlHtml, esc, field, fold, kv, lab, layout, layoutNamed, meter, s, section, t, time, toast, type Page } from "./html.ts";
 import { CHAT_ACTIONS, CHAT_NEEDS, CHAT_SLOT, CHAT_SLOW, CHAT_TOOLS } from "./chats.ts";
-import { said } from "../text/said.ts";
+import { fits, said, sentence } from "../text/said.ts";
+import { WARNING_NAMES } from "../text/warning-names.ts";
 import { ONLY_ON_THE_PAGE, link, ln, press, sd } from "./api/parts.ts";
 import type { Control, Item as ItemView, Warning as WarningView } from "./api/types.ts";
 import { pill, toc } from "./html.ts";
@@ -99,13 +100,20 @@ export function historyRowOf(page: Page, w: Said): { event?: "raised" | "seen" |
   const event = HISTORY_EVENTS[w.key];
   const inner = w.slots?.what;
   if (!event || typeof inner !== "object") return { title: sd(page, shown), whole };
-  const what = warningWhat(inner);
-  const names = WARNING_NAMES[what.key];
+  return { event, kind: ln(page, HISTORY_KINDS[w.key]!), whole, ...named(page, warningWhat(inner), historyWords(inner)) };
+}
+
+/**
+ * A warning's name made from the slots of its stored line (BD21): its title and state when the catalog words both as
+ * stored, else its whole line, `whole` as a history row shows it.
+ */
+function named(page: Page, what: Said, whole: Said = what): { title: string; value?: string } {
+  const names = (WARNING_NAMES as Partial<Record<string, readonly [LineKey, LineKey]>>)[what.key];
   const slots = what.slots ? { slots: what.slots } : {};
-  return {
-    event, kind: ln(page, HISTORY_KINDS[w.key]!), whole,
-    ...(names ? { title: capital(sd(page, { key: names[0], ...slots })), value: sd(page, { key: names[1], ...slots }) } : { title: sd(page, historyWords(inner)) }),
-  };
+  if (names && fits({ key: names[0], ...slots }) && fits({ key: names[1], ...slots })) {
+    return { title: sentence({ key: names[0], ...slots }, page.gaps), value: sd(page, { key: names[1], ...slots }) };
+  }
+  return { title: sentence(whole, page.gaps) };
 }
 
 /** A press that did what it said fades; one that did not stays until the page is left. */
@@ -130,20 +138,6 @@ function warningTodo(w: Warning, login: boolean, retry: boolean): Said {
   if (w.todo.key === "programVersionTodo") return { key: "statusProgramTodo", slots: { machine: w.machine, ...w.todo.slots } };
   return w.todo;
 }
-
-/**
- * A warning named by its thing and where it is, then its state in a few words, made from the slots of its stored line
- * (BD21): the stored line's key picks the pair. A warning whose line has none is named by its whole line.
- */
-const WARNING_NAMES: Partial<Record<LineKey, [LineKey, LineKey]>> = {
-  strangerWhat: ["strangerTitle", "strangerValue"], slotsAboveWhat: ["slotsAboveTitle", "slotsAboveValue"], engineMissingWhat: ["engineMissingTitle", "engineMissingValue"],
-  twiceWhat: ["twiceTitle", "twiceValue"], loginBrokenWhat: ["loginBrokenTitle", "loginBrokenValue"], backupActionFailed: ["backupFailedTitle", "backupFailedValue"],
-  statusBackupFailedOnce: ["backupFailedTitle", "backupFailedOnceValue"], lostWhat: ["lostTitle", "lostValue"], syncFailedWhat: ["syncFailedTitle", "syncFailedValue"],
-  harvestFailedWarning: ["harvestFailedTitle", "harvestFailedValue"], harvestBehindWarning: ["harvestFailedTitle", "harvestBehindValue"],
-  harvestBehindWhy: ["harvestFailedTitle", "harvestBehindValue"], lateWhat: ["lateTitle", "lateValue"],
-};
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The step a person takes that no press of the card does, where the todo also names a press. */
 const STEPS: Partial<Record<string, LineKey>> = { stranger: "strangerStep", "lost-message": "lostStep" };
@@ -197,16 +191,13 @@ export function warningOf(page: Page, d: WarningContext, w: Warning, onPage = fa
   const todoLine = sd(page, todo);
   const what = warningWhat(w.what);
   const whatLine = sd(page, what);
-  const names = WARNING_NAMES[what.key];
   const group = controls.length ? 0 : todoLine && !INFO_TODOS.has(todo.key) ? 1 : 2;
   const step = STEPS[w.kind] ? sd(page, { key: STEPS[w.kind]!, ...(what.slots ? { slots: what.slots } : {}) }) : group === 1 ? todoLine : undefined;
   return {
     id: w.key, key: w.key, machine: w.machine, kind: w.kind, raisedAt: new Date(w.raisedAt).toISOString(), checkedAt: new Date(w.checkedAt).toISOString(),
     what: whatLine, todo: todoLine, asOf: ln(page, "checkedAsOf", { machine: w.machine, time: time(page, new Date(w.checkedAt)) }),
     facts: w.facts.map((f) => sd(page, f)),
-    // A title that starts with a slot, such as a backup action's name, still starts a line with a capital.
-    title: names ? capital(sd(page, { key: names[0], ...(what.slots ? { slots: what.slots } : {}) })) : whatLine,
-    ...(names ? { value: sd(page, { key: names[1], ...(what.slots ? { slots: what.slots } : {}) }) } : {}),
+    ...named(page, what),
     ...(step ? { step } : {}),
     group, controls,
   };

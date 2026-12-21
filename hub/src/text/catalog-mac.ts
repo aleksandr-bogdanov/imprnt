@@ -115,6 +115,8 @@ export const MAC_LINES = {
   macSaveAgain: board("Save Again"),
   macClose: board("Close"),
   macMinutes: board("{n} min"),
+  macUnderMinute: board("under 1 min"),
+  macWaiting: board("Waiting"),
   macHours: board("{h} h"),
   macHoursMinutes: board("{h} h {m} min"),
 
@@ -168,6 +170,8 @@ export const MAC_LINES = {
   macUsageHeading: board("Usage"),
   macWindowFiveHours: board("5 hours {percent} percent"),
   macWindowWeek: board("Week {percent} percent"),
+  macWindowNotRead: board("5 hours not read yet"),
+  macWindowNone: board("No limit over 5 hours"),
   macKeySpent: board("{spent}, {period}"),
   macNeedsYouHeading: board("Needs you"),
   macInfoHeading: board("For information"),

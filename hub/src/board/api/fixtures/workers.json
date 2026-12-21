@@ -132,7 +132,7 @@
         "worker": 5,
         "task": "Check which books on the list the library has",
         "chatId": 12,
-        "chat": "Reading list",
+        "chat": "reading-list",
         "setup": "Codex gpt-5.5",
         "machine": "pi",
         "state": "stopped",

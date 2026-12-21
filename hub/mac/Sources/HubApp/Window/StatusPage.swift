@@ -207,15 +207,18 @@ private struct UsageGrid: View {
       ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
         if i > 0 { Divider() }
         GridRow {
-          Button { app.go(.accounts) } label: { Text(verbatim: row.name) }
-            .buttonStyle(.link)
+          VStack(alignment: .leading, spacing: 2) {
+            Button { app.go(.accounts) } label: { Text(verbatim: row.name) }
+              .buttonStyle(.link)
+            if let who = row.who { Text(verbatim: who).font(.caption).foregroundStyle(.secondary) }
+          }
           if let spent = row.spent {
             Text(verbatim: spent).monospacedDigit().gridCellColumns(2)
           } else {
             ForEach(Array(row.windows.enumerated()), id: \.offset) { _, w in window(w) }
           }
         }
-        .contextMenu { CopyButton(text: CopyText.tsv([[row.name] + (row.spent.map { [$0] } ?? row.windows.map(\.line))])) }
+        .contextMenu { CopyButton(text: CopyText.tsv([[row.name] + (row.who.map { [$0] } ?? []) + (row.spent.map { [$0] } ?? row.windows.map(\.line))])) }
       }
     }
     .textSelection(.enabled)
@@ -227,9 +230,11 @@ private struct UsageGrid: View {
         Text(verbatim: w.line).monospacedDigit()
         if w.full { Pill(text: Lines.statusNearlyFull) }
       }
-      ProgressView(value: w.used, total: 100)
-        .tint(w.full ? .orange : nil)
-        .frame(width: 160)
+      if let used = w.used {
+        ProgressView(value: used, total: 100)
+          .tint(w.full ? .orange : nil)
+          .frame(width: 160)
+      }
       if let at = w.resetsAt {
         Text(verbatim: Lines.macResets(time: app.formats.time(at))).font(.caption).foregroundStyle(.secondary)
           .help(app.formats.full(at))

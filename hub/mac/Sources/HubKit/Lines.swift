@@ -96,6 +96,8 @@ public enum Lines {
   public static let macSaveAgain = "Save Again"
   public static let macClose = "Close"
   public static func macMinutes(n: String) -> String { "\(n) min" }
+  public static let macUnderMinute = "under 1 min"
+  public static let macWaiting = "Waiting"
   public static func macHours(h: String) -> String { "\(h) h" }
   public static func macHoursMinutes(h: String, m: String) -> String { "\(h) h \(m) min" }
   public static let macColEngine = "Engine"
@@ -143,6 +145,8 @@ public enum Lines {
   public static let macUsageHeading = "Usage"
   public static func macWindowFiveHours(percent: String) -> String { "5 hours \(percent) percent" }
   public static func macWindowWeek(percent: String) -> String { "Week \(percent) percent" }
+  public static let macWindowNotRead = "5 hours not read yet"
+  public static let macWindowNone = "No limit over 5 hours"
   public static func macKeySpent(spent: String, period: String) -> String { "\(spent), \(period)" }
   public static let macNeedsYouHeading = "Needs you"
   public static let macInfoHeading = "For information"
@@ -223,4 +227,5 @@ public enum Lines {
   public static let chatsColLast = "Last message"
   public static let chatsArchived = "Archived"
   public static let chatStop = "Stop"
+  public static func statusQuotaWho(person: String) -> String { "\(person)'s own login" }
 }

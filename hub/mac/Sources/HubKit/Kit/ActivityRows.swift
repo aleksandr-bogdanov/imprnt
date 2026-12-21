@@ -76,7 +76,8 @@ extension ActivityRow {
   init(work w: WorkRow) {
     let running = w.endedAt == nil && [.waiting, .working].contains(w.state)
     // At work and done are the normal states, for a worker and a council alike.
-    let state = [.working, .done].contains(w.state) ? nil : w.stateLine
+    // A state beside a task is one word, so the task keeps its room; the inspector has the Board's whole line.
+    let state = [.working, .done].contains(w.state) ? nil : w.state == .waiting ? Lines.macWaiting : w.stateLine
     self.init(id: w.id, kind: w.kind == .council ? .council : .worker, at: w.startedAt, endedAt: w.endedAt, what: w.task, state: state,
               bad: w.state == .failed, chat: w.chat, chatId: w.chatId, machine: w.machine ?? "", cost: w.cost, running: running,
               controls: w.controls, work: w)

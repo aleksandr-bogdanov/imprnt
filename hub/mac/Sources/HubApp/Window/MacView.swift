@@ -22,6 +22,8 @@ struct HubProgramsPage: View {
       if let said = app.servicesSaid { NoticeLine(notice: Notice(code: .invalid, said: said, stays: true)).padding(8) }
     }
     .navigationTitle(Lines.macPrograms)
+    // Which Hub this Mac runs, as the window says it: main or added, or none.
+    .navigationSubtitle(s?.kindLine ?? "")
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         // Start while any program is stopped, Stop while any runs: a Hub half up offers both.

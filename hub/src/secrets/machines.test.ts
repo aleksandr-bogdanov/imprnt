@@ -164,7 +164,9 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
     "Whoever has it may use them: the Hub already ended the vault copies key and the database password, replace the openrouter key at its provider and sign the Codex plan login out at its provider.";
   const shown = (await warnings(x.h.sql)).filter((w) => w.kind === "secrets-gone");
   expect(shown.map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([line]);
-  expect((await x.board.get("/")).text).toContain(line);
+  const page = (await x.board.get("/")).text;
+  expect(page).toContain("Secrets on Attic: machine lost Whoever has it may use them");
+  expect(page).toContain(line.split(". Whoever")[0]!);
   // One line in each person's General.
   await x.run(3);
   for (const person of [x.mara.id, sam.id]) {

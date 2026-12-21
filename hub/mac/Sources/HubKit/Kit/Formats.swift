@@ -77,6 +77,7 @@ public struct Formats: Sendable {
 
   /// A duration in whole minutes, with hours once it reaches one: "4 min", "2 h 10 min", "3 h".
   public static func duration(_ seconds: Double) -> String {
+    if seconds < 30 { return Lines.macUnderMinute }
     let minutes = Int((seconds / 60).rounded())
     let (h, m) = (minutes / 60, minutes % 60)
     if h == 0 { return Lines.macMinutes(n: String(m)) }

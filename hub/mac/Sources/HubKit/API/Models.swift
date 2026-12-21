@@ -189,10 +189,11 @@ public struct Fact: Decodable, Sendable, Hashable, Identifiable {
 /// A provider's use: a plan's windows, or a key's spend over the Spend period in US dollars (null: no price recorded).
 public struct ProviderUsage: Decodable, Sendable, Hashable {
   public struct Window: Decodable, Sendable, Hashable {
-    public var window: String; public var used: Double; public var resetsAt: String?; public var personId: Int?
+    /// `used` is nil while the window has not been read; `absent` when the plan has no such window.
+    public var window: String; public var used: Double?; public var absent: Bool; public var resetsAt: String?; public var personId: Int?; public var person: String?
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
-      window = c.string("window"); used = c.value("used", 0); resetsAt = c.optional("resetsAt"); personId = c.optional("personId")
+      window = c.string("window"); used = c.optional("used"); absent = c.value("absent", false); resetsAt = c.optional("resetsAt"); personId = c.optional("personId"); person = c.optional("person")
     }
   }
   public var kind: String

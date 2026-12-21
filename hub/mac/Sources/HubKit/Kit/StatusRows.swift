@@ -42,13 +42,15 @@ public struct NeedRow: Identifiable, Hashable, Sendable {
 public struct UsageRow: Identifiable, Hashable, Sendable {
   public struct Window: Hashable, Sendable {
     public var line: String
-    /// Percent used, 0 to 100.
-    public var used: Double
+    /// Percent used, 0 to 100; nil while not read.
+    public var used: Double?
     public var full: Bool
     public var resetsAt: String?
   }
   public var id: String
   public var name: String
+  /// Whose own login the windows are, when not the household's.
+  public var who: String?
   public var windows: [Window]
   /// A key's spend in words; nil for a plan.
   public var spent: String?
@@ -93,26 +95,37 @@ extension StatusView {
   /// The warnings that only inform.
   public var forInformation: [NeedRow] { (warnings?.info ?? []).map(NeedRow.init(warning:)) }
 
-  /// Each plan with its windows and each key with its spend over the Spend period.
+  /// Each plan with its windows, a row per login, the household's first; each key with its spend over the Spend period.
   public func usage(_ f: Formats) -> [UsageRow] {
-    (providers?.items ?? []).map { p in
+    (providers?.items ?? []).flatMap { p -> [UsageRow] in
       let u = p.usage
-      let windows = (u?.windows ?? []).compactMap { w -> UsageRow.Window? in
-        let percent = String(Int(w.used.rounded()))
+      let window = { (w: ProviderUsage.Window) -> UsageRow.Window? in
+        guard let used = w.used else {
+          return w.window == "fiveHours" ? UsageRow.Window(line: w.absent ? Lines.macWindowNone : Lines.macWindowNotRead, used: nil, full: false, resetsAt: nil) : nil
+        }
+        let percent = String(Int(used.rounded()))
         let line: String
         switch w.window {
         case "fiveHours": line = Lines.macWindowFiveHours(percent: percent)
         case "week": line = Lines.macWindowWeek(percent: percent)
         default: return nil
         }
-        return UsageRow.Window(line: line, used: min(max(w.used, 0), 100), full: w.used >= nearlyFull, resetsAt: w.resetsAt)
+        return UsageRow.Window(line: line, used: min(max(used, 0), 100), full: used >= nearlyFull, resetsAt: w.resetsAt)
       }
-      var spent: String?
       if u?.kind == "key" {
         let amount = u?.spent.map(f.amount) ?? Lines.macNoPrice
-        spent = costs?.period.map { Lines.macKeySpent(spent: amount, period: $0) } ?? amount
+        return [UsageRow(id: p.id, name: p.title, windows: [], spent: costs?.period.map { Lines.macKeySpent(spent: amount, period: $0) } ?? amount)]
       }
-      return UsageRow(id: p.id, name: p.title, windows: windows, spent: spent)
+      let all = u?.windows ?? []
+      // A Board that names no window at all has read none.
+      if all.isEmpty { return [UsageRow(id: p.id, name: p.title, windows: [UsageRow.Window(line: Lines.macWindowNotRead, used: nil, full: false, resetsAt: nil)])] }
+      var logins: [Int?] = []
+      for w in all where !logins.contains(w.personId) { logins.append(w.personId) }
+      return logins.map { id in
+        let mine = all.filter { $0.personId == id }
+        return UsageRow(id: id.map { "\(p.id)/\($0)" } ?? p.id, name: p.title, who: mine.first?.person.map { Lines.statusQuotaWho(person: $0) },
+                        windows: mine.compactMap(window), spent: nil)
+      }
     }
   }
 

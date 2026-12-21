@@ -14,7 +14,7 @@ import { checkAndHold, problemWords } from "../zone/turn-line.ts";
 import type { Finding } from "../store/store.ts";
 import "../zone/share.ts";
 import { line } from "../text/catalog.ts";
-import { said } from "../text/said.ts";
+import { said, sentence } from "../text/said.ts";
 import { brokenCopy, copyWords, type ObserveDeps, type Observer } from "./observe.ts";
 import type { Tried } from "./repair.ts";
 
@@ -160,7 +160,7 @@ export const divergedObserver: Observer = {
         kind: "copy-diverged", part: c.id, permission: "vaultSync" as const, partName: name,
         problem: { key: "problemDiverged" as const, slots: { vault: name, machine } },
         repair: { key: "repairMergeCopy" as const, slots: { vault: name } },
-        run: () => mergeBothWays(d, c, said(name), machine),
+        run: () => mergeBothWays(d, c, sentence(name), machine),
       });
     }
     return out;
@@ -183,7 +183,7 @@ type Go = { commit: string; from: string } | { need: { path: string; key: string
  * copy as it was and the vault free: a go that meets a clash it has no merge for yet puts the copy back, the agent
  * merges it, and the next go uses that merge.
  */
-async function mergeBothWays(d: ObserveDeps, c: Copy, name: string, machine: string): Promise<Tried> {
+async function mergeBothWays(d: ObserveDeps, c: Copy, Vault: string, machine: string): Promise<Tried> {
   const fail: Tried = { ok: false, cause: { key: "repairCauseUnfinished" } };
   const merge: Tried = { ok: false, cause: { key: "repairCauseMerge" } };
   if (inHome(d.home, c.path) !== "ok") return fail;
@@ -237,7 +237,7 @@ async function mergeBothWays(d: ObserveDeps, c: Copy, name: string, machine: str
     // One line with Undo, for its one commit: the notes it changed, as the copies it was merged with see them.
     const notes = (await g(["diff", "--name-only", go.from, go.commit])).out.split("\n").filter(Boolean);
     const people = c.kind === "zone" ? (await d.sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id)) : [c.person];
-    const shows = line("repairCopyMerged", { Vault: name.charAt(0).toUpperCase() + name.slice(1), machine });
+    const shows = line("repairCopyMerged", { Vault, machine });
     for (const person of people) {
       const chat = await entryChat(d.sql, person);
       if (!chat) continue;

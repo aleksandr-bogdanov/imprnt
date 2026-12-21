@@ -2,7 +2,7 @@ import type { Repair, Tried } from "../repair/repair.ts";
 import type { Looked, Observer } from "../repair/observe.ts";
 import { joinedTo } from "../machines/joined.ts";
 import { readSettings } from "../settings/settings.ts";
-import type { Finding, Said } from "../store/store.ts";
+import type { Finding, WarningSaid } from "../store/store.ts";
 import { machineShown } from "../sync/copies.ts";
 import { dockerState } from "./docker.ts";
 import { aimed, apiOf, dashboardsDue, datasourceSettings, differences, grafanaAt, importSaved, installGrafana, keepSaved, readerBehind, keepZone, queryFindings, syncDashboards, type Difference, type GrafanaDeps } from "./grafana.ts";
@@ -28,7 +28,7 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       const machine = await machineShown(o.sql, o.machine);
       const s = readSettings(o.home.settings).settings;
       const findings: Finding[] = [];
-      const warn = (kind: string, what: Said) => findings.push({ kind, subject: "", what, todo: { key: "repairNoTodo" }, facts: [] });
+      const warn = (kind: string, what: WarningSaid) => findings.push({ kind, subject: "", what, todo: { key: "repairNoTodo" }, facts: [] });
       const state = await dockerState(d);
       if (state === "missing") warn("grafana-no-docker", { key: "grafanaNoDocker", slots: { machine } });
       if (state === "denied") warn("grafana-docker-denied", { key: "grafanaDockerDenied", slots: { machine } });

@@ -273,7 +273,7 @@ test("[BD69][BD70] beside its lines, the API carries the values behind them, for
   expect(costs.atApi).toBeGreaterThan(0);
   expect(typeof status.gaps).toBe("number");
   const usage = status.providers!.items.map((p) => p.usage!);
-  expect(usage.some((u) => u.kind === "plan" && u.windows!.some((w) => w.window === "fiveHours" && w.used > 0))).toBe(true);
+  expect(usage.some((u) => u.kind === "plan" && u.windows!.some((w) => w.window === "fiveHours" && (w.used ?? 0) > 0))).toBe(true);
   expect(usage.some((u) => u.kind === "key" && typeof u.spent === "number")).toBe(true);
 }, SLOW);
 

@@ -144,7 +144,7 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
   const bike = await chat(sam, "discord", "Bike repair", CODEX, { state: "archived", ago: 80 * DAY, folder: archiveFolder.id });
   const piano = await chat(robin, "discord", "Piano practice", OPENCODE, { ago: 33 * DAY, machine: "mac" });
   const flat = await chat(robin, "discord", "Flat move", CLAUDE, { state: "archived", ago: 90 * DAY, folder: archiveFolder.id });
-  const reading = await chat(robin, "telegram", "Reading list", CODEX, { ago: 15 * DAY });
+  const reading = await chat(robin, "telegram", "reading-list", CODEX, { ago: 15 * DAY });
   const birthday = await chat(robin, "discord", "Birthday ideas", CLAUDE, { ago: 0 });
 
   // ---- History and spend: messages with every stamp, an answer, and a turn with its tokens and cost ----
@@ -331,8 +331,18 @@ export async function seedApiExtras(t: TestHome, sql: SQL): Promise<void> {
   await sql`update chats set gone_at = ${new Date(now.getTime() - 6 * HOUR)} where person = ${robin} and platform = 'discord' and (general or name = 'Piano practice')`;
   const recipes = Number((await sql`select id from chats where name = 'Recipes'` as { id: number }[])[0]!.id);
   // A sync that keeps failing, which offers Fix with an agent (SR20).
-  await raiseWarning(sql, "mac", { kind: "sync-failed", subject: "notes", what: { key: "syncFailedWhat", slots: { vault: D.sam, machine: D.macName } },
+  await raiseWarning(sql, "mac", { kind: "sync-failed", subject: "notes", what: { key: "syncFailedWhat", slots: { vault: { key: "syncVaultName", slots: { person: D.sam } }, machine: D.macName } },
     todo: { key: "syncFailedTodo", slots: { reason: D.syncWhy } }, facts: [] }, new Date(now.getTime() - 50 * MIN));
+  // A chat named in lower case behind on its harvest, whose name its warning keeps as written (BD21), and a vault with
+  // problems that need judgement.
+  const reading = (await sql`select id, name from chats where name = 'reading-list'` as { id: number; name: string }[])[0]!;
+  await raiseWarning(sql, t.machine, { kind: "harvest-behind", subject: String(reading.id), what: { key: "harvestBehindWarning", slots: { chat: reading.name, age: "4 days" } },
+    todo: { key: "harvestBehindTodo", slots: { chat: reading.name } }, facts: [] }, new Date(now.getTime() - 2 * HOUR));
+  await raiseWarning(sql, t.machine, { kind: "vault-broken", subject: `vault:${robin}`, what: { key: "repairVaultBroken", slots: { vault: { key: "repairVaultOf", slots: { person: D.robin } }, n: 12 } },
+    todo: { key: "repairNoTodo" }, facts: [] }, new Date(now.getTime() - 26 * HOUR));
+  // History an older Hub stored with a wording that had no chat, and a line from a newer Hub this catalog lacks (BD25).
+  await sql`insert into history (at, level, what) values (${new Date(now.getTime() - 5 * DAY)}, 'warning', ${{ key: "historyRaised", slots: { what: { key: "harvestBehindWarning", slots: { age: "3 days" } } } }})`;
+  await sql`insert into history (at, level, what) values (${new Date(now.getTime() - 6 * DAY)}, 'info', ${{ key: "lineFromANewerHub", slots: { chat: "reading-list" } }})`;
   await sql`insert into posts (chat, kind, text, stored_at, next_try_at, delivered_at) values (${recipes}, 'secretShown', 'The OpenRouter key was shown here, as Sam asked.', ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)})`;
 }
 

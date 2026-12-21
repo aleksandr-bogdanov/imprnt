@@ -15,7 +15,7 @@ import { hubVersion } from "../machines/machines.ts";
 import type { Machine } from "../prerequisites.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
-import type { Finding, Said } from "../store/store.ts";
+import type { Finding, Said, WarningSaid } from "../store/store.ts";
 import { shownTime } from "../chat/turns.ts";
 import { machineShown } from "../sync/copies.ts";
 import type { Tailscale } from "../tailscale.ts";
@@ -291,7 +291,7 @@ export async function differences(d: GrafanaDeps, s: Settings, at: GrafanaAt): P
  * holds it, the one its own front has or the next free one after it (GF16). A reason when the address is not this
  * machine's Tailscale address.
  */
-async function where(d: GrafanaDeps, s: Settings): Promise<{ at: GrafanaAt; other: boolean } | { refused: Said } | null> {
+async function where(d: GrafanaDeps, s: Settings): Promise<{ at: GrafanaAt; other: boolean } | { refused: WarningSaid } | null> {
   const own = await d.tailscale.address();
   if (own === null) return null;
   if (s.grafanaAddress !== null && s.grafanaAddress !== own) return { refused: { key: "grafanaNotTailscale", slots: { address: s.grafanaAddress } } };
@@ -365,7 +365,7 @@ export async function installGrafana(d: GrafanaDeps, again: ("grafana" | "front"
 }
 
 /** Where Grafana is to answer now and whether its names are its own, for the check: what `installGrafana` would aim at. */
-export async function aimed(d: GrafanaDeps): Promise<{ at: GrafanaAt } | { refused: Said } | { taken: true } | null> {
+export async function aimed(d: GrafanaDeps): Promise<{ at: GrafanaAt } | { refused: WarningSaid } | { taken: true } | null> {
   const foreign = await taken(d);
   if (foreign === null) return null;
   if (foreign) return { taken: true };

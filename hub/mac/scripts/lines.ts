@@ -12,7 +12,7 @@ import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
  * the list is read, and Stop, which Activity's toolbar shows before a row is picked.
  */
 const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading",
-  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop"];
+  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop", "statusQuotaWho"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");
 

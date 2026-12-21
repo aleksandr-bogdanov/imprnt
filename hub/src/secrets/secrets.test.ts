@@ -381,7 +381,9 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
     `the openrouter key on ${h.t.machine} cannot be read: its file is not there. Set it again under Settings, Keys and logins.`,
     "voice notes needs the deepgram key, which is not set. Set it under Settings, Keys and logins.",
   ]);
-  expect((await b.get("/")).text).toContain("Telegram needs the Telegram bot token, which is not set. Set it under Settings, Keys and logins.");
+  const page = (await b.get("/")).text;
+  expect(page).toContain("Telegram: the Telegram bot token not set Set it under Settings, Keys and logins.");
+  expect(page).toContain("Telegram needs the Telegram bot token, which is not set.");
   // The apps open without the unreadable one, and the Secrets page still lists every secret.
   expect(Object.keys(await openApps(h.t.home, h.sql))).toEqual([]);
   expect((await b.get("/secrets")).text).toContain(`the Discord bot token · Household · on ${h.t.machine}`);

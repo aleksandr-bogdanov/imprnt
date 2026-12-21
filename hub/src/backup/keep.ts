@@ -1,6 +1,6 @@
 import type { SQL } from "bun";
 import { readSettings, type Settings } from "../settings/settings.ts";
-import type { Said } from "../store/store.ts";
+import type { Said, WarningSaid } from "../store/store.ts";
 import { FULL_NAME, ownConnection, partsOf, rclone, remoteSize, remoteSum, restic, shownTime, statusPath, workFailed, workOk, type BackupDeps, type Dest, type Work } from "./copy.ts";
 import { ARCHIVES, inUse, type Archive } from "./keys.ts";
 
@@ -171,7 +171,7 @@ async function remove(d: BackupDeps, signal?: AbortSignal): Promise<Removal> {
 }
 
 /** The removal's failure as the Backup page says it (BK32). */
-export function removalLine(s: Settings, w: Work): Said {
+export function removalLine(s: Settings, w: Work): WarningSaid {
   return {
     key: "backupRemovalFailed",
     slots: {

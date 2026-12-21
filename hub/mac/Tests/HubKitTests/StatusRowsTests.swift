@@ -36,6 +36,18 @@ import Testing
     #expect(usage.first { $0.id == "provider:codex" }?.windows.map(\.full) == [false, true])
     #expect(usage.first { $0.id == "provider:key-openrouter" }?.spent == Lines.macKeySpent(spent: "US$0.03", period: "7 days"))
     #expect(v.costTotals(f) == Lines.macCostTotals(spent: "US$0.03", atApi: "US$2.00"))
+    // A person's own login is a row of its own, named as theirs, and a window not read yet says so.
+    let own = try #require(usage.first { $0.id == "provider:codex/2" })
+    #expect(own.who == Lines.statusQuotaWho(person: "Robin") && own.windows.map(\.line) == [Lines.macWindowNotRead] && own.windows[0].used == nil)
+  }
+
+  @Test func aPlanWhoseWindowsNoBoardReadSaysSo() throws {
+    var v = try status()
+    var items = try #require(v.providers?.items)
+    let i = try #require(items.firstIndex { $0.id == "provider:claude-code" })
+    items[i].usage?.windows = []
+    v.providers?.items = items
+    #expect(v.usage(f).first { $0.id == "provider:claude-code" }?.windows.map(\.line) == [Lines.macWindowNotRead])
   }
 
   @Test func machinesSideBySideWithShortValuesAndNoFactNobodyRecorded() throws {
@@ -71,9 +83,9 @@ import Testing
     let failed = try #require(a.earlier.first { $0.id == "worker:4" })
     #expect(failed.state == "Failed" && failed.bad && !failed.running)
     #expect(failed.took(now: f.now).map(Formats.duration) == "2 min")
-    #expect(a.running.first { $0.id == "worker:2" }?.state == "Waiting to start")
+    #expect(a.running.first { $0.id == "worker:2" }?.state == Lines.macWaiting)
     // A history line about a warning names what happened to it as its kind, and the warning by title and state.
-    let raised = try #require(a.earlier.first { $0.id == "history:18" })
+    let raised = try #require(a.earlier.first { $0.id.hasPrefix("history:") && $0.what.hasPrefix("Recipes harvest") })
     #expect(raised.kind == .warning && raised.what == "Recipes harvest: Vault Check could not finish")
     #expect(a.earlier.contains { $0.kind == .seen } && a.earlier.contains { $0.kind == .cleared })
     #expect(ActivityRow.Show.agents.keeps(.council) && !ActivityRow.Show.agents.keeps(.warning) && ActivityRow.Show.events.keeps(.cleared))

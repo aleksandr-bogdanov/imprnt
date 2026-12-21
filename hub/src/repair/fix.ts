@@ -134,7 +134,8 @@ async function localFixes(d: FixDeps): Promise<void> {
   for (const f of open) {
     if (d.signal?.aborted) return;
     if (f.state === "approved") { await runApproved(d, f); continue; }
-    const problem = said(f.problem);
+    // The offer's line punctuates the problem itself, as it does the plan.
+    const problem = said(f.problem).replace(/[.\s]+$/, "");
     const people = f.owner !== null ? [f.owner] : (await d.sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
     const first = await entryChat(d.sql, people[0]!);
     if (!first) continue;

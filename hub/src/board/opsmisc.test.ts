@@ -22,7 +22,7 @@ async function ready() {
 test("[X19] a local warning shows its own checked time beside a newer overall check", async () => {
   const { t, b } = await ready();
   const sql = connect(t.home, ADMIN_LOGIN); onDone(() => sql.close());
-  await raiseWarning(sql, t.machine, { kind: "lost-message", subject: "example", what: { key: "causeUnknown" }, todo: { key: "causeUnknown" }, facts: [] }, new Date("2026-11-29T08:13:00Z"));
+  await raiseWarning(sql, t.machine, { kind: "lost-message", subject: "example", what: { key: "lostWhat", slots: { kind: "A voice note", person: "Mara", chat: "kitchen", how: "lost" } }, todo: { key: "causeUnknown" }, facts: [] }, new Date("2026-11-29T08:13:00Z"));
   const text = (await b.get("/")).text;
   expect(text.split("Warnings")[1]!.split("Replies that stopped halfway")[0]).toContain("29 Nov 2026");
   expect(text).toContain("30 Nov 2026");

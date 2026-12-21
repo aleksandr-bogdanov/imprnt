@@ -3,7 +3,7 @@ import type { Home } from "../home.ts";
 import type { MachineRow } from "../machines/machines.ts";
 import { listed, toGeneral } from "../chat/posts.ts";
 import { readSettings } from "../settings/settings.ts";
-import { raiseIn, type Said } from "../store/store.ts";
+import { raiseIn, type Said, type WarningSaid } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
 import { entries } from "./list.ts";
 import { kindOf } from "./store.ts";
@@ -52,7 +52,7 @@ export async function goneWarning(tx: SQL, row: MachineRow, held: Held, at: Date
   const main = (await tx`select machine from machines where kind = 'main' limit 1` as { machine: string }[])[0]?.machine ?? row.machine;
   const secrets = listed(held.all);
   const todo = todoOf(held);
-  const what: Said = { key: "secretGoneWhat", slots: { machine: row.name, secrets } };
+  const what: WarningSaid = { key: "secretGoneWhat", slots: { machine: row.name, secrets } };
   if (!(await raiseIn(tx, main, { kind: "secrets-gone", subject: row.machine, what, todo: { key: "secretGoneTodo", slots: { todo } }, facts: [] }, at))) return;
   for (const p of await tx`select id from people order by id` as { id: number }[]) {
     await toGeneral(tx, {}, Number(p.id), "lineSecretsGone", { machine: row.name, secrets, todo }, at);

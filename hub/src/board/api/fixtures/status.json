@@ -91,7 +91,7 @@
                   "2"
                 ],
                 "version": [
-                  "0ac5bdeb4c56d4cd"
+                  "93b3088786afed40"
                 ],
                 "from": [
                   "status"
@@ -129,7 +129,7 @@
                   "4"
                 ],
                 "version": [
-                  "0ac5bdeb4c56d4cd"
+                  "93b3088786afed40"
                 ],
                 "from": [
                   "status"
@@ -193,6 +193,35 @@
           ]
         },
         {
+          "id": "pi/vault-broken:vault:2",
+          "key": "pi/vault-broken:vault:2",
+          "machine": "pi",
+          "kind": "vault-broken",
+          "raisedAt": "2026-12-11T16:40:00.000Z",
+          "checkedAt": "2026-12-11T16:40:00.000Z",
+          "what": "Vault Check found 12 problems in Robin's vault that need judgement",
+          "todo": "",
+          "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 17:40",
+          "facts": [],
+          "title": "Robin's vault",
+          "value": "12 problems",
+          "group": 0,
+          "controls": [
+            {
+              "id": "fix",
+              "type": "press",
+              "label": "Fix with an agent",
+              "path": "/fix",
+              "fields": {
+                "key": [
+                  "pi/vault-broken:vault:2"
+                ]
+              },
+              "style": "default"
+            }
+          ]
+        },
+        {
           "id": "mac/login-broken:claude-code/household/mac",
           "key": "mac/login-broken:claude-code/household/mac",
           "machine": "mac",
@@ -252,11 +281,35 @@
                   "daily"
                 ],
                 "attempt": [
-                  "3003a16b-f99e-4725-b2d8-9735a20ebc02"
+                  "7bdb0d0b-19b2-4af6-8fbf-64be927cb537"
                 ]
               },
               "style": "default",
               "timeout": 2100
+            }
+          ]
+        },
+        {
+          "id": "pi/harvest-behind:12",
+          "key": "pi/harvest-behind:12",
+          "machine": "pi",
+          "kind": "harvest-behind",
+          "raisedAt": "2026-12-12T16:40:00.000Z",
+          "checkedAt": "2026-12-12T16:40:00.000Z",
+          "what": "reading-list: not harvested for 4 days",
+          "todo": "Open reading-list on the Board.",
+          "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 17:40",
+          "facts": [],
+          "title": "reading-list harvest",
+          "value": "not harvested for 4 days",
+          "group": 0,
+          "controls": [
+            {
+              "id": "open",
+              "type": "link",
+              "label": "Open",
+              "path": "/chats/12#harvest",
+              "browser": false
             }
           ]
         },
@@ -299,11 +352,11 @@
           "kind": "sync-failed",
           "raisedAt": "2026-12-12T17:50:00.000Z",
           "checkedAt": "2026-12-12T17:50:00.000Z",
-          "what": "Sam failed to sync on mac.",
+          "what": "Sam's vault failed to sync on mac.",
           "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
           "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
           "facts": [],
-          "title": "Sam vault sync on mac",
+          "title": "Sync of Sam's vault on mac",
           "value": "did not sync",
           "group": 0,
           "controls": [
@@ -376,7 +429,7 @@
     },
     "asks": [
       {
-        "id": "join:c6cb4ee8-a609-41f2-9258-3c22340ed87b",
+        "id": "join:faa41c4b-1546-4d62-8aad-5b14c2c60664",
         "title": "studio wants to join",
         "name": "studio",
         "value": "wants to join",
@@ -394,7 +447,7 @@
                 "studio"
               ],
               "request": [
-                "c6cb4ee8-a609-41f2-9258-3c22340ed87b"
+                "faa41c4b-1546-4d62-8aad-5b14c2c60664"
               ]
             },
             "style": "primary"
@@ -409,7 +462,7 @@
                 "studio"
               ],
               "request": [
-                "c6cb4ee8-a609-41f2-9258-3c22340ed87b"
+                "faa41c4b-1546-4d62-8aad-5b14c2c60664"
               ]
             },
             "style": "danger",
@@ -509,6 +562,13 @@
                 "window": "week",
                 "used": 96,
                 "resetsAt": "2026-12-13T18:40:00.000Z"
+              },
+              {
+                "window": "fiveHours",
+                "used": null,
+                "resetsAt": null,
+                "personId": 2,
+                "person": "Robin"
               }
             ]
           }
@@ -685,7 +745,7 @@
         },
         {
           "id": "cost:12",
-          "title": "Reading list: 0.02 dollars at API prices",
+          "title": "reading-list: 0.02 dollars at API prices",
           "controls": []
         },
         {
@@ -733,7 +793,7 @@
     "history": {
       "rows": [
         {
-          "id": "history:18",
+          "id": "history:22",
           "at": "2026-12-12T18:40:00.000Z",
           "time": "12 Dec 2026 at 19:40",
           "event": "raised",
@@ -756,8 +816,17 @@
           "time": "12 Dec 2026 at 18:50",
           "event": "raised",
           "kind": "Warning:",
-          "title": "Sam vault sync on mac",
+          "title": "Sync of Sam's vault on mac",
           "value": "did not sync"
+        },
+        {
+          "id": "history:18",
+          "at": "2026-12-12T16:40:00.000Z",
+          "time": "12 Dec 2026 at 17:40",
+          "event": "raised",
+          "kind": "Warning:",
+          "title": "reading-list harvest",
+          "value": "not harvested for 4 days"
         },
         {
           "id": "history:3",
@@ -796,6 +865,15 @@
           "value": "not one of the household"
         },
         {
+          "id": "history:19",
+          "at": "2026-12-11T16:40:00.000Z",
+          "time": "11 Dec 2026 at 17:40",
+          "event": "raised",
+          "kind": "Warning:",
+          "title": "Robin's vault",
+          "value": "12 problems"
+        },
+        {
           "id": "history:9",
           "at": "2026-12-11T12:40:00.000Z",
           "time": "11 Dec 2026 at 13:40",
@@ -830,6 +908,20 @@
           "kind": "Warning:",
           "title": "Chats on pi",
           "value": "set to 6, 4 fit"
+        },
+        {
+          "id": "history:20",
+          "at": "2026-12-07T18:40:00.000Z",
+          "time": "7 Dec 2026 at 19:40",
+          "event": "raised",
+          "kind": "Warning:",
+          "title": "An entry from another Hub version"
+        },
+        {
+          "id": "history:21",
+          "at": "2026-12-06T18:40:00.000Z",
+          "time": "6 Dec 2026 at 19:40",
+          "title": "An entry from another Hub version"
         },
         {
           "id": "history:5",

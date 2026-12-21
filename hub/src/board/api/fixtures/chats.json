@@ -382,7 +382,7 @@
           {
             "id": "chat:12",
             "chat": 12,
-            "name": "Reading list",
+            "name": "reading-list",
             "person": "Robin",
             "platform": "Telegram",
             "state": {
@@ -1005,7 +1005,7 @@
       {
         "id": "chat:12",
         "chat": 12,
-        "name": "Reading list",
+        "name": "reading-list",
         "person": "Robin",
         "platform": "Telegram",
         "state": {

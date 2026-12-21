@@ -197,9 +197,11 @@ export async function usageOf(sql: SQL, read: Read, now: Date): Promise<Usage[]>
       const rows = await sql`select name, used, resets_at, absent from windows where engine = ${p.engine} and login = ${login}` as { name: string; used: number | null; resets_at: Date | null; absent: boolean }[];
       // A reading counts until its window resets, as the card's rows read it (LG17 LG18).
       const live = rows.filter((r) => !r.absent && r.used !== null && (r.resets_at === null || new Date(r.resets_at) > now));
-      const person = login === HOUSEHOLD_LOGIN ? {} : { personId: Number(login.replace("person-", "")) };
+      const person = login === HOUSEHOLD_LOGIN ? {} : { personId: Number(login.replace("person-", "")), person: await personOf(sql, login) };
       const five = live.find((r) => r.name === "five_hour");
+      // The five-hour window always has its row, as on the card: its reading, or none yet, or none in this plan.
       if (five) windows.push({ window: "fiveHours", used: Number(five.used), resetsAt: five.resets_at ? new Date(five.resets_at).toISOString() : null, ...person });
+      else windows.push({ window: "fiveHours", used: null, ...(rows.some((r) => r.name === "five_hour" && r.absent) ? { absent: true as const } : {}), resetsAt: null, ...person });
       const week = live.filter((r) => r.name.startsWith("seven_day")).sort((x, y) => Number(y.used) - Number(x.used))[0];
       if (week) windows.push({ window: "week", used: Number(week.used), resetsAt: week.resets_at ? new Date(week.resets_at).toISOString() : null, ...person });
     }

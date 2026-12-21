@@ -31,6 +31,7 @@ import Testing
 
   @Test func durationsAndAmounts() {
     #expect(Formats.duration(240) == "4 min")
+    #expect(Formats.duration(25) == Lines.macUnderMinute)
     #expect(Formats.duration(2 * 3600 + 600) == "2 h 10 min")
     #expect(Formats.duration(3 * 3600) == "3 h")
     // British English whatever this Mac's region.

@@ -16,7 +16,7 @@ import { botRights } from "./chat/rights.ts";
 import type { Machine } from "./prerequisites.ts";
 import { readSettings } from "./settings/settings.ts";
 import { answers, connect } from "./store/postgres.ts";
-import { checkLockKey, recordCheck, warningKey, type Finding, type Outage, type Said } from "./store/store.ts";
+import { checkLockKey, recordCheck, warningKey, type Finding, type Outage, type Said, type WarningSaid } from "./store/store.ts";
 import type { Tailscale } from "./tailscale.ts";
 import { line, type Line } from "./text/catalog.ts";
 import { slotCount } from "./slots/slots.ts";
@@ -60,7 +60,7 @@ export interface CheckResult {
   reason?: Line;
 }
 
-const finding = (kind: Exclude<(typeof CHECK_KINDS)[number], "engine-missing" | "engine-old" | "engine-unread" | "bot-rights">, subject: string, what: Said, todo: Said, facts: Said[] = []): Finding => ({ kind, subject, what, todo, facts });
+const finding = (kind: Exclude<(typeof CHECK_KINDS)[number], "engine-missing" | "engine-old" | "engine-unread" | "bot-rights">, subject: string, what: WarningSaid, todo: Said, facts: Said[] = []): Finding => ({ kind, subject, what, todo, facts });
 
 /** The listens-wide warning of one part (IH20). */
 export const listensWide = (part: "board" | "database", addresses: string[]) => finding("listens-wide", part,

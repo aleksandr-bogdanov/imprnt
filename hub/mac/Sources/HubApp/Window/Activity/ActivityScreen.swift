@@ -115,21 +115,22 @@ struct ActivityScreen: View {
   private func table(running: [ActivityEntry], earlier: [ActivityEntry], all: [ActivityRow]) -> some View {
     Table(of: ActivityEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.macColTime, value: \.at, comparator: EmptyLast<String>()) { e in
-        Text(verbatim: e.at.map { app.formats.time($0) } ?? "")
+        // As Mail lists mail: today the time, earlier the day; the whole time is in the tooltip and the inspector.
+        Text(verbatim: e.at.map { app.formats.listed($0) } ?? "")
           .monospacedDigit()
           .foregroundStyle(.secondary)
           .help(e.at.map { app.formats.full($0) } ?? "")
       }
-      .width(min: 110, ideal: 115)
+      .width(min: 70, ideal: 80, max: 100)
       .customizationID("time")
       TableColumn(Lines.macColWhat, value: \.what) { WhatCell(entry: $0, busy: busy($0)) }
-        .width(min: 140, ideal: 200)
+        .width(min: 160, ideal: 300)
         .customizationID("what")
       TableColumn(Lines.macColKind, value: \.kind) { Text(verbatim: $0.kind).foregroundStyle(.secondary) }
-        .width(min: 50, ideal: 60)
+        .width(min: 50, ideal: 55, max: 70)
         .customizationID("kind")
       TableColumn(Lines.chatsColChat, value: \.chat) { Text(verbatim: $0.chat) }
-        .width(min: 60, ideal: 90)
+        .width(min: 60, ideal: 80)
         .customizationID("chat")
       TableColumn(Lines.macMachine, value: \.machine) { Text(verbatim: $0.machine) }
         .width(min: 40, ideal: 60)
@@ -141,12 +142,12 @@ struct ActivityScreen: View {
           Text(verbatim: e.row?.took(now: app.formats.now).map(Formats.duration) ?? "").monospacedDigit()
         }
       }
-      .width(min: 50, ideal: 60)
+      .width(min: 75, ideal: 80, max: 90)
       .customizationID("took")
       TableColumn(Lines.macColCost, value: \.cost, comparator: EmptyLast<Double>()) { e in
         Text(verbatim: e.cost.map { app.formats.amount($0) } ?? "").monospacedDigit()
       }
-      .width(min: 50, ideal: 65)
+      .width(min: 60, ideal: 65, max: 90)
       .customizationID("cost")
     } rows: {
       if !running.isEmpty {
@@ -248,9 +249,9 @@ private struct WhatCell: View {
       HStack(spacing: 6) {
         if busy { ProgressView().controlSize(.mini) }
         else if row.running { Image(systemName: "circle.fill").font(.system(size: 7)).foregroundStyle(Color.accentColor) }
-        Text(verbatim: row.what).lineLimit(1).truncationMode(.tail).layoutPriority(1)
+        Text(verbatim: row.what).lineLimit(1).truncationMode(.tail)
         if let state = row.state {
-          Text(verbatim: state).lineLimit(1).layoutPriority(2).foregroundStyle(row.bad ? Color.orange : Color.secondary)
+          Text(verbatim: state).lineLimit(1).fixedSize().foregroundStyle(row.bad ? Color.orange : Color.secondary)
         }
       }
       .help(row.help ?? row.what)

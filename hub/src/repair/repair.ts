@@ -3,8 +3,8 @@ import type { Clock } from "../clock.ts";
 import { shownTime } from "../chat/turns.ts";
 import type { Log } from "../log.ts";
 import { allowed, readSettings, type Permission, type Settings } from "../settings/settings.ts";
-import { raiseIn, settleWarnings, warningKey, type Finding, type Said } from "../store/store.ts";
-import { said } from "../text/said.ts";
+import { raiseIn, settleWarnings, warningKey, type Finding, type Said, type WarningSaid } from "../store/store.ts";
+import { said, sentence } from "../text/said.ts";
 
 // Self-repair's one engine (page 215): every repair that code can do for certain goes through it, whoever found the
 // problem. A problem whose permission is off is left as it is, with a warning instead (X08). Otherwise it is tried at
@@ -51,9 +51,6 @@ export const REPAIR_KINDS = ["repair-failed", "repair-off", "repair-often"] as c
 
 const subjectOf = (r: Pick<Repair, "kind" | "part">) => `${r.kind}:${r.part}`;
 
-/** A sentence's first letter made a capital, as {Problem} and {Part} start a sentence. */
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
 /** The day `at` falls on in the household's time zone, as a date the store takes. */
 export const dayOf = (at: Date, zone: string) => new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(at);
 
@@ -63,7 +60,8 @@ const waitBefore = (s: Settings, done: number) => (s.repairWaits[Math.min(done -
 interface Row { tries: Date[]; next_at: Date | null }
 
 /** What a pending try says once the problem is gone: its history line and the words SR14 counts it by. */
-export interface Pending { line: Said; partName: string; repair: string }
+/** A try waiting to be seen working: its line, its part's name within a sentence and at its start, and its repair. */
+export interface Pending { line: Said; partName: string; Part?: string; repair: string }
 
 /**
  * One pass over the problems the observers found now. `kinds` are the kinds they looked at, so a problem of a kind
@@ -97,7 +95,7 @@ export async function repairAll(d: RepairDeps, found: Repair[], kinds: string[],
 async function one(d: RepairDeps, s: Settings, r: Repair, checkRun: boolean): Promise<void> {
   const subject = subjectOf(r);
   const now = d.clock.now();
-  const problem = cap(said(r.problem));
+  const problem = sentence(r.problem);
   const repair = said(r.repair);
   // A permission that is off: the problem stays as it is, and the Board says so (X08). Read as this repair acts, so
   // a switch turned off while an earlier repair of the same pass ran holds for this one.
@@ -117,7 +115,7 @@ async function one(d: RepairDeps, s: Settings, r: Repair, checkRun: boolean): Pr
     tried = { ok: false, cause: { key: "repairCauseCreate" } };
   }
   d.log.write(tried.ok === true ? "info" : "warning", "logRepairTried", { kind: r.kind, part: r.part, result: tried.ok === true ? "worked" : said(tried.cause) });
-  const pending: Pending = { line: r.worked ? r.worked(shownTime(now, s.timeZone)) : { key: "repairWorked", slots: { time: shownTime(now, s.timeZone), problem, repair } }, partName: said(r.partName), repair };
+  const pending: Pending = { line: r.worked ? r.worked(shownTime(now, s.timeZone)) : { key: "repairWorked", slots: { time: shownTime(now, s.timeZone), problem, repair } }, partName: said(r.partName), Part: sentence(r.partName), repair };
   if (tried.ok === true) { await worked(d, s, r, pending); return; }
   tries.push(now);
   await keepFailed(d, s, r, tries, tried.cause, tried.ok === false ? tried.lastError ?? null : null, tried.ok === "pending" ? pending : null);
@@ -131,7 +129,7 @@ async function one(d: RepairDeps, s: Settings, r: Repair, checkRun: boolean): Pr
 export async function keepFailed(d: RepairDeps, s: Settings, r: Pick<Repair, "kind" | "part" | "problem" | "repair" | "partName">, tries: Date[], cause: Said, lastError: string | null, pending: Pending | null = null): Promise<void> {
   const subject = subjectOf(r);
   const now = tries.at(-1)!;
-  const problem = cap(said(r.problem));
+  const problem = sentence(r.problem);
   const repair = said(r.repair);
   const last = tries.length >= s.repairTries;
   const next = last ? null : new Date(now.getTime() + waitBefore(s, tries.length));
@@ -141,8 +139,8 @@ export async function keepFailed(d: RepairDeps, s: Settings, r: Pick<Repair, "ki
     if (!last) return;
     const zone = s.timeZone;
     const record: Said = { key: "repairRecord", slots: { repair, times: tries.map((t) => shownTime(t, zone)).join(", "), time: said({ key: "repairNextCheck" }) } };
-    const what: Said = lastError
-      ? { key: "repairStopsEachStart", slots: { Part: cap(said(r.partName)), line: lastError } }
+    const what: WarningSaid = lastError
+      ? { key: "repairStopsEachStart", slots: { Part: sentence(r.partName), line: lastError } }
       : { key: "repairLastFailed", slots: { Problem: problem, repair, n: tries.length, cause: said(cause) } };
     const f: Finding = { kind: "repair-failed", subject, what, todo: TODO_OF[cause.key] ?? NO_TODO, facts: [record] };
     if (lastError) f.facts.unshift({ key: "repairLastFailed", slots: { Problem: problem, repair, n: tries.length, cause: said(cause) } });
@@ -167,7 +165,8 @@ async function worked(d: RepairDeps, s: Settings, r: Pick<Repair, "kind" | "part
   const now = d.clock.now();
   const day = dayOf(now, s.timeZone);
   const subject = subjectOf(r);
-  const { partName, repair } = p;
+  // A try stored without its part's name for a sentence's start starts with the name as stored.
+  const { partName, Part = partName, repair } = p;
   await d.sql.begin(async (tx) => {
     await tx`delete from repairs where machine = ${d.machine} and kind = ${r.kind} and part = ${r.part}`;
     await settleWarnings(tx, d.machine, ["repair-failed", "repair-off"], [], now, subject);
@@ -176,7 +175,7 @@ async function worked(d: RepairDeps, s: Settings, r: Pick<Repair, "kind" | "part
                              on conflict (machine, kind, part, day) do update set n = repair_days.n + 1 returning n` as { n: number }[];
     if (count!.n <= s.repairsADay) return;
     const name = await machineName(tx, d.machine);
-    const what: Said = { key: "repairTooOften", slots: { Part: cap(partName), machine: name, n: count!.n, repair } };
+    const what: WarningSaid = { key: "repairTooOften", slots: { Part, machine: name, n: count!.n, repair } };
     const key = warningKey(d.machine, "repair-often", subject);
     // Raised once; its count kept to the day's.
     if (!(await raiseIn(tx, d.machine, { kind: "repair-often", subject, what, todo: NO_TODO, facts: [] }, now))) {

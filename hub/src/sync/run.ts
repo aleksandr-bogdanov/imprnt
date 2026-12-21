@@ -10,6 +10,7 @@ import type { Runner } from "../runner.ts";
 import { readSettings, type Settings } from "../settings/settings.ts";
 import { settleWarnings, type Finding, type Said } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
+import { said as saidOf } from "../text/said.ts";
 import { toGeneral } from "../chat/posts.ts";
 import { agentMerge, askUndo, besideIt, bothVersions, MERGE_SUBJECT, noteName, readIn, stillTwo } from "./clash.ts";
 import { copiesOf, copyName, identity, keyPairs, machineShown, recorded, REMOTE, sharedFolder, there, zoneReference, type Copy, type Identity } from "./copies.ts";
@@ -573,7 +574,7 @@ async function record(d: SyncDeps, c: Copy, r: CopyResult, s: Settings): Promise
                              clash = case when ${keep} then sync_copies.clash else excluded.clash end, redo = case when ${keep} then sync_copies.redo else excluded.redo end
                            returning failing_since` as { failing_since: Date }[];
   const f: Finding = two
-    ? { kind: "sync-failed", subject: c.id, what: reason, todo: { key: "syncTwoVersionsTodo", slots: { machine, notes, vault: name } }, facts: [] }
+    ? { kind: "sync-failed", subject: c.id, what: { key: "syncTwoVersions", slots: { vault: name, notes } }, todo: { key: "syncTwoVersionsTodo", slots: { machine, notes, vault: name } }, facts: [] }
     : { kind: "sync-failed", subject: c.id, what: { key: "syncFailedWhat", slots: { vault: name, machine } }, todo: { key: "syncFailedTodo", slots: { reason } }, facts: [] };
   await settleWarnings(d.sql, d.machine, ["sync-failed"], [f], at, c.id);
   const minutes = Math.floor((at.getTime() - new Date(rows[0]!.failing_since).getTime()) / 60_000);
@@ -587,9 +588,5 @@ async function record(d: SyncDeps, c: Copy, r: CopyResult, s: Settings): Promise
 }
 
 /** A stored line as its words. */
-export function said(s: Said): string {
-  const slots: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(s.slots ?? {})) slots[k] = typeof v === "object" ? said(v) : v;
-  return line(s.key, slots);
-}
+export const said = (s: Said): string => saidOf(s);
 

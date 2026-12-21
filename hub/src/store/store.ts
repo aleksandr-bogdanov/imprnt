@@ -1,6 +1,7 @@
 import { HISTORY_SCHEMA } from "../backup/history-schema.ts";
 import type { SQL, TransactionSQL } from "bun";
 import type { LineKey } from "../text/catalog.ts";
+import type { WarningLine } from "../text/warning-names.ts";
 import { MACHINE_SCHEMA, MACHINE_TABLES } from "../machines/schema.ts";
 import { WORKER_SCHEMA, WORKER_TABLES } from "../workers/schema.ts";
 import { SLOT_SCHEMA, SLOT_TABLES } from "../slots/schema.ts";
@@ -670,11 +671,14 @@ export interface Said { key: LineKey; slots?: Record<string, string | number | S
 /** The kinds of warning a person may mark Seen, because code can never see their cause go (BD23 X06): a message the platform sent twice, a stranger (MS01 MS02), a council seat's conversation the Hub could not erase (CO32). */
 export const SEEN_KINDS = new Set(["lost-message", "machine-gone", "message-twice", "stranger", "council-not-erased", "secrets-gone"]);
 
+/** A line a warning is raised with: only one that names it by its title and state (BD21). */
+export type WarningSaid = Said & { key: WarningLine };
+
 export interface Finding {
   kind: string;
   /** What the warning is about, within its kind and machine; empty for a kind with one subject. */
   subject: string;
-  what: Said;
+  what: WarningSaid;
   todo: Said;
   facts: Said[];
 }

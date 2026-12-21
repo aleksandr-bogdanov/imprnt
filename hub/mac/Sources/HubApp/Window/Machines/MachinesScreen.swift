@@ -69,25 +69,25 @@ struct MachinesScreen: View {
   private func table(view: MachinesView, machines: [MachineEntry], model: PageModel) -> some View {
     Table(of: MachineEntry.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
       TableColumn(Lines.macMachine, value: \.name) { Text(verbatim: $0.name) }
-        .width(min: 50, ideal: 70)
+        .width(min: 60, ideal: 80, max: 120)
         .customizationID("machine")
       TableColumn(Lines.macColRole, value: \.role) { e in Text(verbatim: e.role).foregroundStyle(.secondary).help(e.machine.roleLine) }
         .width(min: 40, ideal: 50)
         .customizationID("role")
         .defaultVisibility(.hidden)
       TableColumn(Lines.macState) { e in StateCell(entry: e) }
-        .width(min: 50, ideal: 70)
+        .width(min: 50, ideal: 70, max: 90)
         .customizationID("state")
       TableColumn(Lines.macColVersion, value: \.version) { e in
         Text(verbatim: e.version).monospacedDigit().help(e.machine.older ?? e.version)
       }
-      .width(min: 60, ideal: 95)
+      .width(min: 95, ideal: 105, max: 120)
       .customizationID("version")
-      healthColumn(Lines.macColMemory, "memory", ideal: 130)
-      healthColumn(Lines.macColDisk, "disk", ideal: 140)
+      healthColumn(Lines.macColMemory, "memory", min: 105, ideal: 110, max: 130)
+      healthColumn(Lines.macColDisk, "disk", min: 115, ideal: 120, max: 140)
       healthColumn(Lines.macColLoad, "load", ideal: 50, hidden: true)
       healthColumn(Lines.macColTemperature, "temperature", ideal: 60, hidden: true)
-      healthColumn(Lines.macColAgents, "chats", ideal: 50)
+      healthColumn(Lines.macColAgents, "chats", ideal: 55, max: 70)
       TableColumn(Lines.macColReported, value: \.reported) { e in
         Text(verbatim: app.formats.time(e.reported)).monospacedDigit().foregroundStyle(.secondary).help(app.formats.full(e.reported))
       }
@@ -107,9 +107,9 @@ struct MachinesScreen: View {
   }
 
   /// A health value as Status's grid shows it: short, a risk marked with its sign and its words in the tooltip.
-  private func healthColumn(_ title: String, _ id: String, ideal: CGFloat, hidden: Bool = false) -> some TableColumnContent<MachineEntry, Never> {
+  private func healthColumn(_ title: String, _ id: String, min: CGFloat = 40, ideal: CGFloat, max: CGFloat? = nil, hidden: Bool = false) -> some TableColumnContent<MachineEntry, Never> {
     TableColumn(title) { (e: MachineEntry) in HealthCell(cell: e.health?[id]) }
-      .width(min: 40, ideal: ideal)
+      .width(min: min, ideal: ideal, max: max)
       .customizationID(id)
       .defaultVisibility(hidden ? .hidden : .automatic)
   }
@@ -184,13 +184,12 @@ struct HealthCell: View {
 
   var body: some View {
     if let cell {
-      HStack(spacing: 4) {
-        if !cell.text.isEmpty { Text(verbatim: cell.text).monospacedDigit().foregroundStyle(cell.missing ? .secondary : .primary) }
-        if let pill = cell.pill {
-          Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel(Text(verbatim: pill))
-          if cell.text.isEmpty { Text(verbatim: pill).foregroundStyle(.orange) }
-        }
-      }
+      // A value past its line shows in orange, as a failed run does on Activity; its words are in the tooltip and the
+      // inspector, so the column stays as narrow as its numbers.
+      Text(verbatim: cell.text.isEmpty ? cell.pill ?? "" : cell.text)
+        .monospacedDigit()
+        .foregroundStyle(cell.pill != nil ? Color.orange : cell.missing ? Color.secondary : Color.primary)
+        .accessibilityLabel(Text(verbatim: [cell.text, cell.pill ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")))
       .help([cell.pill, cell.hint].compactMap { $0 }.joined(separator: "\n"))
     }
   }

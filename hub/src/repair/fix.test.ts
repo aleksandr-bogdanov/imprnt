@@ -91,7 +91,7 @@ test("[SR21] a problem in the Hub's own parts goes to everyone, and the first ye
   const h = await chatHome({ telegram: false });
   const mara = await h.person("Mara Lind", { discord: "111" });
   const sam = await h.person("Sam Okafor", { discord: "222" });
-  await raiseWarning(h.sql, h.t.machine, { kind: "grafana-query", subject: "today", what: { key: "repairDashboardFails", slots: { dashboard: "Today" } }, todo: { key: "repairNoTodo" }, facts: [] }, h.t.clock.now());
+  await raiseWarning(h.sql, h.t.machine, { kind: "grafana-query", subject: "today", what: { key: "grafanaChartsFail", slots: { dashboard: "Today", n: 2, version: "1.0.0" } }, todo: { key: "repairNoTodo" }, facts: [] }, h.t.clock.now());
   const b = await testBoard(h.t);
   const key = warningKey(h.t.machine, "grafana-query", "today");
   // Two presses at once claim one fix.
@@ -109,7 +109,7 @@ test("[SR21] a problem in the Hub's own parts goes to everyone, and the first ye
   await planFixes(fixDeps(h));
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id), Number(sam.id)]);
-  expect(qs[0].shows).toBe("I can fix The dashboard Today fails: Point the chart at the new view.");
+  expect(qs[0].shows).toBe("I can fix Today: 2 charts fail after the update to 1.0.0: Point the chart at the new view.");
   for (const [q, p] of [[qs[1], sam], [qs[0], mara]] as const) {
     const o = await decide(ask(h), Number(q.id), 1, 0, Number(p.id), h.t.clock.now());
     if (o.decided) await follow(ask(h), o.row);

@@ -159,10 +159,14 @@ export interface StatusView extends ViewBase {
 
 export interface HistoryRow { id: string; at: ISO; time: string; event?: "raised" | "seen" | "cleared"; kind?: string; title: string; value?: string; times?: string }
 
-/** A provider's use: a plan's windows (percent used, when each resets, whose login when not the household's), or a key's spend over the Spend period. */
+/**
+ * A provider's use: a plan's windows (percent used, when each resets, whose login when not the household's), or a key's
+ * spend over the Spend period. A person's own login carries the person's id and name. Each login has its five-hour window: `used` null when it has not been read, and `absent`
+ * when the plan has no such window.
+ */
 export interface ProviderUsage {
   kind: "plan" | "key";
-  windows?: { window: "fiveHours" | "week"; used: number; resetsAt: ISO | null; personId?: number }[];
+  windows?: { window: "fiveHours" | "week"; used: number | null; absent?: true; resetsAt: ISO | null; personId?: number; person?: string }[];
   spent?: number | null;
 }
 
