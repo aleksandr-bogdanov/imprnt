@@ -202,7 +202,8 @@ export interface Message {
 }
 export interface ChatView extends ViewBase {
   type: "chat"; chat: number; name: string; crumb: Link;
-  state: { line: string; state: State; asOf?: string; readAgain?: Link };
+  /** Its state in the words the Chats list uses, its normal one included (BD70); `kind` beyond the normal one. */
+  state: { line: string; state: State; kind?: ChatStatusKind };
   /** Stop (while running), Resume or Reopen, Restart (and its line). */
   head: Control[]; headAbout?: string;
   /** Channel gone and Reconnect, cut-off turns, out of touch, the archived note, moves with Cancel. */
@@ -223,7 +224,7 @@ export interface ChatView extends ViewBase {
     message: number; at: ISO; tookSeconds: number; stamps: SlowStamps; meanwhile: { at: ISO; text: string }[] }[] };
   /** Its presses in one list: Stop, Resume, Reopen or Reconnect first (style default), then Pause, Compact and Restart (style quiet). */
   toolbar: Control[];
-  /** The facts that are no choice of Settings: machine, platform, engine, provider, the last answer's model where it differs, cost (amount, plan). */
+  /** The facts that are no choice of Settings: its agent's state while it has one (its hint when it was read), machine, platform, engine, provider, the last answer's model where it differs, cost (amount, plan). */
   overview: { facts: Fact[]; permissions: { tool: string | null; rule: string }[]; servers: string[]; tools?: Link; personId: number };
   /** The setup change asked and not yet applied, as the change form says it. */
   pending?: string;

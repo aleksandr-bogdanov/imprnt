@@ -16,16 +16,9 @@
       "browser": false
     },
     "state": {
-      "line": "Not running",
-      "state": "idle",
-      "asOf": "as of 12 Dec 2026 at 19:40",
-      "readAgain": {
-        "id": "read",
-        "type": "link",
-        "label": "Read again",
-        "path": "/chats/6",
-        "browser": false
-      }
+      "line": "Cut off",
+      "state": "bad",
+      "kind": "cutOff"
     },
     "head": [],
     "needs": [
@@ -35,6 +28,8 @@
         "lines": [
           "The answer to the message of 12 Dec 2026 at 19:00 stopped before it finished. Sam was asked in the chat whether to carry on; nothing happens until they answer there."
         ],
+        "name": "Cut off",
+        "value": "12 Dec 2026 at 19:00",
         "controls": []
       }
     ],
@@ -293,6 +288,13 @@
     ],
     "overview": {
       "facts": [
+        {
+          "id": "agent",
+          "label": "Agent",
+          "value": "Not running",
+          "state": "idle",
+          "hint": "as of 12 Dec 2026 at 19:40"
+        },
         {
           "id": "machine",
           "label": "Machine",

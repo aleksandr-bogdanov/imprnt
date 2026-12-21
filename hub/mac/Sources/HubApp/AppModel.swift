@@ -452,8 +452,11 @@ struct Waiting: Identifiable {
     return .fine
   }
 
+  /// The moment "today" is measured from; set only by pictures drawn from fixtures, whose clock is the demo Board's.
+  var now: Date?
+
   /// Times and amounts worded in the household's zone (MA11 P5).
-  var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current) }
+  var formats: Formats { Formats(zone: meta.flatMap { TimeZone(identifier: $0.zone) } ?? .current, now: now ?? .now) }
 
   /// A time worded in the household's zone, for the app's own lines (MA11).
   func time(_ date: Date) -> String { formats.time(date) }

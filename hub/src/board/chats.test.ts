@@ -313,11 +313,13 @@ test("[HV05] a chat's Board page sets when it is harvested: three choices, the c
   expect((await b.post(`/chats/${diary.id}/harvest`, { mode: "sometimes" })).status).toBe(404);
 }, SLOW);
 
-test("[BD70] a chat's state has one set of words, worst first: a cut-off turn before a deleted channel, a held message with its reset, a reopen or reconnect asked; a deleted channel is normal, an archived chat's too", () => {
+test("[BD70] a chat's state has one set of words, worst first: a cut-off turn before a deleted channel, a deleted channel never not responding, a held message with its reset, a reopen or reconnect asked; a deleted channel is normal, an archived chat's too", () => {
   const row = (r: Partial<ChatListRow>) => ({ id: 1, state: "open", ...r }) as ChatListRow;
   const kinds = (r: Partial<ChatListRow>, held?: Date | null) => chatStatuses(row(r), held).map((s) => s.kind);
   expect(kinds({ cut_off: true, gone_at: new Date(), answering: true, paused: true })).toEqual(["cutOff", "gone", "answering", "paused"]);
   expect(kinds({ fresh: false })).toEqual(["outOfTouch"]);
+  // A deleted channel's chat answers nothing until it is reconnected, so its machine's touch does not matter to it.
+  expect(kinds({ fresh: false, gone_at: new Date() })).toEqual(["gone"]);
   // An archived chat whose channel was deleted waits for nothing: it shows as gone, quiet, and never as a need.
   const archived = chatStatuses(row({ state: "archived", gone_at: new Date(), cut_off: true, paused: true }));
   expect(archived.map((s) => [s.kind, s.state])).toEqual([["gone", "idle"]]);

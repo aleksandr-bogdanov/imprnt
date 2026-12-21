@@ -22,6 +22,13 @@ import Testing
     #expect(f.time("not a time") == "not a time")
   }
 
+  @Test func listsShowDatesAsMailDoes() throws {
+    let f = Formats(zone: berlin, locale: gb, now: try #require(Formats.date("2026-12-12T18:40:00.000Z")))
+    #expect(f.listed("2026-12-12T18:38:00.000Z") == "19:38")
+    #expect(f.listed("2026-12-10T18:40:00Z") == "10 Dec")
+    #expect(f.listed("2025-12-12T10:00:00.000Z") == "12/12/2025")
+  }
+
   @Test func durationsAndAmounts() {
     #expect(Formats.duration(240) == "4 min")
     #expect(Formats.duration(2 * 3600 + 600) == "2 h 10 min")

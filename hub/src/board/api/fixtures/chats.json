@@ -101,53 +101,6 @@
               "amount": 0.05229125,
               "plan": true
             }
-          },
-          {
-            "id": "chat:10",
-            "chat": 10,
-            "name": "Piano practice",
-            "person": "Robin",
-            "platform": "Discord, Home",
-            "server": "Home",
-            "state": {
-              "line": "Not responding",
-              "state": "bad"
-            },
-            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
-            "runsOnMore": [
-              "on mac"
-            ],
-            "engine": "OpenCode",
-            "model": "deepseek/deepseek-v4.1-flash",
-            "preset": "Everyday helper (OpenRouter, pay as you go)",
-            "machine": "mac",
-            "last": {
-              "at": "2026-12-12T16:40:00.000Z",
-              "line": "12 Dec 2026 at 17:40"
-            },
-            "lastLine": "12 Dec 2026 at 17:40",
-            "controls": [
-              {
-                "id": "reconnect",
-                "type": "press",
-                "label": "Reconnect",
-                "path": "/chats/10/reconnect",
-                "fields": {},
-                "style": "default"
-              }
-            ],
-            "personId": 2,
-            "channel": "discord",
-            "archived": false,
-            "status": {
-              "kind": "outOfTouch",
-              "line": "Not responding",
-              "state": "bad"
-            },
-            "cost": {
-              "amount": 0.0015365,
-              "plan": false
-            }
           }
         ]
       },
@@ -367,6 +320,53 @@
             "archived": false,
             "cost": {
               "amount": 0.00071066,
+              "plan": false
+            }
+          },
+          {
+            "id": "chat:10",
+            "chat": 10,
+            "name": "Piano practice",
+            "person": "Robin",
+            "platform": "Discord, Home",
+            "server": "Home",
+            "state": {
+              "line": "Channel deleted",
+              "state": "idle"
+            },
+            "runsOn": "Everyday helper (OpenRouter, pay as you go)",
+            "runsOnMore": [
+              "on mac"
+            ],
+            "engine": "OpenCode",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "preset": "Everyday helper (OpenRouter, pay as you go)",
+            "machine": "mac",
+            "last": {
+              "at": "2026-12-12T16:40:00.000Z",
+              "line": "12 Dec 2026 at 17:40"
+            },
+            "lastLine": "12 Dec 2026 at 17:40",
+            "controls": [
+              {
+                "id": "reconnect",
+                "type": "press",
+                "label": "Reconnect",
+                "path": "/chats/10/reconnect",
+                "fields": {},
+                "style": "default"
+              }
+            ],
+            "personId": 2,
+            "channel": "discord",
+            "archived": false,
+            "status": {
+              "kind": "gone",
+              "line": "Channel deleted",
+              "state": "idle"
+            },
+            "cost": {
+              "amount": 0.0015365,
               "plan": false
             }
           },
@@ -903,8 +903,8 @@
         "platform": "Discord, Home",
         "server": "Home",
         "state": {
-          "line": "Not responding",
-          "state": "bad"
+          "line": "Channel deleted",
+          "state": "idle"
         },
         "runsOn": "Everyday helper (OpenRouter, pay as you go)",
         "runsOnMore": [
@@ -933,9 +933,9 @@
         "channel": "discord",
         "archived": false,
         "status": {
-          "kind": "outOfTouch",
-          "line": "Not responding",
-          "state": "bad"
+          "kind": "gone",
+          "line": "Channel deleted",
+          "state": "idle"
         },
         "cost": {
           "amount": 0.0015365,

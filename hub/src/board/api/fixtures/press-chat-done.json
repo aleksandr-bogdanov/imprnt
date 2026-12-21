@@ -21,16 +21,8 @@
       "browser": false
     },
     "state": {
-      "line": "Not running",
-      "state": "idle",
-      "asOf": "as of 12 Dec 2026 at 19:40",
-      "readAgain": {
-        "id": "read",
-        "type": "link",
-        "label": "Read again",
-        "path": "/chats/8",
-        "browser": false
-      }
+      "line": "Open",
+      "state": "idle"
     },
     "head": [],
     "needs": [],
@@ -303,6 +295,13 @@
     ],
     "overview": {
       "facts": [
+        {
+          "id": "agent",
+          "label": "Agent",
+          "value": "Not running",
+          "state": "idle",
+          "hint": "as of 12 Dec 2026 at 19:40"
+        },
         {
           "id": "machine",
           "label": "Machine",

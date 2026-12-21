@@ -27,6 +27,9 @@ import SwiftUI
     var page: Page? = nil
     /// The summary the sidebar and the menu count from in this picture.
     var summary: Summary? = nil
+    /// The window wider than the usual, and Chats' inspector hidden.
+    var width: CGFloat? = nil
+    var inspector = true
   }
 
   static func run(to folder: String) {
@@ -35,6 +38,8 @@ import SwiftUI
     let fixtures = UserDefaults.standard.string(forKey: "fixtures").map { URL(fileURLWithPath: $0) }
       ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../src/board/api/fixtures").standardizedFileURL
     let app = AppModel.shared
+    // The demo Board's clock, so the fixtures' times read as they do on it: today's as times of day.
+    app.now = Formats.date("2026-12-12T18:40:00Z")
     do {
       let data = { (name: String) in try Data(contentsOf: fixtures.appendingPathComponent(name + ".json")) }
       let page = { (name: String) throws -> Page in
@@ -67,6 +72,12 @@ import SwiftUI
       shots.append(Shot(name: "chat-archived", place: .chats, chat: 9, tab: "overview"))
       shots.append(Shot(name: "chat-gone", place: .chats, chat: 10, tab: "settings"))
       shots.append(Shot(name: "chat-cut-off", place: .chats, chat: 6, tab: "overview"))
+      // The list at the usual width and a wider one, the inspector shown and hidden.
+      for width in [1180, 1440] as [CGFloat] {
+        for inspector in [true, false] {
+          shots.append(Shot(name: "chats-\(Int(width))" + (inspector ? "" : "-bare"), place: .chats, chat: 10, tab: "overview", width: width, inspector: inspector))
+        }
+      }
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .machines))
       shots.append(Shot(name: "programs", place: .programs))
@@ -104,6 +115,7 @@ import SwiftUI
     let app = AppModel.shared
     if let place = shot.place { app.place = place; app.chat = shot.chat }
     if let tab = shot.tab { UserDefaults.standard.set(tab, forKey: "inspector.chats.tab") }
+    UserDefaults.standard.set(shot.inspector, forKey: "inspector.chats")
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     if let page = shot.page { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {
@@ -112,7 +124,7 @@ import SwiftUI
     let root = shot.view ?? AnyView(MainWindow().environment(app))
     let hosting = NSHostingView(rootView: root)
     hosting.sceneBridgingOptions = [.toolbars, .title]
-    let size = NSSize(width: size.width, height: shot.height ?? size.height)
+    let size = NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false

@@ -50,6 +50,18 @@ public struct Formats: Sendable {
     return formatter("dMMMy").string(from: date)
   }
 
+  /// A time as a list's column shows it, as Mail does: today the time, this year the day and month, older the date in
+  /// numbers ("19:38", "12 Dec", "12/12/2025"), the whole time in the cell's tooltip.
+  public func listed(_ date: Date) -> String {
+    if calendar.isDate(date, inSameDayAs: now) { return formatter("jmm").string(from: date) }
+    if calendar.isDate(date, equalTo: now, toGranularity: .year) { return formatter("dMMM").string(from: date) }
+    let f = formatter("")
+    f.dateStyle = .short
+    return f.string(from: date)
+  }
+
+  public func listed(_ iso: String) -> String { Self.date(iso).map(listed) ?? iso }
+
   /// The time of day alone, for times told apart by a day shown beside them: "06:40".
   public func clock(_ iso: String) -> String { Self.date(iso).map { formatter("jmm").string(from: $0) } ?? iso }
 
