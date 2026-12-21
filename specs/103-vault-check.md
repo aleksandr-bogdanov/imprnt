@@ -18,7 +18,7 @@ Draft, checked against commit `89c68f3` · ✅ works (a test proves it) · ⚠�
 Words on this page:
 - **Vault**: a person's notes, as files in one git repository. The notes sit in `wiki/`, the text sources in `raw/`, every binary file except an evergreen document's in `files/`, and Core's own files in `.imprnt/` ([`SU24`](100-set-up-a-vault.md)). **imprnt Core** (Core) keeps it.
 - **Raw records**: the untouched copies of the text that notes were made from, in `raw/`. Every note made from one names it as its source.
-- **Record**: the note, card or transcript that names a file in `files/`, with its path and fingerprint.
+- **Record**: the note or card that names a file in `files/`, with its path and fingerprint. A raw record never makes a file missing: it is someone's words kept as they came.
 - **Fingerprint**: a short code computed from a file's bytes. The same bytes always give the same fingerprint.
 - **Shared folder**: a folder inside the vault that is its own git repository. **Private note**: a note outside every shared folder.
 - **Index**: a generated list of every note with its summary. **Tag list**: the vault file of every tag and its synonyms. **Review list**: the vault file that lists what needs a look. All three are control files in `.imprnt/`.
@@ -59,7 +59,7 @@ flowchart TD
 ## When does it run?
 
 - **When** a person or a model asks, such as after a save or an edit by hand. It never runs on a timer or by itself in Core. ✅ `VC07`
-- **A harvest** runs it before it starts, and again before it merges, on the **joined result**: its branch merged onto the vault as the vault is at that moment, before that result becomes the vault. A finding the first run did not have **counts as the harvest's own** and **fails** the harvest, and nothing merges ([`HV35`](104-harvest.md)). This holds also when a change on the vault's side caused it, such as a merge of two notes that removed the note the harvest links. A check that does not finish fails it too ([`HV21`](104-harvest.md)). Reminders never fail a harvest, the same as a save ([`IG05`](101-save-a-note.md)): two tags that look alike, a note that links no other note (`VC12`), a raw record no note names (`VC17`), a note that points into the raw records (`VC42`) and two notes with the same title (`VC24`). Whether two notes are one, or a note holds enough of its data, is the model's judgement, never a refusal. ✅ `VC09`
+- **A harvest** runs it before it starts, and again before it merges, on the **joined result**: its branch merged onto the vault as the vault is at that moment, before that result becomes the vault. A finding the first run did not have **counts as the harvest's own** and **fails** the harvest, and nothing merges ([`HV35`](104-harvest.md)). This holds also when a change on the vault's side caused it, such as a merge of two notes that removed the note the harvest links. A check that does not finish fails it too ([`HV21`](104-harvest.md)). Reminders never fail a harvest, the same as a save ([`IG05`](101-save-a-note.md)): one tag written two ways (`VC16`), a note that links no other note (`VC12`), a raw record no note names (`VC17`), a note that points into the raw records (`VC42`) and two notes with the same title (`VC24`). Whether two notes are one, or a note holds enough of its data, is the model's judgement, never a refusal. ✅ `VC09`
 - Every finding comes with **its kind, its note and its words**, so code can tell a new finding from an old one by comparing two runs. Each kind has **a plain line** in the text catalog. The CLI keeps its own words ([`X03`](000-everywhere.md)). ✅ `VC10`
 
 ## What does it find?
@@ -67,7 +67,7 @@ flowchart TD
 - **A broken link**: a link to a note that does not exist. A link with the wrong upper or lower case is broken on every machine. A link to a raw record or a file is never broken: a record that is gone is `VC36`. A link inside a code block is not a link. ✅ `VC11`
 - **A note that links no other note**: any note in `wiki/`, whatever its type ([`IG26`](101-save-a-note.md)). A link to a raw record or a file does not count. The vault's own person note ([`SU15`](100-set-up-a-vault.md)) is never reported: every other note can link it. ✅ `VC12`
 - **A note with no tags**: no tag at all, or only tags that hold no letter or digit. Such a note is found only by its words. ✅ `VC15`
-- **Tags that look like one tag**: one is the start of the other and at most **longest tag start** letters longer, or they differ by **letters apart** letters, and either way the shorter has at least **shortest tag compared** letters (Settings). Tags that differ only by a number, such as two years, are not reported. A pair already joined by a synonym is not reported. The check **never merges** tags: a person picks which one stays. This finding goes to the CLI and the tool, not to the review list. ✅ `VC16`
+- **One tag written two ways**: two tags that are provably the same tag. They are the same once upper and lower case are set aside and a hyphen, an underscore and a space count as one, such as "tax-return" and "Tax return", or one is the other's plain English plural, with -s, or with -es after s, x, z, ch or sh, such as "invoice" and "invoices" or "tax" and "taxes". Code decides this exactly. Whether two different words mean the same thing, such as two tags one letter apart, is a judgement of meaning: Vault Maintenance's model makes it ([`VU17`](109-vault-maintenance.md)), never the check. A pair already joined by a synonym is not reported. The check **never merges** tags: a person picks which one stays. This finding goes to the CLI and the tool, not to the review list. ✅ `VC16`
 - **A raw record that no note names as its source**: something was kept, and no note was made from it. A record kept as a folder, such as a transcript with its page photos, is named by the folder: a source that names the folder names every record in it. ✅ `VC17`
 - **A note whose source is gone**: its `source` names a raw record, a folder of raw records or a file that does not exist. ✅ `VC36`
 - **A shared note that links a private note**: the link opens only in this vault and is broken for everyone else ([`SZ10`](221-shared-zone.md)). One finding per note and link, however often the note repeats it. ✅ `VC18`
@@ -77,7 +77,7 @@ flowchart TD
 - **A model's own memory with something in it**: an engine kept notes in its own memory folder, outside the vault, where no search finds them. **Each engine that setup connects names where its own memory lives** ([`SU25`](100-set-up-a-vault.md)), and the check reads every one of those folders and changes none. ✅ `VC23`
 - **A setting below the least Core takes now**, such as a Vault Brief size set before the brief grew: Core reads it as the least, and the check says so once ([`RL03`](107-rules.md)). It never fails a save or a harvest.
 - **An unknown item**: anything at the top of the vault that [`SU24`](100-set-up-a-vault.md) does not list, and anything inside `wiki/` that is not a note, such as a backup copy or a git repository that is not a shared folder. The system's own folder files that setup's ignore file leaves out, such as `.DS_Store`, are no item. A file in `wiki/documents/` next to a card of the same name is no unknown item. ⚠️ `VC37`
-- **A file that is missing, changed or unrecorded**: a record names a file in `files/` that is not there, a file whose fingerprint no longer matches the one its record keeps, or a file in `files/` that no record has ever named. The check reads `files/` on this machine and uses no network ([`DC26`](106-documents.md)). A binary record, such as a PDF or a photo, names no file: only text is read for names, as git tells text from binary. A file that a record named before and no record names now is not reported: it waits for the sweep ([`VU37`](109-vault-maintenance.md)). An evergreen card whose file is not next to it, and a file in `wiki/documents/` with no card of the same name next to it, are findings too. A card in the archive or with the bundles names its file in `files/`. ✅ `VC39`
+- **A file that is missing, changed or unrecorded**: a note or card names a file in `files/` that is not there, a file whose fingerprint no longer matches the one its record keeps, or a file in `files/` whose name no text has ever held. The check reads `files/` on this machine and uses no network ([`DC26`](106-documents.md)). **A raw record never makes a file missing**: it is someone's words kept as they came and never edited, so a path in it, such as an example of how Core names a file, is talk, not a promise that a file is kept. Its text still holds a file's name, so a file a raw record mentions is no file nothing named. A binary file, such as a PDF or a photo, holds no name: only text is read for names, as git tells text from binary. A file that a record named before and no record names now is not reported: it waits for the sweep ([`VU37`](109-vault-maintenance.md)). An evergreen card whose file is not next to it, and a file in `wiki/documents/` with no card of the same name next to it, are findings too. A card in the archive or with the bundles names its file in `files/`. ✅ `VC39`
 - **A folder or file the check cannot open**, such as a raw record copied from another machine whose permissions lock Core out: the check says it cannot be read, checks everything else, and reports nothing in it as broken or missing, since it could not look. A harvest and Vault Maintenance stop instead ([`HV21`](104-harvest.md), [`VU30`](109-vault-maintenance.md)). ✅ `VC44`
 - **A note that points into the raw records**: its body links a raw record instead of holding the data, against the lookup test ([`IG17`](101-save-a-note.md)). The `source` field and a note's **Archive** section ([`IG50`](101-save-a-note.md)) are no such link: the links in an Archive section are the allowed pointers into the raw records, and the check never reports them. ✅ `VC42`
 
@@ -102,7 +102,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A broken link | {note} links {name}, which has no note. | `VC11` |
 | A note links no other note | {note} is not linked to any other note. | `VC12` |
 | No tags | {note} has no tags, so only its words can find it. | `VC15` |
-| Tags look like one tag | The tags {tag} and {tag} look like the same tag. | `VC16` |
+| One tag written two ways | The tags {tag} and {tag} are one tag written two ways. | `VC16` |
 | A raw record without a note | {record} was kept, but no note was made from it. | `VC17` |
 | A source is gone | {note} was made from {record}, which is gone. | `VC36` |
 | A shared note links a private note | {note} is shared, but its link to {name} does not open for the others. | `VC18` |
@@ -129,9 +129,6 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Shared folders ✅ | Which folders inside the vault are shared folders, each its own git repository (`VC18` `VC37`). | none | the vault's settings in `.imprnt/` |
-| Shortest tag compared ✅ | Tags shorter than this are never reported as alike (`VC16`). | 4 letters | Core settings |
-| Longest tag start ✅ | How many letters longer a tag may be than the tag it starts with (`VC16`). | 3 | Core settings |
-| Letters apart ✅ | How many letters two tags may differ by to be reported as alike (`VC16`). | 1 | Core settings |
 | Lines per finding kind ✅ | How many findings of one kind the CLI shows before it counts the rest. | 25 | Core settings |
 
 ## Acceptance tests
@@ -141,7 +138,7 @@ The build turns each of these into an automated test.
 - Write a note that links a person who has no note: the check reports the broken link, and the note is unchanged byte for byte.
 - Write a note with no tags: it is reported. Add a tag and check again: the finding is gone from the review list.
 - Write a note that links only a project note: it is not reported as linking nothing. Remove the link: it is reported.
-- Give two notes the tags "finance" and "finances": the pair is reported. Add a synonym that joins them: it is no longer reported.
+- Give two notes the tags "finance" and "finances": the pair is reported. Add a synonym that joins them: it is no longer reported. Give them "form" and "forum": no finding.
 - Write a shared note that links a private note: the finding is in the checking person's review list, and nothing is written into the shared folder.
 - Leave clash markers in a note: it is reported.
 - Give two notes with different names the same policy number in their text: the check reports no duplicate.
@@ -151,7 +148,9 @@ The build turns each of these into an automated test.
 - Put a scratch folder at the top of the vault and a backup copy inside `wiki/`: both are reported, and neither is moved or deleted.
 - Delete a file in `files/` that a card names, change the bytes of another, and put a third there that nothing names: three findings, one of each kind.
 - Delete a document's card, so its file is no longer named: the check reports nothing about the file.
+- Keep a chat whose text shows a made-up kept file's path as an example: no missing file, and a save with it as its source goes through.
 - Open the vault in Obsidian, so `.obsidian/` appears at the top: the check reports no unknown item.
+- Put `CLAUDE.md`, `CLAUDE.local.md`, `.claude/` and `AGENTS.md` at the top of the vault, as a person who runs Claude Code in it does: the check reports no unknown item.
 - Declare in the Vault Rules that a note tagged transaction needs an amount, and write one by hand without it: it is reported.
 - Write a note whose body says "the table is in" and links a raw record: it is reported. Link the same record from a project note's Archive section: it is not.
 - Run the check twice on the same vault: the index, the tag list and the review list are the same bytes both times, all in `.imprnt/`.
@@ -163,6 +162,9 @@ The build turns each of these into an automated test.
 - `VC38` a note whose `review_by` date has passed is reported → notes carry no review date, and one left in a note is reported nowhere (15 Dec)
 - `VC12` `VC17` `VC24` `VC42` a note that links no other note, a record no note names, two notes with the same title, and a note that points into the raw records refuse a save → reminders, which never refuse a save or fail a harvest, `VC09` (15 Dec)
 
+- A path into `files/` in a raw record's text makes a file missing → only a note or card does; a raw record's text only holds a name, `VC39` (21 Dec)
+- The top of the vault knows only Core's, git's and Obsidian's items → also each connected engine's own files, such as `CLAUDE.md` and `.claude/`, `VC37` [`SU24`](100-set-up-a-vault.md) (21 Dec)
+- `VC16` tags that look like one tag: one starts the other, or they differ by a letter, with three settings for the numbers → only tags that are provably one tag, by case, word separators or a plain English plural; whether two different words mean the same is Vault Maintenance's judgement, [`VU17`](109-vault-maintenance.md) (21 Dec)
 - A finding the first run did not have always fails a harvest → reminders, such as two tags that look alike, never do, the same as a save, `VC09` (12 Nov)
 - A stub is a note whose body holds fewer words than a setting → whether a note holds too little to be useful is the model's judgement, `VC41` (11 Nov)
 - A duplicate is two notes that share a name or another name, unless marked in `not_same_as` → the same title only, and a shared other name goes to Vault Maintenance, `VC24` `VC35` (8 Nov)

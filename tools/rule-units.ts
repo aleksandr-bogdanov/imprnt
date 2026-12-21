@@ -81,7 +81,7 @@ export const UNITS: Record<string, UnitMapping> = {
   VU01: u(7), VU02: u(8), VU03: u(7), VU04: u(7), VU05: u(7),
   VU06: manual(7, "about when an agent starts a run and asks the person first; core starts one only when its function is called and has nothing that runs by itself, which no test can observe"),
   VU09: u(7), VU10: u(7), VU12: u(7),
-  VU13: u(7), VU19: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
+  VU13: u(7), VU17: u(7), VU19: u(7), VU21: u(7), VU22: u(7), VU23: u(7), VU24: u(7),
   VU26: u(7), VU27: u(7), VU29: u(7), VU30: u(7), VU35: u(7), VU36: u("later"), VU37: u(7), VU39: u(7),
   VU41: u(7), VU43: u(7), VU49: u(7), VU50: u(7),
 

@@ -59,38 +59,29 @@ export function tagListWith(text: string | null, inUse: string[]): string | null
   return lines.join("\n");
 }
 
-export interface AlikeLimits { shortestTagCompared: number; longestTagStart: number; lettersApart: number }
+/** A tag's spelling with case and the parts that only separate words set aside: `Tax-Return`, `tax_return` and `tax return` are one. */
+const spelling = (tag: string) => tag.toLowerCase().replace(/[-_\s]+/g, "-");
+
+/** Whether `long` is `short`'s plain English plural: with -s, or with -es after s, x, z, ch or sh. */
+const pluralOf = (short: string, long: string) =>
+  long === `${short}s` || (long === `${short}es` && /(?:s|x|z|ch|sh)$/.test(short));
 
 /**
- * Pairs of tags that look like one tag (VC16): one starts the other and is at most a few letters shorter, or they differ
- * by a letter, the shorter long enough to compare. Tags that differ only by a number, and tags a synonym joins, are not
+ * Pairs of tags that are provably one tag written two ways (VC16): the same once case and word separators are set
+ * aside, or one the other's plain English plural. Whether two different words mean the same thing is a judgement of
+ * meaning, Vault Maintenance's model's to make (VU17), never a spelling distance's. Tags a synonym joins are not
  * reported. Nothing is merged.
  */
-export function alikeTags(tags: string[], list: TagList, limits: AlikeLimits): [string, string][] {
+export function alikeTags(tags: string[], list: TagList): [string, string][] {
   const sorted = [...new Set(tags)].sort();
   const pairs: [string, string][] = [];
   for (let i = 0; i < sorted.length; i++) {
     for (let j = i + 1; j < sorted.length; j++) {
       const [a, b] = [sorted[i]!, sorted[j]!];
-      const [short, long] = a.length <= b.length ? [a, b] : [b, a];
-      if ((short.match(/\p{L}/gu)?.length ?? 0) < limits.shortestTagCompared) continue;
       if (list.group(a) === list.group(b)) continue;
-      if (a.replace(/\p{N}+/gu, "0") === b.replace(/\p{N}+/gu, "0")) continue;
-      const starts = long.startsWith(short) && long.length - short.length <= limits.longestTagStart;
-      if (starts || distance(a, b, limits.lettersApart) <= limits.lettersApart) pairs.push([a, b]);
+      const [x, y] = [spelling(a), spelling(b)];
+      if (x === y || pluralOf(x, y) || pluralOf(y, x)) pairs.push([a, b]);
     }
   }
   return pairs;
-}
-
-/** The edit distance of two words, counted only up to `most + 1`, which is all the caller needs. */
-function distance(a: string, b: string, most: number): number {
-  if (Math.abs(a.length - b.length) > most) return most + 1;
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[b.length]!;
 }

@@ -9,6 +9,7 @@ import { listWiki } from "../notes/wiki.ts";
 import { RULES_FILE } from "../rules/change.ts";
 import { coreFinding, readRules, splitRules } from "../rules/rules.ts";
 import { readShapes, shapeMissing } from "../rules/shapes.ts";
+import { ENGINE_PROJECT_FILES } from "../setup/engines.ts";
 import { readSettings } from "../settings/settings.ts";
 import { isSystemFile, TOP_NAMES } from "../vault/layout.ts";
 import { fingerprintIn, walk, sha256 } from "../vault/records.ts";
@@ -56,8 +57,11 @@ export interface Seen {
   tagsInUse: string[];
 }
 
-/** What git and Obsidian keep at the top of a vault, besides what core writes there (SU24 VC37). */
-const TOP_KNOWN = new Set<string>([...TOP_NAMES, ".git", ".obsidian"]);
+/**
+ * What git, Obsidian and the engines keep at the top of a vault, besides what core writes there (SU24 VC37). Known here
+ * only, never in what core may write: a model writes no engine's instruction file through core's tools.
+ */
+const TOP_KNOWN = new Set<string>([...TOP_NAMES, ".git", ".obsidian", ...ENGINE_PROJECT_FILES]);
 
 const stripExt = (p: string) => p.replace(/\.[^./]*$/, "");
 const targetOf = (value: string) => linksIn(value)[0] ?? value.trim();
@@ -206,7 +210,7 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
   // A note in a folder left out may name the record (VC44).
   if (!wikiLeftOut) for (const p of raw) if (!isNamed(named, p)) add("unused-record", [p], line("unusedRecord", { record: basename(p) }));
 
-  for (const [a, b] of alikeTags([...tagList.known, ...tagsInUse], tagList, settings)) add("alike-tags", [a, b], line("alikeTags", { a, b }));
+  for (const [a, b] of alikeTags([...tagList.known, ...tagsInUse], tagList)) add("alike-tags", [a, b], line("alikeTags", { a, b }));
 
   for (const name of readdirSync(vault).sort()) if (!TOP_KNOWN.has(name) && !isSystemFile(name)) add("unknown-top", [name], line("unknownTop", { item: name }));
   // A file in wiki/documents/ next to a card of the same name that names it is no unknown item; any other is (VC37).
@@ -257,10 +261,11 @@ export function see(vault: string, now: Date, planned: FileWrite[] = []): Seen {
 }
 
 /**
- * Files in `files/` against the records that name them (VC39): a named file that is not there, a file whose bytes no
- * longer give the fingerprint its name carries, and a file no record holds the name of, now or in git's history. A
- * file once held and held no more waits for the sweep and is not reported. A file is held as the sweep reads it, so
- * Vault Check and the sweep agree.
+ * Files in `files/` against the records that name them (VC39): a file a note or card names that is not there, a file
+ * whose bytes no longer give the fingerprint its name carries, and a file no text holds the name of, now or in git's
+ * history. A raw record is someone's words kept as they came, never edited: a path in it is talk, not a promise that a
+ * file is kept, so it never makes a file missing, and it still holds a file's name. A file once held and held no more
+ * waits for the sweep and is not reported. A file is held as the sweep reads it, so Vault Check and the sweep agree.
  */
 function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: string[], namesOf: (p: string) => string[] | null, recordText: (p: string) => string | null, hashOf: (p: string) => string | null, add: (k: Kind, about: string[], words: string) => void, recordsLeftOut: boolean, isNote: (id: string) => boolean): void {
   const mentioned = namesChanged(vault);
@@ -269,9 +274,9 @@ function seeFiles(vault: string, notes: WikiNoteRead[], raw: string[], files: st
   // A link that names a note, one under a folder named `files` included, names no file (SZ10). Notes come first.
   const named = (record: string, path: string) => { if (!namedBy.has(path) && !isNote(path)) namedBy.set(path, record); };
   for (const n of notes) for (const path of filesNamedIn(n.text, roots)) named(n.title ?? basename(n.id), path);
-  for (const p of raw) for (const path of namesOf(p) ?? []) named(basename(p), path);
   const present = new Set(files);
   for (const [path, record] of namedBy) if (!present.has(path)) add("file-missing", [path], line("fileMissing", { record, file: basename(path) }));
+  for (const p of raw) for (const path of namesOf(p) ?? []) named(basename(p), path);
   // The texts are lowered only for a file no record names by path, and a binary record holds no name.
   let lower: [string, string][] | undefined;
   const lowered = () => (lower ??= [

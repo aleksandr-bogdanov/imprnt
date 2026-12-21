@@ -34,7 +34,7 @@ const EN = {
   brokenLink: "{note} links {name}, which has no note.",
   unlinked: "{note} is not linked to any other note.",
   untagged: "{note} has no tags, so only its words can find it.",
-  alikeTags: "The tags {a} and {b} look like the same tag.",
+  alikeTags: "The tags {a} and {b} are one tag written two ways.",
   unusedRecord: "{record} was kept, but no note was made from it.",
   sourceGone: "{note} was made from {record}, which is gone.",
   sharedLinksPrivate: "{note} is shared, but its link to {name} does not open for the others.",

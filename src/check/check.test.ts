@@ -65,24 +65,21 @@ test("[VC15] a note with no tags, or only tags without a letter or digit, is rep
   expect(read(".imprnt/review.md")).not.toContain("Attic");
 });
 
-test("[VC16][IG25] tags that look like one tag are reported to the caller, not the review list, until a synonym joins them", () => {
-  put("wiki/life/a.md", note("Attic", { tags: "[finance, tax-2024, cars, house, x12a, steuer-٢٠٢٤, jahr-٢٠٢٤]" }));
-  put("wiki/life/b.md", note("Basement", { tags: "[finances, tax-2025, car, health, healthy, healthcare, horse, x12ab, steuer-2025, jahr-٢٠٢٥]" }));
+test("[VC16][IG25] one tag written two ways is reported to the caller, not the review list, until a synonym joins them; tags that only look alike are not", () => {
+  put("wiki/life/a.md", note("Attic", { tags: "[finance, Tax-Return, box, health, form, plan, sale, cost, tax-2024, cub]" }));
+  put("wiki/life/b.md", note("Basement", { tags: "[finances, tax_return, boxes, healthy, forum, planting, scale, coat, tax-2025, cubes, Health]" }));
   const r = run();
   expect(of(r, "alike-tags")).toEqual([
-    "The tags finance and finances look like the same tag.",
-    "The tags health and healthy look like the same tag.",
-    "The tags horse and house look like the same tag.",
+    "The tags Health and health are one tag written two ways.",
+    "The tags Tax-Return and tax_return are one tag written two ways.",
+    "The tags box and boxes are one tag written two ways.",
+    "The tags finance and finances are one tag written two ways.",
   ]);
   expect(existsSync(join(vault, ".imprnt/review.md"))).toBe(false);
-  put(".imprnt/tags.md", read(".imprnt/tags.md") + "\n- finances = finance\n- horse = house\n");
-  expect(of(run(), "alike-tags")).toEqual(["The tags health and healthy look like the same tag."]);
-  // The numbers are settings: shorter tags are compared once the setting allows it.
-  settings({ shortestTagCompared: 3, longestTagStart: 4 });
+  put(".imprnt/tags.md", read(".imprnt/tags.md") + "\n- finances = finance\n- box = boxes\n");
   expect(of(run(), "alike-tags")).toEqual([
-    "The tags car and cars look like the same tag.",
-    "The tags health and healthcare look like the same tag.",
-    "The tags health and healthy look like the same tag.",
+    "The tags Health and health are one tag written two ways.",
+    "The tags Tax-Return and tax_return are one tag written two ways.",
   ]);
 });
 
@@ -182,9 +179,11 @@ test("[IG19][VC35] notes that only share another name are no finding, and are li
   expect(r.sharedNames).toEqual([{ name: "sam miller", notes: ["people/sam-miller-dentist", "people/sam-miller-neighbour"] }]);
 });
 
-test("[VC37] an unknown item at the top of the vault or among the notes is reported, and neither is moved; .obsidian is known, and a system's folder files are no item", () => {
+test("[VC37][SU24] an unknown item at the top of the vault or among the notes is reported, and neither is moved; .obsidian and an engine's own files are known, and a system's folder files are no item", () => {
   put("scratch/notes.txt", "x");
   put(".obsidian/app.json", "{}");
+  // What an engine run in the vault reads from its top: instruction files and its own settings folder.
+  for (const p of ["CLAUDE.md", "CLAUDE.local.md", ".claude/settings.json", "AGENTS.md", "GEMINI.md", ".cursor/rules/a.mdc"]) put(p, "x");
   put("wiki/life/boiler.md", note("Boiler"));
   put("wiki/life/boiler.md.bak", "old copy");
   // The system's own folder files, which setup's ignore file leaves out, are no item anywhere in the vault.
@@ -613,6 +612,15 @@ test("[RL16] Vault Rules over their limit in words are reported", () => {
   expect(of(run(), "rules-over")).toEqual([]);
   put(RULES_FILE, read(RULES_FILE) + "\nmore\n");
   expect(of(run(), "rules-over")).toEqual([`The rules of imprnt are ${words + 1} words, over the limit of ${words}.`]);
+});
+
+test("[VC39] a raw record that names a file only in its words makes no file missing, and still holds the name of a file that is there", () => {
+  const kept = "a scan";
+  put(`files/2026/11/scan-${fp(kept)}.pdf`, kept);
+  put("raw/chats/2026-11-03-chat-cccccc/conversation.md", `Files are kept with a fingerprint, such as files/2026/11/lease-abc123.pdf. The scan is files/2026/11/scan-${fp(kept)}.pdf.\n`);
+  put("wiki/life/chat.md", note("Chat", { fm: ['source: "[[raw/chats/2026-11-03-chat-cccccc]]"'] }));
+  const r = run();
+  expect(r.findings.filter((f) => f.kind.startsWith("file-"))).toEqual([]);
 });
 
 test("[VC39] whole field and link values are consumed once, while other prose still names missing files", () => {

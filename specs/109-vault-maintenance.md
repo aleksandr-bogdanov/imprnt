@@ -37,6 +37,9 @@ flowchart TD
   VU27 -- no --> K2["`**Refused.** The next run asks again`"]
 ```
 
+> [!warning] Not true yet
+> - `VU17` not built: no run asks about tags that may mean the same.
+
 ## Where does it live?
 
 - **imprnt Core** owns Vault Maintenance: the questions, the fixes, the checks on each change, the commits and the record of every settled answer.
@@ -61,6 +64,7 @@ flowchart TD
 - **Duplicates**: two notes with the same title ([`VC24`](103-vault-check.md)), two that share another name ([`VC35`](103-vault-check.md)), and the pairs of `VU39`. The model answers **same**, **different** or **uncertain**. **When** they are the same, the proposal is a merge: the kept note gets the body of both, or the merged body the model writes, and the other note's title as another name, and every link to the other note points to the kept one ([`VC26`](103-vault-check.md)). The kept note's fields, type and summary describe the merged note. A document's card is never in a pair ([`DC02`](106-documents.md)). ✅ `VU12`
 - **Duplicates under different titles**: the note pairs **of the same type** that **rank each other highest** in search, each note searched by its title and summary. A person and an organisation, such as Dr Rossi and the Rossi dental practice, are never one note, so no pair of two types is asked about. ✅ `VU39`
 - **Notes over the size limit**. The model answers with one of four. **Split**: it writes the long note's new body and each new note whole, code places each new note as the Save tool does ([`IG20`](101-save-a-note.md)), and the long note keeps its path and every link to it. **Trim**: it writes the whole shorter body. **Remove**: the note goes, and every link to it becomes plain words, its title. **Fine**: nothing changes. ✅ `VU43`
+- **Tags that may mean the same**: two tags that are different words, such as "car" and "cars" are not (that is one tag written two ways, [`VC16`](103-vault-check.md)) but "invoice" and "bill" may be, and "form" and "forum" may not. Whether they mean the same is a judgement of meaning, never of spelling: the model answers **same**, **different** or **uncertain**. **When** they are the same, the proposal is a synonym in the tag list that joins them ([`VC32`](103-vault-check.md)). Tags already joined by a synonym are never asked about. 🔲 `VU17`
 - **Summaries over the longest summary** ([`IG48`](101-save-a-note.md)): the model writes a shorter one, on one line and within the limit. ✅ `VU50`
 
 ## What does code fix by itself?
@@ -121,6 +125,7 @@ The build turns each of these into an automated test.
 - `VU12` two notes about different ones with one title get new titles → nothing changes, and the answer is remembered, `VU26` (15 Dec)
 - `VU14` a name written as plain text becomes a link once the model confirms it → the notes keep it as written (15 Dec)
 - `VU17` tags that look like one are joined by a synonym on a yes → Vault Check reports them, [`VC16`](103-vault-check.md) (15 Dec)
+- `VU17` Vault Check reports tags that look alike by spelling → it reports only one tag written two ways, and a run asks the model whether two different tags mean the same, [`VC16`](103-vault-check.md) (21 Dec)
 - `VU18` Vault Rules over their limit get a shorter version from a run → Vault Check reports them, [`RL19`](107-rules.md) (15 Dec)
 - `VU25` a scheduled run sends at most a set number of proposals and makes at most a set number of small fixes → every run asks one batch, `VU49` (15 Dec)
 - `VU40` the model proposes what each unknown item becomes → Vault Check reports them, [`VC37`](103-vault-check.md) (15 Dec)

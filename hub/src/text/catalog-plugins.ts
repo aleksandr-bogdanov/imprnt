@@ -68,7 +68,7 @@ export const PLUGIN_LINES = {
   problemBrokenLink: board("{a} links {b}, which is no note"),
   problemUnlinked: board("{a} links no other note"),
   problemUntagged: board("{a} has no tags"),
-  problemAlikeTags: board("the tags {a} and {b} are nearly the same"),
+  problemAlikeTags: board("the tags {a} and {b} are one tag written two ways"),
   problemUnusedRecord: board("no note names the raw record {a}"),
   problemSourceGone: board("{a} names the raw record {b}, which is not there"),
   problemSharedPrivate: board("{a} is shared and links {b}, which is in your notes"),

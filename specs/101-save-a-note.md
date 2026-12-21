@@ -67,7 +67,7 @@ flowchart TD
 - **When** a note is written **around the Save tool**, such as a direct file write or a script, nothing blocks it: the next Core tool call that writes commits and checks it ([`X39`](000-everywhere.md)). ✅ `IG02`
 - One save may hold **several notes**, such as a new person and the note that links them, and the source they were made from. **All of it is saved, or none.** ✅ `IG03`
 - Before it writes, code checks the note's **shape**: a type from the list, a one-line summary, at least one tag, a title, and the fields its type needs. **If** anything is missing, the save is **refused with the reason** from a fixed list ([`X05`](000-everywhere.md)), and nothing is written. ✅ `IG04`
-- **If** the save would leave a **new problem** that Vault Check finds, such as a link to a note that does not exist, it is refused with the list of problems. The model fixes them and saves again, for example with the missing person's note in the same save. Only real breakage refuses: a broken link, a missing type, summary or tags, a field its type does not have, a broken note shape, clash markers. **Reminders**, such as two tags that look alike, a note that links no other note, two notes with the same title, a pointer into the raw records or a record no note names, **never refuse a save**. ✅ `IG05`
+- **If** the save would leave a **new problem** that Vault Check finds, such as a link to a note that does not exist, it is refused with the list of problems. The model fixes them and saves again, for example with the missing person's note in the same save. Only real breakage refuses: a broken link, a missing type, summary or tags, a field its type does not have, a broken note shape, clash markers. **Reminders**, such as one tag written two ways, a note that links no other note, two notes with the same title, a pointer into the raw records or a record no note names, **never refuse a save**. ✅ `IG05`
 - **A refusal names every reason at once**: the note's own checks, the source, the path and what Vault Check would find all run on the whole save, even when one of them refuses it already, and each problem is named once ([`RL27`](107-rules.md)). ✅ `IG05`
 - **The Save tool also refuses** a note whose frontmatter **does not parse**, a **field name its type does not have**, a field that names a note but **holds no link**, a **summary longer than the longest summary**, and a **file name the file system cannot take**: more than 250 bytes with its `.md`. A long name is refused, never cut. ✅ `IG48`
 - **Code names an event's file from its `date`**, such as `events/2026-03-04-boiler-service`, and **never adds a date** that the name already starts with. ✅ `IG48`
@@ -121,7 +121,7 @@ flowchart TD
 
 - The model gives each note the **best-fitting tags** from the tag list, using the tags that mean the same thing. **If** none fits, it makes a new one: lowercase words joined by hyphens, one idea per tag. No one approves a new tag. ✅ `IG23`
 - Vault Check **adds every tag in use** to the tag list ([`VC32`](103-vault-check.md)). ✅ `IG24`
-- Vault Check reports **tags that look alike** ([`VC16`](103-vault-check.md)), and a person or a model joins them with a synonym. **Code never joins tags by itself.** ✅ `IG25`
+- Vault Check reports **one tag written two ways** ([`VC16`](103-vault-check.md)), and Vault Maintenance's model judges tags that may mean the same ([`VU17`](109-vault-maintenance.md)). A person or a model joins them with a synonym. **Code never joins tags by itself.** ✅ `IG25`
 
 ## How do links work?
 

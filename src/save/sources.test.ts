@@ -118,9 +118,12 @@ test("[IG06] the same screenshot sent again with nothing new writes nothing", ()
   expect(walk(t.vault, "files").length).toBe(1);
 });
 
-test("[VC39][IG05] a files/ path in a note's prose or in a source's text is no missing file unless it carries a fingerprint as core names a kept file", () => {
+test("[VC39][IG05] a files/ path in a note's prose is no missing file unless it carries a fingerprint as core names a kept file; one in a source's text never is", () => {
   saved(t.saveAs({ notes: [{ text: plain("Build notes", `${MARA} keeps fixtures in files/fixtures and the entry is files/index.ts.`), area: "work" }] }));
   saved(t.saveAs({ notes: [{ text: plain("Upload", `${MARA} wants the upload moved.`), area: "work" }], source: { what: "chat export", text: "put the upload under files/uploads/a.png please" } }));
+  // A kept chat names a file only in its talk, such as an example of how core names one: the save goes through.
+  saved(t.saveAs({ notes: [{ text: plain("Naming", `${MARA} asked how kept files are named.`), area: "work" }], source: { what: "chat export", text: "A kept scan is named like files/2026/11/lease-abc123.pdf, with its fingerprint." } }));
+  expect(see(t.vault, NOW).findings.filter((f) => f.kind === "file-missing")).toEqual([]);
   const r = refused(t.saveAs({ notes: [{ text: plain("Scan", `${MARA} scanned it: files/2026/11/scan-abc123.pdf.`), area: "work" }] }));
   expect(r.reasons.map((x) => x.words).join(" ")).toContain("scan-abc123.pdf, which is not there");
 });

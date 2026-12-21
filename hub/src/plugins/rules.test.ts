@@ -114,7 +114,9 @@ test("[PL26] Core has no plugins: no `imprnt plugin` command, no word of plugins
   expect(core.length).toBeGreaterThan(20);
   for (const f of core) {
     expect(f.slice(REPO.length)).not.toMatch(/plugin/i);
-    expect(readFileSync(f, "utf8")).not.toMatch(/plugins\/|plugin\.md|CLAUDE\.local\.md|imprnt plugin/i);
+    // The engines' list names Claude Code's own files only so Vault Check knows them at the vault's top; nothing reads them.
+    const switchFile = f.endsWith(join("setup", "engines.ts")) ? [] : [/CLAUDE\.local\.md/];
+    for (const re of [/plugins\/|plugin\.md|imprnt plugin/i, ...switchFile]) expect(readFileSync(f, "utf8")).not.toMatch(re);
   }
 }, SLOW);
 

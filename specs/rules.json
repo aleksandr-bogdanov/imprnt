@@ -1867,11 +1867,9 @@
   },
   "VU17": {
     "page": "109-vault-maintenance.md",
-    "heading": "Retired rules",
-    "unit": "later",
-    "test": "manual",
-    "reason": "retired: the ID appears only in a Retired line",
-    "retired": true
+    "heading": "What does it ask about?",
+    "unit": 7,
+    "test": "auto"
   },
   "VU18": {
     "page": "109-vault-maintenance.md",

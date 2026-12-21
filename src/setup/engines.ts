@@ -34,6 +34,11 @@ export interface Engine {
   connect(env: EngineEnv, server: ServerCommand): void;
   /** How many notes the engine keeps in its own memory, outside the vault, or none for an engine that keeps none on this machine (VC23). */
   memory?: (env: EngineEnv) => number;
+  /**
+   * The files and folders the engine reads from the top of the folder it works in, as its own documentation names them,
+   * such as its instruction file. A person running the engine in the vault keeps them there (SU24 VC37).
+   */
+  projectFiles: string[];
 }
 
 /** The name core's server has in every engine. */
@@ -123,7 +128,7 @@ function run(engine: string, program: string, args: string[], env: EngineEnv): v
 }
 
 /** An engine whose own program registers core's server through its `mcp add`, for the whole account. */
-function cli(id: string, name: string, program: string, add: (s: ServerCommand) => string[], entry: Engine["entry"], memory?: Engine["memory"]): Engine {
+function cli(id: string, name: string, program: string, add: (s: ServerCommand) => string[], entry: Engine["entry"], memory?: Engine["memory"]): Omit<Engine, "projectFiles"> {
   return {
     id, name, program, memory, entry,
     installed: (env) => onPath(program, env) !== null,
@@ -132,7 +137,7 @@ function cli(id: string, name: string, program: string, add: (s: ServerCommand) 
 }
 
 /** A desktop app, registered in its settings file with full paths; every other entry in the file stays as it is. */
-function desktop(id: string, name: string, file: (env: EngineEnv) => string, folder: (env: EngineEnv) => string, program?: string): Engine {
+function desktop(id: string, name: string, file: (env: EngineEnv) => string, folder: (env: EngineEnv) => string, program?: string): Omit<Engine, "projectFiles"> {
   return {
     id, name, program,
     installed: (env) => isDir(folder(env)) || (program !== undefined && onPath(program, env) !== null),
@@ -216,17 +221,25 @@ function opencodeEntry(env: EngineEnv): Entry | null {
 
 /** The six engines, in the order setup lists them (SU25). */
 export const ENGINES: Engine[] = [
-  cli("claude-code", "Claude Code", "claude", (s) => ["--scope", "user", SERVER_NAME, "--", s.command, ...s.args],
+  { ...cli("claude-code", "Claude Code", "claude", (s) => ["--scope", "user", SERVER_NAME, "--", s.command, ...s.args],
     (env) => entryIn(jsonFile(join(env.home, ".claude.json"), "Claude Code").mcpServers), claudeMemory),
-  desktop("claude-desktop", "Claude Desktop", (env) => join(desktopFolder(env), "claude_desktop_config.json"), desktopFolder),
-  cli("codex", "Codex", "codex", (s) => [SERVER_NAME, "--", s.command, ...s.args],
+    projectFiles: ["CLAUDE.md", "CLAUDE.local.md", "AGENTS.md", ".claude", ".mcp.json", ".worktreeinclude"] },
+  { ...desktop("claude-desktop", "Claude Desktop", (env) => join(desktopFolder(env), "claude_desktop_config.json"), desktopFolder), projectFiles: [] },
+  { ...cli("codex", "Codex", "codex", (s) => [SERVER_NAME, "--", s.command, ...s.args],
     (env) => codexEntry(textOf(join(codexHome(env), "config.toml")) ?? ""),
     (env) => markdownFiles(join(codexHome(env), "memories"))),
-  desktop("cursor", "Cursor", (env) => join(env.home, ".cursor", "mcp.json"), (env) => join(env.home, ".cursor"), "cursor"),
-  cli("gemini", "Gemini CLI", "gemini", (s) => ["--scope", "user", SERVER_NAME, s.command, ...s.args],
+    projectFiles: ["AGENTS.md", "AGENTS.override.md"] },
+  { ...desktop("cursor", "Cursor", (env) => join(env.home, ".cursor", "mcp.json"), (env) => join(env.home, ".cursor"), "cursor"),
+    projectFiles: ["AGENTS.md", ".cursor"] },
+  { ...cli("gemini", "Gemini CLI", "gemini", (s) => ["--scope", "user", SERVER_NAME, s.command, ...s.args],
     (env) => entryIn(jsonFile(join(env.home, ".gemini", "settings.json"), "Gemini CLI").mcpServers), geminiMemory),
-  cli("opencode", "OpenCode", "opencode", (s) => ["--global", SERVER_NAME, "--", s.command, ...s.args], opencodeEntry),
+    projectFiles: ["GEMINI.md", ".gemini", ".geminiignore"] },
+  { ...cli("opencode", "OpenCode", "opencode", (s) => ["--global", SERVER_NAME, "--", s.command, ...s.args], opencodeEntry),
+    projectFiles: ["AGENTS.md", "CLAUDE.md", "opencode.json", "opencode.jsonc", ".opencode"] },
 ];
+
+/** Every file and folder an engine setup knows reads from the top of the folder it works in (SU24 VC37). */
+export const ENGINE_PROJECT_FILES: ReadonlySet<string> = new Set(ENGINES.flatMap((e) => e.projectFiles));
 
 export const engineIds = () => ENGINES.map((e) => e.id).join(", ");
 

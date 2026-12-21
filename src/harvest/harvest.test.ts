@@ -302,7 +302,7 @@ test("[HV35][VC09] a new problem the vault's side caused on the joined result fa
   k.ok(k.done(h2));
 });
 
-test("[HV35][VC09] a reminder is no problem of a harvest: a tag that looks like another is saved, and the harvest succeeds", () => {
+test("[HV35][VC09] a reminder is no problem of a harvest: one tag written two ways is saved, and the harvest succeeds", () => {
   saved(k.t.saveAs({ notes: [{ text: plain("Garden", `The garden of ${MARA}.`, { tags: ["gardens"] }), area: "life" }] }));
   const h = k.begin();
   saved(k.put(h, { notes: [{ text: plain("Passport", `The passport of ${MARA}.`, { tags: ["garden"] }), area: "life" }] }));

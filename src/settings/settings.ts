@@ -15,12 +15,6 @@ export interface Settings {
   lockWaitSeconds: number;
   /** The folder inside `wiki/` that is the shared folder, its own git repository, as a vault path; at most one (VC18 VC37 SZ25). */
   sharedFolders: string[];
-  /** Tags shorter than this are never reported as alike (VC16). */
-  shortestTagCompared: number;
-  /** How many letters longer a tag may be than the tag it starts with, to be reported as alike (VC16). */
-  longestTagStart: number;
-  /** How many letters two tags may differ by to be reported as alike (VC16). */
-  lettersApart: number;
   /** The most characters the Vault Brief may hold, so engines that cut a server's instructions keep all of it (RL03). */
   vaultBriefChars: number;
   /** The most words the Vault Rules may hold, core's part included (RL16). */
@@ -71,9 +65,6 @@ export const DEFAULTS: Settings = {
   fingerprintLength: 6,
   lockWaitSeconds: 10,
   sharedFolders: [],
-  shortestTagCompared: 4,
-  longestTagStart: 3,
-  lettersApart: 1,
   vaultBriefChars: 1000,
   rulesLimit: 8000,
   longestParagraph: 1200,
@@ -109,7 +100,7 @@ export const ARCHIVE = "archive";
 
 /** The settings that are whole numbers, with the smallest value each may take. */
 const COUNTS: [keyof Settings, number][] = [
-  ["shortestTagCompared", 1], ["longestTagStart", 0], ["lettersApart", 0], ["rulesLimit", 1],
+  ["rulesLimit", 1],
   ["longestParagraph", 1], ["longestQuestion", 1], ["nearnessWindow", 1], ["longestSummary", 1],
   ["largestSource", 1], ["harvestTimeLimitMinutes", 1],
   ["maintenanceTimeLimitMinutes", 1], ["maintenanceQuestions", 1], ["oversizedNoteWords", 1], ["fileSweepDays", 1], ["findingLinesPerKind", 1],
