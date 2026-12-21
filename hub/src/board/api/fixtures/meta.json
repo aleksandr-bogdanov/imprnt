@@ -47,7 +47,7 @@
       "id": "agents",
       "path": "/settings/agents",
       "label": "Agent presets",
-      "native": false
+      "native": true
     },
     {
       "id": "people",
@@ -59,7 +59,7 @@
       "id": "chats",
       "path": "/settings/chats",
       "label": "Chats",
-      "native": false
+      "native": true
     },
     {
       "id": "machines",
@@ -77,13 +77,13 @@
       "id": "household",
       "path": "/settings/household",
       "label": "Household",
-      "native": false
+      "native": true
     },
     {
       "id": "advanced",
       "path": "/settings/advanced",
       "label": "Advanced",
-      "native": false
+      "native": true
     }
   ]
 }

@@ -1,0 +1,1200 @@
+{
+  "type": "page",
+  "page": {
+    "type": "settings",
+    "path": "/settings/advanced",
+    "title": "Advanced",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "tab": "advanced",
+    "version": "364e5270ea7ac539",
+    "readOnly": false,
+    "groups": [
+      {
+        "id": "settings:advanced:checks",
+        "title": "Health check and logs",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "checkEvery",
+            "name": "checkEvery",
+            "key": "checkEvery",
+            "label": "Time between checks",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "The check refreshes the warnings on Status",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "freshCheckAfter",
+            "name": "freshCheckAfter",
+            "key": "freshCheckAfter",
+            "label": "Check age limit",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Opening Status runs a new check when the last is older",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "logLevel",
+            "name": "logLevel",
+            "key": "logLevel",
+            "label": "Log detail",
+            "value": [
+              "info"
+            ],
+            "default": "info",
+            "help": "How much the logs and the Board's history keep",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "debug",
+                "label": "Everything"
+              },
+              {
+                "value": "info",
+                "label": "Normal"
+              },
+              {
+                "value": "warning",
+                "label": "Warnings and errors"
+              },
+              {
+                "value": "error",
+                "label": "Errors only"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "checks"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:card",
+        "title": "Status card",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "editPace",
+            "name": "editPace",
+            "key": "editPace",
+            "label": "Card update gap",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "The least time between two routine updates of a status card",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "idleTime",
+            "name": "idleTime",
+            "key": "idleTime",
+            "label": "Idle notice after",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "With no new step this long, the card says when the last one came",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "card"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:history",
+        "title": "Chat history",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "historyHours",
+            "name": "historyHours",
+            "key": "historyHours",
+            "label": "Fresh start hours",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "Hours of history a chat reads when it starts fresh",
+            "kind": "number",
+            "unit": "hours",
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "historyMessages",
+            "name": "historyMessages",
+            "key": "historyMessages",
+            "label": "Fresh start messages",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "The fewest messages it reads, however old",
+            "kind": "number",
+            "unit": "messages",
+            "min": 0,
+            "max": 1000
+          },
+          {
+            "id": "historySize",
+            "name": "historySize",
+            "key": "historySize",
+            "label": "Fresh start size",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "The most it reads, in percent of the context size, newest first",
+            "kind": "number",
+            "unit": "percent",
+            "min": 1,
+            "max": 50
+          },
+          {
+            "id": "suggestShare",
+            "name": "suggestShare",
+            "key": "suggestShare",
+            "label": "Compact suggestion",
+            "value": [
+              "50"
+            ],
+            "default": "50",
+            "help": "Percent of the context a chat fills before it suggests compacting, once",
+            "kind": "number",
+            "unit": "percent",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "deletePreviewTime",
+            "name": "deletePreviewTime",
+            "key": "deletePreviewTime",
+            "label": "Delete preview life",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How long a delete preview works before it expires and erases nothing.",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "history"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:voice",
+        "title": "Voice notes",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "recognizerModel",
+            "name": "recognizerModel",
+            "key": "recognizerModel",
+            "label": "Voice model",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "Leave empty for the service's own default",
+            "kind": "text",
+            "placeholder": "Its own default"
+          },
+          {
+            "id": "pieceLength",
+            "name": "pieceLength",
+            "key": "pieceLength",
+            "label": "Voice note piece length",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Long notes are written out in pieces this long. 0 sends the whole note",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 0,
+            "max": 3600
+          },
+          {
+            "id": "retryWait",
+            "name": "retryWait",
+            "key": "retryWait",
+            "label": "Voice note retry wait",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Wait before a failed voice note or download is tried again",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "retryWindow",
+            "name": "retryWindow",
+            "key": "retryWindow",
+            "label": "Voice note retry notice",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "After this, the person is told once that a note or file is still missing",
+            "kind": "number",
+            "unit": "hours",
+            "min": 1,
+            "max": 720
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "voice"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:reading",
+        "title": "Reading messages",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "fileWait",
+            "name": "fileWait",
+            "key": "fileWait",
+            "label": "Wait for files",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "A message goes on without files that take longer",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "fastRead",
+            "name": "fastRead",
+            "key": "fastRead",
+            "label": "Active chat interval",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "How often a Discord chat with a recent message is read.",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 60
+          },
+          {
+            "id": "recentFor",
+            "name": "recentFor",
+            "key": "recentFor",
+            "label": "Active chat window",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long after its last message a Discord chat counts as active",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "slowRead",
+            "name": "slowRead",
+            "key": "slowRead",
+            "label": "Quiet chat interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often every other Discord chat is read.",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "channelRead",
+            "name": "channelRead",
+            "key": "channelRead",
+            "label": "Channel list interval",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How often the Hub looks for Discord channels changed by hand",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 5,
+            "max": 3600
+          },
+          {
+            "id": "retryStart",
+            "name": "retryStart",
+            "key": "retryStart",
+            "label": "First post retry",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Wait after a post fails the first time",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "retryMost",
+            "name": "retryMost",
+            "key": "retryMost",
+            "label": "Longest post retry",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "The longest wait between two tries of a post",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "triesBeforeTelling",
+            "name": "triesBeforeTelling",
+            "key": "triesBeforeTelling",
+            "label": "Tries before telling",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Failed tries of a post before the person is told",
+            "kind": "number",
+            "unit": "tries",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "reading"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:cutoff",
+        "title": "Cut-off answers",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "carryOnInARow",
+            "name": "carryOnInARow",
+            "key": "carryOnInARow",
+            "label": "Automatic carry-ons",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "Times in a row a cut-off answer carries on before the chat asks the person",
+            "kind": "number",
+            "unit": "tries",
+            "min": 0,
+            "max": 10
+          },
+          {
+            "id": "lookAgainEvery",
+            "name": "lookAgainEvery",
+            "key": "lookAgainEvery",
+            "label": "Unclear answer check",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often the Hub looks again at an answer whose end is not known",
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "cutoff"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:providers",
+        "title": "Providers",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "providerRetry",
+            "name": "providerRetry",
+            "key": "providerRetry",
+            "label": "Provider retry wait",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Wait before a refused login or failing provider is tried again",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "failuresBeforeTelling",
+            "name": "failuresBeforeTelling",
+            "key": "failuresBeforeTelling",
+            "label": "Failures before telling",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Provider failures in a row before people are told",
+            "kind": "number",
+            "unit": "tries",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "loginLinkLife",
+            "name": "loginLinkLife",
+            "key": "loginLinkLife",
+            "label": "Sign-in link life",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a sign-in link and its code work",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "chatgptReading",
+            "name": "chatgptReading",
+            "key": "chatgptReading",
+            "label": "ChatGPT plan check",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How often the Hub reads how much of the ChatGPT plan is used",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "creditRetry",
+            "name": "creditRetry",
+            "key": "creditRetry",
+            "label": "Out-of-credit retry",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How often a key with no credit left is tried again",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "providers"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:workers",
+        "title": "Workers and councils",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "failedHelperDays",
+            "name": "failedHelperDays",
+            "key": "failedHelperDays",
+            "label": "Failed worker files kept",
+            "value": [
+              "7"
+            ],
+            "default": "7",
+            "help": "Days a failed or stopped worker's folder is kept",
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 365
+          },
+          {
+            "id": "quietLine",
+            "name": "quietLine",
+            "key": "quietLine",
+            "label": "Silent worker notice",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "A worker silent this long gets one line in its chat. Nothing stops",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "longAttemptLine",
+            "name": "longAttemptLine",
+            "key": "longAttemptLine",
+            "label": "Long attempt notice",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "A worker on one attempt this long gets one line in its chat. Nothing stops",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "checkpoint",
+            "name": "checkpoint",
+            "key": "checkpoint",
+            "label": "Council round check",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Time into a council before the chat asks whether another round is worth it",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "seatKeep",
+            "name": "seatKeep",
+            "key": "seatKeep",
+            "label": "Seat keep time",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "How long a finished council's seats stay, for follow-up questions",
+            "kind": "number",
+            "unit": "hours",
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "mostSeats",
+            "name": "mostSeats",
+            "key": "mostSeats",
+            "label": "Most seats per council",
+            "value": [
+              "12"
+            ],
+            "default": "12",
+            "help": "The most seats one council may have.",
+            "kind": "number",
+            "unit": "seats",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "workers"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:between",
+        "title": "Messages between chats",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "hopLimit",
+            "name": "hopLimit",
+            "key": "hopLimit",
+            "label": "Messages in a row",
+            "value": [
+              "8"
+            ],
+            "default": "8",
+            "help": "Most messages in a row between chats before the Hub stops the chain",
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "chainLimit",
+            "name": "chainLimit",
+            "key": "chainLimit",
+            "label": "Chain size limit",
+            "value": [
+              "32"
+            ],
+            "default": "32",
+            "help": "Most messages and workers one chain may hold in all",
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 1000
+          },
+          {
+            "id": "messageLength",
+            "name": "messageLength",
+            "key": "messageLength",
+            "label": "Longest message",
+            "value": [
+              "20000"
+            ],
+            "default": "20000",
+            "help": "One message between chats",
+            "kind": "number",
+            "unit": "characters",
+            "min": 1,
+            "max": 1000000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "between"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:sync",
+        "title": "Vault sync",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "syncInterval",
+            "name": "syncInterval",
+            "key": "syncInterval",
+            "label": "Sync interval",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "Time between the syncs each machine runs",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "noticeAfter",
+            "name": "noticeAfter",
+            "key": "noticeAfter",
+            "label": "Sync failure notice",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How long a vault copy fails to sync before the person's General is told",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "longestRun",
+            "name": "longestRun",
+            "key": "longestRun",
+            "label": "Longest sync per copy",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Then it stops and the next sync carries on",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "sendTries",
+            "name": "sendTries",
+            "key": "sendTries",
+            "label": "Sync send tries",
+            "value": [
+              "3"
+            ],
+            "default": "3",
+            "help": "Times a sync takes in another machine's change and sends again",
+            "kind": "number",
+            "unit": "tries",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "sync"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:joining",
+        "title": "Machines",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "joinKeyLife",
+            "name": "joinKeyLife",
+            "key": "joinKeyLife",
+            "label": "Join request life",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a join request waits before it expires and its name is free again",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "goneAfter",
+            "name": "goneAfter",
+            "key": "goneAfter",
+            "label": "Lost machine after",
+            "value": [
+              "7"
+            ],
+            "default": "7",
+            "help": "Days unseen before a machine's card offers Retire as lost",
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 365
+          },
+          {
+            "id": "diskNeeded",
+            "name": "diskNeeded",
+            "key": "diskNeeded",
+            "label": "Disk space needed",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "Below this much free space, the Hub treats a disk as full",
+            "kind": "number",
+            "unit": "GB",
+            "min": 1,
+            "max": 10000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "joining"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:repair",
+        "title": "Self-repair",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "repairTries",
+            "name": "repairTries",
+            "key": "repairTries",
+            "label": "Repair tries",
+            "value": [
+              "3"
+            ],
+            "default": "3",
+            "help": "Tries of one repair before the Hub warns",
+            "kind": "number",
+            "unit": "tries",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "repairWaits",
+            "name": "repairWaits",
+            "key": "repairWaits",
+            "label": "Repair waits",
+            "value": [
+              "5, 30"
+            ],
+            "default": "5, 30",
+            "help": "Minutes before the second and third try, separated by a comma",
+            "kind": "text",
+            "unit": "minutes"
+          },
+          {
+            "id": "stallTime",
+            "name": "stallTime",
+            "key": "stallTime",
+            "label": "Stall limit",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "No sign of life this long, and the part or chat is restarted",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "commandLimit",
+            "name": "commandLimit",
+            "key": "commandLimit",
+            "label": "Tool command limit",
+            "value": [
+              "120"
+            ],
+            "default": "120",
+            "help": "One tool command running longer restarts the chat",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "repairsADay",
+            "name": "repairsADay",
+            "key": "repairsADay",
+            "label": "Repairs a day",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Runs of one repair in a day before the Board warns",
+            "kind": "number",
+            "unit": "tries",
+            "min": 1,
+            "max": 1000
+          },
+          {
+            "id": "connectionWait",
+            "name": "connectionWait",
+            "key": "connectionWait",
+            "label": "Connection repair wait",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "A chat connection down or silent this long is repaired",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "repair"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:advanced:dashboards",
+        "title": "Dashboards",
+        "apply": true,
+        "version": "364e5270ea7ac539",
+        "inputs": [
+          {
+            "id": "dashboards",
+            "name": "dashboards",
+            "key": "dashboards",
+            "label": "Dashboards page link",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "Charts of spend and chats",
+            "kind": "text"
+          },
+          {
+            "id": "grafanaPort",
+            "name": "grafanaPort",
+            "key": "grafanaPort",
+            "label": "Grafana port",
+            "value": [
+              "3000"
+            ],
+            "default": "3000",
+            "help": "If it is taken, the next free one is used",
+            "kind": "number",
+            "min": 1,
+            "max": 65535
+          },
+          {
+            "id": "chartHistory",
+            "name": "chartHistory",
+            "key": "chartHistory",
+            "label": "Chart history",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "How long charts keep their numbers after the history moved to the backups",
+            "kind": "number",
+            "unit": "years",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "grafanaMemory",
+            "name": "grafanaMemory",
+            "key": "grafanaMemory",
+            "label": "Grafana memory",
+            "value": [
+              "768"
+            ],
+            "default": "768",
+            "help": "The most memory Grafana may use.",
+            "kind": "number",
+            "unit": "MB",
+            "min": 64,
+            "max": 768
+          },
+          {
+            "id": "grafanaFrontMemory",
+            "name": "grafanaFrontMemory",
+            "key": "grafanaFrontMemory",
+            "label": "Grafana web server memory",
+            "value": [
+              "64"
+            ],
+            "default": "64",
+            "help": "The most memory Grafana's front may use.",
+            "kind": "number",
+            "unit": "MB",
+            "min": 16,
+            "max": 64
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "advanced"
+            ],
+            "group": [
+              "dashboards"
+            ],
+            "version": [
+              "364e5270ea7ac539"
+            ]
+          },
+          "style": "default"
+        }
+      }
+    ]
+  }
+}

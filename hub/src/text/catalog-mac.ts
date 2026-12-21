@@ -233,8 +233,23 @@ export const MAC_LINES = {
   macUpdate: board("Update"),
 
   // Open Quickly (MA14): a chat or a page by a few letters of its name.
-  macOpenQuicklyPrompt: board("Go to a chat or a page"),
+  macOpenQuicklyPrompt: board("Go to a chat, a page or a setting"),
   macNoMatch: board("No match"),
+
+  // Agent presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
+  macColPays: board("Pays"),
+  macColEffort: board("Effort"),
+  macColChats: board("Chats"),
+  macColDefault: board("Default"),
+  macPaysPlan: board("Plan"),
+  macPaysKey: board("Key"),
+  macUsedBy: board("Used by"),
+  macAddPreset: board("Add Preset"),
+  macSave: board("Save"),
+
+  // Hub settings (MA24): one form of the Board's Chats, Household and Advanced settings.
+  macCommon: board("Common"),
+  macResetToDefault: board("Reset to Default"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("Program"),

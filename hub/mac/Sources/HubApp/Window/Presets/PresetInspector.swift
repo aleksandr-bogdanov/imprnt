@@ -1,0 +1,190 @@
+import HubKit
+import SwiftUI
+
+// The selected preset (MA24 EN04 EN07 EN08 EN27 IH16): its model, effort and the rest of its card under More, saved as
+// one with Save, enabled only when something changed (P3's exception: effort follows model, and either gives the
+// preset a new ID). Then each machine its engine is missing on with Install, who uses it, the household's default with
+// what it asks, and Remove, which names what moves.
+
+struct PresetInspector: View {
+  @Environment(AppModel.self) private var app
+  let model: PageModel
+  let row: PresetRow
+  let machine: BoardForm?
+  @State private var more = false
+  @State private var askingDefault = false
+
+  var body: some View {
+    Form {
+      if let form = row.form {
+        Section {
+          ForEach(form.inputs.filter { !row.more.contains($0.name) }) { input in
+            if input.name != "model-other" || model.drafts.value(field("model", in: form) ?? input, in: form).first == "" {
+              ApplyRow(model: model, form: form, input: shaped(input, in: form), applies: false)
+            }
+          }
+          DisclosureGroup(isExpanded: $more) {
+            ForEach(form.inputs.filter { row.more.contains($0.name) }) { ApplyRow(model: model, form: form, input: $0, applies: false) }
+          } label: {
+            Text(verbatim: Lines.macMore)
+          }
+          HStack {
+            Spacer()
+            if let save = model.drafts.submit(form) {
+              PressButton(action: Action(id: save.id, label: Lines.macSave, path: save.path, fields: save.fields, style: .primary), model: model, source: "form:" + form.id, form: "form:" + form.id)
+                .disabled(!changed(form))
+                .keyboardShortcut("s")
+            }
+          }
+          SaidLine(model: model, source: "form:" + form.id)
+        } header: {
+          Text(verbatim: row.name)
+        } footer: {
+          Text(verbatim: [row.engineLine, row.paysLine].joined(separator: " · ")).foregroundStyle(.secondary)
+        }
+      }
+      if !row.offers.isEmpty || !row.links.isEmpty {
+        Section {
+          ForEach(row.offers) { offer in
+            VStack(alignment: .leading, spacing: 6) {
+              Text(verbatim: offer.line).foregroundStyle(offer.state == "missing" ? .orange : .secondary).textSelection(.enabled)
+              if let ask = offer.ask { Text(verbatim: ask).textSelection(.enabled) }
+              ControlsRow(controls: offer.controls.map(Control.press), owner: row.id + "/" + offer.id, model: model)
+            }
+          }
+          ForEach(row.links, id: \.id) { link in ControlButton(control: .link(link), model: model, source: row.id + "/" + link.id) }
+        }
+      }
+      if let usedBy = row.usedBy {
+        FactsSection(title: Lines.macUsedBy, facts: usedBy.lines.map { LabeledFact(label: $0.label, value: $0.value) })
+      }
+      if let household = row.household { householdSection(household) }
+      if let machine, let input = machine.inputs.first {
+        Section { ApplyRow(model: model, form: machine, input: input) }
+      }
+      if let remove = row.remove {
+        Section {
+          if let control = remove.control {
+            PressButton(action: control, model: model, source: row.id + "/remove")
+            SaidLine(model: model, source: row.id + "/remove")
+          } else {
+            QuietLine(text: remove.line)
+          }
+        }
+      }
+    }
+    .formStyle(.grouped)
+  }
+
+  /// The household's default: the default says so and moves every other chat to it on request; any other becomes it,
+  /// asking whether new chats only or every chat moves too (EN08).
+  @ViewBuilder private func householdSection(_ household: PresetRow.Household) -> some View {
+    Section {
+      if household.is {
+        LabeledContent { Image(systemName: "checkmark") } label: { Text(verbatim: household.line) }
+        ForEach(household.controls, id: \.id) { control in
+          PressButton(action: Action(id: control.id, label: control.label, path: control.path, fields: control.fields, style: control.style, confirm: household.ask), model: model, source: row.id + "/household")
+        }
+      } else {
+        Button { askingDefault = true } label: { Text(verbatim: household.line) }
+          .disabled(!app.confirmed || model.pressing.contains(row.id + "/household"))
+          .confirmationDialog(household.line, isPresented: $askingDefault, titleVisibility: .visible) {
+            ForEach(household.controls, id: \.id) { control in
+              Button { Task { await model.press(control, source: row.id + "/household") } } label: { Text(verbatim: control.label) }
+            }
+            Button(role: .cancel) { } label: { Text(verbatim: Lines.macCancel) }
+          } message: {
+            if let ask = household.ask { Text(verbatim: ask) }
+          }
+      }
+      SaidLine(model: model, source: row.id + "/household")
+    }
+  }
+
+  private func field(_ name: String, in form: BoardForm) -> Input? { form.inputs.first { $0.name == name } }
+
+  /// Effort offers what the model picked takes (EN25).
+  private func shaped(_ input: Input, in form: BoardForm) -> Input {
+    guard input.name == "effort", let picked = field("model", in: form).map({ model.drafts.value($0, in: form).first ?? "" }),
+          let choices = row.efforts(for: picked) else { return input }
+    var shaped = input
+    shaped.choices = choices
+    return shaped
+  }
+
+  private func changed(_ form: BoardForm) -> Bool { form.inputs.contains { model.drafts.changed($0, in: form) } }
+}
+
+/// Add a preset (MA24): one of the four engine and payment combinations, then only that combination's fields, then Add.
+struct AddPresetSheet: View {
+  @Environment(AppModel.self) private var app
+  @Environment(\.dismiss) private var dismiss
+  let model: PageModel
+  let add: AgentsView.Add
+  let added: (String?) -> Void
+  @State private var combo: String
+
+  init(model: PageModel, add: AgentsView.Add, added: @escaping (String?) -> Void) {
+    self.model = model
+    self.add = add
+    self.added = added
+    _combo = State(initialValue: add.combos.first?.id ?? "")
+  }
+
+  var body: some View {
+    let picked = add.combos.first { $0.id == combo }
+    VStack(spacing: 0) {
+      Form {
+        Section {
+          Picker(selection: $combo) {
+            ForEach(add.combos) { Text(verbatim: $0.label).tag($0.id) }
+          } label: {
+            Text(verbatim: add.title)
+          }
+          .pickerStyle(.radioGroup)
+          if let line = picked?.line { Text(verbatim: line).font(.caption).foregroundStyle(.secondary) }
+        } footer: {
+          Text(verbatim: add.lead).foregroundStyle(.secondary)
+        }
+        if let form = picked?.form {
+          Section {
+            ForEach(form.inputs.filter { shows($0, in: form) }) { ApplyRow(model: model, form: form, input: $0, applies: false) }
+          }
+          SaidLine(model: model, source: "form:" + form.id)
+        }
+      }
+      .formStyle(.grouped)
+      Divider()
+      HStack {
+        Spacer()
+        Button(role: .cancel) { dismiss() } label: { Text(verbatim: Lines.macCancel) }
+          .keyboardShortcut(.cancelAction)
+        if let form = picked?.form, let submit = model.drafts.submit(form) {
+          Button { send(submit, form: form) } label: { Text(verbatim: submit.label) }
+            .keyboardShortcut(.defaultAction)
+            .disabled(!app.confirmed || model.pressing.contains("form:" + form.id))
+        }
+      }
+      .padding()
+    }
+    .frame(width: 480, height: 560)
+  }
+
+  /// A typed model shows when Other model is picked or there is no list; a pasted key when Paste a new key is.
+  private func shows(_ input: Input, in form: BoardForm) -> Bool {
+    let value = { (name: String) in form.inputs.first { $0.name == name }.map { model.drafts.value($0, in: form).first ?? "" } }
+    if input.name == "model-other" { return value("model") == "" }
+    if input.name == "key-value" { return value("key") == "" }
+    return true
+  }
+
+  private func send(_ submit: Action, form: BoardForm) {
+    Task {
+      await model.press(submit, source: "form:" + form.id, form: "form:" + form.id)
+      guard model.said["form:" + form.id]?.refused != true else { return }
+      if let notice = model.said["form:" + form.id] { app.bar.show(notice); model.dismiss("form:" + form.id) }
+      if case .agents(let v)? = model.view { added(v.landed) }
+      dismiss()
+    }
+  }
+}

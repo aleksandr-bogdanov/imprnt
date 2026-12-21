@@ -48,6 +48,8 @@ struct Waiting: Identifiable {
   var machine: String?
   /// The row selected on Activity, by its id: a worker opened from a notification or a link is selected there.
   var work: String?
+  /// The Hub setting picked in Open Quickly, by its key: Hub settings shows it, scrolled into view.
+  var setting: String?
   /// Whether Open Quickly is shown over the window.
   var quickly = false
   @ObservationIgnored private var pages: [String: PageModel] = [:]
@@ -268,6 +270,7 @@ struct Waiting: Identifiable {
   func refreshShown() {
     if place == .programs { Task { await readServices() }; return }
     guard place?.native == true, let path = place?.path else { return }
+    for other in place?.paths ?? [] where other != path { Task { await page(other).read() } }
     Task { await page(path).read() }
     if let current = currentPath, current != path { Task { await page(current).read() } }
   }
@@ -287,7 +290,7 @@ struct Waiting: Identifiable {
   /// Picks a page in the window; its first read is an opening. Chats keeps the chat selected, as Mail keeps a message.
   func go(_ place: Place) {
     self.place = place
-    if place.native, let path = place.path { page(path).opened = true }
+    if place.native { for path in place.paths { page(path).opened = true } }
   }
 
   /// App settings in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page

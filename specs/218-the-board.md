@@ -43,9 +43,9 @@ flowchart TD
 > - `BD55` chat moves are not built, so there is no running move to cancel.
 > - `BD01` `BD06` `BD10` `BD14` `BD26` `BD29` `BD31` `BD36` `BD37` `BD43`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `BD35` a chat's page showing its setup as the chat really runs it has tagged tests, but is not yet verified in full; a value nothing records saying "not recorded" is done.
-> - `BD66` the Logs page and `BD68` a Settings save through the API are not built.
-> - `BD62` the two-way test covers Status, Chats, each chat, Workers, each worker and Settings' Machines tab of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
-> - `BD61`: the API has Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines tab and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); Settings' other tabs come next, then the rest.
+> - `BD66` the Logs page is not built.
+> - `BD62` the two-way test covers Status, Chats, each chat, Workers, each worker and Settings' Machines, Agents (with its add pages), Chats, Household and Advanced tabs of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
+> - `BD61`: the API has Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats, Household and Advanced tabs and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); People, Keys and the rest come next.
 
 ## Where does it live, and how do I open it?
 
@@ -77,7 +77,7 @@ flowchart TD
 - **After** a save is refused that way, a **Show current values** button shows the settings as someone else saved them, with what the person typed **next to them**. The person copies over what they still want and saves again. ✅ `BD56`
 - A Board on an added machine, which holds **only a copy** of the settings, shows them and saves nothing. ✅ `BD47`
 - A saved setting works **from the next message**, with no restart. ⚠️ `BD14`
-- Each setting says in **plain words** what it does. ⚠️ `BD43`
+- Each setting says in **plain words** what it does, in **75 characters at most**, so a program shows it as a tooltip. ⚠️ `BD43`
 
 ## What does Status show?
 
@@ -121,11 +121,13 @@ The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is add
   - **A chat's page**: its state as the Chats list words it; its presses in one list, the state's press first; what needs a person, each named by its thing and its state in a few words; its overview facts, its agent's state among them, its permissions as tool and rule, its tool servers, its person's id; each choice's value when it follows the household's; the setup change asked and not yet applied; and each slow answer's message, when it came, how many seconds it took, each of its times, and each line said meanwhile with its time.
   - **Status and the summary**: each warning's title, state and step; each cut-off turn's chat name and state; each question waiting for a yes, the same on Status as in the summary; each machine's facts as numbers (used and total, load, agents, degrees, when it reported, and which it did not report) and whether it is online, offline or late; each provider's use, a plan's windows with the share used, when each resets and whose login it is, and a line for a login whose windows have not been read, and a key's spend over the Spend period, marked bad when a login of it is broken or the key is out of credit; the period's cost totals; the gap count as a number; and each history line's event (`raised`, `seen` or `cleared`) with the warning's title and state.
   - **Workers**: each worker and council once, running or finished, as values: its kind, task, chat, setup, machine, state as a fixed name with its line, when it started and ended, its cost as an amount and its tokens; and on a worker's own page every command with its input, its result and why it has none, and what its engine reported, each redacted as the page redacts it ([`X27`](000-everywhere.md)).
+  - **Settings' Chats, Household and Advanced tabs**: each setting in the page's groups, with its key, its value and its default as the settings file holds them, its help, and whether the Board holds only a copy (`BD47`).
+  - **Settings' Agents tab**: each preset's engine, payer, provider, model and effort as values, whom it is the default and the fallback for by the person's id, how many chats run on it, whether it is the household's, what keeps it from running, the efforts each of its models takes, and the preset a press landed on, under its new ID when a save gave it one (`EN04`); and each of the four engine and payment combinations with the form its add page shows.
   - **Settings' Machines tab**: each machine with its role (`main` or `added`), version, when it was last seen, its update's state, its working chats' numbers as a form, the number recommended and the answers held for memory this week; each join request with when it asked; and the version every machine can update to.
 
   A press that asks first, such as a change of setup to another engine or Restart while an answer runs, carries its confirm. ✅ `BD69`
 - The API says **what it is** at `/api/v1/meta`: its version, the Hub's version, the main machine, the household's time zone, the Board's pages with their names as the Board's menu lists them, and which of them the API has. A program that finds no `/api/v1/meta` knows the Board is older than the API. ✅ `BD67`
-- Settings save **one tab at a time**, as the Board's form does: a save names its tab and the settings version it was read with, and a save over a newer change is refused whole ([`BD46`](218-the-board.md)). 🔲 `BD68`
+- Settings save **one tab at a time**, as the Board's form does: a save names its tab and the settings version it was read with, and a save over a newer change is refused whole ([`BD46`](218-the-board.md)). A program saves **one group** of a tab at a time: the save also names the group, and a switch of that group it does not send is off, as the page's form sends it. It is answered with the tab and its line, a refused value named by its setting. Since every tab shares one settings version, a program reads its other tabs again after a save. ✅ `BD68`
 
 ## What does Settings show?
 

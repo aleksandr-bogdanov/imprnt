@@ -53,10 +53,12 @@ try {
   await keep("worker-working", await get(`/workers/${await worker("working")}`));
   await keep("worker-done", await get(`/workers/${await worker("done")}`));
   await keep("machines", await get("/settings/machines"));
+  for (const tab of ["chats", "household", "advanced"]) await keep(`settings-${tab}`, await get(`/settings/${tab}`));
+  await keep("agents", await get("/settings/agents"));
   await keep("error-missing", await get("/backup"));
 
   // Presses: one answer of each kind.
-  await keep("press-error-missing", await post("/presets/remove", { preset: ["anything"] }));
+  await keep("press-error-missing", await post("/settings/current", { tab: ["chats"] }));
   await keep("press-error-too-large", await fetch(`${base}/api/v1/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { key: ["x".repeat(1_100_000)] } }) }));
   await keep("press-status-done", await post("/seen", { key: [lost] }));
   await keep("press-chat-done", await post(`/chats/${await chatId("Lisbon trip")}/resume`));
@@ -65,6 +67,15 @@ try {
   await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
   const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;
   await keep("press-said-done", await post("/backup/retry", { machine: ["mac"], work: ["daily"], attempt: [retry.attempt] }));
+  const chats = JSON.parse(await (await get("/settings/chats")).text()).page;
+  const harvest = chats.groups.find((g: { id: string }) => g.id === "settings:chats:harvest");
+  const form = (g: { inputs: { name: string; value: string[] }[]; submit: { fields: Record<string, string[]> } }, change: Record<string, string[]>) =>
+    ({ ...Object.fromEntries(g.inputs.map((i) => [i.name, change[i.name] ?? i.value])), ...g.submit.fields });
+  await keep("press-settings-invalid", await post("/settings", form(harvest, { harvestLimit: ["soon"] })));
+  await keep("press-settings-done", await post("/settings", form(harvest, { harvestLimit: ["45"] })));
+  const agents = JSON.parse(await (await get("/settings/agents")).text()).page;
+  const first = agents.presets[0];
+  await keep("press-agents-done", await post("/presets/edit", form(first.form, { description: ["Everyday Opus"] })));
   await keep("status-top-only", await post("/check"));
   await sql.close();
 

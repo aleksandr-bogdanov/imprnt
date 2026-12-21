@@ -3,6 +3,7 @@ import { compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type Setti
 import { line, type LineKey } from "../../text/catalog.ts";
 import { imageReader } from "../../voice/images.ts";
 import { esc, t, type Page } from "../html.ts";
+import { ln } from "../api/parts.ts";
 import { CHOICE_NAMES } from "../pages.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
@@ -12,7 +13,7 @@ import type { SettingsView, Tab } from "./view.ts";
 // repair waits) post parts that `composeTyped` joins back into the text the registry parses, so the page needs no script.
 
 export const shownValue = (key: SettingKey, settings: Settings) => (SETTINGS[key].text as (v: unknown) => string)(settings[key]);
-const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
+export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 
 /** A group of rows: its anchor, its heading, and its settings. */
 export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
@@ -62,7 +63,7 @@ export const formGroups = (tab: Tab): SettingsGroup[] => tab === "chats" ? CHATS
 export const tabOfSetting = (key: SettingKey): Tab => (["chats", "household"] as const).find((tab) => formGroups(tab).some((g) => g.keys.includes(key))) ?? "advanced";
 
 /** The word beside a whole number, from the refusal its setting names. */
-const UNITS: Partial<Record<WholeBad, LineKey>> = {
+export const UNITS: Partial<Record<WholeBad, LineKey>> = {
   badMinutes: "unitMinutes", badSeconds: "unitSeconds", badHours: "unitHours", badDays: "unitDays", badMessages: "unitMessages", badPercent: "unitPercent",
   badTries: "unitTries", badCopies: "unitCopies", badCharacters: "unitCharacters", badSeats: "unitSeats", badYears: "unitYears", badMegabytes: "unitMegabytes", badGigabytes: "unitGigabytes",
 };
@@ -72,14 +73,14 @@ const CHOICE_LINES: Record<string, LineKey> = {
   on: "switchOn", off: "switchOff", debug: "levelDebug", info: "levelInfo", warning: "levelWarning", error: "levelError",
   none: "recognizerNone", parakeet: "recognizerParakeet", deepgram: "recognizerDeepgram", "per-message": "keptPerMessage", kept: "keptKept",
 };
-const choiceLine = (key: SettingKey, value: string): LineKey | undefined =>
+export const choiceLine = (key: SettingKey, value: string): LineKey | undefined =>
   (key === "whileWorking" || key === "afterAnswer" || key === "detail" ? CHOICE_NAMES : CHOICE_LINES)[value];
 
 /** Settings that are a permission, drawn as a switch that says its state in words. */
-const SWITCHES = new Set<SettingKey>(["ownPrograms", "stuckWork", "ownMessages", "installSteps", "voiceNotes", "backups", "overMemoryChats", "finishedHelpers", "vaultSync", "oldHistory"]);
+export const SWITCHES = new Set<SettingKey>(["ownPrograms", "stuckWork", "ownMessages", "installSteps", "voiceNotes", "backups", "overMemoryChats", "finishedHelpers", "vaultSync", "oldHistory"]);
 
 /** Every time zone the runtime knows, grouped by region for the zone's select. */
-const ZONES: readonly string[] = (() => { try { return Intl.supportedValuesOf("timeZone"); } catch { return []; } })();
+export const ZONES: readonly string[] = (() => { try { return Intl.supportedValuesOf("timeZone"); } catch { return []; } })();
 
 /** Compaction's four ways, each with the one number it takes (CH49). */
 const COMPACTION_MODES: [string, LineKey, LineKey | null, number][] = [
@@ -108,6 +109,16 @@ export function machineOptions(page: Page, v: SettingsView, chosen: string | und
     (chosen && !known ? `<option value="${esc(chosen)}" selected>${esc(chosen)}</option>` : "");
 }
 
+/** The image reader's choices as words: empty names the cheapest setup that sees images now (VN20), then each that does. */
+export function imageReaderChoices(page: Page, a: Agents, s: Settings, value: string): [string, string][] {
+  const cheapest = s.imageReader ? imageReader(a, { ...s, imageReader: null }) : imageReader(a, s);
+  const now = cheapest && typeof cheapest !== "string" ? presetName(cheapest) : null;
+  const readers = a.presets.filter(seesImages).map((p) => presetName(p));
+  const options: [string, string][] = [["", now ? ln(page, "imageReaderCheapestNow", { setup: now }) : ln(page, "imageReaderCheapest")], ...readers.map((r): [string, string] => [r, r])];
+  if (value && !readers.includes(value)) options.push([value, value]);
+  return options;
+}
+
 /** A setting's control, by what its values are. */
 function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s: Settings): { control: string; group: boolean } {
   const label = t(page, SETTINGS[key].label);
@@ -133,13 +144,8 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
       `${numberInput(page, "repairWaits-2", "repairWaits-2", second, "unitMinutes", { min: 1 }, ` aria-label="${t(page, "repairWaitThen")}"`)}</div>` };
   }
   if (key === "imageReader") {
-    // Empty is the cheapest setup that sees images, which the option names (VN20).
-    const cheapest = s.imageReader ? imageReader(a, { ...s, imageReader: null }) : imageReader(a, s);
-    const now = cheapest && typeof cheapest !== "string" ? presetName(cheapest) : null;
-    const readers = a.presets.filter(seesImages).map((p) => presetName(p));
-    const options = [["", now ? t(page, "imageReaderCheapestNow", { setup: now }) : t(page, "imageReaderCheapest")] as [string, string], ...readers.map((r) => [r, esc(r)] as [string, string])];
-    if (value && !readers.includes(value)) options.push([value, esc(value)]);
-    return { group: false, control: `<select id="imageReader" name="imageReader">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${l}</option>`).join("")}</select>` };
+    const options = imageReaderChoices(page, a, s, value);
+    return { group: false, control: `<select id="imageReader" name="imageReader">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>` };
   }
   if (key === "timeZone") {
     const zones = ZONES.includes(value) || !value ? ZONES : [value, ...ZONES];
@@ -172,6 +178,12 @@ export function composeTyped(form: { get(name: string): unknown }, typed: Partia
   if (keep !== undefined && typed.deleteAfter === undefined) typed.deleteAfter = keep === "keep" ? "0" : text("deleteAfter-days") ?? "";
   const first = text("repairWaits-1");
   if (first !== undefined && typed.repairWaits === undefined) typed.repairWaits = [first, text("repairWaits-2") ?? ""].filter(Boolean).join(", ");
+  // A program saves one group of a tab and sends a switch only when it is on, as a Board form reads an absent switch
+  // (BD68); the page's own form names no group and always sends each switch.
+  const group = text("group");
+  const tab = text("tab");
+  const keys = group && tab ? formGroups(tab as Tab).find((g) => g.id === group)?.keys ?? [] : [];
+  for (const key of keys) if (SWITCHES.has(key) && typed[key] === undefined) typed[key] = "off";
   return typed;
 }
 
@@ -182,6 +194,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   afterAnswer: "helpAfterAnswer", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime", pieceLength: "helpPieceLength",
   retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
   loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry", vaultSync: "helpVaultSync",
+  harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
   keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps", oldHistory: "helpOldHistory", voiceNotes: "helpVoiceNotes", backups: "helpBackups",
   diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",

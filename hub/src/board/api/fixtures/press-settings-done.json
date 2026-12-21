@@ -1,0 +1,415 @@
+{
+  "type": "page",
+  "page": {
+    "type": "settings",
+    "path": "/settings/chats",
+    "title": "Chats",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "tab": "chats",
+    "version": "7df3249a9eeece38",
+    "readOnly": false,
+    "groups": [
+      {
+        "id": "settings:chats:between",
+        "title": "Between messages",
+        "apply": true,
+        "version": "7df3249a9eeece38",
+        "inputs": [
+          {
+            "id": "keptRunning",
+            "name": "keptRunning",
+            "key": "keptRunning",
+            "label": "Between messages",
+            "value": [
+              "per-message"
+            ],
+            "default": "per-message",
+            "help": "Faster answers, but each holds memory. General chats always keep running",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "per-message",
+                "label": "Start per message"
+              },
+              {
+                "value": "kept",
+                "label": "Keep running"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "between"
+            ],
+            "version": [
+              "7df3249a9eeece38"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:card",
+        "title": "Status card",
+        "apply": true,
+        "version": "7df3249a9eeece38",
+        "inputs": [
+          {
+            "id": "whileWorking",
+            "name": "whileWorking",
+            "key": "whileWorking",
+            "label": "While it works",
+            "value": [
+              "card"
+            ],
+            "default": "card",
+            "help": "Whether a working chat shows the status card or only a reaction.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "card",
+                "label": "Status card"
+              },
+              {
+                "value": "reaction",
+                "label": "Reaction only"
+              }
+            ]
+          },
+          {
+            "id": "afterAnswer",
+            "name": "afterAnswer",
+            "key": "afterAnswer",
+            "label": "After the answer",
+            "value": [
+              "keep"
+            ],
+            "default": "keep",
+            "help": "Whether the card stays whole, shrinks to one line, or goes after the answer",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "keep",
+                "label": "Keep the card"
+              },
+              {
+                "value": "line",
+                "label": "Shrink to one line"
+              },
+              {
+                "value": "remove",
+                "label": "Remove it"
+              }
+            ]
+          },
+          {
+            "id": "detail",
+            "name": "detail",
+            "key": "detail",
+            "label": "Card detail",
+            "value": [
+              "actions"
+            ],
+            "default": "actions",
+            "help": "How much of each step the card shows.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "off",
+                "label": "Time only"
+              },
+              {
+                "value": "actions",
+                "label": "Latest step"
+              },
+              {
+                "value": "full",
+                "label": "Latest step in full"
+              },
+              {
+                "value": "trail",
+                "label": "Every step"
+              },
+              {
+                "value": "everything",
+                "label": "Everything"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "card"
+            ],
+            "version": [
+              "7df3249a9eeece38"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:history",
+        "title": "History",
+        "apply": true,
+        "version": "7df3249a9eeece38",
+        "inputs": [
+          {
+            "id": "compaction",
+            "name": "compaction",
+            "key": "compaction",
+            "label": "Compacting",
+            "value": [
+              "size 200000"
+            ],
+            "default": "size 200000",
+            "help": "Shortens a chat's history so it stays quick. Percent is of the context size",
+            "kind": "text"
+          },
+          {
+            "id": "oldHistory",
+            "name": "oldHistory",
+            "key": "oldHistory",
+            "label": "Moving old history",
+            "value": [],
+            "default": "off",
+            "help": "Moves finished history to the backups, keeping the live database small",
+            "kind": "switch"
+          },
+          {
+            "id": "chatHistoryDays",
+            "name": "chatHistoryDays",
+            "key": "chatHistoryDays",
+            "label": "Live history",
+            "value": [
+              "90"
+            ],
+            "default": "90",
+            "help": "Older finished history moves to the backups, while Moving old history is on",
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 36500
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "history"
+            ],
+            "version": [
+              "7df3249a9eeece38"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:voice",
+        "title": "Voice notes and photos",
+        "apply": true,
+        "version": "7df3249a9eeece38",
+        "inputs": [
+          {
+            "id": "recognizer",
+            "name": "recognizer",
+            "key": "recognizer",
+            "label": "Voice notes to text",
+            "value": [
+              "none"
+            ],
+            "default": "none",
+            "help": "Parakeet is free and stays on the main machine. Deepgram is a paid service",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "none",
+                "label": "Off"
+              },
+              {
+                "value": "parakeet",
+                "label": "Parakeet, on the main machine"
+              },
+              {
+                "value": "deepgram",
+                "label": "Deepgram, paid per use"
+              }
+            ]
+          },
+          {
+            "id": "imageReader",
+            "name": "imageReader",
+            "key": "imageReader",
+            "label": "Photo reader",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "When a chat's own model cannot see images, this preset reads its photos",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "",
+                "label": "The cheapest preset that sees images, now Claude Code opus"
+              },
+              {
+                "value": "Claude Code opus",
+                "label": "Claude Code opus"
+              },
+              {
+                "value": "Codex gpt-5.5",
+                "label": "Codex gpt-5.5"
+              }
+            ]
+          },
+          {
+            "id": "deleteAfter",
+            "name": "deleteAfter",
+            "key": "deleteAfter",
+            "label": "Stored files",
+            "value": [
+              "0"
+            ],
+            "default": "0",
+            "help": "Voice notes, their text and received files, from when the chat read them",
+            "kind": "number",
+            "unit": "days",
+            "min": 0,
+            "max": 3650
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "voice"
+            ],
+            "version": [
+              "7df3249a9eeece38"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:harvest",
+        "title": "Harvest",
+        "apply": true,
+        "version": "7df3249a9eeece38",
+        "inputs": [
+          {
+            "id": "harvestTime",
+            "name": "harvestTime",
+            "key": "harvestTime",
+            "label": "Harvest time",
+            "value": [
+              "03:00"
+            ],
+            "default": "03:00",
+            "help": "When the nightly harvest saves chats' new messages, in the household's zone",
+            "kind": "text"
+          },
+          {
+            "id": "harvestSilence",
+            "name": "harvestSilence",
+            "key": "harvestSilence",
+            "label": "Harvest silence stop",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Minutes a harvester may stay silent before the Hub stops it as failed",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "harvestLimit",
+            "name": "harvestLimit",
+            "key": "harvestLimit",
+            "label": "Harvest time limit",
+            "value": [
+              "45"
+            ],
+            "default": "60",
+            "help": "Minutes a harvest may run before it is stopped. A chat may set a longer one",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "harvestBehind",
+            "name": "harvestBehind",
+            "key": "harvestBehind",
+            "label": "Harvest behind warning",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Days a chat's oldest unharvested message may wait before the Board warns.",
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 366
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "harvest"
+            ],
+            "version": [
+              "7df3249a9eeece38"
+            ]
+          },
+          "style": "default"
+        }
+      }
+    ],
+    "notice": {
+      "code": "done",
+      "said": "Saved: Harvest time limit",
+      "stays": false
+    }
+  }
+}

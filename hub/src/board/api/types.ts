@@ -41,7 +41,8 @@ export interface Link { id: string; type: "link"; label: string; path: string; b
 export type Control = Action | Link;
 export interface Input {
   id: string; name: string; label: string;
-  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea";
+  /** `checks`: any number of its choices, each one value; `secret`: typed and never shown, such as a key. */
+  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea" | "checks" | "secret";
   /** Current; a switch is ["on"] or []. */
   value: string[];
   /** `confirm`: a pick of it asks yes first, as a preset of another engine does. */
@@ -297,4 +298,50 @@ export interface MachinesView extends ViewBase {
   joins: { id: string; machine: string; title: string; askedAt: ISO | null; form: Form; remove: Action }[];
 }
 
-export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView;
+/** A setting on Settings' Chats, Household or Advanced tab: its key, and its value and default as the settings file holds them (BD69). */
+export interface SettingInput extends Input { key: string; default: string }
+/**
+ * Settings' Chats, Household or Advanced tab (BD43 BD68 BD69): each group of the page as a form a program applies as it
+ * changes, saved with its tab, its group and the settings version it was read with. `readOnly`: a copy on an added
+ * machine, shown and never saved (BD47). Household also shows the settings set at the install and the shared notes' rules.
+ */
+export interface SettingsTabView extends ViewBase {
+  type: "settings"; tab: "chats" | "household" | "advanced"; version: string;
+  readOnly: boolean; readOnlyLine?: string;
+  groups: (Omit<Form, "inputs"> & { inputs: SettingInput[] })[];
+  install?: { title: string; about: string; facts: Fact[] };
+  sharedNotes?: { title: string; line: string; link?: Link };
+}
+
+/** One of a preset's engine's machines where the engine cannot run, with Install, then its yes once asked (IH16). */
+export interface EngineOffer { id: string; machine: string; name: string; line: string; state: "unknown" | "asked" | "running" | "missing"; ask?: string; controls: Action[] }
+
+/**
+ * A preset on Settings' Agents tab (EN03 EN04 EN07 EN08 EN23 EN25 EN26 EN27 IH16). `form` is its card, saved as one with
+ * Save, its first inputs model, effort and name and the rest under More; `efforts` the choices of effort for each model it
+ * offers. `household`: the household's default, with Switch all chats to this, or Make household default and the two
+ * ways it asks; `remove`: Remove and what it says first, or why the household default has none.
+ */
+export interface PresetRow {
+  id: string; name: string; engine: string; engineLine: string; pays: "plan" | "key"; paysLine: string; provider: string; model: string; effort: string;
+  form: Form; more: string[];
+  efforts: { model: string; choices: { value: string; label: string }[] }[];
+  usedBy: { people: { id: number; name: string; role: "default" | "fallback" }[]; chats: number; lines: Fact[] };
+  household: { is: boolean; line: string; ask?: string; controls: Action[] };
+  remove: { line: string; control?: Action };
+  problems: string[];
+  offers: EngineOffer[];
+  /** The link to sign in to the plan, on its provider's page; the key's own row on Keys and logins when it is not set. */
+  links: Link[];
+}
+/** Settings' Agents tab: the presets, the household's default machine, and Add a preset's four combinations, each with its form. */
+export interface AgentsView extends ViewBase {
+  type: "agents"; version: string; empty?: string; noHousehold?: string;
+  presets: PresetRow[];
+  machine?: Form;
+  add: { title: string; lead: string; combos: { id: string; engine: string; pays: "plan" | "key"; label: string; line: string; form: Form }[] };
+  /** The preset a press was about, under its new ID when a save gave it one (EN04). */
+  landed?: string;
+}
+
+export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView | SettingsTabView | AgentsView;

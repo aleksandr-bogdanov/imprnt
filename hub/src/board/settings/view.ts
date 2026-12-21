@@ -69,4 +69,6 @@ export interface SettingsView {
   press?: { action: string; person?: string; machine?: string; group?: string; accounts?: string; name?: string; vault?: string; app?: string; account?: string; server?: string };
   /** The settings a save changed, which its line names. */
   changed?: SettingKey[];
+  /** The preset a press was about, under its new ID when a save gave it one (EN04). */
+  landed?: string;
 }
