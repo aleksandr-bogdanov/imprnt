@@ -951,6 +951,7 @@ public enum Page: Decodable, Sendable, Hashable {
   case personAdd(PersonAddView)
   case settings(SettingsTabView)
   case agents(AgentsView)
+  case search(ChatsSearchView)
   /// A view of a type this app does not draw: opened in the browser at its path.
   case unsupported(Base)
 
@@ -970,6 +971,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case "person-add": self = .personAdd(try PersonAddView(from: decoder))
     case "settings": self = .settings(try SettingsTabView(from: decoder))
     case "agents": self = .agents(try AgentsView(from: decoder))
+    case "chats-search": self = .search(try ChatsSearchView(from: decoder))
     default: self = .unsupported(base)
     }
   }
@@ -988,6 +990,7 @@ public enum Page: Decodable, Sendable, Hashable {
     case .personAdd(let v): v.base
     case .settings(let v): v.base
     case .agents(let v): v.base
+    case .search(let v): v.base
     case .unsupported(let b): b
     }
   }

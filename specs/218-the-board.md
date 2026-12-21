@@ -44,8 +44,8 @@ flowchart TD
 > - `BD01` `BD06` `BD10` `BD14` `BD26` `BD29` `BD31` `BD36` `BD37` `BD43`: their clauses marked ⚠️ have tagged tests but are not verified in full.
 > - `BD35` a chat's page showing its setup as the chat really runs it has tagged tests, but is not yet verified in full; a value nothing records saying "not recorded" is done.
 > - `BD66` the Logs page is not built.
-> - `BD62` the two-way test covers Status, Chats, each chat, Workers, each worker, Settings' Machines, Agents (with its add pages), Chats, Household, Advanced, Keys and logins and People tabs, each person's page, Add a person and each provider's page of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
-> - `BD61`: the API has Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats, Household, Advanced, Keys and logins and People tabs, a person's page, Add a person, a provider's page and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); the rest come next.
+> - `BD62` the two-way test covers Status, Chats, each chat, Workers, each worker, Settings' Machines, Agents (with its add pages), Chats, Household, Advanced, Keys and logins and People tabs, each person's page, Add a person, each provider's page and the message search of a seeded Board; Grafana's questions on Status are not seeded, so they are not held to the page yet.
+> - `BD61`: the API has Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats, Household, Advanced, Keys and logins and People tabs, a person's page, Add a person, a provider's page, the message search and the summary, and the presses those pages offer ([`MA24`](223-mac-app.md)); the rest come next.
 
 ## Where does it live, and how do I open it?
 
@@ -105,6 +105,7 @@ flowchart TD
 - **When** older messages have moved to the backups ([`X25`](000-everywhere.md)), **Older** shows what is still in the database and ends with one line that says when older history moved to the backups. **Read chat history** links to Backup, where a selected chats copy opens its transcript on request. The picker includes retained copies at earlier destinations and names their destinations. **Show recovery file for this copy** selects the copy for whole restore ([`BK16`](214-backup.md)). Older itself reads only live history. ✅ `BD57`
 - The page shows the chat's **slowest answers**, each with how long it took, its times and what the Hub said meanwhile, each at its time. ✅ `BD41`
 - A chat's page and **Status** show **each chat's cost** over the spend period, for example this week, from the cost its turns record ([`LG19`](208-logins-and-usage.md)). On a plan it is marked **at API prices**. With no price known it says **"no price recorded"**, never 0. The cost is **shown only** and limits nothing ([`LG17`](208-logins-and-usage.md)). ✅ `BD58`
+- **Search messages**, linked from Chats, finds the messages a word or a phrase appears in, in what a person wrote or the chat answered, across every chat: each match with its chat, its person, its time and the words around the match, the newest first, at most 50, saying so when there are more. A match opens its chat's page at that message. It searches what the chats' pages show, so history moved to the backups is not searched, and a search starts nothing ([`BD65`](218-the-board.md)). The API has it as a read at `/api/v1/chats/search?q=` ([`MA24`](223-mac-app.md)). ✅ `BD71`
 
 ## What does the API give a program?
 
@@ -178,6 +179,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A value nothing records | not recorded | `BD35` |
 | A warning's name | {title}: {state}, for example "Chats on mac: set to 4, 2 fit" | `BD21` |
 | A chat's state | Cut off · Not responding · Channel deleted · Held until {time} · Held · Answering · Switching · Being reopened · Being reconnected · Paused · Being made · Being archived · Being deleted · Open · Archived | `BD70` |
+| Search messages | Search messages · Words to find · button **Search** · No message holds {query}. · The newest {n} matches; more words find older ones. | `BD71` |
 | A slow answer took | {n} s · {n} min | `BD41` |
 | Restart while an answer runs, asked first in the app | Restart now? The answer in progress stops and does not carry on. | `BD59` |
 | A setup change to another engine, asked first in the app | Switch engine? The talk is saved and a handover written first. | `BD54` |

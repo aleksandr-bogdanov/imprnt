@@ -264,6 +264,9 @@ export const MAC_LINES = {
   macAllChats: board("All chats"),
   macEachChat: board("Each chat"),
 
+  // The Chats filter's scope (MA24 BD71): the chats themselves, or every chat's messages.
+  macScopeMessages: board("Messages"),
+
   // Open Quickly (MA14): a chat or a page by a few letters of its name.
   macOpenQuicklyPrompt: board("Go to a chat, a page or a setting"),
   macNoMatch: board("No match"),

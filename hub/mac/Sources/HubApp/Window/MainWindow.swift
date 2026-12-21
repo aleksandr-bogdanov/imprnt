@@ -224,7 +224,7 @@ struct PageContent: View {
     switch model.view {
     case .status(let v)?: StatusPage(model: model, view: v)
     // Drawn by their own screens, which show this only until the first read.
-    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?: EmptyView()
+    case .chats?, .chat?, .workers?, .worker?, .machines?, .settings?, .agents?, .keys?, .provider?, .people?, .person?, .personAdd?, .search?: EmptyView()
     case .unsupported(let base)?:
       ContentUnavailableView {
         Label(base.title, systemImage: "safari")

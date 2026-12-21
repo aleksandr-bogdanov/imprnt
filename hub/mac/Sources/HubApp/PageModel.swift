@@ -108,6 +108,18 @@ import Observation
     }
   }
 
+  /// Brings one of a chat's messages into view, as a search's match asks: the older pages fetched down to it, then
+  /// marked as a found word is. A message no page holds any longer, as one moved to the backups, is left unmarked.
+  func bring(message: Int) async {
+    let id = "msg:\(message)"
+    if view == nil { await read() }
+    while transcript.kept[id] == nil, let before = older {
+      await fetchOlder()
+      if older == before { break }
+    }
+    if transcript.kept[id] != nil { reveal = id }
+  }
+
   /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28). With
   /// `input`, the press applies that one setting of the form (P3), and only its draft goes once the Board takes it.
   func press(_ action: Action, source: String, form: String? = nil, input: String? = nil) async {

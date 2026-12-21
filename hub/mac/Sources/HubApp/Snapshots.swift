@@ -37,6 +37,8 @@ import SwiftUI
     /// The window wider than the usual, and Chats' inspector hidden.
     var width: CGFloat? = nil
     var inspector = true
+    /// The words in Chats' filter, its Messages scope picked.
+    var search: String? = nil
     /// The page's own kept choices, such as Hub settings' Common or All.
     var defaults: [String: String] = [:]
   }
@@ -72,7 +74,7 @@ import SwiftUI
       var shots: [Shot] = []
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
                    "settings-chats", "settings-household", "settings-advanced", "press-agents-done",
-                   "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add"] {
+                   "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add", "chats-search"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
       }
@@ -89,6 +91,8 @@ import SwiftUI
           shots.append(Shot(name: "chats-\(Int(width))" + (inspector ? "" : "-bare"), place: .chats, chat: 5, tab: "overview", width: width, inspector: inspector))
         }
       }
+      // Messages found across the chats, one picked and shown in its chat.
+      shots.append(Shot(name: "chats-messages", place: .chats, chat: 5, tab: "overview", search: "store-cupboard"))
       shots.append(Shot(name: "app-settings", place: .appSettings))
       shots.append(Shot(name: "placeholder", place: .backup))
       // Activity busy, a running worker selected; a finished one on each tab; and calm, nothing running.
@@ -175,6 +179,8 @@ import SwiftUI
     if let place = shot.place { app.place = place; app.chat = shot.chat; app.work = shot.work; app.machine = shot.machine; app.account = shot.account; app.person = shot.person }
     if let tab = shot.tab, let place = shot.place { UserDefaults.standard.set(tab, forKey: "inspector.\(place == .chats ? "chats" : place.rawValue).tab") }
     UserDefaults.standard.set(shot.inspector, forKey: "inspector.chats")
+    app.chatsQuery = shot.search ?? ""
+    app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }

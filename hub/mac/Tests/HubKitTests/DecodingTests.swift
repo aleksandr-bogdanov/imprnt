@@ -26,6 +26,15 @@ import Testing
     #expect(!partial.complete && partial.checked == nil)
   }
 
+  @Test func search() throws {
+    guard case .search(let v) = try Fixtures.page("chats-search") else { Issue.record("not a search"); return }
+    #expect(v.query == "store-cupboard" && v.base.path == "/chats/search?q=store-cupboard")
+    let hit = try #require(v.hits.first)
+    #expect(hit.chat == "Recipes" && hit.person == "Sam" && hit.id == "msg:\(hit.messageId)" && hit.chatId > 0)
+    #expect(hit.snippet.contains("store-cupboard") && Formats.date(hit.at) != nil && !hit.time.isEmpty)
+    #expect(v.hits.map(\.at) == v.hits.map(\.at).sorted(by: >))
+  }
+
   @Test func status() throws {
     guard case .status(let v) = try Fixtures.page("status") else { Issue.record("not status"); return }
     #expect(v.base.path == "/" && !v.base.title.isEmpty && v.base.complete)

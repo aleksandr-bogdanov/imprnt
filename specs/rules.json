@@ -6521,6 +6521,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "BD71": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",

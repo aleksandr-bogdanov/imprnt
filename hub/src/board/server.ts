@@ -70,6 +70,7 @@ import { personPlugins, pluginPeople, pluginStays, pluginsData, pressPlugins, ty
 import { currentRules } from "../zone/rules.ts";
 import { pressFix } from "../repair/fix.ts";
 import { allFrames, frame, FRAMED, grafanaUp, messageLink, newVersionQuestions } from "../grafana/board.ts";
+import { searchMessages, searchPage } from "./search.ts";
 import { answerNewVersion, apiOf, grafanaAt, grafanaUrl, installGrafana, type GrafanaDeps } from "../grafana/grafana.ts";
 import { dockerStartup } from "../grafana/startup.ts";
 import { DOCKER_INSTALL, DOCKER_NAME, DOCKER_START } from "../grafana/docker.ts";
@@ -901,6 +902,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (moved[path]) {
         const done = path === "/tools" ? new URL(request.url).searchParams.get("done") : null;
         return new Response(null, { status: 303, headers: { location: done ? `${moved[path]}?done=${encodeURIComponent(done)}` : moved[path]! } });
+      }
+      if (path === "/chats/search") {
+        // A read only, from the API or a browser alike (BD65 BD71).
+        const found = await read((q) => searchMessages(q, new URL(request.url).searchParams.get("q")));
+        const page = pageOf();
+        if (api.apiCall.getStore()) return found === undefined ? api.errorAnswer("unavailable") : json({ type: "page", page: api.searchView(page, found) }, page);
+        return html(found === undefined ? emptyPage(page, "searchTitle", "storeUnreadable") : searchPage(page, found), page);
       }
       if (path === "/chats") {
         const chats = await read((q) => chatsData(q, clock.now(), readSettings(home.settings).settings.spendPeriod));

@@ -1,0 +1,233 @@
+{
+  "type": "page",
+  "page": {
+    "type": "chats-search",
+    "path": "/chats/search?q=store-cupboard",
+    "title": "Search messages",
+    "zoneLine": "Times are Europe/Berlin",
+    "complete": true,
+    "query": "store-cupboard",
+    "hits": [
+      {
+        "id": "msg:22",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 22,
+        "at": "2026-12-12T09:40:00.000Z",
+        "time": "12 Dec 2026 at 10:40",
+        "snippet": "For minestrone you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:21",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 21,
+        "at": "2026-12-12T02:40:00.000Z",
+        "time": "12 Dec 2026 at 03:40",
+        "snippet": "For a weeknight stir fry you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:20",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 20,
+        "at": "2026-12-11T19:40:00.000Z",
+        "time": "11 Dec 2026 at 20:40",
+        "snippet": "For carrot and ginger soup you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:19",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 19,
+        "at": "2026-12-11T12:40:00.000Z",
+        "time": "11 Dec 2026 at 13:40",
+        "snippet": "For tomato tart you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:18",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 18,
+        "at": "2026-12-11T05:40:00.000Z",
+        "time": "11 Dec 2026 at 06:40",
+        "snippet": "For pancakes you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:17",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 17,
+        "at": "2026-12-10T22:40:00.000Z",
+        "time": "10 Dec 2026 at 23:40",
+        "snippet": "For a bean chilli you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:16",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 16,
+        "at": "2026-12-10T15:40:00.000Z",
+        "time": "10 Dec 2026 at 16:40",
+        "snippet": "For apple crumble you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:15",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 15,
+        "at": "2026-12-10T08:40:00.000Z",
+        "time": "10 Dec 2026 at 09:40",
+        "snippet": "For ramen broth you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:14",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 14,
+        "at": "2026-12-10T01:40:00.000Z",
+        "time": "10 Dec 2026 at 02:40",
+        "snippet": "For fish pie you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:13",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 13,
+        "at": "2026-12-09T18:40:00.000Z",
+        "time": "9 Dec 2026 at 19:40",
+        "snippet": "For a vegetable lasagne you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:12",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 12,
+        "at": "2026-12-09T11:40:00.000Z",
+        "time": "9 Dec 2026 at 12:40",
+        "snippet": "For overnight oats you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:11",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 11,
+        "at": "2026-12-09T04:40:00.000Z",
+        "time": "9 Dec 2026 at 05:40",
+        "snippet": "For pesto from the basil glut you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:10",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 10,
+        "at": "2026-12-08T21:40:00.000Z",
+        "time": "8 Dec 2026 at 22:40",
+        "snippet": "For a Sunday roast for six you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:9",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 9,
+        "at": "2026-12-08T14:40:00.000Z",
+        "time": "8 Dec 2026 at 15:40",
+        "snippet": "For banana bread you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:8",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 8,
+        "at": "2026-12-08T07:40:00.000Z",
+        "time": "8 Dec 2026 at 08:40",
+        "snippet": "For mushroom stroganoff you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:7",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 7,
+        "at": "2026-12-08T00:40:00.000Z",
+        "time": "8 Dec 2026 at 01:40",
+        "snippet": "For a chickpea curry you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:6",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 6,
+        "at": "2026-12-07T17:40:00.000Z",
+        "time": "7 Dec 2026 at 18:40",
+        "snippet": "For shakshuka you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:5",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 5,
+        "at": "2026-12-07T10:40:00.000Z",
+        "time": "7 Dec 2026 at 11:40",
+        "snippet": "For lemon drizzle cake you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:4",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 4,
+        "at": "2026-12-07T03:40:00.000Z",
+        "time": "7 Dec 2026 at 04:40",
+        "snippet": "For risotto with squash you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:3",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 3,
+        "at": "2026-12-06T20:40:00.000Z",
+        "time": "6 Dec 2026 at 21:40",
+        "snippet": "For focaccia you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:2",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 2,
+        "at": "2026-12-06T13:40:00.000Z",
+        "time": "6 Dec 2026 at 14:40",
+        "snippet": "For a quick dal you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      },
+      {
+        "id": "msg:1",
+        "chatId": 5,
+        "chat": "Recipes",
+        "person": "Sam",
+        "messageId": 1,
+        "at": "2026-12-06T06:40:00.000Z",
+        "time": "6 Dec 2026 at 07:40",
+        "snippet": "For leek and potato soup you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
+      }
+    ]
+  }
+}

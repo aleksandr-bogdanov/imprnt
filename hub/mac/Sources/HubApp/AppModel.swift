@@ -55,6 +55,9 @@ struct Waiting: Identifiable {
   var person: Int?
   /// The Hub setting picked in Open Quickly, by its key: Hub settings shows it, scrolled into view.
   var setting: String?
+  /// The Chats filter's words, and whether it looks through the chats or every chat's messages (MA24).
+  var chatsQuery = ""
+  var chatsScope = ChatsScope.chats
   /// Whether Open Quickly is shown over the window.
   var quickly = false
   @ObservationIgnored private var pages: [String: PageModel] = [:]

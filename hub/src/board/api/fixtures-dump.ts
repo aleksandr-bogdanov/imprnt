@@ -48,6 +48,7 @@ try {
   await keep("chat-cut-off", await get(`/chats/${await chatId("Garden plans")}`));
   await keep("chat-paused", await get(`/chats/${await chatId("Lisbon trip")}`));
   await keep("chat-before", await get(`/chats/${recipes}?before=-${post0}`));
+  await keep("chats-search", await get("/chats/search?q=store-cupboard"));
   await keep("workers", await get("/workers"));
   const worker = async (state: string) => Number((await sql`select id from workers where state = ${state} and council is null order by id limit 1` as { id: number }[])[0]!.id);
   await keep("worker-working", await get(`/workers/${await worker("working")}`));

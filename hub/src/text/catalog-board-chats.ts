@@ -16,6 +16,12 @@ export const BOARD_CHATS_LINES = {
   chatsGroupPaused: board("Paused"),
   chatsGroupChanging: board("Changing now"),
   chatsNoMessages: board("no messages yet"),
+  // Search messages (BD71): the words in every chat's history, each match opening its chat at it.
+  searchTitle: board("Search messages"),
+  searchField: board("Words to find"),
+  searchButton: board("Search"),
+  searchNone: board("No message holds {query}."),
+  searchMore: board("The newest {n} matches; more words find older ones."),
   // A chat's page: the Hub's own lines in its history, and what a mention it cannot name reads as.
   chatViewPermissions: board("Permissions its engine starts with, {n} rules"),
   chatViewHub: board("the Hub"),

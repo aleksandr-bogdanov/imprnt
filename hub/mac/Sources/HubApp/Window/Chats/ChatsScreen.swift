@@ -9,7 +9,6 @@ import SwiftUI
 
 struct ChatsScreen: View {
   @Environment(AppModel.self) private var app
-  @State private var query = ""
   @State private var handle = ConversationHandle()
   @State private var keys: Any?
   /// The list's width as the person dragged it, kept across launches; 0 until then, the columns' own width.
@@ -24,13 +23,16 @@ struct ChatsScreen: View {
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
     let rows: [ChatRow] = if case .chats(let v)? = list.view { v.rows } else { [] }
+    let messages = app.chatsScope == .messages && !MessageSearch.words(app.chatsQuery).isEmpty
     let listWidth = ChatsSplit.list(room: room, wanted: wanted > 0 ? wanted : ChatsList.widths(rows, app.formats).list)
     // The list and the conversation share the page's width by arithmetic, not by a split view: the page lies under the
     // sidebar and the inspector, and a split view here counted their hidden widths toward its panes' least widths,
     // forcing the window wider each time the inspector came back.
     HStack(spacing: 0) {
       Group {
-        if list.view == nil { PageContent(model: list) } else { ChatsList(model: list, query: query, handle: handle, width: listWidth) }
+        if messages { MessageSearch(query: app.chatsQuery, handle: handle, width: listWidth) }
+        else if list.view == nil { PageContent(model: list) }
+        else { ChatsList(model: list, query: app.chatsQuery, handle: handle, width: listWidth) }
       }
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))
@@ -54,7 +56,11 @@ struct ChatsScreen: View {
     }
     .navigationTitle(view?.name ?? Place.chats.title)
     .navigationSubtitle(view?.state.line ?? "")
-    .searchable(text: $query, placement: .toolbar)
+    .searchable(text: Bindable(app).chatsQuery, placement: .toolbar)
+    .searchScopes(Bindable(app).chatsScope) {
+      Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
+      Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
+    }
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         if let chat, let view { ChatPresses(model: chat, view: view, handle: handle) }

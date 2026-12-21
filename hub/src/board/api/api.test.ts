@@ -18,7 +18,7 @@ import { NOW, startDemo } from "../demo-seed.ts";
 import { testBoard, textOf, type TestBoard } from "../test-board.ts";
 import { backupStays } from "../../backup/board.ts";
 import { noticeOf } from "./kit.ts";
-import type { AgentsView, Answer, ChatsView, ChatView, Form, MachinesView, SettingsTabView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
+import type { AgentsView, Answer, ChatsSearchView, ChatsView, ChatView, Form, MachinesView, SettingsTabView, StatusView, Summary, WorkersView, WorkerView } from "./types.ts";
 import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
 import { providersOf } from "../../logins/board.ts";
 
@@ -79,10 +79,11 @@ const request = (path: string, fields: Record<string, string>, label: string, di
 const unescape = (v: string) => v.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 const attr = (tag: string, name: string) => { const m = tag.match(new RegExp(`\\s${name}="([^"]*)"`)); return m ? unescape(m[1]!) : undefined; };
 
-/** Every press a page's forms send, one per submit button. */
+/** Every press a page's forms send, one per submit button. A form sent as a read, such as a search, is no press. */
 function htmlPresses(html: string): string[] {
   const out: string[] = [];
   for (const f of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/g)) {
+    if (attr(f[1]!, "method")?.toLowerCase() === "get") continue;
     const action = attr(f[1]!, "action") ?? "";
     const fields: Record<string, string> = {};
     for (const i of f[2]!.matchAll(/<input\b[^>]*>/g)) {
@@ -199,6 +200,48 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   const fewer = { ...status, warnings: { ...status.warnings!, act: status.warnings!.act.slice(1) } };
   expect(() => sameBothWays(html, fewer)).toThrow();
   expect(() => sameBothWays(html, { ...status, foot: line("notFound") + "x" })).toThrow();
+}, SLOW);
+
+test("[BD71][BD61][BD62][BD65] Search messages finds words across the chats, as the page and as data, both ways; a match opens its chat at it", async () => {
+  const d = await demo();
+  const html = await d.html("/chats/search?q=tomato%20TART");
+  const api = await d.get("/chats/search?q=tomato%20TART");
+  expect([html.status, api.status]).toEqual([200, 200]);
+  const view = (api.json as { page: ChatsSearchView }).page;
+  expect(html.html).toContain("tomato tart");
+  // A person's words and the chat's answer both hold them; the message is one match, with its chat and person.
+  expect(view.hits.map((h) => [h.chat, h.person])).toEqual([["Recipes", "Sam"]]);
+  expect(view.hits[0]!.snippet).toContain("tomato tart");
+  expect(view.query).toBe("tomato TART");
+  // Several matches across the chats, each with its own lines.
+  const several = (await d.get("/chats/search?q=store-cupboard")).json.page as ChatsSearchView;
+  expect(several.hits.length).toBeGreaterThan(3);
+  sameBothWays((await d.html("/chats/search?q=store-cupboard")).html, several, false);
+  // A match opens its chat's page at that message (GF12).
+  const hit = view.hits[0]!;
+  const to = await fetch(`${d.base}/messages/${hit.messageId}`, { redirect: "manual", headers: { "sec-fetch-site": "none" } });
+  expect(to.headers.get("location")).toBe(`/chats/${hit.chatId}?before=${hit.messageId + 1}#message-${hit.messageId}`);
+  // Chats links to it.
+  expect((await d.html("/chats")).html).toContain(`href="/chats/search"`);
+  // LIKE's own marks are searched as typed, and nothing found says so.
+  const none = (await d.get("/chats/search?q=%25_")).json.page as ChatsSearchView;
+  expect(none).toMatchObject({ hits: [], empty: line("searchNone", { query: "%_" }) });
+  // History moved to the backups is not searched, as the chat's page does not show it.
+  await d.sql`update messages set moved_at = now() where id = ${hit.messageId}`;
+  expect(((await d.get("/chats/search?q=tomato%20tart")).json.page as ChatsSearchView).hits).toEqual([]);
+  // The newest 50 show, saying more matched.
+  const many = (await d.get("/chats/search?q=What")).json.page as ChatsSearchView;
+  expect(many.hits.length).toBeLessThanOrEqual(50);
+  if (many.hits.length === 50) expect(many.hint).toBe(line("searchMore", { n: 50 }));
+  expect(many.hits.map((h) => h.at)).toEqual([...many.hits.map((h) => h.at)].sort().reverse());
+}, SLOW);
+
+test("[BD65][BD71] a search starts nothing, however old the last check", async () => {
+  const p = await plain();
+  p.t.clock.advance((readSettings(p.t.home.settings).settings.freshCheckAfter + 1) * 60_000);
+  await p.b.settle();
+  expect((await p.get("/chats/search?q=hello")).status).toBe(200);
+  expect(p.b.board.checking()).toBe(false);
 }, SLOW);
 
 test("[BD69][BD70] beside its lines, the API carries the values behind them, for a program to sort, group and format itself", async () => {

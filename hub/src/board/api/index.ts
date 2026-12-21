@@ -21,13 +21,14 @@ export type * from "./types.ts";
 export type * from "./types-accounts.ts";
 export { keysView, providerView } from "./accounts.ts";
 export { peopleView, personView, personAddView } from "./people.ts";
+export { searchView } from "./search.ts";
 
 export const PREFIX = "/api/v1";
 
-/** The pages the API has (MA24): Status, Chats, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats,
+/** The pages the API has (MA24): Status, Chats, Search messages, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats,
  * Household and Advanced tabs, and Accounts and People: Keys and logins, a provider's page, People, a person's page and
  * Add a person. */
-const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
+const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
   /^\/settings\/(agents|chats|household|advanced)$/,
   /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */

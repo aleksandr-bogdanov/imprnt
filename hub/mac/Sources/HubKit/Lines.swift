@@ -230,6 +230,7 @@ public enum Lines {
   public static let macAddPerson = "Add Person"
   public static let macAllChats = "All chats"
   public static let macEachChat = "Each chat"
+  public static let macScopeMessages = "Messages"
   public static let macOpenQuicklyPrompt = "Go to a chat, a page or a setting"
   public static let macNoMatch = "No match"
   public static let macColPays = "Pays"

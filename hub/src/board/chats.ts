@@ -172,6 +172,8 @@ const platformOf = (c: ChatListRow) => c.server_name ? line("discordServerName",
 
 /** The chats, each by its own name (BD32 BD33), its state and what it runs on (BD26), grouped by state; archived ones only under Archived (BD31). */
 export function chatsPage(page: Page, chats: (ChatListRow & { reconnect: boolean })[], a: Agents, held: Held[] = [], zone = "UTC"): string {
+  // Search messages beside the title: the words in every chat's history (BD71).
+  page.aside = `<a class="btn quiet" href="/chats/search">${t(page, "searchTitle")}</a>`;
   if (!chats.length) return layout(page, "navChats", `<p class="empty">${t(page, "noChats")}</p>`);
   // A message between chats that its plan holds shows first, with its chat and reset, until it runs (AM17).
   const heldList = held.length ? card(`<h2>${t(page, "boardMessagesHeld")}</h2><ul class="rows">${held.map((m) => `<li>${(m.until === null ? t(page, "boardMessageHeldUnknown", { from: m.from, chat: m.chat, plan: m.plan }) : t(page, "boardMessageHeld", { from: m.from, chat: m.chat, plan: m.plan, time: when(m.until, zone) }))}</li>`).join("")}</ul>`, "chats-held") : "";

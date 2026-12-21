@@ -346,5 +346,15 @@ export interface AgentsView extends ViewBase {
   landed?: string;
 }
 
+/** Search messages (BD71): the words searched, and the messages they appear in, the newest first. */
+export interface ChatsSearchView extends ViewBase {
+  type: "chats-search"; query: string;
+  hits: { id: string; chatId: number; chat: string; person: string; messageId: number; at: ISO; time: string; snippet: string }[];
+  /** No message holds the words. */
+  empty?: string;
+  /** More matched than are shown. */
+  hint?: string;
+}
+
 export type View = StatusView | ChatsView | ChatView | WorkersView | WorkerView | MachinesView | SettingsTabView | AgentsView
-  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView;
+  | KeysView | ProviderView | PeopleView | PersonView | PersonAddView | ChatsSearchView;
