@@ -1,4 +1,4 @@
-import { presetName, seesImages, type Agents } from "../../engines/presets.ts";
+import { presetId, presetName, seesImages, type Agents } from "../../engines/presets.ts";
 import { compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { imageReader } from "../../voice/images.ts";
@@ -18,12 +18,14 @@ export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 /** A group of rows: its anchor, its heading, and its settings. */
 export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
 
+// The household's defaults of what a chat's own Settings sets come first, under the sections and names that chat's
+// Settings gives them: Agent (its preset, drawn apart as it saves with the presets), Activity, Vault and Progress in chat.
 export const CHATS_GROUPS: SettingsGroup[] = [
-  { id: "between", label: "chatsGroupBetween", keys: ["keptRunningGeneral", "keptRunning"] },
-  { id: "card", label: "settingsGroupCard", keys: ["whileWorking", "afterAnswer", "detail"] },
+  { id: "activity", label: "chatKeptHeading", keys: ["keptRunningGeneral", "keptRunning"] },
+  { id: "harvest", label: "macSectionVault", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
+  { id: "card", label: "macSectionStatusInChat", keys: ["whileWorking", "afterAnswer", "detail"] },
   { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays"] },
   { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter"] },
-  { id: "harvest", label: "chatsGroupHarvest", keys: ["harvestTime", "harvestSilence", "harvestLimit", "harvestBehind"] },
 ];
 
 export const HOUSEHOLD_GROUPS: SettingsGroup[] = [
@@ -35,7 +37,7 @@ export const HOUSEHOLD_GROUPS: SettingsGroup[] = [
 
 const ADVANCED: SettingsGroup[] = [
   { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
-  { id: "card", label: "settingsGroupCard", keys: ["editPace", "idleTime"] },
+  { id: "card", label: "macSectionStatusInChat", keys: ["editPace", "idleTime"] },
   { id: "history", label: "advGroupHistory", keys: ["historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
   { id: "voice", label: "advGroupVoice", keys: ["recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
   { id: "reading", label: "settingsGroupReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
@@ -48,6 +50,16 @@ const ADVANCED: SettingsGroup[] = [
   { id: "repair", label: "settingsGroupRepair", keys: ["repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
   { id: "dashboards", label: "navDashboards", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
 ];
+
+/**
+ * The household's default preset as the Chats tab offers it, under the name a chat's Settings gives its own (EN08): the
+ * presets by name, and nothing chosen while none is the default. It saves with the presets, for new chats only.
+ */
+export function householdPreset(a: Agents): { value: string; choices: [string, string][] } {
+  const choices = a.presets.map((p): [string, string] => [presetId(p), presetName(p)]);
+  const value = choices.some(([id]) => id === a.household) ? a.household! : "";
+  return { value, choices: value ? choices : [["", line("settingsNone")], ...choices] };
+}
 
 /** The Advanced tab's groups: every Board setting no other tab draws lands under Other, so none is ever missing. */
 export function advancedGroups(): SettingsGroup[] {
@@ -72,6 +84,7 @@ export const UNITS: Partial<Record<WholeBad, LineKey>> = {
 const CHOICE_LINES: Record<string, LineKey> = {
   on: "switchOn", off: "switchOff", debug: "levelDebug", info: "levelInfo", warning: "levelWarning", error: "levelError",
   none: "recognizerNone", parakeet: "recognizerParakeet", deepgram: "recognizerDeepgram", "per-message": "keptPerMessage", kept: "keptKept",
+  nightly: "buttonHarvestNightly", compact: "buttonHarvestCompact", never: "buttonHarvestNever",
 };
 export const choiceLine = (key: SettingKey, value: string): LineKey | undefined =>
   (key === "whileWorking" || key === "afterAnswer" || key === "detail" ? CHOICE_NAMES : CHOICE_LINES)[value];

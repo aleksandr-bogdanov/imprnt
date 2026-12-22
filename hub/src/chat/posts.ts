@@ -1,7 +1,7 @@
 import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
 import type { Log } from "../log.ts";
-import { readSettings, type Settings } from "../settings/settings.ts";
+import { readSettings, type HarvestMode, type Settings } from "../settings/settings.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { HUB_LINES, LIMITS, type ChatApp, type Platform, type Posted } from "./app.ts";
 import { splitAnswer, type Part } from "./split.ts";
@@ -28,12 +28,12 @@ export interface ChatRow {
   /** Its own Kept running switch, or null for the household default (SL01 SL03). */
   kept?: boolean | null;
   /** When it is harvested; its own harvest time limit in minutes; its last harvest's failure while no later one worked (HV05 HV15 HV22). */
-  harvest_mode?: HarvestMode; harvest_limit?: number | null; harvest_failed?: HarvestFailure | null;
+  harvest_mode?: HarvestMode | null; harvest_limit?: number | null; harvest_failed?: HarvestFailure | null;
   /** The folder its conversation was made in, by its name in the work folder (SL07). */
 }
 
 /** When a chat is harvested: every night, only when it is about to lose its talk or a person asks, or never (HV05). */
-export type HarvestMode = "nightly" | "compact" | "never";
+export type { HarvestMode };
 
 /** Why a harvest failed, as its chat and the Board say it, and whether the next harvest tries again or waits for Try again (HV22 HV36). */
 export interface HarvestFailure { key: LineKey; slots?: Record<string, string>; again: boolean; at?: string }

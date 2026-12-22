@@ -142,6 +142,8 @@ export interface Settings {
   harvestSilence: number;
   harvestLimit: number;
   harvestBehind: number;
+  /** The household's harvest, which each chat follows until it sets its own (HV05 HV42). */
+  harvestMode: HarvestMode;
 }
 
 export const ON_OFF = ["on", "off"] as const;
@@ -155,6 +157,12 @@ export type Recognizers = (typeof RECOGNIZERS)[number];
 /** When the Hub compacts a chat by itself (CH49): never, at a share of the model's room, at a size in tokens, or after a quiet time in minutes. */
 // The compaction setting is the household's, and each preset may hold its own (CH49 EN03), so its words live with the presets.
 export { compactionText, parseCompaction, type Compaction };
+
+/** When a chat is harvested (HV05): every night; only before a compact, after an engine change and when asked; or never. */
+export const HARVEST_MODES = ["nightly", "compact", "never"] as const;
+export type HarvestMode = (typeof HARVEST_MODES)[number];
+/** A chat's harvest: its own, or the household's while it has none (HV42). */
+export const harvestModeOf = (chat: { harvest_mode?: HarvestMode | null }, s: Pick<Settings, "harvestMode">): HarvestMode => chat.harvest_mode ?? s.harvestMode;
 
 export const WHILE_WORKING = ["card", "reaction"] as const;
 export type WhileWorking = (typeof WHILE_WORKING)[number];
@@ -300,6 +308,7 @@ export const DEFAULTS = (): Settings => ({
   harvestSilence: 5,
   harvestLimit: 60,
   harvestBehind: 2,
+  harvestMode: "nightly",
 });
 
 /** A time zone as typed, or why it is not one. */
@@ -491,6 +500,7 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   harvestSilence: { where: "board", label: "settingHarvestSilence", about: "settingHarvestSilenceAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   harvestLimit: { where: "board", label: "settingHarvestLimit", about: "settingHarvestLimitAbout", parse: whole(1, 10_080, "badMinutes"), text: String },
   harvestBehind: { where: "board", label: "settingHarvestBehind", about: "settingHarvestBehindAbout", parse: whole(1, 366, "badDays"), text: String },
+  harvestMode: { where: "board", label: "chatHarvestHeading", about: "settingHarvestModeAbout", parse: choiceOf(HARVEST_MODES), text: String },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];

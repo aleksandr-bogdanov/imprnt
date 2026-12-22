@@ -4,7 +4,7 @@ import { effortsOf, modelsOf, presetId, presetName, type Agents } from "../../en
 import type { Home } from "../../home.ts";
 import { effectiveSetup } from "../../logins/state.ts";
 import type { Machine } from "../../prerequisites.ts";
-import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, parseCompaction, type Settings } from "../../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
 import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
@@ -213,12 +213,15 @@ const HARVEST_TIPS = { nightly: "chatHarvestNightlyTip", compact: "chatHarvestCo
 /** When it is harvested, a pick of three with what the current one does, and its own longer time limit in minutes (HV05 HV15). */
 function harvestOf(page: Page, s: Settings, d: ChatPageData): ChatView["harvest"] {
   const c = d.chat;
-  const mode = c.harvest_mode ?? "nightly";
+  // A chat with no harvest of its own follows the household's, named by what it comes to (HV42).
+  const own = c.harvest_mode ?? "default";
+  const mode = harvestModeOf(c, s);
+  const choices: [string, LineKey][] = [...HARVEST_MODES, ["default", "buttonHouseholdDefault"]];
   return {
     form: { id: "harvest", title: ln(page, "chatHarvestHeading"), pick: true, submit: save(page, `/chats/${c.id}/harvest`),
-      inputs: [{ id: "mode", name: "mode", label: ln(page, "chatHarvestHeading"), kind: "segmented", value: [mode], choices: HARVEST_MODES.map(([value, key]) => ({ value, label: ln(page, key) })),
-        tip: ln(page, HARVEST_TIPS[mode], { time: s.harvestTime }) }] },
-    now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }),
+      inputs: [{ id: "mode", name: "mode", label: ln(page, "chatHarvestHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })),
+        tip: ln(page, HARVEST_TIPS[mode], { time: s.harvestTime }), resolved: s.harvestMode }] },
+    now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }) + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
     limit: { id: "harvest-limit", title: ln(page, "chatHarvestLimit"), apply: true, submit: save(page, `/chats/${c.id}/harvest-limit`),
       inputs: [{ id: "limit", name: "limit", label: ln(page, "chatHarvestLimit"), kind: "number", min: 1, max: 10_080, value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
         placeholder: String(s.harvestLimit), help: ln(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit }), tip: ln(page, "chatHarvestLimitTip", { minutes: s.harvestLimit }) }] },

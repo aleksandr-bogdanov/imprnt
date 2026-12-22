@@ -12,7 +12,7 @@ import { systemClock } from "../clock.ts";
 import { copyOf, effortNamed, findPreset, presetId, presetName, presetNamedBy, presetsFitting } from "../engines/presets.ts";
 import { cachedEfforts } from "../engines/efforts.ts";
 import { machineLogin } from "../home.ts";
-import { readSettings } from "../settings/settings.ts";
+import { harvestModeOf, readSettings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
 import { line, type Line } from "../text/catalog.ts";
 import type { HubTool, McpContext } from "./server.ts";
@@ -195,5 +195,5 @@ async function harvest(ctx: McpContext, sql: SQL, person: number, args: Record<s
   if (from && Number.isNaN(from.getTime())) return text(line("mcpHarvestBadPoint", { point: point! }), true);
   const model = words("model");
   await request(sql, { chat: chat.id, kind: "harvest", person, from: ctx.chat, at, args: { by: "person", ...(from ? { from: from.toISOString() } : {}), ...(model ? { model } : {}) } });
-  return chat.harvest_mode === "never" ? text(line("mcpHarvestNever"), true) : text(line("mcpHarvestAsked"));
+  return harvestModeOf(chat, readSettings(ctx.home.settings).settings) === "never" ? text(line("mcpHarvestNever"), true) : text(line("mcpHarvestAsked"));
 }

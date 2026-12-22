@@ -798,7 +798,7 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
   const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
   // A setting's key names it across the three tabs, as a program finds it by its key alone.
   const keys: string[] = [];
-  for (const tab of ["chats", "household", "advanced"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.map((i) => i.key)));
+  for (const tab of ["chats", "household", "advanced"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.flatMap((i) => i.key ?? [])));
   expect(new Set(keys).size).toBe(keys.length);
   // The three form tabs: every line on the page, the groups' settings together the page form's, each saved as it saves.
   for (const tab of ["chats", "household", "advanced"] as const) {
@@ -807,9 +807,12 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
     const text = textOf(html);
     expect(apiLines(view).map((l) => l.replace(/\s+/g, " ").trim()).filter((l) => l && !text.includes(l))).toEqual([]);
     const form = pageSettings(html);
-    expect(view.groups.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
+    // The household's default preset saves with the presets, for new chats, and answers on this tab.
+    const settings = view.groups.filter((g) => g.submit.path === "/settings");
+    expect(view.groups.filter((g) => !settings.includes(g)).map((g) => [g.id, g.submit.path, g.submit.fields.chats, g.submit.fields.from])).toEqual(tab === "chats" ? [["settings:chats:agent", "/presets/household", ["new"], ["chats"]]] : []);
+    expect(settings.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
     expect(form.hidden).toEqual({ version: view.version, tab });
-    for (const g of view.groups) {
+    for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);
       // Help shows as a tooltip, so it is short (BD43).
@@ -837,6 +840,15 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
   const refusedOne = page(await d.post("/settings", fields(harvest, { harvestLimit: ["soon"] }))) as SettingsTabView;
   expect(refusedOne.notice).toMatchObject({ code: "invalid", field: "harvestLimit" });
   expect(readSettings(t.home.settings).version).toBe(off.version);
+  // The household's default preset, applied on the Chats tab: it answers with the tab, showing the new default.
+  const now = page(await d.get("/settings/chats")) as SettingsTabView;
+  const agent = now.groups.find((g) => g.id === "settings:chats:agent")!;
+  const next = agent.inputs[0]!.choices!.find((c) => c.value !== agent.inputs[0]!.value[0])!.value;
+  const moved = page(await d.post("/presets/household", fields(agent, { preset: [next] }))) as SettingsTabView;
+  expect([moved.tab, moved.notice?.code, readSettings(t.home.settings).agents.household]).toEqual(["chats", "done", next]);
+  expect(moved.groups.find((g) => g.id === agent.id)!.inputs[0]!.value).toEqual([next]);
+  const back = moved.groups.find((g) => g.id === agent.id)!;
+  expect((page(await d.post("/presets/household", fields(back, { preset: agent.inputs[0]!.value }))) as SettingsTabView).notice?.code).toBe("done");
 
   // Agents: the tab's cards both ways, and each add combination against its own pages.
   await sql`insert into engine_programs (machine, engine, problem) values ('mac', 'claude-code', 'engine-missing') on conflict (machine, engine) do update set problem = 'engine-missing'`;

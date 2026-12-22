@@ -835,6 +835,23 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
 }, SLOW);
 
+test("[HV42] a chat with no harvest of its own follows the household's: never harvested at the harvest time, nor when asked, while one set to every night is", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC", harvestMode: "never" });
+  await h.run(1);
+  const follows = await talked(h, mara.id, "Diary");
+  const own = await talked(h, mara.id, "Budget");
+  const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
+  await chatPress(h.sql, h.t.home, own.id, "harvest", form({ mode: "nightly" }), h.t.clock.now());
+  expect(await tool(await ownTurn(h, follows.id, mara.id, "harvest this"), "chat_harvest")).toEqual({ refused: true, text: catalogLine("mcpHarvestNever") });
+  toHarvestTime(h, -60_000);
+  expect(await until(h, () => harvester.runs.length === 1)).toBe(true);
+  await h.run(5);
+  expect(harvester.runs.length).toBe(1);
+  expect((await h.sql`select chat from requests where kind = 'harvest' and args->>'by' = 'daily'`).map((r: { chat: unknown }) => Number(r.chat))).toEqual([Number(own.id)]);
+}, SLOW);
+
 test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact is left out of the 3:00 harvest and never behind; a compact by its setting harvests it first; asked in the chat, it harvests, and a failure there says it tries again before the next compact", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
@@ -867,7 +884,7 @@ test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact
   expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestFailedCompact", { reason: catalogLine("harvestWhySameLines", { notes: "Diary" }) })))).toBe(true);
 }, SLOW);
 
-test("[HV05] a store whose chats were harvested or never harvested keeps each chat's choice, however often its tables are made again", async () => {
+test("[HV05][HV42] a store whose chats were harvested or never harvested keeps each chat's choice, however often its tables are made again: one harvested every night follows the household's", async () => {
   const { h, mara } = await household();
   const kept = await h.chat(mara.id, "discord", "Diary");
   const harvested = await h.chat(mara.id, "discord", "Budget");
@@ -876,7 +893,7 @@ test("[HV05] a store whose chats were harvested or never harvested keeps each ch
     await admin.unsafe("alter table chats drop column harvest_mode, add column never_harvest boolean not null default false");
     await admin.unsafe(`update chats set never_harvest = true where id = ${Number(kept.id)}`);
     for (let pass = 0; pass < 2; pass++) for (const statement of SCHEMA) await admin.unsafe(statement);
-    expect(await admin`select name, harvest_mode from chats where id in (${kept.id}, ${harvested.id}) order by name`).toEqual([{ name: "Budget", harvest_mode: "nightly" }, { name: "Diary", harvest_mode: "never" }]);
+    expect(await admin`select name, harvest_mode from chats where id in (${kept.id}, ${harvested.id}) order by name`).toEqual([{ name: "Budget", harvest_mode: null }, { name: "Diary", harvest_mode: "never" }]);
     expect(await admin`select 1 from information_schema.columns where table_name = 'chats' and column_name = 'never_harvest'`).toEqual([]);
   } finally { await admin.close(); }
 }, SLOW);

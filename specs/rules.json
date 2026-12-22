@@ -1423,6 +1423,12 @@
     "unit": "hub",
     "test": "auto"
   },
+  "HV42": {
+    "page": "104-harvest.md",
+    "heading": "When does it run?",
+    "unit": "hub",
+    "test": "auto"
+  },
   "DC01": {
     "page": "106-documents.md",
     "heading": "Where does it live?",

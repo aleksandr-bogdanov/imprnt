@@ -1297,7 +1297,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const said = switched && chosen ? line(switched.cannot ? "chatsSwitchedSome" : "chatsSwitched", { n: switched.asked, k: switched.cannot, setup: presetName(chosen) }) : undefined;
       // The preset the press was about, under the new ID a save gave it (EN04).
       const landed = readSettings(home.settings).agents.presets.map(presetId).find((id) => !before.has(id)) ?? (text("preset") || undefined);
+      // The household default chosen on the Chats tab answers with that tab, as its section stands there.
       return settingsView({ notice: saved.ok ? said ?? saved.said : saved.line, stale: !saved.ok && saved.why === "stale", press: pressOf(path, form), ...(landed ? { landed } : {}),
+        ...(path === "/presets/household" && text("from") === "chats" ? { tab: "chats" as const } : {}),
         ...(!saved.ok ? { presetDraft: (() => { const d = draftOf(path, form); return d; })() } : {}) });
     }
     return missing();

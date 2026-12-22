@@ -27,8 +27,7 @@ export const BOARD_RAIL_LINES = {
   saveBarSave: board("Save changes"),
 
   // The groups of the tabs that hold settings.
-  chatsGroupBetween: board("Household defaults"),
-  chatsGroupHarvest: board("Harvest"),
+  householdPresetAbout: board("New chats start on it, unless their person has a default of their own."),
   chatsGroupHistory: board("History"),
   householdGroupTime: board("Time"),
   householdGroupRepairs: board("Auto-repair"),

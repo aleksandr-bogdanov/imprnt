@@ -106,6 +106,7 @@ export const CHAT_LINES = {
   settingHarvestLimit: board("Max harvest duration"),
   settingHarvestLimitAbout: board("Stop a harvest if it runs longer than this. Individual chats can set a longer limit."),
   settingHarvestBehind: board("Overdue harvest warning"),
+  settingHarvestModeAbout: board("When chats are harvested, unless a chat sets its own."),
   settingHarvestBehindAbout: board("Warn on the Board when unharvested messages are older than this."),
   lineHarvesting: board("Harvesting this chat to the vault."),
   lineHarvestingAgain: board("Harvesting this chat again from {point}, with {model}."),

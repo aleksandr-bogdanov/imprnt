@@ -3,7 +3,7 @@ import { startJob } from "../chat/jobs.ts";
 import { request } from "../chat/lifecycle.ts";
 import { driven, setting } from "../chat/test-chats.ts";
 import { chatNamed, household, ownTurn, questionPost, read, tool, until } from "../chat/test-lifecycle.ts";
-import { shownProblems } from "../text/catalog.ts";
+import { line, shownProblems } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
 import { testBoard } from "./test-board.ts";
 import { chatStatuses, heldFor, statusLine, type ChatListRow } from "./chats.ts";
@@ -338,25 +338,34 @@ test("[CH41] Compact on a chat's Board page compacts it, offering the harvest fi
   expect(await until(h, async () => !!(await chatNamed(h, "Recipes"))!.compacted_at)).toBe(true);
 }, SLOW);
 
-test("[HV05] a chat's Board page sets when it is harvested: three choices, the current one pressed, with what it does", async () => {
+test("[HV05][HV42] a chat's Board page sets when it is harvested: three choices and the household's, the current one pressed, with what it does", async () => {
   const { h, mara } = await household();
   const diary = await h.chat(mara.id, "discord", "Diary");
   const b = await testBoard(h.t);
   const pressed = (html: string) => [...html.matchAll(/<button type="submit" name="mode" value="(\w+)" aria-pressed="true"/g)].map((m) => m[1]);
+  const names = ["buttonHarvestNightly", "buttonHarvestCompact", "buttonHarvestNever", "buttonHouseholdDefault"].map((k) => line(k as never)).join(" ");
+  // A new chat follows the household's harvest, every night until a person changes it.
   let page = await b.get(`/chats/${diary.id}`);
-  expect(pressed(page.html)).toEqual(["nightly"]);
-  expect(page.text).toContain("Every night Before compacting Never Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.");
+  expect(pressed(page.html)).toEqual(["default"]);
+  expect(page.text).toContain(`${names} ${line("chatHarvestNightlyNow", { time: "03:00" })} ${line("chatKeptDefault")}`);
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "compact" });
-  expect(page.text).toContain("Diary will now harvest only before compacting.");
+  expect(page.text).toContain(line("chatHarvestCompactSaved", { chat: "Diary" }));
   expect(pressed(page.html)).toEqual(["compact"]);
-  expect(page.text).toContain("Skips the 03:00 daily harvest. Saves to the vault before compacting, when changing engines, and on request in chat.");
+  expect(page.text).toContain(line("chatHarvestCompactNow", { time: "03:00" }));
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "never" });
-  expect(page.text).toContain("Diary will no longer be harvested.");
+  expect(page.text).toContain(line("chatHarvestNeverSaved", { chat: "Diary" }));
   expect(pressed(page.html)).toEqual(["never"]);
-  expect(page.text).toContain("Never saves to the vault, even before compacting, when changing engines, or on request in chat.");
+  expect(page.text).toContain(line("chatHarvestNeverNow"));
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "nightly" });
-  expect(page.text).toContain("Diary will now harvest every night.");
+  expect(page.text).toContain(line("chatHarvestNightlySaved", { chat: "Diary" }));
   expect((await chatNamed(h, "Diary"))!.harvest_mode).toBe("nightly");
+  // The household's changed default reaches a chat that follows it, and the page says what it comes to now.
+  setting(h, { harvestMode: "compact" });
+  page = await b.post(`/chats/${diary.id}/harvest`, { mode: "default" });
+  expect(page.text).toContain(line("chatHarvestCompactSaved", { chat: "Diary" }));
+  expect((await chatNamed(h, "Diary"))!.harvest_mode).toBeNull();
+  expect(pressed(page.html)).toEqual(["default"]);
+  expect(page.text).toContain(`${line("chatHarvestCompactNow", { time: "03:00" })} ${line("chatKeptDefault")}`);
   expect((await b.post(`/chats/${diary.id}/harvest`, { mode: "sometimes" })).status).toBe(404);
 }, SLOW);
 

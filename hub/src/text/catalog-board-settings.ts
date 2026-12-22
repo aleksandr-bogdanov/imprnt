@@ -6,7 +6,6 @@ import { board } from "./entry.ts";
 export const BOARD_SETTINGS_LINES = {
   // The page's groups, as its index and its sections name them.
   settingsGroupChats: board("Chats"),
-  settingsGroupCard: board("Progress display"),
   settingsGroupVoice: board("Voice messages and photos"),
   settingsGroupReading: board("Reading messages"),
   settingsGroupCutOff: board("Incomplete replies"),

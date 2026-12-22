@@ -361,7 +361,7 @@
             "label": "Harvest",
             "kind": "segmented",
             "value": [
-              "nightly"
+              "default"
             ],
             "choices": [
               {
@@ -375,13 +375,18 @@
               {
                 "value": "never",
                 "label": "Never"
+              },
+              {
+                "value": "default",
+                "label": "Household default"
               }
             ],
-            "tip": "Saves to the vault daily at 03:00, before compacting, and on request"
+            "tip": "Saves to the vault daily at 03:00, before compacting, and on request",
+            "resolved": "nightly"
           }
         ]
       },
-      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
+      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat. (household default)",
       "limit": {
         "id": "harvest-limit",
         "title": "Max harvest duration, in minutes",

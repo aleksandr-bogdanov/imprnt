@@ -408,6 +408,14 @@ export const SCHEMA = [
        alter table chats drop column never_harvest;
      end if;
    end $$`,
+  // A chat with no harvest of its own follows the household's (HV42). Every night was every chat's own default before,
+  // so a chat holding it never chose; it follows the household's, which is every night until a person changes it.
+  `do $$ begin
+     if exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'chats' and column_name = 'harvest_mode' and is_nullable = 'NO') then
+       alter table chats alter column harvest_mode drop not null, alter column harvest_mode drop default;
+       update chats set harvest_mode = null where harvest_mode = 'nightly';
+     end if;
+   end $$`,
   `alter table chats add column if not exists harvest_limit integer`,
   `alter table chats add column if not exists harvest_failed jsonb`,
   // Each day a piece of daily work ran, by its name and the date its time passed on (HV01 HV04).

@@ -40,7 +40,9 @@ export function placeOf(v: SettingsView): Place {
   switch (p.action) {
     case "/settings": case "/settings/current": return { tab: tab ?? "advanced", at: "form-top" };
     case "/presets/add": return v.presetDraft || v.stale ? { tab: "agents", sub: `new/${comboOf(f.engine ?? "", f.pays ?? "")}`, at: "add" } : { tab: "agents" };
-    case "/presets/edit": case "/presets/room": case "/presets/lines": case "/presets/remove": case "/presets/household":
+    // The household default chosen on the Chats tab answers there; made from a preset's card, on that card.
+    case "/presets/household": return (p as { from?: string }).from === "chats" ? { tab: "chats", at: "agent" } : { tab: "agents", ...(preset ? { at: `setup-${preset}` } : {}) };
+    case "/presets/edit": case "/presets/room": case "/presets/lines": case "/presets/remove":
       return { tab: "agents", ...(preset ? { at: `setup-${preset}` } : {}) };
     case "/presets/machine": return { tab: "agents", at: "household-machine-at" };
     case "/presets/login": return { tab: "keys", at: "plan-logins" };

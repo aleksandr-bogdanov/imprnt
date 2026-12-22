@@ -34,7 +34,7 @@
     "agent": {
       "form": {
         "id": "kept",
-        "title": "Agent activity",
+        "title": "Activity",
         "pick": true,
         "submit": {
           "id": "save",
@@ -48,7 +48,7 @@
           {
             "id": "kept",
             "name": "kept",
-            "label": "Agent activity",
+            "label": "Activity",
             "kind": "segmented",
             "value": [
               "default"
@@ -67,7 +67,7 @@
                 "label": "Household default"
               }
             ],
-            "tip": "General defaults to staying active; other chats use the household setting.",
+            "tip": "Staying active gives faster replies but uses memory all the time.",
             "resolved": "per-message"
           }
         ]
@@ -457,7 +457,7 @@
             "label": "Harvest",
             "kind": "segmented",
             "value": [
-              "nightly"
+              "default"
             ],
             "choices": [
               {
@@ -471,13 +471,18 @@
               {
                 "value": "never",
                 "label": "Never"
+              },
+              {
+                "value": "default",
+                "label": "Household default"
               }
             ],
-            "tip": "Saves to the vault daily at 03:00, before compacting, and on request"
+            "tip": "Saves to the vault daily at 03:00, before compacting, and on request",
+            "resolved": "nightly"
           }
         ]
       },
-      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
+      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat. (household default)",
       "limit": {
         "id": "harvest-limit",
         "title": "Max harvest duration, in minutes",

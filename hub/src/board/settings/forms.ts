@@ -1,6 +1,7 @@
 import { SETTING_KEYS, SETTINGS, type SettingKey, type Settings } from "../../settings/settings.ts";
 import { esc, t, type Page } from "../html.ts";
-import { formGroups, HOUSEHOLD_GROUPS, settingRow, shownValue } from "./fields.ts";
+import { hiddenFields } from "./agents.ts";
+import { formGroups, householdPreset, settingRow, shownValue } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
@@ -30,6 +31,21 @@ function sharedNotes(page: Page, s: Settings): string {
     (set ? `<p>${t(page, "sharedNotesRules")} <a href="/settings/household/shared-notes">${t(page, "sharedNotesEdit")}</a></p>` : `<p class="soft">${t(page, "sharedNotesNotSet")}</p>`) + `</section>`;
 }
 
+/**
+ * The Chats tab's Agent section: the household's default preset, its own form as it saves with the presets, for new
+ * chats only; the answer comes back to this section.
+ */
+function agentSection(page: Page, v: SettingsView): string {
+  const { value, choices } = householdPreset(v.agents);
+  if (!v.agents.presets.length) return "";
+  const hidden = Object.entries({ ...hiddenFields(v), chats: "new", from: "chats" }).map(([k, x]) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`).join("");
+  const select = `<select id="household-preset" name="preset">${choices.map(([id, name]) => `<option value="${esc(id)}"${id === value ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
+  const row = `<div class="srow" id="set-household"><div class="srow-t"><label class="srow-l" for="household-preset">${t(page, "chatEngine")}</label><p class="hint">${t(page, "householdPresetAbout")}</p></div><div class="srow-c">${select}</div></div>`;
+  const save = v.copy ? "" : `<div class="actions group-save"><button type="submit" formaction="/presets/household#agent" formnovalidate>${t(page, "settingsSave")}</button></div>`;
+  const body = `<h2 class="sgrp-h">${t(page, "macSectionAgent")}</h2><div class="sgrp-b">${row}</div>${save}`;
+  return `<form method="post" action="/presets/household" class="sgrp" id="agent" data-group data-land="agent">${hidden}${v.copy ? `<fieldset disabled class="plain">${body}</fieldset>` : body}</form>`;
+}
+
 export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | undefined, bad?: { key: SettingKey; reason: string }): { title: string; body: string } {
   if (tab === "household" && sub === "shared-notes") {
     return { title: t(page, "zoneRulesHeading"), body: paneHead(page, t(page, "zoneRulesHeading"), t(page, "zoneRulesAbout"), { href: "/settings/household", label: t(page, "tabHousehold") }) +
@@ -50,5 +66,5 @@ export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | un
   const form = `<form method="post" action="/settings" data-bar><input type="hidden" name="version" value="${esc(v.version)}"><input type="hidden" name="tab" value="${tab}">` +
     `<span class="set-at" id="form-top"></span>${fields}${v.copy ? "" : saveBar(page)}</form>`;
   const extra = tab === "household" ? sharedNotes(page, v.settings) + aboutInstall(page, v.settings) : "";
-  return { title: t(page, tab === "chats" ? "settingsGroupChats" : tab === "household" ? "tabHousehold" : "tabAdvanced"), body: form + extra };
+  return { title: t(page, tab === "chats" ? "settingsGroupChats" : tab === "household" ? "tabHousehold" : "tabAdvanced"), body: (tab === "chats" ? agentSection(page, v) : "") + form + extra };
 }

@@ -1,7 +1,8 @@
 import { SETTING_KEYS, SETTINGS, valueKind, type SettingKey } from "../../settings/settings.ts";
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
-import { choiceLine, defaultText, formGroups, imageReaderChoices, settingHelp, shownValue, SWITCHES, UNITS, ZONES } from "../settings/fields.ts";
+import { hiddenFields } from "../settings/agents.ts";
+import { choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, UNITS, ZONES } from "../settings/fields.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
 import type { Fact, SettingInput, SettingsTabView } from "./types.ts";
@@ -44,6 +45,20 @@ function install(page: Page, v: SettingsView): NonNullable<SettingsTabView["inst
   return { title: ln(page, "householdGroupAbout"), about: ln(page, "settingsFileOnly"), facts };
 }
 
+/**
+ * The Chats tab's Agent section: the household's default preset, applied with the presets' own press for new chats only,
+ * and answered with this tab. It has no default of its own to go back to.
+ */
+function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][number] {
+  const { value, choices } = householdPreset(v.agents);
+  return {
+    id: "settings:chats:agent", title: ln(page, "macSectionAgent"), apply: true, version: v.version,
+    inputs: [{ id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"),
+      choices: choices.map(([id, name]) => ({ value: id, label: name })) }],
+    submit: press("save", ln(page, "saveBarSave"), "/presets/household", { ...hiddenFields(v), chats: "new", from: "chats" }),
+  };
+}
+
 export function settingsTabView(page: Page, v: SettingsView, tab: FormTab): SettingsTabView {
   const groups = formGroups(tab).map((g) => ({
     // A group's id is unique across the three tabs, since a program shows them on one page.
@@ -55,7 +70,7 @@ export function settingsTabView(page: Page, v: SettingsView, tab: FormTab): Sett
   return {
     type: "settings", path: `/settings/${tab}`, title: ln(page, TITLES[tab]), zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
     tab, version: v.version, readOnly: v.copy, ...(v.copy ? { readOnlyLine: ln(page, "settingsCopyNote") } : {}),
-    groups,
+    groups: tab === "chats" && v.agents.presets.length ? [agentGroup(page, v), ...groups] : groups,
     ...(tab === "household" ? {
       install: install(page, v),
       sharedNotes: { title: ln(page, "householdGroupSharedNotes"), line: ln(page, zone ? "sharedNotesRules" : "sharedNotesNotSet"),

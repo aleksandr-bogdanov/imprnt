@@ -3,7 +3,7 @@ import type { SQL } from "bun";
 import { runnerHealth } from "../machine.ts";
 import { chooseSetup, renameBarred, renameRefusal, request } from "../chat/lifecycle.ts";
 import { ENGINE_JOBS, stopFromBoard } from "../chat/jobs.ts";
-import { compactionText, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
+import { compactionText, harvestModeOf, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
 import { engineName, resolveChange, setupOf, type Asked } from "../chat/setup.ts";
 import { hubProgram, startOf, type PermissionRule } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
@@ -494,10 +494,12 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     `<label class="field"><span class="k">${t(page, "chatEngine")}</span><select name="preset">${presetOptions}</select></label>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-change", "change");
   // When the chat is harvested, which is set here only, the current choice pressed, and its own longer time limit (HV05 HV15).
-  const mode = c.harvest_mode ?? "nightly";
+  // A chat with no harvest of its own follows the household's, as Household default says (HV42).
+  const own = c.harvest_mode ?? "default";
+  const mode = harvestModeOf(c, s);
   const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
-    HARVEST_MODES.map(([value, key]) => `<button type="submit" name="mode" value="${value}"${mode === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`).join("") + `</div></form>` +
-    `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}</p>` +
+    [...HARVEST_MODES, ["default", "buttonHouseholdDefault"] as const].map(([value, key]) => `<button type="submit" name="mode" value="${value}"${own === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`).join("") + `</div></form>` +
+    `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}${own === "default" ? ` ${t(page, "chatKeptDefault")}` : ""}</p>` +
     `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, "chatHarvestLimit")}</label>` +
     `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
@@ -646,10 +648,12 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       return line((await stopTurns(sql, chat.id, true)) ? "chatRestarted" : "chatNoTurn");
     case "harvest": {
       // When a chat is harvested is set here alone, never from a chat (HV05).
-      const mode = HARVEST_MODES.find(([value]) => value === text("mode"))?.[0];
-      if (!mode) return null;
+      // Household default leaves the chat with none of its own, so it follows the household's (HV42).
+      const picked = text("mode") === "default" ? null : HARVEST_MODES.find(([value]) => value === text("mode"))?.[0];
+      if (picked === undefined) return null;
+      const mode = harvestModeOf({ harvest_mode: picked }, readSettings(home.settings).settings);
       // A chat kept out of every harvest has no failed harvest left to try again.
-      await sql`update chats set harvest_mode = ${mode}, harvest_failed = case when ${mode === "never"} then null else harvest_failed end where id = ${chat.id}`;
+      await sql`update chats set harvest_mode = ${picked}, harvest_failed = case when ${mode === "never"} then null else harvest_failed end where id = ${chat.id}`;
       return line(HARVEST_SAVED[mode], { chat: chat.name });
     }
     case "harvest-limit": {

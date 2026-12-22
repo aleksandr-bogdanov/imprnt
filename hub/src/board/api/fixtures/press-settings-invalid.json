@@ -7,25 +7,106 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "7ab2108153119e4b",
+    "version": "ac5e6eaf76b03f09",
     "readOnly": false,
     "groups": [
       {
-        "id": "settings:chats:between",
-        "title": "Agent activity",
+        "id": "settings:chats:agent",
+        "title": "Agent",
         "apply": true,
-        "version": "7ab2108153119e4b",
+        "version": "ac5e6eaf76b03f09",
         "inputs": [
+          {
+            "id": "preset",
+            "name": "preset",
+            "label": "Preset",
+            "kind": "choice",
+            "value": [
+              "78f1924ecb68ef62"
+            ],
+            "help": "New chats start on it, unless their person has a default of their own.",
+            "choices": [
+              {
+                "value": "78f1924ecb68ef62",
+                "label": "Claude Code opus"
+              },
+              {
+                "value": "8815241206f91da3",
+                "label": "Everyday helper (OpenRouter, pay as you go)"
+              },
+              {
+                "value": "b9635793dfa54d09",
+                "label": "Codex gpt-5.5"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/presets/household",
+          "fields": {
+            "version": [
+              "ac5e6eaf76b03f09"
+            ],
+            "setup-label-78f1924ecb68ef62": [
+              "Claude Code opus"
+            ],
+            "setup-label-8815241206f91da3": [
+              "Everyday helper (OpenRouter, pay as you go)"
+            ],
+            "setup-label-b9635793dfa54d09": [
+              "Codex gpt-5.5"
+            ],
+            "chats": [
+              "new"
+            ],
+            "from": [
+              "chats"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:activity",
+        "title": "Activity",
+        "apply": true,
+        "version": "ac5e6eaf76b03f09",
+        "inputs": [
+          {
+            "id": "keptRunningGeneral",
+            "name": "keptRunningGeneral",
+            "key": "keptRunningGeneral",
+            "label": "General chats",
+            "value": [
+              "kept"
+            ],
+            "default": "kept",
+            "help": "Staying active gives faster replies but uses memory all the time.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "per-message",
+                "label": "Stop after each reply"
+              },
+              {
+                "value": "kept",
+                "label": "Stay active"
+              }
+            ]
+          },
           {
             "id": "keptRunning",
             "name": "keptRunning",
             "key": "keptRunning",
-            "label": "Agent activity",
+            "label": "Other chats",
             "value": [
               "per-message"
             ],
             "default": "per-message",
-            "help": "Replies faster, using more memory. General chats always stay running",
+            "help": "Staying active gives faster replies but uses memory all the time.",
             "kind": "choice",
             "choices": [
               {
@@ -49,10 +130,119 @@
               "chats"
             ],
             "group": [
-              "between"
+              "activity"
             ],
             "version": [
-              "7ab2108153119e4b"
+              "ac5e6eaf76b03f09"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:harvest",
+        "title": "Vault",
+        "apply": true,
+        "version": "ac5e6eaf76b03f09",
+        "inputs": [
+          {
+            "id": "harvestMode",
+            "name": "harvestMode",
+            "key": "harvestMode",
+            "label": "Harvest",
+            "value": [
+              "nightly"
+            ],
+            "default": "nightly",
+            "help": "When chats are harvested, unless a chat sets its own.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "nightly",
+                "label": "Every night"
+              },
+              {
+                "value": "compact",
+                "label": "Before compacting"
+              },
+              {
+                "value": "never",
+                "label": "Never"
+              }
+            ]
+          },
+          {
+            "id": "harvestTime",
+            "name": "harvestTime",
+            "key": "harvestTime",
+            "label": "Daily harvest time",
+            "value": [
+              "03:00"
+            ],
+            "default": "03:00",
+            "help": "When the nightly harvest saves new messages, in the household's time zone",
+            "kind": "text"
+          },
+          {
+            "id": "harvestLimit",
+            "name": "harvestLimit",
+            "key": "harvestLimit",
+            "label": "Max harvest duration",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Maximum time a harvest can run unless a chat sets its own limit",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "harvestSilence",
+            "name": "harvestSilence",
+            "key": "harvestSilence",
+            "label": "Harvest idle timeout",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Stop a harvest if it makes no progress for this long",
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "harvestBehind",
+            "name": "harvestBehind",
+            "key": "harvestBehind",
+            "label": "Overdue harvest warning",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Warn on the Board when unharvested messages are older than this.",
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 366
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "harvest"
+            ],
+            "version": [
+              "ac5e6eaf76b03f09"
             ]
           },
           "style": "default"
@@ -60,9 +250,9 @@
       },
       {
         "id": "settings:chats:card",
-        "title": "Progress display",
+        "title": "Progress in chat",
         "apply": true,
-        "version": "7ab2108153119e4b",
+        "version": "ac5e6eaf76b03f09",
         "inputs": [
           {
             "id": "whileWorking",
@@ -160,7 +350,7 @@
               "card"
             ],
             "version": [
-              "7ab2108153119e4b"
+              "ac5e6eaf76b03f09"
             ]
           },
           "style": "default"
@@ -170,7 +360,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "7ab2108153119e4b",
+        "version": "ac5e6eaf76b03f09",
         "inputs": [
           {
             "id": "compaction",
@@ -223,7 +413,7 @@
               "history"
             ],
             "version": [
-              "7ab2108153119e4b"
+              "ac5e6eaf76b03f09"
             ]
           },
           "style": "default"
@@ -233,7 +423,7 @@
         "id": "settings:chats:voice",
         "title": "Voice messages and photos",
         "apply": true,
-        "version": "7ab2108153119e4b",
+        "version": "ac5e6eaf76b03f09",
         "inputs": [
           {
             "id": "recognizer",
@@ -316,90 +506,7 @@
               "voice"
             ],
             "version": [
-              "7ab2108153119e4b"
-            ]
-          },
-          "style": "default"
-        }
-      },
-      {
-        "id": "settings:chats:harvest",
-        "title": "Harvest",
-        "apply": true,
-        "version": "7ab2108153119e4b",
-        "inputs": [
-          {
-            "id": "harvestTime",
-            "name": "harvestTime",
-            "key": "harvestTime",
-            "label": "Daily harvest time",
-            "value": [
-              "03:00"
-            ],
-            "default": "03:00",
-            "help": "When the nightly harvest saves new messages, in the household's time zone",
-            "kind": "text"
-          },
-          {
-            "id": "harvestSilence",
-            "name": "harvestSilence",
-            "key": "harvestSilence",
-            "label": "Harvest idle timeout",
-            "value": [
-              "5"
-            ],
-            "default": "5",
-            "help": "Stop a harvest if it makes no progress for this long",
-            "kind": "number",
-            "unit": "minutes",
-            "min": 1,
-            "max": 1440
-          },
-          {
-            "id": "harvestLimit",
-            "name": "harvestLimit",
-            "key": "harvestLimit",
-            "label": "Max harvest duration",
-            "value": [
-              "60"
-            ],
-            "default": "60",
-            "help": "Maximum time a harvest can run unless a chat sets its own limit",
-            "kind": "number",
-            "unit": "minutes",
-            "min": 1,
-            "max": 10080
-          },
-          {
-            "id": "harvestBehind",
-            "name": "harvestBehind",
-            "key": "harvestBehind",
-            "label": "Overdue harvest warning",
-            "value": [
-              "2"
-            ],
-            "default": "2",
-            "help": "Warn on the Board when unharvested messages are older than this.",
-            "kind": "number",
-            "unit": "days",
-            "min": 1,
-            "max": 366
-          }
-        ],
-        "submit": {
-          "id": "save",
-          "type": "press",
-          "label": "Save changes",
-          "path": "/settings",
-          "fields": {
-            "tab": [
-              "chats"
-            ],
-            "group": [
-              "harvest"
-            ],
-            "version": [
-              "7ab2108153119e4b"
+              "ac5e6eaf76b03f09"
             ]
           },
           "style": "default"

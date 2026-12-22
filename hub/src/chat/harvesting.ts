@@ -1,5 +1,5 @@
 import { nextDailyTime, onceADay } from "../daily.ts";
-import { readSettings } from "../settings/settings.ts";
+import { harvestModeOf, readSettings } from "../settings/settings.ts";
 import { settleWarnings, type Finding } from "../store/store.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { admit, effectiveSetup, when, type Admitted } from "../logins/state.ts";
@@ -29,7 +29,7 @@ export async function dailyHarvest(d: Pick<LifeDeps, "sql" | "clock" | "home">):
   const s = readSettings(d.home.settings).settings;
   const at = d.clock.now();
   await onceADay(d.sql, "harvest", at, s.harvestTime, s.timeZone, async (tx) => {
-    for (const chat of await tx`select * from chats where state in ('open', 'archived') and gone_at is null and harvest_mode = 'nightly'
+    for (const chat of await tx`select * from chats where state in ('open', 'archived') and gone_at is null and coalesce(harvest_mode, ${s.harvestMode}) = 'nightly'
                                 and coalesce((harvest_failed->>'again')::boolean, true) order by id` as ChatRow[]) {
       if (await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at });
     }
@@ -59,7 +59,8 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
   const asked = by === "person" || by === "board";
   const read = readSettings(d.home.settings);
   // The choice as the harvest starts holds, also when it changed after the ask (HV05).
-  if (chat.harvest_mode === "never" || (by === "daily" && chat.harvest_mode !== "nightly")) {
+  const mode = harvestModeOf(chat, read.settings);
+  if (mode === "never" || (by === "daily" && mode !== "nightly")) {
     // Asked in the chat: it says where harvesting is set, its Board page, and harvests nothing (HV06).
     await d.sql.begin(async (tx) => {
       await done(tx, r, d.clock.now());
@@ -132,7 +133,7 @@ async function failed(d: LifeDeps, chat: ChatRow, r: RequestRow, failure: Harves
   const reason = line(failure.key, failure.slots as never);
   // A chat harvested only before a compact is not tried again at the next harvest time, but before its next compact.
   const [key, slots]: [LineKey, Record<string, string>] = failure.key === "harvestWhyPastLimit" ? ["lineHarvestFailedLong", { time: failure.slots?.time ?? "" }]
-    : failure.again && chat.harvest_mode === "compact" ? ["lineHarvestFailedCompact", { reason }]
+    : failure.again && harvestModeOf(chat, s) === "compact" ? ["lineHarvestFailedCompact", { reason }]
     : failure.again ? ["lineHarvestFailedAgain", { reason, time: when(nextDailyTime(d.clock.now(), s.harvestTime, s.timeZone), s.timeZone) }]
     : ["lineHarvestFailedPerson", { reason }];
   await d.sql.begin(async (tx) => {
@@ -156,7 +157,7 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
   state.behindAt = now.getTime();
   const s = readSettings(d.home.settings).settings;
   const findings: Finding[] = [];
-  for (const chat of await d.sql`select * from chats where state in ('open', 'archived') and gone_at is null and harvest_mode = 'nightly' order by id` as ChatRow[]) {
+  for (const chat of await d.sql`select * from chats where state in ('open', 'archived') and gone_at is null and coalesce(harvest_mode, ${s.harvestMode}) = 'nightly' order by id` as ChatRow[]) {
     const oldest = (await talkOf(d.sql, chat, Number.MAX_SAFE_INTEGER, 1))[0]?.at;
     if (!oldest) continue;
     const age = now.getTime() - new Date(oldest).getTime();
@@ -173,5 +174,5 @@ export async function behind(d: Pick<LifeDeps, "sql" | "clock" | "home" | "machi
   await settleWarnings(d.sql, d.machine, ["harvest-behind"], findings, now);
   // A failed harvest's error lasts only while its chat is still harvested: not once it is gone or never harvested.
   await d.sql`delete from warnings w where kind = 'harvest-failed' and not exists (select 1 from chats c
-              where w.key like '%/harvest-failed:' || c.id and c.harvest_failed is not null and c.gone_at is null and c.harvest_mode <> 'never')`;
+              where w.key like '%/harvest-failed:' || c.id and c.harvest_failed is not null and c.gone_at is null and coalesce(c.harvest_mode, ${s.harvestMode}) <> 'never')`;
 }

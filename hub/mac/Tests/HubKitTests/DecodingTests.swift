@@ -164,8 +164,11 @@ import Testing
     for tab in ["chats", "household", "advanced"] {
       guard case .settings(let v) = try Fixtures.page("settings-" + tab) else { Issue.record("not settings"); return }
       #expect(v.tab == tab && !v.version.isEmpty && !v.groups.isEmpty)
-      #expect(v.groups.allSatisfy { $0.apply && $0.submit?.path == "/settings" && $0.version == v.version })
-      #expect(v.groups.flatMap(\.inputs).allSatisfy { $0.key != nil && $0.defaultValue != nil && ($0.help ?? "").count <= 75 })
+      // The household's default preset saves with the presets, and has no key or default of its own.
+      let settings = v.groups.filter { $0.submit?.path == "/settings" }
+      #expect(v.groups.filter { $0.submit?.path != "/settings" }.map(\.id) == (tab == "chats" ? ["settings:chats:agent"] : []))
+      #expect(settings.allSatisfy { $0.apply && $0.version == v.version })
+      #expect(settings.flatMap(\.inputs).allSatisfy { $0.key != nil && $0.defaultValue != nil && ($0.help ?? "").count <= 75 })
     }
     guard case .settings(let household) = try Fixtures.page("settings-household") else { return }
     #expect(household.install != nil && household.sharedNotes?.link != nil)
