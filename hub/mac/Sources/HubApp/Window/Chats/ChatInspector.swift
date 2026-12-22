@@ -51,13 +51,15 @@ private struct ChatOverview: View {
   }
 
   /// The Overview's facts, with the model its preset runs, which the Board shows only among the setup's, after the
-  /// provider, and when its last message came, from the list, after the last reply's model.
+  /// provider, and when its last message came, after the last reply's model.
   private func facts(_ list: [Fact]) -> [LabeledFact] {
     var list = list
     if let model = view.setup?.facts.first(where: { $0.id == "model" }), let i = list.firstIndex(where: { $0.id == "provider" }) { list.insert(model, at: i + 1) }
     var out = list.map(fact)
     let chats: ChatsView? = if case .chats(let v)? = app.page(Place.chats.path!).view { v } else { nil }
-    if let at = chats?.rows.first(where: { $0.chat == view.chat })?.last?.at {
+    // In a chat's own window the list may be unread: its newest message loaded says the same.
+    let newest = view.history?.newest == true ? view.history?.messages.map(\.at).max() : nil
+    if let at = chats?.rows.first(where: { $0.chat == view.chat })?.last?.at ?? newest {
       let after = (list.lastIndex { $0.id == "ranOn" || $0.id == "model" }).map { $0 + 1 } ?? out.count
       out.insert(LabeledFact(label: Lines.chatsColLast, value: app.formats.time(at), help: app.formats.full(at)), at: after)
     }

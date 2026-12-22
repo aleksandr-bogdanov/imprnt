@@ -4,8 +4,8 @@ import SwiftUI
 
 // Chats as Mail shows mail (MA24): the window's split in three, the sidebar, the list of chats and the selected chat's
 // conversation, with the chat's inspector on the window's trailing edge. The window's title is the chat's name and its
-// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. The search over the list finds
-// chats by name, or with its Messages scope the messages of every chat. Command-F is the Edit menu's Find, which opens
+// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. The toolbar's search finds chats
+// by name, or with its Messages scope the messages of every chat. Command-F is the Edit menu's Find, which opens
 // the conversation's find bar when it has the keyboard, and Find in the chat's More menu opens it from anywhere; the
 // Edit menu's Filter puts the keyboard in the list's search.
 
@@ -40,7 +40,6 @@ struct ChatsScreen<Sidebar: View>: View {
         Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
         Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
       }
-      .modifier(SearchOverList())
       .modifier(FilterFocus(focused: $filtering))
       // Until dragged, a name of about twenty letters and its time; never less than about fifteen and a time.
       .navigationSplitViewColumnWidth(min: 220, ideal: 300, max: 640)
@@ -67,18 +66,6 @@ struct ChatsScreen<Sidebar: View>: View {
 extension FocusedValues {
   /// Puts the keyboard in the list's filter, for the Edit menu's Filter (Option-Command-F), as Mail's Mailbox Search.
   @Entry var hubFilter: (() -> Void)?
-}
-
-/// The search field over the list's column, as Mail has it: macOS 26 places a column's search item in that column's
-/// part of the toolbar; before it, the field stays at the toolbar's trailing end.
-private struct SearchOverList: ViewModifier {
-  func body(content: Content) -> some View {
-    if #available(macOS 26, *) {
-      content.toolbar { DefaultToolbarItem(kind: .search, placement: .automatic) }
-    } else {
-      content
-    }
-  }
 }
 
 /// The list's filter as the keyboard's place: the Mac's own search focus, which macOS 15 brought.
