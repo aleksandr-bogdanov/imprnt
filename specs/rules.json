@@ -3845,6 +3845,24 @@
     "unit": "H5b",
     "test": "auto"
   },
+  "EN34": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN35": {
+    "page": "207-engines-and-presets.md",
+    "heading": "What is a preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
+  "EN36": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Can it change?",
+    "unit": "H2",
+    "test": "auto"
+  },
   "LG01": {
     "page": "208-logins-and-usage.md",
     "heading": "How does a machine log in?",

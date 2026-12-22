@@ -61,7 +61,7 @@ flowchart TD
 - Chats on **Claude Code, Codex and OpenCode** start workers the same way. ✅ `WK02`
 - Every worker is **fresh**: a new agent and a new conversation, never one an earlier job used. ✅ `WK03`
 - A worker's name is **its chat's name**, a hyphen and a short word, for example "recipes-fern". It is **never used again**, also after its files are removed. ✅ `WK04`
-- With **no setup named**, a worker runs on **its chat's own** setup, model and machine. ✅ `WK18`
+- With **no setup named**, a worker runs on **its chat's own** preset and machine. ✅ `WK18`
 - **If** the setup, model or machine named cannot run now, the start is **refused in plain words** that name what can run. ✅ `WK05`
 - The chat may name **any agent setup**, model and machine the Hub has. ✅ `WK06`
 - **If** the person asked for the work, that is the permission ([`X11`](000-everywhere.md)). A worker the chat **proposes by itself** is a question with **Approve** and **Withdraw** ([`AP`](212-approve.md)): it shows the task, the setup and the machine, and **only a press of Approve** starts it. The Hub checks the press, never the chat's instructions. ✅ `WK07`
@@ -92,7 +92,7 @@ flowchart TD
 - **Before** a worker's files are removed, every **output file** its report names is **copied to its chat's own folder**, on the chat's machine, also when the worker ran on another machine. Transfers stream to disk without a Hub size ceiling. The report names **where each file is now**, so the chat can hand it on. Between machines, the receiver asks for the next bounded piece only after writing the previous piece; the sender reads no further until then. Both ends allow 60 seconds without progress, and no total file-size ceiling applies. ✅ `WK32`
 - Each output file keeps **the run that made it**, so a new run of a worker or a council seat never takes over an earlier run's files that still wait to be handed over. 🔲 `WK32`
 - **When** a worker ends, the Hub **removes its files**, as the **Removing finished workers' folders** permission of [`X08`](000-everywhere.md) says. Its report, its commands, its cost and its chat's history stay. A failed or stopped worker's own folder goes after the Failed helper files kept time (`WK35`). ⚠️ `WK14`
-- **If** a worker's engine, setup or machine fails, the Hub **never swaps** it for another. The report says why, so the chat can ask the person. An effort refusal ends the worker with the engine's refusal, the efforts the engine takes when it listed them, and the setting to change where the effort was chosen: the chat's own effort for a worker that names no setup and runs on its chat's, else the setup's; the worker never waits for a setup change. The one exception is the fallback setup on a used-up plan (`WK36`). ✅ `WK26`
+- **If** a worker's engine, setup or machine fails, the Hub **never swaps** it for another. The report says why, so the chat can ask the person. An effort refusal ends the worker with the engine's refusal, the efforts the engine takes when it listed them, and the setting to change where the effort was chosen: the setup's effort, which for a worker that names no setup is its chat's preset's; the worker never waits for a setup change. The one exception is the fallback setup on a used-up plan (`WK36`). ✅ `WK26`
 - **While** the plan a worker runs on is used up ([`LG14`](208-logins-and-usage.md)), the worker runs on **its chat's person's fallback setup** ([`EN32`](207-engines-and-presets.md)), if they set one, and the chat gets **one line** that says so. Without a fallback, it waits for the plan ([`LG16`](208-logins-and-usage.md)). ✅ `WK36`
 - **When** its chat is deleted, the worker ends, and its records go with the chat (see [`CH`](204-chats.md)). ✅ `WK27`
 - **When** its chat is archived, the worker **stops**, as if the chat stopped it (`WK22`): the Workers page shows it **Stopped**, and its report is the "Worker stopped" line, never a failure. The agent reads it after a reopen ([`CH17`](204-chats.md)). ✅ `WK30`
@@ -179,5 +179,6 @@ The build turns each of these into an automated test.
 - The Hub never swaps a worker's setup → except to its person's fallback on a used-up plan, `WK26` `WK36` (29 Nov)
 - A worker stopped by an archive reported as failed, because the chat was archived → reported as stopped, `WK30` (3 Dec)
 - A worker whose effort the engine refused was always sent to the setup's effort → to the chat's own effort when it ran on it, with the efforts the engine takes, `WK26` (6 Dec)
+- A worker refused on its chat's own effort was sent to that effort → chats have no effort of their own, so to the setup's, `WK26` [`EN03`](207-engines-and-presets.md) (22 Dec)
 
 </details>
