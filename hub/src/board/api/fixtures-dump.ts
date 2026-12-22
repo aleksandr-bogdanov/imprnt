@@ -43,6 +43,12 @@ try {
   await keep("status", await get("/?refresh=1"));
   await keep("chats", await get("/chats"));
   await keep("chat-open", await get(`/chats/${recipes}`));
+  // The open chat's pictures, each under its id, for the app's own pictures of the conversation (BD73).
+  const open = JSON.parse(await (await get(`/chats/${recipes}`)).text()).page as import("./types.ts").ChatView;
+  mkdirSync(join(OUT, "files"), { recursive: true });
+  for (const f of open.history.messages.flatMap((m) => [...m.files ?? [], ...m.answer?.files ?? []]).filter((f) => f.kind === "image")) {
+    writeFileSync(join(OUT, "files", f.id), new Uint8Array(await (await get(f.path)).arrayBuffer()));
+  }
   await keep("chat-archived", await get(`/chats/${await chatId("Bike repair")}`));
   await keep("chat-gone", await get(`/chats/${await chatId("Piano practice")}`));
   await keep("chat-cut-off", await get(`/chats/${await chatId("Garden plans")}`));

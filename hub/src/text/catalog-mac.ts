@@ -137,6 +137,8 @@ export const MAC_LINES = {
   // A chat in a window of its own, beside the main window (MA24).
   macOpenInNewWindow: board("Open in New Window"),
   macCopyMessage: board("Copy Message"),
+  // An attachment opened from the conversation that the Board did not send (MA30).
+  macFileNotFetched: board("Could not open {name}: the Board did not send it."),
   macCopyConversation: board("Copy Conversation"),
   macShowOlder: board("Show older messages"),
   macShowInConversation: board("Show in Conversation"),

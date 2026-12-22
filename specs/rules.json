@@ -6549,6 +6549,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "BD73": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",
@@ -7501,6 +7507,12 @@
     "test": "auto"
   },
   "MA29": {
+    "page": "223-mac-app.md",
+    "heading": "What does it show?",
+    "unit": "H16",
+    "test": "auto"
+  },
+  "MA30": {
     "page": "223-mac-app.md",
     "heading": "What does it show?",
     "unit": "H16",

@@ -547,8 +547,33 @@ public struct ChatsView: Decodable, Sendable, Hashable {
   }
 }
 
+/// A message's attachment (BD73): a picture is drawn in the conversation, anything else is a row of its name and `line`.
+public struct Attachment: Decodable, Sendable, Hashable, Identifiable {
+  public enum Kind: String, Decodable, Sendable { case image, voice, file }
+  public var id: String
+  public var fileName: String
+  public var kind: Kind
+  public var size: Int
+  /// The Board path that serves its bytes, read through the API.
+  public var path: String
+  /// Its kind and size worded, for a row.
+  public var line: String?
+  public init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: AnyKey.self)
+    id = c.string("id"); fileName = c.string("fileName"); kind = c.value("kind", .file); size = c.value("size", 0); path = c.string("path"); line = c.optional("line")
+  }
+}
+
 public struct Message: Decodable, Sendable, Hashable, Identifiable {
-  public struct Answer: Decodable, Sendable, Hashable { public var who: String; public var text: String }
+  public struct Answer: Decodable, Sendable, Hashable {
+    public var who: String
+    public var text: String
+    public var files: [Attachment]
+    public init(from decoder: Decoder) throws {
+      let c = try decoder.container(keyedBy: AnyKey.self)
+      who = c.string("who"); text = c.string("text"); files = c.list("files")
+    }
+  }
   public var id: String
   public var message: Int
   public var at: String
@@ -559,12 +584,14 @@ public struct Message: Decodable, Sendable, Hashable, Identifiable {
   public var cut: Bool
   public var cutMark: String?
   public var text: String
+  /// What the person sent with it; what the chat sent back is under its answer.
+  public var files: [Attachment]
   public var answer: Answer?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); message = c.value("message", 0); at = c.string("at"); day = c.string("day"); time = c.string("time")
     who = c.string("who"); hub = c.value("hub", false); cut = c.value("cut", false); cutMark = c.optional("cutMark")
-    text = c.string("text"); answer = c.optional("answer")
+    text = c.string("text"); files = c.list("files"); answer = c.optional("answer")
   }
 }
 

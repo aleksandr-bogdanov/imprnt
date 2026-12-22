@@ -27,6 +27,8 @@ import { askToJoin } from "../machines/join.ts";
 import { scramVerifier } from "../machines/verifier.ts";
 import { machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
+import { deflateSync } from "node:zlib";
+import { saveBytes } from "../voice/media.ts";
 
 /** A Saturday evening in December: every time on the pages counts back from here. */
 export const NOW = "2026-12-12T18:40:00Z";
@@ -344,6 +346,71 @@ export async function seedApiExtras(t: TestHome, sql: SQL): Promise<void> {
   await sql`insert into history (at, level, what) values (${new Date(now.getTime() - 5 * DAY)}, 'warning', ${{ key: "historyRaised", slots: { what: { key: "harvestBehindWarning", slots: { age: "3 days" } } } }})`;
   await sql`insert into history (at, level, what) values (${new Date(now.getTime() - 6 * DAY)}, 'info', ${{ key: "lineFromANewerHub", slots: { chat: "reading-list" } }})`;
   await sql`insert into posts (chat, kind, text, stored_at, next_try_at, delivered_at) values (${recipes}, 'secretShown', 'The OpenRouter key was shown here, as Sam asked.', ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)}, ${new Date(now.getTime() - 4 * DAY)})`;
+  await seedAttachments(t, sql, recipes);
+}
+
+/** A PNG of the given size, each pixel's colour from `paint`: the demo's pictures, drawn rather than kept as files. */
+function png(width: number, height: number, paint: (x: number, y: number) => [number, number, number]): Uint8Array {
+  const rows = new Uint8Array(height * (width * 3 + 1));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) rows.set(paint(x, y), y * (width * 3 + 1) + 1 + x * 3);
+  const chunk = (kind: string, data: Uint8Array) => {
+    const out = new Uint8Array(12 + data.length), v = new DataView(out.buffer);
+    v.setUint32(0, data.length);
+    out.set(new TextEncoder().encode(kind), 4);
+    out.set(data, 8);
+    v.setUint32(8 + data.length, Bun.hash.crc32(out.subarray(4, 8 + data.length)));
+    return out;
+  };
+  const head = new Uint8Array(13), hv = new DataView(head.buffer);
+  hv.setUint32(0, width); hv.setUint32(4, height); head[8] = 8; head[9] = 2;
+  const parts = [new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), chunk("IHDR", head), chunk("IDAT", deflateSync(rows)), chunk("IEND", new Uint8Array())];
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  parts.reduce((at, p) => (out.set(p, at), at + p.length), 0);
+  return out;
+}
+
+/** What Sam picked at the allotment: a basket's worth of tomatoes and courgettes on a table under the sky. */
+const pickedPhoto = () => png(640, 420, (x, y) => {
+  const round = (cx: number, cy: number, r: number) => (x - cx) ** 2 + ((y - cy) * 1.15) ** 2 <= r * r;
+  for (const [cx, cy] of [[200, 270], [262, 300], [320, 262], [236, 334], [300, 344]] as const) if (round(cx, cy, 34)) return [206 - (y - cy), 48, 38];
+  for (const [cx, cy] of [[430, 300], [470, 330]] as const) if (Math.abs((y - cy) - (x - cx) * 0.3) < 22 && Math.abs(x - cx) < 70) return [62, 120 - (y - cy), 52];
+  if (y > 230) return [150 - (y - 230) / 6, 110 - (y - 230) / 8, 78];
+  return [120 + y / 3, 170 + y / 4, 220];
+});
+
+/** The chat's week of meals as a picture: a column a day, a block a meal. */
+const planPicture = () => png(560, 300, (x, y) => {
+  const day = Math.floor((x - 20) / 76), meal = Math.floor((y - 50) / 80);
+  const inside = x >= 20 && (x - 20) % 76 < 68 && y >= 50 && (y - 50) % 80 < 70 && day < 7 && meal < 3;
+  if (y < 36 && x >= 20 && (x - 20) % 76 < 68 && day < 7) return [70, 90, 120];
+  return inside ? [[236, 186, 92], [140, 190, 120], [214, 120, 96]][meal]! as [number, number, number] : [248, 246, 240];
+});
+
+/**
+ * Recipes' newest answered exchange carries attachments (BD73): Sam's photo and voice note, saved as a download saves
+ * them, and the chat's picture and PDF sent back with its answer, stored as Send a file stores them.
+ */
+async function seedAttachments(t: TestHome, sql: SQL, recipes: number): Promise<void> {
+  const sam = Number((await sql`select person from chats where id = ${recipes}` as { person: number }[])[0]!.person);
+  const at = new Date(t.clock.now().getTime() - HOUR);
+  const later = (ms: number) => new Date(at.getTime() + ms);
+  const [m] = await sql`insert into messages (chat, platform_id, person, kind, text, received_at, acked_at, started_at, answered_at, delivered_at, answer, taken)
+    values (${recipes}, 'demo-picked', ${sam}, 'person', 'This is what I picked at the allotment today. What can I cook with it this week?', ${at}, ${later(1_500)}, ${later(4_000)},
+            ${later(48_000)}, ${later(49_000)}, 'Plenty: a tomato and courgette gratin, a soup and a frittata. The week is in the picture, the shopping list in the PDF.', true) returning id` as { id: number }[];
+  const message = Number(m!.id);
+  const keep = async (kind: "photo" | "voice", name: string, bytes: Uint8Array) => {
+    const path = saveBytes(t.home, { kind, name, chat: recipes, person: sam, received_at: at, sent_at: at }, bytes);
+    await sql`insert into files (message, ref, kind, name, path, saved_at, size) values (${message}, ${`demo-${name}`}, ${kind}, ${name}, ${path}, ${at}, ${bytes.length})`;
+  };
+  await keep("photo", "allotment.png", pickedPhoto());
+  const voice = new Uint8Array(46_200);
+  voice.set(new TextEncoder().encode("OggS"));
+  await keep("voice", "voice-message.ogg", voice);
+  const pdf = new TextEncoder().encode("%PDF-1.4\n" + "% shopping list\n".repeat(5_000));
+  for (const [name, photo, bytes] of [["week-of-meals.png", true, planPicture()], ["shopping-list.pdf", false, pdf]] as const) {
+    const [u] = await sql`insert into uploads (chat, message, name, photo, bytes, stored_at) values (${recipes}, ${message}, ${name}, ${photo}, ${bytes}, ${later(47_000)}) returning id` as { id: number }[];
+    await sql`insert into posts (chat, message, kind, text, upload, stored_at, next_try_at, delivered_at) values (${recipes}, ${message}, 'answer', '', ${u!.id}, ${later(47_000)}, ${later(47_000)}, ${later(49_000)})`;
+  }
 }
 
 /**

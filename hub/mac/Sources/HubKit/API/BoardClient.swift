@@ -109,6 +109,8 @@ public enum Timeouts {
   public static let quick: TimeInterval = 10
   public static let read: TimeInterval = 20
   public static let press: TimeInterval = 60
+  /// An attachment's bytes, which may be a long recording or a large file.
+  public static let file: TimeInterval = 300
 }
 
 public actor BoardClient: BoardReading {
@@ -154,6 +156,12 @@ public actor BoardClient: BoardReading {
       guard isJSON(http), let answer = try? JSONDecoder().decode(Answer.self, from: data) else { return .failed(await notTheAPI(http)) }
       return .ok(answer)
     }
+  }
+
+  /// An attachment's bytes, by the route its message names (BD73); nil when the Board did not send them.
+  public func file(_ path: String) async -> Data? {
+    guard case .ok(let (data, http)) = await get(address.api(path), timeout: Timeouts.file), http.statusCode == 200, !isJSON(http) else { return nil }
+    return data
   }
 
   /// Sends a press once. Never retried: on a timeout or a dropped connection the caller says the press may have been

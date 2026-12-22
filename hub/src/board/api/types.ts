@@ -213,7 +213,17 @@ export interface Message {
   hub: boolean; cut: boolean; cutMark?: string;
   /** Markdown-lite, resolved as the page resolves it: names for mentions, worded stamps; bold, code, strike and blocks kept. */
   text: string;
-  answer?: { who: string; text: string };
+  /** What the person sent with it, and under the answer what the chat sent back (BD73). */
+  files?: AttachmentView[];
+  answer?: { who: string; text: string; files?: AttachmentView[] };
+}
+/**
+ * A message's attachment (BD73): its kind as a fixed name, its size in bytes, and the route that serves its bytes. A
+ * picture is drawn; anything else is a row with its file name and its `line`, its kind and size worded.
+ */
+export interface AttachmentView {
+  id: string; fileName: string; kind: "image" | "voice" | "file"; size: number; path: string;
+  line?: string;
 }
 export interface ChatView extends ViewBase {
   type: "chat"; chat: number; name: string; crumb: Link;

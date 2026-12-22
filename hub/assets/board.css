@@ -658,6 +658,10 @@ ol.chat-talk { list-style: none; margin: 0; padding: 0; }
 .chat-talk .reply { border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); margin: 8px 0 0; padding: 0 0 0 12px; }
 .chat-talk .reply .meta .who { color: var(--accent-ink); }
 .chat-talk > li.hub .text { color: var(--soft); font-size: 13.5px; }
+.chat-talk .files { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 0; }
+.chat-talk .files .pic { align-self: flex-start; display: block; max-width: 100%; }
+.chat-talk .files img { border-radius: var(--r-ctl); display: block; height: auto; max-height: 360px; max-width: 100%; }
+.chat-talk .files .file { margin: 0; overflow-wrap: anywhere; }
 .chat-talk > li.hub .meta .who { color: var(--soft); font-weight: 500; }
 .chat-talk > li.cut { border-left: 2px solid var(--ink); padding-left: 10px; }
 .chat-talk .cut-mark { color: var(--ink); font-size: 13px; font-weight: 600; margin: 4px 0 0; }

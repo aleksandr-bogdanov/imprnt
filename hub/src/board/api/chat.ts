@@ -13,7 +13,8 @@ import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState,
 import { keptRunning } from "../../chat/turns.ts";
 import { renameBarred } from "../../chat/lifecycle.ts";
 import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
-import type { ChatView, Control, Fact, Form, Input, Item, Message } from "./types.ts";
+import type { AttachmentView, ChatView, Control, Fact, Form, Input, Item, Message } from "./types.ts";
+import { attachmentLine, attachmentPath } from "../attachments.ts";
 
 // A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 BD69 BD70 BD72 CH49 CH53 CT20 PC20 SL01): its state, the
 // presses that need no agent, its setup and the forms that change it, its history and slowest answers, from the data
@@ -248,14 +249,17 @@ function harvestOf(page: Page, s: Settings, d: ChatPageData): ChatView["harvest"
 /** Its history, newest first, and its slowest answers with what the Hub said meanwhile (BD40 BD41 BD57). */
 function historyOf(page: Page, d: ChatPageData): Pick<ChatView, "history" | "slowest"> {
   const cut = new Set((d.cutOff ?? []).flatMap((q) => q.message === null ? [] : [q.message]));
+  const files = (m: number, side: "in" | "out"): AttachmentView[] => (d.attachments ?? []).filter((a) => a.message === m && a.side === side)
+    .map((a) => ({ id: a.id, fileName: a.name, kind: a.kind, size: a.size, path: attachmentPath(Number(d.chat.id), a), ...(a.kind === "image" ? {} : { line: attachmentLine(a) }) }));
   const messages: Message[] = d.history.map((m) => {
     const at = new Date(m.at);
     const isCut = cut.has(Number(m.id));
+    const sent = files(Number(m.id), "in"), back = files(Number(m.id), "out");
     return {
       id: `msg:${m.id}`, message: Number(m.id), at: at.toISOString(), day: dayOf(page, at), time: clockOf(page, at),
       who: m.id < 0 ? ln(page, "chatViewHub") : m.who ?? ln(page, "agentYou"), hub: m.id < 0 || QUIET_KINDS.has(m.kind ?? ""), cut: isCut,
-      ...(isCut ? { cutMark: ln(page, "chatCutOffMark") } : {}), text: talk(page, m.text, d),
-      ...(m.answer ? { answer: { who: d.chat.name, text: talk(page, m.answer, d) } } : {}),
+      ...(isCut ? { cutMark: ln(page, "chatCutOffMark") } : {}), text: talk(page, m.text, d), ...(sent.length ? { files: sent } : {}),
+      ...(m.answer || back.length ? { answer: { who: d.chat.name, text: talk(page, m.answer ?? "", d), ...(back.length ? { files: back } : {}) } } : {}),
     };
   });
   const moved = !d.more && d.chat.history_moved_at

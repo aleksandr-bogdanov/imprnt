@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import HubKit
 import SwiftUI
 
@@ -30,8 +31,8 @@ import SwiftUI
     return true
   }
 
-  /// Everything loaded, as the text reads.
-  var whole: String? { text?.string }
+  /// Everything loaded, as the text reads, a picture by its file name.
+  var whole: String? { (text as? ConversationText)?.plain(NSRange(location: 0, length: text?.textStorage?.length ?? 0)) }
 
   func scrollToEnd() {
     text?.scrollToEndOfDocument(nil)
@@ -75,6 +76,7 @@ struct Conversation: NSViewRepresentable {
     text.textContainerInset = NSSize(width: 18, height: 14)
     text.backgroundColor = .textBackgroundColor
     text.message = { [weak coordinator = context.coordinator] id in coordinator?.byID[id] }
+    text.delegate = context.coordinator
 
     let scroll = NSScrollView()
     scroll.documentView = text
@@ -97,7 +99,7 @@ struct Conversation: NSViewRepresentable {
 
   func makeCoordinator() -> Coordinator { Coordinator() }
 
-  @MainActor final class Coordinator: NSObject {
+  @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
     private weak var text: NSTextView?
     private weak var scroll: NSScrollView?
     private var handle: ConversationHandle?
@@ -118,12 +120,37 @@ struct Conversation: NSViewRepresentable {
       NotificationCenter.default.addObserver(self, selector: #selector(scrolled), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
       text.postsFrameChangedNotifications = true
       NotificationCenter.default.addObserver(self, selector: #selector(resized), name: NSView.frameDidChangeNotification, object: text)
+      NotificationCenter.default.addObserver(self, selector: #selector(pictureCame(_:)), name: AttachmentStore.loaded, object: nil)
+    }
+
+    /// The attachments drawn, by id, for a click on one.
+    private var files: [String: Attachment] = [:]
+
+    /// A picture fetched since its message was drawn: that message is drawn again, the reader kept where they were.
+    @objc func pictureCame(_ note: Notification) {
+      guard let id = note.object as? String, let storage = text?.textStorage else { return }
+      for (i, s) in segments.enumerated() where (s.message.files + (s.message.answer?.files ?? [])).contains(where: { $0.id == id }) {
+        replace(Splice(start: i, removed: 1, inserted: i..<(i + 1)), with: segments, in: storage)
+      }
+    }
+
+    /// A file row's link: the file opens in the default app.
+    func textView(_ view: NSTextView, clickedOnLink link: Any, at index: Int) -> Bool {
+      guard let url = link as? URL, url.scheme == MessageDrawing.fileScheme, let a = files[url.absoluteString] else { return false }
+      AppModel.shared.attachments.open(a)
+      return true
+    }
+
+    /// A picture clicked: it opens in the default app.
+    func textView(_ view: NSTextView, clickedOn cell: any NSTextAttachmentCellProtocol, in rect: NSRect, at index: Int) {
+      if let picture = cell as? PictureCell { AppModel.shared.attachments.open(picture.file) }
     }
 
     func show(_ model: PageModel, messages: [Message], reveal: String?) {
       guard let text, let storage = text.textStorage else { return }
       let next = Transcript.segments(messages)
       byID = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
+      for m in messages { for a in m.files + (m.answer?.files ?? []) { files[MessageDrawing.link(a).absoluteString] = a } }
       if model !== self.model {
         // Another chat: the one left keeps its place, this one is drawn whole and put back where it was left.
         keepPlace()
@@ -274,17 +301,43 @@ final class ConversationText: NSTextView {
   @objc private func copyMessage(_ item: NSMenuItem) {
     if let text = item.representedObject as? String { Copy.put(text) }
   }
+
+  /// A stretch of the conversation as plain text: a picture by its file name, a file row's icon left out.
+  func plain(_ range: NSRange) -> String {
+    guard let storage = textStorage else { return "" }
+    let out = NSMutableString(string: storage.attributedSubstring(from: range).string)
+    storage.enumerateAttribute(.attachment, in: range, options: .reverse) { value, at, _ in
+      guard value != nil else { return }
+      let name = storage.attribute(.hubFileName, at: at.location, effectiveRange: nil) as? String ?? ""
+      out.replaceCharacters(in: NSRange(location: at.location - range.location, length: at.length), with: name)
+    }
+    return out as String
+  }
+
+  /// A copy's plain text names the pictures it spans, as Copy Conversation does (MA27 MA30).
+  override func writeSelection(to pboard: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Bool {
+    let written = super.writeSelection(to: pboard, types: types)
+    if types.contains(.string) { pboard.setString(selectedRanges.map { plain($0.rangeValue) }.joined(separator: "\n"), forType: .string) }
+    return written
+  }
 }
 
 extension NSAttributedString.Key {
   /// The message a stretch of the conversation belongs to, by its id.
   static let hubMessage = NSAttributedString.Key("hub.message")
+  /// A picture's file name, which a copy holds in its place.
+  static let hubFileName = NSAttributedString.Key("hub.fileName")
 }
 
-/// How a message is drawn: the day when it changes, a header of who and when, the text, and the answer under it set off
-/// by a rule at its leading edge, as Mail sets off quoted text. No bubbles and no pictures: they would copy as junk.
+/// How a message is drawn: the day when it changes, a header of who and when, the text with its attachments, and the
+/// answer under it set off by a rule at its leading edge, as Mail sets off quoted text. No bubbles. A picture is drawn
+/// in the text and copies as its file name; any other file is a row of its icon, its name as a link, and its kind and
+/// size (MA30).
 @MainActor enum MessageDrawing {
   static let size = NSFont.systemFontSize
+  /// The links of file rows, which the conversation opens itself.
+  static let fileScheme = "hub-attachment"
+  static func link(_ a: Attachment) -> URL { URL(string: "\(fileScheme):\(a.id)")! }
 
   static func segment(_ s: Transcript.Segment) -> NSAttributedString {
     let m = s.message
@@ -301,6 +354,7 @@ extension NSAttributedString.Key {
     head.addAttribute(.paragraphStyle, value: paragraph(before: 10, after: 2), range: NSRange(location: 0, length: head.length))
     out.append(head)
     out.append(body(m.text, color: m.hub ? .secondaryLabelColor : .labelColor, blocks: []))
+    out.append(attachments(m.files, blocks: []))
     if let answer = m.answer {
       let block = wide()
       block.setWidth(2, type: .absoluteValueType, for: .border, edge: .minX)
@@ -311,6 +365,7 @@ extension NSAttributedString.Key {
       let name = paragraph(blocks: [block])
       out.append(line(answer.who, font: .systemFont(ofSize: size - 1, weight: .semibold), color: .secondaryLabelColor, paragraph: name))
       out.append(body(answer.text, color: .labelColor, blocks: [block]))
+      out.append(attachments(answer.files, blocks: [block]))
     }
     out.addAttribute(.hubMessage, value: m.id, range: NSRange(location: 0, length: out.length))
     return out
@@ -331,6 +386,36 @@ extension NSAttributedString.Key {
       } else {
         out.append(inline(part.text, color: color, paragraph: paragraph(after: 4, blocks: blocks)))
       }
+    }
+    return out
+  }
+
+  /// Each attachment on a paragraph of its own: a picture in place, anything else a row that opens it.
+  private static func attachments(_ files: [Attachment], blocks: [NSTextBlock]) -> NSAttributedString {
+    let out = NSMutableAttributedString()
+    let style = paragraph(before: 2, after: 4, blocks: blocks)
+    for a in files {
+      let holder = NSTextAttachment()
+      if a.kind == .image {
+        holder.attachmentCell = PictureCell(a, image: AppModel.shared.attachments.picture(a))
+        let picture = NSMutableAttributedString(attachment: holder)
+        picture.addAttributes([.paragraphStyle: style, .hubFileName: a.fileName, .toolTip: a.fileName], range: NSRange(location: 0, length: picture.length))
+        out.append(picture)
+      } else {
+        let icon = NSWorkspace.shared.icon(for: UTType(filenameExtension: (a.fileName as NSString).pathExtension) ?? .data)
+        icon.size = NSSize(width: 32, height: 32)
+        holder.image = icon
+        holder.bounds = NSRect(x: 0, y: -10, width: 32, height: 32)
+        let row = NSMutableAttributedString(attachment: holder)
+        row.append(NSAttributedString(string: " ", attributes: [.font: NSFont.systemFont(ofSize: size)]))
+        row.append(NSAttributedString(string: a.fileName, attributes: [.font: NSFont.systemFont(ofSize: size), .link: link(a)]))
+        if let line = a.line {
+          row.append(NSAttributedString(string: "  " + line, attributes: [.font: NSFont.systemFont(ofSize: size - 2), .foregroundColor: NSColor.secondaryLabelColor]))
+        }
+        row.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: row.length))
+        out.append(row)
+      }
+      out.append(NSAttributedString(string: "\n", attributes: [.font: NSFont.systemFont(ofSize: size), .paragraphStyle: style]))
     }
     return out
   }

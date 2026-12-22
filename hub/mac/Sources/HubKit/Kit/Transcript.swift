@@ -54,6 +54,10 @@ public struct Splice: Sendable, Hashable {
   /// The new items that take their place.
   public var inserted: Range<Int>
 
+  public init(start: Int, removed: Int, inserted: Range<Int>) {
+    self.start = start; self.removed = removed; self.inserted = inserted
+  }
+
   public static func between<T: Equatable>(_ old: [T], _ new: [T]) -> Splice? {
     if old == new { return nil }
     var head = 0
@@ -82,7 +86,9 @@ public enum MarkdownLite {
 
 extension CopyText {
   /// One message with its answer under it, as Copy Message puts them on the pasteboard.
+  /// Its attachments by their file names, each on a line of its own under the words they came with.
   public static func message(_ m: Message) -> String {
-    ([m.text] + (m.answer.map { [$0.text] } ?? [])).joined(separator: "\n\n")
+    let part = { (text: String, files: [Attachment]) in ([text] + files.map(\.fileName)).filter { !$0.isEmpty }.joined(separator: "\n") }
+    return ([part(m.text, m.files)] + (m.answer.map { [part($0.text, $0.files)] } ?? [])).joined(separator: "\n\n")
   }
 }

@@ -699,6 +699,55 @@
           "text": "Plan the meals for next week from what is in the fridge."
         },
         {
+          "id": "msg:40",
+          "message": 40,
+          "at": "2026-12-12T17:40:00.000Z",
+          "day": "12 Dec 2026",
+          "time": "18:40",
+          "who": "Sam",
+          "hub": false,
+          "cut": false,
+          "text": "This is what I picked at the allotment today. What can I cook with it this week?",
+          "files": [
+            {
+              "id": "in-1",
+              "fileName": "allotment.png",
+              "kind": "image",
+              "size": 7591,
+              "path": "/chats/5/files/in-1"
+            },
+            {
+              "id": "in-2",
+              "fileName": "voice-message.ogg",
+              "kind": "voice",
+              "size": 46200,
+              "path": "/chats/5/files/in-2",
+              "line": "Voice note · 46 KB"
+            }
+          ],
+          "answer": {
+            "who": "Recipes",
+            "text": "Plenty: a tomato and courgette gratin, a soup and a frittata. The week is in the picture, the shopping list in the PDF.",
+            "files": [
+              {
+                "id": "out-1",
+                "fileName": "week-of-meals.png",
+                "kind": "image",
+                "size": 4279,
+                "path": "/chats/5/files/out-1"
+              },
+              {
+                "id": "out-2",
+                "fileName": "shopping-list.pdf",
+                "kind": "file",
+                "size": 80009,
+                "path": "/chats/5/files/out-2",
+                "line": "File · 80 KB"
+              }
+            ]
+          }
+        },
+        {
           "id": "msg:22",
           "message": 22,
           "at": "2026-12-12T09:40:00.000Z",
@@ -963,24 +1012,9 @@
             "who": "Recipes",
             "text": "For shakshuka you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
           }
-        },
-        {
-          "id": "msg:5",
-          "message": 5,
-          "at": "2026-12-07T10:40:00.000Z",
-          "day": "7 Dec 2026",
-          "time": "11:40",
-          "who": "Sam",
-          "hub": false,
-          "cut": false,
-          "text": "What do I need for lemon drizzle cake?",
-          "answer": {
-            "who": "Recipes",
-            "text": "For lemon drizzle cake you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
-          }
         }
       ],
-      "older": "5",
+      "older": "6",
       "newest": true
     },
     "slowest": {

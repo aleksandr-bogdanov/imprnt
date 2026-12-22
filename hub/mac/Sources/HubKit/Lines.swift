@@ -113,6 +113,7 @@ public enum Lines {
   public static let macChatMenu = "Chat"
   public static let macOpenInNewWindow = "Open in New Window"
   public static let macCopyMessage = "Copy Message"
+  public static func macFileNotFetched(name: String) -> String { "Could not open \(name): the Board did not send it." }
   public static let macCopyConversation = "Copy Conversation"
   public static let macShowOlder = "Show older messages"
   public static let macShowInConversation = "Show in Conversation"

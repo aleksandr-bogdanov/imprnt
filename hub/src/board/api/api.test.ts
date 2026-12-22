@@ -25,6 +25,7 @@ import { backupRig } from "../../backup/test-backup.ts";
 import { copyNow } from "../../backup/copy.ts";
 import { readRecovery } from "../../backup/keys.ts";
 import { providersOf } from "../../logins/board.ts";
+import { sizeWords } from "../attachments.ts";
 
 afterEach(doneAll);
 
@@ -239,6 +240,53 @@ test("[BD71][BD61][BD62][BD65] Search messages finds words across the chats, as 
   if (many.hits.length === 50) expect(many.hint).toBe(line("searchMore", { n: 50 }));
   expect(many.hits.map((h) => h.at)).toEqual([...many.hits.map((h) => h.at)].sort().reverse());
 }, SLOW);
+
+test("[BD73][BD69][BD64] a message's attachments: pictures drawn, other files a row, each served by its id under its own chat, a picture only when its bytes are one", async () => {
+  const d = await demo();
+  const recipes = await d.id("Recipes");
+  const page = (await d.get(`/chats/${recipes}`)).json.page as ChatView;
+  const m = page.history.messages.find((x) => x.files?.length)!;
+  // The person's photo and voice note under their words, the chat's picture and PDF under its answer.
+  expect(m.files!.map((f) => [f.fileName, f.kind, f.line])).toEqual([
+    ["allotment.png", "image", undefined], ["voice-message.ogg", "voice", line("attachLine", { kind: line("attachKindVoice"), size: line("attachKilobytes", { n: 46 }) })]]);
+  expect(m.answer!.files!.map((f) => [f.fileName, f.kind, f.line])).toEqual([
+    ["week-of-meals.png", "image", undefined], ["shopping-list.pdf", "file", line("attachLine", { kind: line("attachKindFile"), size: line("attachKilobytes", { n: 80 }) })]]);
+  for (const f of [...m.files!, ...m.answer!.files!]) expect(f.path).toBe(`/chats/${recipes}/files/${f.id}`);
+  // The page draws the pictures and gives the other files as rows that download them.
+  const html = (await d.html(`/chats/${recipes}`)).html;
+  expect(html).toContain(`<img src="${m.files![0]!.path}" alt="allotment.png"`);
+  expect(html).toContain(`<a href="${m.answer!.files![1]!.path}" download>shopping-list.pdf</a>`);
+  // Each file's bytes, from the page's address and the API's: a picture as itself, anything else only as a download.
+  const disk = (await d.sql`select path from files where name = 'allotment.png'` as { path: string }[])[0]!.path;
+  for (const base of [d.base, `${d.base}/api/v1`]) {
+    const pic = await fetch(base + m.files![0]!.path);
+    expect([pic.status, pic.headers.get("content-type"), pic.headers.get("content-disposition"), pic.headers.get("content-security-policy")]).toEqual([200, "image/png", "inline; filename*=UTF-8''allotment.png", "sandbox"]);
+    expect(new Uint8Array(await pic.arrayBuffer())).toEqual(new Uint8Array(await Bun.file(disk).arrayBuffer()));
+  }
+  const pdf = await fetch(d.base + m.answer!.files![1]!.path);
+  expect([pdf.headers.get("content-type"), pdf.headers.get("content-disposition"), pdf.headers.get("x-content-type-options")]).toEqual(["application/octet-stream", "attachment; filename*=UTF-8''shopping-list.pdf", "nosniff"]);
+  expect((await pdf.arrayBuffer()).byteLength).toBe(m.answer!.files![1]!.size);
+  // A page named as a picture is no picture: a row, and only a download, so it never runs on the Board's address.
+  const fake = (await d.sql`update files set path = ${disk + ".html"}, name = 'photo.png', kind = 'photo' where name = 'voice-message.ogg' returning id` as { id: number }[])[0]!.id;
+  writeFileSync(disk + ".html", "<html><script>fetch('/seen', { method: 'POST' })</script></html>");
+  const faked = ((await d.get(`/chats/${recipes}`)).json.page as ChatView).history.messages.find((x) => x.message === m.message)!.files!.find((f) => f.fileName === "photo.png")!;
+  expect(faked.kind).toBe("file");
+  const served = await fetch(d.base + faked.path);
+  expect([served.headers.get("content-type"), served.headers.get("content-disposition")]).toEqual(["application/octet-stream", "attachment; filename*=UTF-8''photo.png"]);
+  // Never another chat's file, one deleted by Stored files, or a path: each is not found, the API's as its code.
+  const other = await d.id("Garden plans");
+  expect((await fetch(`${d.base}/chats/${other}/files/${m.files![0]!.id}`)).status).toBe(404);
+  expect((await d.get(`/chats/${other}/files/${m.answer!.files![0]!.id}`)).json).toMatchObject({ type: "error", code: "missing" });
+  expect((await fetch(`${d.base}/chats/${recipes}/files/..%2F..%2Fsettings.json`)).status).toBe(404);
+  await d.sql`update files set deleted_at = now() where id = ${fake}`;
+  expect((await fetch(d.base + faked.path)).status).toBe(404);
+  expect(((await d.get(`/chats/${recipes}`)).json.page as ChatView).history.messages.find((x) => x.message === m.message)!.files!.map((f) => f.fileName)).toEqual(["allotment.png"]);
+}, SLOW);
+
+test("[BD73] a size as Finder words it", () => {
+  expect([999, 46_200, 1_250_000, 12_400_000, 3_100_000_000].map(sizeWords)).toEqual([
+    line("attachBytes", { n: 999 }), line("attachKilobytes", { n: 46 }), line("attachMegabytes", { n: "1.3" }), line("attachMegabytes", { n: "12" }), line("attachGigabytes", { n: "3.1" })]);
+});
 
 test("[BD65][BD71] a search starts nothing, however old the last check", async () => {
   const p = await plain();

@@ -19,6 +19,7 @@ import { card, dot, esc, field, fold, kv, lab, layout, t, time, type Page } from
 import { when } from "../logins/state.ts";
 import { heldMessages, isAgentMessage, speakerOf } from "../messages/messages.ts";
 import { talkText } from "../chat/harvest.ts";
+import { attachmentLine, attachmentPath, type Attachment } from "./attachments.ts";
 
 // The Board's Chats page and a chat's own page (BD26 to BD41 BD52 to BD59, CH20 CH41 CH53): every chat with its state
 // and what it runs on, the archived ones only under Archived with Reopen, and on a chat's page its real setup, its
@@ -262,6 +263,8 @@ export interface ChatPageData {
   before?: number | null;
   /** The compaction a refused save typed, shown again with why (CH49). */
   compactionTyped?: string;
+  /** The attachments of the messages its history shows (BD73). */
+  attachments?: Attachment[];
 }
 
 /** The start of the Spend period: its days back from now, over which each chat's cost is shown (LG17 BD58). */
@@ -585,6 +588,15 @@ const OPEN_MESSAGES = 5;
  */
 export function chatHistory(page: Page, d: ChatPageData): string {
   const cut = new Set((d.cutOff ?? []).flatMap((q) => q.message === null ? [] : [q.message]));
+  // Its attachments (BD73): a picture drawn and opened whole on a click, anything else a row that downloads it.
+  const files = (m: number, side: "in" | "out") => {
+    const shown = (d.attachments ?? []).filter((a) => a.message === m && a.side === side).map((a) => {
+      const href = esc(attachmentPath(Number(d.chat.id), a));
+      return a.kind === "image" ? `<a class="pic" href="${href}" target="_blank"><img src="${href}" alt="${esc(a.name)}" loading="lazy"></a>`
+        : `<p class="file"><a href="${href}" download>${esc(a.name)}</a> <span class="hint">${esc(attachmentLine(a))}</span></p>`;
+    });
+    return shown.length ? `<div class="files">${shown.join("")}</div>` : "";
+  };
   // Each message its own anchor, which a chart's link to it opens (GF12); a list restarts its day headings.
   const list = (messages: ChatPageData["history"]) => {
     let day = "";
@@ -594,9 +606,10 @@ export function chatHistory(page: Page, d: ChatPageData): string {
       const hub = m.id < 0 || QUIET_KINDS.has(m.kind ?? "");
       const who = m.id < 0 ? t(page, "chatViewHub") : esc(m.who ?? line("agentYou"));
       const isCut = cut.has(Number(m.id));
-      return head + `<li id="message-${m.id}" class="msg${hub ? " hub" : ""}${isCut ? " cut" : ""}"><p class="meta"><time>${esc(clockOf(page, at))}</time><span class="who">${who}</span></p><div class="text">${talk(page, m.text, d)}</div>` +
+      const back = files(Number(m.id), "out");
+      return head + `<li id="message-${m.id}" class="msg${hub ? " hub" : ""}${isCut ? " cut" : ""}"><p class="meta"><time>${esc(clockOf(page, at))}</time><span class="who">${who}</span></p><div class="text">${talk(page, m.text, d)}</div>` + files(Number(m.id), "in") +
         (isCut ? `<p class="cut-mark">${t(page, "chatCutOffMark")}</p>` : "") +
-        (m.answer ? `<div class="reply"><p class="meta"><span class="who">${esc(d.chat.name)}</span></p><div class="text">${talk(page, m.answer, d)}</div></div>` : "") + `</li>`;
+        (m.answer || back ? `<div class="reply"><p class="meta"><span class="who">${esc(d.chat.name)}</span></p><div class="text">${talk(page, m.answer ?? "", d)}</div>${back}</div>` : "") + `</li>`;
     }).join("") + `</ol>`;
   };
   const folds = !d.before && d.history.length > OPEN_MESSAGES;

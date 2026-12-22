@@ -70,8 +70,28 @@ import Testing
   }
 
   @Test func copyMessageTakesTheMessageWithItsAnswer() throws {
-    let m = try #require(try history("chat-open").messages.first { $0.answer != nil })
+    let m = try #require(try history("chat-open").messages.first { $0.answer != nil && $0.files.isEmpty })
     #expect(CopyText.message(m) == m.text + "\n\n" + m.answer!.text)
+  }
+
+  /// MA30 BD73: a message's attachments decode with their kind, size and route, and a copy names them under their words.
+  @Test func attachmentsDecodeAndCopyByTheirNames() throws {
+    let m = try #require(try history("chat-open").messages.first { !$0.files.isEmpty })
+    #expect(m.files.map(\.kind) == [.image, .voice])
+    #expect(m.files[0].line == nil && m.files[1].line != nil && m.files[1].size == 46_200)
+    #expect(m.files.allSatisfy { $0.path.hasSuffix("/files/" + $0.id) })
+    let back = try #require(m.answer?.files)
+    #expect(back.map(\.fileName) == ["week-of-meals.png", "shopping-list.pdf"])
+    #expect(CopyText.message(m) == ([m.text] + m.files.map(\.fileName)).joined(separator: "\n") + "\n\n" + ([m.answer!.text] + back.map(\.fileName)).joined(separator: "\n"))
+  }
+
+  /// MA30: a fetched file is kept under its Board and id with its own name, which never leads out of its folder.
+  @Test func aKeptFileStaysInItsFolder() throws {
+    let m = try #require(try history("chat-open").messages.first { !$0.files.isEmpty })
+    let caches = URL(fileURLWithPath: "/caches")
+    let board = try #require(BoardAddress("100.64.0.1:1337"))
+    #expect(AttachmentPlace.file(in: caches, board: board, m.files[0]).path == "/caches/100.64.0.1_1337/in-1/allotment.png")
+    #expect(["../../etc/passwd", ".hidden", "", "a:b"].map(AttachmentPlace.name) == ["_.._etc_passwd", "hidden", "file", "a_b"])
   }
 
   @Test func fencedBlocksAreCutApart() {

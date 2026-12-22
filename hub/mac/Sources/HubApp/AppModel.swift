@@ -70,6 +70,8 @@ struct Waiting: Identifiable {
   /// Quitting: the windows closing now stay kept, to open again at the next launch.
   @ObservationIgnored var quitting = false
   @ObservationIgnored private var restored = false
+  /// The conversation's attachments, fetched and kept once each (MA30).
+  @ObservationIgnored private(set) var attachments: AttachmentStore!
   /// The thing waiting that Show in Hub Control asked Status to bring into view.
   var focus: String?
   /// Whether the menu bar item's menu is open: This Mac's programs are read while it or This Mac shows them.
@@ -102,6 +104,7 @@ struct Waiting: Identifiable {
     notifyWarnings = remembered.notifyWarnings
     notifyQuestions = remembered.notifyQuestions
     notifyReach = remembered.notifyReach
+    attachments = AttachmentStore(app: self)
   }
 
   func start() {

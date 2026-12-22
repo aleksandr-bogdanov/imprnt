@@ -28,10 +28,10 @@ export type * from "./types-backup.ts";
 
 export const PREFIX = "/api/v1";
 
-/** The pages the API has (MA24): Status, Chats, Search messages, a chat's page, Workers, a worker's page, Settings' Machines, Agents, Chats,
+/** The pages the API has (MA24): Status, Chats, Search messages, a chat's page and its attachments (BD73), Workers, a worker's page, Settings' Machines, Agents, Chats,
  * Household and Advanced tabs, Accounts and People: Keys and logins, a provider's page, People, a person's page and
  * Add a person; Backup and Logs. */
-const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
+const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/chats\/\d+\/files\/(in|out)-\d+$/, /^\/workers$/, /^\/workers\/\d+$/, /^\/settings\/machines$/,
   /^\/settings\/(agents|chats|household|advanced)$/,
   /^\/settings\/keys$/, /^\/providers\/[a-z0-9._-]+$/i, /^\/settings\/people$/, /^\/settings\/people\/(\d+|new)$/, /^\/backup$/, /^\/logs$/];
 /** The presses those pages offer, with the same fields as the Board's forms (MA24). */

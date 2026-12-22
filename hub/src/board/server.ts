@@ -29,6 +29,7 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { asset, esc, refused, t, type Page } from "./html.ts";
 import { LINE_TYPES, QUIET, QUIET_EXAMPLE } from "../chat/posts.ts";
 import { downloadsOf } from "../voice/media.ts";
+import { attachmentFile, attachmentResponse, attachmentsOf } from "./attachments.ts";
 import { heldMessages } from "../messages/messages.ts";
 import { chatButtons, chatData, chatHeadPresses, chatHistory, chatPress as chatAction, chatsData, chatSetupSection, chatsPage, costOf, costWords, spendSince, stopFromBoard, stopTurns } from "./chats.ts";
 import { workerData, workerPage, workersData, workersPage } from "./workers.ts";
@@ -606,7 +607,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null, typed?: { compaction?: string }) => {
     const r = readSettings(home.settings);
     const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.while_working, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
-      .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }));
+      .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }))
+      .then(async (got) => got?.data ? { ...got, data: { ...got.data, attachments: await read((q) => attachmentsOf(q, home, got.data!.history.map((m) => Number(m.id)))) ?? [] } } : got);
     if (rows === undefined) { if (api.apiCall.getStore()) return api.errorAnswer("unavailable"); const page = pageOf(); return html(emptyPage(page, "navChats", "storeUnreadable"), page); }
     if (!rows.view[0] || !rows.data) return missing();
     // The chat's downloads still being tried (VN35).
@@ -945,6 +947,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       }
       const provider = path.match(/^\/providers\/([a-z0-9._-]+)$/i);
       if (provider) return await providerView(provider[1]!);
+      // A message's attachment, found by its id, its message and its chat, never by a path (BD73).
+      const file = path.match(/^\/chats\/(\d+)\/files\/((?:in|out)-\d+)$/);
+      if (file) {
+        const got = await read((q) => attachmentFile(q, home, Number(file[1]), file[2]!));
+        if (got === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : unavailable();
+        return got ? attachmentResponse(got) : missing();
+      }
       const chat = path.match(/^\/chats\/(\d+)$/);
       if (chat) {
         const before = new URL(request.url).searchParams.get("before");

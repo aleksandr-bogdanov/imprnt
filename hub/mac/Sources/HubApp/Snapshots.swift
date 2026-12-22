@@ -51,6 +51,10 @@ import SwiftUI
     let fixtures = UserDefaults.standard.string(forKey: "fixtures").map { URL(fileURLWithPath: $0) }
       ?? URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../../src/board/api/fixtures").standardizedFileURL
     let app = AppModel.shared
+    // The pictures in the conversation come from the fixtures, kept beside the snapshots, never in the app's own caches.
+    app.attachments.caches = out.appendingPathComponent("attachments", isDirectory: true)
+    try? FileManager.default.removeItem(at: app.attachments.caches)
+    app.attachments.source = { a in try? Data(contentsOf: fixtures.appendingPathComponent("files").appendingPathComponent(a.id)) }
     // The demo Board's clock, so the fixtures' times read as they do on it: today's as times of day.
     app.now = Formats.date("2026-12-12T18:40:00Z")
     do {
