@@ -8,7 +8,7 @@ import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvest
 import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
-import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
+import { CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
 import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
 import { keptRunning } from "../../chat/turns.ts";
 import { renameBarred } from "../../chat/lifecycle.ts";
@@ -142,7 +142,7 @@ const PROGRESS_TIPS: Record<"whileWorking" | "afterAnswer" | "detail", LineKey> 
 function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
   const c = d.chat as ChatPageData["chat"] & { while_working?: string | null; after_answer?: string | null; detail?: string | null };
   const input = (key: "whileWorking" | "afterAnswer" | "detail", value: string | null | undefined, choices: readonly string[]): Input => ({
-    id: key, name: key, label: ln(page, SETTINGS[key].label), kind: "choice", value: [value ?? ""], help: ln(page, CHAT_CHOICE_ABOUT[key]),
+    id: key, name: key, label: ln(page, SETTINGS[key].label), kind: "choice", value: [value ?? ""],
     tip: ln(page, PROGRESS_TIPS[key]), resolved: String(s[key]),
     choices: [...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) })), { value: "", label: ln(page, "buttonHouseholdDefault") }],
   });

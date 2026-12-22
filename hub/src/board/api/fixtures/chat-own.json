@@ -105,8 +105,7 @@
           "value": [
             ""
           ],
-          "help": "Choose whether to show a live progress display or just a message reaction while working.",
-          "tip": "Show a live progress display or only a message reaction",
+          "tip": "Show a live progress display or only a message reaction.",
           "resolved": "card",
           "choices": [
             {
@@ -131,8 +130,7 @@
           "value": [
             ""
           ],
-          "help": "Choose whether the progress display stays in full, collapses to one line, or disappears after replying.",
-          "tip": "What happens to the status card after replying",
+          "tip": "What happens to the status card after replying.",
           "resolved": "keep",
           "choices": [
             {
@@ -161,8 +159,7 @@
           "value": [
             ""
           ],
-          "help": "Choose how much step-by-step detail appears in the progress display.",
-          "tip": "How much detail the status card shows",
+          "tip": "How much detail the status card shows.",
           "resolved": "actions",
           "choices": [
             {
@@ -455,7 +452,7 @@
           "value": [
             "8815241206f91da3"
           ],
-          "tip": "Takes effect on the next reply",
+          "tip": "Takes effect on the next reply.",
           "choices": [
             {
               "value": "78f1924ecb68ef62",
@@ -521,7 +518,7 @@
                 "label": "Use household default"
               }
             ],
-            "tip": "Saves to the vault before compacting, when switching engines, and on request",
+            "tip": "Saves to the vault before compacting, when switching engines, and on request.",
             "resolved": "nightly"
           }
         ]
@@ -553,7 +550,7 @@
             ],
             "placeholder": "60",
             "help": "Leave blank to use the household limit of 60 minutes. Only longer limits apply.",
-            "tip": "Time limit for this chat, or leave empty for the 60 min household default"
+            "tip": "Time limit for this chat, or leave empty for the 60 min household default."
           }
         ]
       }

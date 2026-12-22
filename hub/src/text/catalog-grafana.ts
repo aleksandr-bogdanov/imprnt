@@ -50,7 +50,7 @@ export const GRAFANA_LINES = {
 
   // Page 217's settings.
   settingGrafanaAddress: board("Grafana address"),
-  settingGrafanaAddressAbout: board("Address to open Grafana, or leave blank for Tailscale"),
+  settingGrafanaAddressAbout: board("Address to open Grafana, or leave blank for Tailscale."),
   settingGrafanaPort: board("Grafana port"),
   settingGrafanaPortAbout: board("The network port for Grafana, or the next free port if this one is in use."),
   settingChartHistory: board("Chart history"),

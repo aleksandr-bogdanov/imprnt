@@ -522,13 +522,14 @@ test("[X29] the log level setting decides what the logs record and what the Boar
   await b.stop();
 }, SLOW);
 
-test("[BD43] each setting says in plain words what it does", async () => {
+test("[BD43] each setting says in plain words what it does, by its name and, where its name cannot carry it, a help line", async () => {
   const { b } = await ready();
   const { text } = await allSettings(b);
   // The backup's own settings say it on the Backup page (page 214).
   for (const key of SETTING_KEYS.filter((k) => SETTINGS[k].where !== "backup")) {
     expect(text).toContain(line(SETTINGS[key].label));
-    expect(text).toContain(line(settingHelp(key)));
+    const help = settingHelp(key);
+    if (help) expect(text).toContain(line(help));
   }
   await b.stop();
 }, SLOW);

@@ -392,7 +392,6 @@ export interface ChatView { id: number; name: string; while_working: string | nu
   /** The presses beside its name after Stop: Resume, Reopen or Restart, as its state offers them. */ head?: string }
 
 /** What each choice of a chat's own does, in the words of the choices its select shows. */
-const CHAT_CHOICE_ABOUT = { whileWorking: "chatWhileWorkingAbout", afterAnswer: "chatAfterAnswerAbout", detail: "chatDetailAbout" } as const;
 
 /** Each choice's name as a person reads it (PC10 PC12 PC17). */
 export const CHOICE_NAMES: Record<string, LineKey> = {
@@ -415,8 +414,7 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   if (c.notice !== undefined) toast(page, esc(c.notice), CHAT_REFUSALS.some((k) => saysLine(c.notice!, k)));
   // Each follows the household's default until the chat picks its own, shown in grey while it does (PC20 BD75).
   const select = (key: "whileWorking" | "afterAnswer" | "detail", column: "while_working" | "after_answer" | "detail", choices: readonly string[]) =>
-    field(key, t(page, SETTINGS[key].label), followSelect(page, key, key, c[column] ?? null, !c[column], "", t(page, CHOICE_NAMES[String(s[key])]!), choices.map((v) => [v, t(page, CHOICE_NAMES[v]!)] as const)),
-      t(page, CHAT_CHOICE_ABOUT[key]));
+    field(key, t(page, SETTINGS[key].label), followSelect(page, key, key, c[column] ?? null, !c[column], "", t(page, CHOICE_NAMES[String(s[key])]!), choices.map((v) => [v, t(page, CHOICE_NAMES[v]!)] as const)));
   const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress#progress">` +
     select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", AFTER_ANSWER) + select("detail", "detail", DETAILS) +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-progress", "progress");
@@ -438,4 +436,4 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   return layoutNamed(page, c.name, `${needs ? `<div class="area-chats chat-needs-top">${needs}</div>` : ""}<div class="area-chats chat-index">${index}</div><div class="two area-chats chat-page"><div class="chat-main">${history}</div><div class="chat-side">${side}</div></div>`);
 }
 
-export { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords };
+export { CHAT_REFUSALS, CHECK_REFRESH, DONE_NOTICES, HISTORY_KINDS, HOT, NEARLY_FULL, costTotal, historyWords };

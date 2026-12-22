@@ -2,8 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
-import { machineSlots, readSettings } from "../../settings/settings.ts";
-import { ADVANCED_SETTINGS } from "../settings/fields.ts";
+import { machineSlots, readSettings, type SettingKey } from "../../settings/settings.ts";
+import { ADVANCED_SETTINGS, settingHelp } from "../settings/fields.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
 import { harvestEnded } from "../../chat/harvest.ts";
@@ -822,8 +822,11 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
     for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);
-      // Help shows as a tooltip, so it is short (BD43).
-      for (const i of g.inputs) expect(i.help!.length).toBeLessThanOrEqual(75);
+      // Help shows as a tooltip, so it is short, and a setting whose name says what it does has none (BD43).
+      for (const i of g.inputs) {
+        if (i.help === undefined) expect(settingHelp(i.key as SettingKey)).toBeUndefined();
+        else expect(i.help.length).toBeLessThanOrEqual(75);
+      }
     }
     expect(new Set(view.groups.map((g) => g.id)).size).toBe(view.groups.length);
   }

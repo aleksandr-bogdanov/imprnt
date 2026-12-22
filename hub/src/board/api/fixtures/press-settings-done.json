@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "c61c527b5f56e0b4",
+    "version": "9909bd6acdc5d5e9",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Agent",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "preset",
@@ -48,7 +48,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,7 +73,7 @@
         "id": "settings:chats:activity",
         "title": "Activity",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -133,7 +133,7 @@
               "activity"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -143,7 +143,7 @@
         "id": "settings:chats:harvest",
         "title": "Vault",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "harvestMode",
@@ -180,7 +180,7 @@
               "03:00"
             ],
             "default": "03:00",
-            "help": "When the nightly harvest saves new messages, in the household's time zone",
+            "help": "When the nightly harvest runs, in the household's time zone.",
             "kind": "text"
           },
           {
@@ -192,7 +192,7 @@
               "45"
             ],
             "default": "60",
-            "help": "Maximum time a harvest can run unless a chat sets its own limit",
+            "help": "Longest a harvest can run unless a chat sets its own limit.",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -207,7 +207,7 @@
               "5"
             ],
             "default": "5",
-            "help": "Stop a harvest if it makes no progress for this long",
+            "help": "Stop a harvest that makes no progress for this long.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -244,7 +244,7 @@
               "harvest"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -254,7 +254,7 @@
         "id": "settings:chats:card",
         "title": "Progress in chat",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "whileWorking",
@@ -287,7 +287,7 @@
               "keep"
             ],
             "default": "keep",
-            "help": "Keep, shrink, or remove the status card once the reply is sent",
+            "help": "Keep, shrink, or remove the status card once the reply is sent.",
             "kind": "choice",
             "choices": [
               {
@@ -347,7 +347,7 @@
               "10"
             ],
             "default": "10",
-            "help": "Minimum time between routine status card updates",
+            "help": "Minimum time between routine status card updates.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -363,7 +363,7 @@
               "2"
             ],
             "default": "2",
-            "help": "Show when the last step finished if no new step starts within this time",
+            "help": "Show when the last step finished if no new step starts within this time.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -384,7 +384,7 @@
               "card"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -394,7 +394,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "compaction",
@@ -405,7 +405,7 @@
               "size 200000"
             ],
             "default": "size 200000",
-            "help": "Summarises older messages to keep chats fast, based on context size",
+            "help": "Summarises older messages to keep chats fast, based on context size.",
             "kind": "text"
           },
           {
@@ -415,7 +415,6 @@
             "label": "Archive old activity",
             "value": [],
             "default": "off",
-            "help": "Archive finished history to backups to keep the live database small",
             "kind": "switch"
           },
           {
@@ -427,7 +426,7 @@
               "90"
             ],
             "default": "90",
-            "help": "Days before finished chats move to backups when Archive old activity is on",
+            "help": "Days before finished chats move to backups when archiving is on.",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -442,7 +441,7 @@
               "24"
             ],
             "default": "24",
-            "help": "Hours of recent messages loaded when a chat starts fresh",
+            "help": "Hours of recent messages loaded when a chat starts fresh.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
@@ -458,7 +457,7 @@
               "30"
             ],
             "default": "30",
-            "help": "Minimum number of recent messages loaded, regardless of age",
+            "help": "Minimum number of recent messages loaded, regardless of age.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
@@ -474,7 +473,7 @@
               "5"
             ],
             "default": "5",
-            "help": "Maximum context percentage used for recent messages, newest first",
+            "help": "Maximum context percentage used for recent messages, newest first.",
             "advanced": true,
             "kind": "number",
             "unit": "percent",
@@ -490,7 +489,7 @@
               "50"
             ],
             "default": "50",
-            "help": "Context percentage used before a chat offers to summarise history",
+            "help": "Context percentage used before a chat offers to summarise history.",
             "advanced": true,
             "kind": "number",
             "unit": "percent",
@@ -506,7 +505,7 @@
               "60"
             ],
             "default": "60",
-            "help": "How long a delete preview stays valid before expiring without deleting.",
+            "help": "How long a delete preview stays valid before expiring.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -527,7 +526,7 @@
               "history"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -535,9 +534,9 @@
       },
       {
         "id": "settings:chats:voice",
-        "title": "Voice messages and photos",
+        "title": "Voice and photos",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "recognizer",
@@ -548,7 +547,7 @@
               "none"
             ],
             "default": "none",
-            "help": "Parakeet runs free on your main machine. Deepgram is a paid cloud service",
+            "help": "Parakeet runs free on your main machine. Deepgram is a paid cloud service.",
             "kind": "choice",
             "choices": [
               {
@@ -574,7 +573,7 @@
               ""
             ],
             "default": "",
-            "help": "Describes photos for chats whose own model cannot see images",
+            "help": "Describes photos for chats whose own model cannot see images.",
             "kind": "choice",
             "choices": [
               {
@@ -600,7 +599,7 @@
               "0"
             ],
             "default": "0",
-            "help": "Voice messages, transcripts, and received files after the chat reads them",
+            "help": "How long to keep voice messages, transcripts, and received files.",
             "kind": "number",
             "unit": "days",
             "min": 0,
@@ -615,7 +614,7 @@
               ""
             ],
             "default": "",
-            "help": "Leave blank to use the service default",
+            "help": "Leave blank to use the service default.",
             "advanced": true,
             "kind": "text",
             "placeholder": "Default"
@@ -629,7 +628,7 @@
               "60"
             ],
             "default": "60",
-            "help": "Splits long replies into parts of this size, or sends whole if zero",
+            "help": "Splits long audio into parts of this size, or sends whole if zero.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -645,7 +644,7 @@
               "5"
             ],
             "default": "5",
-            "help": "How long to wait before retrying a failed voice message or download",
+            "help": "How long to wait before retrying a failed voice message or download.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -661,7 +660,7 @@
               "24"
             ],
             "default": "24",
-            "help": "Wait time before alerting someone once about a missing note or file",
+            "help": "Wait time before alerting someone once about a missing note or file.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
@@ -682,7 +681,7 @@
               "voice"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -692,7 +691,7 @@
         "id": "settings:chats:reading",
         "title": "Reading messages",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "fileWait",
@@ -703,7 +702,7 @@
               "60"
             ],
             "default": "60",
-            "help": "Messages carry on without files that take longer",
+            "help": "Messages carry on without files that take longer.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -735,7 +734,7 @@
               "15"
             ],
             "default": "15",
-            "help": "How long a Discord chat stays active after its last message",
+            "help": "How long a Discord chat stays active after its last message.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -767,7 +766,7 @@
               "30"
             ],
             "default": "30",
-            "help": "How often to check Discord for manually changed channels",
+            "help": "How often to check Discord for manually changed channels.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -783,7 +782,7 @@
               "30"
             ],
             "default": "30",
-            "help": "How long to wait before retrying a failed post",
+            "help": "How long to wait before retrying a failed post.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -799,7 +798,7 @@
               "15"
             ],
             "default": "15",
-            "help": "Maximum wait time between retries for a failed post",
+            "help": "Maximum wait time between retries for a failed post.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -815,7 +814,7 @@
               "5"
             ],
             "default": "5",
-            "help": "Failed delivery attempts before alerting the person",
+            "help": "Failed delivery attempts before alerting the person.",
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
@@ -836,7 +835,7 @@
               "reading"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -846,7 +845,7 @@
         "id": "settings:chats:cutoff",
         "title": "Incomplete replies",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -857,7 +856,7 @@
               "1"
             ],
             "default": "1",
-            "help": "Times a cut-off reply continues automatically before asking",
+            "help": "Times a cut-off reply continues automatically before asking.",
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
@@ -873,7 +872,7 @@
               "5"
             ],
             "default": "5",
-            "help": "How often the Hub checks on a reply that has not finished",
+            "help": "How often the Hub checks on a reply that has not finished.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
@@ -894,7 +893,7 @@
               "cutoff"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -904,7 +903,7 @@
         "id": "settings:chats:between",
         "title": "Messages between chats",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "hopLimit",
@@ -915,7 +914,7 @@
               "8"
             ],
             "default": "8",
-            "help": "Maximum consecutive messages between chats before stopping the chain",
+            "help": "Maximum consecutive messages between chats before stopping the chain.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
@@ -931,7 +930,7 @@
               "32"
             ],
             "default": "32",
-            "help": "Maximum total messages and workers allowed in a single chain",
+            "help": "Maximum total messages and workers allowed in a single chain.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
@@ -947,7 +946,7 @@
               "20000"
             ],
             "default": "20000",
-            "help": "Maximum length of a message sent between chats",
+            "help": "Maximum length of a message sent between chats.",
             "advanced": true,
             "kind": "number",
             "unit": "characters",
@@ -968,7 +967,7 @@
               "between"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"
@@ -978,7 +977,7 @@
         "id": "settings:chats:workers",
         "title": "Workers and councils",
         "apply": true,
-        "version": "c61c527b5f56e0b4",
+        "version": "9909bd6acdc5d5e9",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -989,7 +988,7 @@
               "7"
             ],
             "default": "7",
-            "help": "Days to keep the folder of a failed or stopped worker",
+            "help": "Days to keep the folder of a failed or stopped worker.",
             "advanced": true,
             "kind": "number",
             "unit": "days",
@@ -1005,7 +1004,7 @@
               "5"
             ],
             "default": "5",
-            "help": "Posts a status note in chat if a worker is silent this long",
+            "help": "Posts a status note in chat if a worker is silent this long.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -1021,7 +1020,7 @@
               "30"
             ],
             "default": "30",
-            "help": "Posts a status note in chat if one attempt takes this long",
+            "help": "Posts a status note in chat if one attempt takes this long.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -1037,7 +1036,7 @@
               "10"
             ],
             "default": "10",
-            "help": "Time before a council pauses to ask about running another round",
+            "help": "Time before a council pauses to ask about running another round.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
@@ -1053,7 +1052,7 @@
               "24"
             ],
             "default": "24",
-            "help": "How long finished council members stay ready for follow-up questions",
+            "help": "How long finished council members stay ready for follow-up questions.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
@@ -1090,7 +1089,7 @@
               "workers"
             ],
             "version": [
-              "c61c527b5f56e0b4"
+              "9909bd6acdc5d5e9"
             ]
           },
           "style": "default"

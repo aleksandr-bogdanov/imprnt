@@ -215,18 +215,21 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   recentFor: "helpRecentFor", slowRead: "helpSlowRead", retryStart: "helpRetryStart", retryMost: "helpRetryMost", whileWorking: "helpWhileWorking",
   afterAnswer: "helpAfterAnswer", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime", pieceLength: "helpPieceLength",
   retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
-  loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry", vaultSync: "helpVaultSync",
+  loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry",
   harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
-  keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
-  ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps", oldHistory: "helpOldHistory", voiceNotes: "helpVoiceNotes", backups: "helpBackups",
+  keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms",
+  ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps",
   diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",
   chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",
   compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", chatHistoryDays: "helpChatHistoryDays", recognizer: "helpRecognizer",
   historyHours: "helpHistoryHours", historyMessages: "helpHistoryMessages", historySize: "helpHistorySize", suggestShare: "helpSuggestShare", retryWindow: "helpRetryWindow", recognizerModel: "helpRecognizerModel", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow", lookAgainEvery: "helpLookAgainEvery", failuresBeforeTelling: "helpFailuresBeforeTelling", failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint", seatKeep: "helpSeatKeep", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength", syncInterval: "helpSyncInterval", noticeAfter: "helpNoticeAfter", longestRun: "helpLongestRun", sendTries: "helpSendTries", joinKeyLife: "helpJoinKeyLife", goneAfter: "helpGoneAfter", repairTries: "helpRepairTries", repairWaits: "helpRepairWaits", repairsADay: "helpRepairsADay", grafanaPort: "helpGrafanaPort", imageReader: "helpImageReader", dashboards: "helpDashboards",
 };
 
-/** The help line Settings shows for a setting: the Board's shorter one, or its own. */
-export const settingHelp = (key: SettingKey): LineKey => BOARD_HELP[key] ?? SETTINGS[key].about;
+/** The basic settings whose name says what they do, which show no help line beside it. */
+const NO_HELP = new Set<SettingKey>(["vaultSync", "stuckWork", "oldHistory", "voiceNotes", "backups", "timeZone"]);
+
+/** The help line Settings shows for a setting: none where its name says it, else the Board's shorter one, or its own. */
+export const settingHelp = (key: SettingKey): LineKey | undefined => NO_HELP.has(key) ? undefined : BOARD_HELP[key] ?? SETTINGS[key].about;
 
 /** A typed value as its control names it: a choice by its name, anything else as typed. */
 const typedName = (page: Page, key: SettingKey, value: string) => choiceLine(key, value) ? t(page, choiceLine(key, value)!) : esc(value);
@@ -276,7 +279,8 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
   const control = refused ? built.control.replace(`id="${key}"`, () => `id="${key}" aria-invalid="true"`) : built.control;
   const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
   const name = t(page, def.label);
-  const about = t(page, settingHelp(key));
+  const help = settingHelp(key);
+  const about = help ? `<p class="hint">${t(page, help)}</p>` : "";
   const label = built.group ? `<span class="srow-l">${name}</span>` : `<label class="srow-l" for="${key}">${name}</label>`;
   const changed = advanced && now !== defaultText(key);
   const meta = advanced ? `<p class="adv-meta"><span class="soft">${t(page, "settingDefaultIs", { value: defaultWords(page, key) })}</span>` +
@@ -284,5 +288,5 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
   // A field shown only while another holds a value (history kept live, only while old history moves) says so to the script.
   const when = key === "chatHistoryDays" ? ` data-when="oldHistory=on"` : "";
   return { open: differs || invalid !== "" || refused, advanced,
-    html: `<div class="srow${advanced ? " adv" : ""}" id="set-${key}"${when}><div class="srow-t">${label}<p class="hint">${about}</p>${meta}</div><div class="srow-c">${control}${why}${next}${invalid}${noReader}</div></div>` };
+    html: `<div class="srow${advanced ? " adv" : ""}" id="set-${key}"${when}><div class="srow-t">${label}${about}${meta}</div><div class="srow-c">${control}${why}${next}${invalid}${noReader}</div></div>` };
 }

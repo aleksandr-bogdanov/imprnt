@@ -74,9 +74,6 @@ export const BOARD_CHATS_LINES = {
   chatPressesAbout: board("Pause holds new messages until you resume. Compact summarises the chat history to save memory."),
   chatRestartAbout: board("Restart stops the engine immediately and cancels any reply in progress."),
   // While it works and after the answer, each choice in plain words.
-  chatWhileWorkingAbout: board("Choose whether to show a live progress display or just a message reaction while working."),
-  chatAfterAnswerAbout: board("Choose whether the progress display stays in full, collapses to one line, or disappears after replying."),
-  chatDetailAbout: board("Choose how much step-by-step detail appears in the progress display."),
   // Its own compaction.
   chatCompactionNever: board("Never"),
   chatCompactionShare: board("At 80 percent of context"),
@@ -86,16 +83,16 @@ export const BOARD_CHATS_LINES = {
   // What a program asks before a press, and the short tooltip it shows for each of a chat's choices (BD62).
   chatRestartConfirm: board("Restart now? Any reply in progress will stop."),
   chatEngineSwitchConfirm: board("Switch engine? Current history will be saved with a handover note."),
-  chatPresetTip: board("Takes effect on the next reply"),
+  chatPresetTip: board("Takes effect on the next reply."),
   chatKeptTip: board("Staying active gives faster replies but uses memory all the time."),
   chatCompactionTip: board("off, share N, size N or quiet N"),
-  chatHarvestNightlyTip: board("Saves to the vault daily at {time}, before compacting, and on request"),
-  chatHarvestCompactTip: board("Saves to the vault before compacting, when switching engines, and on request"),
-  chatHarvestNeverTip: board("Never saves to the vault automatically, only on request"),
-  chatHarvestLimitTip: board("Time limit for this chat, or leave empty for the {minutes} min household default"),
-  chatWhileWorkingTip: board("Show a live progress display or only a message reaction"),
-  chatAfterAnswerTip: board("What happens to the status card after replying"),
-  chatDetailTip: board("How much detail the status card shows"),
+  chatHarvestNightlyTip: board("Saves to the vault daily at {time}, before compacting, and on request."),
+  chatHarvestCompactTip: board("Saves to the vault before compacting, when switching engines, and on request."),
+  chatHarvestNeverTip: board("Never saves to the vault automatically, only on request."),
+  chatHarvestLimitTip: board("Time limit for this chat, or leave empty for the {minutes} min household default."),
+  chatWhileWorkingTip: board("Show a live progress display or only a message reaction."),
+  chatAfterAnswerTip: board("What happens to the status card after replying."),
+  chatDetailTip: board("How much detail the status card shows."),
   // A tool of its person's that is not signed in, and where to sign in.
   toolRowNotSignedIn: board("Signed out"),
 };

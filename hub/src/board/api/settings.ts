@@ -19,7 +19,8 @@ const TITLES = { chats: "settingsGroupChats", household: "tabHousehold" } as con
 /** One setting as an input: its control by what its values are, its value and default as stored text, its help. */
 function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInput {
   const now = shownValue(key, v.settings);
-  const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), help: ln(page, settingHelp(key)),
+  const help = settingHelp(key);
+  const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), ...(help ? { help: ln(page, help) } : {}),
     ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}) };
   if (SWITCHES.has(key)) return { ...base, kind: "switch", value: now === "on" ? ["on"] : [] };
   if (key === "imageReader") return { ...base, kind: "choice", choices: imageReaderChoices(page, v.agents, v.settings, now).map(([value, label]) => ({ value, label })) };
