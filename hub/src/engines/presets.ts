@@ -696,6 +696,9 @@ export function presetNamedBy(a: Agents, words: string): { id: string; preset: P
   const w = words.trim().toLowerCase();
   const all = a.presets.map((p) => presetName(p)).join(", ");
   if (!w) return { refused: line("presetWordsNone", { words, presets: all }) };
+  // A preset's whole name is that one preset, though the copies made from it start with it and run its engine and model (EN34).
+  const whole = a.presets.filter((p) => presetName(p).toLowerCase() === w);
+  if (whole.length === 1) return { id: presetId(whole[0]!), preset: whole[0]! };
   const fits = a.presets.filter((p) => [presetName(p), line("presetNamed", { engine: line(ENGINE_NAMES[p.engine]), model: p.model }), ...modelsOf(p)]
     .some((name) => name.toLowerCase() === w || name.toLowerCase().includes(w)));
   if (fits.length === 1) return { id: presetId(fits[0]!), preset: fits[0]! };

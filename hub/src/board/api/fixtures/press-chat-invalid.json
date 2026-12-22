@@ -8,9 +8,8 @@
     "complete": true,
     "notice": {
       "code": "invalid",
-      "said": "Not saved: Compacting: Write off, share and a percent, size and a number of tokens of at least one thousand, or quiet and a number of minutes.",
-      "stays": true,
-      "field": "compaction"
+      "said": "A chat needs a name with a letter or a number, so Recipes is not renamed.",
+      "stays": true
     },
     "chat": 5,
     "name": "Recipes",
@@ -483,9 +482,6 @@
     "change": {
       "id": "change",
       "title": "Change its preset",
-      "lines": [
-        "Models its preset offers: opus, sonnet. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
-      ],
       "apply": true,
       "submit": {
         "id": "save",
@@ -516,102 +512,11 @@
               "confirm": "Switch engine? The talk is saved and a handover written first."
             },
             {
-              "value": "2a1518ef00dd4897",
+              "value": "b9635793dfa54d09",
               "label": "Codex gpt-5.5",
               "confirm": "Switch engine? The talk is saved and a handover written first."
             }
           ]
-        },
-        {
-          "id": "model",
-          "name": "model",
-          "label": "Model",
-          "kind": "text",
-          "value": [
-            "opus"
-          ],
-          "suggestions": [
-            {
-              "value": "opus"
-            },
-            {
-              "value": "sonnet"
-            }
-          ]
-        },
-        {
-          "id": "effort",
-          "name": "effort",
-          "label": "Effort",
-          "kind": "text",
-          "value": [
-            "high"
-          ],
-          "suggestions": [
-            {
-              "value": "low"
-            },
-            {
-              "value": "medium"
-            },
-            {
-              "value": "high"
-            },
-            {
-              "value": "xhigh"
-            },
-            {
-              "value": "max"
-            }
-          ]
-        }
-      ]
-    },
-    "compaction": {
-      "id": "compaction",
-      "title": "Compacting",
-      "lines": [
-        "Not saved: Compacting: Write off, share and a percent, size and a number of tokens of at least one thousand, or quiet and a number of minutes."
-      ],
-      "apply": true,
-      "submit": {
-        "id": "save",
-        "type": "press",
-        "label": "Save",
-        "path": "/chats/5/compaction",
-        "fields": {},
-        "style": "primary"
-      },
-      "inputs": [
-        {
-          "id": "compaction",
-          "name": "compaction",
-          "label": "Pick or type a value",
-          "kind": "text",
-          "value": [
-            "sometimes"
-          ],
-          "placeholder": "size 200000",
-          "suggestions": [
-            {
-              "value": "off",
-              "label": "Never"
-            },
-            {
-              "value": "share 80",
-              "label": "At 80 percent of the context"
-            },
-            {
-              "value": "quiet 60",
-              "label": "After an hour idle"
-            },
-            {
-              "value": "size 200000"
-            }
-          ],
-          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
-          "tip": "off, share N, size N or quiet N",
-          "resolved": "size 200000"
         }
       ]
     },
@@ -706,6 +611,55 @@
           "hub": false,
           "cut": false,
           "text": "Plan the meals for next week from what is in the fridge."
+        },
+        {
+          "id": "msg:40",
+          "message": 40,
+          "at": "2026-12-12T17:40:00.000Z",
+          "day": "12 Dec 2026",
+          "time": "18:40",
+          "who": "Sam",
+          "hub": false,
+          "cut": false,
+          "text": "This is what I picked at the allotment today. What can I cook with it this week?",
+          "files": [
+            {
+              "id": "in-1",
+              "fileName": "allotment.png",
+              "kind": "image",
+              "size": 7591,
+              "path": "/chats/5/files/in-1"
+            },
+            {
+              "id": "in-2",
+              "fileName": "voice-message.ogg",
+              "kind": "voice",
+              "size": 46200,
+              "path": "/chats/5/files/in-2",
+              "line": "Voice note · 46 KB"
+            }
+          ],
+          "answer": {
+            "who": "Recipes",
+            "text": "Plenty: a tomato and courgette gratin, a soup and a frittata. The week is in the picture, the shopping list in the PDF.",
+            "files": [
+              {
+                "id": "out-1",
+                "fileName": "week-of-meals.png",
+                "kind": "image",
+                "size": 4279,
+                "path": "/chats/5/files/out-1"
+              },
+              {
+                "id": "out-2",
+                "fileName": "shopping-list.pdf",
+                "kind": "file",
+                "size": 80009,
+                "path": "/chats/5/files/out-2",
+                "line": "File · 80 KB"
+              }
+            ]
+          }
         },
         {
           "id": "msg:22",
@@ -972,24 +926,9 @@
             "who": "Recipes",
             "text": "For shakshuka you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
           }
-        },
-        {
-          "id": "msg:5",
-          "message": 5,
-          "at": "2026-12-07T10:40:00.000Z",
-          "day": "7 Dec 2026",
-          "time": "11:40",
-          "who": "Sam",
-          "hub": false,
-          "cut": false,
-          "text": "What do I need for lemon drizzle cake?",
-          "answer": {
-            "who": "Recipes",
-            "text": "For lemon drizzle cake you need the usual store-cupboard basics plus a few fresh things. I have put the full list in your notes under Recipes."
-          }
         }
       ],
-      "older": "5",
+      "older": "6",
       "newest": true
     },
     "slowest": {

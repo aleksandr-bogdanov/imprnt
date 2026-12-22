@@ -126,8 +126,6 @@ import Testing
 
   @Test func chatForms() throws {
     guard case .chat(let v) = try Fixtures.page("chat-open") else { Issue.record("not a chat"); return }
-    let model = v.change!.inputs.first { $0.name == "model" }!
-    #expect(model.kind == .text && !model.suggestions.isEmpty)
     #expect(v.change!.inputs.first { $0.name == "preset" }?.kind == .choice)
     #expect(v.agent?.form?.pick == true)
     #expect(v.agent?.form?.inputs.first?.kind == .segmented)

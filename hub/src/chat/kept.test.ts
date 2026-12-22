@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { testBoard } from "../board/test-board.ts";
 import { sessionFolder } from "../engines/session.ts";
@@ -218,16 +218,18 @@ test("[SL02] each person's General is kept running as Add a person makes it; on 
   expect(sessionsOf(h, general.id).length).toBe(1);
 }, SLOW);
 
-test("[EN15] a model or effort change starts a kept-running chat's agent again on the new setup between turns, keeping its conversation", async () => {
+test("[EN15] a change to a preset of another model or effort starts a kept-running chat's agent again on the new setup between turns, keeping its conversation", async () => {
   const { h, mara } = await household();
   h.script({ steps: [{ conversation: true }] });
   const c = await keptChat(h, mara.id, "Budget", true);
   await ask(h, c.place, "one");
   const first = sessionsOf(h, c.id)[0]!;
   expect(first.args[first.args.indexOf("--effort") + 1]).toBe("high");
-  // Changed on the chat's Board page, through the Hub's change (BD54).
+  // Another effort is another preset, picked on the chat's Board page, through the Hub's change (EN03 BD54).
+  const low = { ...OPUS, effort: "low", description: "Opus thinking lightly" };
+  setting(h, { presets: [...JSON.parse(readFileSync(h.t.home.settings, "utf8")).presets, low] });
   const board = await testBoard(h.t);
-  await board.post(`/chats/${c.id}/setup`, { preset: presetId(OPUS), model: "opus", effort: "low" });
+  expect((await board.post(`/chats/${c.id}/setup`, { preset: presetId(low) })).text).toContain("Asked:");
   expect(await until(h, () => sessionsOf(h, c.id).length === 2)).toBe(true);
   expect(alive(first.pid)).toBe(false);
   const second = sessionsOf(h, c.id)[1]!;

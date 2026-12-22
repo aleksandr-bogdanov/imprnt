@@ -57,7 +57,8 @@ async function heldSetup(codexEffort = 'medium', move = false) {
   const codex = { engine: 'codex', provider: 'openai', model: 'gpt-5.5', effort: codexEffort, pays: 'plan' } as const;
   const { readSettings } = await import('../settings/settings.ts');
   const own = readSettings(h.t.home.settings).agents.presets[0]!;
-  setting(h, { presets: [own, codex], household: presetId(own), ...(move ? { people: { [mara.id]: { fallback: presetId(codex) } } } : {}) });
+  const low = { ...own, effort: 'low' };
+  setting(h, { presets: [own, codex, low], household: presetId(own), ...(move ? { people: { [mara.id]: { fallback: presetId(codex) } } } : {}) });
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 100, ${new Date(h.t.clock.now().getTime() + 3600000)}, ${h.t.clock.now()})`;
   const d: LifeDeps = { ...h.t, sql: h.sql, apps: await openApps(h.t.home, h.sql), harvester: new FakeHarvester(), ending: new AbortController().signal,
     turn: { ...h.t, sql: h.sql, hub: { bun: process.execPath, cli: CLI } } };
@@ -65,11 +66,11 @@ async function heldSetup(codexEffort = 'medium', move = false) {
   const id = await request(h.sql, { chat: chat.id, kind: 'change', person: mara.id, args: move ? { fallback: 'on', preset: presetId(codex) } : { preset: presetId(codex) }, at: h.t.clock.now() });
   await h.sql`update requests set step = 'harvesting' where id = ${id}`;
   const lines = async (kind: string) => (await h.sql`select text from posts where chat = ${chat.id} and kind = ${kind}`).map((x: { text: string }) => x.text.replace(/^-# /, ''));
-  return { h, mara, chat, codex, id, pass, lines };
+  return { h, mara, chat, codex, low, id, pass, lines };
 }
 
 for (const held of ['change', 'move']) test(`[EN15][BD54][EN32] a held ${held === 'move' ? 'move to the fallback' : 'change'} makes way for a newer setup choice, which applies: the chat is not locked behind it`, async () => {
-  const { h, mara, chat, id, pass, lines } = await heldSetup('medium', held === 'move');
+  const { h, mara, chat, low, id, pass, lines } = await heldSetup('medium', held === 'move');
   // Codex's login is signed out: the handover cannot run on either setup, so the change is held.
   await h.sql`insert into logins (provider, login, machine, state, retry_at) values ('codex', 'household', ${h.t.machine}, 'broken', ${new Date(h.t.clock.now().getTime() + 600000)})`;
   await pass();
@@ -80,13 +81,13 @@ for (const held of ['change', 'move']) test(`[EN15][BD54][EN32] a held ${held ==
   await pass();
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('open');
   await h.sql`update requests set state = 'done' where id = ${back}`;
-  // The person picks another effort on the chat's Board page instead.
-  const newer = await chooseSetup(h.sql, { chat: chat.id, person: mara.id, args: { effort: 'low' }, at: h.t.clock.now() });
+  // The person picks a preset with another effort on the chat's Board page instead.
+  const newer = await chooseSetup(h.sql, { chat: chat.id, person: mara.id, args: { preset: presetId(low) }, at: h.t.clock.now() });
   await pass();
   expect((await h.sql`select state, step from requests where id = ${id}`)[0]).toEqual({ state: 'done', step: 'replaced' });
   await pass();
   expect((await h.sql`select state from requests where id = ${newer}`)[0].state).toBe('done');
-  expect((await h.sql`select engine, effort, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: 'claude-code', effort: 'low', changing: false });
+  expect((await h.sql`select engine, preset, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: 'claude-code', preset: presetId(low), changing: false });
   expect(await lines('lineSetupChangeDone')).toEqual(['Recipes now runs on effort low, from the next reply.']);
   // A replaced change says nothing of itself.
   expect(await lines('lineSetupChangeRefused')).toEqual([]);

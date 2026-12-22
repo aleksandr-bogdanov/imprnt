@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:1",
         "title": "Runs on",
-        "version": "d910f8fe450b116f",
+        "version": "5d6c4cd7a373f824",
         "inputs": [
           {
             "id": "preset",
@@ -64,27 +64,8 @@
                 "label": "Everyday helper (OpenRouter, pay as you go)"
               },
               {
-                "value": "2a1518ef00dd4897",
+                "value": "b9635793dfa54d09",
                 "label": "Codex gpt-5.5"
-              }
-            ]
-          },
-          {
-            "id": "model",
-            "name": "model",
-            "label": "Model",
-            "kind": "choice",
-            "value": [
-              ""
-            ],
-            "choices": [
-              {
-                "value": "",
-                "label": "opus (the preset's own)"
-              },
-              {
-                "value": "sonnet",
-                "label": "sonnet"
               }
             ]
           },
@@ -129,7 +110,7 @@
                 "label": "Switch to Everyday helper (OpenRouter, pay as you go)"
               },
               {
-                "value": "2a1518ef00dd4897",
+                "value": "b9635793dfa54d09",
                 "label": "Switch to Codex gpt-5.5"
               }
             ]
@@ -142,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ],
             "person-label-1": [
               "Sam"
@@ -156,7 +137,7 @@
             "setup-label-8815241206f91da3": [
               "Everyday helper (OpenRouter, pay as you go)"
             ],
-            "setup-label-2a1518ef00dd4897": [
+            "setup-label-b9635793dfa54d09": [
               "Codex gpt-5.5"
             ],
             "person": [
@@ -453,7 +434,7 @@
     "harvest": {
       "id": "harvest:1",
       "title": "Harvest",
-      "version": "d910f8fe450b116f",
+      "version": "5d6c4cd7a373f824",
       "apply": true,
       "inputs": [
         {
@@ -494,7 +475,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "d910f8fe450b116f"
+            "5d6c4cd7a373f824"
           ],
           "person-label-1": [
             "Sam"
@@ -508,7 +489,7 @@
           "setup-label-8815241206f91da3": [
             "Everyday helper (OpenRouter, pay as you go)"
           ],
-          "setup-label-2a1518ef00dd4897": [
+          "setup-label-b9635793dfa54d09": [
             "Codex gpt-5.5"
           ],
           "person": [
@@ -522,7 +503,7 @@
       "id": "councils:1",
       "title": "Councils",
       "about": "Several presets answer one question together, each from its own angle",
-      "version": "d910f8fe450b116f",
+      "version": "5d6c4cd7a373f824",
       "lines": [
         "Presets to name: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Machines: pi, mac."
       ],
@@ -569,7 +550,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "d910f8fe450b116f"
+            "5d6c4cd7a373f824"
           ],
           "person-label-1": [
             "Sam"
@@ -583,7 +564,7 @@
           "setup-label-8815241206f91da3": [
             "Everyday helper (OpenRouter, pay as you go)"
           ],
-          "setup-label-2a1518ef00dd4897": [
+          "setup-label-b9635793dfa54d09": [
             "Codex gpt-5.5"
           ],
           "person": [
@@ -638,7 +619,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -652,7 +633,7 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "remove": [
@@ -741,7 +722,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ],
             "person-label-1": [
               "Sam"
@@ -755,7 +736,7 @@
             "setup-label-8815241206f91da3": [
               "Everyday helper (OpenRouter, pay as you go)"
             ],
-            "setup-label-2a1518ef00dd4897": [
+            "setup-label-b9635793dfa54d09": [
               "Codex gpt-5.5"
             ],
             "person": [
@@ -808,7 +789,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -863,7 +844,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -918,7 +899,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -973,7 +954,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1028,7 +1009,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1083,7 +1064,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1138,7 +1119,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1208,7 +1189,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -1259,7 +1240,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -1314,7 +1295,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1369,7 +1350,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1424,7 +1405,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1479,7 +1460,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1534,7 +1515,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1589,7 +1570,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1659,7 +1640,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -1710,7 +1691,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -1765,7 +1746,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1820,7 +1801,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1875,7 +1856,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1930,7 +1911,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -1985,7 +1966,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -2040,7 +2021,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "d910f8fe450b116f"
+                      "5d6c4cd7a373f824"
                     ],
                     "person": [
                       "1"
@@ -2110,7 +2091,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person": [
                   "1"
@@ -2177,7 +2158,7 @@
           "path": "/plugins/save",
           "fields": {
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ],
             "person": [
               "1"

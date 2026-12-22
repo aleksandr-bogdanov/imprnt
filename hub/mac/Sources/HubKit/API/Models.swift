@@ -492,13 +492,12 @@ public struct ChatRow: Decodable, Sendable, Hashable, Identifiable {
   public var engine: String
   public var model: String
   public var preset: String
-  public var effort: String?
   public var machine: String
   public var cost: Cost?
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     personId = c.value("personId", 0); channel = c.string("channel"); archived = c.value("archived", false); status = c.optional("status")
-    engine = c.string("engine"); model = c.string("model"); preset = c.string("preset"); effort = c.optional("effort")
+    engine = c.string("engine"); model = c.string("model"); preset = c.string("preset")
     machine = c.string("machine"); cost = c.optional("cost")
     id = c.string("id"); chat = c.value("chat", 0); name = c.string("name"); person = c.string("person")
     platform = c.string("platform"); server = c.optional("server")

@@ -7,14 +7,14 @@
     "zoneLine": "Times are Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "d910f8fe450b116f",
+    "version": "5d6c4cd7a373f824",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time",
         "apply": true,
-        "version": "d910f8fe450b116f",
+        "version": "5d6c4cd7a373f824",
         "inputs": [
           {
             "id": "timeZone",
@@ -1839,7 +1839,7 @@
               "time"
             ],
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ]
           },
           "style": "default"
@@ -1849,7 +1849,7 @@
         "id": "settings:household:permissions",
         "title": "What the Hub may do by itself",
         "apply": true,
-        "version": "d910f8fe450b116f",
+        "version": "5d6c4cd7a373f824",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -1925,7 +1925,7 @@
               "permissions"
             ],
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ]
           },
           "style": "default"
@@ -1935,7 +1935,7 @@
         "id": "settings:household:housekeeping",
         "title": "Housekeeping",
         "apply": true,
-        "version": "d910f8fe450b116f",
+        "version": "5d6c4cd7a373f824",
         "inputs": [
           {
             "id": "ownMessages",
@@ -1999,7 +1999,7 @@
               "housekeeping"
             ],
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ]
           },
           "style": "default"
@@ -2009,7 +2009,7 @@
         "id": "settings:household:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "d910f8fe450b116f",
+        "version": "5d6c4cd7a373f824",
         "inputs": [
           {
             "id": "grafanaAddress",
@@ -2037,7 +2037,7 @@
               "dashboards"
             ],
             "version": [
-              "d910f8fe450b116f"
+              "5d6c4cd7a373f824"
             ]
           },
           "style": "default"
@@ -2057,7 +2057,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "53406",
+          "value": "50816",
           "hint": "The port the Board answers on."
         },
         {

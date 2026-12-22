@@ -4,31 +4,31 @@ import Testing
 
 // What was typed survives every read again, with the version its form was read with (MA12).
 @Suite("Drafts") struct DraftsTests {
+  /** A chat's form with a typed field: its name. */
   func change(_ name: String = "chat-open") throws -> BoardForm {
     guard case .chat(let v) = try Fixtures.page(name) else { throw Fixtures.Failure.notAPage }
-    return v.change!
+    return v.rename!
   }
 
   @Test func whatWasTypedSurvivesARead() throws {
     let form = try change()
-    let model = form.inputs.first { $0.name == "model" }!
+    let name = form.inputs.first { $0.name == "name" }!
     var d = Drafts(path: "/chats/5")
-    d.set(model, in: form, to: ["sonnet"])
+    d.set(name, in: form, to: ["Soups"])
     // The Board read again: its value is still the old one, and what was typed stays shown, marked not saved.
     let again = try change()
-    let reread = again.inputs.first { $0.name == "model" }!
-    #expect(d.value(reread, in: again) == ["sonnet"])
+    let reread = again.inputs.first { $0.name == "name" }!
+    #expect(d.value(reread, in: again) == ["Soups"])
     #expect(d.changed(reread, in: again))
     #expect(d.editing(again))
     let sent = d.submit(again)!
-    #expect(sent.fields["model"] == ["sonnet"])
-    #expect(sent.fields["preset"] == form.inputs.first { $0.name == "preset" }!.value)
+    #expect(sent.fields["name"] == ["Soups"])
     #expect(sent.path == form.submit!.path)
     let at = d.revision(form.id)
     // Typed again while the save was out: that stays, and goes with the form's version as the Board now has it.
-    d.set(model, in: form, to: ["opus"])
+    d.set(name, in: form, to: ["Stews"])
     d.saved(form.id, at: at)
-    #expect(d.editing(again) && d.value(reread, in: again) == ["opus"])
+    #expect(d.editing(again) && d.value(reread, in: again) == ["Stews"])
     #expect(d.submit(again)!.fields["version"] == again.version.map { [$0] })
     d.saved(form.id, at: d.revision(form.id))
     #expect(!d.editing(again))

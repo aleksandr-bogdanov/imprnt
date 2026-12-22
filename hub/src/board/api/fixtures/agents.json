@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times are Europe/Berlin",
     "complete": true,
-    "version": "d910f8fe450b116f",
+    "version": "5d6c4cd7a373f824",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -120,6 +120,33 @@
               ]
             },
             {
+              "id": "compaction",
+              "name": "compaction",
+              "label": "Compacting",
+              "kind": "text",
+              "value": [
+                ""
+              ],
+              "placeholder": "size 200000",
+              "suggestions": [
+                {
+                  "value": "off",
+                  "label": "Never"
+                },
+                {
+                  "value": "share 80",
+                  "label": "At 80 percent of the context"
+                },
+                {
+                  "value": "quiet 60",
+                  "label": "After an hour idle"
+                }
+              ],
+              "help": "When the Hub compacts the chats on this preset by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+              "tip": "off, share N, size N or quiet N",
+              "resolved": "size 200000"
+            },
+            {
               "id": "room",
               "name": "room",
               "label": "Context size",
@@ -175,7 +202,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -189,7 +216,7 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "preset": [
@@ -205,6 +232,7 @@
         "more": [
           "description",
           "models",
+          "compaction",
           "room",
           "background",
           "notice",
@@ -343,7 +371,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -357,7 +385,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "preset": [
@@ -372,7 +400,38 @@
           ]
         },
         "remove": {
-          "line": "To remove this one, make another preset the household default first"
+          "line": "Remove Claude Code opus?",
+          "control": {
+            "id": "remove",
+            "type": "press",
+            "label": "Remove",
+            "path": "/presets/remove",
+            "fields": {
+              "version": [
+                "5d6c4cd7a373f824"
+              ],
+              "person-label-1": [
+                "Sam"
+              ],
+              "person-label-2": [
+                "Robin"
+              ],
+              "setup-label-78f1924ecb68ef62": [
+                "Claude Code opus"
+              ],
+              "setup-label-8815241206f91da3": [
+                "Everyday helper (OpenRouter, pay as you go)"
+              ],
+              "setup-label-b9635793dfa54d09": [
+                "Codex gpt-5.5"
+              ],
+              "preset": [
+                "78f1924ecb68ef62"
+              ]
+            },
+            "style": "danger",
+            "confirm": "Remove Claude Code opus?"
+          }
         },
         "problems": [],
         "offers": [
@@ -421,6 +480,18 @@
                 {
                   "value": "deepseek/deepseek-v4.1-flash",
                   "label": "DeepSeek V4.1 Flash"
+                },
+                {
+                  "value": "anthropic/claude-opus-5.6",
+                  "label": "Claude Opus 5.6"
+                },
+                {
+                  "value": "anthropic/claude-sonnet-5.6",
+                  "label": "Claude Sonnet 5.6"
+                },
+                {
+                  "value": "subquadratic/subq-savant-1.5",
+                  "label": "SubQ Savant 1.5"
                 },
                 {
                   "value": "prime-intellect/intellect-4",
@@ -525,6 +596,10 @@
                 {
                   "value": "~moonshotai/kimi-pro-latest",
                   "label": "Kimi Pro Latest"
+                },
+                {
+                  "value": "~moonshotai/kimi-pro-latest:tee",
+                  "label": "Kimi Pro Latest (TEE)"
                 },
                 {
                   "value": "stepfun/step-5",
@@ -679,6 +754,10 @@
                   "label": "Particle-1"
                 },
                 {
+                  "value": "particle-ai/particle-1:free",
+                  "label": "Particle-1 (free)"
+                },
+                {
                   "value": "openai/gpt-6.1-terra-pro",
                   "label": "GPT-6.1 Terra Pro"
                 },
@@ -689,6 +768,10 @@
                 {
                   "value": "moonshotai/kimi-k3.1-pro",
                   "label": "Kimi K3.1 Pro"
+                },
+                {
+                  "value": "moonshotai/kimi-k3.1-pro:tee",
+                  "label": "Kimi K3.1 Pro (TEE)"
                 },
                 {
                   "value": "minimax/minimax-m3.1-flash",
@@ -943,12 +1026,20 @@
                   "label": "GLM Latest (free)"
                 },
                 {
+                  "value": "~z-ai/glm-latest:tee",
+                  "label": "GLM Latest (TEE)"
+                },
+                {
                   "value": "z-ai/glm-5.3",
                   "label": "GLM 5.3"
                 },
                 {
                   "value": "z-ai/glm-5.3:free",
                   "label": "GLM 5.3 (free)"
+                },
+                {
+                  "value": "z-ai/glm-5.3:tee",
+                  "label": "GLM 5.3 (TEE)"
                 },
                 {
                   "value": "qwen/qwen3.8-27b",
@@ -1443,10 +1534,6 @@
                   "label": "Gemini 3 Flash Preview"
                 },
                 {
-                  "value": "nvidia/nemotron-3-nano-30b-a3b",
-                  "label": "Nemotron 3 Nano 30B A3B"
-                },
-                {
                   "value": "openai/gpt-5.2-chat",
                   "label": "GPT-5.2 Chat"
                 },
@@ -1814,6 +1901,33 @@
               ]
             },
             {
+              "id": "compaction",
+              "name": "compaction",
+              "label": "Compacting",
+              "kind": "text",
+              "value": [
+                ""
+              ],
+              "placeholder": "size 200000",
+              "suggestions": [
+                {
+                  "value": "off",
+                  "label": "Never"
+                },
+                {
+                  "value": "share 80",
+                  "label": "At 80 percent of the context"
+                },
+                {
+                  "value": "quiet 60",
+                  "label": "After an hour idle"
+                }
+              ],
+              "help": "When the Hub compacts the chats on this preset by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+              "tip": "off, share N, size N or quiet N",
+              "resolved": "size 200000"
+            },
+            {
               "id": "room",
               "name": "room",
               "label": "Context size",
@@ -1833,7 +1947,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -1847,7 +1961,7 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "preset": [
@@ -1860,6 +1974,7 @@
         "more": [
           "description",
           "key",
+          "compaction",
           "room"
         ],
         "efforts": [
@@ -1934,7 +2049,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -1948,7 +2063,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "preset": [
@@ -1967,7 +2082,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -1981,7 +2096,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "preset": [
@@ -2004,7 +2119,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -2018,7 +2133,7 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "preset": [
@@ -2043,7 +2158,7 @@
         "links": []
       },
       {
-        "id": "2a1518ef00dd4897",
+        "id": "b9635793dfa54d09",
         "name": "gpt-5.5 on the ChatGPT plan",
         "engine": "codex",
         "engineLine": "Codex",
@@ -2052,8 +2167,11 @@
         "provider": "openai",
         "model": "gpt-5.5",
         "effort": "medium",
+        "compaction": "share 80",
+        "madeBy": 1,
+        "madeAt": "2026-11-02T09:00:00.000Z",
         "form": {
-          "id": "preset:2a1518ef00dd4897",
+          "id": "preset:b9635793dfa54d09",
           "title": "gpt-5.5 on the ChatGPT plan",
           "inputs": [
             {
@@ -2124,6 +2242,33 @@
               "help": "What people and chats call it"
             },
             {
+              "id": "compaction",
+              "name": "compaction",
+              "label": "Compacting",
+              "kind": "text",
+              "value": [
+                "share 80"
+              ],
+              "placeholder": "size 200000",
+              "suggestions": [
+                {
+                  "value": "off",
+                  "label": "Never"
+                },
+                {
+                  "value": "share 80",
+                  "label": "At 80 percent of the context"
+                },
+                {
+                  "value": "quiet 60",
+                  "label": "After an hour idle"
+                }
+              ],
+              "help": "When the Hub compacts the chats on this preset by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+              "tip": "off, share N, size N or quiet N",
+              "resolved": "size 200000"
+            },
+            {
               "id": "room",
               "name": "room",
               "label": "Context size",
@@ -2179,7 +2324,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -2193,11 +2338,11 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "preset": [
-                "2a1518ef00dd4897"
+                "b9635793dfa54d09"
               ]
             },
             "style": "default"
@@ -2205,6 +2350,7 @@
         },
         "more": [
           "description",
+          "compaction",
           "room",
           "background",
           "notice",
@@ -2242,6 +2388,17 @@
               "label": "Chats running",
               "value": "2",
               "number": 2
+            },
+            {
+              "id": "made-by",
+              "label": "Made by",
+              "value": "Sam"
+            },
+            {
+              "id": "made",
+              "label": "Made",
+              "value": "2 Nov 2026 at 10:00",
+              "at": "2026-11-02T09:00:00.000Z"
             }
           ]
         },
@@ -2257,7 +2414,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2271,11 +2428,11 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "preset": [
-                  "2a1518ef00dd4897"
+                  "b9635793dfa54d09"
                 ],
                 "chats": [
                   "all"
@@ -2290,7 +2447,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2304,11 +2461,11 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "preset": [
-                  "2a1518ef00dd4897"
+                  "b9635793dfa54d09"
                 ],
                 "chats": [
                   "new"
@@ -2327,7 +2484,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "5d6c4cd7a373f824"
               ],
               "person-label-1": [
                 "Sam"
@@ -2341,11 +2498,11 @@
               "setup-label-8815241206f91da3": [
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
-              "setup-label-2a1518ef00dd4897": [
+              "setup-label-b9635793dfa54d09": [
                 "Codex gpt-5.5"
               ],
               "preset": [
-                "2a1518ef00dd4897"
+                "b9635793dfa54d09"
               ]
             },
             "style": "danger",
@@ -2406,7 +2563,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "d910f8fe450b116f"
+            "5d6c4cd7a373f824"
           ],
           "person-label-1": [
             "Sam"
@@ -2420,14 +2577,14 @@
           "setup-label-8815241206f91da3": [
             "Everyday helper (OpenRouter, pay as you go)"
           ],
-          "setup-label-2a1518ef00dd4897": [
+          "setup-label-b9635793dfa54d09": [
             "Codex gpt-5.5"
           ]
         },
         "style": "default"
       },
       "apply": true,
-      "version": "d910f8fe450b116f"
+      "version": "5d6c4cd7a373f824"
     },
     "add": {
       "title": "Add a preset",
@@ -2615,7 +2772,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2629,7 +2786,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "from-add": [
@@ -2886,7 +3043,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2900,7 +3057,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "from-add": [
@@ -3093,7 +3250,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3107,7 +3264,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "from-add": [
@@ -3186,6 +3343,18 @@
                   {
                     "value": "deepseek/deepseek-v4.1-flash",
                     "label": "deepseek/deepseek-v4.1-flash (recommended)"
+                  },
+                  {
+                    "value": "anthropic/claude-opus-5.6",
+                    "label": "Claude Opus 5.6"
+                  },
+                  {
+                    "value": "anthropic/claude-sonnet-5.6",
+                    "label": "Claude Sonnet 5.6"
+                  },
+                  {
+                    "value": "subquadratic/subq-savant-1.5",
+                    "label": "SubQ Savant 1.5"
                   },
                   {
                     "value": "prime-intellect/intellect-4",
@@ -3290,6 +3459,10 @@
                   {
                     "value": "~moonshotai/kimi-pro-latest",
                     "label": "Kimi Pro Latest"
+                  },
+                  {
+                    "value": "~moonshotai/kimi-pro-latest:tee",
+                    "label": "Kimi Pro Latest (TEE)"
                   },
                   {
                     "value": "stepfun/step-5",
@@ -3444,6 +3617,10 @@
                     "label": "Particle-1"
                   },
                   {
+                    "value": "particle-ai/particle-1:free",
+                    "label": "Particle-1 (free)"
+                  },
+                  {
                     "value": "openai/gpt-6.1-terra-pro",
                     "label": "GPT-6.1 Terra Pro"
                   },
@@ -3454,6 +3631,10 @@
                   {
                     "value": "moonshotai/kimi-k3.1-pro",
                     "label": "Kimi K3.1 Pro"
+                  },
+                  {
+                    "value": "moonshotai/kimi-k3.1-pro:tee",
+                    "label": "Kimi K3.1 Pro (TEE)"
                   },
                   {
                     "value": "minimax/minimax-m3.1-flash",
@@ -3708,12 +3889,20 @@
                     "label": "GLM Latest (free)"
                   },
                   {
+                    "value": "~z-ai/glm-latest:tee",
+                    "label": "GLM Latest (TEE)"
+                  },
+                  {
                     "value": "z-ai/glm-5.3",
                     "label": "GLM 5.3"
                   },
                   {
                     "value": "z-ai/glm-5.3:free",
                     "label": "GLM 5.3 (free)"
+                  },
+                  {
+                    "value": "z-ai/glm-5.3:tee",
+                    "label": "GLM 5.3 (TEE)"
                   },
                   {
                     "value": "qwen/qwen3.8-27b",
@@ -4208,10 +4397,6 @@
                     "label": "Gemini 3 Flash Preview"
                   },
                   {
-                    "value": "nvidia/nemotron-3-nano-30b-a3b",
-                    "label": "Nemotron 3 Nano 30B A3B"
-                  },
-                  {
                     "value": "openai/gpt-5.2-chat",
                     "label": "GPT-5.2 Chat"
                   },
@@ -4629,7 +4814,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "d910f8fe450b116f"
+                  "5d6c4cd7a373f824"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -4643,7 +4828,7 @@
                 "setup-label-8815241206f91da3": [
                   "Everyday helper (OpenRouter, pay as you go)"
                 ],
-                "setup-label-2a1518ef00dd4897": [
+                "setup-label-b9635793dfa54d09": [
                   "Codex gpt-5.5"
                 ],
                 "from-add": [

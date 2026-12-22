@@ -303,9 +303,6 @@
     "change": {
       "id": "change",
       "title": "Change its preset",
-      "lines": [
-        "Models its preset offers: gpt-5.5. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
-      ],
       "apply": true,
       "submit": {
         "id": "save",
@@ -322,7 +319,7 @@
           "label": "Preset",
           "kind": "choice",
           "value": [
-            "2a1518ef00dd4897"
+            "b9635793dfa54d09"
           ],
           "tip": "Applies from the next reply",
           "choices": [
@@ -337,92 +334,10 @@
               "confirm": "Switch engine? The talk is saved and a handover written first."
             },
             {
-              "value": "2a1518ef00dd4897",
+              "value": "b9635793dfa54d09",
               "label": "Codex gpt-5.5"
             }
           ]
-        },
-        {
-          "id": "model",
-          "name": "model",
-          "label": "Model",
-          "kind": "text",
-          "value": [
-            "gpt-5.5"
-          ],
-          "suggestions": [
-            {
-              "value": "gpt-5.5"
-            }
-          ]
-        },
-        {
-          "id": "effort",
-          "name": "effort",
-          "label": "Effort",
-          "kind": "text",
-          "value": [
-            "medium"
-          ],
-          "suggestions": [
-            {
-              "value": "low"
-            },
-            {
-              "value": "medium"
-            },
-            {
-              "value": "high"
-            },
-            {
-              "value": "xhigh"
-            }
-          ]
-        }
-      ]
-    },
-    "compaction": {
-      "id": "compaction",
-      "title": "Compacting",
-      "apply": true,
-      "submit": {
-        "id": "save",
-        "type": "press",
-        "label": "Save",
-        "path": "/chats/9/compaction",
-        "fields": {},
-        "style": "primary"
-      },
-      "inputs": [
-        {
-          "id": "compaction",
-          "name": "compaction",
-          "label": "Pick or type a value",
-          "kind": "text",
-          "value": [
-            ""
-          ],
-          "placeholder": "size 200000",
-          "suggestions": [
-            {
-              "value": "off",
-              "label": "Never"
-            },
-            {
-              "value": "share 80",
-              "label": "At 80 percent of the context"
-            },
-            {
-              "value": "quiet 60",
-              "label": "After an hour idle"
-            },
-            {
-              "value": "size 200000"
-            }
-          ],
-          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
-          "tip": "off, share N, size N or quiet N",
-          "resolved": "size 200000"
         }
       ]
     },

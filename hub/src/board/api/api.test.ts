@@ -632,7 +632,7 @@ test("[BD64] an answer that is no page carries its code and one catalog line: no
   const presses: [string, Record<string, string[]>][] = [["/seen", { key: ["k"] }], ["/fix", { key: ["k"] }], ["/machines/slots-use", { machine: ["m"], fits: ["1"], version: ["v"], from: ["status"] }],
     ["/backup/retry", { machine: ["m"], work: ["daily"], attempt: ["a"] }], ["/councils/1/finish", {}], ["/machines/yes", { machine: ["m"], name: ["m"], request: ["r"] }],
     ["/sync", {}], ["/machines/remove-pending", { machine: ["m"], request: ["r"] }], ["/machines/update", { version: ["9.9.9"] }], ["/jobs/1/stop", {}],
-    ...["reopen", "compact", "reconnect", "pause", "resume", "restart", "stop", "compaction", "setup", "kept", "progress"].map((a) => [`/chats/1/${a}`, { kept: ["kept"] }] as [string, Record<string, string[]>])];
+    ...["reopen", "compact", "reconnect", "pause", "resume", "restart", "stop", "setup", "kept", "progress"].map((a) => [`/chats/1/${a}`, { kept: ["kept"] }] as [string, Record<string, string[]>])];
   for (const [path, fields] of presses) expect([path, (await p.post(path, fields)).json]).toEqual([path, { type: "error", code: "unavailable", said: line("storeUnreadable") }]);
   expect(await p.get("/chats")).toMatchObject({ status: 503, json: { type: "error", code: "unavailable", said: line("storeUnreadable") } });
   const status = await p.get("/?refresh=1");
@@ -862,7 +862,7 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
   expect(codex.usedBy!.lines.map((l) => l.id)).toEqual(expect.arrayContaining(["made-by", "made"]));
   expect(agents.presets.every((p) => p.more.includes("compaction") && !!p.remove.control)).toBe(true);
   const ours = agents.presets.find((p) => p.household.is)!;
-  expect(page(await d.post(ours.remove.control!.path, ours.remove.control!.fields)).notice).toMatchObject({ code: "invalid", said: line("removeDefault") });
+  expect(page(await d.post(ours.remove.control!.path, ours.remove.control!.fields)).notice).toMatchObject({ said: line("removeDefault"), stays: true });
   // Save on a card with another effort lands on the preset's new ID, and its chats follow it (EN04).
   const other = claude.form.inputs.find((i) => i.name === "effort")!.choices!.find((c) => c.value !== claude.effort)!.value;
   const saved = page(await d.post("/presets/edit", fields(claude.form, { effort: [other] }))) as AgentsView;

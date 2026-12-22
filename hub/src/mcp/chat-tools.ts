@@ -9,7 +9,7 @@ import type { ChatRow } from "../chat/posts.ts";
 import { activeSetup, type Asked } from "../chat/setup.ts";
 import "../chat/asks.ts";
 import { systemClock } from "../clock.ts";
-import { copyOf, effortNamed, presetId, presetName, presetNamedBy, presetsFitting } from "../engines/presets.ts";
+import { copyOf, effortNamed, findPreset, presetId, presetName, presetNamedBy, presetsFitting } from "../engines/presets.ts";
 import { cachedEfforts } from "../engines/efforts.ts";
 import { machineLogin } from "../home.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -160,12 +160,16 @@ async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: nu
     if ("refused" in named) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: named.refused }), true);
     asked = { preset: presetId(named.preset) };
   } else {
-    // Another model or effort is another preset: one that fits is offered first, else a copy is asked for (EN34).
-    const want = { model: words("model") ?? now!.preset.model, effort: words("effort") ?? now!.preset.effort };
-    if (!effortNamed(now!.preset.engine, want.effort)) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: line("whyEffortName") }), true);
-    const fits = presetsFitting(agents, now!.preset, want);
+    // Another model or effort is another preset: one that fits is offered first, else a copy is asked for (EN34). It is
+    // weighed against where the chat is going, a change still open, as such a change is worked out after it (EN15 EN22).
+    const going = (await sql`select args from requests where chat = ${chat.id} and kind = 'change' and state = 'open' and args->>'fallback' is null
+                             order by id desc limit 1` as { args: { preset?: string } }[])[0]?.args.preset;
+    const base = (going && findPreset(agents, going)) || now!.preset;
+    const want = { model: words("model") ?? base.model, effort: words("effort") ?? base.effort };
+    if (!effortNamed(base.engine, want.effort)) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: line("whyEffortName") }), true);
+    const fits = presetsFitting(agents, base, want);
     if (fits.length) return text(line("mcpChangeFits", { presets: fits.map(presetName).join(", ") }));
-    asked = { copy: copyOf(now!.preset, want) };
+    asked = { copy: copyOf(base, want) };
   }
   // A question with Approve, never the change itself; a newer choice of the same chat edits the question still open (EN15 AP13 AP14).
   const proposal = { chat: chat.id, asked: { ...asked } };

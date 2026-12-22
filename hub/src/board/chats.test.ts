@@ -133,14 +133,18 @@ test("[BD54][EN15][AP13] a chat's page changes its setup at once with no word fr
   const opus = JSON.parse(await Bun.file(h.t.home.settings).text()).presets[0];
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
+  // Another effort is another preset, which the page picks (EN03).
+  const max = { ...opus, effort: "max", description: "Opus thinking hardest" };
+  setting(h, { presets: [opus, max] });
+  const { presetId } = await import("../engines/presets.ts");
   const page = await b.get(`/chats/${recipes.id}`);
-  const preset = page.html.match(/<select name="preset"><option value="([^"]+)" selected>/)![1]!;
+  expect(page.html).toContain(`<option value="${presetId(max)}">`);
   // A change asked in the chat waits for Approve; the Board's press is the yes, so it applies at once and replaces it (EN15 AP13).
   const ctx = await ownTurn(h, recipes.id, mara.id, "use low effort");
   expect((await tool(ctx, "chat_change", { effort: "low" })).refused).toBe(false);
   let q: any;
   expect(await until(h, async () => !!(q = (await h.sql`select * from questions where kind = 'setup-change' and platform_id is not null`)[0]))).toBe(true);
-  const said = await b.post(`/chats/${recipes.id}/setup`, { preset, model: "opus", effort: "max" });
+  const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(max) });
   expect(said.text).toContain("Asked: preset of Recipes changes to effort max, from its next reply.");
   expect(await until(h, () => read(h, recipes.place).includes("Recipes now runs on effort max, from the next reply."))).toBe(true);
   expect(await until(h, () => questionPost(h, q.platform_id).text.startsWith("Not done: the setup of Recipes changed in the meantime."))).toBe(true);
@@ -158,14 +162,14 @@ test("[BD54][EN12] a chat whose approved preset was removed waits, and its page 
   const sonnet = { ...opus, model: "sonnet", description: "Sonnet on the plan" };
   const { presetId } = await import("../engines/presets.ts");
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  await h.sql`update chats set preset = ${presetId(opus)}, model = 'opus', engine = 'claude-code' where id = ${recipes.id}`;
+  await h.sql`update chats set preset = ${presetId(opus)}, engine = 'claude-code' where id = ${recipes.id}`;
   // The household drops the chat's preset; its default is now another one.
   setting(h, { presets: [sonnet], household: presetId(sonnet) });
   const m = h.discord.say(recipes.place, "111", "hi");
   expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is stopped: its preset was removed")))).toBe(true);
   expect((await h.message(m.id)).outcome).toBeNull();
   const b = await testBoard(h.t);
-  const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet), model: "sonnet", effort: "high" });
+  const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet) });
   expect(said.text).toContain("Asked: preset of Recipes changes to");
   h.script({ steps: [{ text: "Hello from sonnet." }] });
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);

@@ -169,6 +169,10 @@ import SwiftUI
       shots.append(Shot(name: "presets", place: .presets))
       if case .agents(let agents) = try page("agents"), let add = agents.add {
         shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))
+        // A preset a chat asked for as a copy: who made it and when, beside the chats that use it (EN34).
+        if let made = agents.presets.first(where: { $0.usedBy?.lines.contains { $0.id == "made-by" } == true }) {
+          shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
+        }
       }
       shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.scope": "common"]))
       shots.append(Shot(name: "hub-settings-all", place: .hubSettings, height: 1130, defaults: ["hubSettings.scope": "all"]))

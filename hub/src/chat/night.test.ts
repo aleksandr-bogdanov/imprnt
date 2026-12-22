@@ -104,16 +104,17 @@ test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and t
   const { join } = await import("node:path");
   const own = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } as const;
   const fallback = { ...own, model: "gpt-5.4", pays: "key", key: "openai" } as const;
+  const harder = { ...fallback, effort: "high" } as const;
   const { h, mara } = await household({ preset: own });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   writeFileSync(join(h.t.home.keys, "openai"), "invented-key");
-  setting(h, { presets: [own, fallback], household: presetId(own), people: { [mara.id]: { fallback: presetId(fallback) } } });
+  setting(h, { presets: [own, fallback, harder], household: presetId(own), people: { [mara.id]: { fallback: presetId(fallback) } } });
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('codex', 'household', 'five_hour', 100, ${new Date(h.t.clock.now().getTime() + 3600000)}, ${h.t.clock.now()})`;
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fallback)}, engine = 'codex' where id = ${chat.id}`;
   const board = await testBoard(h.t);
   expect((await board.get(`/chats/${chat.id}`)).text).toContain("Model gpt-5.4 Model of the last answer");
   await h.stop();
-  const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(fallback), effort: "high" }, at: h.t.clock.now() });
+  const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(harder) }, at: h.t.clock.now() });
   const { compactions } = await import("./compact.ts");
   const { openApps } = await import("./runtime.ts");
   const { FakeHarvester } = await import("./test-lifecycle.ts");
@@ -121,8 +122,8 @@ test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and t
   await compactions({ ...h.t, sql: h.sql, apps: await openApps(h.t.home, h.sql), harvester: new FakeHarvester(), ending: new AbortController().signal,
     turn: { ...h.t, sql: h.sql, hub: { bun: process.execPath, cli: CLI } } }, () => {});
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe("done");
-  const row = (await h.sql`select fallback, effort from chats where id = ${chat.id}`)[0];
-  expect(row).toEqual({ fallback: null, effort: "high" });
+  const row = (await h.sql`select fallback, preset from chats where id = ${chat.id}`)[0];
+  expect(row).toEqual({ fallback: null, preset: presetId(harder) });
   await h.start();
   h.script({ steps: [{ text: "Changed." }] });
   const message = h.discord.say(chat.place, "111", "Go on");
@@ -196,35 +197,37 @@ test("[EN15][BD54] Board and chat-tool changes resolve against the active fallba
   setting(h, { presets: [own, fb] });
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fb)} where id = ${chat.id}`;
   const board = await testBoard(h.t);
-  await board.post(`/chats/${chat.id}/setup`, { preset: presetId(fb), model: "sonnet", effort: "medium" });
-  expect((await h.sql`select args from requests where kind = 'change' order by id`).map((r: any) => r.args)).toEqual([{ effort: "medium" }]);
+  // The fallback it runs on is what the page's choice is weighed against: picking it changes nothing.
+  expect((await board.post(`/chats/${chat.id}/setup`, { preset: presetId(fb) })).text).toContain("Recipes did not change: it already runs on that.");
+  expect(await h.sql`select 1 from requests where kind = 'change'`).toEqual([]);
   const ctx = await openOwnTurn(h, chat.id, mara.id, "Use haiku");
   expect((await tool(ctx, "chat_change", { model: "haiku" })).refused).toBe(false);
-  // Asked in the chat, it waits for Approve as a question of its own: the fallback's model is offered (EN15 AP13).
-  expect((await h.sql`select subject from questions where kind = 'setup-change'`)[0].subject.asked).toEqual({ model: "haiku" });
+  // Asked in the chat, it waits for Approve as a question of its own: a copy of the fallback with that model (EN15 EN34 AP13).
+  expect((await h.sql`select subject from questions where kind = 'setup-change'`)[0].subject.asked.copy).toMatchObject({ model: "haiku", effort: "high", description: "Claude Code sonnet (haiku)" });
 }, SLOW);
 
-test("[EN22] approving a fallback effort preserves the personal conversation home", async () => {
+test("[EN22] approving a preset of another effort while on the fallback preserves the personal conversation home", async () => {
   const { presetId } = await import("../engines/presets.ts");
   const { engineHome } = await import("../engines/driver.ts");
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { join } = await import("node:path");
   const own = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" } as const;
   const fb = { ...own, pays: "key", key: "openai" } as const;
+  const harder = { ...fb, effort: "high" } as const;
   const { h, mara } = await household({ preset: own });
   const chat = await h.chat(mara.id, "discord", "Recipes");
   const login = `person-${mara.id}`;
   mkdirSync(engineHome(h.t.home, "codex", login), { recursive: true });
   writeFileSync(join(engineHome(h.t.home, "codex", login), "auth.json"), "{}");
   writeFileSync(join(h.t.home.keys, "openai"), "invented-key");
-  setting(h, { presets: [own, fb], logins: [{ engine: "codex", person: String(mara.id) }], people: { [mara.id]: { fallback: presetId(fb) } } });
+  setting(h, { presets: [own, fb, harder], logins: [{ engine: "codex", person: String(mara.id) }], people: { [mara.id]: { fallback: presetId(fb) } } });
   h.script({ steps: [{ conversation: true }] });
   const first = h.discord.say(chat.place, "111", "Hello");
   expect(await until(h, async () => !!(await h.message(first.id))?.answer)).toBe(true);
   const session = (await h.sql`select session from chats where id = ${chat.id}`)[0].session;
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('codex', ${login}, 'five_hour', 100, ${new Date(h.t.clock.now().getTime() + 3600000)}, ${h.t.clock.now()})`;
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fb)} where id = ${chat.id}`;
-  const id = await request(h.sql, { chat: chat.id, kind: "change", args: { effort: "high" }, at: h.t.clock.now() });
+  const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(harder) }, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select state from requests where id = ${id}`)[0].state === "done")).toBe(true);
   const next = h.discord.say(chat.place, "111", "Continue");
   expect(await until(h, async () => !!(await h.message(next.id))?.answer)).toBe(true);

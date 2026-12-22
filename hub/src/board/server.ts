@@ -1283,7 +1283,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         if (done.ok) {
           const now = readSettings(home.settings).agents;
           await retireUnbound(tx, home, now, clock.now());
-          if (old && edited) await followPreset(tx, now, presetId(old), presetId(edited), clock.now());
+          // The card's preset lands on a new ID when its model, effort or compaction changed, and its chats follow it (EN04).
+          const to = old && now.presets.map(presetId).find((id) => !before.has(id));
+          if (old && to) await followPreset(tx, now, presetId(old), to, clock.now());
           if (gone && now.household) await leavePreset(tx, now, text("preset"), now.household, clock.now());
           if (path === "/presets/household" && text("chats") === "all") switched = await switchChats(tx, now, text("preset"), clock.now());
         }

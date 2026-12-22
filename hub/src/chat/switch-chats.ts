@@ -40,8 +40,8 @@ type Own = { id: number; preset: string; model: string | null; effort: string | 
 /**
  * An older Hub's chats with a model, effort or compaction of their own, each moved to the preset that runs it whole
  * (EN36 EN03): the one with its preset's engine, provider, payer and key and that model, effort and compaction, else a
- * copy made with them. A person's default with a model of its own moves the same way, and a preset with no time it was
- * made is stamped now, where the 30 days of an unused one start (EN35). The presets are saved first, under the
+ * copy made with them. A person's default with a model of its own moves the same way, so does a change still open that
+ * names a model or effort, and a preset with no time it was made is stamped now, where the 30 days of an unused one start (EN35). The presets are saved first, under the
  * settings' one lock, and the chats move only once they are: a refused save moves nothing. The conversation and its
  * session stay, under the ID they now run on, and nothing is said. It runs at each start, so a restored older store
  * moves too, and with nothing left to move it changes nothing.
@@ -70,6 +70,21 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
       // The ID its session was recorded under, as the older Hub ran it: the preset with the chat's own effort.
       moves.push({ chat: Number(c.id), to, was: presetId(effort ? { ...base, effort } : base) });
     }
+    const asks: { id: number; preset: string; fallback?: unknown }[] = [];
+    for (const r of await tx`select r.id, r.args, c.preset, c.model, c.effort, c.compaction from requests r join chats c on c.id = r.chat
+                             where r.kind = 'change' and r.state = 'open' and (r.args->>'model' is not null or r.args->>'effort' is not null) order by r.id` as
+                             (Own & { args: { preset?: string; model?: string; effort?: string; fallback?: unknown } })[]) {
+      // Asked of another preset, it was that preset with the model and effort asked; else the chat's own, keeping what it had of its own.
+      const of = r.args.preset ?? r.preset;
+      const base = of ? findPreset(a, of) : undefined;
+      if (!base) continue;
+      const own = r.args.preset ? {} : { model: r.model, effort: r.effort, compaction: r.compaction };
+      const model = r.args.model ?? own.model ?? undefined;
+      const effort = [r.args.effort, own.effort].find((e) => !!e && effortNamed(base.engine, e)) ?? undefined;
+      const compaction = own.compaction ? parseCompaction(own.compaction) : null;
+      asks.push({ id: Number(r.id), preset: whole(base, { ...(model ? { model } : {}), ...(effort ? { effort } : {}), ...(compaction && "value" in compaction ? { compaction: compactionText(compaction.value) } : {}) }),
+        ...(r.args.fallback !== undefined ? { fallback: r.args.fallback } : {}) });
+    }
     const people = Object.fromEntries(Object.entries(a.people).map(([person, s]) => {
       const base = s.preset === undefined || s.model === undefined ? undefined : findPreset(a, s.preset);
       if (!base) return [person, s];
@@ -82,6 +97,7 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
       await tx`update chats set preset = ${m.to}, model = null, effort = null, compaction = null,
                session_preset = case when session_preset = ${m.was} then ${m.to} else session_preset end where id = ${m.chat}`;
     }
+    for (const r of asks) await tx`update requests set args = ${JSON.stringify({ preset: r.preset, ...(r.fallback !== undefined ? { fallback: r.fallback } : {}) })}::text::jsonb where id = ${r.id}`;
   });
 }
 
