@@ -36,8 +36,6 @@ struct PeopleScreen: View {
         Button { adding = true } label: { Label(view?.addLabel ?? Lines.macAddPerson, systemImage: "plus") }
           .help(Lines.macAddPerson)
           .disabled(!app.confirmed)
-        Button { app.openInBrowser(Place.people.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .sheet(isPresented: $adding) { AddPersonSheet(model: app.page("/settings/people/new")).environment(app) }

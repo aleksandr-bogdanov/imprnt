@@ -73,8 +73,6 @@ struct BackupScreen: View {
           .disabled(view?.destination?.recovery == nil || !app.confirmed)
         Button { sheet = .restoreMachine } label: { Text(verbatim: Lines.macRestoreMachine) }
           .disabled(view?.destination?.recovery == nil)
-        Button { app.openInBrowser(Place.backup.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .sheet(item: $sheet) { BackupSheetView(sheet: $0, model: model).environment(app) }

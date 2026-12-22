@@ -857,7 +857,7 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
   expect(await costOf(2)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costNone") }));
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, cached: 500, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
-  expect(await costOf(3)).toBe("Cost so far: 0.02 dollars");
+  expect(await costOf(3)).toBe("Cost so far: $0.02");
   const [priced] = await h.sql`select cost::float8 as cost from turns where worker is not null order by id desc limit 1`;
   expect(priced.cost).toBe(0.016);
 }, SLOW);

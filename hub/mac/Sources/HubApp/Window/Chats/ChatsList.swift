@@ -186,11 +186,10 @@ struct ChatsList: View {
     row.controls.contains { model.pressing.contains(row.id + "/" + $0.id) }
   }
 
-  /// One chat's menu: the Board page in the browser, then the presses the row offers (Reopen, Reconnect). Their line
+  /// One chat's menu: Open in New Window, then the presses the row offers (Reopen, Reconnect). Their line
   /// goes to the press bar, since the menu is gone once picked (P4).
   @ViewBuilder private func menu(_ row: ChatRow) -> some View {
     Button { app.openInNewWindow(row.chat) { openWindow(id: ChatWindow.id, value: $0) } } label: { Text(verbatim: Lines.macOpenInNewWindow) }
-    Button { app.openInBrowser("/chats/\(row.chat)") } label: { Text(verbatim: Lines.macOpenInBrowser) }
     if !row.controls.isEmpty { Divider() }
     ForEach(row.controls) { control in
       if let action = control.action { MenuPress(action: action, model: model, source: row.id + "/" + action.id) }

@@ -206,18 +206,18 @@ test("[BD58][LG17] a chat's page and Status show each chat's cost over the Spend
   await h.sql`insert into turns (at, preset_id, engine, model, ended, chat, cost, pays) values (${new Date(now.getTime() - 9 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 9, 'plan'),
               (${new Date(now.getTime() - 6 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 2, 'plan')`;
   const b = await testBoard(h.t);
-  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (7 days) 3.75 dollars at standard API rates");
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (7 days) $3.75 at standard API rates");
   expect((await b.get(`/chats/${soups.id}`)).text).toContain("Cost (7 days) no cost recorded");
   let status = (await b.get("/")).text;
   expect(status).toContain("Cost by chat (7 days)");
-  expect(status).toContain("Recipes: 3.75 dollars at standard API rates");
+  expect(status).toContain("Recipes: $3.75 at standard API rates");
   expect(status).toContain("Soups: no cost recorded");
   // A shorter Spend period leaves the older turn out, on both pages.
   setting(h, { spendPeriod: 3 });
-  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (3 days) 1.75 dollars at standard API rates");
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (3 days) $1.75 at standard API rates");
   status = (await b.get("/")).text;
   expect(status).toContain("Cost by chat (3 days)");
-  expect(status).toContain("Recipes: 1.75 dollars at standard API rates");
+  expect(status).toContain("Recipes: $1.75 at standard API rates");
 }, SLOW);
 
 test("[BD59] a chat's page has Stop and Restart: Restart ends the running turn's engine, the cut-off turn does not carry on by itself, and the next message gets an answer", async () => {

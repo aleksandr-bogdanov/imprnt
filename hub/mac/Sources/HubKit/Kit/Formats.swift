@@ -95,9 +95,10 @@ public struct Formats: Sendable {
     return m == 0 ? Lines.macHours(h: String(h)) : Lines.macHoursMinutes(h: String(h), m: String(m))
   }
 
-  /// An amount in US dollars as the system words money; above nothing but under a cent, says so.
+  /// An amount in US dollars as the system words money, with the bare symbol ("$1.80"): every amount the Hub records
+  /// is in dollars, so the country before it says nothing. Above nothing but under a cent, says so.
   public func amount(_ usd: Double) -> String {
     if usd > 0 && usd < 0.005 { return Lines.macUnderCent }
-    return usd.formatted(.currency(code: "USD").locale(locale))
+    return usd.formatted(.currency(code: "USD").presentation(.narrow).locale(locale))
   }
 }

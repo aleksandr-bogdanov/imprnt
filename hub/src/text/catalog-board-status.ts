@@ -46,12 +46,12 @@ export const BOARD_STATUS_LINES = {
   statusKindWarning: board("Warning:"),
   statusKindCleared: board("Cleared:"),
   statusKindSeen: board("Marked seen:"),
-  // Cost: the period's whole, and what a plan's price means.
-  statusCostTotal: board("{amount} dollars spent, {plan} dollars at API rates"),
-  statusCostTotalKeys: board("{amount} dollars spent"),
-  statusCostTotalPlans: board("{plan} dollars at API rates"),
-  statusCostUnderCent: board("under 0.01 dollars"),
-  statusCostUnderCentApi: board("under 0.01 dollars at API rates"),
+  // Cost: the period's whole, and what a plan's price means. Every amount is in US dollars, shown as "$1.80".
+  statusCostTotal: board("${amount} spent, ${plan} at API rates"),
+  statusCostTotalKeys: board("${amount} spent"),
+  statusCostTotalPlans: board("${plan} at API rates"),
+  statusCostUnderCent: board("under $0.01"),
+  statusCostUnderCentApi: board("under $0.01 at API rates"),
   statusCostAbout: board("Plan chats show equivalent API costs; your plan's price stays fixed."),
   // Providers: a card's own words.
   statusQuotaWho: board("{person}'s account"),

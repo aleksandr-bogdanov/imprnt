@@ -53,8 +53,6 @@ struct PresetsScreen: View {
         Button { adding = true } label: { Label(Lines.macAddPreset, systemImage: "plus") }
           .help(Lines.macAddPreset)
           .disabled(view?.add == nil || !app.confirmed)
-        Button { app.openInBrowser(Place.presets.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .sheet(isPresented: $adding) {

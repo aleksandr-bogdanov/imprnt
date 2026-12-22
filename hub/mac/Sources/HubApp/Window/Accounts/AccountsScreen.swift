@@ -65,8 +65,6 @@ struct AccountsScreen: View {
           .disabled(view?.planLogins?.add == nil || !app.confirmed)
         Button { sheet = .addTool(person: selected?.section == .tools ? selected?.personId : nil) } label: { Text(verbatim: Lines.macAddTool) }
           .disabled(!app.confirmed)
-        Button { app.openInBrowser(Place.accounts.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .sheet(item: $sheet) { AccountSheetView(sheet: $0, keys: model, add: view?.planLogins?.add).environment(app) }

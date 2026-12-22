@@ -185,7 +185,7 @@ test("[LG19][LG22] every turn records its cost: Claude Code's as it reports it, 
   const page = { zone: "UTC", gaps: [], dashboards: false };
   const since = new Date("2026-11-01T00:00:00Z");
   expect(costWords(page, await costOf(h.sql, dc!.id, since))).toBe(line("costAtApi", { amount: "0.43" }));
-  expect(costWords(page, await costOf(h.sql, keyed.id, since))).toBe("0.00 dollars");
+  expect(costWords(page, await costOf(h.sql, keyed.id, since))).toBe("$0.00");
   expect(costWords(page, await costOf(h.sql, codex.id, since))).toBe(line("costNone"));
 }, SLOW);
 
