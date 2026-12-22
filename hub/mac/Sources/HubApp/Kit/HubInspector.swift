@@ -70,6 +70,8 @@ private struct InspectorBody<Inner: View>: ViewModifier {
           inner(current)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        // Room for a setting's name and its value side by side, as a value cut short hides which choice is made.
+        .inspectorColumnWidth(min: 280, ideal: 340, max: 440)
       }
       .toolbar {
         ToolbarItem {

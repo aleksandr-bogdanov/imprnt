@@ -50,7 +50,7 @@ struct ApplyRow: View {
         // A value of its own, typed under the menu and applied on Return.
         TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
           .labelsHidden()
-          .onSubmit { custom = false; send() }
+          .onSubmit(send)
       }
       if let notice, notice.code == .stale {
         Stale(now: boardValue) {
@@ -76,20 +76,26 @@ struct ApplyRow: View {
     }
   }
 
-  /// A choice is the form's own row, its label on the control, as the Mac's settings draw one; any other control
-  /// sits beside the label as the value of the row.
+  /// The setting's row: its label, and beside it the control, the stock menu picker for any choice. A switch takes
+  /// its label itself; a menu picker's own label is hidden for the row's, which lets a long value wrap under the label
+  /// whole rather than be cut.
   @ViewBuilder private func row(busy: Bool) -> some View {
     switch input.kind {
     case .switch:
       Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) { label(busy: busy) }
         .toggleStyle(.switch)
     case .choice:
-      Picker(selection: picked) { choices } label: { label(busy: busy) }
+      LabeledContent { Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }.labelsHidden() } label: { label(busy: busy) }
     case .text where !input.suggestions.isEmpty:
-      Picker(selection: suggested) {
-        ForEach(offered, id: \.value) { Text(verbatim: $0.label ?? $0.value).tag($0.value) }
-        Divider()
-        Text(verbatim: Lines.macCustom).tag(Self.customTag)
+      LabeledContent {
+        Picker(selection: suggested) {
+          ForEach(offered, id: \.value) { Text(verbatim: $0.label ?? $0.value).tag($0.value) }
+          Divider()
+          Text(verbatim: Lines.macCustom).tag(Self.customTag)
+        } label: {
+          Text(verbatim: input.label)
+        }
+        .labelsHidden()
       } label: {
         label(busy: busy)
       }
@@ -218,6 +224,7 @@ struct ApplyRow: View {
   private func settle() {
     guard let notice = model.said[source] else { return }
     if !notice.refused {
+      custom = false
       app.bar.show(notice)
       model.dismiss(source)
     } else if picks, notice.code == .invalid {
