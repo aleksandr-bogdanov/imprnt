@@ -5,6 +5,7 @@
 // path in the browser instead.
 
 import type { KeysView, PeopleView, PersonAddView, PersonView, ProviderView } from "./types-accounts.ts";
+import type { Measure } from "../settings/amounts.ts";
 import type { BackupView, LogsView } from "./types-backup.ts";
 
 export type ISO = string;
@@ -44,14 +45,25 @@ export interface Link { id: string; type: "link"; label: string; path: string; b
 export type Control = Action | Link;
 export interface Input {
   id: string; name: string; label: string;
-  /** `checks`: any number of its choices, each one value; `secret`: typed and never shown, such as a key. */
-  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea" | "checks" | "secret";
+  /**
+   * `checks`: any number of its choices, each one value; `secret`: typed and never shown, such as a key; `time`: a time
+   * of day as HH:MM, in the household's zone; `modes`: one of its `modes`, stored as its value, and its number after a
+   * space where it takes one.
+   */
+  kind: "text" | "choice" | "segmented" | "number" | "switch" | "textarea" | "checks" | "secret" | "time" | "modes";
   /** Current; a switch is ["on"] or []. */
   value: string[];
   /** `confirm`: a pick of it asks yes first, as a preset of another engine does. */
   choices?: { value: string; label: string; confirm?: string }[];
   /** Offered; any value may be typed. */
   suggestions?: { value: string; label?: string }[];
+  /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu; a count has a stepper. */
+  measure?: Measure;
+  modes?: { value: string; label: string; amount?: { label: string; unit: string; measure?: Measure; min: number; max?: number; start: number; suggestions: { value: string }[] } }[];
+  /** The input does something only while another of its form holds one of these values, and shows only then. */
+  when?: { input: string; values: string[] };
+  /** What keeps the pick from working now, and the form that puts it right, where there is one. */
+  note?: { line: string; set?: Form };
   unit?: string; min?: number; max?: number; placeholder?: string; help?: string;
   /** After Show current values: what was typed, shown beside (BD56). */
   typed?: string;

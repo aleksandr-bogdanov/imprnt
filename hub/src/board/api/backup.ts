@@ -74,6 +74,7 @@ export function backupView(page: Page, x: BackupData | undefined): BackupView {
         id: k, name: k, label: ln(page, SETTINGS[k].label), help: ln(page, SETTINGS[k].about),
         ...(SWITCHES.includes(k) ? { kind: "switch" as const, value: value === "on" ? ["on"] : [] }
           : unit ? { kind: "number" as const, value: [value], unit: ln(page, unit), min: 1 }
+          : k === "backupTime" ? { kind: "time" as const, value: [value] }
           : { kind: "text" as const, value: [value], ...(k === "backupFullPeriod" ? { suggestions: PERIODS.map((v) => ({ value: v })) } : {}) }),
       };
     }),

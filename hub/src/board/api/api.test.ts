@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import type { SQL } from "bun";
 import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
-import { machineSlots, readSettings, type SettingKey } from "../../settings/settings.ts";
+import { machineSlots, readSettings, saveAgents, saveSettings, SETTINGS, type SettingKey } from "../../settings/settings.ts";
 import { ADVANCED_SETTINGS, settingHelp } from "../settings/fields.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
@@ -782,6 +782,9 @@ test("[SE13][SE14][SE15][MA15][LG02][LG03][LG06][LG33][BD60][PL06][X26] Accounts
   if (back?.type === "press") expect((page(await d.post(back.path, back.fields)) as PeopleView).type).toBe("people");
 }, SLOW);
 
+/** The setting an input is, or is a part of. */
+const settingOf = (key: string) => key.replace(/^repairWaits-\d+$/, "repairWaits") as SettingKey;
+
 /** The settings a tab's page form posts, by the setting each part makes up, as the save joins them (composeTyped). */
 function pageSettings(html: string): { keys: string[]; hidden: Record<string, string>; button: string } {
   const form = html.match(/<form method="post" action="\/settings" data-bar>([\s\S]*?)<\/form>/)![1]!;
@@ -791,11 +794,83 @@ function pageSettings(html: string): { keys: string[]; hidden: Record<string, st
     const name = attr(i[0], "name");
     if (!name) continue;
     if (attr(i[0], "type") === "hidden" && (name === "tab" || name === "version")) { hidden[name] = attr(i[0], "value") ?? ""; continue; }
-    names.add(name.replace(/^(compaction)-.*$/, "$1").replace(/^(deleteAfter|repairWaits)-.*$/, "$1"));
+    names.add(name.replace(/^(compaction)-.*$/, "$1").replace(/^(deleteAfter)-.*$/, "$1"));
   }
   const button = [...form.matchAll(/<button\b([^>]*)>([\s\S]*?)<\/button>/g)].find((b) => attr(b[1]!, "type") === "submit" && !attr(b[1]!, "formaction"))!;
   return { keys: [...names].sort(), hidden, button: textOf(button[2]!) };
 }
+
+test("[BD43][VN04][VN20][VN23] each setting's control says what a program draws: a time, compaction's ways with their numbers, each wait between repairs, usual amounts, and rows that show only where they do something", async () => {
+  const d = await plain();
+  const tab = async (name: "chats" | "household") => (await d.get(`/settings/${name}`)).json.page as SettingsTabView;
+  const group = (v: SettingsTabView, id: string) => v.groups.find((g) => g.id.endsWith(`:${id}`))!;
+  const all = (v: SettingsTabView) => v.groups.flatMap((g) => g.inputs);
+  const input = (v: SettingsTabView, name: string) => all(v).find((i) => i.name === name)!;
+  const save = async (v: SettingsTabView, id: string, change: Record<string, string[]>) => {
+    const g = group(v, id);
+    return (await d.post("/settings", { ...Object.fromEntries(g.inputs.map((i) => [i.name, change[i.name] ?? i.value])), ...g.submit.fields })).json.page as SettingsTabView;
+  };
+  const stored = () => readSettings(d.t.home.settings).settings;
+
+  let chats = await tab("chats");
+  expect(input(chats, "harvestTime")).toMatchObject({ kind: "time", value: ["03:00"] });
+  // Compaction is one of its ways, each with its own number, kept as the one stored text.
+  const compaction = input(chats, "compaction");
+  expect(compaction).toMatchObject({ kind: "modes", value: ["size 200000"] });
+  expect(compaction.modes!.map((m) => [m.value, m.amount?.start])).toEqual([["off", undefined], ["share", 80], ["size", 200_000], ["quiet", 120]]);
+  for (const m of compaction.modes!) {
+    chats = await save(chats, "history", { compaction: [m.amount ? `${m.value} ${m.amount.start}` : m.value] });
+    expect(chats.notice?.code).toBe("done");
+  }
+  expect(stored().compaction).toEqual({ mode: "quiet", minutes: 120 });
+
+  // Every amount offers its default, and every value offered is one the setting takes; a count and a port offer none.
+  for (const v of [chats, await tab("household")]) for (const i of all(v).filter((x) => x.kind === "number")) {
+    if (i.measure === "count" || i.key === "grafanaPort") { expect(i.suggestions).toBeUndefined(); continue; }
+    expect(i.suggestions!.map((s) => s.value)).toContain(i.default!);
+    for (const s of i.suggestions!) expect("value" in SETTINGS[settingOf(i.key!)].parse(s.value)).toBe(true);
+  }
+
+  // A wait before each new attempt, joined as they save; a wrong one names its own field, and a third is a row of its own.
+  let household = await tab("household");
+  const waits = (v: SettingsTabView) => all(v).filter((i) => i.key!.startsWith("repairWaits")).map((i) => i.value[0]);
+  expect(waits(household)).toEqual(["5", "30"]);
+  expect((await save(household, "permissions", { "repairWaits-2": ["0"] })).notice).toMatchObject({ code: "invalid", field: "repairWaits-2" });
+  household = await save(household, "permissions", { "repairWaits-2": ["60"] });
+  expect(household.notice?.code).toBe("done");
+  expect(stored().repairWaits).toEqual([5, 60]);
+  household = await save(household, "permissions", { "repairWaits-2": ["5"] });
+  expect([stored().repairWaits, waits(household)]).toEqual([[5], ["5", "5"]]);
+  expect(saveSettings(d.t.home.settings, { repairWaits: "1, 2, 3" }, household.version).ok).toBe(true);
+  expect(waits(await tab("household"))).toEqual(["1", "2", "3"]);
+  expect((await d.html("/settings/household")).html).toContain(line("repairWaitFrom", { attempt: 4 }));
+
+  // Rows of a recognizer show only with it, and a model goes back to the default with another recognizer.
+  chats = await tab("chats");
+  expect(input(chats, "chatHistoryDays").when).toEqual({ input: "oldHistory", values: ["on"] });
+  expect(input(chats, "recognizerModel")).toMatchObject({ kind: "text", when: { input: "recognizer", values: ["deepgram"] } });
+  expect(input(chats, "recognizerModel").suggestions!.slice(0, 2)).toEqual([{ value: "", label: line("recognizerModelDefault", { model: "nova-3" }) }, { value: "nova-3" }]);
+  expect(input(chats, "recognizer").note).toBeUndefined();
+  chats = await save(chats, "voice", { recognizer: ["deepgram"], recognizerModel: ["nova-2"] });
+  // Deepgram with no key says so under its row, with the form that sets the key; once set, the note is gone.
+  const note = input(chats, "recognizer").note!;
+  expect(note.line).toBe(line("voiceNoKeyWaits"));
+  expect(textOf((await d.html("/settings/chats")).html)).toContain(note.line);
+  expect(note.set).toMatchObject({ submit: { path: "/secrets/set", fields: { name: ["keys/deepgram"] } }, inputs: [{ kind: "secret" }] });
+  expect((await d.post(note.set!.submit.path, { ...note.set!.submit.fields, value: ["dg-test-key"] })).status).toBe(200);
+  chats = await tab("chats");
+  expect(input(chats, "recognizer").note).toBeUndefined();
+  chats = await save(chats, "voice", { recognizer: ["parakeet"] });
+  expect([stored().recognizerModel, input(chats, "recognizer").note]).toEqual(["", { line: line("voiceNoParakeet") }]);
+
+  // The image reader is asked about only while some preset cannot see images.
+  const seeing = (images: boolean) => saveAgents(d.t.home.settings, readSettings(d.t.home.settings).version, (a) => ({ agents: { ...a, presets: a.presets.map((p) => ({ ...p, images })) }, said: line("settingsSaved") }));
+  for (const [images, shown] of [[true, false], [false, true]] as const) {
+    expect(seeing(images).ok).toBe(true);
+    expect(!!input(await tab("chats"), "imageReader")).toBe(shown);
+    expect((await d.html("/settings/chats")).html.includes('name="imageReader"')).toBe(shown);
+  }
+}, SLOW);
 
 test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer as data, a group saved at a time; Agents with its add pages, both ways", async () => {
   const d = await demo();
@@ -818,13 +893,13 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
     expect(settings.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
     expect(form.hidden).toEqual({ version: view.version, tab });
     // Advanced settings say so, as the page marks their rows.
-    expect(settings.flatMap((g) => g.inputs).filter((i) => i.advanced).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => ADVANCED_SETTINGS.has(k as never)));
+    expect(settings.flatMap((g) => g.inputs).filter((i) => i.advanced).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => ADVANCED_SETTINGS.has(settingOf(k))));
     for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);
       // Help shows as a tooltip, so it is short, and a setting whose name says what it does has none (BD43).
       for (const i of g.inputs) {
-        if (i.help === undefined) expect(settingHelp(i.key as SettingKey)).toBeUndefined();
+        if (i.help === undefined) expect(settingHelp(settingOf(i.key!))).toBeUndefined();
         else expect(i.help.length).toBeLessThanOrEqual(75);
       }
     }

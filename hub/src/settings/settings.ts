@@ -666,6 +666,11 @@ export function saveSettings(file: string, typed: Partial<Record<SettingKey, str
     if (JSON.stringify(parsed.value) !== JSON.stringify(now.settings[key])) changed.push(key);
     (next as unknown as Record<string, unknown>)[key] = parsed.value;
   }
+  // A model is one recognizer's own, so another recognizer starts with its default.
+  if (changed.includes("recognizer") && next.recognizerModel && !changed.includes("recognizerModel")) {
+    next.recognizerModel = "";
+    changed.push("recognizerModel");
+  }
   if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone")) return { ok: true, changed, version: now.version };
   return { ok: true, changed, version: writeOut(file, now, next, now.agents, now.machines) };
 }

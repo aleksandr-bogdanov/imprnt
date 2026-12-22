@@ -14,7 +14,7 @@ export { chatsView } from "./chats.ts";
 export { chatView } from "./chat.ts";
 export { workersView, workerView } from "./workers.ts";
 export { machinesView } from "./machines.ts";
-export { FORM_TABS, savedLine, settingsTabView, type FormTab } from "./settings.ts";
+export { fieldOf, FORM_TABS, savedLine, settingsTabView, type FormTab } from "./settings.ts";
 export { agentsView } from "./agents.ts";
 export { askItems, metaOf, summaryOf, type SummaryBoard } from "./summary.ts";
 export type * from "./types.ts";

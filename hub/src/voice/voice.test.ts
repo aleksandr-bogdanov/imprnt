@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { ChatHome } from "../chat/test-chats.ts";
 import { shownTime } from "../chat/turns.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -8,7 +8,7 @@ import { markSeen } from "../store/store.ts";
 import { doneAll, onDone, testHome } from "../test-home.ts";
 import { said } from "../text/said.ts";
 import { closeChat } from "../chat/jobs.ts";
-import { Deepgram, Parakeet, recognizerFor } from "./recognizer.ts";
+import { Deepgram, Parakeet, PARAKEET_MODEL, recognizerFor, voiceDir } from "./recognizer.ts";
 import { cuts, decode, RATE } from "./audio.ts";
 import { holdRows, makeNote, prompts, voiceHome } from "./test-voice.ts";
 import { writeWords } from "./media.ts";
@@ -265,6 +265,15 @@ test("[VN03] one recognizer serves the whole household, as the setting chooses i
   expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "none" }, h.t.work)).toBeNull();
   expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
   expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "parakeet" }, h.t.work)).toBeInstanceOf(Parakeet);
+  // Deepgram picked before its key is set: Parakeet, where installed, goes on transcribing until the key is there.
+  const program = join(voiceDir(h.t.home), "sherpa-onnx-v1", "bin", "sherpa-onnx-offline");
+  mkdirSync(dirname(program), { recursive: true });
+  writeFileSync(program, "");
+  mkdirSync(join(voiceDir(h.t.home), PARAKEET_MODEL));
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Parakeet);
+  mkdirSync(h.t.home.keys, { recursive: true });
+  writeFileSync(join(h.t.home.keys, "deepgram"), "dg-test-key\n");
+  expect(recognizerFor(h.t.home, h.t.programs, { ...base, recognizer: "deepgram" }, h.t.work)).toBeInstanceOf(Deepgram);
 }, SLOW);
 
 test("[VN21] while it downloads the card says downloading what you sent; while it transcribes, once the person's transcribe limit passes, transcribing your voice note", async () => {
