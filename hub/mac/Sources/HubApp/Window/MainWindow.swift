@@ -9,24 +9,30 @@ struct MainWindow: View {
   @Environment(AppModel.self) private var app
   @Environment(\.openWindow) private var openWindow
   @Environment(\.dismissWindow) private var dismissWindow
+  @AppStorage(SidebarDesign.key) private var design = SidebarDesign.today
 
   var body: some View {
-    let sidebar = Sidebar().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
+    let sidebar = Sidebar(design: design).navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
     // Chats splits the window in three, as Mail does; every other page in two. A ZStack, not a Group, so what follows
     // happens once for the window, not again at each change between the two.
     ZStack {
-      if app.place == .chats, let address = app.address {
-        // Another Board is another set of pages: nothing of the one left keeps reading.
-        ChatsScreen(sidebar: sidebar).id(address.shown)
-      } else {
-        NavigationSplitView {
-          sidebar
-        } detail: {
-          Detail()
-            .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
+      // Another structure names and places every page anew, so what shows is made anew with it, on a page it has.
+      Group {
+        if app.place == .chats, let address = app.address {
+          // Another Board is another set of pages: nothing of the one left keeps reading.
+          ChatsScreen(sidebar: sidebar).id(address.shown)
+        } else {
+          NavigationSplitView {
+            sidebar
+          } detail: {
+            Detail()
+              .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
+          }
         }
       }
+      .id(design)
     }
+    .onChange(of: design, initial: true) { if let place = app.place, design.shown(place) != place { app.go(place) } }
     .sheet(isPresented: Bindable(app).quickly) { OpenQuickly() }
     .onAppear {
       app.openMain = { openWindow(id: "main") }
@@ -50,37 +56,38 @@ extension Place {
     case .backup: "externaldrive"
     case .presets: "cpu"
     case .people: "person.2"
-    case .hubSettings: "slider.horizontal.3"
+    case .hubSettings, .chatDefaults: "slider.horizontal.3"
+    case .householdRules: "house"
+    case .charts: "chart.xyaxis.line"
     case .programs: "desktopcomputer"
     case .appSettings: "gearshape"
     }
   }
-
-  var shortcut: KeyboardShortcut? { digit.map { KeyboardShortcut(KeyEquivalent($0)) } }
 }
 
 /// Navigation only: every row selects a page, none acts as a button. The daily pages head it with no group name; the
 /// groups below fold, and stay as they were left.
 struct Sidebar: View {
   @Environment(AppModel.self) private var app
-  @SceneStorage("sidebar.hub") private var hubOpen = true
-  @SceneStorage("sidebar.setup") private var setupOpen = true
-  @SceneStorage("sidebar.thisMac") private var macOpen = true
+  let design: SidebarDesign
 
   var body: some View {
     List(selection: Binding(get: { app.place }, set: { if let picked = $0 { app.go(picked) } })) {
-      Section { rows(.daily) }
-      Section(isExpanded: $hubOpen) { rows(.hub) } header: { Text(verbatim: Lines.macGroupHub) }
-      Section(isExpanded: $setupOpen) { rows(.setup) } header: { Text(verbatim: Lines.macGroupSetup) }
-      Section(isExpanded: $macOpen) { rows(.thisMac) } header: { Text(verbatim: Lines.macThisMac) }
+      ForEach(design.groups) { group in
+        if let title = group.title {
+          Fold(id: group.id, title: title) { rows(group.places) }
+        } else {
+          Section { rows(group.places) }
+        }
+      }
     }
     .listStyle(.sidebar)
     .safeAreaInset(edge: .bottom, spacing: 0) { BoardFoot() }
   }
 
-  private func rows(_ group: Place.Group) -> some View {
-    ForEach(Place.allCases.filter { $0.group == group }) { place in
-      Label(place.title, systemImage: place.symbol)
+  private func rows(_ places: [Place]) -> some View {
+    ForEach(places) { place in
+      Label(design.title(place), systemImage: place.symbol)
         .badge(place == .status ? app.summary?.waiting ?? 0 : 0)
         .tag(place)
         .contextMenu {
@@ -90,6 +97,23 @@ struct Sidebar: View {
               .disabled(app.address == nil)
           }
         }
+    }
+  }
+
+  /// A group that folds, kept for the window under the group's own name.
+  private struct Fold<Rows: View>: View {
+    let title: String
+    @ViewBuilder let rows: () -> Rows
+    @SceneStorage private var open: Bool
+
+    init(id: String, title: String, @ViewBuilder rows: @escaping () -> Rows) {
+      self.title = title
+      self.rows = rows
+      _open = SceneStorage(wrappedValue: true, "sidebar." + id)
+    }
+
+    var body: some View {
+      Section(isExpanded: $open) { rows() } header: { Text(verbatim: title) }
     }
   }
 }
@@ -141,7 +165,7 @@ struct Detail: View {
           case .accounts: AccountsScreen()
           case .people: PeopleScreen()
           case .presets: PresetsScreen()
-          case .hubSettings: HubSettingsScreen()
+          case .hubSettings, .chatDefaults, .householdRules, .charts: HubSettingsScreen(place: place).id(place)
           case .backup: BackupScreen()
           default: PageScreen(path: path)
           }
@@ -183,7 +207,7 @@ struct NoBoardPage: View {
       Button { Task { await app.find() } } label: { Text(verbatim: Lines.macFindBoard) }
         .keyboardShortcut(.defaultAction)
         .disabled(app.searching)
-      Button { app.go(.appSettings) } label: { Text(verbatim: Lines.macAppSettings) }
+      Button { app.go(.appSettings) } label: { Text(verbatim: Place.appSettings.title) }
     }
     .navigationTitle(place.title)
   }

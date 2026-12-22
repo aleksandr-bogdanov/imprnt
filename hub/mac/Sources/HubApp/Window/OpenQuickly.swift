@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // Open Quickly (MA14), as in Xcode: a few letters of a chat's, a page's or a Hub setting's name, then Return goes there;
-// a setting opens Hub settings at its row. It only goes
+// a setting opens its page at its row. It only goes
 // somewhere; every press stays in the pages and the menus. Up and Down move through the matches, Escape closes it.
 
 struct OpenQuickly: View {
@@ -70,15 +70,16 @@ struct OpenQuickly: View {
   /// Pages first, then chats, then Hub settings once something is typed, each kept whose name or detail holds every
   /// word typed.
   private var matches: [Target] {
-    let pages = Place.allCases.map { Target(id: "page:" + $0.rawValue, title: $0.title, detail: "", symbol: $0.symbol, place: $0) }
+    let pages = SidebarDesign.current.places.map { Target(id: "page:" + $0.rawValue, title: $0.title, detail: "", symbol: $0.symbol, place: $0) }
     let rows: [ChatRow] = if case .chats(let v)? = app.page(Place.chats.path!).view { v.rows } else { [] }
     let chats = rows.map { r in
       Target(id: r.id, title: r.name, detail: r.person, symbol: r.channel == "telegram" ? "paperplane" : "number", place: .chats, chat: r.chat)
     }
     let settings: [Target] = query.isEmpty ? [] : Place.settingsTabs.flatMap { path -> [Target] in
       guard case .settings(let v)? = app.page(path).view else { return [] }
-      return v.groups.flatMap { g in g.inputs.map { i in
-        Target(id: "setting:" + (i.key ?? i.name), title: i.label, detail: g.title, symbol: Place.hubSettings.symbol, place: .hubSettings, setting: i.key ?? i.name)
+      return v.groups.flatMap { g in g.inputs.filter { ListDesign.current.shows($0.settingKey) }.map { i in
+        let place = SidebarDesign.current.page(group: g.id, key: i.settingKey)
+        return Target(id: "setting:" + i.settingKey, title: i.label, detail: g.title, symbol: place.symbol, place: place, setting: i.settingKey)
       } }
     }
     let words = query.split(separator: " ").map(String.init)

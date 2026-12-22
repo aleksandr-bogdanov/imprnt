@@ -2,6 +2,7 @@
 // Lines.swift (hub/mac/scripts/lines.ts), so the app writes no word of its own (MA10). The Board's lines reach the app
 // already worded, in the API's answers.
 
+import { MAC_DESIGN_LINES } from "./catalog-mac-design.ts";
 import { board, cli, gap, type Entry } from "./entry.ts";
 
 export const MAC_LINES = {
@@ -287,6 +288,10 @@ export const MAC_LINES = {
   // Hub settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
   macShowAdvanced: board("Show advanced settings"),
   macResetToDefault: board("Reset to Default"),
+
+  // The temporary Design Options menu, in debug builds alone: each design under trial by a plain name.
+  macDesignOptions: board("Design Options"),
+  ...MAC_DESIGN_LINES,
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("App"),

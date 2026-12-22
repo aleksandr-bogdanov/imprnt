@@ -113,8 +113,10 @@ struct BackupScreen: View {
           Text(verbatim: settings.title)
         }
       }
+      if SidebarDesign.current.holdsSettings(.backup) { SettingsSections(place: .backup) }
     }
     .formStyle(.grouped)
+    .readsSettings(if: SidebarDesign.current.holdsSettings(.backup))
   }
 
   @ViewBuilder private func destination(_ view: BackupView, model: PageModel) -> some View {

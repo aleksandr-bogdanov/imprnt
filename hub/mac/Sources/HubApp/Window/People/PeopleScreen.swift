@@ -22,7 +22,7 @@ struct PeopleScreen: View {
     let people = (view?.people ?? []).sorted(using: kept.order)
     let selected = people.first { selection.count == 1 && selection.contains($0.id) }
     Group {
-      if let view { table(view: view, people: people, model: model) } else { PageContent(model: model) }
+      if let view { table(view: view, people: people, model: model).settingsBelow(.people) } else { PageContent(model: model) }
     }
     .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: model) }
     .modifier(AskFirst(model: model))

@@ -40,7 +40,7 @@ struct MachinesScreen: View {
       if let view {
         VStack(spacing: 0) {
           if !view.joins.isEmpty { Joins(title: view.joinsTitle, joins: view.joins, model: model) }
-          table(view: view, machines: machines, model: model)
+          table(view: view, machines: machines, model: model).settingsBelow(.machines)
         }
       } else {
         PageContent(model: model)

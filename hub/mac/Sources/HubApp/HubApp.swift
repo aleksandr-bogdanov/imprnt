@@ -15,7 +15,12 @@ import SwiftUI
         .environment(app)
     }
     .defaultSize(width: 1180, height: 760)
-    .commands { HubCommands(app: app) }
+    .commands {
+      HubCommands(app: app)
+      #if DEBUG || DESIGN_OPTIONS
+      DesignOptions()
+      #endif
+    }
 
     // A chat in a window of its own, by the chat's id, so two can sit side by side; the Mac opens them again at launch.
     WindowGroup(id: ChatWindow.id, for: Int.self) { $chat in
@@ -96,6 +101,7 @@ struct HubCommands: Commands {
   @FocusedValue(\.hubChatsSort) private var chatsSort
   @FocusedValue(\.hubFilter) private var filter
   @Environment(\.openWindow) private var openWindow
+  @AppStorage(SidebarDesign.key) private var design = SidebarDesign.today
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
@@ -139,9 +145,9 @@ struct HubCommands: Commands {
     }
 
     CommandMenu(Lines.macGoMenu) {
-      ForEach(Place.allCases) { place in
-        Button(place.title) { app.go(place); app.showWindow() }
-          .keyboardShortcut(place.shortcut)
+      ForEach(design.places) { place in
+        Button(design.title(place)) { app.go(place); app.showWindow() }
+          .keyboardShortcut(design.digit(place).map { KeyboardShortcut(KeyEquivalent($0)) })
       }
       Divider()
       Button(Lines.macOpenQuickly) { app.quickly = true; app.showWindow() }

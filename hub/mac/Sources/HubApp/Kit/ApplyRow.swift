@@ -82,7 +82,7 @@ struct ApplyRow: View {
   /// The setting's name, with a small spinner beside it while it applies.
   private func label(busy: Bool) -> some View {
     HStack(spacing: 6) {
-      Text(verbatim: input.label)
+      RowName(name: input.label)
       if busy { ProgressView().controlSize(.small) }
     }
   }

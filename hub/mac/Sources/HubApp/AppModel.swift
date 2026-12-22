@@ -304,7 +304,8 @@ struct Waiting: Identifiable {
   func native(_ path: String) -> Bool { Place(board: path)?.native == true }
 
   /// Picks a page in the window; its first read is an opening. Chats keeps the chat selected, as Mail keeps a message.
-  func go(_ place: Place) {
+  func go(_ picked: Place) {
+    let place = SidebarDesign.current.shown(picked)
     self.place = place
     if place.native { for path in place.paths { page(path).opened = true } }
   }

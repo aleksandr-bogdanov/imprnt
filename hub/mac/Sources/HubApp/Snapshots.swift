@@ -40,7 +40,10 @@ import SwiftUI
     /// The words in Chats' filter, its Messages scope picked.
     var search: String? = nil
     /// The page's own kept choices, such as Hub settings' Common or All.
-    var defaults: [String: Bool] = [:]
+    var defaults: [String: Any] = [:]
+    /// The setting its page scrolls to, and whether the picture is drawn dark as well as light.
+    var setting: String? = nil
+    var dark = true
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -184,6 +187,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
       shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 1130, defaults: ["hubSettings.advanced": true]))
+      shots += structureShots()
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -203,16 +207,18 @@ import SwiftUI
         let split = await checkSplit()
         // A developer check, so it reports in key=value form rather than in the catalog's words.
         print(split.map { "split=failed " + $0 } ?? "split=ok")
+        let structure = await checkStructures()
+        print(structure.map { "structure=failed " + $0 } ?? "structure=ok")
         let search = if case .search(let found) = try page("chats-search") { await checkSearch(found) } else { String?.some("fixture") }
         print(search.map { "search=failed " + $0 } ?? "search=ok")
         let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
         for shot in shots where only?.contains(where: shot.name.hasPrefix) ?? true {
-          for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+          for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] where shot.dark || look == "light" {
             await draw(shot, appearance: appearance, to: out.appendingPathComponent("\(shot.name)-\(look).png"))
           }
         }
         print(out.path)
-        if split != nil || search != nil { exit(1) }
+        if split != nil || structure != nil || search != nil { exit(1) }
         NSApp.terminate(nil)
       }
     } catch {
@@ -230,6 +236,9 @@ import SwiftUI
     app.chatsQuery = shot.search ?? ""
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
+    // A design under trial is this picture's alone, never the next one's or the app's own.
+    defer { for key in [SidebarDesign.key, MarkingDesign.key, ExplainingDesign.key, ListDesign.key] { UserDefaults.standard.removeObject(forKey: key) } }
+    app.setting = shot.setting
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {
@@ -240,7 +249,7 @@ import SwiftUI
     hosting.sceneBridgingOptions = [.toolbars, .title]
     // A sheet is drawn as the sheet it is, at the size it takes; a page in the window's.
     let size = shot.sheet ? hosting.fittingSize : NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+    let window = TallWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: appearance)
@@ -258,6 +267,74 @@ import SwiftUI
 }
 
 extension Snapshots {
+  /// The sidebar's structures and the settings' designs under trial: each alone beside today's, then the recommended
+  /// ones together, dark too.
+  private static func structureShots() -> [Shot] {
+    var shots: [Shot] = []
+    func shot(_ name: String, _ place: Place, height: CGFloat? = nil, advanced: Bool = false, sidebar: SidebarDesign = .today, marking: MarkingDesign = .today,
+              explaining: ExplainingDesign = .today, list: ListDesign = .today, setting: String? = nil, dark: Bool = false) {
+      shots.append(Shot(name: "structure-" + name, place: place, height: height,
+                        defaults: ["hubSettings.advanced": advanced, SidebarDesign.key: sidebar.rawValue, MarkingDesign.key: marking.rawValue, ExplainingDesign.key: explaining.rawValue, ListDesign.key: list.rawValue],
+                        setting: setting, dark: dark))
+    }
+    for d in SidebarDesign.allCases {
+      for place in d.places where d.holdsSettings(place) { shot("A-\(d.rawValue)-\(place.rawValue)", place, height: place == .backup ? 1700 : 1130, sidebar: d) }
+    }
+    for m in MarkingDesign.allCases { shot("B-\(m.rawValue)", .hubSettings, height: m == .foot ? 4600 : 2300, advanced: true, marking: m) }
+    shot("B-fold-opened", .hubSettings, height: 1130, marking: .fold, setting: "historyHours")
+    for e in ExplainingDesign.allCases { shot("C-\(e.rawValue)", .hubSettings, height: 1700, explaining: e) }
+    if let tab = AppModel.shared.settingsTabs.first, let vault = tab.view.groups.first(where: { $0.id == "settings:chats:harvest" }) {
+      let rows = vault.inputs.map { SettingsSections.Row(model: tab.model, form: vault, input: $0, readOnly: false) }
+      shots.append(Shot(name: "structure-C-button-opened", view: AnyView(SectionHelp(title: vault.title, intro: SettingTrial.intros[vault.id], rows: rows)), dark: false, sheet: true))
+    }
+    for l in ListDesign.allCases {
+      shot("D-\(l.rawValue)", .hubSettings, height: 1700, list: l)
+      shot("D-\(l.rawValue)-advanced", .hubSettings, height: 4400, advanced: true, list: l)
+    }
+    for place in [Place.chatDefaults, .householdRules] {
+      for advanced in [false, true] {
+        shot("recommended-\(place.rawValue)" + (advanced ? "-advanced" : ""), place, height: advanced ? 3000 : 1700, advanced: advanced,
+             sidebar: .recommended, marking: .recommended, explaining: .recommended, list: .recommended, dark: true)
+      }
+    }
+    return shots
+  }
+
+  /// The structures switched in one live window as Design Options switches them: every page of each opens under its
+  /// name there, and the page shown stays the nearest the next one has. What went wrong, or nil.
+  static func checkStructures() async -> String? {
+    let app = AppModel.shared
+    let defaults = UserDefaults.standard
+    let hosting = NSHostingView(rootView: MainWindow().environment(app))
+    hosting.sceneBridgingOptions = [.toolbars, .title]
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = hosting
+    window.setContentSize(size)
+    window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+    app.chat = nil
+    app.place = .hubSettings
+    window.orderFrontRegardless()
+    defer { window.close(); defaults.removeObject(forKey: SidebarDesign.key); app.place = .status }
+    func settle() async { try? await Task.sleep(for: .milliseconds(400)) }
+    await settle()
+    for design in SidebarDesign.allCases + [.today] {
+      let before = app.place!
+      defaults.set(design.rawValue, forKey: SidebarDesign.key)
+      await settle()
+      if app.place != design.shown(before) { return "structure=\(design) from=\(before) shown=\(app.place?.rawValue ?? "none")" }
+      for place in design.places {
+        app.go(place)
+        await settle()
+        if app.place != place || window.title != design.title(place) { return "structure=\(design) page=\(place) title=\(window.title)" }
+      }
+      // Left on a page of settings, which the next structure may name or divide otherwise.
+      app.go(design.places.last { $0.path?.hasPrefix("/settings/household") == true } ?? .hubSettings)
+      await settle()
+    }
+    return nil
+  }
+
   /// Chats in one live window: the inspector hidden and shown again and again, and the page left for Status and back.
   /// At the usual width the window keeps its width throughout. At its least width, showing the inspector widens it at
   /// most once, to the least it can be with the inspector, and never again however often it comes back. What went
@@ -342,6 +419,11 @@ extension Snapshots {
     await settle(800)
     return app.chat == hit.chatId ? nil : "picked=\(hit.chatId) shown=\(app.chat.map(String.init) ?? "none")"
   }
+}
+
+/// A window as tall as its picture asks: a titled one is otherwise cut to the screen when it is ordered in.
+private final class TallWindow: NSWindow {
+  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 /// The window as the window server composed it: a view's own drawing leaves out what SwiftUI hands straight to layers,
