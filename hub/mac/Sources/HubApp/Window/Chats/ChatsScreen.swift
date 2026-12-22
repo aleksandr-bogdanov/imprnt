@@ -4,15 +4,15 @@ import SwiftUI
 
 // Chats as Mail shows mail (MA24): the window's split in three, the sidebar, the list of chats and the selected chat's
 // conversation, with the chat's inspector on the window's trailing edge. The window's title is the chat's name and its
-// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. The toolbar's search finds chats
-// by name, or with its Messages scope the messages of every chat. Command-F is the Edit menu's Find, which opens
+// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. The search on top of the list
+// finds chats by name, or with its Messages scope the messages of every chat. Command-F is the Edit menu's Find, which opens
 // the conversation's find bar when it has the keyboard, and Find in the chat's More menu opens it from anywhere; the
 // Edit menu's Filter puts the keyboard in the list's search.
 
 struct ChatsScreen<Sidebar: View>: View {
   @Environment(AppModel.self) private var app
   @State private var handle = ConversationHandle()
-  @FocusState private var filtering: Bool
+  @State private var search = ListSearchHandle()
   let sidebar: Sidebar
 
   var body: some View {
@@ -28,19 +28,17 @@ struct ChatsScreen<Sidebar: View>: View {
         else if list.view == nil { PageContent(model: list) }
         else { ChatsList(model: list, query: app.chatsQuery, handle: handle) }
       }
-      .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
+      .safeAreaInset(edge: .top, spacing: 0) {
+        VStack(spacing: 0) {
+          ListSearch(handle: search)
+          OutageBanner(model: list)
+        }
+      }
       .modifier(AskFirst(model: list))
       .readsAgain(list)
       // The window's title, which a three-way split shows over the list.
       .navigationTitle(view?.name ?? Place.chats.title)
       .navigationSubtitle(view?.state.line ?? "")
-      .searchable(text: Bindable(app).chatsQuery, placement: .toolbar,
-                  prompt: Text(verbatim: app.chatsScope == .messages ? Lines.macSearchMessagesPrompt : Lines.macSearchChatsPrompt))
-      .searchScopes(Bindable(app).chatsScope) {
-        Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
-        Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
-      }
-      .modifier(FilterFocus(focused: $filtering))
       // Until dragged, a name of about twenty letters and its time; never less than about fifteen and a time.
       .navigationSplitViewColumnWidth(min: 220, ideal: 300, max: 640)
     } detail: {
@@ -59,24 +57,13 @@ struct ChatsScreen<Sidebar: View>: View {
       .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
     }
     .focusedSceneValue(\.hubChat, chat.flatMap { model in view.map { ChatCommands(model: model, view: $0, handle: handle) } })
-    .focusedSceneValue(\.hubFilter, FilterFocus.can ? { filtering = true } : nil)
+    .focusedSceneValue(\.hubFilter, { search.focus() })
   }
 }
 
 extension FocusedValues {
   /// Puts the keyboard in the list's filter, for the Edit menu's Filter (Option-Command-F), as Mail's Mailbox Search.
   @Entry var hubFilter: (() -> Void)?
-}
-
-/// The list's filter as the keyboard's place: the Mac's own search focus, which macOS 15 brought.
-private struct FilterFocus: ViewModifier {
-  let focused: FocusState<Bool>.Binding
-
-  static var can: Bool { if #available(macOS 15, *) { true } else { false } }
-
-  func body(content: Content) -> some View {
-    if #available(macOS 15, *) { content.searchFocused(focused) } else { content }
-  }
 }
 
 /// The chat's presses in the toolbar: the one its state calls for (Stop, Resume, Reopen or Reconnect) with its name,
