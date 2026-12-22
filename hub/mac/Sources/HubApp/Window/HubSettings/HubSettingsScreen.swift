@@ -57,6 +57,13 @@ private struct SettingsForm: View {
   let status: PageModel
   @Binding var advanced: Bool
   let query: String
+  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
+
+  /// Progress in chat in the design under trial, its tuning after it; while a search filters rows, the rows are plain.
+  private func pictured(_ part: Part) -> ProgressForm? {
+    guard progress != .today, query.isEmpty, part.id == "settings:chats:card", let row = part.rows.first else { return nil }
+    return ProgressForm(app: app, model: row.model, form: row.form)
+  }
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
@@ -113,17 +120,21 @@ private struct SettingsForm: View {
           }
         }
         ForEach(parts) { part in
+          let pictures = pictured(part)
           Section {
-            ForEach(part.rows) { row in
+            if let pictures {
+              ProgressRows(design: progress, form: pictures).disabled(part.rows[0].readOnly)
+            }
+            ForEach(part.rows.filter { pictures == nil || ProgressScene.Setting(rawValue: $0.id) == nil }) { row in
               ApplyRow(model: row.model, form: row.form, input: row.input)
                 .disabled(row.readOnly)
                 .id("setting-" + row.id)
             }
             if part.grafana { Grafana(status: status) }
           } header: {
-            Text(verbatim: part.title)
+            Text(verbatim: part.title).id("section-" + part.id)
           } footer: {
-            if let about = part.about { Text(verbatim: about).foregroundStyle(.secondary) }
+            if let about = pictures.flatMap(progress.note) ?? part.about { Text(verbatim: about).foregroundStyle(.secondary) }
           }
         }
         ForEach(tabs, id: \.1.tab) { model, view in
@@ -150,7 +161,9 @@ private struct SettingsForm: View {
       .onChange(of: app.setting.flatMap { key in parts.contains { $0.rows.contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
         guard let key else { return }
         Task { @MainActor in
-          withAnimation { proxy.scrollTo("setting-" + key, anchor: .center) }
+          // Drawn as pictures, the settings of Progress in chat are one block: its heading comes to the top.
+          let block = progress != .today && query.isEmpty && ProgressScene.Setting(rawValue: key) != nil
+          withAnimation { block ? proxy.scrollTo("section-settings:chats:card", anchor: .top) : proxy.scrollTo("setting-" + key, anchor: .center) }
           app.setting = nil
         }
       }

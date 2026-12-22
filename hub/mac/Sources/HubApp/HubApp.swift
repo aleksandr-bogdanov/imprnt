@@ -15,7 +15,12 @@ import SwiftUI
         .environment(app)
     }
     .defaultSize(width: 1180, height: 760)
-    .commands { HubCommands(app: app) }
+    .commands {
+      HubCommands(app: app)
+      #if DEBUG || DESIGN_OPTIONS
+      DesignOptions()
+      #endif
+    }
 
     // A chat in a window of its own, by the chat's id, so two can sit side by side; the Mac opens them again at launch.
     WindowGroup(id: ChatWindow.id, for: Int.self) { $chat in

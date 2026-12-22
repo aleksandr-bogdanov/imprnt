@@ -169,6 +169,7 @@ private struct ChatSettings: View {
   /// The preset being added from the chat's menu, and where its preset lands once added.
   @State private var adding: AgentsView.Add?
   @State private var landed: ((String) -> Void)?
+  @AppStorage(ProgressDesign.key) private var design = ProgressDesign.today
 
   var body: some View {
     Form {
@@ -193,7 +194,13 @@ private struct ChatSettings: View {
         }
       }
       if let progress = view.progress {
-        Section { rows(progress) } header: { Text(verbatim: Lines.macSectionStatusInChat) }
+        Section {
+          if design.inInspector == .today {
+            rows(progress)
+          } else {
+            ProgressRows(design: design.inInspector, form: ProgressForm(app: app, model: model, form: progress), chatPlatform: platform, narrow: true)
+          }
+        } header: { Text(verbatim: Lines.macSectionStatusInChat) }
       }
     }
     .formStyle(.grouped)
@@ -202,6 +209,12 @@ private struct ChatSettings: View {
         AddPresetSheet(model: app.page("/settings/agents"), add: add) { id in if let id { landed?(id) } }
       }
     }
+  }
+
+  /// The chat's platform, as the chats list names it; Discord until the list is read.
+  private var platform: ProgressScene.Platform {
+    let chats: ChatsView? = if case .chats(let v)? = app.page(Place.chats.path!).view { v } else { nil }
+    return chats?.rows.first { $0.chat == view.chat }?.platform.hasPrefix(Lines.macTelegram) == true ? .telegram : .discord
   }
 
   /// The agent's row: its preset menu ends with New Preset.
