@@ -842,7 +842,7 @@
           "format": "table",
           "rawQuery": true,
           "editorMode": "code",
-          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", sent_at as \"{{t:gfColSent}}\", status as \"{{t:gfColStatus}}\", to_hub_s as \"{{t:gfColToReachTheHubInSeconds}}\", waited_s as \"{{t:gfColWaitInSeconds}}\", board_path from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by waited_s desc limit 20"
+          "rawSql": "select chat as \"{{t:gfColChat}}\", person as \"{{t:gfColPerson}}\", sent_at as \"{{t:gfColSent}}\", status as \"{{t:gfColStatus}}\", to_hub_s as \"{{t:gfColToReachTheHubInSeconds}}\", to_ack_s as \"{{t:gfColToAckInSeconds}}\", to_start_s as \"{{t:gfColToStartInSeconds}}\", waited_s as \"{{t:gfColWaitInSeconds}}\", board_path from hub_v1_answers where $__timeFilter(sent_at) and ('__all__' in ($person) or person in ($person)) and ('__all__' in ($chat) or chat in ($chat)) and ('__all__' in ($machine) or machine in ($machine)) order by waited_s desc limit 20"
         }
       ],
       "fieldConfig": {

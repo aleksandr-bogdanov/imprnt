@@ -174,6 +174,8 @@ export const GRAFANA_LINES = {
   gfColSent: board("Sent"),
   gfColStatus: board("Status"),
   gfColToReachTheHubInSeconds: board("Delivery time in seconds"),
+  gfColToAckInSeconds: board("Acknowledgement in seconds"),
+  gfColToStartInSeconds: board("Start in seconds"),
   gfOpenOnBoard: board("Open on the Board"),
   gfSpeedUnanswered: board("Unanswered"),
   gfSpeedUnansweredAbout: board("Messages still waiting or never answered, oldest first; click a chat name to open the message on the Board."),

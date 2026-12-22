@@ -117,7 +117,7 @@ Chart kinds: **bars** and **lines** over time, **dots** (one per event over time
 | Daily messages per person | bars | each person's messages |
 | Delivery time by platform | lines | the platform's delay before the Hub had the message |
 | Per chat, Per person | table | answers with time to ack, start and delivered, typical, p95 and p99 |
-| Slowest answers, Not answered | table | the longest waits and the messages never answered, each opening on the Board |
+| Slowest answers, Not answered | table | the longest waits, each with when it was acknowledged and started, and the messages never answered, each opening on the Board |
 
 - **Spending**: what turns cost and the tokens they used. ✅ `GF27`
 
