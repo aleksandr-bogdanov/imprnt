@@ -2,6 +2,8 @@ import { afterEach, expect, test } from "bun:test";
 import { doneAll } from "../test-home.ts";
 import { request } from "./lifecycle.ts";
 import { chatNamed, household, ownTurn, press, read, tool, until } from "./test-lifecycle.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -37,7 +39,7 @@ for (const kind of ["retry", "reconnect", "delete"] as const) for (const audit o
       const row = await chatNamed(h, "Recipes");
       return kind === "delete" ? !row : kind === "retry" ? row?.state === "open" : row?.gone_at === null;
     }, 100)).toBe(true);
-    const lines = () => read(h, mara.discord!.place).filter(s => s.includes("never confirmed the channel"));
+    const lines = () => read(h, mara.discord!.place).filter(s => lineLike("lineCreationAbsent").test(s));
     expect(await until(h, () => lines().length === 1)).toBe(true);
     expect(auditReads() - before).toBe(1);
     await h.run(10);
@@ -56,7 +58,7 @@ test("[CH53][X35] a reconnect whose creations keep getting no answer says once t
   await request(h.sql, { chat: chat.id, kind: "reconnect", at: h.t.clock.now() });
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.gone_at === null, 150)).toBe(true);
   expect(h.discord.requests.filter(r => r.method === "POST" && r.path.endsWith("/channels")).length).toBeGreaterThanOrEqual(4);
-  expect(read(h, mara.discord!.place).filter(s => s.includes("never confirmed the channel"))).toHaveLength(1);
+  expect(read(h, mara.discord!.place).filter(s => lineLike("lineCreationAbsent").test(s))).toHaveLength(1);
   expect([...h.discord.channels.values()].filter(c => c.name === "Recipes")).toHaveLength(1);
 }, SLOW);
 
@@ -120,7 +122,7 @@ for (const kind of ["reconnect", "delete"] as const) test(`[CH61][CH53][CH25] ${
   made.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 10n) }];
   if (kind === "delete") await request(h.sql, { chat: chat.id, kind, at: h.t.clock.now() });
   const auditReads = () => h.discord.requests.filter(r => r.path.includes("audit-logs")).length;
-  const text = kind === "reconnect" ? "the bot cannot see the channel it made for it" : "its Discord channel, which stays there because the Hub's bot cannot view it;";
+  const text = kind === "reconnect" ? "the bot cannot see the channel it made for it" : `its Discord channel, which stays there because ${line("reasonDeleteHidden")};`;
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)), 100)).toBe(true);
   const before = auditReads();
   await h.run(20);

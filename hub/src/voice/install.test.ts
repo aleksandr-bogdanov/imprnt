@@ -13,6 +13,7 @@ import { install } from "../install.ts";
 import { shown } from "../install-command.ts";
 import { Deepgram, deepgramApi, PARAKEET_MODEL, Parakeet, recognizerFor, voiceDir } from "./recognizer.ts";
 import { makeNote, prompts } from "./test-voice.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -42,8 +43,8 @@ test("[VN04] the installer offers Parakeet as voice's optional part, in a full i
   expect(parakeetCommands("/hub/voice", "linux", "arm64")).toEqual(parakeetFor("/hub/voice", "linux-aarch64"));
   const t = testHome();
   const no = await t.install(["main", "parakeet", "n"], "voice");
-  expect(no.said).toContain("install: run these commands now? (y/n)");
-  expect(no.said).toContain("install: parakeet was not set up, and nothing was changed for it.");
+  expect(no.said).toContain(line("installVoiceRunAsk"));
+  expect(no.said).toContain(line("installVoiceNotRun", { recognizer: "parakeet" }));
   expect(t.runner.ran).toEqual([]);
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
   // The full install, its settings and household steps answered with nothing, offers the voice part last. Its run is a
@@ -53,11 +54,11 @@ test("[VN04] the installer offers Parakeet as voice's optional part, in a full i
   const expected = [brew ? ["brew", "install", "ffmpeg"] : ["sudo", "apt-get", "install", "--yes", "ffmpeg"], ...parakeetFor(voiceDir(t.home), build)];
   if (process.arch === "arm64") expect(t.runner.ran).toEqual(expected);
   for (const c of t.runner.ran) expect(yes.said).toContain(`  ${shown(c)}`);
-  expect(yes.said).toContain("install: voice notes are transcribed by parakeet now.");
+  expect(yes.said).toContain(line("installVoiceSet", { recognizer: "parakeet" }));
   expect(readSettings(t.home.settings).settings.recognizer).toBe("parakeet");
   const ran = t.runner.ran.length;
   const again = await t.install(["main"], "voice");
-  expect(again.said).toContain("install: voice notes are already transcribed by parakeet.");
+  expect(again.said).toContain(line("installVoiceSame", { recognizer: "parakeet" }));
   expect(t.runner.ran.length).toBe(ran);
 }, SLOW);
 
@@ -74,17 +75,17 @@ test("[VN04] with IMPRNT_HUB_FAKES=1 Deepgram is reached only through a fake on 
   writeFileSync(join(t.home.root, FAKE_PLATFORMS), JSON.stringify({}));
   const r = recognizerFor(t.home, t.programs, { ...readSettings(t.home.settings).settings, recognizer: "deepgram" }, t.work) as Deepgram;
   expect(r.api).toBeNull();
-  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: "no test Deepgram server is configured on this machine, so nothing was sent" });
+  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: line("causeNoFakeDeepgram") });
 });
 
 test("[VN04] the installer sets up Deepgram with its key, kept in the Hub's keys for this account only; with no answer it sets nothing up", async () => {
   const t = testHome();
   symlinkSync(realpathSync(Bun.which("ffmpeg")!), join(t.bin, "ffmpeg"));
   const none = await t.install(["main"], "voice");
-  expect(none.said).toContain("install: no recognizer was set up. Voice notes ask the person to type. Run the voice stage later to set one up.");
+  expect(none.said).toContain(line("installVoiceNone"));
   const r = await t.install(["main", "deepgram", "dg-test-key-42"], "voice");
   expect(t.runner.ran).toEqual([]);
-  expect(r.said).toContain("install: voice notes are transcribed by deepgram now.");
+  expect(r.said).toContain(line("installVoiceSet", { recognizer: "deepgram" }));
   // Yes or no about the key, so a failing test never prints it.
   expect(readFileSync(join(t.home.keys, "deepgram"), "utf8") === "dg-test-key-42\n").toBe(true);
   expect(statSync(join(t.home.keys, "deepgram")).mode & 0o777).toBe(0o600);
@@ -107,7 +108,7 @@ test("[IH24][VN04] a recognizer the install could not save leaves voice not set 
   }, "voice");
   expect(code).toBe(2);
   expect(said.some((l) => l.startsWith("install: Voice messages was not changed:"))).toBe(true);
-  expect(said.join("\n")).not.toContain("nothing changed");
+  expect(said.join("\n")).not.toContain(line("installNothingChanged"));
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
 }, SLOW);
 
@@ -122,7 +123,7 @@ test("[X27][VN04] the installer asks for the Deepgram key with its terminal echo
   }, "voice");
   expect(code).toBe(0);
   // Only the key is hidden: the other answers stay visible as they are typed.
-  expect(Object.keys(secret).filter((q) => secret[q])).toEqual(["install: paste the Deepgram key; it is kept in the Hub's keys folder, readable by this account only:"]);
+  expect(Object.keys(secret).filter((q) => secret[q])).toEqual([line("installVoiceKeyAsk")]);
   expect(Object.keys(secret)).toHaveLength(3);
 }, SLOW);
 
@@ -175,7 +176,7 @@ test("[VN04] Deepgram out of the box: its pre-recorded API gets each piece as a 
     h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
     await h.run(4);
     expect(heard.map((x) => ({ ...x, auth: x.auth === "Token dg-test-key-42" }))).toEqual([{ path: "/v1/listen", model: "nova-2", auth: true, type: "audio/wav", riff: "RIFF" }]);
-    expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] pick up the parcel");
+    expect(prompts(h)[0]).toContain(line("agentVoiceWords", { words: "pick up the parcel" }));
   } finally { server.stop(true); }
 }, SLOW);
 
@@ -194,7 +195,7 @@ test("[VN04] Parakeet on the household's machine: sherpa-onnx's program runs wit
   const given = readFileSync(args, "utf8").trim().split("\n");
   expect(given.slice(0, 5)).toEqual([`--encoder=${model}/encoder.int8.onnx`, `--decoder=${model}/decoder.int8.onnx`, `--joiner=${model}/joiner.int8.onnx`, `--tokens=${model}/tokens.txt`, "--model-type=nemo_transducer"]);
   expect(given[5]).toEndWith("/piece.wav");
-  expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] water the tomatoes");
+  expect(prompts(h)[0]).toContain(line("agentVoiceWords", { words: "water the tomatoes" }));
 }, SLOW);
 
 test("[VN04][IH24] the voice part writes nothing through a link: a key file or a program folder behind one leaves voice not set up, the install exiting 2 and never saying nothing changed, and Parakeet writes no piece into a work folder that is a link", async () => {
@@ -207,22 +208,22 @@ test("[VN04][IH24] the voice part writes nothing through a link: a key file or a
   symlinkSync(join(outside, "keep.txt"), join(t.home.keys, "deepgram"));
   const dg = await t.install(["main", "deepgram", "dg-test-key-42"], "voice");
   expect(dg.code).toBe(2);
-  expect(dg.said).toContain(`install: ${join(t.home.keys, "deepgram")} is behind a link, so voice notes were not set up.`);
-  expect(dg.said.join("\n")).not.toContain("nothing changed");
+  expect(dg.said).toContain(line("installVoiceBehindLink", { path: join(t.home.keys, "deepgram") }));
+  expect(dg.said.join("\n")).not.toContain(line("installNothingChanged"));
   expect(readFileSync(join(outside, "keep.txt"), "utf8")).toBe("keep\n");
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
   mkdirSync(dirname(voiceDir(t.home)), { recursive: true });
   symlinkSync(outside, voiceDir(t.home));
   const pk = await t.install(["main", "parakeet", "y"], "voice");
   expect(pk.code).toBe(2);
-  expect(pk.said).toContain(`install: ${voiceDir(t.home)} is behind a link, so voice notes were not set up.`);
-  expect(pk.said.join("\n")).not.toContain("nothing changed");
+  expect(pk.said).toContain(line("installVoiceBehindLink", { path: voiceDir(t.home) }));
+  expect(pk.said.join("\n")).not.toContain(line("installNothingChanged"));
   // A whole install goes on past it to its other steps and ends saying a part was not set up.
   const whole = await t.install(["main", "", "", "parakeet"]);
   expect(whole.code).toBe(2);
-  expect(whole.said).toContain(`install: ${voiceDir(t.home)} is behind a link, so voice notes were not set up.`);
-  expect(whole.said).toContain("install: the rest is in place, but the parts that failed above were not set up. Run the install again once they are fixed.");
-  expect(whole.said.join("\n")).not.toContain("nothing changed");
+  expect(whole.said).toContain(line("installVoiceBehindLink", { path: voiceDir(t.home) }));
+  expect(whole.said).toContain(line("installPartly"));
+  expect(whole.said.join("\n")).not.toContain(line("installNothingChanged"));
   expect(t.runner.ran).toEqual([]);
   const work = join(t.root, "work-link");
   symlinkSync(outside, work);

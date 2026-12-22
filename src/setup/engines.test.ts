@@ -17,6 +17,7 @@ import { PassThrough } from "node:stream";
 import { home } from "../vault/locate.ts";
 import { commandFor, connectEngines, ENGINE_PROGRAMS, ENGINES, onPath } from "./engines.ts";
 import { setup } from "./setup.ts";
+import { line } from "../text/catalog.ts";
 
 let box: Sandbox;
 beforeEach(() => { box = sandbox(); });
@@ -28,8 +29,8 @@ const NODE = () => join(box.bin, process.platform === "win32" ? "node.EXE" : "no
 const installed = () => join(box.s.home, ".local", "share", "imprnt", "imprnt.mjs");
 const desktopDir = () => process.platform === "win32" ? join(box.env.APPDATA!, "Claude") : process.platform === "darwin" ? join(box.s.home, "Library", "Application Support", "Claude") : join(box.s.home, ".config", "Claude");
 const lines = (out: string) => out.trim().split("\n");
-const CONNECTED = (name: string) => `connected ${name}: its sessions in every folder now reach your vault.`;
-const GEMINI = "connected Gemini CLI: its sessions in the folders you trust in Gemini now reach your vault.";
+const CONNECTED = (name: string) => line("connected", { engine: name });
+const GEMINI = line("connectedGemini");
 
 test("[SU25] the engine programs are every program setup looks for on the PATH", () => {
   const home = join(box.s.root, "bare-home");
@@ -50,7 +51,7 @@ test("[SU25][SU17][X33] one line per engine sets core up: it asks nothing, makes
   const r = box.cli(["setup", "claude-code"]);
   expect(r.code).toBe(0);
   const vault = join(box.s.home, "imprnt");
-  expect(lines(r.out)[0]).toBe(`made your vault at ${vault}: a git repository, locked to you, with a README that says what goes where.`);
+  expect(lines(r.out)[0]).toBe(line("newVault", { folder: vault }));
   expect(lines(r.out).at(-1)).toBe(CONNECTED("Claude Code"));
   expect(box.calls("claude")).toEqual([["mcp", "add", "--scope", "user", "imprnt", "--", NODE(), installed(), "mcp"]]);
   expect(readFileSync(installed()).equals(readFileSync(bundle()))).toBe(true);
@@ -86,14 +87,14 @@ test("[SU25] with no engine named and nobody at the keyboard, setup connects eve
 test("[SU25] with no engine found setup says so and how to name one; a named engine that is not installed is named and left; an unknown one is refused with the list, before anything is made", () => {
   const none = box.cli(["setup"]);
   expect(none.code).toBe(0);
-  expect(lines(none.out).at(-1)).toBe("found no engine on this machine. Install one, or name one: npx -y imprnt setup {engine}, where {engine} is one of claude-code, claude-desktop, codex, cursor, gemini, opencode.");
+  expect(lines(none.out).at(-1)).toBe(line("noEngine", { engine: "{engine}", engines: "claude-code, claude-desktop, codex, cursor, gemini, opencode" }));
   const missing = box.cli(["setup", "gemini"]);
-  expect(lines(missing.out).at(-1)).toBe("Gemini CLI is not installed on this machine, so it was not connected.");
+  expect(lines(missing.out).at(-1)).toBe(line("notInstalled", { engine: "Gemini CLI" }));
   box.s.done();
   box = sandbox();
   const bad = box.cli(["setup", "chatgpt"]);
   expect(bad.code).toBe(2);
-  expect(bad.err).toBe("chatgpt is not an engine setup knows. Name one of claude-code, claude-desktop, codex, cursor, gemini, opencode. [UNKNOWN_ENGINE]\n");
+  expect(bad.err).toBe(`${line("unknownEngine", { engine: "chatgpt", engines: "claude-code, claude-desktop, codex, cursor, gemini, opencode" })} [UNKNOWN_ENGINE]\n`);
   expect(existsSync(join(box.s.home, "imprnt"))).toBe(false);
 });
 
@@ -107,7 +108,7 @@ test("[SU25] with a person at the keyboard setup asks with the checklist: each k
   // Down twice to Codex, Space unticks it, Enter: one chunk, as a fast typist or a paste sends it.
   keys.write("\u001b[B\u001b[B \r");
   const chosen = await asked;
-  expect(drawn[0]).toBe("Connect your vault to these engines. The ones found on this machine are ticked: > [x] Claude Code, [ ] Claude Desktop, [x] Codex, [ ] Cursor, [ ] Gemini CLI, [ ] OpenCode. Space ticks or unticks, Enter connects.");
+  expect(drawn[0]).toBe(line("checklist", { checklist: "> [x] Claude Code, [ ] Claude Desktop, [x] Codex, [ ] Cursor, [ ] Gemini CLI, [ ] OpenCode" }));
   if (!Array.isArray(chosen)) throw new Error(String(chosen));
   expect(chosen.map((e) => e.id)).toEqual(["claude-code"]);
   const c = connectEngines(chosen, env, { command: NODE(), args: [installed(), "mcp"] });
@@ -126,8 +127,8 @@ test("[SU05] setup run again says how many notes it found, connects engines inst
   box.stub("gemini");
   const r = box.cli(["setup"]);
   expect(r.code).toBe(0);
-  expect(lines(r.out)).toContain(`found your vault at ${vault}: 1 notes, left untouched.`);
-  expect(lines(r.out).slice(-2)).toEqual(["Claude Code already reaches your vault, left as it is.", GEMINI]);
+  expect(lines(r.out)).toContain(line("existingVault", { folder: vault, n: "1" }));
+  expect(lines(r.out).slice(-2)).toEqual([line("alreadyConnected", { engine: "Claude Code" }), GEMINI]);
   expect(box.calls("claude").length).toBe(1);
   expect(box.calls("gemini")).toEqual([["mcp", "add", "--scope", "user", "imprnt", NODE(), installed(), "mcp"]]);
   expect(readFileSync(claudeFile).equals(entry)).toBe(true);
@@ -144,10 +145,10 @@ test("[SU17][SU05] a desktop app gets core's server in its settings file with fu
   expect(r.code).toBe(2);
   const j = JSON.parse(readFileSync(file, "utf8"));
   expect(j).toEqual({ theme: "dark", mcpServers: { other: { command: "/x/other" }, imprnt: { command: NODE(), args: [installed(), "mcp"] } } });
-  expect(lines(r.out).slice(-2)).toEqual([CONNECTED("Claude Desktop"), `${join(box.s.home, ".cursor", "mcp.json")} does not parse as JSON, so Cursor was not connected. Fix that file, then run setup again. [ENGINE_FILE]`]);
+  expect(lines(r.out).slice(-2)).toEqual([CONNECTED("Claude Desktop"), `${line("engineFileUnread", { file: join(box.s.home, ".cursor", "mcp.json"), engine: "Cursor" })} [ENGINE_FILE]`]);
   expect(readFileSync(join(box.s.home, ".cursor", "mcp.json"), "utf8")).toBe("{ not json");
   const again = box.cli(["setup", "claude-desktop"]);
-  expect(lines(again.out).at(-1)).toBe("Claude Desktop already reaches your vault, left as it is.");
+  expect(lines(again.out).at(-1)).toBe(line("alreadyConnected", { engine: "Claude Desktop" }));
   expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(j);
 });
 
@@ -158,7 +159,7 @@ test("[SU05] a desktop app's settings file holding comments is refused and left 
   writeFileSync(file, mine);
   const r = box.cli(["setup", "cursor"]);
   expect(r.code).toBe(2);
-  expect(lines(r.out).at(-1)).toBe(`${file} does not parse as JSON, so Cursor was not connected. Fix that file, then run setup again. [ENGINE_FILE]`);
+  expect(lines(r.out).at(-1)).toBe(`${line("engineFileUnread", { file: file, engine: "Cursor" })} [ENGINE_FILE]`);
   expect(readFileSync(file, "utf8")).toBe(mine);
 });
 
@@ -219,10 +220,10 @@ test("[SU02] core's install never installs the hub: other hub commands say how t
   expect(s.out).not.toMatch(/hub/i);
   const status = box.cli(["hub", "status"]);
   expect(status.code).toBe(1);
-  expect(status.err).toBe("imprnt Hub is not installed on this machine. The Hub is a product of its own, installed with imprnt hub install. Run that command to get it.\n");
+  expect(status.err).toBe(`${line("hubMissing")}\n`);
   const r = box.cli(["hub", "install"]);
   expect(r.code).toBe(1);
-  expect(r.err).toBe("The Hub did not install. Check npm is available, then run imprnt hub install again.\n");
+  expect(r.err).toBe(`${line("hubInstallFailed")}\n`);
   expect(readdirSync(join(box.s.home, ".local", "share"))).toEqual(["imprnt"]);
 });
 
@@ -244,9 +245,9 @@ test("[VC23] Vault Check reports what each engine kept in its own memory, outsid
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); }
   const words = check(vault, { now: NOW }).findings.filter((f) => f.kind === "model-memory").map((f) => f.words);
   expect(words).toEqual([
-    "Claude Code kept 2 notes in its own memory, outside the vault.",
-    "Codex kept 1 notes in its own memory, outside the vault.",
-    "Gemini CLI kept 2 notes in its own memory, outside the vault.",
+    line("modelMemory", { engine: "Claude Code", count: "2" }),
+    line("modelMemory", { engine: "Codex", count: "1" }),
+    line("modelMemory", { engine: "Gemini CLI", count: "2" }),
   ]);
   for (const [f, text] of Object.entries(files)) expect([f, readFileSync(f, "utf8")]).toEqual([f, text]);
   expect(readdirSync(join(box.s.home, ".claude", "projects", "-work-site", "memory")).sort()).toEqual(["MEMORY.md", "blank.md", "car.md", "dentist.md"]);
@@ -273,12 +274,12 @@ test("[SU05] an existing entry is read in the engine's own format: a Codex table
   const jsonc = join(box.s.home, ".config", "opencode", "opencode.jsonc");
   writeFileSync(jsonc, '{\n  // "imprnt": { "type": "local" },\n  "mcp": { "other": { "type": "local", "command": ["/x/other"] } },\n}\n');
   const r = box.cli(["setup", "codex", "opencode"]);
-  expect(lines(r.out).slice(-2)).toEqual(["Codex already reaches your vault, left as it is.", CONNECTED("OpenCode")]);
+  expect(lines(r.out).slice(-2)).toEqual([line("alreadyConnected", { engine: "Codex" }), CONNECTED("OpenCode")]);
   expect(box.calls("codex")).toEqual([]);
   expect(box.calls("opencode").length).toBe(1);
   writeFileSync(jsonc, `{\n  /* core */ "mcp": { "imprnt": { "type": "local", "command": [${JSON.stringify(NODE())}] } }, // ours\n}\n`);
   rmSync(join(box.s.home, ".config", "opencode", "opencode.json"), { force: true });
-  expect(lines(box.cli(["setup", "opencode"]).out).at(-1)).toBe("OpenCode already reaches your vault, left as it is.");
+  expect(lines(box.cli(["setup", "opencode"]).out).at(-1)).toBe(line("alreadyConnected", { engine: "OpenCode" }));
   expect(box.calls("opencode").length).toBe(1);
 });
 
@@ -298,7 +299,7 @@ test("[SU17][SU05] an entry whose program is gone is left as it is and named wit
   for (const [f, text] of Object.entries(files)) { mkdirSync(dirname(f), { recursive: true }); writeFileSync(f, text); }
   const r = box.cli(["setup"]);
   expect(r.code).toBe(2);
-  const said = (engine: string, program = goneNode) => `${engine}'s imprnt entry starts ${program}, which is gone: remove that entry, then run setup again. [ENTRY_GONE]`;
+  const said = (engine: string, program = goneNode) => `${line("entryGone", { engine: engine, program: program })} [ENTRY_GONE]`;
   expect(lines(r.out).slice(-6)).toEqual([said("Claude Code"), said("Claude Desktop"), said("Codex"), said("Cursor"), said("Gemini CLI", "nodejs"), said("OpenCode")]);
   for (const p of ["claude", "codex", "gemini", "opencode"]) expect(box.calls(p)).toEqual([]);
   for (const [f, text] of Object.entries(files)) expect([f, readFileSync(f, "utf8")]).toEqual([f, text]);
@@ -310,11 +311,11 @@ test("[SU17][SU05] an entry whose program is gone is left as it is and named wit
   writeFileSync(join(opencode, "opencode.jsonc"), `{\n  // ours\n  "mcp": { "servers": { "imprnt": { "type": "local", "command": [${JSON.stringify(NODE())}] } } },\n}\n`);
   writeFileSync(join(box.s.home, ".gemini", "settings.json"), JSON.stringify({ mcpServers: { imprnt: { command: "node" } } }));
   const fine = box.cli(["setup", "opencode", "gemini"]);
-  expect([fine.code, ...lines(fine.out).slice(-2)]).toEqual([0, "OpenCode already reaches your vault, left as it is.", "Gemini CLI already reaches your vault, left as it is."]);
+  expect([fine.code, ...lines(fine.out).slice(-2)]).toEqual([0, line("alreadyConnected", { engine: "OpenCode" }), line("alreadyConnected", { engine: "Gemini CLI" })]);
   expect(box.calls("opencode")).toEqual([]);
   // A Codex command in a TOML form setup does not read, such as a triple-quoted string, is taken as reaching the vault.
   writeFileSync(join(box.s.home, ".codex", "config.toml"), `[mcp_servers.imprnt]\ncommand = """${goneNode}"""\n`);
-  expect(lines(box.cli(["setup", "codex"]).out).at(-1)).toBe("Codex already reaches your vault, left as it is.");
+  expect(lines(box.cli(["setup", "codex"]).out).at(-1)).toBe(line("alreadyConnected", { engine: "Codex" }));
 });
 
 test("[SU17][SU01] on Windows a program is found through PATHEXT, a .cmd one runs through cmd.exe with its arguments quoted, and Claude Desktop's settings sit in APPDATA", () => {

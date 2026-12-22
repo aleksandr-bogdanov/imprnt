@@ -5,6 +5,7 @@ import { blocked } from "./posts.ts";
 import { chatNamed, household, read, startLife, until } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -66,7 +67,7 @@ for (const moved of [false, true]) test(`[CH20][X35] a reopen Discord refuses fo
   if (moved) h.discord.channels.get(chat.place)!.parent_id = h.folders!.chats;
   else await request(h.sql, { chat: chat.id, kind: "reopen", from: mara.discord!.id, at: h.t.clock.now() });
   const where = moved ? chat.place : mara.discord!.place;
-  const text = "Recipes stays archived: Discord refused to unlock or move its channel (Missing Permissions)";
+  const text = `Recipes stays archived: ${line("reasonReopenRefused", { said: "Missing Permissions" })}`;
   expect(await until(h, () => read(h, where).some(s => s.includes(text)))).toBe(true);
   const before = writes(h, chat.place);
   await h.run(35);
@@ -87,7 +88,7 @@ test("[CH25][X35] a delete Discord refuses for good finishes, and its one line s
   const chat = await h.chat(mara.id, "discord", "Recipes");
   denyBot(h, chat.place, MANAGE_CHANNELS);
   await request(h.sql, { chat: chat.id, kind: "delete", at: h.t.clock.now() });
-  const text = "its Discord channel, which stays there because Discord refused to delete it (Missing Permissions)";
+  const text = `its Discord channel, which stays there because ${line("reasonDeleteRefused", { said: "Missing Permissions" })}`;
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   expect(await chatNamed(h, "Recipes")).toBeUndefined();
   expect(h.discord.channels.has(chat.place)).toBe(true);
@@ -109,7 +110,7 @@ for (const kind of ["archive", "reopen"] as const) test(`[CH15][CH20][CH37] ${ki
   const parent = h.discord.channels.get(chat.place)!.parent_id;
   denyBot(h, chat.place, VIEW);
   await request(h.sql, { chat: chat.id, kind, at: h.t.clock.now() });
-  const text = kind === "archive" ? "Its channel did not move, because the bot cannot see it." : "Recipes stays archived: the Hub's bot cannot view its channel in Discord.";
+  const text = kind === "archive" ? "Its channel did not move, because the bot cannot see it." : `Recipes stays archived: ${line("reasonChannelHidden")}.`;
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   expect((await chatNamed(h, "Recipes"))?.state).toBe("archived");
   const before = reads(h, chat.place);
@@ -201,7 +202,7 @@ test("[CH20][CH15][X35] a reopen whose move Discord refuses for Manage Channels 
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))?.state === "archived")).toBe(true);
   denyBot(h, chat.place, MANAGE_CHANNELS);
   await request(h.sql, { chat: chat.id, kind: "reopen", from: mara.discord!.id, at: h.t.clock.now() });
-  const text = "Recipes stays archived: Discord refused to unlock or move its channel (Missing Permissions)";
+  const text = `Recipes stays archived: ${line("reasonReopenRefused", { said: "Missing Permissions" })}`;
   expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes(text)))).toBe(true);
   const before = writes(h, chat.place);
   await h.run(30);
@@ -212,7 +213,7 @@ test("[CH20][CH15][X35] a reopen whose move Discord refuses for Manage Channels 
   expect(h.discord.channels.get(chat.place)!.parent_id).toBe(h.folders!.archive);
   const m = h.discord.write(chat.place, "111", "Can we make soup?")!;
   expect(m).not.toBeNull();
-  expect(await until(h, () => read(h, chat.place).includes("This chat is archived. Reopen it on the Board to talk here."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(line("lineArchivedTelegram")))).toBe(true);
   expect((await h.message(m.id))?.taken).toBe(false);
 }, SLOW);
 

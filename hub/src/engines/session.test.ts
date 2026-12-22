@@ -306,7 +306,7 @@ test("[EN33] OpenCode resumes a conversation only in the folder it was made in: 
   // Another folder is refused (acp/error.ts); its internal session ID and path stay out of the shown reason.
   const elsewhere = await said(d, OPENCODE, { chat: 91, session: a.r.session });
   expect(elsewhere.r.ended).toBe("not-started");
-  expect(elsewhere.r.reason).toBe("the model provider returned an error");
+  expect(elsewhere.r.reason).toBe(line("turnProviderFailed"));
   await d.sessions.end(90);
   const back = await said(d, OPENCODE, { chat: 90, session: a.r.session });
   expect(back.r.text).toBe(`conversation ${a.r.session}: turn 2`);

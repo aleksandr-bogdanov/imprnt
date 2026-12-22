@@ -23,7 +23,7 @@ test("[IG01] scripts save through the CLI, which runs the Save tool's code: the 
   const r = box.cli(["save", "--note", n, "--area", "life", "--message", "The boiler", "--text", "The boiler was serviced on Friday."]);
   expect(r.code).toBe(0);
   const head = gitOut(vault, "rev-parse", "HEAD").trim();
-  expect(r.out.split("\n")[0]).toBe(`saved life/boiler. Undo reverts commit ${head}.`);
+  expect(r.out.split("\n")[0]).toBe(line("saved", { notes: "life/boiler", commit: head }));
   expect(gitOut(vault, "log", "-1", "--format=%s").trim()).toBe("The boiler");
   expect(box.cli(["search", "boiler"]).out).toContain("score ");
   const bad = box.cli(["save", "--note", file("x.md", "---\ntype: note\n---\n\n# X\n"), "--area", "life"]);
@@ -43,19 +43,19 @@ test("[IG38] the CLI takes a source only when it is named: --help and -h write n
   expect(help).toEqual({ code: 0, out: line("saveUsage") + "\n", err: "" });
   const hyphen = box.cli(["save", "--note", n, "--area", "life", "--text", "-x"]);
   expect(hyphen.code).toBe(2);
-  expect(hyphen.err).toBe("--text needs a value after it, and a value never starts with a hyphen. [BAD_ARGUMENTS]\n");
+  expect(hyphen.err).toBe(`${line("needsValue", { word: "--text" })} [BAD_ARGUMENTS]\n`);
   const word = box.cli(["save", n]);
-  expect(word.err).toBe(`${n} is not a word imprnt save knows. It knows: --note, --area, --where, --source, --text, --what, --message, --vault, --help, -h. [BAD_ARGUMENTS]\n`);
+  expect(word.err).toBe(`${line("unknownWord", { word: n, command: "save", words: "--note, --area, --where, --source, --text, --what, --message, --vault, --help, -h" })} [BAD_ARGUMENTS]\n`);
   const two = box.cli(["save", "--note", n, "--area", "life", "--text", "a", "--source", n]);
-  expect(two.err).toBe("a save takes at most one source: give --source or --text once. [BAD_ARGUMENTS]\n");
+  expect(two.err).toBe(`${line("oneSource")} [BAD_ARGUMENTS]\n`);
   expect(commits()).toBe(before);
   const src = box.cli(["save", "--note", n, "--area", "life", "--source", file("talk.txt", "We talked about the car.")]);
   expect(src.code).toBe(0);
   expect(src.out).toMatch(/kept the source at raw\/texts\//);
   const missing = box.cli(["save", "--note", join(box.s.root, "nope.md")]);
-  expect(missing).toEqual({ code: 2, out: "", err: `there is no file at ${join(box.s.root, "nope.md")}. Give the file's full path on this machine. [NOT_FOUND]\n` });
+  expect(missing).toEqual({ code: 2, out: "", err: `${line("fileNotThere", { path: join(box.s.root, "nope.md") })} [NOT_FOUND]\n` });
   const folder = box.cli(["save", "--note", n, "--area", "life", "--source", box.s.root]);
-  expect(folder.err).toBe(`${box.s.root} is a folder, not a file. Name the file itself. [BAD_SOURCE]\n`);
+  expect(folder.err).toBe(`${line("fileIsFolder", { path: box.s.root })} [BAD_SOURCE]\n`);
   expect(commits()).toBe(before + 1);
 });
 
@@ -105,7 +105,7 @@ test("[X02][VC04] imprnt check shows a set number of findings of one kind, 25 un
   const lines = (out: string) => out.split("\n").filter(Boolean);
   const first = lines(box.cli(["check"]).out);
   expect(first.filter((l) => l.endsWith("has no tags, so only its words can find it."))).toHaveLength(25);
-  expect(first.at(-1)).toBe("2 more findings of this kind are not shown.");
+  expect(first.at(-1)).toBe(line("findingsNotShown", { n: "2" }));
   expect(box.cli(["settings", "findingLinesPerKind", "30"]).code).toBe(0);
   const all = lines(box.cli(["check"]).out);
   expect(all.filter((l) => l.endsWith("has no tags, so only its words can find it."))).toHaveLength(27);
@@ -123,14 +123,14 @@ test("[SU16][SU11][SU04] --vault points save, search, check and settings at the 
   expect(box.cli(["save", "--vault", other, "--note", n, "--area", "life"]).code).toBe(0);
   expect(existsSync(join(other, "wiki", "life", "kettle.md")) && !existsSync(join(vault, "wiki", "life", "kettle.md"))).toBe(true);
   expect(box.cli(["search", "--vault", other, "kettle"]).out).toContain("score ");
-  expect(box.cli(["search", "kettle"]).out).toBe("no note matches these words.\n");
+  expect(box.cli(["search", "kettle"]).out).toBe(`${line("noMatch")}\n`);
   writeFileSync(join(other, "wiki", "life", "loose.md"), plain("Loose", `About ${owner}.`, { tags: [] }));
-  expect(box.cli(["check", "--vault", other]).out).toContain("Loose has no tags, so only its words can find it.");
+  expect(box.cli(["check", "--vault", other]).out).toContain(line("untagged", { note: "Loose" }));
   expect(box.cli(["check"]).out).not.toContain("Loose");
   expect(box.cli(["settings", "--vault", other, "rulesLimit", "7000"]).code).toBe(0);
   expect([readSettings(other).rulesLimit, readSettings(vault).rulesLimit]).toEqual([7000, 8000]);
   const inside = box.cli(["mcp", "--vault", join(vault, "wiki")]);
-  expect([inside.code, inside.err]).toEqual([2, `refusing: ${join(vault, "wiki")} is inside the vault at ${vault}. [INSIDE_VAULT]\n`]);
+  expect([inside.code, inside.err]).toEqual([2, `${line("insideVault", { folder: join(vault, "wiki"), vault: vault })} [INSIDE_VAULT]\n`]);
 });
 
 test("[RC02][RC24][RC08] the CLI's search shows each hit with its paragraphs, says when nothing matches, how many more there are and that hits may be partial, and opens a raw record", () => {
@@ -139,12 +139,12 @@ test("[RC02][RC24][RC08] the CLI's search shows each hit with its paragraphs, sa
   const lines = box.cli(["search", "walnut", "--hits", "2"]).out.split("\n").filter(Boolean);
   expect(lines[0]).toMatch(/^score [0-9.]+: life\/walnut-\d$/);
   expect(lines[1]).toMatch(/^    A walnut shelf number \d\. \[\[people\/mara-lind\]\]$/);
-  expect(lines.at(-1)).toBe("1 more notes match. The next batch starts at 2: --next 2.");
-  expect(box.cli(["search", "quokka"]).out).toBe("no note matches these words.\n");
+  expect(lines.at(-1)).toBe(line("moreMatch", { n: "1", next: "2" }));
+  expect(box.cli(["search", "quokka"]).out).toBe(`${line("noMatch")}\n`);
   mkdirSync(join(vault, "wiki", "household"));
   writeFileSync(join(vault, "wiki", "household", "pets.md"), plain("Pets", `A walnut cat. ${MARA}`));
   gitOut(join(vault, "wiki", "household"), "init", "-q");
-  expect(box.cli(["search", "walnut"]).out).toContain("could not read wiki/household, so the hits may be partial.");
+  expect(box.cli(["search", "walnut"]).out).toContain(line("partial", { files: "wiki/household" }));
   mkdirSync(join(vault, "raw", "texts"), { recursive: true });
   writeFileSync(join(vault, "raw", "texts", "2026-11-01-call-abc123.md"), "A call about walnuts.\n");
   expect(box.cli(["search", "--open", "raw/texts/2026-11-01-call-abc123"]).out).toBe("A call about walnuts.\n");
@@ -163,7 +163,7 @@ test("[X22] CLI lines are English whatever the machine's language, and the catal
   const en = box.cli(["check"]);
   const ru = box.cli(["check"], { LANG: "ru_RU.UTF-8", LC_ALL: "ru_RU.UTF-8", LANGUAGE: "ru" });
   expect(ru.out).toBe(en.out);
-  expect(ru.out).toContain("Alpha links people/nobody, which has no note.");
+  expect(ru.out).toContain(line("brokenLink", { note: "Alpha", name: "people/nobody" }));
   expect(box.cli(["settings", "colour"], { LANG: "de_DE.UTF-8" }).err).toStartWith("colour is not a setting.");
   expect(catalogProblems({ en: CATALOG.en, xx: { brokenLink: "x" } })).toContain("xx has no line unlinked");
 });
@@ -245,7 +245,7 @@ test("[RC25] a gap cut prints the remaining count without an empty continuation 
   expect(r.code).toBe(0);
   expect(r.out).toContain("life/car-insurance");
   expect(r.out).not.toContain("life/household-binder");
-  expect(r.out.trim().split("\n").at(-1)).toBe("1 more notes match.");
+  expect(r.out.trim().split("\n").at(-1)).toBe(line("moreMatchCount", { n: "1" }));
   expect(r.out).not.toContain("--next");
 });
 

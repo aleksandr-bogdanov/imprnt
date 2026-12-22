@@ -8,6 +8,7 @@ import { CLI, doneAll, testHome } from "../test-home.ts";
 import { checkRelease, FakeRegistry } from "./releases.ts";
 import { refreshGrafana } from "./test-refresh.ts";
 import { twoMachines } from "./test-machines.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -25,7 +26,7 @@ test("[IH35][IH36][BD50] daily main-machine check only offers a release; the Boa
   x.h.t.clock.advance(new Date(checked.checked_at).getTime() + 86_400_000 - x.h.t.clock.now().getTime());
   await x.run(2);
   expect(x.registry.calls).toBe(2);
-  expect((await x.board.settings()).text).toContain("Hub 1.2.0 is available Update all machines");
+  expect((await x.board.settings()).text).toContain(`${line("updateAvailable", { version: "1.2.0" })} ${line("updateButton")}`);
   expect(Object.values(x.ran).flat()).toHaveLength(0);
   expect(Object.values(x.installed).map(v => v.version)).toEqual(["1.0.0", "1.0.0"]);
   await x.board.post("/machines/update", { version: "1.2.0" });
@@ -58,10 +59,10 @@ test("[IH36][BD50] Update remains available when only a machine ahead of the hou
   await x.atticServices.start("chats");
   await x.run(2);
   x.ran.attic = [];
-  expect((await x.board.settings()).text).toContain("Hub 1.2.0 is available Update all machines");
+  expect((await x.board.settings()).text).toContain(`${line("updateAvailable", { version: "1.2.0" })} ${line("updateButton")}`);
   // An older cached offer must not pull the household back to that older version.
   await x.h.sql`update hub_release set version = '1.1.0'`;
-  expect((await x.board.settings()).text).toContain("Hub 1.2.0 is available Update all machines");
+  expect((await x.board.settings()).text).toContain(`${line("updateAvailable", { version: "1.2.0" })} ${line("updateButton")}`);
   await x.board.post("/machines/update", { version: "1.2.0" });
   await x.run(4);
   expect(Object.values(x.installed).map(v => v.version)).toEqual(["1.2.0", "1.2.0"]);
@@ -75,7 +76,7 @@ test("[BD50][IH35] an open Board page submits its displayed version even after t
   await x.joined();
   await x.run(2);
   const page = await x.board.settings();
-  expect(page.text).toContain("Hub 1.2.0 is available");
+  expect(page.text).toContain(line("updateAvailable", { version: "1.2.0" }));
   const form = page.html.match(/<form[^>]*action="\/machines\/update"[^>]*>([\s\S]*?)<\/form>/)![1]!;
   const fields = Object.fromEntries([...form.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map(m => [m[1]!, m[2]!]));
   const later = new PinnedClock(new Date(x.h.t.clock.now().getTime() + 86_400_000));
@@ -98,7 +99,7 @@ test("[IH37][IH19] update runs the install again without onboarding, preserves a
   const said: string[] = [];
   const code = await install({ ...t, platform: process.platform, hub: { bun: process.execPath, cli: CLI }, say: (...s) => said.push(...s), ask: async () => null }, undefined, false, true);
   expect(code).toBe(0);
-  expect(said).toContain("install: postgres schema ready; existing store settings unchanged.");
+  expect(said).toContain(line("installDatabaseReady"));
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   // Build a next release of the real settings reader with two new defaults. No runtime mock or repo edit.
   const entry = join(import.meta.dir, "../settings/settings.ts");
@@ -148,12 +149,12 @@ test("[IH29][BD50] Retry completes a failed update even when failed rollback lef
   expect(x.installed.attic!.version).toBe("1.2.0");
   expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.2.0");
   expect((await x.h.sql`select state, cause from updates where machine = 'attic'`)[0]).toMatchObject({ state: "failed", cause: { key: "updateCauseNotRecovered" } });
-  expect((await x.board.settings()).text).toContain("Try again");
+  expect((await x.board.settings()).text).toContain(line("updateRetry"));
   x.runners.attic = play;
   x.atticServices.start = start;
   x.ran.attic = [];
   const pressed = await x.board.post("/machines/update", { machine: "attic" });
-  expect(pressed.text).toContain("Retrying update on Attic");
+  expect(pressed.text).toContain(line("updateRetryAsked", { machine: "Attic" }));
   await x.run(4);
   expect(x.ran.attic).toEqual([
     ["npm", "i", "-g", "imprnt@1.2.0", "imprnt-hub@1.2.0"],
@@ -161,7 +162,7 @@ test("[IH29][BD50] Retry completes a failed update even when failed rollback lef
   ]);
   expect((await x.h.sql`select state from updates where machine = 'attic' order by id`).map((r: { state: string }) => r.state)).toEqual(["failed", "done"]);
   expect(await x.atticServices.running("repair")).toBe(true);
-  expect((await x.board.settings()).text).toContain("Attic: updated to 1.2.0");
+  expect((await x.board.settings()).text).toContain(line("updateLanded", { machine: "Attic", version: "1.2.0" }));
 }, 180_000);
 
 
@@ -176,7 +177,7 @@ test("[IH36][IH29][BD50] a successful installer on the wrong installation fails 
   expect(x.installed.attic!.version).toBe("1.0.0");
   expect((await x.h.sql`select state, cause from updates where machine = 'attic'`)[0]).toMatchObject({ state: "failed", cause: { key: "updateCauseInstall" } });
   expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.0.0");
-  expect((await x.board.settings()).text).toContain("Try again");
+  expect((await x.board.settings()).text).toContain(line("updateRetry"));
   expect(x.ran.attic!.at(-1)).toEqual(["npm", "i", "-g", "imprnt@1.0.0", "imprnt-hub@1.0.0"]);
   x.runners.attic = play;
   await x.board.post("/machines/update", { machine: "attic" });
@@ -204,7 +205,7 @@ test("[IH29][BD50] Update while an added machine is off: the press is never Not 
   await x.run(1);
   // The attic is a laptop that is closed now: its chats and runtime do not run.
   await x.atticServices.stop("chats");
-  expect((await x.board.post("/machines/update", { version: "1.1.0" })).text).toContain("Update started on all machines.");
+  expect((await x.board.post("/machines/update", { version: "1.1.0" })).text).toContain(line("updateAsked"));
   await x.run(5);
   expect(x.installed[x.h.t.machine]!.version).toBe("1.1.0");
   // A week later a newer release is out; the attic is still closed.
@@ -213,19 +214,19 @@ test("[IH29][BD50] Update while an added machine is off: the press is never Not 
   x.next.attic = { version: "1.2.0", runs: true };
   x.h.t.clock.advance(7 * 86_400_000);
   await checkRelease({ sql: x.h.sql, clock: x.h.t.clock, machine: x.h.t.machine, registry: x.registry, stop: new AbortController() });
-  expect((await x.board.settings()).text).toContain("Hub 1.2.0 is available Update all machines");
+  expect((await x.board.settings()).text).toContain(`${line("updateAvailable", { version: "1.2.0" })} ${line("updateButton")}`);
   const pressed = await x.board.post("/machines/update", { version: "1.2.0" });
   expect(pressed.status).toBe(200);
-  expect(pressed.text).toContain("Update started on all machines.");
+  expect(pressed.text).toContain(line("updateAsked"));
   await x.run(5);
   expect(x.installed[x.h.t.machine]!.version).toBe("1.2.0");
   // The attic's card says what waits on it, and its one request is for the newest pressed version.
-  expect((await x.board.settings()).text).toContain("Attic: updating, waiting to start");
+  expect((await x.board.settings()).text).toContain(`Attic: updating, ${line("updateStepAsked")}`);
   expect(await x.h.sql`select target_version from updates where machine = 'attic'`).toEqual([{ target_version: "1.2.0" }]);
   // A press that asks nothing new is answered on the page too.
   const again = await x.board.post("/machines/update", { version: "1.2.0" });
   expect(again.status).toBe(200);
-  expect(again.text).toContain("Every machine is already up to date or updating now.");
+  expect(again.text).toContain(line("updateNothingAsked"));
   // The laptop opens: it installs 1.2.0, never the 1.1.0 the later press replaced.
   await x.atticServices.start("chats");
   await x.run(5);

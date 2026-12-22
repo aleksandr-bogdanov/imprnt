@@ -18,6 +18,7 @@ import { HubError } from "./errors.ts";
 import { installFakeDocker } from "./grafana/test-docker.ts";
 import { OWN, OWN_LABEL } from "./grafana/docker.ts";
 import { dockerStartup } from "./grafana/startup.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -97,7 +98,7 @@ test("[IH04] Mac uninstall retains its helper through Docker downtime and retrie
   const grant = join(fake.sudoers, macHelperName(t.home, process.getuid!()));
   docker.change((s) => { s.running = false; });
   fake.set({ ...fake.state(), noTerminal: true });
-  await expect(uninstallHub(services, at)).rejects.toThrow("Start Docker and run uninstall again.");
+  await expect(uninstallHub(services, at)).rejects.toThrow(lineLike("uninstallDockerStopped"));
   expect(await services.running("repair")).toBe(true);
   expect(existsSync(helper)).toBe(true);
   expect(existsSync(grant)).toBe(true);
@@ -167,7 +168,7 @@ test("[IH04][SR04] full uninstall with a missing helper refuses in one actionabl
   catch (e) { error = e; }
   expect(error).toBeInstanceOf(HubError);
   expect((error as HubError).code).toBe("SERVICE_HELPER_MISSING");
-  expect((error as HubError).message).toBe("Uninstall stopped: the Mac service helper is missing. Run imprnt hub install services with an administrator, then retry uninstall.");
+  expect((error as HubError).message).toBe(line("uninstallHelperMissing"));
   expect((error as HubError).message.split("\n")).toHaveLength(1);
   expect(fake.state()).toEqual(before);
   expect(readFileSync(local, "utf8")).toBe(text);
@@ -421,7 +422,7 @@ test("[IH04][SR04][X35] helper refusals name the cause and next step in one cata
   writeFileSync(target, good);
   fake.set({ ...fake.state(), failures: { enable: { code: 1, err: "Access denied" } } });
   await expectRefusal("service manager refused", "Ask an administrator to reinstall the Hub's services, then try again");
-  await expect(services.removeProgram("imprnt.hub.foreign")).rejects.toThrow("this service is not managed by the Hub. Ask an administrator to remove it.");
+  await expect(services.removeProgram("imprnt.hub.foreign")).rejects.toThrow(lineLike("repairCauseHelperLabel"));
 }, 60_000);
 
 test("[IH34] a registered Mac service boots through its stable Bun link after Homebrew cleanup", async () => {
@@ -466,14 +467,14 @@ test("[IH04][X35] a moved npm install names uninstall then install and that reco
   mkdirSync(moved);
   hub.cli = join(moved, "cli.ts");
   writeFileSync(hub.cli, "setInterval(() => {}, 1000);");
-  await expect(services.register!("chats")).rejects.toThrow("ask an administrator to reinstall the Hub");
+  await expect(services.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperPath"));
   // In production the package's launcher moves too, producing SERVICE_DEFINITION rather than SERVICE_PATH.
   const definitionFailure = managerServices({ platform: "darwin", home: t.home, hub, programs: t.programs, clock: t.clock,
     daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers });
   const target = join(fake.daemons, `${labelOf("chats")}.plist`);
   const old = readFileSync(target, "utf8");
   writeFileSync(target, old.replace(join(import.meta.dir, "service-run.ts"), join(moved, "service-run.ts")));
-  await expect(definitionFailure.register!("chats")).rejects.toThrow("uninstall and reinstall the Hub as an administrator");
+  await expect(definitionFailure.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperDefinition"));
   writeFileSync(target, old);
   await uninstallHub(services, { home: t.home, programs: t.programs, clock: t.clock, platform: "darwin" });
   expect(existsSync(helper)).toBe(false);
@@ -553,7 +554,7 @@ test("[IH04][X35] a sudo refusal puts back only the rule, keeping the helper and
   // The administrator's services install runs from a shell whose npm put the Hub in another folder.
   const moved = managerServices({ platform: "darwin", home: t.home, hub: { ...hub, cli: movedInstall(hub) }, programs: t.programs, clock: t.clock,
     daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers });
-  await expect(moved.register!("chats")).rejects.toThrow("ask an administrator to reinstall the Hub");
+  await expect(moved.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperPath"));
   expect(readFileSync(helper, "utf8")).toBe(pinned);
   expect(readdirSync(fake.sudoers)).toEqual([macHelperName(t.home, process.getuid!())]);
   // The step that line names works: uninstall without a password, then install from the new folder.
@@ -573,7 +574,7 @@ test("[IH04][X42] the rule alone comes back only for a helper that root alone ca
   chmodSync(helper, 0o775);
   // The install names the permissions to restore instead of asking for a password it would only be refused with.
   const prompts = fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n").length;
-  await expect(services.register!("chats")).rejects.toThrow("unsafe ownership or permissions");
+  await expect(services.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperPermissions"));
   expect(fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n")).toHaveLength(prompts);
   expect(readdirSync(fake.sudoers)).toEqual([]);
   // The root script refuses it on its own, whatever the account's side checked.
@@ -594,7 +595,7 @@ for (const unsafe of ["owned by another account", "under a folder others can wri
     : services;
   if (unsafe === "under a folder others can write") chmodSync(join(fake.dir, "PrivilegedHelperTools"), 0o775);
   const prompts = fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n").length;
-  await expect(install.register!("chats")).rejects.toThrow("unsafe ownership or permissions");
+  await expect(install.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperPermissions"));
   expect(fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n")).toHaveLength(prompts);
   expect(readdirSync(fake.sudoers)).toEqual([]);
 }, 60_000);
@@ -615,7 +616,7 @@ for (const only of ["the helper's owner", "its folder's owner"] as const) test(`
     ? managerServices({ platform: "darwin", home: t.home, hub, programs: t.programs, clock: t.clock, daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers, rootUid: 0 })
     : services;
   const prompts = fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n").length;
-  await expect(install.register!("chats")).rejects.toThrow("unsafe ownership or permissions");
+  await expect(install.register!("chats")).rejects.toThrow(lineLike("repairCauseHelperPermissions"));
   expect(fake.calls().filter((c) => c[0] === "sudo" && c[1] !== "-n")).toHaveLength(prompts);
   expect(readdirSync(fake.sudoers)).toEqual([]);
 }, 60_000);

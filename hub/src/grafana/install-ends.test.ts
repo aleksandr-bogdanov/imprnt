@@ -56,7 +56,7 @@ function readerLinked(t: TestHome) {
 }
 
 const causes: { cause: string; docker: Partial<DockerState>; settings?: Record<string, string>; setup?: (t: TestHome) => (() => void) | void; says: (machine: string, t: TestHome) => string; never?: (machine: string, t: TestHome) => string }[] = [
-  { cause: "Docker is stopped", docker: { running: false }, says: (m) => line("grafanaDockerNotRunning", { machine: m }) },
+  { cause: line("chartsDockerStoppedValue"), docker: { running: false }, says: (m) => line("grafanaDockerNotRunning", { machine: m }) },
   { cause: "this account may not use Docker", docker: { denied: true }, says: (m) => line("grafanaDockerDenied", { machine: m }) },
   { cause: "its names are another's", docker: { containers: [foreign] }, says: (m) => line("grafanaTakenCli", { machine: m }) },
   { cause: "its address is not this machine's", docker: {}, settings: { grafanaAddress: "100.64.0.9" }, says: () => line("grafanaNotTailscale", { address: "100.64.0.9" }) },

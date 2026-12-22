@@ -157,7 +157,7 @@ releaseTest("[SY04][SY12] a binary file both copies changed keeps both versions,
   expect(sh(mine, "status", "--porcelain")).toBe("");
   // Nothing was sent: the main machine's version is its own.
   expect([...await Bun.file(join(r.vault(mara), "wiki/life/plan.png")).bytes()]).toEqual([...bytes(2)]);
-  expect(await shown(r.h.sql)).toContain("Mara Lind's vault: two versions of plan.png Ask an agent on Attic to merge the two versions of plan.png in Mara Lind's vault. The next sync sends it.");
+  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault: two versions of plan.png ${line("syncTwoVersionsTodo", { machine: "Attic", notes: "plan.png", vault: "Mara Lind's vault" })}`);
   expect((await syncRun(attic.deps)).copies[0]).toMatchObject({ state: "failed", clash: ["wiki/life/plan.other-machine.png"] });
   // A person kept one: the next run sends it.
   rmSync(join(mine, "wiki/life/plan.other-machine.png"));

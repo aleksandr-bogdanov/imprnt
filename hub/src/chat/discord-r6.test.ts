@@ -7,6 +7,7 @@ import { chatNamed, household, nobody, ownTurn, press, read, startLife, tool, un
 import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 import { said } from "../text/said.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -51,7 +52,7 @@ test("[IH26][BD49][X19] a General Discord refuses to make is said as Discord's r
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
   const refused = await add(`discord 222 ${h.discord.guild.id}`);
-  expect(refused).toBe("Could not add person: Discord did not make the General for Sam Okafor (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
+  expect(refused).toBe(line("personNotAdded", { reason: line("personGeneralRefused", { person: "Sam Okafor", said: "Missing Permissions" }) }));
   expect(refused).not.toContain("database");
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
@@ -68,7 +69,7 @@ test("[IH26][BD49][X19] a Discord refusal while the server's categories are made
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~MANAGE_CHANNELS);
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: Discord did not make the Chats and Archive categories in that server (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe(line("personNotAdded", { reason: line("personFoldersRefused", { said: "Missing Permissions" }) }));
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);
@@ -111,7 +112,7 @@ test("[CH02][CH20][CH53][X35] a Chats category deleted by hand is made again: a 
   expect(h.discord.channels.get(row.place)!.parent_id).toBe(third);
   // Made once, into the new Chats, with no second move.
   expect(h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${row.place}`))).toHaveLength(0);
-  expect(read(h, mara.discord!.place).join("\n")).not.toContain("Chats category");
+  expect(read(h, mara.discord!.place).join("\n")).not.toContain(line("reasonChatsHidden"));
 }, SLOW);
 
 test("[CH32][CH09][CH02] a General moved into Archive after Chats was deleted goes back into Chats made again, where a channel made by hand becomes a chat", async () => {
@@ -120,7 +121,7 @@ test("[CH32][CH09][CH02] a General moved into Archive after Chats was deleted go
   const general = mara.discord!.place;
   h.discord.removeChannel(h.folders!.chats);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
-  expect(await until(h, () => read(h, general).includes("General is a General, which is never archived or deleted."))).toBe(true);
+  expect(await until(h, () => read(h, general).includes(line("chatGeneralStays", { chat: "General" })))).toBe(true);
   const remade = await chatsFolder(h);
   expect(remade).not.toBe(h.folders!.chats);
   expect(chatsCategories(h).map(c => c.id)).toEqual([remade]);
@@ -166,7 +167,7 @@ test("[CH11][IH15][X19] the first archive into a deleted Archive Discord refuses
   expect(archive).not.toBe(h.folders!.archive);
   expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(archive);
   // Discord refused the channel's own write denial too, for the same thread rights: that, and only that, is said.
-  const text = "Recipes is archived. Discord would not make its channel read only. Check the bot's rights there.";
+  const text = line("lineArchiveUnprotected", { chat: "Recipes", jobs: "" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(text))).toBe(true);
   const said = read(h, mara.discord!.place).join("\n");
   expect(said).not.toContain("refused to move");
@@ -182,7 +183,7 @@ test("[CH56][X35] a channel made by hand with a used name whose rename Discord r
   const byHand = h.discord.channel("Recipes", 0, h.folders!.chats, "111");
   // The bot may not rename this one channel.
   byHand.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
-  const text = "The channel Recipes has the same name as the chat Recipes, and Discord would not rename it (Missing Permissions). Rename it yourself to connect it.";
+  const text = line("lineMadeByHandRenameRefused", { chat: "Recipes", other: "Recipes", said: "Missing Permissions" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(text), 40)).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${byHand.id}`)).length;
   const audits = () => h.discord.requests.filter(r => r.path.endsWith("/audit-logs")).length;

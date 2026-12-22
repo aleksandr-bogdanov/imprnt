@@ -4,6 +4,8 @@ import { said } from "../text/said.ts";
 import { doneAll } from "../test-home.ts";
 import { request } from "./lifecycle.ts";
 import { chatNamed, household, ownTurn, press, read, tool, until } from "./test-lifecycle.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -37,10 +39,10 @@ test("[CH37][CH30][CH53] a channel deleted in Discord erases nothing and the age
   expect((await h.sql`select count(*)::int as n from jobs where chat = ${recipes.id} and kind in ('harvest', 'handover')`)[0].n).toBe(0);
   expect((await h.sql`select count(*)::int as n from requests where chat = ${recipes.id} and kind = 'compact' and done_at is null`)[0].n).toBe(1);
   expect((await h.sql`select count(*)::int as n from questions where chat = ${recipes.id}`)[0].n).toBe(0);
-  const asked = "The channel of Recipes was deleted in Discord. Its agent and history are still here.";
+  const asked = line("lineChannelGone", { name: "Recipes" });
   expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith(asked)))).toBe(true);
   const q = (await h.sql`select * from questions where kind = 'channel-gone'`)[0];
-  expect(h.discord.buttons(q.platform_id).map((b) => b.label)).toEqual(["Reconnect", "Delete", "❌ Withdraw"]);
+  expect(h.discord.buttons(q.platform_id).map((b) => b.label)).toEqual([line("buttonReconnect"), line("buttonDelete"), line("buttonWithdraw")]);
   await h.run(40, ["turn"]);
   expect((await h.sql`select count(*)::int as n from questions where kind = 'channel-gone'`)[0].n).toBe(1);
   // Reconnect runs at once: a new channel named Recipes in the chats' folder, bound to the same chat and conversation.
@@ -50,7 +52,7 @@ test("[CH37][CH30][CH53] a channel deleted in Discord erases nothing and the age
   expect(back.place).not.toBe(recipes.place);
   expect(h.discord.channels.get(back.place)).toMatchObject({ name: "Recipes", parent_id: h.folders!.chats });
   expect(back.session).toBe(session);
-  expect(await until(h, () => read(h, back.place).includes("Recipes is back in a new channel. The old channel's messages are gone."))).toBe(true);
+  expect(await until(h, () => read(h, back.place).includes(line("lineReconnected", { chat: "Recipes" })))).toBe(true);
   h.script({ steps: [{ text: "Still soup." }] });
   const next = h.discord.say(back.place, "111", "and tomorrow?");
   expect(await until(h, async () => !!(await h.message(next.id))?.delivered_at)).toBe(true);
@@ -102,7 +104,7 @@ test("[CH09][CH56][CH06] a channel made by hand in the chats' folder becomes a c
     .toEqual({ person: Number(mara.id), place: plain.id, state: "open", engine: "claude-code", preset: presetId(hers as never), model: "haiku" });
   expect(h.discord.channels.get(used.id)!.name).toBe("🍲-recipes 2");
   expect(await h.sql`select * from questions`).toEqual([]);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("There is already a chat called Recipes, so the channel 🍲-recipes is now 🍲-recipes 2."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineMadeByHandRenamed", { other: "Recipes", old: "🍲-recipes", new: "🍲-recipes 2" })))).toBe(true);
   h.script({ steps: [{ text: "Tomatoes." }] });
   const m = h.discord.say(plain.id, "111", "what to plant?");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
@@ -124,7 +126,7 @@ test("[CH09][IH15] missing View Audit Log holds only discovery: existing chats s
   h.discord.roles.get(role)!.permissions = String(BigInt(full) & ~(1n << 7n));
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind.startsWith("bot-")).map((f): string => said(f.what));
-  expect(await check()).toEqual(["The bot is missing View Audit Log in Lind household, so manually created channels cannot become chats. Existing chats still work."]);
+  expect(await check()).toEqual([line("rightsAuditWhat", { rights: "View Audit Log", place: "Lind household" })]);
   const plain = h.discord.channel("garden", 0, h.folders!.chats, "111");
   h.script({ steps: [{ text: "Still here." }] });
   const message = h.discord.say(mara.discord!.place, "111", "hello");
@@ -179,7 +181,7 @@ test("[CH52] a channel renamed in Discord renames the chat with no question; ren
   h.discord.channels.get(plans.place)!.name = "recipes";
   expect(await until(h, async () => !!(await chatNamed(h, "recipes 2")), 40)).toBe(true);
   expect(h.discord.channels.get(plans.place)!.name).toBe("recipes 2");
-  expect(await until(h, () => read(h, mara.discord!.place).includes("You renamed weekly-plans to recipes, which is taken, so it is now recipes 2."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineRenamedTaken", { old: "weekly-plans", name: "recipes", new: "recipes 2" })))).toBe(true);
   expect(await h.sql`select * from questions`).toEqual([]);
   // An emoji added is a rename too, though the name compares as before.
   h.discord.channels.get(plans.place)!.name = "🍲-recipes 2";
@@ -195,14 +197,14 @@ test("[CH63][AM02] a chat asked in words to rename itself, or another by name, d
   expect(await tool(ctx, "chat_rename", { name: "car" })).toEqual({ refused: false, text: "Done: Recipes" });
   expect(await until(h, async () => (await chatNamed(h, "car"))?.id === recipes.id)).toBe(true);
   expect(channel.name).toBe("car");
-  expect(await until(h, () => read(h, recipes.place).includes("Recipes is now called car."))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes(line("chatRenamed", { old: "Recipes", new: "car" })))).toBe(true);
   expect(await h.sql`select * from questions`).toEqual([]);
   // From General, by its name, to the name another chat uses: the next free number, said in the reply.
   const again = await ownTurn(h, mara.discord!.id, mara.id, "rename the car chat to garden");
   expect((await tool(again, "chat_rename", { chat: "car", name: "garden" })).refused).toBe(false);
   expect(await until(h, async () => (await chatNamed(h, "garden 2"))?.id === recipes.id)).toBe(true);
   expect(channel.name).toBe("garden 2");
-  expect(await until(h, () => read(h, mara.discord!.place).includes("There is already a chat called garden, so car is now called garden 2."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("chatRenamedTaken", { other: "garden", old: "car", new: "garden 2" })))).toBe(true);
   // The channel read sees the Hub's own rename as no rename by hand: nothing more is changed or said.
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${recipes.place}`)).length;
   const before = patches();
@@ -211,10 +213,10 @@ test("[CH63][AM02] a chat asked in words to rename itself, or another by name, d
   expect(read(h, mara.discord!.place).join("\n")).not.toContain("You renamed");
   // An agent's number and a General are refused, and nothing is asked of the chats.
   const third = await ownTurn(h, recipes.id, mara.id, "rename this chat to #7");
-  expect(await tool(third, "chat_rename", { name: "#7" })).toEqual({ refused: true, text: "#7 looks like an agent number, so a chat cannot use it. Choose another name" });
+  expect(await tool(third, "chat_rename", { name: "#7" })).toEqual({ refused: true, text: line("chatNameIsAgentId", { chat: "#7" }) });
   const fourth = await ownTurn(h, mara.discord!.id, mara.id, "rename this chat to home");
-  expect(await tool(fourth, "chat_rename", { name: "home" })).toEqual({ refused: true, text: "General is a General chat and cannot be renamed." });
-  expect(await tool(fourth, "chat_rename", { chat: "garden 2", name: "🍲" })).toEqual({ refused: true, text: "Chat names must include a letter or number, so garden 2 was not renamed." });
+  expect(await tool(fourth, "chat_rename", { name: "home" })).toEqual({ refused: true, text: line("chatGeneralNamed", { chat: "General" }) });
+  expect(await tool(fourth, "chat_rename", { chat: "garden 2", name: "🍲" })).toEqual({ refused: true, text: line("chatRenameNoName", { chat: "garden 2" }) });
   expect(await h.sql`select kind from requests where state = 'open'`).toEqual([]);
   expect(h.discord.channels.get(mara.discord!.place)!.name).toBe("general");
   // An archived chat is renamed too and stays archived.
@@ -228,19 +230,19 @@ test("[CH63][AM02] a chat asked in words to rename itself, or another by name, d
   // A chat whose channel was deleted is reconnected first.
   h.discord.removeChannel(recipes.place);
   expect(await until(h, async () => !!(await chatNamed(h, "soups"))!.gone_at, 40)).toBe(true);
-  expect(await tool(await ownTurn(h, mara.discord!.id, mara.id, "rename soups to stews"), "chat_rename", { chat: "soups", name: "stews" })).toEqual({ refused: true, text: "The Discord channel for soups was deleted. Reconnect it first." });
+  expect(await tool(await ownTurn(h, mara.discord!.id, mara.id, "rename soups to stews"), "chat_rename", { chat: "soups", name: "stews" })).toEqual({ refused: true, text: line("chatRenameGone", { chat: "soups" }) });
 }, SLOW);
 
 test("[CH63] a rename in words Discord refuses for good is said once in the reply, and the chat keeps its name; a Telegram chat is not renamed", async () => {
   const { h, mara } = await household({ telegram: true });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const family = await h.chat(mara.id, "telegram", "Family");
-  expect(await tool(await ownTurn(h, family.id, mara.id, "rename this chat to home"), "chat_rename", { name: "home" })).toEqual({ refused: true, text: "Family is on Telegram, where the Hub cannot rename chats." });
+  expect(await tool(await ownTurn(h, family.id, mara.id, "rename this chat to home"), "chat_rename", { name: "home" })).toEqual({ refused: true, text: line("chatRenameTelegram", { chat: "Family" }) });
   const c = h.discord.channels.get(recipes.place)!;
   c.permission_overwrites = [...c.permission_overwrites.filter(o => o.id !== h.discord.bot.id), { id: h.discord.bot.id, type: 1, allow: "0", deny: String(1n << 4n) }];
   const ctx = await ownTurn(h, recipes.id, mara.id, "rename this chat to car");
   await tool(ctx, "chat_rename", { name: "car" });
-  const text = "Recipes is not renamed: Discord refused (Missing Permissions).";
+  const text = line("chatRenameRefused", { chat: "Recipes", said: "Missing Permissions" });
   expect(await until(h, () => read(h, recipes.place).includes(text))).toBe(true);
   await h.run(35);
   expect(read(h, recipes.place).filter(s => s === text)).toHaveLength(1);
@@ -324,7 +326,7 @@ test("[AM02][CH52][CH09] reserved agent numbers are refused on rename and hand-m
   expect((await chatNamed(h, "Recipes"))?.id).toBe(recipes.id);
   expect(h.discord.channels.get(recipes.place)!.name).toBe("Recipes");
   expect(await h.sql`select 1 from chats where place = ${manual.id}`).toHaveLength(0);
-  expect(read(h, mara.discord!.place).join("\n")).toContain("so a chat cannot use it");
+  expect(read(h, mara.discord!.place).join("\n")).toMatch(lineLike("chatNameIsAgentId"));
   manual.name = "Garden";
   expect(await until(h, async () => !!await chatNamed(h, "Garden"), 40)).toBe(true);
 }, SLOW);

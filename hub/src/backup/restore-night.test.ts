@@ -68,7 +68,7 @@ releaseTest("[BK16][BK17] whole restore stops every writer before replacing a su
   };
   const whole = { ...r.deps, machine: null, recovery: readRecovery(r.h.t.home)!, address: "127.0.0.1", services };
   // A stop that returns without stopping is a failure, and no archived file is written.
-  expect(await restoreWhole({ ...whole, services: { ...services, stop: async () => {} } })).toMatchObject({ ok: false, step: "stopping the machine's programs" });
+  expect(await restoreWhole({ ...whole, services: { ...services, stop: async () => {} } })).toMatchObject({ ok: false, step: line("restoreStepStop") });
   expect(existsSync(note)).toBe(false);
   expect(await restoreWhole(whole)).toMatchObject({ ok: true });
   expect(restarted).toBe(true);

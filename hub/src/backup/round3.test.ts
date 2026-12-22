@@ -12,6 +12,7 @@ import { checkArchives, goodRuns, removeOld } from "./keep.ts";
 import { filesIn, restoreFile, restoreWhole } from "./restore.ts";
 import { backupTick } from "./loop.ts";
 import { readRecovery } from "./keys.ts";
+import { lineLike } from "../test-lines.ts";
 
 const SLOW = 240_000;
 const DAY = 86_400_000;
@@ -109,10 +110,10 @@ for (const mode of ["whole machine", "one file"] as const) test(`[BK34] full rec
   const timer = setTimeout(() => paused.go(), 1000);
   try {
     const result = await reading;
-    if (typeof result === "string") expect(result).toContain("Not enough free space");
+    if (typeof result === "string") expect(result).toMatch(lineLike("backupNoSpace"));
     else {
       expect(result.ok).toBe(false);
-      if (!result.ok) expect(result.reason).toContain("Not enough free space");
+      if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
     }
     expect(paused.reached()).toBe(false);
   } finally { clearTimeout(timer); paused.go(); await reading; }

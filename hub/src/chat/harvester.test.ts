@@ -18,6 +18,7 @@ import { chatNamed, press, read, realVault, until } from "./test-lifecycle.ts";
 import { line } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import { makeNote, voiceHome } from "../voice/test-voice.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
@@ -81,7 +82,7 @@ releaseTest("[HV07][CH49][EN22][VN34][CT03] production harvest reads voice words
     const spoken = input.filter((t) => t.text.includes(words));
     expect(spoken).toHaveLength(1);
     expect(spoken[0]).toMatchObject({ who: "Mara Lind", answer: expect.any(String), at: expect.any(String) });
-    expect(spoken[0].text).toContain("recognized from speech");
+    expect(spoken[0].text).toMatch(lineLike("agentVoiceWords"));
     if (late) expect(spoken[0].text).toContain("Did you get my voice note?");
     writeFileSync(go, JSON.stringify([finish]));
     expect(await until(h, async () => !!(await chatNamed(h, chat.name))?.compacted_at, 250)).toBe(true);
@@ -307,8 +308,8 @@ test("[HV07][AP15][CH49][EN22] harvest input carries Hub lines and later button 
     input = JSON.parse(readFileSync(file, "utf8"));
     return input.some((t) => t.decision?.state === "approved");
   }, 250)).toBe(true);
-  expect(input.find((t) => t.text === "Book the plumber for Monday?")).toMatchObject({ kind: "question", answer: "✅ Approve", decision: { state: "approved", by: "Mara Lind", at: new Date(decided.decided_at).toISOString() } });
-  expect(input.some((t) => t.kind === "hub" && t.text.includes("no preset is set"))).toBe(true);
+  expect(input.find((t) => t.text === "Book the plumber for Monday?")).toMatchObject({ kind: "question", answer: line("buttonApprove"), decision: { state: "approved", by: "Mara Lind", at: new Date(decided.decided_at).toISOString() } });
+  expect(input.some((t) => t.kind === "hub" && t.text.includes(line("lineNoPreset")))).toBe(true);
   expect(input.find((t) => t.text === "Book a second visit?")?.decision.state).toBe("open");
   expect(input.every((t) => t.source === undefined)).toBe(true);
   expect(JSON.stringify(input)).not.toContain("Already saved fixture");
@@ -337,8 +338,8 @@ test("[HV02][HV03][HV26][HV13] asked in a chat in any words, the chat's model st
   expect(await until(h, () => read(h, chat.place).some(saved), 250)).toBe(true);
   const said = read(h, chat.place);
   expect(said.some((l) => l.includes(line("mcpHarvestHubTool")))).toBe(true);
-  expect(said.indexOf("Harvesting this chat to the vault.")).toBeGreaterThan(-1);
-  expect(said.indexOf("Harvesting this chat to the vault.")).toBeLessThan(said.findIndex(saved));
+  expect(said.indexOf(line("lineHarvesting"))).toBeGreaterThan(-1);
+  expect(said.indexOf(line("lineHarvesting"))).toBeLessThan(said.findIndex(saved));
   expect(readFileSync(join(vault, "wiki", "life", "grocery-budget.md"), "utf8")).toContain("400 a month");
   const [q] = await h.sql`select buttons from questions where kind = 'zone-undo' order by id desc limit 1`;
   expect(q.buttons.map((b: { label: string }) => b.label)).toEqual(expect.arrayContaining([line("buttonUndo"), line("buttonShowChanges")]));
@@ -359,12 +360,12 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   await h.run(3, ["turn"]);
   expect((await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length).toBe(1);
   h.t.clock.advance(40_000);
-  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because it ran past 3 minutes. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again."), 250)).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(line("lineHarvestFailedLong", { time: "3 minutes" })), 250)).toBe(true);
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyPastLimit", again: false });
   // A save Core could not make: the harvest says so, and the next one tries again.
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, core("harvest", { action: "finish", harvest: "{{harvest}}", unsaved: ["the dentist date"] })] }] });
   await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "board" }, at: h.t.clock.now() });
-  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it could not save: the dentist date. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(`The harvest has failed because ${line("harvestWhyUnsaved", { what: "the dentist date" })}. Nothing was saved. The next harvest tries again at `)), 250)).toBe(true);
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
   expect((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason.key).toBe("harvestWhyUnsaved");
   // A save Core refused and the harvester never redid: the chat, the Board's error and the log say why Core refused it.
@@ -383,7 +384,7 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'harvest' and stopped_at is null`).length > 0, 250)).toBe(true);
   await h.run(1, ["turn"]);
   h.t.clock.advance(130_000);
-  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("The harvest has failed because it showed no sign of life for 2 minutes. Nothing was saved. The next harvest tries again at ")), 250)).toBe(true);
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(`The harvest has failed because ${line("harvestWhySilent", { time: "2 minutes" })}. Nothing was saved. The next harvest tries again at `)), 250)).toBe(true);
 }, 180_000);
 
 test("[HV31] a person's report alert off posts the daily harvest's line without a notification; the line still comes", async () => {

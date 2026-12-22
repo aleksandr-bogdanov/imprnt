@@ -17,6 +17,7 @@ import { machineHeaders } from "../machines/request.ts";
 import { copiesOf, holds, madeUp } from "./test-secrets.ts";
 import { OPUS, setting } from "../chat/test-chats.ts";
 import { DEFAULT_PRESET, presetId } from "../engines/presets.ts";
+import { line as catalogLine } from "../text/catalog.ts";
 
 // Page 219 on two machines: what the Hub makes when a machine joins (SE05), a value typed on the Board handed to every
 // machine that holds it (SE03, decision 2), and what a retire and a retire as gone do with what a machine held (SE16 SE20).
@@ -62,10 +63,10 @@ test("[SE05] what the Hub can make, it makes: each machine's database password a
   expect(main!.text).toContain("by setup");
   const attic = await rowOf(x, "Database password · Household · on Attic");
   expect(attic!.text).toMatch(/· Set .+ by machine setup · Used by the Hub's programs on Attic/);
-  const key = await rowOf(x, "Vault sync key · Household · on Attic");
+  const key = await rowOf(x, `${catalogLine("secretMachineKeyName")} · Household · on Attic`);
   expect(key!.text).toMatch(/· Set .+ by machine setup ·/);
   // The attic's password stays on the attic: the main machine keeps no copy of it and lists none there (SE03 SR24).
-  expect(await rowOf(x, `Attic's database password · Household · on ${x.h.t.machine}`)).toBeNull();
+  expect(await rowOf(x, `${catalogLine("secretPasswordOf", { machine: "Attic" })} · Household · on ${x.h.t.machine}`)).toBeNull();
   expect(existsSync(join(x.h.t.home.passwords, "hub_attic"))).toBe(false);
   // Nobody types or copies one: their rows offer no field for a value, and the attic made its own key itself.
   for (const r of [main!, attic!, key!]) expect(r.html).not.toContain('name="value"');
@@ -107,7 +108,7 @@ test("[SE16] retiring an added machine while it runs removes every secret listed
   const { x } = await keyed();
   const plan = await atticPlan(x);
   const r = await x.board.post("/machines/retire", { machine: "attic" });
-  expect(r.text).toContain("Attic is retired, and its secrets are removed. Only the provider can end these, which it held: the openrouter key and the Codex plan account.");
+  expect(r.text).toContain(catalogLine("secretAfterRetire", { machine: "Attic", secrets: "the openrouter key and the Codex plan account" }));
   // On the main machine: nothing listed on it or for it, its login, its key and its password gone (IH31).
   expect((await x.h.sql`select count(*)::int as n from secrets where holder = 'attic' or name = 'passwords/hub_attic'`)[0].n).toBe(0);
   expect((await x.h.sql`select 1 from pg_roles where rolname = 'hub_attic'`).length).toBe(0);
@@ -143,13 +144,13 @@ test("[SE16] a machine retired while it was off ends what it held at its next st
     await new Promise<void>((resolve) => peer.once("connect", resolve));
     const headers = Object.entries(machineHeaders({ machine: "attic", key: "5".repeat(64) })).map(([k, v]) => `${k}: ${v}\r\n`).join("");
     peer.write(`POST /secrets/fetch HTTP/1.1\r\nHost: 127.0.0.1:${x.board.port}\r\n${headers}Content-Length: 100\r\n\r\n`);
-    expect(await Promise.race([answer, Bun.sleep(2000).then(() => "no answer")])).toStartWith("HTTP/1.1 404");
+    expect(await Promise.race([answer, Bun.sleep(2000).then(() => catalogLine("councilSeatFailed"))])).toStartWith("HTTP/1.1 404");
   } finally { peer.destroy(); }
   expect(await handOut(x.h.t.home, x.h.sql, { machine: "attic", key: "5".repeat(64) })).toBeNull();
   expect(await ask(atticKey(x))).toEqual([200, { retired: true }]);
   // Its chats start as its service starts them: the Hub's own program, on its own home.
   const started = await x.a.cliBeside(["chats"]);
-  expect([started.code, started.out.trim()]).toEqual([0, "This machine is retired: it ended the secrets it held, and runs no chats."]);
+  expect([started.code, started.out.trim()]).toEqual([0, catalogLine("chatsRetired")]);
   for (const gone of [join(x.a.home.keys, "openrouter"), join(x.a.home.passwords, "hub_attic"), join(plan, "auth.json"), join(x.a.home.root, "key")]) expect([gone, existsSync(gone)]).toEqual([gone, false]);
 }, SLOW);
 
@@ -160,16 +161,16 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
   await x.board.post("/machines/gone", { machine: "attic" });
   const r = await x.board.post("/machines/retire-gone", { machine: "attic" });
   expect(r.text).toContain("Attic has been removed");
-  const line = "Attic was retired as lost while holding the vault sync key, the openrouter key, the database password and the Codex plan account. " +
-    "Anyone who has it could use them: the Hub already ended the vault sync key and the database password, replace the openrouter key at its provider and sign the Codex plan account out at its provider.";
+  const line = `Attic was retired as lost while holding ${catalogLine("secretMachineKey")}, the openrouter key, ${catalogLine("secretPassword")} and the Codex plan account. ` +
+    catalogLine("secretGoneTodo", { todo: catalogLine("goneTodoEnded", { secrets: `${catalogLine("secretMachineKey")} and ${catalogLine("secretPassword")}, ${catalogLine("goneTodoKey", { secret: "the openrouter key" })} and ${catalogLine("goneTodoLogin", { secret: catalogLine("secretPlanLogin", { engine: "Codex" }) })}` }) });
   const shown = (await warnings(x.h.sql)).filter((w) => w.kind === "secrets-gone");
   expect(shown.map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([line]);
   const page = (await x.board.get("/")).text;
   expect(page).toContain("Secrets on Attic: machine missing Anyone who has it could use them");
   expect(page).toContain(line.split(". Anyone")[0]!);
   // One line in each person's General.
-  const generalLine = "Attic was retired as lost and held the vault sync key, the openrouter key, the database password and the Codex plan account. " +
-    "Whoever has it may use them: the Hub already ended the vault sync key and the database password, replace the openrouter key at its provider and sign the Codex plan account out at its provider.";
+  const generalLine = `Attic was retired as lost and held ${catalogLine("secretMachineKey")}, the openrouter key, ${catalogLine("secretPassword")} and the Codex plan account. ` +
+    `Whoever has it may use them: ${catalogLine("goneTodoEnded", { secrets: `${catalogLine("secretMachineKey")} and ${catalogLine("secretPassword")}, ${catalogLine("goneTodoKey", { secret: "the openrouter key" })} and ${catalogLine("goneTodoLogin", { secret: catalogLine("secretPlanLogin", { engine: "Codex" }) })}` })}.`;
   await x.run(3);
   for (const person of [x.mara.id, sam.id]) {
     const general = (await x.h.sql`select place from chats where person = ${person} and general and platform = 'discord'`)[0].place;
@@ -229,11 +230,11 @@ test("[SE16] a retire that cannot end every secret says why and keeps the machin
   renameSync(codex, `${codex}.away`);
   const failed = await x.a.cliBeside(["chats"]);
   expect([failed.code, failed.out]).toEqual([2, ""]);
-  expect(failed.err).toContain("This machine is retired, and could not end every secret it held: Codex is not installed on its machine. It keeps its key, so its next start tries again. [RETIRE_UNFINISHED]");
+  expect(failed.err).toContain(`${catalogLine("chatsRetireUnfinished", { why: catalogLine("turnNoProgram", { program: "Codex" }) })} [RETIRE_UNFINISHED]`);
   expect(existsSync(join(x.a.home.root, "key"))).toBe(true);
   renameSync(`${codex}.away`, codex);
   const again = await x.a.cliBeside(["chats"]);
-  expect([again.code, again.out.trim()]).toEqual([0, "This machine is retired: it ended the secrets it held, and runs no chats."]);
+  expect([again.code, again.out.trim()]).toEqual([0, catalogLine("chatsRetired")]);
   for (const gone of [join(plan, "auth.json"), join(x.a.home.root, "key")]) expect([gone, existsSync(gone)]).toEqual([gone, false]);
 }, SLOW);
 

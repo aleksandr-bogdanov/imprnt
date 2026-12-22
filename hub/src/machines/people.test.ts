@@ -7,6 +7,7 @@ import { household, until } from "../chat/test-lifecycle.ts";
 import { machineLogin, personFolder } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { doneAll, onDone } from "../test-home.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -18,7 +19,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.get("/settings/people/new")).text).toContain("Add a person Each person uses one chat app and gets their own General chat and vault");
+  expect((await board.get("/settings/people/new")).text).toContain(`Add a person ${line("personAddAbout")}`);
   // Sam has a server of his own, as each Discord person does (IH26).
   const server = h.discord.addServer("Okafor home");
   h.discord.person("222", "Sam Okafor", [], server);
@@ -36,7 +37,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   const added = await pressing;
   const sam = (await h.sql`select id, name from people where name = 'Sam Okafor'`)[0];
   const vault = join(personFolder(h.t.home, sam.id), "vault");
-  expect(added.text).toContain(`Added Sam Okafor. General chat: General (Discord). Vault: ${vault}`);
+  expect(added.text).toContain(line("personAddedBoard", { person: "Sam Okafor", chat: "General (Discord)", path: vault }));
   expect(existsSync(join(vault, ".git"))).toBe(true);
   const general = (await h.sql`select place, general, machine from chats where person = ${sam.id}`)[0];
   expect(general).toMatchObject({ general: true, machine: h.t.machine });
@@ -62,7 +63,7 @@ test("[IH26][BD49] a second chat app is refused before making any person, Genera
     const person = accounts.includes("111") ? "Mara Lind" : "Sam Okafor";
     const result = await board.post("/people/add", { accounts });
     expect(result.text).not.toContain("Not added:");
-    expect(result.text).toContain(`${person} already uses Discord. Each person uses one chat app, so this account was not added.`);
+    expect(result.text).toContain(line("personSecondApp", { person: person, app: "Discord" }));
     expect(await h.sql`select * from accounts order by person`).toEqual(before);
     expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(1);
     await h.sql`delete from bots where platform = 'telegram'`;

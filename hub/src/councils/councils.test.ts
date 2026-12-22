@@ -17,6 +17,8 @@ import { readdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
 import { ADMIN_LOGIN, DATABASE_NAME, machineLogin } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { join } from "node:path";
+import { line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 240_000;
@@ -79,23 +81,23 @@ test("[CO12] the chat writes the question and each seat's brief; each seat answe
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({
-    cases: [{ when: "Argue for it.", steps: [{ text: "For: leek soup wins." }] }, { when: "Argue against it.", steps: [{ text: "Against: leek soup is dull." }] },
+    cases: [{ when: catalogLine("councilAngle1"), steps: [{ text: "For: leek soup wins." }] }, { when: catalogLine("councilAngle2"), steps: [{ text: "Against: leek soup is dull." }] },
       { when: NEWS, steps: [{ text: "Leek, with doubts." }] }],
-    steps: [start({ brief: "Mara cooks for six on Friday.", seats: [{ angle: "Argue for it.", brief: "Think of the children." }, { angle: "Argue against it." }] })],
+    steps: [start({ brief: "Mara cooks for six on Friday.", seats: [{ angle: catalogLine("councilAngle1"), brief: "Think of the children." }, { angle: catalogLine("councilAngle2") }] })],
   });
   h.discord.say(recipes.place, "111", "Ask a council, one for and one against");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 150)).toBe(true);
   const calls = seatCalls(h);
   expect(calls.length).toBe(2);
-  const pro = promptOf(h, calls.find((c) => promptOf(h, c).includes("Argue for it."))!);
-  const con = promptOf(h, calls.find((c) => promptOf(h, c).includes("Argue against it."))!);
+  const pro = promptOf(h, calls.find((c) => promptOf(h, c).includes(catalogLine("councilAngle1")))!);
+  const con = promptOf(h, calls.find((c) => promptOf(h, c).includes(catalogLine("councilAngle2")))!);
   for (const p of [pro, con]) {
     expect(p).toContain("Which soup for Friday?");
     expect(p).toContain("Mara cooks for six on Friday.");
   }
   expect(pro).toContain("Think of the children.");
   expect(con).not.toContain("Think of the children.");
-  expect(pro).not.toContain("Argue against it.");
+  expect(pro).not.toContain(catalogLine("councilAngle2"));
   // Alone: no seat's round-1 prompt holds another seat's answer.
   expect(pro).not.toContain("Against: leek soup is dull.");
   expect(con).not.toContain("For: leek soup wins.");
@@ -109,7 +111,7 @@ test("[CO35] when the person says stop, nothing new starts and running seats are
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({
-    cases: [{ when: "Argue for it.", steps: [{ text: "For: leek." }] }, { when: SEAT, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }],
+    cases: [{ when: catalogLine("councilAngle1"), steps: [{ text: "For: leek." }] }, { when: SEAT, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }],
     steps: [start()],
   });
   h.discord.say(recipes.place, "111", "Ask a council of three");
@@ -118,7 +120,7 @@ test("[CO35] when the person says stop, nothing new starts and running seats are
   const inspected = await tool(ctx, "hub_council", { action: "inspect" });
   expect(inspected.text).toContain("1 of 3 answered");
   const stopped = await tool(ctx, "hub_council", { action: "stop" });
-  expect(stopped).toEqual({ text: "Council \"Which soup for Friday?\" is stopped: nothing new starts, running seats are asked to end, and the answers already in are kept.", refused: false });
+  expect(stopped).toEqual({ text: catalogLine("mcpCouncilStopAsked", { label: "Which soup for Friday?" }), refused: false });
   expect(await until(h, async () => (await seats(h)).every((w) => w.state !== "working"), 60)).toBe(true);
   const [k] = await councils(h);
   expect(k.state).toBe("stopped");
@@ -129,7 +131,7 @@ test("[CO35] when the person says stop, nothing new starts and running seats are
   await h.run(3);
   expect((await h.sql`select 1 from messages where kind = 'council'`).length).toBe(0);
   expect(seatCalls(h).length).toBe(3);
-  expect(await tool(ctx, "hub_council", { action: "stop" })).toEqual({ text: "Council \"Which soup for Friday?\" has ended already.", refused: true });
+  expect(await tool(ctx, "hub_council", { action: "stop" })).toEqual({ text: catalogLine("mcpCouncilEnded", { label: "Which soup for Friday?" }), refused: true });
   // A late decision to run a seat again, made before the stop and acted on after it, runs nothing (CO33).
   const late = (await seats(h)).find((w) => w.state === "stopped")!;
   await again(h.sql, late, late.task, 1, 2);
@@ -203,12 +205,12 @@ test("[CO05] the chat names seats in plain words: any mix of setups, models and 
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   await attic.run(2);
   h.script({ cases: [{ when: SEAT, steps: [{ text: "ran" }] }, { when: NEWS, steps: [{ text: "done" }] }],
-    steps: [start({ seats: [{ setup: "codex", machine: "attic", angle: "Argue for it." }, { model: "sonnet", angle: "Argue against it." }] })] });
+    steps: [start({ seats: [{ setup: "codex", machine: "attic", angle: catalogLine("councilAngle1") }, { model: "sonnet", angle: catalogLine("councilAngle2") }] })] });
   h.discord.say(recipes.place, "111", "A council: one on Codex on the attic, one on Sonnet");
   for (let i = 0; i < 150 && (await councils(h))[0]?.state !== "done"; i++) { await attic.run(1); await Bun.sleep(10); }
   const [one, two] = await seats(h);
-  expect({ preset: one.preset, model: one.model, machine: one.machine, angle: one.angle }).toEqual({ preset: presetId(CODEX), model: "gpt-5.5", machine: "attic", angle: "Argue for it." });
-  expect({ preset: two.preset, model: two.model, machine: two.machine, angle: two.angle }).toEqual({ preset: presetId(OPUS_SONNET), model: "sonnet", machine: h.t.machine, angle: "Argue against it." });
+  expect({ preset: one.preset, model: one.model, machine: one.machine, angle: one.angle }).toEqual({ preset: presetId(CODEX), model: "gpt-5.5", machine: "attic", angle: catalogLine("councilAngle1") });
+  expect({ preset: two.preset, model: two.model, machine: two.machine, angle: two.angle }).toEqual({ preset: presetId(OPUS_SONNET), model: "sonnet", machine: h.t.machine, angle: catalogLine("councilAngle2") });
   expect(seatCalls(h).map((c) => c.engine).sort()).toEqual(["claude-code", "codex"]);
   expect((await councils(h))[0].state).toBe("done");
 }, SLOW);
@@ -221,19 +223,19 @@ test("[CO06][CO11] a seat that cannot run refuses the start in plain words with 
   const ctx = await ownTurn(h, recipes.id, mara.id);
   const setup = await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, { setup: "gemini" }] });
   expect(setup.refused).toBe(true);
-  expect(setup.text).toContain("No council started: seat 2: ");
+  expect(setup.text).toContain(catalogLine("mcpCouncilRefused", { reason: "seat 2: " }));
   expect(setup.text).toContain("Claude Code opus");
   expect(setup.text).toContain("Codex gpt-5.5");
   const machine = await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{ machine: "garage" }] });
-  expect(machine).toEqual({ text: `No council started: seat 1: there is no machine called garage in the household. These machines can run a worker: ${h.t.machine}`, refused: true });
+  expect(machine).toEqual({ text: catalogLine("mcpCouncilRefused", { reason: `seat 1: ${catalogLine("mcpWorkerNoMachine", { machine: "garage", machines: h.t.machine })}` }), refused: true });
   const model = await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{ model: "haiku" }] });
   expect(model.refused).toBe(true);
   expect(model.text).toContain("haiku");
   // Most seats: 12 by default, a setting.
   const thirteen = await tool(ctx, "hub_council", { action: "start", question: "Q", seats: Array.from({ length: 13 }, () => ({})) });
-  expect(thirteen).toEqual({ text: "No council started: a council has at most 12 seats, and 13 were asked for", refused: true });
+  expect(thirteen).toEqual({ text: catalogLine("mcpCouncilRefused", { reason: catalogLine("mcpCouncilTooMany", { most: "12", count: "13" }) }), refused: true });
   setting(h, { mostSeats: 2 });
-  expect((await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, {}, {}] })).text).toBe("No council started: a council has at most 2 seats, and 3 were asked for");
+  expect((await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, {}, {}] })).text).toBe(catalogLine("mcpCouncilRefused", { reason: catalogLine("mcpCouncilTooMany", { most: "2", count: "3" }) }));
   expect(await councils(h)).toEqual([]);
   expect(await seats(h)).toEqual([]);
   expect((await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, {}] })).refused).toBe(false);
@@ -247,7 +249,7 @@ test("[CO01] each seat is a link of the chain its council's turn is in, counted 
   const ctx = await ownTurn(h, recipes.id, mara.id);
   const [m] = await h.sql`select id from messages where chat = ${recipes.id} order by id desc limit 1`;
   expect(await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, {}, {}, {}] }))
-    .toEqual({ text: "No council started: this chain of agent messages and workers holds 0 already, and a chain is cut there however wide it spreads", refused: true });
+    .toEqual({ text: catalogLine("mcpCouncilRefused", { reason: catalogLine("messageWhyChainFull", { count: "0" }) }), refused: true });
   expect(await councils(h)).toEqual([]);
   expect((await tool(ctx, "hub_council", { action: "start", question: "Q", seats: [{}, {}, {}] })).refused).toBe(false);
   expect((await h.sql`select links from message_chains where chain = ${m.id}`)[0].links).toBe(3);
@@ -267,13 +269,13 @@ test("[CO23] the status message fits one post of its platform: the progress, eve
   expect(shown).toContain("of 12 answered");
   expect(shown.split("\n").filter((x) => x.startsWith("• ")).length).toBe(12);
   for (const w of await seats(h)) expect(shown).toContain(`• ${w.name}, Claude Code opus, tuned`);
-  expect(shown).toContain("Cost so far: ");
+  expect(shown).toContain(catalogLine("councilStatusCost", { cost: "" }));
   expect(shown.split("\n")[0]!.endsWith("...")).toBe(true);
   // On a post that cannot hold every seat's line even with its name cut, the lines that fit and the cost.
   const small = await statusOf(h.sql, (await councils(h))[0], readSettings(h.t.home.settings).agents, h.t.clock.now(), 300);
   expect(small.length).toBeLessThanOrEqual(300);
   expect(small.split("\n")[1]).toContain("of 12 answered");
-  expect(small.split("\n").at(-1)).toStartWith("Cost so far: ");
+  expect(small.split("\n").at(-1)).toStartWith(catalogLine("councilStatusCost", { cost: "" }));
 }, SLOW);
 
 test("[CO07] with no seats named the person's default council sits; without one, Default seats of their own default setup, each with its own angle; never another person's; with no default anywhere nothing starts", async () => {
@@ -286,20 +288,20 @@ test("[CO07] with no seats named the person's default council sits; without one,
   expect((await tool(ctx, "hub_council", { action: "start", question: "Q" })).refused).toBe(false);
   const three = await seats(h);
   expect(three.map((w) => w.preset)).toEqual([presetId(OPUS), presetId(OPUS), presetId(OPUS)]);
-  expect(three.map((w) => w.angle)).toEqual(["Argue for it.", "Argue against it.", "Look for what the others would miss."]);
+  expect(three.map((w) => w.angle)).toEqual([catalogLine("councilAngle1"), catalogLine("councilAngle2"), catalogLine("councilAngle3")]);
   await tool(ctx, "hub_council", { action: "stop" });
   // Their Default seats, set on the Board, and then their default council.
   const b = await testBoard(h.t);
   let page = await b.settings();
-  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "", seats: "2" })).text).toContain("Saved");
+  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "", councils: "", seats: "2" })).text).toContain(catalogLine("settingsSaved"));
   await tool(ctx, "hub_council", { action: "start", question: "Q2" });
   expect((await seats(h)).slice(3).map((w) => w.preset)).toEqual([presetId(OPUS), presetId(OPUS)]);
   await tool(ctx, "hub_council", { action: "stop" });
   page = await b.settings();
-  await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: "Codex gpt-5.5 | | Argue for it.\nClaude Code opus | | Argue against it.", councils: "", seats: "" });
+  await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: `Codex gpt-5.5 | | Argue for it.\nClaude Code opus | | ${catalogLine("councilAngle2")}`, councils: "", seats: "" });
   expect((await b.settings()).html).toContain("Codex gpt-5.5 | | Argue for it.");
   await tool(ctx, "hub_council", { action: "start", question: "Q3" });
-  expect((await seats(h)).slice(5).map((w) => [w.preset, w.angle])).toEqual([[presetId(CODEX), "Argue for it."], [presetId(OPUS), "Argue against it."]]);
+  expect((await seats(h)).slice(5).map((w) => [w.preset, w.angle])).toEqual([[presetId(CODEX), catalogLine("councilAngle1")], [presetId(OPUS), catalogLine("councilAngle2")]]);
   await tool(ctx, "hub_council", { action: "stop" });
   // Rui has no council of his own: his own default sits, never Mara's.
   const ruiChat = await h.chat(rui.id, "discord", "Garden");
@@ -322,7 +324,7 @@ test("[CO07] with no seats named the person's default council sits; without one,
   const sam = await h.person("Sam Berg", { discord: "333" });
   const samChat = await h.chat(sam.id, "discord", "Sheds");
   const none = await tool(await ownTurn(h, samChat.id, sam.id), "hub_council", { action: "start", question: "Q5" });
-  expect(none).toEqual({ text: "No council started: no default agent preset and no default council are set for Sam Berg", refused: true });
+  expect(none).toEqual({ text: catalogLine("mcpCouncilRefused", { reason: catalogLine("mcpCouncilNoDefault", { person: "Sam Berg" }) }), refused: true });
 }, SLOW);
 
 test("[CO09] a person asks for a named council by its name", async () => {
@@ -339,7 +341,7 @@ test("[CO09] a person asks for a named council by its name", async () => {
   expect((await seats(h)).map((w) => [w.preset, w.angle])).toEqual([[presetId(CODEX), "Count the cost."], [presetId(OPUS), null]]);
   expect((await councils(h))[0].label).toBe("money");
   await tool(ctx, "hub_council", { action: "stop" });
-  expect(await tool(ctx, "hub_council", { action: "start", question: "Q", council: "garden" })).toEqual({ text: "No council started: Mara Lind has no council called garden. Their councils: money", refused: true });
+  expect(await tool(ctx, "hub_council", { action: "start", question: "Q", council: "garden" })).toEqual({ text: catalogLine("mcpCouncilRefused", { reason: catalogLine("mcpCouncilUnknownNamed", { person: "Mara Lind", name: "garden", names: "money" }) }), refused: true });
 }, SLOW);
 
 const cont = (args: Record<string, unknown>) => ({ call: { server: "hub", tool: "hub_council", arguments: { action: "continue", ...args } } });
@@ -353,11 +355,11 @@ test("[CO14][CO15][CO42] in a debate each seat reads the other answers word for 
       { when: "Round 1 is complete", steps: [cont({ agree: "soup on Friday", disputed: "leek or pea", round: true })] },
       { when: "Round 2 is complete", steps: [cont({ agree: "leek soup", disputed: "how much salt", round: true })] },
       { when: "Round 3 is complete", steps: [{ text: "After three rounds: leek soup." }] }],
-    steps: [start({ debate: true, seats: [{ angle: "Argue for it." }, { angle: "Argue against it." }] })],
+    steps: [start({ debate: true, seats: [{ angle: catalogLine("councilAngle1") }, { angle: catalogLine("councilAngle2") }] })],
   });
   h.discord.say(recipes.place, "111", "Have a council debate which soup");
   // Status edits are paced: observe this round before the fast fake can replace it with the next one.
-  expect(await until(h, () => h.discord.edits.some(e => e.content.includes("Agree: soup on Friday · Still disputed: leek or pea")), 200)).toBe(true);
+  expect(await until(h, () => h.discord.edits.some(e => e.content.includes(catalogLine("councilStatusPoints", { agree: "soup on Friday", disputed: "leek or pea" }))), 200)).toBe(true);
   writeFileSync(secondRound, JSON.stringify([{ conversation: true }]));
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 200)).toBe(true);
   const [k] = await councils(h);
@@ -379,8 +381,8 @@ test("[CO14][CO15][CO42] in a debate each seat reads the other answers word for 
   expect(promptOf(h, round2.find((c) => promptOf(h, c).includes(one))!)).not.toContain(two);
   // The latest agree and dispute lines on the status message (CO42).
   expect(await until(h, () => status(h, recipes.place)[0]?.content.includes("· done ·") ?? false, 30)).toBe(true);
-  expect(status(h, recipes.place)[0]!.content).toContain("Agree: leek soup · Still disputed: how much salt");
-  expect(h.discord.edits.some((e) => e.content.includes("Agree: soup on Friday · Still disputed: leek or pea"))).toBe(true);
+  expect(status(h, recipes.place)[0]!.content).toContain(catalogLine("councilStatusPoints", { agree: "leek soup", disputed: "how much salt" }));
+  expect(h.discord.edits.some((e) => e.content.includes(catalogLine("councilStatusPoints", { agree: "soup on Friday", disputed: "leek or pea" })))).toBe(true);
 }, SLOW);
 
 test("[CO13] debate is opt-in: with it off the chat cannot run another round; the person's word turns it on later, which the chat's own word cannot", async () => {
@@ -394,8 +396,8 @@ test("[CO13] debate is opt-in: with it off the chat cannot run another round; th
   expect(await until(h, async () => (await councils(h))[0]?.state === "reading" && (await h.sql`select 1 from turn_records r join messages m on m.id = r.message where m.kind = 'council' and r.ended is null`).length > 0, 120)).toBe(true);
   // The chat's own turn on its news is no person's word: it cannot turn debate on, and with debate off no round runs.
   const news = { home: h.t.home, chat: recipes.id, clock: h.t.clock };
-  expect(await tool(news, "hub_council", { action: "continue", round: true })).toEqual({ text: "Debate is off: another round needs the person to ask for a debate.", refused: true });
-  const personOnly = { text: "Only the person's own request does that: turning debate on, allowing more past the checkpoint, correcting the question, asking a follow-up or stopping the council.", refused: true };
+  expect(await tool(news, "hub_council", { action: "continue", round: true })).toEqual({ text: catalogLine("mcpCouncilDebateOff"), refused: true });
+  const personOnly = { text: catalogLine("mcpCouncilPersonOnly"), refused: true };
   expect(await tool(news, "hub_council", { action: "continue", debate: true })).toEqual(personOnly);
   expect((await councils(h))[0].debate).toBe(false);
   // Nor can it stop the council: only the person stops it (CO17).
@@ -405,7 +407,7 @@ test("[CO13] debate is opt-in: with it off the chat cannot run another round; th
   const own = await ownTurn(h, recipes.id, mara.id, "let them debate it");
   await tool(own, "hub_council", { action: "continue", debate: true });
   expect((await councils(h))[0].debate).toBe(true);
-  expect(await tool(news, "hub_council", { action: "continue", round: true })).toEqual({ text: "Round 2 starts. Its answers come back to this chat as news of its own, and your reply now is not the council's answer.", refused: false });
+  expect(await tool(news, "hub_council", { action: "continue", round: true })).toEqual({ text: catalogLine("mcpCouncilRoundStarts", { round: "2" }), refused: false });
   expect((await councils(h))[0].round).toBe(2);
 }, SLOW);
 
@@ -428,15 +430,15 @@ test("[CO16] at the checkpoint the chat gets one line and says whether another r
   // The checkpoint passes while round 2 runs: one line, the chat's view, and nothing is stopped by time.
   expect(await until(h, () => read(h, recipes.place).some((x) => x.includes("the 1-minute checkpoint has passed")), 90)).toBe(true);
   expect(read(h, recipes.place).filter((x) => x.includes("checkpoint has passed")).length).toBe(1);
-  expect(read(h, recipes.place)).toContain("Council \"Which soup for Friday?\": the 1-minute checkpoint has passed. The round in progress may finish, but another round waits for your OK. Say how far to go: another interval, or a number of further rounds.");
+  expect(read(h, recipes.place)).toContain(catalogLine("councilCheckpoint", { label: "Which soup for Friday?", length: "1" }));
   expect(await until(h, () => read(h, recipes.place).includes("Another round is worth it: they still split on salt."), 30)).toBe(true);
-  expect((await h.sql`select text from messages where kind = 'council' and text like '%checkpoint has passed%'`)[0].text).toContain("Agree: leek · Still disputed: salt");
+  expect((await h.sql`select text from messages where kind = 'council' and text like '%checkpoint has passed%'`)[0].text).toContain(catalogLine("councilStatusPoints", { agree: "leek", disputed: "salt" }));
   expect((await seats(h)).every((w) => w.state === "working")).toBe(true);
   // The round in progress finishes; the chat asks for another, which waits for the person's OK.
   writeFileSync(later, JSON.stringify([{ text: "Second view." }]));
   expect(await until(h, async () => (await councils(h))[0]?.state === "waiting", 90)).toBe(true);
   // It needs the person now: General gets one line, with a link (CO22).
-  expect(await until(h, () => read(h, mara.discord!.place).includes(`Council "Which soup for Friday?" needs you: another round waits for your OK. <#${recipes.place}>`), 20)).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(`Council "Which soup for Friday?" needs you: ${catalogLine("councilNeedOk")}. <#${recipes.place}>`), 20)).toBe(true);
   await h.run(5);
   expect((await councils(h))[0].round).toBe(2);
   expect(seatCalls(h).filter((c) => promptOf(h, c).includes("[Round 3.")).length).toBe(0);
@@ -455,12 +457,12 @@ test("[CO33] a correction lands at the chat's next turn, after the turn it is in
   const busy = join(h.t.root, "busy.json");
   h.script({
     cases: [{ when: "The person corrected the question", steps: [{ text: "Against: Saturday is pea day." }] },
-      { when: "Argue against it.", steps: [{ start: "Bash", input: { command: "sleep 600" } }] },
-      { when: "Argue for it.", steps: [{ text: "For: leek." }] },
+      { when: catalogLine("councilAngle2"), steps: [{ start: "Bash", input: { command: "sleep 600" } }] },
+      { when: catalogLine("councilAngle1"), steps: [{ text: "For: leek." }] },
       { when: "What time", steps: [{ wait: busy }] },
       { when: "Actually", steps: [cont({ question: "Which soup for Saturday?", redo: [2] })] },
       { when: NEWS, steps: [{ text: "Leek, or pea on Saturday." }] }],
-    steps: [start({ seats: [{ angle: "Argue for it." }, { angle: "Argue against it." }] })],
+    steps: [start({ seats: [{ angle: catalogLine("councilAngle1") }, { angle: catalogLine("councilAngle2") }] })],
   });
   h.discord.say(recipes.place, "111", "A council please");
   expect(await until(h, async () => (await h.sql`select 1 from council_answers`).length === 1 && (await seats(h))[1]?.state === "working", 120)).toBe(true);
@@ -479,10 +481,10 @@ test("[CO33] a correction lands at the chat's next turn, after the turn it is in
   expect(k.question).toBe("Which soup for Saturday?");
   const [pro, con] = await seats(h);
   // The untouched seat ran once; its answer stands for the new version.
-  expect(seatCalls(h).filter((c) => promptOf(h, c).includes("Argue for it.")).length).toBe(1);
+  expect(seatCalls(h).filter((c) => promptOf(h, c).includes(catalogLine("councilAngle1"))).length).toBe(1);
   expect((await h.sql`select text from council_answers where seat = ${pro.id} and revision = 2`)[0].text).toBe("For: leek.");
   // The touched seat's outdated work stopped, and it answered the corrected question in its same conversation.
-  const runs = seatCalls(h).filter((c) => promptOf(h, c).includes("Argue against it."));
+  const runs = seatCalls(h).filter((c) => promptOf(h, c).includes(catalogLine("councilAngle2")));
   expect(runs.length).toBe(2);
   expect(promptOf(h, runs[1]!)).toContain("Which soup for Saturday?");
   expect(runs[1]!.args).toContain("--resume");
@@ -595,13 +597,13 @@ const openQuestion = async (h: ChatHome, kind: string) => (await h.sql`select * 
 test("[CO19][EN25] a seat whose effort its engine refused is named with the engine's refusal, never as interrupted", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  h.script({ cases: [{ when: "Argue against it.", steps: [{ fail: "unsupported effort high" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }] });
+  h.script({ cases: [{ when: catalogLine("councilAngle2"), steps: [{ fail: "unsupported effort high" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }] });
   await h.run(1);
-  await asked(h, recipes.id, mara.id, { seats: [{ angle: "Argue for it." }, { angle: "Argue against it." }] });
+  await asked(h, recipes.id, mara.id, { seats: [{ angle: catalogLine("councilAngle1") }, { angle: catalogLine("councilAngle2") }] });
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const [, con] = await seats(h);
   const q = await openQuestion(h, "council-seat");
-  expect(q.shows).toContain(`${con.name}: its engine does not take the effort high for model opus.`);
+  expect(q.shows).toContain(`${con.name}: ${catalogLine("turnEffort", { effort: "high", model: "opus" })}.`);
   expect(q.shows).not.toContain("interrupted");
 }, SLOW);
 
@@ -617,7 +619,7 @@ test("[CO19][EN25] later council seats report the recorded engine effort refusal
   expect(await until(h, async () => Number((await openQuestion(h, "council-seat"))?.chat) === Number(second.id), 120)).toBe(true);
   const q = await openQuestion(h, "council-seat");
   for (const w of (await seats(h)).filter(w => Number(w.chat) === Number(second.id))) {
-    expect(q.shows).toContain(`${w.name}: its engine does not take the effort high for model opus.`);
+    expect(q.shows).toContain(`${w.name}: ${catalogLine("turnEffort", { effort: "high", model: "opus" })}.`);
   }
   expect(h.t.engines.calls()).toHaveLength(before);
 }, SLOW);
@@ -637,33 +639,33 @@ test("[CO19][EN25] a resumed council seat reports an effort refused while reopen
   await over(h);
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const q = await openQuestion(h, "council-seat");
-  for (const w of await seats(h)) expect(q.shows).toContain(`${w.name}: its engine does not take the effort high for model ${high.model}.`);
+  for (const w of await seats(h)) expect(q.shows).toContain(`${w.name}: ${catalogLine("turnEffort", { effort: "high", model: high.model })}.`);
   expect((await seats(h)).map(w => w.session)).toEqual(original);
-  expect(await h.sql`select 1 from turns where ended = 'not-started' and reason = ${`its engine does not take the effort high for model ${high.model}`}`).not.toHaveLength(0);
+  expect(await h.sql`select 1 from turns where ended = 'not-started' and reason = ${catalogLine("turnEffort", { effort: "high", model: high.model })}`).not.toHaveLength(0);
 }, SLOW);
 
 test("[CO19][CO20][CO22] a seat that fails stops nothing else: the council waits for the person with one line naming who and why and a button per choice, every answer is kept, nothing reruns, and General gets one line with a link", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  h.script({ cases: [{ when: "Argue against it.", steps: [{ fail: "boom" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }] });
+  h.script({ cases: [{ when: catalogLine("councilAngle2"), steps: [{ fail: "boom" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }] });
   await h.run(1);
-  await asked(h, recipes.id, mara.id, { seats: [{ angle: "Argue for it." }, { angle: "Argue against it." }, { angle: "Argue for it." }] });
+  await asked(h, recipes.id, mara.id, { seats: [{ angle: catalogLine("councilAngle1") }, { angle: catalogLine("councilAngle2") }, { angle: catalogLine("councilAngle1") }] });
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const [one, con, three] = await seats(h);
   const q = await openQuestion(h, "council-seat");
-  expect(q.shows).toBe(`Council "Which soup for Friday?": no answer from ${con.name}. ${con.name}: its attempt was interrupted after it started. The other participants keep working. Nothing is rerun, replaced or left out without your word.`);
-  expect(questionPost(h, q.platform_id).buttons.map((b) => b.label)).toEqual(["Wait", "Retry", "Replace", "Use the answers in", "Stop the council"]);
+  expect(q.shows).toBe(catalogLine("councilNoAnswer", { label: "Which soup for Friday?", names: con.name, causes: `${con.name}: ${catalogLine("councilWhyInterrupted")}` }));
+  expect(questionPost(h, q.platform_id).buttons.map((b) => b.label)).toEqual([catalogLine("buttonWait"), catalogLine("buttonSeatRetry"), catalogLine("buttonReplace"), catalogLine("buttonUseAnswers"), catalogLine("buttonStopCouncil")]);
   // The others answered and their answers are kept; the failed one is not rerun, and nothing moves on without the person.
   await h.run(5);
   expect([one.state, three.state]).toEqual(["done", "done"]);
   expect((await h.sql`select count(*)::int as n from council_answers`)[0].n).toBe(2);
-  expect(seatCalls(h).filter((c) => promptOf(h, c).includes("Argue against it.")).length).toBe(1);
+  expect(seatCalls(h).filter((c) => promptOf(h, c).includes(catalogLine("councilAngle2"))).length).toBe(1);
   expect((await councils(h))[0].state).toBe("running");
   expect((await h.sql`select 1 from messages where kind = 'council'`).length).toBe(0);
-  expect(await until(h, () => status(h, recipes.place)[0]?.content.includes("waiting for your choice") ?? false, 20)).toBe(true);
+  expect(await until(h, () => status(h, recipes.place)[0]?.content.includes(catalogLine("councilStageChoice")) ?? false, 20)).toBe(true);
   // General: one line, with a link to the chat.
   expect(await until(h, () => read(h, mara.discord!.place).some((x) => x.startsWith("Council \"Which soup for Friday?\" needs you")), 20)).toBe(true);
-  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you"))).toEqual([`Council "Which soup for Friday?" needs you: no answer from ${con.name}. <#${recipes.place}>`]);
+  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you"))).toEqual([`Council "Which soup for Friday?" needs you: ${catalogLine("councilNeedNoAnswer", { names: con.name })}. <#${recipes.place}>`]);
   expect((await h.sql`select count(*)::int as n from questions where kind = 'council-seat'`)[0].n).toBe(1);
   // Wait: the council goes on waiting for the person and the choices stay, asked again as they were; nothing reruns,
   // and General is not told again (CO21 X35).
@@ -671,10 +673,10 @@ test("[CO19][CO20][CO22] a seat that fails stops nothing else: the council waits
   expect(await until(h, async () => (await h.sql`select count(*)::int as n from questions where kind = 'council-seat'`)[0].n === 2 && !!(await openQuestion(h, "council-seat")), 20)).toBe(true);
   const kept = await openQuestion(h, "council-seat");
   expect(kept.shows).toBe(q.shows);
-  expect(questionPost(h, kept.platform_id).buttons.map((b) => b.label)).toEqual(["Wait", "Retry", "Replace", "Use the answers in", "Stop the council"]);
+  expect(questionPost(h, kept.platform_id).buttons.map((b) => b.label)).toEqual([catalogLine("buttonWait"), catalogLine("buttonSeatRetry"), catalogLine("buttonReplace"), catalogLine("buttonUseAnswers"), catalogLine("buttonStopCouncil")]);
   await h.run(3);
   expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you")).length).toBe(1);
-  expect(seatCalls(h).filter((c) => promptOf(h, c).includes("Argue against it.")).length).toBe(1);
+  expect(seatCalls(h).filter((c) => promptOf(h, c).includes(catalogLine("councilAngle2"))).length).toBe(1);
 }, SLOW);
 
 test("[CO20] a seat whose login is refused is not let through again by itself: it has no answer, and the person chooses what follows", async () => {
@@ -686,7 +688,7 @@ test("[CO20] a seat whose login is refused is not let through again by itself: i
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 60)).toBe(true);
   const [w] = await seats(h);
   expect(w.state).toBe("failed");
-  expect((await openQuestion(h, "council-seat")).shows).toBe(`Council "Which soup for Friday?": no answer from ${w.name}. ${w.name}: its job was refused before it ran. The other participants keep working. Nothing is rerun, replaced or left out without your word.`);
+  expect((await openQuestion(h, "council-seat")).shows).toBe(catalogLine("councilNoAnswer", { label: "Which soup for Friday?", names: w.name, causes: `${w.name}: ${catalogLine("councilWhyRefused")}` }));
   // Retried while its login waits for its own retry: the gate holds it, and it has no answer again at once, with its
   // choices, rather than waiting to be let through by itself.
   await press(h, "council-seat", "Retry");
@@ -703,9 +705,9 @@ test("[CO20] a seat whose login is refused is not let through again by itself: i
 test("[CO21] the person chooses with a button: retry runs the same seat in its same conversation, replace sits a fresh one, use the answers in goes on without it, stop ends the council", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  const failing: Script = { cases: [{ when: "Argue against it.", steps: [{ fail: "boom" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }, { when: NEWS, steps: [{ text: "Answered." }] }] };
+  const failing: Script = { cases: [{ when: catalogLine("councilAngle2"), steps: [{ fail: "boom" }] }, { when: SEAT, steps: [{ text: "For: leek." }] }, { when: NEWS, steps: [{ text: "Answered." }] }] };
   const working: Script = { cases: [{ when: SEAT, steps: [{ conversation: true }] }, { when: NEWS, steps: [{ text: "Answered." }] }] };
-  const two = { seats: [{ angle: "Argue for it." }, { angle: "Argue against it." }] };
+  const two = { seats: [{ angle: catalogLine("councilAngle1") }, { angle: catalogLine("councilAngle2") }] };
   await h.run(1);
   const chosen = async (label: string) => {
     expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
@@ -717,7 +719,7 @@ test("[CO21] the person chooses with a button: retry runs the same seat in its s
   await asked(h, recipes.id, mara.id, two);
   await chosen("Retry");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 120)).toBe(true);
-  const retried = seatCalls(h).filter((c) => promptOf(h, c).includes("Argue against it."));
+  const retried = seatCalls(h).filter((c) => promptOf(h, c).includes(catalogLine("councilAngle2")));
   expect(retried.length).toBe(2);
   expect(retried[1]!.args).toContain("--resume");
   expect((await seats(h))[1].result).toMatch(/: turn 2$/);
@@ -729,12 +731,12 @@ test("[CO21] the person chooses with a button: retry runs the same seat in its s
   const second = (await seats(h)).slice(2);
   expect(second.length).toBe(3);
   expect([second[1].left_out, second[2].left_out]).toEqual([true, false]);
-  expect([second[2].preset, second[2].angle, second[2].seat]).toEqual([second[1].preset, "Argue against it.", 2]);
+  expect([second[2].preset, second[2].angle, second[2].seat]).toEqual([second[1].preset, catalogLine("councilAngle2"), 2]);
   expect(second[2].result).toMatch(/: turn 1$/);
   // Use the answers in: the council goes on with the answers already in.
   h.script(failing);
   await asked(h, recipes.id, mara.id, two);
-  await chosen("Use the answers in");
+  await chosen(catalogLine("buttonUseAnswers"));
   expect(await until(h, async () => (await councils(h))[2]?.state === "done", 120)).toBe(true);
   const news = (await h.sql`select text from messages where kind = 'council' and council = ${(await councils(h))[2].id}`)[0].text;
   expect(news).toContain("For: leek.");
@@ -742,7 +744,7 @@ test("[CO21] the person chooses with a button: retry runs the same seat in its s
   // Stop: the council ends as the person's stop.
   h.script(failing);
   await asked(h, recipes.id, mara.id, two);
-  await chosen("Stop the council");
+  await chosen(catalogLine("buttonStopCouncil"));
   expect(await until(h, async () => (await councils(h))[3]?.state === "stopped", 30)).toBe(true);
   expect((await councils(h))[3].stop_by).toBe("person");
 }, SLOW);
@@ -777,8 +779,8 @@ test("[CO26] with no fallback set a seat waiting for its plan window has not fai
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 60)).toBe(true);
   const q = await openQuestion(h, "council-seat");
   const [a, b] = await seats(h);
-  expect(q.shows).toBe(`Council "Which soup for Friday?": ${a.name} and ${b.name} waits for its plan window, which is paused for seat work or used up until it resets; nothing has failed. Waiting for your choice. The seat starts by itself once its plan window allows it, and nothing is rerun.`);
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toEqual(["Wait", "Use the answers in", "Stop the council"]);
+  expect(q.shows).toBe(catalogLine("councilWindow", { label: "Which soup for Friday?", names: a.name, causes: `and ${b.name} ${catalogLine("councilWhyWindow")}` }));
+  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toEqual([catalogLine("buttonWait"), catalogLine("buttonUseAnswers"), catalogLine("buttonStopCouncil")]);
   expect((await seats(h)).map((w) => w.state)).toEqual(["waiting", "waiting"]);
   await press(h, "council-seat", "Wait");
   // The window resets: the seats start by themselves, and the council finishes.
@@ -804,14 +806,14 @@ test("[CO44][CO20] on a used-up plan the seats run on the person's fallback, whi
   expect(await until(h, async () => (await seats(h)).every((w) => w.state === "done" && w.seat_round === 2), 120)).toBe(true);
   const [a, b] = await seats(h);
   expect([a.ran_on, b.ran_on]).toEqual([presetId(KEYED), presetId(KEYED)]);
-  const line = `Council "Which soup for Friday?": ${a.name} and ${b.name} run on OpenCode qwen/qwen3-coder, because the plan for Claude is used up.`;
+  const line = catalogLine("councilFallback", { label: "Which soup for Friday?", names: `${a.name} and ${b.name}`, fallback: "OpenCode qwen/qwen3-coder", provider: "Claude" });
   expect(await until(h, () => read(h, recipes.place).includes(line), 20)).toBe(true);
   expect(read(h, recipes.place).filter((x) => x.includes("run on OpenCode"))).toEqual([line]);
   const round2 = seatCalls(h).filter((c) => c.engine === "opencode");
   expect(round2.length).toBe(2);
   for (const c of round2) {
     expect(c.args).not.toContain("--session");
-    expect(promptOf(h, c)).toContain("This is a fresh conversation on another engine");
+    expect(promptOf(h, c)).toContain(catalogLine("agentSeatEarlier"));
     for (const r of first) expect(promptOf(h, c)).toContain(r.text);
   }
 }, SLOW);
@@ -825,8 +827,8 @@ test("[CO17] a seat with no output for the Quiet line, or on one attempt for the
   await asked(h, recipes.id, mara.id, { seats: [{}] });
   expect(await until(h, async () => (await seats(h))[0]?.state === "working", 60)).toBe(true);
   const [w] = await seats(h);
-  const quiet = `Council "Which soup for Friday?": no output observed from ${w.name} for 1 min. It is still running and nothing was stopped. Say stop if you want the council ended.`;
-  const long = `Council "Which soup for Friday?": ${w.name} has been on its current attempt for 2 min. It is still running and nothing was stopped or rerun. Say stop if you want the council ended.`;
+  const quiet = catalogLine("councilQuiet", { label: "Which soup for Friday?", name: w.name, minutes: "1" });
+  const long = catalogLine("councilLong", { label: "Which soup for Friday?", name: w.name, minutes: "2" });
   expect(await until(h, () => read(h, recipes.place).includes(long), 200)).toBe(true);
   await until(h, () => false, 60);
   expect(read(h, recipes.place).filter((x) => x === quiet || x === long)).toEqual([quiet, long]);
@@ -846,13 +848,13 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
     return status(h, recipes.place)[n]!.content.split("\n").at(-1);
   };
   await asked(h, recipes.id, mara.id, { seats: [{}, {}] });
-  expect(await costOf(0)).toBe("Cost so far: 0.50 dollars at standard API rates");
+  expect(await costOf(0)).toBe(catalogLine("costAtApi", { amount: catalogLine("councilStatusCost", { cost: "0.50" }) }));
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
-  expect(await costOf(1)).toBe("Cost so far: no cost recorded");
+  expect(await costOf(1)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costNone") }));
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   // Cached tokens have a separate real price (LG22); missing that price is still unknown cost.
-  expect(await costOf(2)).toBe("Cost so far: no cost recorded");
+  expect(await costOf(2)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costNone") }));
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, cached: 500, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   expect(await costOf(3)).toBe("Cost so far: 0.02 dollars");
@@ -908,7 +910,7 @@ test("[CO31] a follow-up while the seats are kept goes to the same seats, in the
   // Its checkpoint period is its own: the line names the period, counted from the follow-up.
   h.t.clock.advance(90_000);
   expect(await until(h, () => read(h, recipes.place).some((x) => x.includes("checkpoint has passed")), 30)).toBe(true);
-  expect(read(h, recipes.place).filter((x) => x.includes("checkpoint has passed"))).toEqual([`Council "Which soup for Friday?": the 1-minute checkpoint has passed. The round in progress may finish, but another round waits for your OK. Say how far to go: another interval, or a number of further rounds.`]);
+  expect(read(h, recipes.place).filter((x) => x.includes("checkpoint has passed"))).toEqual([catalogLine("councilCheckpoint", { label: "Which soup for Friday?", length: "1" })]);
   // Past 24 hours from the first answer now, the seats stay while the follow-up runs.
   await until(h, () => false, 3);
   expect((await councils(h))[0].seats_gone_at).toBeNull();
@@ -989,10 +991,10 @@ test("[CO40] a follow-up after the seats were removed: the chat says they expire
   expect(await until(h, async () => (await councils(h))[0].seats_gone_at !== null, 10)).toBe(true);
   const ctx = await ownTurn(h, recipes.id, mara.id, "and with bread?");
   const [m] = await h.sql`select id from messages where chat = ${recipes.id} order by id desc limit 1`;
-  expect(await tool(ctx, "hub_council", { action: "continue", question: "And with bread?" })).toEqual({ text: "Its seats have been removed, so a follow-up cannot reach them. The person is offered a fresh council from the saved question and answers.", refused: true });
+  expect(await tool(ctx, "hub_council", { action: "continue", question: "And with bread?" })).toEqual({ text: catalogLine("mcpCouncilExpired"), refused: true });
   await over(h);
   const q = await press(h, "council-fresh", "✅ Approve");
-  expect(q.shows).toBe("Council \"Which soup for Friday?\": its seats were removed 24 hours after it completed, so they cannot be asked more. A fresh council can start from its saved question and answers.");
+  expect(q.shows).toBe(catalogLine("councilExpired", { label: "Which soup for Friday?", hours: "24" }));
   expect(await until(h, async () => (await councils(h))[1]?.state === "done", 120)).toBe(true);
   const fresh = (await councils(h))[1];
   // It asks the follow-up, beside the saved question and answers.
@@ -1005,7 +1007,7 @@ test("[CO40] a follow-up after the seats were removed: the chat says they expire
   expect(prompts.length).toBe(2);
   for (const p of prompts) {
     expect(p).toContain("And with bread?");
-    expect(p).toContain("This council starts from the saved question and answers of an earlier one");
+    expect(p).toContain(catalogLine("agentCouncilFrom"));
     expect(p).toContain("Which soup for Friday?");
     expect(p).toContain("Saved view: leek.");
   }
@@ -1044,7 +1046,7 @@ test("[CO38] Stop on the Board stops a council with no agent, also while its cha
   const b = await testBoard(h.t);
   const [k0] = await councils(h);
   expect((await b.get("/workers")).html).toContain(`/councils/${k0.id}/stop`);
-  expect((await b.post(`/councils/${k0.id}/stop`, {})).text).toContain("Council stopped.");
+  expect((await b.post(`/councils/${k0.id}/stop`, {})).text).toContain(catalogLine("councilBoardStopped"));
   const [k] = await councils(h);
   expect({ state: k.state, stop_by: k.stop_by }).toEqual({ state: "stopped", stop_by: "board" });
   // Its running seats are asked to end, and do: their processes are gone and their jobs ended.
@@ -1054,7 +1056,7 @@ test("[CO38] Stop on the Board stops a council with no agent, also while its cha
   for (const pid of pids) expect(() => process.kill(pid, 0)).toThrow();
   // One line in the chat, a Hub line as its platform shows one, waiting for the chat's machine to post it.
   expect((await h.sql`select text from posts where chat = ${loft.id} and kind = 'councilStoppedBoard'`).map((r: any) => r.text))
-    .toEqual(["-# Council \"Which soup for Friday?\" was stopped on the Board. Nothing new starts, and the answers already in are kept."]);
+    .toEqual([`-# ${catalogLine("councilStoppedBoard", { label: "Which soup for Friday?" })}`]);
 }, SLOW);
 
 test("[CO39] every seat answered and the chat wrote no answer: stuck closing, with Finish from saved answers in the chat and on the Board, which writes the one answer from the saved answers and runs no seat again; the chat's own Carry on cannot write a second", async () => {
@@ -1067,17 +1069,17 @@ test("[CO39] every seat answered and the chat wrote no answer: stuck closing, wi
   expect(await until(h, async () => (await councils(h))[0]?.state === "stuck", 120)).toBe(true);
   expect(await until(h, async () => !!(await openQuestion(h, "council-finish")) && !!(await openQuestion(h, "cut-off")), 20)).toBe(true);
   const q = await openQuestion(h, "council-finish");
-  expect(q.shows).toBe("The master's turn has ended and the council's result was not recorded. Nothing will be sent again.");
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("Finish with saved replies");
+  expect(q.shows).toBe(catalogLine("councilStuck"));
+  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain(catalogLine("buttonFinish"));
   const b = await testBoard(h.t);
   const board = await b.get("/");
-  expect(board.text).toContain("Recipes: council could not finish closing.");
+  expect(board.text).toContain(catalogLine("councilStuckBoard", { chat: "Recipes" }));
   const id = (await councils(h))[0].id;
   expect(board.html).toContain(`/councils/${id}/finish`);
-  expect(await until(h, () => status(h, recipes.place)[0]?.content.includes("without the council's answer") ?? false, 20)).toBe(true);
+  expect(await until(h, () => lineLike("councilStageStuck").test(status(h, recipes.place)[0]?.content ?? ""), 20)).toBe(true);
   // Finish on the Board: the chat writes the one answer from the saved answers it is handed.
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  expect((await b.post(`/councils/${id}/finish`, {})).text).toContain("Writing the council's final answer from its saved replies.");
+  expect((await b.post(`/councils/${id}/finish`, {})).text).toContain(catalogLine("councilBoardFinished"));
   expect(await until(h, async () => (await councils(h))[0]?.state === "done" && read(h, recipes.place).includes("From the saved answers: pea soup."), 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
   expect(seatCalls(h).length).toBe(2);
@@ -1099,8 +1101,8 @@ test("[CO36] the person never starts, stops or removes a seat: seats never show 
   const [w] = await seats(h);
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
-  expect(page.text).toContain("No workers are running.");
-  expect(page.text).toContain(`Councils Council "Which soup for Friday?" in Recipes: the seats are answering Seat ${w.seat}, Claude Code opus: working Stop`);
+  expect(page.text).toContain(catalogLine("workersNoneLive"));
+  expect(page.text).toContain(`Councils Council "Which soup for Friday?" in Recipes: ${catalogLine("councilStageRunning")} Seat ${w.seat}, Claude Code opus: working Stop`);
   expect(page.html).not.toContain(`/workers/${w.id}`);
   expect((await b.get(`/workers/${w.id}`)).status).toBe(404);
   await b.post(`/workers/${w.id}/stop`, {});
@@ -1110,7 +1112,7 @@ test("[CO36] the person never starts, stops or removes a seat: seats never show 
   expect((await b.get("/chats")).text).not.toContain(w.name);
   expect((await b.get("/")).text).not.toContain(w.name);
   const ctx = await ownTurn(h, recipes.id, mara.id);
-  expect(await tool(ctx, "hub_worker", { action: "list" })).toEqual({ text: "This chat has no workers.", refused: false });
+  expect(await tool(ctx, "hub_worker", { action: "list" })).toEqual({ text: catalogLine("mcpWorkerNone"), refused: false });
   expect((await tool(ctx, "hub_worker", { action: "stop", worker: w.name })).refused).toBe(true);
   expect((await seats(h))[0].state).toBe("working");
 }, SLOW);
@@ -1164,7 +1166,7 @@ test("[CO31][CO40][CO07] only the person who asked steers a council: another per
   // Mara's correction of Rui's council changes nothing.
   const said = await tool(await ownTurn(h, recipes.id, mara.id, "actually cake"), "hub_council", { action: "continue", question: "Which cake?" });
   await over(h);
-  expect(said).toEqual({ text: "Council \"Which dessert?\" is steered only by the person who asked for it: someone else's word does not correct its question, turn debate on or allow more past the checkpoint. A follow-up of theirs starts a fresh council of their own.", refused: true });
+  expect(said).toEqual({ text: catalogLine("mcpCouncilAskerOnly", { label: "Which dessert?" }), refused: true });
   expect([(await councils(h))[1].revision, (await councils(h))[1].question]).toEqual([1, "Which dessert?"]);
 }, SLOW);
 
@@ -1179,10 +1181,10 @@ test("[CO22] a council that already waits for the person's OK past the checkpoin
   h.t.clock.advance(120_000);
   await until(h, () => false, 2);
   const chatTurn = { home: h.t.home, chat: recipes.id, clock: h.t.clock };
-  for (let i = 0; i < 3; i++) expect((await tool(chatTurn, "hub_council", { action: "continue", round: true })).text).toContain("waits for the person's OK");
+  for (let i = 0; i < 3; i++) expect((await tool(chatTurn, "hub_council", { action: "continue", round: true })).text).toContain(catalogLine("mcpCouncilWaitsOk"));
   expect((await councils(h))[0].state).toBe("waiting");
   await until(h, () => false, 5);
-  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you: another round waits for your OK"))).toEqual([`Council "Which soup for Friday?" needs you: another round waits for your OK. <#${recipes.place}>`]);
+  expect(read(h, mara.discord!.place).filter((x) => x.includes(`needs you: ${catalogLine("councilNeedOk")}`))).toEqual([`Council "Which soup for Friday?" needs you: ${catalogLine("councilNeedOk")}. <#${recipes.place}>`]);
 }, SLOW);
 
 test("[CO35][CO38] a stop settles the council's news not yet read and what would recover or finish it: no synthesis runs after the stop", async () => {
@@ -1233,7 +1235,7 @@ test("[CO03] an Approve the council's admission refuses is not spent: its questi
   expect([now.state, now.done_at, now.by_person]).toEqual(["open", null, null]);
   expect((await councils(h)).map((k) => k.label)).toEqual(["Other"]);
   await h.run(3);
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("✅ Approve");
+  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain(catalogLine("buttonApprove"));
   // Once the chat is free again, a later press starts it.
   await asOwner(h, `drop trigger overtake on questions`);
   await h.sql`update councils set state = 'stopped' where label = 'Other'`;
@@ -1271,16 +1273,16 @@ test("[CO19] a seat that answers with nothing has no answer: the council waits f
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const [w] = await seats(h);
   expect([w.state, w.result]).toEqual(["failed", null]);
-  expect((await openQuestion(h, "council-seat")).shows).toBe(`Council "Which soup for Friday?": no answer from ${w.name}. ${w.name}: its answer was empty. The other participants keep working. Nothing is rerun, replaced or left out without your word.`);
+  expect((await openQuestion(h, "council-seat")).shows).toBe(catalogLine("councilNoAnswer", { label: "Which soup for Friday?", names: w.name, causes: `${w.name}: ${catalogLine("councilWhyEmpty")}` }));
   expect((await h.sql`select 1 from council_answers`).length).toBe(0);
-  await press(h, "council-seat", "Stop the council");
+  await press(h, "council-seat", catalogLine("buttonStopCouncil"));
   expect(await until(h, async () => (await councils(h))[0]?.state === "stopped", 30)).toBe(true);
   // Written down empty before its run was cut off: recovery finds no answer either.
   await asOwner(h, `create function no_seat_turn() returns trigger language plpgsql as $$ begin raise exception 'no seat turn'; end $$`);
   await asOwner(h, `create trigger no_seat_turn before insert on turns for each row when (new.worker is not null) execute function no_seat_turn()`);
   await asked(h, recipes.id, mara.id, { seats: [{}] });
   expect(await until(h, async () => (await seats(h))[1]?.state === "failed", 120)).toBe(true);
-  expect(await until(h, async () => (await openQuestion(h, "council-seat"))?.shows.includes("its answer was empty") ?? false, 30)).toBe(true);
+  expect(await until(h, async () => (await openQuestion(h, "council-seat"))?.shows.includes(catalogLine("councilWhyEmpty")) ?? false, 30)).toBe(true);
   expect((await h.sql`select 1 from council_answers`).length).toBe(0);
 }, SLOW);
 
@@ -1320,9 +1322,9 @@ test("[CO32] removal erases every conversation a seat ever had, one only a recov
   expect(kept(h, first)).toBe(false);
   expect((await seats(h))[0].erased.length).toBeGreaterThan(0);
   const board = (await (await testBoard(h.t)).get("/")).text;
-  expect(board).toContain(`Recipes: could not delete all conversations for council "Which soup for Friday?".`);
+  expect(board).toContain(catalogLine("councilNotErasedBoard", { chat: "Recipes", label: "Which soup for Friday?" }));
   // Which conversation, plainly: its engine and its seat, never where it lies or its id (X03).
-  expect(board).toContain(`Not erased: the Codex conversation of seat ${w.name}`);
+  expect(board).toContain(catalogLine("councilNotErasedPart", { part: catalogLine("councilNotErasedConversation", { engine: "Codex", seat: w.name }) }));
   expect(board).not.toContain(h.t.root);
   expect(board).not.toContain(second);
 }, SLOW);
@@ -1378,7 +1380,7 @@ test("[CO31] a follow-up to an earlier council whose seats are kept goes to that
   // A follow-up to the first, named by the name the chat was told.
   const ctx = await ownTurn(h, recipes.id, mara.id, "and after the soup, which dessert?");
   expect(await tool(ctx, "hub_council", { action: "continue", council: "which soup for friday?", question: "Which dessert after the soup?" }))
-    .toEqual({ text: "The follow-up goes to the same seats, in their same conversations, and a new checkpoint period starts.", refused: false });
+    .toEqual({ text: catalogLine("mcpCouncilFollowUp"), refused: false });
   await over(h);
   const [soup, bread] = await councils(h);
   expect([soup.state, soup.round, bread.state, bread.round]).toEqual(["running", 2, "done", 1]);
@@ -1387,7 +1389,7 @@ test("[CO31] a follow-up to an earlier council whose seats are kept goes to that
   await over(h);
   // A chat runs one council at a time: the other cannot be reopened while it runs.
   expect(await tool(await ownTurn(h, recipes.id, mara.id, "and the bread?"), "hub_council", { action: "continue", council: "Which bread for Friday?", question: "Which butter?" }))
-    .toEqual({ text: "This chat runs the council \"Which soup for Friday?\" already: stop it, or let it finish first.", refused: true });
+    .toEqual({ text: catalogLine("mcpCouncilBusy", { label: "Which soup for Friday?" }), refused: true });
   await over(h);
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 120)).toBe(true);
   const [soupSeat, breadSeat] = await seats(h);
@@ -1398,7 +1400,7 @@ test("[CO31] a follow-up to an earlier council whose seats are kept goes to that
   expect(promptOf(h, followed[0]!)).toContain('council "Which soup for Friday?"');
   // A name that is no council of this chat goes nowhere.
   expect(await tool(await ownTurn(h, recipes.id, mara.id, "and the garden?"), "hub_council", { action: "continue", council: "Garden", question: "Which beans?" }))
-    .toEqual({ text: "This chat has no council called Garden.", refused: true });
+    .toEqual({ text: catalogLine("mcpCouncilNoSuch", { name: "Garden" }), refused: true });
 }, SLOW);
 
 test("[CO31] a follow-up to a kept council starts its own chain: the first request's chain, used up, blocks neither the follow-up's news nor a replacement (AM12)", async () => {
@@ -1448,7 +1450,7 @@ test("[CO39] an empty reply to a stuck council's Carry on is no answer: Finish f
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  await press(h, "council-finish", "Finish with saved replies");
+  await press(h, "council-finish", catalogLine("buttonFinish"));
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
 }, SLOW);
@@ -1465,13 +1467,13 @@ test("[CO39] Finish pressed while the chat's Carry on is still running does noth
   h.script({ steps: [{ wait: go }] });
   await press(h, "cut-off", "Carry on");
   expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
-  const q = await press(h, "council-finish", "Finish with saved replies");
-  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === "Finish with saved replies"), 20)).toBe(true);
+  const q = await press(h, "council-finish", catalogLine("buttonFinish"));
+  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === catalogLine("buttonFinish")), 20)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   writeFileSync(go, JSON.stringify([{ text: "  " }]));
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  await press(h, "council-finish", "Finish with saved replies");
+  await press(h, "council-finish", catalogLine("buttonFinish"));
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
 }, SLOW);
@@ -1499,8 +1501,8 @@ test("[CO19][CO22] twelve seats with long names fail at once: they are asked abo
   for (const q of qs) {
     const post = questionPost(h, q.platform_id);
     expect(post.text.length).toBeLessThanOrEqual(2000);
-    expect(post.buttons.map((b) => b.label)).toEqual(["Wait", "Retry", "Replace", "Use the answers in", "Stop the council"]);
-    for (const id of q.subject.seats) expect(q.shows).toContain(`${all.find((w) => Number(w.id) === Number(id)).name}: its attempt was interrupted after it started`);
+    expect(post.buttons.map((b) => b.label)).toEqual([catalogLine("buttonWait"), catalogLine("buttonSeatRetry"), catalogLine("buttonReplace"), catalogLine("buttonUseAnswers"), catalogLine("buttonStopCouncil")]);
+    for (const id of q.subject.seats) expect(q.shows).toContain(`${all.find((w) => Number(w.id) === Number(id)).name}: ${catalogLine("councilWhyInterrupted")}`);
   }
   expect(await until(h, () => read(h, mara.discord!.place).some((x) => x.includes("needs you")), 20)).toBe(true);
   await h.run(3);
@@ -1519,7 +1521,7 @@ test("[CO07] the Board's council settings keep each seat's model: saving them un
   const form = page.html.slice(page.html.indexOf(`name="person" value="${mara.id}"`));
   const area = (name: string) => form.match(new RegExp(`<textarea name="${name}"[^>]*>([^<]*)</textarea>`))![1]!.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   expect(area("council")).toBe("Claude Code opus (sonnet) | | Argue | both ways.\nClaude Code opus");
-  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: area("council"), councils: area("councils"), seats: "" })).text).toContain("Saved");
+  expect((await b.post("/presets/councils", { version: versionOf(page.html), person: String(mara.id), council: area("council"), councils: area("councils"), seats: "" })).text).toContain(catalogLine("settingsSaved"));
   const own = readSettings(h.t.home.settings).agents.people[String(mara.id)]!;
   expect([own.council, own.councils]).toEqual([council, named]);
   await tool(await ownTurn(h, recipes.id, mara.id), "hub_council", { action: "start", question: "Q" });
@@ -1562,7 +1564,7 @@ test("[CO03] the yes and the council it starts commit together: a creation that 
   const now = (await h.sql`select state, done_at, by_person from questions where id = ${q.id}`)[0];
   expect([now.state, now.done_at, now.by_person]).toEqual(["open", null, null]);
   expect(await councils(h)).toEqual([]);
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("✅ Approve");
+  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain(catalogLine("buttonApprove"));
   await asOwner(h, `drop trigger no_council on councils`);
   await press(h, "council", "✅ Approve");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 120)).toBe(true);

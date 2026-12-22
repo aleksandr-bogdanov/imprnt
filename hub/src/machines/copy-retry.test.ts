@@ -7,6 +7,7 @@ import { joinedTo, writeJoined } from "./joined.ts";
 import { fileHere, copyAgain, dueCopies } from "./files.ts";
 import { downloadsOf } from "../voice/media.ts";
 import { readSettings } from "../settings/settings.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -55,8 +56,8 @@ test("[VN16][VN18][VN19][VN35] a copy has its own download row, timed warning an
   writeJoined(x.a.home, { ...joinedTo(x.a.home)!, board: server.port! });
   await d.sql`update files set told_missing = true where id = ${f.id}`;
   await copyAgain(d, { ...f, chat: chat.id });
-  expect((await downloadsOf(d.sql, chat.id)).map(f => ({ tries: f.tries, cause: f.cause }))).toEqual([{ tries: 1, cause: "the other machine did not supply the file" }]);
-  expect((await x.board.get(`/chats/${chat.id}`)).text).toContain("the other machine did not supply the file");
+  expect((await downloadsOf(d.sql, chat.id)).map(f => ({ tries: f.tries, cause: f.cause }))).toEqual([{ tries: 1, cause: line("copyUnavailable") }]);
+  expect((await x.board.get(`/chats/${chat.id}`)).text).toContain(line("copyUnavailable"));
   d.clock.advance(readSettings(x.a.home.settings).settings.retryWindow * 3_600_000);
   await dueCopies(d);
   expect((await d.sql`select * from warnings where kind = 'lost-message'`).length).toBe(1);
@@ -114,11 +115,11 @@ test("[X03][VN18][VN35] a copy refused behind a link shows its safe cause on the
   await d.sql`update files set told_missing = true where id = ${f.id}`;
   await copyAgain(d, { ...f, chat: chat.id });
   const page = (await x.board.get(`/chats/${chat.id}`)).text;
-  expect(page).toContain("the destination is a link");
+  expect(page).toContain(line("copyLinked"));
   expect(page).not.toContain(x.a.home.root);
   d.clock.advance(readSettings(x.a.home.settings).settings.retryWindow * 3_600_000);
   await dueCopies(d);
   const posts = JSON.stringify(await d.sql`select * from posts where kind = 'lineDownloadSlow'`);
-  expect(posts).toContain("the destination is a link");
+  expect(posts).toContain(line("copyLinked"));
   expect(posts).not.toContain(x.a.home.root);
 }, 60_000);

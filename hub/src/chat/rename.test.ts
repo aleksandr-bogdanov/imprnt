@@ -11,6 +11,7 @@ import { vaultPath } from "../home.ts";
 import { doneAll } from "../test-home.ts";
 import { addOnePerson } from "./people.ts";
 import { chatHome, type ChatHome } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -46,7 +47,7 @@ releaseTest("[BD60][CH58][SZ04][SZ20][SU15] Rename writes the new name everywher
               values (${mara}, 'discord', '9001', ${server}, 'General Sam Vale', 'general-sam-vale', false, ${h.t.machine}, ${h.t.clock.now()})`;
   await h.sql`delete from sync_requests`;
 
-  expect(await rename(h, sam, "  Sam Vale  ")).toBe("Sam Okafor is now called Sam Vale. Changed: the people list, their General (now General Sam Vale 2), their vault's person, their card in the shared notes and the shared notes' list of people.");
+  expect(await rename(h, sam, "  Sam Vale  ")).toBe(`Sam Okafor is now called Sam Vale. Changed: ${line("renamedPeople")}, ${line("renamedGeneral", { chat: "General Sam Vale 2" })}, ${line("renamedVault")}, ${line("renamedCard")} and ${line("renamedRules")}.`);
   expect((await h.sql`select name from people where id = ${sam}`)[0].name).toBe("Sam Vale");
   expect((await h.sql`select name, name_key from chats where person = ${sam} and general`)[0]).toEqual({ name: "General Sam Vale 2", name_key: "general-sam-vale-2" });
   // The vault's person, and the card in the zone under its old file name, the old name among its other names (SU15 SZ27).
@@ -63,21 +64,21 @@ releaseTest("[BD60][CH58][SZ04][SZ20][SU15] Rename writes the new name everywher
   expect((await h.sql`select person from accounts where account = '502'`)[0].person).toBe(sam);
 
   // Pressed again with the same name: nothing is left to change.
-  expect(await rename(h, sam, "Sam Vale")).toBe("Sam Vale is called that everywhere already.");
+  expect(await rename(h, sam, "Sam Vale")).toBe(line("personRenameSame", { person: "Sam Vale" }));
   // A General with a name of its own, as a hand rename gives it, keeps that name.
   await h.sql`update chats set name = 'Kitchen', name_key = 'kitchen' where person = ${sam} and general`;
-  expect(await rename(h, sam, "Sam Okafor")).toBe("Sam Vale is now called Sam Okafor. Changed: the people list, their vault's person, their card in the shared notes and the shared notes' list of people.");
+  expect(await rename(h, sam, "Sam Okafor")).toBe(line("personRenamed", { old: "Sam Vale", new: "Sam Okafor", changed: `${line("renamedPeople")}, ${line("renamedVault")}, ${line("renamedCard")} and ${line("renamedRules")}` }));
   expect((await h.sql`select name from chats where person = ${sam} and general`)[0].name).toBe("Kitchen");
   // A Discord General stays General: the lists that show it with its person read the name live (CH58).
-  expect(await rename(h, mara, "Mara Vale")).toStartWith("Mara Lind is now called Mara Vale. Changed: the people list, their vault's person, their card in the shared notes and ");
+  expect(await rename(h, mara, "Mara Vale")).toStartWith(`Mara Lind is now called Mara Vale. Changed: ${line("renamedPeople")}, ${line("renamedVault")}, ${line("renamedCard")} and `);
   expect((await h.sql`select name from chats where person = ${mara} and general`)[0].name).toBe("General");
   // Core refuses once: the rest is renamed and the line names what is left; pressing again finishes it.
   const link = join(h.t.bin, "imprnt");
   rmSync(link);
   writeFileSync(accountCore(h.t.programs), "process.exit(1);\n");
-  expect(await rename(h, sam, "Sam Moss")).toBe("Renamed Sam Okafor to Sam Moss. Updated: the people list and the shared notes' list of people. Still to update: their vault's person and their card (imprnt Core did not change them; press Rename again).");
+  expect(await rename(h, sam, "Sam Moss")).toBe(line("personRenamedPart", { old: "Sam Okafor", new: "Sam Moss", changed: `${line("renamedPeople")} and ${line("renamedRules")}`, left: line("renameVaultLeft") }));
   symlinkSync(join(REPO, "src", "cli", "main.ts"), link);
-  expect(await rename(h, sam, "Sam Moss")).toBe("Sam Okafor is now called Sam Moss. Changed: their vault's person and their card in the shared notes.");
+  expect(await rename(h, sam, "Sam Moss")).toBe(line("personRenamed", { old: "Sam Okafor", new: "Sam Moss", changed: `${line("renamedVault")} and ${line("renamedCard")}` }));
   expect(JSON.parse(readFileSync(join(vault, ".imprnt/settings.json"), "utf8")).person).toBe("Sam Moss");
   expect(readFileSync(join(zone(sam), "people", "sam-okafor.md"), "utf8")).toContain("\n# Sam Moss\n");
 }, SLOW);
@@ -92,13 +93,13 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   expect(page.html).toContain(`name="name" value="Sam Okafor"><button type="submit" formaction="/people/name#name">Rename</button>`);
   // No vault here: the store and the General take the name, and the line names them.
   const renamed = await b.post("/people/name", { person: String(sam), name: "Sam Vale" });
-  expect(renamed.text).toContain("Sam Okafor is now called Sam Vale. Changed: the people list and their General (now General Sam Vale).");
+  expect(renamed.text).toContain(line("personRenamed", { old: "Sam Okafor", new: "Sam Vale", changed: `${line("renamedPeople")} and ${line("renamedGeneral", { chat: "General Sam Vale" })}` }));
   expect(renamed.html).toContain(`>Sam Vale</h1>`);
   // Too long a name: refused in the person's card, what was typed still in the field, and nothing changed.
   const long = "S".repeat(101);
   const refused = await b.post("/people/name", { person: String(sam), name: long });
-  expect((await b.post("/people/name", { person: String(sam), name: "-h" })).text).toContain("Could not rename: must be a single line of up to 100 characters, and cannot start with a hyphen.");
-  expect(refused.text).toContain("Could not rename: must be a single line of up to 100 characters, and cannot start with a hyphen.");
+  expect((await b.post("/people/name", { person: String(sam), name: "-h" })).text).toContain(line("personNotRenamed", { reason: line("personNameBad") }));
+  expect(refused.text).toContain(line("personNotRenamed", { reason: line("personNameBad") }));
   expect(refused.html).toContain(`value="${long}"`);
   expect((await h.sql`select id, name from people order by id`)).toEqual([{ id: mara, name: "Mara Lind" }, { id: sam, name: "Sam Vale" }]);
   expect((await b.post("/people/name", { person: "9999", name: "Kit Moss" })).status).toBe(404);
@@ -106,7 +107,7 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   mkdirSync(join(vaultPath(h.t.home, mara), ".git"), { recursive: true });
   writeFileSync(accountCore(h.t.programs), "process.exit(1);\n");
   const part = await b.post("/people/name", { person: String(mara), name: "Mara Vale" });
-  expect(part.text).toContain("Renamed Mara Lind to Mara Vale. Updated: the people list. Still to update: their vault's person and their card (imprnt Core did not change them; press Rename again).");
+  expect(part.text).toContain(line("personRenamedPart", { old: "Mara Lind", new: "Mara Vale", changed: line("renamedPeople"), left: line("renameVaultLeft") }));
   // The line stays beside Rename on the person's page.
   expect(part.html).toMatch(/data-land="name"[^>]*><div class="note set-note" role="status">/);
 });

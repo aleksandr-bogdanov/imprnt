@@ -10,6 +10,7 @@ import { gitOut, refusal, scratch, type Scratch } from "../test-scratch.ts";
 import { writeVault } from "../vault/write.ts";
 import { check, type CheckResult } from "./check.ts";
 import { findingKey, see, type Kind } from "./findings.ts";
+import { line } from "../text/catalog.ts";
 
 let s: Scratch;
 let vault: string;
@@ -37,7 +38,7 @@ test("[VC11] a link to a note that does not exist is broken, also in the wrong c
   const text = note("Boiler", { body: `${BODY} [[people/mara-lind]] [[people/dr-rossi]] [[People/Mara-Lind]] [[raw/texts/gone]] [[files/2026/11/x.pdf]]\n\n\`[[people/inline]]\`\n\n\`\`\`\n[[people/fenced]]\n\`\`\`\n\n    [[people/indented]]\n\n- A list\n\n    - [[people/nested]]` });
   put("wiki/life/boiler.md", text);
   const r = run();
-  expect(of(r, "broken-link")).toEqual(["Boiler links People/Mara-Lind, which has no note.", "Boiler links people/dr-rossi, which has no note.", "Boiler links people/nested, which has no note."]);
+  expect(of(r, "broken-link")).toEqual(["Boiler links People/Mara-Lind, which has no note.", line("brokenLink", { note: "Boiler", name: "people/dr-rossi" }), line("brokenLink", { note: "Boiler", name: "people/nested" })]);
   expect(read("wiki/life/boiler.md")).toBe(text);
   // A bare name stands for the one note with that file name.
   put("wiki/life/boiler.md", note("Boiler", { body: `${BODY} [[mara-lind]]` }));
@@ -50,7 +51,7 @@ test("[VC12] a note that links no other note is reported; a link to a project co
   expect(of(run(), "unlinked")).toEqual([]);
   put("wiki/life/shed.md", note("Shed", { body: `${BODY} [[raw/texts/a]] [[life/shed]]` }));
   put("wiki/people/mara-lind.md", "---\ntype: person\nsummary: The vault's person.\ntags: [person]\n---\n\n```sh\n# not the title\n```\n\n# Mara Lind\n\nThe person.\n");
-  expect(of(run(), "unlinked")).toEqual(["Shed is not linked to any other note."]);
+  expect(of(run(), "unlinked")).toEqual([line("unlinked", { note: "Shed" })]);
   // The person note links nothing and is not reported.
   expect(read("wiki/people/mara-lind.md")).not.toContain("[[");
 });
@@ -58,8 +59,8 @@ test("[VC12] a note that links no other note is reported; a link to a project co
 test("[VC15] a note with no tags, or only tags without a letter or digit, is reported, and the finding leaves once it has one", () => {
   put("wiki/life/a.md", note("Attic", { tags: "[]" }));
   put("wiki/life/b.md", note("Basement", { tags: '["-", "!"]' }));
-  expect(of(run(), "untagged")).toEqual(["Attic has no tags, so only its words can find it.", "Basement has no tags, so only its words can find it."]);
-  expect(read(".imprnt/review.md")).toContain("- Attic has no tags, so only its words can find it.");
+  expect(of(run(), "untagged")).toEqual([line("untagged", { note: "Attic" }), line("untagged", { note: "Basement" })]);
+  expect(read(".imprnt/review.md")).toContain(line("untagged", { note: "- Attic" }));
   put("wiki/life/a.md", note("Attic", { tags: "[attic]" }));
   run();
   expect(read(".imprnt/review.md")).not.toContain("Attic");
@@ -70,16 +71,16 @@ test("[VC16][IG25] one tag written two ways is reported to the caller, not the r
   put("wiki/life/b.md", note("Basement", { tags: "[finances, tax_return, boxes, healthy, forum, planting, scale, coat, tax-2025, cubes, Health]" }));
   const r = run();
   expect(of(r, "alike-tags")).toEqual([
-    "The tags Health and health are one tag written two ways.",
-    "The tags Tax-Return and tax_return are one tag written two ways.",
-    "The tags box and boxes are one tag written two ways.",
-    "The tags finance and finances are one tag written two ways.",
+    line("alikeTags", { a: "Health", b: "health" }),
+    line("alikeTags", { a: "Tax-Return", b: "tax_return" }),
+    line("alikeTags", { a: "box", b: "boxes" }),
+    line("alikeTags", { a: "finance", b: "finances" }),
   ]);
   expect(existsSync(join(vault, ".imprnt/review.md"))).toBe(false);
   put(".imprnt/tags.md", read(".imprnt/tags.md") + "\n- finances = finance\n- box = boxes\n");
   expect(of(run(), "alike-tags")).toEqual([
-    "The tags Health and health are one tag written two ways.",
-    "The tags Tax-Return and tax_return are one tag written two ways.",
+    line("alikeTags", { a: "Health", b: "health" }),
+    line("alikeTags", { a: "Tax-Return", b: "tax_return" }),
   ]);
 });
 
@@ -87,7 +88,7 @@ test("[VC17] a raw record that no note names as its source is reported", () => {
   put("raw/texts/2026-11-01-call-aaaaaa.md", "A call.\n");
   put("raw/texts/2026-11-02-letter-bbbbbb.md", "A letter.\n");
   put("wiki/life/a.md", note("Attic", { fm: ['source: "[[raw/texts/2026-11-01-call-aaaaaa]]"'] }));
-  expect(of(run(), "unused-record")).toEqual(["2026-11-02-letter-bbbbbb.md was kept, but no note was made from it."]);
+  expect(of(run(), "unused-record")).toEqual([line("unusedRecord", { record: "2026-11-02-letter-bbbbbb.md" })]);
 });
 
 test("[VC17][VC36] a record kept as a folder is named by the folder, which names every record in it", () => {
@@ -97,9 +98,9 @@ test("[VC17][VC36] a record kept as a folder is named by the folder, which names
   put("wiki/life/a.md", note("Attic", { fm: ['source: "[[raw/transcripts/2026-11-01-call]]"'] }));
   const seen = run();
   expect(of(seen, "source-gone")).toEqual([]);
-  expect(of(seen, "unused-record")).toEqual(["notes.md was kept, but no note was made from it."]);
+  expect(of(seen, "unused-record")).toEqual([line("unusedRecord", { record: "notes.md" })]);
   rmSync(join(vault, "raw/transcripts/2026-11-01-call"), { recursive: true });
-  expect(of(run(), "source-gone")).toEqual(["Attic was made from 2026-11-01-call, which is gone."]);
+  expect(of(run(), "source-gone")).toEqual([line("sourceGone", { note: "Attic", record: "2026-11-01-call" })]);
 });
 
 test("[VC36] a note whose source is a raw record or file that is gone is reported", () => {
@@ -111,7 +112,7 @@ test("[VC36] a note whose source is a raw record or file that is gone is reporte
   expect(of(run(), "source-gone")).toEqual([]);
   rmSync(join(vault, "raw"), { recursive: true });
   rmSync(join(vault, "files"), { recursive: true });
-  expect(of(run(), "source-gone")).toEqual(["Attic was made from 2026-11-01-call-aaaaaa, which is gone.", "Basement was made from photo-bbbbbb.jpg, which is gone."]);
+  expect(of(run(), "source-gone")).toEqual(["Attic was made from 2026-11-01-call-aaaaaa, which is gone.", line("sourceGone", { note: "Basement", record: "photo-bbbbbb.jpg" })]);
 });
 
 /** A shared folder: its own git repository inside wiki/, named in the vault's settings. */
@@ -135,11 +136,11 @@ test("[VC18][VC19][VC20] a shared note that links a private note or comes from a
   const dir = shareHousehold();
   const shared = readdirSync(join(dir, "people")).map((f) => readFileSync(join(dir, "people", f), "utf8"));
   const r = run();
-  expect(of(r, "shared-links-private")).toEqual(["Dr Rossi is shared, but its link to Mara Lind does not open for the others."]);
-  expect(of(r, "shared-private-record")).toEqual(["Dr Rossi is shared, but the record it was made from is in your notes.", "Lena is shared, but the record it was made from is in your notes."]);
+  expect(of(r, "shared-links-private")).toEqual([line("sharedLinksPrivate", { note: "Dr Rossi", name: "Mara Lind" })]);
+  expect(of(r, "shared-private-record")).toEqual([line("sharedPrivateRecord", { note: "Dr Rossi" }), line("sharedPrivateRecord", { note: "Lena" })]);
   expect(of(r, "not-a-note")).toEqual([]);
-  expect(read(".imprnt/review.md")).toContain("- Dr Rossi is shared, but its link to Mara Lind does not open for the others.\n");
-  expect(read(".imprnt/review.md")).toContain("- Dr Rossi is shared, but the record it was made from is in your notes.\n");
+  expect(read(".imprnt/review.md")).toContain(`${line("sharedLinksPrivate", { note: "- Dr Rossi", name: "Mara Lind" })}\n`);
+  expect(read(".imprnt/review.md")).toContain(`${line("sharedPrivateRecord", { note: "- Dr Rossi" })}\n`);
   // Nothing was written into the shared folder, and it is committed only in its own repository.
   expect(gitOut(dir, "status", "--porcelain")).toBe("");
   expect(gitOut(vault, "ls-files", "-s", "wiki/household")).toBe("");
@@ -150,7 +151,7 @@ test("[VC21] a note with clash markers is reported", () => {
   put("wiki/life/a.md", note("Attic", { body: `${BODY} [[people/mara-lind]]\n<<<<<<< HEAD\nThe dose is 50 mg.\n=======\nThe dose is 75 mg.\n>>>>>>> other` }));
   put("wiki/life/b.md", note("Basement", { body: `${BODY} [[people/mara-lind]]\nThe dose is 75 mg.\n>>>>>>> other` }));
   put("wiki/life/c.md", note("Cellar", { body: `${BODY} [[people/mara-lind]]\r\n<<<<<<< HEAD\r\nThe dose is 50 mg.` }));
-  expect(of(run(), "clash")).toEqual(["Attic still holds two versions of the same lines.", "Basement still holds two versions of the same lines.", "Cellar still holds two versions of the same lines."]);
+  expect(of(run(), "clash")).toEqual([line("clash", { note: "Attic" }), line("clash", { note: "Basement" }), line("clash", { note: "Cellar" })]);
 });
 
 test("[VC43] a note whose frontmatter does not parse is reported with the parser's reason, and left as it is", () => {
@@ -167,7 +168,7 @@ test("[VC24] two notes with the same title, whatever the case or accents, are a 
   put("wiki/things/car.md", note("Car", { body: `${BODY} Policy number 4711-0815. [[people/mara-lind]]` }));
   put("wiki/things/estate.md", note("Estate", { body: `${BODY} Policy number 4711-0815. [[people/mara-lind]]` }));
   const r = run();
-  expect(of(r, "duplicate")).toEqual(["zoe  LIND and Zoë Lind have the same title."]);
+  expect(of(r, "duplicate")).toEqual([line("duplicate", { a: "zoe  LIND", b: "Zoë Lind" })]);
   expect(r.sharedNames).toEqual([]);
 });
 
@@ -196,10 +197,10 @@ test("[VC37][SU24] an unknown item at the top of the vault or among the notes is
   gitOut(join(vault, "wiki", "household"), "init", "-q", "--separate-git-dir", join(s.root, "household.git"));
   settings({ sharedFolders: ["wiki/household"] });
   const r = run();
-  expect(of(r, "unknown-top")).toEqual(["scratch is at the top of the vault, where only the vault's own folders belong."]);
+  expect(of(r, "unknown-top")).toEqual([line("unknownTop", { item: "scratch" })]);
   expect(r.findings.filter((f) => f.kind === "not-a-note").map((f) => f.about[0])).toEqual(["wiki/life/boiler.md.bak", "wiki/stray"]);
   expect(r.findings.filter((f) => f.about.some((a) => /\.DS_Store|Thumbs\.db|desktop\.ini/.test(a)))).toEqual([]);
-  expect(of(r, "not-a-note")).toContain("boiler.md.bak is among the notes, but is not a note.");
+  expect(of(r, "not-a-note")).toContain(line("notANote", { item: "boiler.md.bak" }));
   expect(existsSync(join(vault, "scratch", "notes.txt")) && existsSync(join(vault, "wiki", "life", "boiler.md.bak"))).toBe(true);
   // The stray repository breaks no commit of the vault and never enters one.
   expect(gitOut(vault, "ls-files", "wiki/stray")).toBe("");
@@ -221,9 +222,9 @@ test("[VC39][DC16] a file that is missing, changed or unrecorded is reported onc
   writeFileSync(join(vault, "files", "2026", "11", `b-${fp(b)}.pdf`), "changed bytes");
   const r = run();
   expect([...of(r, "file-missing"), ...of(r, "file-changed"), ...of(r, "file-unnamed")]).toEqual([
-    `Contract A names a-${fp(a)}.pdf, which is not there.`,
-    `b-${fp(b)}.pdf is not the file Contract B kept.`,
-    `c-${fp(c)}.jpg is kept, but no record has ever named it.`,
+    line("fileMissing", { record: "Contract A", file: `a-${fp(a)}.pdf` }),
+    line("fileChanged", { file: `b-${fp(b)}.pdf`, record: "Contract B" }),
+    line("fileUnnamed", { file: `c-${fp(c)}.jpg` }),
   ]);
   // A card removed after it named its file: the file waits for the sweep, unreported.
   rmSync(join(vault, "wiki", "documents", "life", "b.md"));
@@ -250,9 +251,9 @@ test("[VC37][VC39][DC26][DC16] a file in wiki/documents/ next to the card of the
   put("files/2026/11/visa-" + fp("visa") + ".pdf", "visa");
   put("wiki/documents/life/visa.md", cardNote("Visa", `[[files/2026/11/visa-${fp("visa")}.pdf]]`));
   r = run();
-  expect(of(r, "not-a-note")).toEqual(["payslip.pdf is among the notes, but is not a note.", "stray.pdf is among the notes, but is not a note."]);
-  expect(of(r, "file-no-card")).toEqual(["payslip.pdf has no card of the same name next to it.", "stray.pdf has no card of the same name next to it."]);
-  expect(of(r, "card-no-file")).toEqual(["Lease does not name its one file in its place: wiki/documents/life/lease.pdf is not there.", `Visa does not name its one file in its place: it names files/2026/11/visa-${fp("visa")}.pdf.`]);
+  expect(of(r, "not-a-note")).toEqual([line("notANote", { item: "payslip.pdf" }), line("notANote", { item: "stray.pdf" })]);
+  expect(of(r, "file-no-card")).toEqual([line("fileNoCard", { file: "payslip.pdf" }), line("fileNoCard", { file: "stray.pdf" })]);
+  expect(of(r, "card-no-file")).toEqual([line("cardNoFile", { card: "Lease", why: "wiki/documents/life/lease.pdf is not there" }), line("cardNoFile", { card: "Visa", why: `it names files/2026/11/visa-${fp("visa")}.pdf` })]);
   expect(of(r, "broken-link")).toEqual([]);
   // Changed bytes of an evergreen file no longer give the fingerprint its card keeps.
   writeFileSync(join(vault, "wiki/documents/life/passport.jpg"), "edited by a program");
@@ -267,9 +268,9 @@ test("[VC39][DC16][DC26] every card names its one file in its place, whatever it
   put("wiki/documents/bundles/pack.md", cardNote("Pack", "[[documents/life/passport.jpg]] (abcdef)"));
   put("wiki/life/travel.md", note("Travel", { body: `${BODY} [[people/mara-lind]] [[documents/life/passport]] [[documents/archive/2024/payslip]] [[documents/bundles/pack]]` }));
   expect(of(run(), "card-no-file")).toEqual([
-    "Payslip does not name its one file in its place: it names wiki/documents/life/missing.pdf.",
-    "Pack does not name its one file in its place: it names wiki/documents/life/passport.jpg.",
-    "Passport does not name its one file in its place: it names wiki/documents/life/passport.jpg with no fingerprint in brackets after it.",
+    line("cardNoFile", { card: "Payslip", why: "it names wiki/documents/life/missing.pdf" }),
+    line("cardNoFile", { card: "Pack", why: "it names wiki/documents/life/passport.jpg" }),
+    line("cardNoFile", { card: "Passport", why: "it names wiki/documents/life/passport.jpg with no fingerprint in brackets after it" }),
   ]);
 });
 
@@ -278,7 +279,7 @@ test("[VC39][DC16] a card's file field names its file whole, whatever the name l
   put("wiki/documents/life/scan-one.md", note("Scan one", { fm: ['file: "files/2026/11/Scan 01.pdf"'] }));
   put("wiki/documents/life/scan-two.md", note("Scan two", { fm: ['file: "files/2026/11/Scan 02.pdf"'] }));
   const r = run();
-  expect([...of(r, "file-missing"), ...of(r, "file-unnamed")]).toEqual(["Scan one names Scan 01.pdf, which is not there."]);
+  expect([...of(r, "file-missing"), ...of(r, "file-unnamed")]).toEqual([line("fileMissing", { record: "Scan one", file: "Scan 01.pdf" })]);
 });
 
 test("[VC39][IG05] a link to a file that is gone, whose name holds a space, is one missing file named whole, never a part of its name", () => {
@@ -318,8 +319,8 @@ test("[VC42] a note whose body links a raw record for its data is reported; its 
   put("wiki/life/prices.md", note("Prices", { body: `${BODY} The table is in [[raw/texts/2026-11-01-prices-aaaaaa]]. [[people/mara-lind]]` }));
   put("wiki/life/fence.md", note("Fence", { body: `${BODY} [[people/mara-lind]]\n\n\`\`\`\n## Archive\n\`\`\`\n\nThe table is in [[raw/texts/2026-11-01-prices-aaaaaa]].` }));
   expect(of(run(), "points-to-raw")).toEqual([
-    "Fence points to 2026-11-01-prices-aaaaaa for its data instead of holding it.",
-    "Prices points to 2026-11-01-prices-aaaaaa for its data instead of holding it.",
+    line("pointsToRaw", { note: "Fence", record: "2026-11-01-prices-aaaaaa" }),
+    line("pointsToRaw", { note: "Prices", record: "2026-11-01-prices-aaaaaa" }),
   ]);
   rmSync(join(vault, "wiki", "life", "fence.md"));
   put("wiki/life/prices.md", note("Prices", { fm: ['source: "[[raw/texts/2026-11-01-prices-aaaaaa]]"'] }));
@@ -349,7 +350,7 @@ test("[IG19] frontmatter is read in the forms notes use: comments, null, quoted 
   put("wiki/finances/fee.md", fm("Fee", ["type: note", 'summary: "A fee, paid: yearly." # quoted', "tags: [transaction, c#]", "amount: ~"]));
   put("wiki/finances/salary.md", fm("Salary", ["type: note", "summary: Salary", "tags: [transaction]", "amount: 100 # gross", "owner: [[people/mara-lind]]", "participants: [[[people/mara-lind]], [[people/mara-lind#Contact]]]", "aliases: [Mara's pay, 'the salary']"]));
   const r = run();
-  expect(of(r, "untagged")).toEqual(["Attic has no tags, so only its words can find it."]);
+  expect(of(r, "untagged")).toEqual([line("untagged", { note: "Attic" })]);
   expect(of(r, "shape")).toEqual([
     'Fee breaks the rule A note tagged transaction needs an amount: no amount.',
     'Rent breaks the rule A note tagged transaction needs an amount: no amount.',
@@ -425,9 +426,9 @@ test("[VC02][VC10] the same vault gives the same findings, each with kind, note 
   expect([".imprnt/index.md", ".imprnt/tags.md", ".imprnt/review.md"].map(read)).toEqual(files);
   expect(see(copy, NOW).findings).toEqual(first.findings);
   expect(first.findings).toEqual([
-    { kind: "broken-link", about: ["life/a", "people/nobody"], words: "Attic links people/nobody, which has no note." },
-    { kind: "unlinked", about: ["life/a"], words: "Attic is not linked to any other note." },
-    { kind: "untagged", about: ["life/a"], words: "Attic has no tags, so only its words can find it." },
+    { kind: "broken-link", about: ["life/a", "people/nobody"], words: line("brokenLink", { note: "Attic", name: "people/nobody" }) },
+    { kind: "unlinked", about: ["life/a"], words: line("unlinked", { note: "Attic" }) },
+    { kind: "untagged", about: ["life/a"], words: line("untagged", { note: "Attic" }) },
   ]);
 });
 
@@ -452,7 +453,7 @@ test("[VC10][VC18][VC24] two runs tell findings apart by the notes and links the
   cpSync(vault, copy, { recursive: true });
   const [here, there] = [see(vault, NOW).findings, see(copy, NOW).findings];
   expect(there.map(findingKey)).toEqual(here.map(findingKey));
-  expect(there.find((f) => f.kind === "core-rules")!.words).toBe("Core's rules in joined are edited. Run setup again to restore them.");
+  expect(there.find((f) => f.kind === "core-rules")!.words).toBe(line("coreRules", { vault: "joined", state: "edited" }));
 });
 
 test("[VC03][RL13] the check never changes a note or the Vault Rules: it writes only its three files in .imprnt/", () => {
@@ -522,10 +523,10 @@ test.skipIf(process.getuid?.() === 0)("[VC44][VC12] a folder the check cannot re
   for (const d of shut) permissions(d, 0o000);
   try {
     const r = run();
-    expect(of(r, "unreadable")).toEqual(["files/2026 cannot be read, so the check left it out.", "raw/texts/locked cannot be read, so the check left it out.", "wiki/life/locked cannot be read, so the check left it out.", "wiki/people cannot be read, so the check left it out."]);
-    expect(of(r, "untagged")).toEqual(["Attic has no tags, so only its words can find it."]);
-    expect(of(r, "unlinked").sort()).toEqual(["Barn is not linked to any other note.", "Porch is not linked to any other note."]);
-    expect(of(r, "broken-link")).toEqual(["Barn links stove, which has no note."]);
+    expect(of(r, "unreadable")).toEqual([line("unreadable", { path: "files/2026" }), line("unreadable", { path: "raw/texts/locked" }), line("unreadable", { path: "wiki/life/locked" }), line("unreadable", { path: "wiki/people" })]);
+    expect(of(r, "untagged")).toEqual([line("untagged", { note: "Attic" })]);
+    expect(of(r, "unlinked").sort()).toEqual([line("unlinked", { note: "Barn" }), line("unlinked", { note: "Porch" })]);
+    expect(of(r, "broken-link")).toEqual([line("brokenLink", { note: "Barn", name: "stove" })]);
     expect(r.findings.filter((f) => !["unreadable", "untagged", "unlinked", "broken-link"].includes(f.kind)).map((f) => f.words)).toEqual([]);
     expect(r.commit).not.toBeNull();
     // The owner's note, which git keeps, is not taken for deleted.
@@ -570,7 +571,7 @@ for (const extension of [".md", ""]) test.skipIf(process.getuid?.() === 0)(`[VC4
   for (const path of shut) permissions(join(vault, path), 0o000);
   try {
     const r = run();
-    expect(r.findings.map((f) => f.words).sort()).toEqual([...shut.map((p) => `${p} cannot be read, so the check left it out.`), "Reference links missing, which has no note."].sort());
+    expect(r.findings.map((f) => f.words).sort()).toEqual([...shut.map((p) => line("unreadable", { path: p })), line("brokenLink", { note: "Reference", name: "missing" })].sort());
     expect(gitOut(vault, "show", `HEAD:${notePath}`)).toBe(original);
     expect(gitOut(vault, "show", `HEAD:${raw}`)).toBe("Original transcript.");
     expect(gitOut(vault, "ls-files", "wiki/life/new.md", "raw/texts/new.md")).toBe("");
@@ -598,12 +599,12 @@ test("[RL12] Vault Check reports core's part when it is missing, old or edited, 
   // A prerelease of this core's version is older than it.
   const current = read(RULES_FILE);
   put(RULES_FILE, current.replace(/version (\d+\.\d+\.\d+)\S*?\. Core keeps/, "version $1-0. Core keeps"));
-  expect(of(run(), "core-rules")).toEqual(["Core's rules in imprnt are old. Run setup again to restore them."]);
+  expect(of(run(), "core-rules")).toEqual([line("coreRules", { vault: "imprnt", state: "old" })]);
   put(RULES_FILE, current);
   put(RULES_FILE, read(RULES_FILE).replace("Search the vault first", "Search when you like"));
-  expect(of(run(), "core-rules")).toEqual(["Core's rules in imprnt are edited. Run setup again to restore them."]);
+  expect(of(run(), "core-rules")).toEqual([line("coreRules", { vault: "imprnt", state: "edited" })]);
   rmSync(join(vault, RULES_FILE));
-  expect(of(run(), "core-rules")).toEqual(["Core's rules in imprnt are missing. Run setup again to restore them."]);
+  expect(of(run(), "core-rules")).toEqual([line("coreRules", { vault: "imprnt", state: "missing" })]);
 });
 
 test("[RL16] Vault Rules over their limit in words are reported", () => {
@@ -611,7 +612,7 @@ test("[RL16] Vault Rules over their limit in words are reported", () => {
   settings({ rulesLimit: words });
   expect(of(run(), "rules-over")).toEqual([]);
   put(RULES_FILE, read(RULES_FILE) + "\nmore\n");
-  expect(of(run(), "rules-over")).toEqual([`The rules of imprnt are ${words + 1} words, over the limit of ${words}.`]);
+  expect(of(run(), "rules-over")).toEqual([line("rulesOver", { vault: "imprnt", n: words + 1, limit: words })]);
 });
 
 test("[VC39] a raw record that names a file only in its words makes no file missing, and still holds the name of a file that is there", () => {
@@ -629,5 +630,5 @@ test("[VC39] whole field and link values are consumed once, while other prose st
   for (const [i, fm] of [[`file: "${path}"`], [`files: ["${path}"]`], ["files:", `  - "${path}"`], ["file: |-", `  ${path}`], [`file: "[[${path}]]"`]].entries())
     put(`wiki/documents/life/scan-${i}.md`, note(`Scan ${i}`, { fm, body: `${BODY} [[people/mara-lind]] [[${path}]]` }));
   put("wiki/life/prose.md", note("Prose", { body: `${BODY} [[people/mara-lind]] Missing files/2026/11/body-abcdef.pdf.` }).replace("summary: About Prose.", 'summary: "Missing files/2026/11/summary-abcdef.pdf."'));
-  expect(of(run(), "file-missing").sort()).toEqual(["Prose names body-abcdef.pdf, which is not there.", "Prose names summary-abcdef.pdf, which is not there."]);
+  expect(of(run(), "file-missing").sort()).toEqual([line("fileMissing", { record: "Prose", file: "body-abcdef.pdf" }), "Prose names summary-abcdef.pdf, which is not there."]);
 });

@@ -9,6 +9,7 @@ import { askUpdate, runUpdate } from "./update.ts";
 import { twoMachines } from "./test-machines.ts";
 import { nativeRefresh } from "./test-native-refresh.ts";
 import { managerServices } from "../service-manager.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -71,7 +72,7 @@ test("[IH04][IH36] a Mac version-aligning join provisions its helper only in the
   expect(code).toBe(0);
   expect(refreshed).toBe(true);
   expect(n.version()).toBe("1.0.0");
-  expect(said.join(" ")).toContain("runs its own chats");
+  expect(said.join(" ")).toMatch(lineLike("installJoined"));
   expect(n.fake.calls().filter(c => c[0] === "sudo" && c[1] !== "-n")).toHaveLength(1);
   expect(readdirSync(n.fake.sudoers)).toHaveLength(1);
   expect(readdirSync(n.fake.daemons).sort()).toEqual(["imprnt.hub.chats.plist", "imprnt.hub.repair.plist"]);

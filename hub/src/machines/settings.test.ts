@@ -4,18 +4,19 @@ import { readSettings, saveSettings } from "../settings/settings.ts";
 import { publishSettings } from "./settings-copy.ts";
 import { doneAll } from "../test-home.ts";
 import { twoMachines } from "./test-machines.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
 const SLOW = 180_000;
 
-const older = "Attic has outdated settings";
+const older = line("settingsOlderCopy", { machine: "Attic" });
 
 test("[IH12] change a setting on the Board: it reaches the added machine by itself, and within a minute no machine shows an older copy", async () => {
   const x = await twoMachines();
   await x.joined();
   const saved = await x.board.post("/settings", { checkEvery: "30", version: readSettings(x.h.t.home.settings).version });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(line("settingsSaved"));
   // The moment after the save, the attic still holds the copy it had.
   expect(readSettings(x.a.home.settings).settings.checkEvery).toBe(60);
   let seconds = 0;
@@ -38,7 +39,7 @@ test("[IH21] a settings copy changed on the added machine is never merged: the m
   await x.run(2);
   expect((await x.board.settings()).text).toContain(older);
   const saved = await x.board.post("/settings", { checkEvery: "30", version: readSettings(x.h.t.home.settings).version });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(line("settingsSaved"));
   await x.run(5);
   // The attic keeps what it has: neither the main machine's change nor a merge of the two.
   expect(JSON.parse(readFileSync(x.a.home.settings, "utf8"))).toEqual(edited);

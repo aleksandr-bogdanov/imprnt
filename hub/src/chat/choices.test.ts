@@ -5,6 +5,7 @@ import { testBoard } from "../board/test-board.ts";
 import { readSettings } from "../settings/settings.ts";
 import { doneAll } from "../test-home.ts";
 import { cardUntil, chatHome, driven, runUntil, setting, stepIn } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 // Page 202: the choices a person makes for the card on the Board, and Stop.
 
@@ -33,10 +34,10 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   const garden = link("garden")!;
   expect([general, garden].every(Boolean)).toBe(true);
   // The global default: Full, set on the Settings page.
-  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain("Saved");
+  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain(line("settingsSaved"));
   // General follows the default; the garden chat has its own choice, Off.
-  expect((await b.get(garden)).text).toContain("Default (Current step in full)");
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain("Saved");
+  expect((await b.get(garden)).text).toContain(`Default (${line("choiceFull")})`);
+  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain(line("settingsSaved"));
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "How big?");
@@ -44,18 +45,18 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   const first = (await h.card(m.id))!.id;
   const reactions = () => h.discord.messages.find((x) => x.id === m.id)!.reactions;
   // Mid-turn, General's own page picks Reaction only: at the next update the card goes and ⏳ comes.
-  expect((await b.post(`${general}/progress`, { whileWorking: "reaction", afterAnswer: "", detail: "" })).text).toContain("Saved");
+  expect((await b.post(`${general}/progress`, { whileWorking: "reaction", afterAnswer: "", detail: "" })).text).toContain(line("settingsSaved"));
   for (let i = 0; i < 10 && (await h.card(m.id)); i++) await h.run(1, ["turn"]);
   expect(await h.card(m.id)).toBeNull();
   expect(h.discord.messages.some((x) => x.id === first)).toBe(false);
   expect(reactions()).toEqual(["⏳"]);
   // And back to the card: at the next update ⏳ goes and a card shows again.
-  expect((await b.post(`${general}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Saved");
+  expect((await b.post(`${general}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain(line("settingsSaved"));
   expect(await cardUntil(h, m.id, (t) => t.includes("↳"), 10)).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
   expect(reactions()).toEqual([]);
   // Mid-turn, the Settings page goes back to Actions, and Remove after the answer: the next edit shows it, and the
   // answer leaves what is chosen when it lands.
-  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain("Saved");
+  expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain(line("settingsSaved"));
   expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running shell command · \d+s$/);
   go([{ text: "4 GB." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
@@ -133,7 +134,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
   const go = driven(h, [{ tool: "WebSearch", input: { query: "trains" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "When is the next train?");
-  expect(await cardUntil(h, m.id, (t) => t.includes("using the web"))).toMatch(/^-# using the web · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# using the web · \d+s$/);
   go([{ tool: "WebFetch", input: { url: "https://rail.example/times" } }, { text: "At 9:40." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
@@ -145,7 +146,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
   const n = h.discord.say(dc!.place, "111", "And tomorrow?");
   await runUntil(h, n.id, (r) => r.answer !== null);
   for (let i = 0; i < 5; i++) { h.t.clock.advance(4 * 60_000); await h.run(2); }
-  expect((await h.card(n.id))!.text).toStartWith("-# **Answer not delivered yet.**");
+  expect((await h.card(n.id))!.text).toStartWith(`-# **${line("leadNotDelivered")}**`);
   h.discord.onPost = null;
 }, SLOW);
 
@@ -163,7 +164,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   await h.run(1, ["turn"]);
   const card = (await h.card(m.id))!;
   const row = await h.message(m.id);
-  expect(card.buttons).toEqual([{ label: "Stop", id: `stop:${row.id}` }]);
+  expect(card.buttons).toEqual([{ label: line("buttonStop"), id: `stop:${row.id}` }]);
   const pressed = await h.discord.press(card.id, "111", card.buttons[0]!.id);
   expect(pressed).toEqual({ answered: true, response: { type: 6 } });
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
@@ -171,7 +172,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   expect(alive(sleeper)).toBe(false);
   await h.run(2);
   const stopped = (await h.card(m.id))!;
-  expect(stopped.text).toStartWith("-# **Interrupted.** Stop was pressed.");
+  expect(stopped.text).toStartWith(`-# **Interrupted.** ${line("causeStopPressed")}.`);
   expect(stopped.buttons).toEqual([]);
   expect((await h.sql`select ended from turns order by id desc limit 1`)[0].ended).toBe("stopped");
   // Telegram: the press is a callback query.
@@ -195,7 +196,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   const third = Number(await waitFile(pid));
   await h.run(1, ["turn"]);
   expect(await h.card(r.id)).toBeNull();
-  expect((await b.post(`/chats/${dc!.id}/stop`, {})).text).toContain("Stopping the current reply.");
+  expect((await b.post(`/chats/${dc!.id}/stop`, {})).text).toContain(line("chatStopSent"));
   await runUntil(h, r.id, (x) => x.outcome === "stopped");
   for (let i = 0; i < 200 && alive(third); i++) await Bun.sleep(10);
   expect(alive(third)).toBe(false);

@@ -27,6 +27,8 @@ import { markerGone, TURN_MARKER } from "../engines/process-tree.ts";
 import { deleteRead } from "../voice/media.ts";
 import { history, nextMessage } from "./turns.ts";
 import { chatNamed, FakeHarvester, household, ownTurn, press, questionPost, startLife, tool, until } from "./test-lifecycle.ts";
+import { line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 // Page 206: a cut-off turn, driven through the fake platforms and the fake engine, with the chats stopped and started
 // again on the same store, and as the Hub's own program killed while its engine runs on. A process a test signals is
@@ -168,13 +170,13 @@ test("[CT04][CT03][CT08][MS11] a chat asked to read a few files, its machine res
   await restart(h);
   expect(await until(h, async () => (await h.message(later.id))?.delivered_at != null)).toBe(true);
   expect((await said(h, recipes.place))).toEqual([
-    "Claude Code was cut off (the Hub or the machine stopped while it worked) after only reading and talking, so it carries on by itself.",
+    catalogLine("cutCarriesOn", { agent: "Claude Code", broke: catalogLine("brokeHubStopped") }),
     "Read them.", "Read them.",
   ]);
   const p = prompts(h);
   expect(p.length).toBe(3);
   // The carry-on holds the original inside the Hub's words, and comes before the later message (CT08).
-  expect(p[1]).toContain("This message was cut off before it was answered (the Hub or the machine stopped while it worked). Check the current state before you repeat anything you may already have done. The message was:\nRead my budget notes");
+  expect(p[1]).toContain(catalogLine("agentCarryOn", { broke: catalogLine("brokeHubStopped"), text: "Read my budget notes" }));
   expect(p[1]).not.toContain("And then the rent?");
   expect(p[2]).toContain("And then the rent?");
   // The original was given to the engine once, and is cut off for good (CT03).
@@ -204,18 +206,18 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[0];
   const shown = questionPost(h, q.platform_id);
-  expect(shown.text).toBe("Claude Code stopped part way: the Hub or the machine stopped while it worked. 2 tool actions were started before it stopped, the last of them a step that may change something: plan.md. Whether each finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.");
+  expect(shown.text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeHubStopped"), effects: catalogLine("cutActions", { n: "2", action: catalogLine("actionChange", { target: "plan.md" }) }) }));
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   // The message's card: PC's "Turn stopped" line with what broke, though the chat shows no card while it works.
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain("Interrupted.");
-  expect((await h.card(m.id))!.text).toContain("It was cut off: the Hub or the machine stopped while it worked. Pick what to do next below.");
+  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStopped"));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("cardStopped", { cause: catalogLine("causeCutOff", { broke: catalogLine("brokeHubStopped") }) }));
   // Nothing runs until a press.
   await h.run(10);
   expect(prompts(h).length).toBe(1);
   await press(h, "cut-off", "Carry on");
   expect(await until(h, async () => (await h.sql`select 1 from messages where kind = 'carry-on' and delivered_at is not null`).length > 0)).toBe(true);
-  expect((await said(h, recipes.place))).toEqual(["recorded: Claude Code carries on with \"Write the plan\".", "Plan written."]);
+  expect((await said(h, recipes.place))).toEqual([catalogLine("cutCarriedOn", { agent: "Claude Code", what: "Write the plan" }), "Plan written."]);
   // Once: the question is decided and its buttons are gone, and one carry-on ran.
   await h.run(5);
   expect(questionPost(h, q.platform_id).buttons).toEqual([]);
@@ -243,7 +245,7 @@ test("[CT12][CT16] the question waits with no time limit while new messages run 
   expect(q.state).toBe("open");
   expect(questionPost(h, q.platform_id).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   await press(h, "cut-off", "Leave it");
-  expect(await until(h, async () => (await said(h, recipes.place)).includes("recorded: \"Clean up the old folder\" is left as it is, and Claude Code takes new messages."))).toBe(true);
+  expect(await until(h, async () => (await said(h, recipes.place)).includes(catalogLine("cutLeft", { what: "Clean up the old folder", agent: "Claude Code" })))).toBe(true);
   const after = h.discord.say(recipes.place, "111", "Anything new?");
   expect(await until(h, async () => (await h.message(after.id))?.delivered_at != null)).toBe(true);
   await h.run(5);
@@ -263,7 +265,7 @@ test("[CT04][CT06] a turn that only read, stopped on request, does not carry on 
   const card = (await h.card(m.id))!;
   await h.discord.press(card.id, "111", card.buttons[0]!.id);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code was stopped part way, on request. 2 tool actions were started before it stopped, the last of them a search for *.md. Whether each finished is unknown, and none of it was undone.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsksStopped", { agent: "Claude Code", effects: catalogLine("cutActions", { n: "2", action: catalogLine("actionSearch", { target: "*.md" }) }) }));
   await h.run(10);
   expect(prompts(h).length).toBe(1);
   expect(await carryOns(h)).toBe(0);
@@ -301,12 +303,12 @@ test("[CT05][CT09] a turn carries on by itself at most once in a row: cut off ag
   expect((await records(h)).find((r) => Number(r.message) === Number(carry.id)).complete).toBe(true);
   await h.run(5);
   expect(await carryOns(h)).toBe(1);
-  expect((await said(h, recipes.place)).filter((l) => l.includes("carries on by itself")).length).toBe(1);
+  expect((await said(h, recipes.place)).filter((l) => lineLike("cutCarriesOn").test(l)).length).toBe(1);
   expect(prompts(h).length).toBe(2);
   // The carry-on has no card of its own: the person's message's card says the turn stopped, and why (CT09).
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
-  expect((await h.card(m.id))!.text).toContain("Interrupted.");
-  expect((await h.card(m.id))!.text).toContain("It was cut off: the Hub or the machine stopped while it worked.");
+  expect((await h.card(m.id))!.text).toContain(catalogLine("leadStopped"));
+  expect((await h.card(m.id))!.text).toContain(catalogLine("causeCutOff", { broke: `${catalogLine("brokeHubStopped")}.` }));
 }, SLOW);
 
 test("[CT01] an answer the engine gave before the cut is delivered, and the model is not asked again", async () => {
@@ -429,7 +431,7 @@ test("[CT02][CT03] an engine that read the message and ended saying nothing may 
   h.script({ steps: [{ silent: true }] });
   const m = h.discord.say(recipes.place, "111", "Hello?");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the agent stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeEngine"), effects: catalogLine("cutNoAction") }));
   h.script({ steps: [{ text: "Hi." }] });
   for (let i = 0; i < 40; i++) await h.run(1);
   expect(prompts(h).length).toBe(1);
@@ -457,8 +459,8 @@ test("[CT18][CT13] an engine that no longer has its conversation is never handed
   expect(await until(h, async () => (await cutQuestions(h)).length === 2 && (await cutQuestions(h))[1].platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[1];
   const shown = questionPost(h, q.platform_id);
-  expect(shown.text).toBe("Claude Code cannot pick this conversation up yet: its conversation could not be found. Until it can, neither a new message nor the cut-off work starts. It is tried again every 30 s. Or press Start fresh: Claude Code drops its memory of this conversation, and the cut-off work is not continued.");
-  expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", "Start fresh"]);
+  expect(shown.text).toBe(catalogLine("cutCannotResume", { agent: "Claude Code", why: catalogLine("cutWhyUnknown"), seconds: "30" }));
+  expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", catalogLine("buttonStartFresh")]);
   // Nothing was handed to the engine, and the message waits; it is looked up again after 30 s, and said once.
   for (let i = 0; i < 35; i++) await h.run(1);
   expect((await h.message(n.id)).acked_at).toBeNull();
@@ -468,7 +470,7 @@ test("[CT18][CT13] an engine that no longer has its conversation is never handed
   writeFileSync(transcript, "");
   const release = driven(h, [{ text: "Working on it." }]);
   expect(await until(h, () => prompts(h).length === starts + 1, 40)).toBe(true);
-  await press(h, "cut-off", "Start fresh");
+  await press(h, "cut-off", catalogLine("buttonStartFresh"));
   await h.run(5, ["turn"]);
   expect((await h.sql`select session from chats where id = ${recipes.id}`)[0].session).toBe(session);
   const later = h.discord.say(recipes.place, "111", "And later?");
@@ -477,7 +479,7 @@ test("[CT18][CT13] an engine that no longer has its conversation is never handed
   h.script({ steps: [{ text: "Fresh start." }] });
   release([]);
   expect(await until(h, async () => (await h.message(later.id))?.delivered_at != null)).toBe(true);
-  expect((await said(h, recipes.place))).toContain("recorded: Claude Code starts fresh. New messages run; \"What now?\" is not continued and nothing was undone.");
+  expect((await said(h, recipes.place))).toContain(catalogLine("cutFresh", { agent: "Claude Code", what: "What now?" }));
   const last = h.t.engines.calls().at(-1)!;
   expect(last.args).not.toContain("--resume");
   expect(last.stdin).toContain("And later?");
@@ -524,7 +526,7 @@ test("[CT17][CT11] the Hub killed while its engine runs on: on start the chat as
   await startLife(h);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[0];
-  expect(questionPost(h, q.platform_id).text).toBe("Claude Code stopped part way: the Hub restarted, and it is not known whether it is still running, so nothing else of it starts. 1 tool action was started before it stopped: a step that may change something: plan.md. Whether it finished is unknown, and none of it was undone. Carry on waits until it is shown over.");
+  expect(questionPost(h, q.platform_id).text).toBe(catalogLine("cutMayRun", { agent: "Claude Code", broke: catalogLine("brokeHubRestarted"), effects: catalogLine("cutAction", { action: catalogLine("actionChange", { target: "plan.md" }) }) }));
   // Nothing else of the chat starts, Carry on waits too, and the turn's job is still running.
   const n = h.discord.say(recipes.place, "111", "Anything else?");
   await press(h, "cut-off", "Carry on");
@@ -544,7 +546,7 @@ test("[CT17][CT11] the Hub killed while its engine runs on: on start the chat as
   expect(calls[1]!.stdin).toContain("The message was:\nWrite the plan");
   // The carry-on goes on in the conversation the cut turn ran in, though the Hub died before it settled (CT11).
   expect(calls[1]!.args.slice(calls[1]!.args.indexOf("--resume"), calls[1]!.args.indexOf("--resume") + 2)).toEqual(["--resume", session]);
-  expect((await said(h, recipes.place)).some((l) => l.includes("carries on by itself"))).toBe(false);
+  expect((await said(h, recipes.place)).some((l) => lineLike("cutCarriesOn").test(l))).toBe(false);
 }, SLOW);
 
 test("[CT09] a turn of only reads whose Hub and engine were both killed has no complete record: after a restart the chat asks", async () => {
@@ -567,7 +569,7 @@ test("[CT09] a turn of only reads whose Hub and engine were both killed has no c
   h.script({ steps: [{ text: "Read again." }] });
   await startLife(h);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the Hub restarted. 1 tool action was started before it stopped: a read of a.md. Whether it finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeHubRestarted"), effects: catalogLine("cutAction", { action: "a read of a.md" }) }));
   await h.run(5);
   expect(await carryOns(h)).toBe(0);
   expect(prompts(h).length).toBe(1);
@@ -653,7 +655,7 @@ test("[CT23] a machine switched off for good mid-turn and retired as gone: an an
   expect(h.discord.channels.get(recipes.place)!.parent_id).toBe(h.folders!.archive);
   // Its making ended where it stood: no step is left to run.
   expect((await h.sql`select state from chat_steps where chat = ${notes.id}`).map((r: any) => r.state)).toEqual(["done"]);
-  const line = "attic was retired as lost, so the cut-off answers there count as over. Archived with history: Recipes, Plans and Notes. You can open a new chat.";
+  const line = catalogLine("cutRetiredGone", { machine: "attic", chats: "Recipes, Plans and Notes" });
   expect((await said(h, mara.discord!.place)).filter((l) => l === line).length).toBe(1);
   expect((await h.message(m.id)).outcome).toBe("cut");
   expect((await h.message(p.id)).answer).toBe("Plans made.");
@@ -679,25 +681,25 @@ test("[CT20][CT02] the Board's Status page lists each chat with a cut-off questi
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
-  expect((await b.get("/")).text).toContain("Interrupted replies No interrupted replies waiting.");
+  expect((await b.get("/")).text).toContain(`Interrupted replies ${catalogLine("statusCutOffNone")}`);
   driven(h, [{ tool: "Edit", input: { file_path: "plan.md" } }]);
   const m = h.discord.say(recipes.place, "111", "Edit the plan");
   expect(await until(h, async () => (await actionsOf(h, m.id)).length === 1)).toBe(true);
   await restart(h);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const page = await b.get("/");
-  expect(page.text).toContain("Interrupted replies Recipes: a reply stopped partway through and is waiting for a decision in chat. Open");
+  expect(page.text).toContain(`${catalogLine("statusCutOffChat", { chat: "Interrupted replies Recipes" })} Open`);
   expect(page.html).toContain(`<a href="/chats/${recipes.id}">Open</a>`);
   expect((await b.get(`/chats/${recipes.id}`)).status).toBe(200);
   await press(h, "cut-off", "Leave it");
-  expect((await b.get("/")).text).toContain("No interrupted replies waiting.");
+  expect((await b.get("/")).text).toContain(catalogLine("statusCutOffNone"));
   // Send again after, per machine (CT02): 30 s until changed, whole seconds only.
   await h.sql`insert into machine_reports (machine, at, health) values (${h.t.machine}, ${h.t.clock.now()}, ${{ runner: null, memoryUsedGb: 1, memoryFreeGb: 1, memoryTotalGb: 2, chatsLoaded: null, load: 0, diskUsedGb: 1, diskFreeGb: 1, diskTotalGb: 2, temperature: null }}) on conflict do nothing`;
   const machines = await b.get("/settings/machines");
   expect(machines.html).toMatch(/name="sendAgain"[^>]*value="30"/);
   const version = machines.html.match(/action="\/machines\/slots"[\s\S]*?name="version" value="([^"]+)"/)![1]!;
   const slots = { machine: h.t.machine, version, maxWorking: "5", spare: "1", fewest: "2", margin: "1024", ownLimit: "" };
-  expect((await b.post("/machines/slots", { ...slots, sendAgain: "soon" })).text).toContain("Retry after");
+  expect((await b.post("/machines/slots", { ...slots, sendAgain: "soon" })).text).toContain(catalogLine("machineSendAgain"));
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(30);
   const saved = await b.post("/machines/slots", { ...slots, sendAgain: "12" });
   expect(saved.html).toMatch(/name="sendAgain"[^>]*value="12"/);
@@ -729,19 +731,19 @@ test("[CT09] one table judges every engine's tool calls the same: each engine's 
   expect([actionOf("Read", { file_path: "a.md" }), actionOf("read", { filePath: "a.md" })].map((a) => a.kind)).toEqual(["read", "read"]);
   expect([actionOf("TodoWrite"), actionOf("update_plan"), actionOf("todowrite")].map((a) => a.kind)).toEqual(["plan", "plan", "plan"]);
   expect([actionOf("mcp__imprnt__search"), actionOf("imprnt_search"), actionOf("mcp__hub__ask"), actionOf("apply_patch"), actionOf("Write")].map((a) => a.kind)).toEqual(["search", "search", "change", "change", "change"]);
-  const asks = (n: number, last: string) => `stopped part way: the Hub or the machine stopped while it worked. ${n === 1 ? "1 tool action was started before it stopped:" : `${n} tool actions were started before it stopped, the last of them`} ${last}. Whether ${n === 1 ? "it" : "each"} finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.`;
+  const asks = (n: number, last: string) => `stopped part way: ${catalogLine("brokeHubStopped")}. ${n === 1 ? "1 tool action was started before it stopped:" : `${n} tool actions were started before it stopped, the last of them`} ${last}. Whether ${n === 1 ? "it" : "each"} finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.`;
   // Claude Code names a tool as it asks for it, before it runs.
   expect(await cutPartWay({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" }, [{ start: "Write", input: { file_path: "plan.md" } }]))
-    .toEqual({ text: `Claude Code ${asks(1, "a step that may change something: plan.md")}`, carryOns: 0 });
+    .toEqual({ text: `Claude Code ${asks(1, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
   // Codex starts a file change before it applies it; a read through its shell asks too.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { start: "edit", input: { path: "plan.md" } }]))
-    .toEqual({ text: `Codex ${asks(2, "a step that may change something: plan.md")}`, carryOns: 0 });
+    .toEqual({ text: `Codex ${asks(2, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
   // Codex's plan: its first version starts a to-do list, a plan step.
   expect(await cutPartWay(CODEX, [{ tool: "shell", input: { command: "cat notes.md" } }, { tool: "update_plan", input: { step: "Write it" } }, { hang: true }]))
-    .toEqual({ text: `Codex ${asks(2, "an update of its plan")}`, carryOns: 0 });
+    .toEqual({ text: `Codex ${asks(2, catalogLine("actionPlan"))}`, carryOns: 0 });
   // OpenCode ACP reports the tool before it runs, so a stopped edit is recorded too.
   expect(await cutPartWay(OPENCODE, [{ tool: "read", input: { filePath: "a.md" } }, { start: "edit", input: { filePath: "plan.md" } }]))
-    .toEqual({ text: `OpenCode ${asks(2, "a step that may change something: plan.md")}`, carryOns: 0 });
+    .toEqual({ text: `OpenCode ${asks(2, catalogLine("actionChange", { target: "plan.md" }))}`, carryOns: 0 });
 }, 600_000);
 
 test("[CT09] an engine that ends with its own error after a tool action is a cut-off turn and asks; one that fails before any is a message with no answer; one that dies with no end after only reads asks too", async () => {
@@ -750,11 +752,11 @@ test("[CT09] an engine that ends with its own error after a tool action is a cut
   h.script({ steps: [{ fail: "the model refused the request" }] });
   const refused = h.discord.say(recipes.place, "111", "Hello");
   expect(await until(h, async () => (await h.message(refused.id))?.outcome === "failed")).toBe(true);
-  expect(await until(h, async () => (await said(h, recipes.place)).includes(`No answer: the model provider returned an error: "the model refused the request"`))).toBe(true);
+  expect(await until(h, async () => (await said(h, recipes.place)).includes(catalogLine("lineNoAnswer", { reason: catalogLine("turnProviderReason", { reason: "the model refused the request" }) })))).toBe(true);
   h.script({ steps: [{ tool: "Write", input: { file_path: "plan.md" } }, { fail: "overloaded" }] });
   const worked = h.discord.say(recipes.place, "111", "Write the plan");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the agent stopped unexpectedly. 1 tool action was started before it stopped: a step that may change something: plan.md. Whether it finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeEngine"), effects: catalogLine("cutAction", { action: catalogLine("actionChange", { target: "plan.md" }) }) }));
   expect((await h.message(worked.id)).outcome).toBe("cut");
   // An engine that dies on its own, its output drained, after only reads: no end, so no complete record.
   h.script({ steps: [{ tool: "Read", input: { file_path: "a.md" } }, { die: true }] });
@@ -861,7 +863,7 @@ test("[CT06][CT18] a turn's end is written once with its cause, and a restart fo
   expect((await asked(recipes.id)).text).toStartWith("Claude Code was stopped part way, on request.");
   expect((await asked(recipes.id)).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
   expect((await asked(plans.id)).text).toStartWith("Claude Code cannot pick this conversation up yet");
-  expect((await asked(plans.id)).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", "Start fresh"]);
+  expect((await asked(plans.id)).buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", catalogLine("buttonStartFresh")]);
   await h.run(5);
   expect(await carryOns(h)).toBe(0);
   expect((await cutQuestions(h)).length).toBe(2);
@@ -965,7 +967,7 @@ test("[CT23][MS11] a compact that passes a carry-on while it waits keeps its ans
                           values ('message', ${c.id}, ${budget.id}, ${h.t.machine}, ${at}, ${JSON.stringify(preset)}::text::jsonb, 'claude-code/opus', 'opus', 'never', 'resend', ${new Date(at.getTime() + 3_600_000)}) returning id`;
   h.script({ steps: [{ text: "Handover: nothing open." }] });
   await tool(await ownTurn(h, budget.id, mara.id), "chat_compact");
-  await press(h, "compact-first", "Compact without");
+  await press(h, "compact-first", catalogLine("buttonCompactWithout"));
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
   // The compact went past the waiting carry-on: the old conversation was given a later message.
   expect(Number((await chatNamed(h, "Budget"))!.compacted_to)).toBeGreaterThan(Number(c.id));
@@ -1054,8 +1056,8 @@ test("[CT03][CT11] Retry of a chat whose starting brief its engine was handed ca
   const calls = h.t.engines.calls();
   expect(calls.length).toBe(2);
   // Still the starting brief to the agent, now as a carry-on of it, in the conversation the brief ran in.
-  expect(calls[1]!.stdin).toContain("[The starting brief of this chat");
-  expect(calls[1]!.stdin).toContain("This message was cut off before it was answered");
+  expect(calls[1]!.stdin).toMatch(lineLike("agentBrief"));
+  expect(calls[1]!.stdin).toMatch(lineLike("agentCarryOn"));
   expect(calls[1]!.stdin).toContain("The message was:\nPlan the week's dinners");
   expect(calls[1]!.args.slice(calls[1]!.args.indexOf("--resume"), calls[1]!.args.indexOf("--resume") + 2)).toEqual(["--resume", rec.session]);
   const menus = (await chatNamed(h, "Menus"))!;
@@ -1101,7 +1103,7 @@ for (const press of ["Stop", "Restart"] as const) test(`[CT06][BD59][PC30] a tur
   const reads = [{ kind: "tool", name: "Read", input: { file_path: "a.md" } }];
   const stopped = await turnOf(h, recipes.id, mara.id, "Read it", { boot: "boot-A", pid: null, events: reads });
   await h.sql`update turn_records set complete = true`;
-  expect(await stopTurns(h.sql, recipes.id, press === "Restart")).toBe(true);
+  expect(await stopTurns(h.sql, recipes.id, press === catalogLine("buttonRestart"))).toBe(true);
   await orphans(cutDeps(h, "boot-B"));
   expect((await h.sql`select ended, stopped, broke, decided from turn_records where id = ${stopped.record}`)[0]).toEqual({ ended: "stopped", stopped: true, broke: "brokeStopped", decided: "asked" });
   expect((await h.sql`select count(*)::int as n from messages where kind = 'carry-on' and carry_of = ${stopped.message}`)[0].n).toBe(0);
@@ -1229,6 +1231,6 @@ test("[CT03][CT09] a plan refused after the turn's first tool action is a cut-of
 
 for (const field of ["command", "cmd"]) test(`[CT09][PC30] OpenCode pending shell cwd does not consume its later ${field} (M5 N5)`, async () => {
   const notice = await cutPartWay(OPENCODE, [{ start: "shell", input: { [field]: "perl -e 'sleep 45'; echo finished", cwd: "/work" } }]);
-  expect(notice.text).toContain("1 tool action was started before it stopped: a step that may change something: perl -e 'sleep 45'; echo finished.");
+  expect(notice.text).toContain(`1 tool action was started before it stopped: ${catalogLine("actionChange", { target: "perl -e 'sleep 45'; echo finished" })}.`);
   expect(notice.text).not.toContain("1 tool actions");
 }, 180_000);

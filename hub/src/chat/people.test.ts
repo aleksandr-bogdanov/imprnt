@@ -12,6 +12,7 @@ import { openApps, startChats } from "./runtime.ts";
 import { fakePlatforms } from "./test-chats.ts";
 import { FakeDiscord } from "./test-discord.ts";
 import { FakeTelegram } from "./test-telegram.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -72,18 +73,18 @@ releaseTest("[IH26][IH27][IH28] install with 2 people: the one running it first,
   for (const member of ["111", "777"]) expect(discord.effective(archived.id, member) & WRITING).toBe(0n);
   expect(discord.effective(archived.id, "777") & (VIEW_CHANNEL | USE_EXTERNAL_EMOJIS)).toBe(VIEW_CHANNEL | USE_EXTERNAL_EMOJIS);
   expect(discord.effective(archived.id, discord.bot.id) & WRITING).toBe(WRITING);
-  expect(r.said).toContain("install: Discord folders Chats and Archive are ready. Only the bot can write in archived chats.");
+  expect(r.said).toContain(line("installFolders", { chats: "Chats", archive: "Archive" }));
   // The first person is the one running the install, then the next, each told with their General and vault (IH26 IH27).
   const asked = r.said.filter((l) => l.includes("Discord account and server numbers"));
-  expect(asked).toEqual(["install: who runs this install? Your Discord account and server numbers, or Telegram account number:", "install: the next person's Discord account and server numbers, or Telegram account number:"]);
+  expect(asked).toEqual([line("installFirstPerson"), line("installNextPerson")]);
   // Each person's folder and General are named by the id the store gave them, never by their name.
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
   const ids = Object.fromEntries((await sql`select id, name from people`).map((p: any) => [p.name, p.id]));
   const mara = join(t.home.people, String(ids["Mara Lind"]), "vault");
   const sam = join(t.home.people, String(ids["Sam Okafor"]), "vault");
-  expect(r.said).toContain(`install: Mara Lind added: Discord 111, General (Discord), vault ${mara}. Add another person? (y/n)`);
-  expect(r.said).toContain(`install: Sam Okafor added: Telegram 502, General Sam Okafor (Telegram), vault ${sam}. Add another person? (y/n)`);
+  expect(r.said).toContain(line("installPersonAdded", { person: "Mara Lind", accounts: "Discord 111", chat: "General (Discord)", path: mara }));
+  expect(r.said).toContain(line("installPersonAdded", { person: "Sam Okafor", accounts: "Telegram 502", chat: "General Sam Okafor (Telegram)", path: sam }));
   const general = [...discord.channels.values()].find((c) => c.name === "general")!;
   expect(general.parent_id).toBe(categories.find((c) => c.name === "Chats")!.id);
   // Each vault is Core's own, set to its person, and holds only what Core's setup writes.
@@ -100,8 +101,8 @@ releaseTest("[IH26][IH27][IH28] install with 2 people: the one running it first,
   expect(readdirSync(t.fakeHome, { recursive: true }).map(String).sort()).toEqual([".local", ".local/share", ".local/share/imprnt", ".local/share/imprnt/imprnt.mjs"]);
   // Running the install again adds nobody and makes no folder twice.
   const again = await t.install(["main", ""]);
-  expect(again.said).toContain("install: the household's people are added already: Mara Lind and Sam Okafor.");
-  expect(again.said).toContain("install: nothing changed: everything was already in place.");
+  expect(again.said).toContain(line("installPeopleThere", { people: "Mara Lind and Sam Okafor" }));
+  expect(again.said).toContain(line("installNothingChanged"));
   expect([...discord.channels.values()].filter((c) => c.type === 4).length).toBe(2);
   // The second person's first message in their General gets an answer, not an alarm.
   mkdirSync(t.home.keys, { recursive: true });
@@ -129,9 +130,9 @@ test("[IH26][IH27] the install asks what name to use, the app's own as the defau
   const { t, telegram } = household();
   const r = await t.install(["main", "", "telegram", telegram.token, "telegram 502", "S".repeat(101), "  Sam O.  ", "n"]);
   expect(r.code).toBe(0);
-  const asked = "install: what name should the Hub use for this person? Press Enter for Sam Okafor:";
+  const asked = line("installPersonName", { name: "Sam Okafor" });
   expect(r.said.filter((l) => l === asked)).toHaveLength(2);
-  expect(r.said).toContain("install: a name is one line of at most 100 characters, and does not start with a dash.");
+  expect(r.said).toContain(line("installPersonNameBad"));
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const [person] = await sql`select id, name from people` as { id: number; name: string }[];
@@ -155,7 +156,7 @@ test("[IH26][CH58] a channel named general already in the server: the install as
   const old = discord.channel("general", 0, null);
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "maybe", "y", "n"]);
   expect(r.code).toBe(0);
-  const asked = "install: that Discord server has a channel named general already. Use it as Mara Lind's General? Answer y to use it, or n to rename it general-old and make a new General:";
+  const asked = line("installGeneralThere", { person: "Mara Lind" });
   expect(r.said.filter((q) => q === asked)).toHaveLength(2);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
@@ -186,7 +187,7 @@ releaseTest("[IH26][CH58][CH59] the install refuses a second app; one General pe
   telegram.person(503, "Mara", "Lind");
   const r = await t.install(["main", "", "both", discord.token, telegram.token, `discord 111 ${discord.guild.id}, telegram 501`, `discord 111 ${discord.guild.id}`, "", "y", "telegram 501", "", "y", "telegram 502", "", "y", "telegram 503", "", "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain("Mara Lind already uses Discord. Each person uses one chat app, so this account was not added.");
+  expect(r.said).toContain(line("personSecondApp", { person: "Mara Lind", app: "Discord" }));
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   expect((await sql`select count(*)::int as n from people`)[0].n).toBe(4);
@@ -244,10 +245,10 @@ releaseTest("[IH26] an account named twice, one another person has, or a server 
   const g = discord.guild.id;
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${g}, discord 111 ${g}`, `discord 111 ${g}`, "", "y", `discord 111 ${moss}`, `discord 222 ${g}`, `discord 222 ${moss}`, "", "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain(`install: discord 111 ${g} is named twice. Name each account once.`);
+  expect(r.said).toContain(line("installRepeatedAccount", { answer: `discord 111 ${g}` }));
   // The next person naming the first one's account, or her server, is refused the same way, before anything is made.
-  expect(r.said).toContain(`install: discord 111 ${moss} is Mara Lind's already.`);
-  expect(r.said).toContain("install: that Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
+  expect(r.said).toContain(line("installTakenAccount", { answer: `discord 111 ${moss}`, person: "Mara Lind" }));
+  expect(r.said).toContain(line("installServerTaken", { person: "Mara Lind" }));
   // One General each and one vault each: the refused answers made neither.
   expect([...discord.channels.values()].filter((c) => c.name === "general").map((c) => c.guild_id).sort()).toEqual([g, moss].sort());
   expect(readdirSync(t.home.people).filter((n) => !n.startsWith("."))).toHaveLength(2);
@@ -262,7 +263,7 @@ test("[IH15] after the install the Hub tests the bot's rights: with one missing 
   discord.application.flags = 0;
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain("check: The bot is missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub cannot work there. Grant the bot these permissions in Discord for Discord.");
+  expect(r.said).toContain(`check: ${line("rightsWhat", { rights: line("rightContent"), place: "Discord" })} ${line("rightsTodo", { platform: "Discord", place: "Discord" })}`);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
   expect((await sql`select count(*)::int as n from warnings where kind = 'bot-rights'`)[0].n).toBe(1);
@@ -289,7 +290,7 @@ releaseTest("[IH05][IH28] rerunning install waits out a Discord channel-list 429
   discord.limits.push({ method: "GET", path, until, remaining: 0, bucket: "channels" });
   const rerun = await t.install();
   expect(rerun.code).toBe(0);
-  expect(rerun.said).toContain("install: nothing changed: everything was already in place.");
+  expect(rerun.said).toContain(line("installNothingChanged"));
   expect([...discord.channels.values()]).toEqual(before);
   const reads = discord.requests.slice(from).filter((r) => r.path.endsWith(path) && r.method === "GET");
   expect(reads.length).toBeGreaterThanOrEqual(2);

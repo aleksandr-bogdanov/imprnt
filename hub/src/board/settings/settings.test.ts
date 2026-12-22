@@ -9,7 +9,7 @@ import { line } from "../../text/catalog.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
 const TABS = ["agents", "people", "chats", "machines", "keys", "household", "advanced"];
-const NAMES = ["Agent presets", "People", "Chats", "Machines", "Keys and accounts", "Household", "Advanced"];
+const NAMES = [line("tabAgents"), "People", "Chats", "Machines", line("tabKeys"), "Household", "Advanced"];
 
 test("[BD06][BD08] Settings is seven tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
   const { h } = await household({ start: false });
@@ -44,9 +44,9 @@ test("[EN06][EN25][EN23] Add a setup offers a combination's models and efforts w
   expect(form.html).not.toContain(`name="key"`);
   const version = readSettings(h.t.home.settings).version;
   const added = await b.post("/presets/add", { version, "from-add": "yes", engine: "claude-code", pays: "plan", provider: "anthropic", model: "sonnet", "model-other": "", effort: "medium", description: "", room: "" });
-  expect(added.text).toContain("Added Claude Sonnet (Claude subscription)");
+  expect(added.text).toContain(`Added ${line("nameClaudePlan", { model: "Sonnet" })}`);
   const preset = readSettings(h.t.home.settings).agents.presets.find((p) => p.model === "sonnet")!;
-  expect(preset).toMatchObject({ engine: "claude-code", provider: "anthropic", effort: "medium", pays: "plan", description: "Claude Sonnet (Claude subscription)" });
+  expect(preset).toMatchObject({ engine: "claude-code", provider: "anthropic", effort: "medium", pays: "plan", description: line("nameClaudePlan", { model: "Sonnet" }) });
   // A model typed beside the list wins over the list.
   const other = await b.post("/presets/add", { version: readSettings(h.t.home.settings).version, "from-add": "yes", engine: "claude-code", pays: "plan", provider: "anthropic", model: "", "model-other": "claude-opus-4-1", effort: "high", description: "Pinned" });
   expect(other.text).toContain("Added Pinned");
@@ -65,7 +65,7 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   expect(row.slice(0, row.indexOf("</li>"))).toContain(`action="/presets/remove"`);
   expect((await b.post("/presets/remove", { version: before.version, preset: id })).text).toContain(line("removeDefault"));
   const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000" });
-  expect(edited.text).toContain("Saved");
+  expect(edited.text).toContain(line("settingsSaved"));
   const after = readSettings(h.t.home.settings);
   expect(after.agents.household).toBe(id);
   const p = after.agents.presets.find((x) => presetId(x) === id)!;
@@ -81,7 +81,7 @@ test("[EN04][EN25] a preset's model and effort change on its card: what named it
   await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: old });
   const [chat] = await h.sql`update chats set preset = ${old}, model = 'vendor/blind', engine = 'opencode' where id = (select min(id) from chats where person = ${mara.id} and state = 'open') returning id`;
   const edited = await b.post("/presets/edit", { version: readSettings(h.t.home.settings).version, preset: old, model: "vendor/seeing", effort: "high", description: "Desk", room: "" });
-  expect(edited.text).toContain("Saved");
+  expect(edited.text).toContain(line("settingsSaved"));
   const a = readSettings(h.t.home.settings).agents;
   const now = a.presets.find((p) => p.description === "Desk")!;
   // Whether the model sees images comes from its provider's list, never from a person.
@@ -104,7 +104,7 @@ test("[EN08][EN22] making a preset the household's default can move every open c
   const asked = async () => Number((await h.sql`select count(*)::int as n from requests where kind = 'change' and args->>'preset' = ${second}`)[0].n);
   await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "new" });
   expect(await asked()).toBe(0);
-  expect((await b.get("/settings/agents")).text).toContain("Switch all chats to this preset");
+  expect((await b.get("/settings/agents")).text).toContain(line("chatsSwitchAll"));
   const moved = await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "all" });
   expect(moved.text).toContain("open chats to Second");
   expect(await asked()).toBe(open);
@@ -126,11 +126,11 @@ test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the w
   expect(card.match(/<datalist/g)).toHaveLength(1);
   expect(card).toMatch(/<datalist id="[^"]*compactions/);
   expect(card.indexOf(`<optgroup label="Acme">`)).toBeLessThan(card.indexOf(`<optgroup label="Vendor">`));
-  expect(card).toContain(`<option value="vendor/flash" data-words="Flash 1" data-efforts="default low max" data-price="$0.05 in · $0.48 out per 1M tokens" selected>Flash 1</option>`);
+  expect(card).toContain(`<option value="vendor/flash" data-words="Flash 1" data-efforts="default low max" data-price="${line("setupPrice", { input: "0.05", output: "0.48" })}" selected>Flash 1</option>`);
   expect(card).toMatch(/<select id="effort-\d" name="effort"[^>]*><option value="default">Engine default<\/option><option value="low" selected>low<\/option><option value="max">max<\/option><\/select>/);
   expect(card).toContain(`Active chats</span><div class="at-v">${count}</div>`);
   const remove = async () => b.post("/presets/remove", { version: readSettings(h.t.home.settings).version, preset: id });
-  expect((await remove()).text).toContain(`${count} chats are on machines not signed in to the household default`);
+  expect((await remove()).text).toContain(`${count} chats are on machines not signed in to ${line("usesHousehold")}`);
   const to = home.presets.find((p) => presetId(p) === home.household)!;
   await h.sql`insert into in_touch (machine, at, logins) select distinct machine, ${h.t.clock.now()}::timestamptz, ${h.sql.array([to.pays === "key" ? `key:${to.key}` : to.engine], "text")} from chats on conflict (machine) do update set logins = excluded.logins`;
   expect((await remove()).text).toContain("Removed Desk");
@@ -143,24 +143,24 @@ test("[EN07][LG38][PL06][BD60] People says what each person's new chats run on, 
   const list = await b.get("/settings/people");
   expect(list.text).toContain("Mara Lind");
   expect(list.text).toContain("New chats:");
-  expect(list.text).toContain("Uses household default");
+  expect(list.text).toContain(line("personFollows"));
   expect(list.html).toContain(`href="/settings/people/${mara.id}"`);
   const page = await b.get(`/settings/people/${mara.id}`);
-  for (const part of ["Machine", "Quiet hours", "Tools", "Plugins", "Rename"]) expect(page.text).toContain(part);
+  for (const part of ["Machine", line("personQuietName"), "Tools", "Plugins", "Rename"]) expect(page.text).toContain(part);
   expect((await b.get("/settings/people/99999")).status).toBe(404);
   // A setup set for the person shows as set for them, and Use household default takes it back from the list.
   const r = readSettings(h.t.home.settings);
   await b.post("/presets/person", { version: r.version, person: String(mara.id), preset: r.agents.household!, from: "list" });
   expect((await b.get("/settings/people")).text).toContain("Set for Mara Lind");
   await b.post("/presets/person", { version: readSettings(h.t.home.settings).version, person: String(mara.id), preset: "", from: "list" });
-  expect((await b.get("/settings/people")).text).toContain("Uses household default");
+  expect((await b.get("/settings/people")).text).toContain(line("personFollows"));
 }, SLOW);
 
 test("[HV31] a person's page sets the model their chats are harvested with and their report alert", async () => {
   const { h, mara } = await household({ start: false });
   const b = await testBoard(h.t);
   const page = await b.get(`/settings/people/${mara.id}`);
-  for (const part of ["Harvest model", "Daily report notifications"]) expect(page.text).toContain(part);
+  for (const part of [line("personHarvestModel"), line("personHarvestAlert")]) expect(page.text).toContain(part);
   await b.post("/presets/harvest", { version: readSettings(h.t.home.settings).version, person: String(mara.id), "harvest-model": "claude-haiku-4-5", "harvest-alert": "off" });
   expect(readSettings(h.t.home.settings).agents.people[String(mara.id)]).toMatchObject({ harvestModel: "claude-haiku-4-5", harvestAlert: "off" });
   // Empty goes back to each chat's own model, and the alert back on.
@@ -179,7 +179,7 @@ test("[CH06] the Agents tab picks the household's default machine by name, and a
   const before = await b.get("/settings/agents");
   expect(before.html).toContain(`<select id="household-machine" name="machine"><option value="${h.t.machine}" selected>${h.t.machine} (main machine)</option><option value="studio">Studio Mac</option></select>`);
   const saved = await b.post("/presets/machine", { version: readSettings(h.t.home.settings).version, machine: "studio" });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(line("settingsSaved"));
   expect(readSettings(h.t.home.settings).agents.householdMachine).toBe("studio");
   expect((await b.get("/settings/agents")).html).toContain(`<option value="studio" selected>Studio Mac</option>`);
   // A person with no machine of their own follows it, and their picker's empty choice names it.

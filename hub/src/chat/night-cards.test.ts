@@ -7,6 +7,7 @@ import { intake } from "./intake.ts";
 import { postChat } from "./posts.ts";
 import { openApps } from "./runtime.ts";
 import { chatHome, runUntil } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -26,12 +27,12 @@ test("[MS15][X19] a stored answer clears its card's earlier wait while delivery 
   await h.sql`update chats set paused = true where id = ${c.id}`;
   h.t.clock.advance(31_000);
   await keepCards(deps, c.id);
-  expect((await h.card(m.id))!.text).toContain("this chat is paused");
+  expect((await h.card(m.id))!.text).toContain(line("waitPaused"));
   await h.sql`update chats set paused = false where id = ${c.id}`;
   await h.start({ parts: { read: false, turns: true, post: false } });
   expect((await runUntil(h, m.id, (r) => r.answer !== null)).answer).not.toBeNull();
   await keepCards(deps, c.id);
-  expect((await h.card(m.id))!.text).not.toContain("this chat is paused");
+  expect((await h.card(m.id))!.text).not.toContain(line("waitPaused"));
   expect((await h.sql`select reason from cards`)[0].reason).toBeNull();
   expect((await h.message(m.id)).delivered_at).toBeNull();
 }, 120_000);

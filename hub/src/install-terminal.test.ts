@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { doneAll, testHome } from "./test-home.ts";
 import { INSTALL_COMMANDS } from "./prerequisites.ts";
 import { DOCKER_INSTALL, OWN } from "./grafana/docker.ts";
+import { line } from "./text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -125,13 +126,13 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_term
 // The person's endings at the prompt, then the failures the install line names: a password sudo refused (at the database
 // stage, where a first install meets the prompt), the setup failing once the password was accepted, and the service
 // manager's own refusal, said in its words.
-const FAILED = (cause: string) => `install: the Hub's services could not be set up: ${cause}. Run the install again. [SERVICE_FAILED]`;
+const FAILED = (cause: string) => `${line("installServiceFailed", { cause: cause })} [SERVICE_FAILED]`;
 const PROMPT_LINES: Record<string, string> = {
-  deadline: FAILED("the administrator password prompt timed out after 10 minutes"),
-  "wrong password": FAILED("the administrator password was not accepted"),
-  "setup fails": FAILED("setting up the service helper failed after the administrator password was accepted"),
+  deadline: FAILED(line("repairCausePasswordUnanswered")),
+  "wrong password": FAILED(line("repairCausePassword")),
+  "setup fails": FAILED(line("repairCauseHelperSetup")),
   // The helper reports the manager's refusal by its own cause, which names its next step itself: never a second one.
-  "manager refuses": "install: the Hub's services could not be set up: the Mac service manager refused the change. Ask an administrator to reinstall the Hub's services, then try again. Board cannot do this. [SERVICE_FAILED]",
+  "manager refuses": line("installServiceRefused", { cause: `${line("repairCauseHelperControl")} [SERVICE_FAILED]` }),
 };
 for (const ending of ["Ctrl-C", "SIGTERM", "SIGHUP", "deadline", "wrong password", "setup fails", "manager refuses"] as const)
 test(`[IH16][IH04][X05][X07] ${ending} at the Mac service helper's administrator prompt ends the prompt and the install${PROMPT_LINES[ending] ? ", in one line with its cause and next step" : ""}`, async () => {
@@ -346,7 +347,7 @@ test(`[IH24][IH16][VN04] the voice part's ffmpeg install, ${row}`, async () => {
   `);
   const { code, out } = await drive(t, driver, terminal, pids);
   expect(code, out).toBe(row === "terminal" ? 0 : 2);
-  expect(out).not.toContain("nothing changed: everything was already in place");
+  expect(out).not.toContain(line("installNothingChanged"));
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([]);
     expect(out).toContain("Run sudo apt-get install --yes ffmpeg in Terminal on this machine, then try again.");
@@ -354,13 +355,13 @@ test(`[IH24][IH16][VN04] the voice part's ffmpeg install, ${row}`, async () => {
   }
   expect(sudoCalls(calls)).toEqual([["apt-get", "install", "--yes", "ffmpeg"]]);
   expect(out).toContain("password accepted");
-  if (row === "terminal") expect(out).toContain("install: voice notes are transcribed by deepgram now.");
-  else expect(out).toContain("install: sudo apt-get install --yes ffmpeg failed, so the voice part was not set up.");
+  if (row === "terminal") expect(out).toContain(line("installVoiceSet", { recognizer: "deepgram" }));
+  else expect(out).toContain(line("installPartRunFailed", { command: "sudo apt-get install --yes ffmpeg", part: line("installVoicePart") }));
   // A whole install goes on past the failed part, to its other steps, and ends saying the part was not set up.
   if (whole) {
-    expect(out).toContain("install: Docker was not installed, so Grafana was not started.");
-    expect(out).toContain("install: the rest is in place, but the parts that failed above were not set up. Run the install again once they are fixed.");
-    expect(out).not.toContain("install: the Hub is installed on this machine.");
+    expect(out).toContain(line("grafanaDockerAsked"));
+    expect(out).toContain(line("installPartly"));
+    expect(out).not.toContain(line("installDone"));
   }
 }, 60_000);
 
@@ -398,12 +399,12 @@ test(`[IH24][IH34][GF01] Docker's start needing the administrator password at th
   `);
   const { code, out } = await drive(t, driver, terminal, pids);
   expect(code, out).toBe(terminal ? 0 : 2);
-  expect(out).not.toContain("its installer failed with an error");
+  expect(out).not.toContain(line("repairCauseInstallerFailed"));
   const tried = ["--non-interactive", "systemctl", "enable", "--now", "docker.service"];
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([tried]);
     expect(out).toContain("Run sudo systemctl enable --now docker.service in Terminal on this machine, then try again.");
-    expect(out).not.toContain("Docker's service has to start now");
+    expect(out).not.toContain(line("installDockerStart"));
     expect(docker.state().bootEnabled).toBe(false);
     return;
   }

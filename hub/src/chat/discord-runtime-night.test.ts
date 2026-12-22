@@ -7,6 +7,7 @@ import { request } from "./lifecycle.ts";
 import { postChat } from "./posts.ts";
 import { chatHome, runUntil, setting } from "./test-chats.ts";
 import { household } from "./test-lifecycle.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -42,7 +43,7 @@ for (const global of [false, true]) test(`[CH10][CH17][CH23] a ${global ? "globa
   expect(await h.sql`select id from jobs where chat in (${archive.id}, ${remove.id}) and stopped_at is null`).toEqual([]);
   await h.run(20);
   expect(h.t.clock.now().getTime()).toBeLessThan(reset);
-  if (global) expect((await h.sql`select text from posts where kind = 'lineArchiveNotDone'`)[0].text).toContain("Discord is limiting requests until its reset");
+  if (global) expect((await h.sql`select text from posts where kind = 'lineArchiveNotDone'`)[0].text).toContain(line("causeDiscordRateLimited"));
   expect(h.discord.requests.slice(before).filter((r) => r.path.endsWith(path))).toHaveLength(1);
   // Once Discord permits work, the deferred platform steps finish too.
   await h.run(15);
@@ -87,11 +88,11 @@ test("[MS20][MS21][PC16] five Discord 429 deliveries count, notify once and show
     expect(attempts()).toHaveLength(i + 1);
     expect((await answer()).tries).toBe(i);
     await keepCards(deps, chat.id);
-    if (i === 5) expect((await h.card(message.id))!.text).toContain("**Answer not delivered yet.**");
+    if (i === 5) expect((await h.card(message.id))!.text).toContain(`**${line("leadNotDelivered")}**`);
     h.t.clock.advance(1);
   }
   await postChat(deps, mara.discord!.id);
-  expect(h.discord.posts(mara.discord!.place)).toEqual(["-# An answer in Recipes is stuck: 429 You are being rate limited.. Still trying."]);
+  expect(h.discord.posts(mara.discord!.place)).toEqual([`-# ${line("lineNotDelivered", { chat: "Recipes", cause: "429 You are being rate limited." })}`]);
   await postChat(deps, chat.id);
   await keepCards(deps, chat.id);
   expect((await h.message(message.id)).delivered_at).not.toBeNull();

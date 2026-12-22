@@ -16,6 +16,8 @@ import { fileCause } from "./media.ts";
 import { PlatformError } from "../chat/app.ts";
 import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -40,10 +42,10 @@ test("[VN01] what a person sends is saved with its message before anything else,
   expect(h.t.engines.calls()).toEqual([]);
   await h.run(61);
   expect(prompts(h).length).toBe(2);
-  expect(prompts(h)[0]).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
+  expect(prompts(h)[0]).toContain(line("agentFileMissing", { kind: "photo", name: "plant.jpg" }));
   expect(prompts(h)[1]).toContain("and?");
   // The platform's own words are logged, never stored as the cause people see (X03).
-  expect((await h.sql`select cause from files`)[0].cause).toBe("Discord did not hand over the file");
+  expect((await h.sql`select cause from files`)[0].cause).toBe(line("causeDownloadUnavailable", { platform: "Discord" }));
 }, SLOW);
 
 test("[VN13] a photo, a file, a video or a sticker reaches the agent as a file on its own machine, and its message names the file", async () => {
@@ -96,10 +98,10 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   h.t.clock.advance(24 * 3_600_000);
   await h.run(2);
-  const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
+  const slow = `-# ${line("lineDownloadSlow", { kind: "the photo", cause: "Discord did not hand over the file" })}`;
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("Missed message: the photo from Mara Lind in General never reached the agent because it was not downloaded.");
+  expect(String(said(lost.what))).toBe(line("lostWhat", { kind: "the photo", person: "Mara Lind", chat: "General", how: "not downloaded" }));
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   await h.run(1);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
@@ -113,8 +115,8 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   h.t.clock.advance(61_000);
   await h.run(2);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
-  expect((await hubLines(h, "discord", dc!.place)).at(-1)).toBe("-# the photo has arrived. It goes with your next message.");
-  expect((await b.get(`/chats/${dc!.id}`)).text).not.toContain("Still downloading:");
+  expect((await hubLines(h, "discord", dc!.place)).at(-1)).toBe(line("lineFileArrived", { kind: "-# the photo" }));
+  expect((await b.get(`/chats/${dc!.id}`)).text).not.toMatch(lineLike("stillDownloading"));
 }, SLOW);
 
 test("[VN17] a file over a platform's limit for a bot gets a line at once that names the limit, is never fetched, and holds up nothing; the Hub sets no limit of its own", async () => {
@@ -123,9 +125,9 @@ test("[VN17] a file over a platform's limit for a bot gets a line at once that n
   await h.start();
   const big = h.telegram.say(501, 501, "the film", { document: "film.mp4", size: 25 * 1024 * 1024 });
   await h.run(3);
-  expect(await hubLines(h, "telegram", 501)).toEqual(["the file is over 20 MB, too big for a bot on Telegram. Send a smaller one or a link."]);
+  expect(await hubLines(h, "telegram", 501)).toEqual([line("lineTooBig", { kind: "the file", mb: "20", platform: "Telegram" })]);
   expect(h.telegram.requests.filter((r) => r.method === "getFile")).toEqual([]);
-  expect(prompts(h)[0]).toContain("[file film.mp4 is too big for Telegram to let the bot fetch it]");
+  expect(prompts(h)[0]).toContain(line("agentFileTooBig", { kind: "file", name: "film.mp4", platform: "Telegram" }));
   expect((await h.message(String(big.message_id))).files_missing).toBe(false);
   h.t.clock.advance(3_600_000);
   await h.run(2);
@@ -202,8 +204,8 @@ test("[VN20] a photo is read by the chat's own model when it sees images; for a 
   const calls = h.t.engines.calls();
   expect(calls.map((c) => c.engine)).toEqual(["codex", "claude-code"]);
   const [f] = await h.sql`select path from files`;
-  expect(calls[0]!.stdin).toContain(`Describe what this photo shows, in plain words, for someone who cannot see it. Answer with the description only. The photo: ${f.path}`);
-  expect(calls[1]!.stdin).toContain(`: ${f.path}]\n[what the photo shows, as the image reader described it] a fern in a blue pot`);
+  expect(calls[0]!.stdin).toContain(line("readerPrompt", { path: f.path }));
+  expect(calls[1]!.stdin).toContain(`: ${f.path}]\n${line("agentImageSeen", { description: "a fern in a blue pot" })}`);
   expect(await h.said("telegram", 501)).toEqual(["a fern in a blue pot"]);
 
   // The chat's own model sees images: it gets the photo as a file, and no reader runs.
@@ -212,7 +214,7 @@ test("[VN20] a photo is read by the chat's own model when it sees images; for a 
   await h.run(4);
   const after = h.t.engines.calls().slice(2);
   expect(after.map((c) => c.engine)).toEqual(["claude-code"]);
-  expect(after[0]!.stdin).not.toContain("[what the photo shows");
+  expect(after[0]!.stdin).not.toMatch(lineLike("agentImageSeen"));
 }, SLOW);
 
 test("[VN33] a file that came late counts from the answer of the message it went with, never before it went with one", async () => {
@@ -253,7 +255,7 @@ test("[VN32][X03] a file is saved only inside the Hub's home with no link on the
   const [f] = await h.sql`select path, tries, cause from files`;
   expect(f.path).toBeNull();
   expect(f.tries).toBe(1);
-  expect(f.cause).toBe("the destination is a link, so the file was not saved");
+  expect(f.cause).toBe(line("copyLinked"));
   // The link gone, the next try saves it in the chat's own folder.
   rmSync(folder);
   await h.run(62);
@@ -318,7 +320,7 @@ async function readerHome(reader: Record<string, unknown> = READER, more: Record
   return h;
 }
 const engines = (h: ChatHome) => h.t.engines.calls().map((c) => c.engine);
-const SEEN = "[what the photo shows, as the image reader described it] a fern in a blue pot";
+const SEEN = line("agentImageSeen", { description: "a fern in a blue pot" });
 
 test("[VN20][GF18] a photo that came late and a photo a reply answers go through the image reader too; its turn is the chat's, with no chat tool and never its answer; a description once made is reused", async () => {
   const h = await readerHome();
@@ -326,7 +328,7 @@ test("[VN20][GF18] a photo that came late and a photo a reply answers go through
   await h.start();
   const photo = h.telegram.say(501, 501, "look", { photo: true, failFile: 2 });
   await h.run(63);
-  expect(prompts(h)[0]).toContain("not downloaded yet");
+  expect(prompts(h)[0]).toMatch(lineLike("agentFileMissing"));
   await h.run(62);
   h.telegram.say(501, 501, "and now?");
   await h.run(3);
@@ -357,12 +359,12 @@ test("[VN20] an image reader that fails or says nothing fails the turn with a li
   await h.run(4);
   expect(engines(h)).toEqual(["codex"]);
   expect((await h.message(String(one.message_id))).outcome).toBe("failed");
-  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider returned an error: \"the model refused the request\""]);
+  expect(await hubLines(h, "telegram", 501)).toEqual([line("lineNoAnswer", { reason: line("turnReaderFailed", { reason: "the model provider returned an error: \"the model refused the request\"" }) })]);
   h.script({ steps: [] });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual(["codex", "codex"]);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("No answer: the image reader could not read the photo: it said nothing");
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(line("lineNoAnswer", { reason: line("turnReaderFailed", { reason: "it said nothing" }) }));
 }, SLOW);
 
 test("[VN20] an image reader named that is no setup, or one whose model does not see images, is shown as not valid on the Board, and a photo's turn fails with its line", async () => {
@@ -372,15 +374,15 @@ test("[VN20] an image reader named that is no setup, or one whose model does not
   h.telegram.say(501, 501, "what is it?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual([]);
-  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader nope is not one of the presets"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual([line("lineNoAnswer", { reason: line("readerUnknown", { reader: "nope" }) })]);
   const b = await testBoard(h.t);
-  expect((await b.settings()).text).toContain("Invalid: the image reader nope is not one of the presets. Until fixed, chats using text-only models will not reply to photos");
+  expect((await b.settings()).text).toContain(line("settingImageReaderInvalid", { why: "the image reader nope is not one of the presets" }));
   const id = presetId(blind as never);
   setting(h, { imageReader: id });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual([]);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`No answer: the image reader ${id} is a preset whose model does not see images`);
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(line("lineNoAnswer", { reason: line("readerNoImages", { reader: id }) }));
 }, SLOW);
 
 test("[CH17][VN20] an archive stops an image reader that is reading: its engine ends at once and the turn ends as stopped", async () => {
@@ -418,7 +420,7 @@ test("[VN22] an album's turn waits until no photo of it has come for a while; a 
   await h.run(3);
   expect((await h.sql`select count(*)::int as n from messages where kind = 'person'`)[0].n).toBe(1);
   expect(prompts(h).length).toBe(1);
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(line("lineFileArrived", { kind: "the photo" }));
   h.telegram.say(501, 501, "and?");
   await h.run(3);
   const [late] = await h.sql`select path from files order by id desc limit 1`;
@@ -490,7 +492,7 @@ test("[VN32] a stored photo that became a link is never handed to the agent or t
   await h.run(4);
   expect(prompts(h).length).toBe(1);
   expect((await h.message(String(ask.message_id))).outcome).toBe("failed");
-  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(`No answer: ${f.path} is behind a link, so it was not read`);
+  expect((await hubLines(h, "telegram", 501)).at(-1)).toBe(line("lineNoAnswer", { reason: line("causeReadBehindLink", { path: f.path }) }));
 }, SLOW);
 
 test("[VN16][VN18] the download's retry window is watched on the clock: when it passes while a try hangs the person is told once and the Board shows the lost message; a file saved as the window is checked raises nothing", async () => {
@@ -512,7 +514,7 @@ test("[VN16][VN18] the download's retry window is watched on the clock: when it 
   await saving.waiting();
   await saving.release();
   await h.run(1, ["file"]);
-  const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
+  const slow = `-# ${line("lineDownloadSlow", { kind: "the photo", cause: "Discord did not hand over the file" })}`;
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   expect((await warningsOf(h, "lost-message")).map((w) => w.key.split(":").at(-1))).toEqual([`file-${b!.id}`]);
   free();
@@ -535,7 +537,7 @@ test("[AM08][X43][LG02][LG16][MS25][VN20] the bare image reader uses the person'
   await h.run(4);
   expect(engines(h)).toEqual([]);
   expect((await h.message(String(photo.message_id))).outcome).toBeNull();
-  expect((await hubLines(h, "telegram", 501)).join("\n")).toContain("The image reader is waiting");
+  expect((await hubLines(h, "telegram", 501)).join("\n")).toContain(line("readerWaiting"));
   await h.sql`delete from windows where engine = 'codex' and login = ${login}`;
   await h.run(4);
   expect((h.t.engines.calls()[0]?.config as any).mcp_servers ?? {}).toEqual({});
@@ -660,14 +662,14 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
     const m = await h.message(String(photo.message_id));
     expect({ held: m.held, outcome: m.outcome }).toEqual({ held: "setup", outcome: null });
     const card = await h.card(String(photo.message_id));
-    expect(card?.text).toContain("its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board.");
+    expect(card?.text).toContain(`${line("turnEffort", { effort: "high", model: "qwen/qwen3-vl" })}. ${line("effortDefault")}`);
     expect(card?.buttons.some((b) => b.label === "Stop")).toBe(false);
   }
-  for (const place of [501, other.place]) expect((await hubLines(h, "telegram", place)).join("\n")).not.toContain("The image reader is waiting");
+  for (const place of [501, other.place]) expect((await hubLines(h, "telegram", place)).join("\n")).not.toContain(line("readerWaiting"));
   const warned = await warningsOf(h, "effort-refused");
   // The Board marks the reader's setup with its fix for each chat it holds, as it does a chat's own setup.
-  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board. Your message was saved."));
-  expect((await (await testBoard(h.t)).get("/")).text).toContain("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board.");
+  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill(`OpenCode qwen/qwen3-vl: ${line("turnEffort", { effort: "high", model: "qwen/qwen3-vl" })}. ${line("effortDefault")} Your message was saved.`));
+  expect((await (await testBoard(h.t)).get("/")).text).toContain(`OpenCode qwen/qwen3-vl: ${line("turnEffort", { effort: "high", model: "qwen/qwen3-vl" })}. ${line("effortDefault")}`);
   const s = JSON.parse(readFileSync(h.t.home.settings, "utf8"));
   setting(h, { presets: s.presets.map((p: { images?: boolean }) => (p.images ? { ...reader, effort: "default" } : p)) });
   await h.run(10);
@@ -678,8 +680,8 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
 test("[X03][VN35] a failed download or save is stored as a fixed cause, never the platform's or the file system's own words", () => {
   const disk = (code: string) => Object.assign(new Error(`${code}: failed, open '/home/hub/files/12/2026-12-18/plant.jpg'`), { code });
   expect([disk("ENOSPC"), disk("EACCES"), disk("EIO")].map((e) => fileCause(e, "save", "discord"))).toEqual(
-    ["the destination has no free space", "the destination does not allow writing", "the Hub could not save the file"]);
+    [line("copyNoSpace"), line("copyDenied"), line("causeSaveFailed")]);
   expect([new PlatformError(404, "<html>This content is no longer available.</html>"), new PlatformError(503, "upstream failed"),
     new PlatformError(0, "fetch failed"), new TypeError("fetch failed")].map((e) => fileCause(e, "download", "telegram"))).toEqual(
-    ["Telegram refused the download", "Telegram did not hand over the file", "Telegram could not be reached", "Telegram could not be reached"]);
+    [line("causeDownloadRefused", { platform: "Telegram" }), line("causeDownloadUnavailable", { platform: "Telegram" }), line("causeDownloadUnreached", { platform: "Telegram" }), line("causeDownloadUnreached", { platform: "Telegram" })]);
 });

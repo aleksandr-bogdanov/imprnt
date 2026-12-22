@@ -19,6 +19,7 @@ import { SECRET_TOOL } from "./chat.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { copiesOf, holds, madeUp } from "./test-secrets.ts";
 import { heldHere } from "./store.ts";
+import { line } from "../text/catalog.ts";
 
 // Page 219 with a person's tools: a tool's fixed key typed on the Board into the store, reaching the tool only through
 // the Hub's proxy in that person's own turns (SE21 SE10); a tool login, the tool's own sign-in, whose tokens only the
@@ -123,7 +124,7 @@ test("[SE07][SE04] a tool login is the tool's own sign-in from a link, with no f
   // Signed in: the tokens go into the store, and the sign-in's file and row go.
   const back = await x.auth.signIn(link);
   const read = readSettings(x.h.t.home.settings);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   expect(await signInsHeld(x)).toEqual({ files: [], rows: [] });
   const tokens = readTokens(x.h.t.home, x.mara, "tasks")!;
   expect(x.auth.valid.get(tokens.access)).toBe("mara@example.test");
@@ -150,7 +151,7 @@ test("[SE15] a tool login removed on the Board while its renewal is on its way s
   const x = await toolHome("sign-in");
   const back = await x.auth.signIn(await logIn(x));
   const read = readSettings(x.h.t.home.settings);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   // Due for renewal, and the tool's token server slow to answer.
   x.h.t.clock.advance(3600_000);
   x.auth.tokenDelay = 1500;
@@ -171,7 +172,7 @@ test("[SE12][SE15] a tool login retired by a change of its tool's address while 
   const x = await toolHome("sign-in");
   const back = await x.auth.signIn(await logIn(x));
   const read = readSettings(x.h.t.home.settings);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   const version = Number((await x.h.sql`select version from tool_logins`)[0].version);
   x.h.t.clock.advance(3600_000);
   x.auth.tokenDelay = 1500;
@@ -183,7 +184,7 @@ test("[SE12][SE15] a tool login retired by a change of its tool's address while 
   const moved = new FakeTool(x.auth);
   onDone(async () => moved.stop());
   const saved = await x.b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), name: "tasks", url: moved.url, login: "sign-in", clientId: "", scopes: "" });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(line("settingsSaved"));
   await renewal;
   expect(x.auth.refreshes.length).toBe(1);
   expect(readTokens(x.h.t.home, x.mara, "tasks") === null).toBe(true);
@@ -212,7 +213,7 @@ test("[SE13] a tool sign-in in progress has Show like any listed value, which gi
   const open = `signins/${x.mara}/tasks/${(await signInsHeld(x)).files[0]}`;
   const verifier = (JSON.parse(readFileSync(join(x.h.t.home.secrets, ...open.split("/")), "utf8")) as { verifier: string }).verifier;
   const none = await x.b.post("/secrets/show", { name: open });
-  expect(none.text).toContain("the pending tasks sign-in has no value to show.");
+  expect(none.text).toContain(line("secretCannotShow", { secret: line("secretSignIn", { tool: "tasks" }) }));
   expect(none.html.includes(verifier)).toBe(false);
 }, SLOW);
 
@@ -240,7 +241,7 @@ test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on 
   // Back from the tool's site to the main machine's Board, which signs it in.
   const back = await auth.signIn(link);
   const read = readSettings(x.h.t.home.settings);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   expect(readTokens(x.h.t.home, x.mara.id, "tasks") !== null).toBe(true);
 }, SLOW);
 

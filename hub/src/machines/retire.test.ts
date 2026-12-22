@@ -13,6 +13,7 @@ import { twoMachines, type Household } from "./test-machines.ts";
 import { ask, decide, type QuestionRow } from "../chat/questions.ts";
 import { request } from "../chat/lifecycle.ts";
 import "../zone/share.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -68,7 +69,7 @@ test("[IH30][BD51] Retire machine with a vault copy not synced changes nothing a
   // The attic's chats stop the turn at their next tick, while the press waits.
   for (let i = 0; i < 20 && answer === null; i++) await x.run(1);
   const refused = answer as unknown as { text: string };
-  expect(refused.text).toContain("Could not remove Attic: it still has 1 vault copy not synced");
+  expect(refused.text).toContain(line("retireRefused", { machine: "Attic", left: "1 vault copy not synced" }));
   expect(counted as unknown).toEqual({ running: 0, admitted: false });
   // Refused, the attic takes work again: its next message is answered there.
   x.a.engines.script({ steps: [{ text: "Back to work." }] });
@@ -78,11 +79,11 @@ test("[IH30][BD51] Retire machine with a vault copy not synced changes nothing a
   expect((await x.h.sql`select 1 from pg_roles where rolname = 'hub_attic'`).length).toBe(1);
   expect((await x.h.sql`select retired_gone_at from in_touch where machine = 'attic'`)[0].retired_gone_at).toBeNull();
   x.copies.left.set("attic", 2);
-  expect((await x.board.post("/machines/retire", { machine: "attic" })).text).toContain("Could not remove Attic: it still has 2 vault copies not synced");
+  expect((await x.board.post("/machines/retire", { machine: "attic" })).text).toContain(line("retireRefused", { machine: "Attic", left: line("leftCopies", { count: "2" }) }));
   // It syncs, and the press is taken.
   x.copies.left.set("attic", 0);
   const done = await x.board.post("/machines/retire", { machine: "attic" });
-  expect(done.text).toContain("Attic has been removed. The Hub will no longer connect to it.");
+  expect(done.text).toContain(line("retired", { machine: "Attic" }));
   await gone(x);
   // The Loft chat it ran carries the mark its archive comes from (CT23); the chat itself and its history stay.
   expect((await x.h.sql`select count(*)::int as n from chats where id = ${loft.id}`)[0].n).toBe(1);
@@ -109,7 +110,7 @@ test("[IH30] two Retire presses at once run one after the other: the second read
   await Bun.sleep(500);
   expect({ calls, answered }).toEqual({ calls: 1, answered: false });
   release();
-  expect((await first).text).toContain("Attic has been removed. The Hub will no longer connect to it.");
+  expect((await first).text).toContain(line("retired", { machine: "Attic" }));
   // The second found the machine retired already, so it counted nothing and changed nothing.
   await second;
   expect(calls).toBe(1);
@@ -126,7 +127,7 @@ test("[IH31] after a retire no warning names the machine, its login and key are 
   await raiseWarning(x.h.sql, x.h.t.machine, { kind: "machine-gone", subject: "other", what: { key: "secretGoneWhat", slots: { machine: "pantry", secrets: "none" } }, todo: { key: "notRecorded" }, facts: [] }, at);
   expect((await warnings(x.h.sql)).length).toBe(3);
   const key = readFileSync(join(x.a.home.root, "key"), "utf8").trim();
-  expect((await x.board.post("/machines/retire", { machine: "attic" })).text).toContain("Attic has been removed. The Hub will no longer connect to it.");
+  expect((await x.board.post("/machines/retire", { machine: "attic" })).text).toContain(line("retired", { machine: "Attic" }));
   // Only the warning naming another machine stays; the ones gone are in the history.
   expect((await warnings(x.h.sql)).map((w) => w.what.slots?.machine)).toEqual(["pantry"]);
   expect((await x.h.sql`select count(*)::int as n from history where what->>'key' = 'historyGone'`)[0].n).toBe(2);
@@ -147,10 +148,10 @@ test("[IH32][BD51] the main machine's card has no Retire machine button, and a r
   await x.joined();
   const page = await x.board.settings();
   const main = page.html.slice(page.html.indexOf(`<h3>${x.h.t.machine}</h3>`), page.html.indexOf("<h3>Attic</h3>"));
-  expect(main).toContain("Main machine: runs the database, chat connections and the Board");
+  expect(main).toContain(line("machineMainKind"));
   expect(main).not.toContain("/machines/retire");
   expect(main).not.toContain("/machines/gone");
-  expect(await card(x)).toContain("Remove machine");
+  expect(await card(x)).toContain(line("retireButton"));
   for (const action of ["retire", "gone", "gone-preview", "retire-gone"]) {
     expect((await x.board.post(`/machines/${action}`, { machine: x.h.t.machine })).status).toBe(404);
   }
@@ -165,7 +166,7 @@ test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers
   await x.atticServices.stop("chats");
   const now = x.h.t.clock.now().getTime();
   await x.h.sql`update in_touch set at = ${new Date(now - 6 * DAY)} where machine = 'attic'`;
-  expect(await card(x)).not.toContain("Remove lost machine");
+  expect(await card(x)).not.toContain(line("goneButton"));
   expect((await x.board.post("/machines/gone-preview", { machine: "attic" })).status).toBe(404);
   expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).status).toBe(404);
   // Gone after (7 days) has passed.
@@ -173,14 +174,14 @@ test("[IH33][BD51] a machine not seen for Gone after, or said to be gone, offers
   await x.h.sql`update in_touch set at = ${seen} where machine = 'attic'`;
   x.copies.synced.set("attic", new Date(now - 9 * DAY));
   x.copies.left.set("attic", 3);
-  expect(await card(x)).toContain("Remove lost machine");
+  expect(await card(x)).toContain(line("goneButton"));
   const preview = await x.board.post("/machines/gone-preview", { machine: "attic" });
-  expect(preview.text).toContain("Attic was last seen 22 Nov 2026 at 09:00. Remove it as a lost machine? Its chats and history will be archived, and new ones can be opened. Changes not synced since 21 Nov 2026 at 09:00 will be lost Remove lost machine");
+  expect(preview.text).toContain(`${line("gonePreview", { machine: "Attic", time: "22 Nov 2026 at 09:00", synced: "21 Nov 2026 at 09:00" })} ${line("goneButton")}`);
   // The preview alone changes nothing.
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0].state).toBe("joined");
   // Yes, though copies were not synced: what it had not synced is lost.
   const done = await x.board.post("/machines/retire-gone", { machine: "attic" });
-  expect(done.text).toContain("Attic has been removed. The Hub will no longer connect to it.");
+  expect(done.text).toContain(line("retired", { machine: "Attic" }));
   expect((await x.h.sql`select retired_as from machines where machine = 'attic'`)[0].retired_as).toBe("gone");
   await gone(x);
 }, SLOW);
@@ -189,16 +190,16 @@ test("[IH33] a person says a machine is gone: its card offers Retire as lost at 
   const x = await twoMachines();
   await x.joined();
   await x.run(1);
-  expect(await card(x)).toContain("This machine is lost or broken");
-  expect((await x.board.post("/machines/gone", { machine: "attic" })).text).toContain("Attic is marked as lost. Its card offers Remove lost machine");
-  expect(await card(x)).toContain("Remove lost machine");
+  expect(await card(x)).toContain(line("goneSay"));
+  expect((await x.board.post("/machines/gone", { machine: "attic" })).text).toContain(line("goneSaid", { machine: "Attic" }));
+  expect(await card(x)).toContain(line("goneButton"));
   const preview = await x.board.post("/machines/gone-preview", { machine: "attic" });
   // It never synced: the preview says so, and names no time it did.
-  expect(preview.text).toContain("Attic was last seen 30 Nov 2026 at 09:00. Remove it as a lost machine? Its chats and history will be archived, and new ones can be opened. Because it never synced, all data on it will be lost Remove lost machine");
-  expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic has been removed. The Hub will no longer connect to it.");
+  expect(preview.text).toContain(`${line("gonePreviewNeverSynced", { machine: "Attic", time: "30 Nov 2026 at 09:00" })} ${line("goneButton")}`);
+  expect((await x.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain(line("retired", { machine: "Attic" }));
   // Gone after is a setting on the Board, 7 days unless changed.
   expect(readSettings(x.h.t.home.settings).settings.goneAfter).toBe(7);
-  expect((await x.board.settings()).text).toContain("Mark machine as lost after Days offline before a machine can use Remove lost machine Default: 7 days");
+  expect((await x.board.settings()).text).toContain(`${line("settingGoneAfter")} ${line("helpGoneAfter")} Default: 7 days`);
 }, SLOW);
 
 test("[IH31] the usage pass never recreates a retired machine's broken-login warning", async () => {
@@ -287,8 +288,8 @@ for (const as of ["retired", "gone"] as const) test(`[IH30][CT23][IH14] Retire $
   expect(await x.until(async () => (await x.h.sql`select state from chats where id = ${loft.id}`)[0].state === "archived")).toBe(true);
   const lines = (await generalLines(x, before)).filter((l) => l.includes("Archived with history: Loft"));
   expect(lines).toEqual([as === "retired"
-    ? "Attic was retired. Archived with history: Loft. You can open a new chat or reopen one."
-    : "Attic was retired as lost, so the cut-off answers there count as over. Archived with history: Loft. You can open a new chat."]);
+    ? line("cutRetired", { machine: "Attic", chats: "Loft" })
+    : line("cutRetiredGone", { machine: "Attic", chats: "Loft" })]);
 }, SLOW);
 
 for (const reopened of [true, false]) test(`[IH30][AP15][SZ17] Undo of a save made on a machine since retired ends with a plain line, never Undoing... for good${reopened ? ", its chat reopened on the main machine" : ", its chat still archived"}`, async () => {
@@ -313,5 +314,5 @@ for (const reopened of [true, false]) test(`[IH30][AP15][SZ17] Undo of a save ma
   expect(await x.until(async () => (await x.h.sql`select done_at from questions where id = ${id}`)[0].done_at != null)).toBe(true);
   const row = (await x.h.sql`select state, subject from questions where id = ${id}`)[0] as { state: string; subject: { failed?: string } };
   expect(row.state).toBe("failed");
-  expect(row.subject.failed).toBe("it was made on Attic, which is retired, so it cannot be taken back");
+  expect(row.subject.failed).toBe(line("undoWhyRetired", { machine: "Attic" }));
 }, SLOW);

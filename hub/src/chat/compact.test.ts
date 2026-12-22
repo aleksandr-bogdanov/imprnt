@@ -18,7 +18,8 @@ import { connect } from "../store/postgres.ts";
 import { SCHEMA } from "../store/store.ts";
 import { nextDailyTime } from "../daily.ts";
 import { when } from "../logins/state.ts";
-import { line } from "../text/catalog.ts";
+import { line, line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -59,8 +60,8 @@ test("[CH41][CH43][CH46][CH45][CH42] asked in words, a chat with talk the vault 
   const ctx = await ownTurn(h, chat.id, mara.id, "compact this chat, keep the open deadlines");
   expect((await tool(ctx, "chat_compact", { keep: "the open deadlines" })).refused).toBe(false);
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
-  expect((await h.sql`select shows, buttons from questions where kind = 'compact-first'`)[0].shows).toBe("Part of this chat is not in the vault yet.");
-  await press(h, "compact-first", "Harvest first");
+  expect((await h.sql`select shows, buttons from questions where kind = 'compact-first'`)[0].shows).toBe(catalogLine("lineCompactFirst"));
+  await press(h, "compact-first", catalogLine("buttonHarvestFirst"));
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
   expect(harvester.runs.length).toBe(1);
   // Read the prompt on the transport the engine actually received.
@@ -81,7 +82,7 @@ test("[CH41][CH43][CH46][CH45][CH42] asked in words, a chat with talk the vault 
   const fresh = h.t.engines.calls().at(-1)!;
   expect(fresh.engine).toBe(preset?.engine ?? "claude-code");
   expect(fresh.args).not.toContain(before.session!);
-  expect(promptOf(h, fresh)).toContain("[This conversation starts fresh from the handover the agent wrote before:]\nHandover: the grocery budget is 400 a month");
+  expect(promptOf(h, fresh)).toContain(`${catalogLine("agentHandover")}\nHandover: the grocery budget is 400 a month`);
   expect(promptOf(h, fresh)).not.toContain("Our grocery budget is 400 a month.");
   // No turn's own folder is left, the handover's included.
   expect(readdirSync(h.t.work).filter((n) => n.startsWith(`${chat.id}-`))).toEqual([]);
@@ -145,7 +146,7 @@ test("[CH46] a handover written in a fresh conversation starts from the handover
   const handing = h.t.engines.calls().slice(calls);
   expect(handing.length).toBe(1);
   expect(handing[0]!.args).not.toContain("--resume");
-  expect(handing[0]!.stdin).toContain("[This conversation starts fresh from the handover the agent wrote before:]\nHandover: open thread, the holiday budget.");
+  expect(handing[0]!.stdin).toContain(`${catalogLine("agentHandover")}\nHandover: open thread, the holiday budget.`);
 }, SLOW);
 
 test("[CH43] the harvested mark stops before a message still waiting for its answer: once answered, it is not in the vault, and the next compact offers the harvest", async () => {
@@ -307,7 +308,7 @@ test("[CH49] a compact by setting that failed is not tried again until something
   setting(h, { compaction: "off" });
   const chat = await talked(h, mara.id, "Rent", 5000);
   await compactsAt(h, chat.id, "size 2000");
-  const failed = "Rent is not compacted: saving it to the vault failed.";
+  const failed = line("lineNoCompact", { chat: "Rent", reason: line("reasonHarvestFailed") });
   expect(await until(h, () => read(h, chat.place).includes(failed))).toBe(true);
   await h.run(10, ["turn"]);
   expect(harvester.runs.length).toBe(1);
@@ -393,7 +394,7 @@ test("[CH43] Compact without skips the harvest", async () => {
   h.script({ steps: [{ text: "Handover: nothing open." }] });
   const ctx = await ownTurn(h, chat.id, mara.id);
   await tool(ctx, "chat_compact");
-  await press(h, "compact-first", "Compact without");
+  await press(h, "compact-first", catalogLine("buttonCompactWithout"));
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
   expect(harvester.runs).toEqual([]);
 }, SLOW);
@@ -449,7 +450,7 @@ test("[CH49][CH51][HV31] by the chat's compaction setting the Hub compacts by it
   h.script({ steps: [{ text: "Handover: budget 400." }] });
   const waiting = h.discord.say(chat.place, "111", "and the rent?");
   await h.run(35, ["turn"]);
-  expect((await h.card(waiting.id))?.text).toContain("saving this chat to the vault and compacting it first");
+  expect((await h.card(waiting.id))?.text).toContain(catalogLine("waitCompacting"));
   expect((await h.message(waiting.id)).acked_at).toBeNull();
   letGo();
   expect(await until(h, async () => !!(await chatNamed(h, "Budget"))!.compacted_at)).toBe(true);
@@ -460,7 +461,7 @@ test("[CH49][CH51][HV31] by the chat's compaction setting the Hub compacts by it
   harvester.fail = true;
   const other = await talked(h, mara.id, "Rent", 5000);
   await compactsAt(h, other.id, "size 2000");
-  expect(await until(h, () => read(h, other.place).includes("Rent is not compacted: saving it to the vault failed."))).toBe(true);
+  expect(await until(h, () => read(h, other.place).includes(line("lineNoCompact", { chat: "Rent", reason: line("reasonHarvestFailed") })))).toBe(true);
   expect((await chatNamed(h, "Rent"))!.compacted_at).toBeNull();
 }, SLOW);
 
@@ -468,7 +469,7 @@ test("[CH48] a chat suggests a compact once, when its conversation passes the su
   const { h, mara } = await household();
   setting(h, { compaction: "off" });
   const chat = await talked(h, mara.id, "Budget", 120_000);
-  const line = "This chat is over 50 percent full. Ask me to compact it.";
+  const line = catalogLine("lineSuggestCompact", { share: "50" });
   expect(await until(h, () => read(h, chat.place).includes(line))).toBe(true);
   h.script({ steps: [{ text: "ok" }], tokens: { input: 130_000, output: 5, cached: 0 } });
   const m = h.discord.say(chat.place, "111", "more");
@@ -485,21 +486,21 @@ test("[EN15][EN25][EN34] a person asks the chat for another effort or model: the
   const session = (await chatNamed(h, "Budget"))!.session;
   const ctx = await ownTurn(h, chat.id, mara.id, "what can you run on?");
   // Claude Code has listed no efforts yet: the chat names none of its own.
-  expect((await tool(ctx, "chat_change")).text).toBe("Budget runs on the agent preset Claude Code opus: model opus, effort high. The efforts its engine takes for that model: none listed by its engine yet, which judges an effort asked for on the next reply. Presets: Claude Code opus.");
+  expect((await tool(ctx, "chat_change")).text).toBe(line("mcpSetupOffersWhole", { chat: "Budget", setup: "Claude Code opus", model: "opus", effort: "high", efforts: line("mcpEffortsUnlisted"), presets: "Claude Code opus" }));
   // An effort Claude Code does not know is asked; Claude Code itself refuses it on the next reply, by its warning.
   expect((await tool(ctx, "chat_change", { effort: "turbo" })).refused).toBe(false);
   await approve(h);
-  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on effort turbo, from the next reply."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineSetupChangeDone", { chat: "Budget", parts: "effort turbo" })))).toBe(true);
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(chat.place, "111", "go on");
   expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
-  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("its engine does not take the effort turbo for model opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved."))).toBe(true);
+  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes(`${catalogLine("turnEffort", { effort: "turbo", model: "opus" })}. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved.`))).toBe(true);
   // Now the chat offers the efforts Claude Code named, and refuses another name in its terms.
   expect((await tool(ctx, "chat_change")).text).toContain("The efforts its engine takes for that model: low, medium, high, xhigh, max.");
-  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Could not update Budget: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max.");
+  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe(line("lineSetupChangeRefused", { chat: "Budget", reason: line("effortNotListed", { effort: "warp", model: "opus", efforts: "low, medium, high, xhigh, max" }) }));
   expect((await tool(ctx, "chat_change", { effort: "max", model: "sonnet" })).refused).toBe(false);
   await approve(h);
-  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on model sonnet · effort max, from the next reply."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineSetupChangeDone", { chat: "Budget", parts: "model sonnet · effort max" })))).toBe(true);
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   const call = h.t.engines.calls().at(-1)!;
   expect(call.args.join(" ")).toContain("--model sonnet --effort max");
@@ -515,7 +516,7 @@ test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question th
   const before = (await chatNamed(h, "Budget"))!;
   const ctx = await ownTurn(h, chat.id, mara.id, "use sonnet");
   expect(await tool(ctx, "chat_change", { model: "sonnet" })).toEqual({ refused: false,
-    text: "The question is posted with its buttons. Budget changes only when the person presses Approve, and runs on its setup as before until then. Never repeat or announce the question: unless you have something else to tell them, your whole answer is NO_REPLY, which posts nothing." });
+    text: catalogLine("mcpChangeAsked", { chat: "Budget", quiet: "NO_REPLY" }) });
   let q: any;
   expect(await until(h, async () => !!(q = (await h.sql`select * from questions where kind = 'setup-change' and platform_id is not null`)[0]))).toBe(true);
   // No preset runs sonnet: one Approve makes the copy and switches to it (EN34).
@@ -541,7 +542,7 @@ test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question th
   // Asked again and approved, it changes from the next reply.
   expect((await tool(ctx, "chat_change", { effort: "max" })).refused).toBe(false);
   await approve(h);
-  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on effort max, from the next reply."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(line("lineSetupChangeDone", { chat: "Budget", parts: "effort max" })))).toBe(true);
   // The copy records who asked for it and when (EN34).
   const made = JSON.parse(await Bun.file(h.t.home.settings).text()).presets.find((p: Preset) => p.effort === "max");
   expect(made).toMatchObject({ description: "Claude Code opus (max effort)", madeBy: String(mara.id) });
@@ -568,8 +569,8 @@ test("[EN22] an engine change writes its handover and opens the chat on the new 
   await tool(ctx, "chat_change", { setup: "gpt-5.5" });
   await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
-  expect(h.t.engines.calls().at(-1)!.stdin).toContain("The Hub saves this talk to the vault by itself afterwards");
-  expect(await until(h, () => read(h, chat.place).includes("Budget now runs on engine Codex gpt-5.5, effort medium, in a fresh conversation, from the next reply."))).toBe(true);
+  expect(h.t.engines.calls().at(-1)!.stdin).toContain(line("agentHandoverUnsaved"));
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineSetupChangeDone", { chat: "Budget", parts: catalogLine("partEngine", { engine: "Codex", model: "gpt-5.5", effort: "medium" }) })))).toBe(true);
   h.script({ steps: [{ text: "400." }] });
   const m = h.discord.say(chat.place, "111", "what is the budget?");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
@@ -601,7 +602,7 @@ test("[EN22] an engine change stands when the harvest after it fails: the chat s
   h.script({ steps: [{ text: "Handover: the budget is 400." }] });
   await request(h.sql, { chat: chat.id, ...change });
   expect(await until(h, async () => (await chatNamed(h, "Budget"))!.engine === "codex")).toBe(true);
-  const failedLine = (l: string) => l.startsWith("The harvest has failed because the harvester ended without its finish step. Nothing was saved. The next harvest tries again at ");
+  const failedLine = (l: string) => l.startsWith(`The harvest has failed because ${catalogLine("harvestWhyNoFinish")}. Nothing was saved. The next harvest tries again at `);
   expect(await until(h, () => read(h, chat.place).some(failedLine))).toBe(true);
   expect(read(h, chat.place).filter(failedLine).length).toBe(1);
   expect(harvester.runs.length).toBe(1);
@@ -652,10 +653,10 @@ test("[EN12] the Hub never switches a chat's setup by itself: when the setup now
   setting(h, { presets: [codex, sonnet], household: presetId(codex as never), people: { [String(sam.id)]: { preset: presetId(sonnet) } } });
   const calls = h.t.engines.calls().length;
   const m = h.discord.say(chat.place, "111", "hello?");
-  const said = "Budget is stopped because it uses Claude Code, while its preset changed to Codex. Switch the preset back to Claude Code on the Board.";
+  const said = catalogLine("lineSetupChanged", { name: "Budget", engine: "Claude Code", other: "Codex" });
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
   const p = h.discord.say(plans.place, "222", "and the plans?");
-  const gone = "Plans is stopped because its preset was removed. Choose a new preset on the Board.";
+  const gone = catalogLine("lineSetupGone", { name: "Plans" });
   expect(await until(h, () => read(h, plans.place).includes(gone))).toBe(true);
   for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(read(h, chat.place).filter((l) => l === said).length).toBe(1);
@@ -675,20 +676,20 @@ test("[CH49][EN25] a compact whose harvest the engine refuses for its effort nam
   await h.sql`update chats set preset = ${presetId(turbo)}, session_preset = ${presetId(turbo)} where id = ${chat.id}`;
   await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
-  await press(h, "compact-first", "Harvest first");
-  const said = "Budget is not compacted: its engine does not take the effort turbo for model opus. It takes low, medium, high, xhigh, max.";
+  await press(h, "compact-first", catalogLine("buttonHarvestFirst"));
+  const said = catalogLine("lineNoCompact", { chat: "Budget", reason: catalogLine("effortNotListed", { effort: "turbo", model: "opus", efforts: "low, medium, high, xhigh, max" }) });
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
-  expect(await h.sql`select 1 from turns where reason = 'its engine does not take the effort turbo for model opus'`).toHaveLength(1);
+  expect(await h.sql`select 1 from turns where reason = ${catalogLine("turnEffort", { effort: "turbo", model: "opus" })}`).toHaveLength(1);
   // Asked again, the gate holds it on that refusal with no engine started, and it says the same.
   const calls = h.t.engines.calls().length;
   const lines = read(h, chat.place).length;
   await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null and state = 'open'`).length > 0)).toBe(true);
-  await press(h, "compact-first", "Harvest first");
+  await press(h, "compact-first", catalogLine("buttonHarvestFirst"));
   expect(await until(h, () => read(h, chat.place).slice(lines).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
   expect(read(h, chat.place).slice(lines).find((l) => l.startsWith("Budget is not compacted"))).toBe(said);
   expect(h.t.engines.calls()).toHaveLength(calls);
-  expect(read(h, chat.place).join("\n")).not.toContain("Your message was saved");
+  expect(read(h, chat.place).join("\n")).not.toMatch(lineLike("effortRepair"));
 }, SLOW);
 
 test("[MS15][CH49] a compact the gate holds after a provider's first failure says its last try failed, the reason the card gives, never another (review r2 low 4)", async () => {
@@ -768,26 +769,26 @@ test("[HV02][HV03][HV26][HV38][HV14] asked in a chat, the chat's model starts th
   const ctx = await ownTurn(h, chat.id, mara.id, "put what we said in my notes");
   let release!: () => void;
   harvester.hold = new Promise((r) => { release = r; });
-  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: false, text: line("mcpHarvestAsked") });
+  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: false, text: catalogLine("mcpHarvestAsked") });
   // The chat hears at once, while the harvest still runs.
-  expect(await until(h, () => read(h, chat.place).includes("Harvesting this chat to the vault."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvesting")))).toBe(true);
   expect(harvester.runs.every((r) => !r.ended)).toBe(true);
   release();
   harvester.hold = null;
-  expect(await until(h, () => read(h, chat.place).includes("Nothing worth keeping this time. You can ask me to read it again from any point, with another model."))).toBe(true);
-  expect(read(h, chat.place)).toContain("Harvesting this chat to the vault.");
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestNothing")))).toBe(true);
+  expect(read(h, chat.place)).toContain(catalogLine("lineHarvesting"));
   expect(harvester.runs.length).toBe(1);
   expect(harvester.runs[0]!.talk.some((t) => t.text === "Our grocery budget is 400 a month.")).toBe(true);
   // Again from Monday the 30th, with another model: what the last harvest read is read again, on that model, this time only.
   expect((await tool(ctx, "chat_harvest", { from: "2026-11-30", model: "claude-haiku-4-5" })).refused).toBe(false);
   const point = when(new Date("2026-11-30T00:00:00Z"), "UTC");
-  expect(await until(h, () => read(h, chat.place).includes(`Harvesting this chat again from ${point}, with claude-haiku-4-5.`))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestingAgain", { point: point, model: "claude-haiku-4-5" })))).toBe(true);
   expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
   expect(harvester.runs[1]!.model).toBe("claude-haiku-4-5");
   expect(harvester.runs[1]!.talk.some((t) => t.text === "Our grocery budget is 400 a month.")).toBe(true);
   expect((await tool(ctx, "chat_harvest", { from: "Monday" })).refused).toBe(true);
   // The harvest's own lines are no talk for a harvest.
-  expect(harvester.runs[1]!.talk.some((t) => t.text.includes("Harvesting this chat") || t.text.includes("Nothing worth keeping"))).toBe(false);
+  expect(harvester.runs[1]!.talk.some((t) => t.text.includes("Harvesting this chat") || t.text.includes(line("lineHarvestNothing")))).toBe(false);
 }, SLOW);
 
 test("[HV26][HV38] a person who asks while the daily harvest of the chat still waits gets their own harvest, at once, on their model; the daily one is done by it", async () => {
@@ -804,7 +805,7 @@ test("[HV26][HV38] a person who asks while the daily harvest of the chat still w
   await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
   const ctx = await ownTurn(h, chat.id, mara.id, "save this with haiku");
   await tool(ctx, "chat_harvest", { model: "claude-haiku-4-5" });
-  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Harvesting this chat again from the last harvest, with claude-haiku-4-5.")))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(catalogLine("lineHarvestingAgain", { point: catalogLine("harvestPointLast"), model: "claude-haiku-4-5" }))))).toBe(true);
   release();
   harvester.hold = null;
   expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
@@ -820,9 +821,9 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   await h.run(1);
   const chat = await talked(h, mara.id, "Diary");
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "never" }), h.t.clock.now()))).toBe("Diary will no longer be harvested.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "never" }), h.t.clock.now()))).toBe(catalogLine("chatHarvestNeverSaved", { chat: "Diary" }));
   const ctx = await ownTurn(h, chat.id, mara.id, "harvest this");
-  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: true, text: line("mcpHarvestNever") });
+  expect(await tool(ctx, "chat_harvest")).toEqual({ refused: true, text: catalogLine("mcpHarvestNever") });
   expect(await until(h, () => read(h, chat.place).some((l) => /^This chat is set to never harvest\. Change it on its Board page: http:\/\/\S+\/chats\/\d+$/.test(l)))).toBe(true);
   toHarvestTime(h, -60_000);
   await h.run(5);
@@ -841,7 +842,7 @@ test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact
   await h.run(1);
   const chat = await talked(h, mara.id, "Diary", 5000);
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "compact" }), h.t.clock.now()))).toBe("Diary will now harvest only before compacting.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "compact" }), h.t.clock.now()))).toBe(catalogLine("chatHarvestCompactSaved", { chat: "Diary" }));
   // Three harvest times pass, so its talk is older than the behind warning: no harvest, and no warning.
   for (let day = 0; day < 3; day++) { toHarvestTime(h, -60_000); await h.run(5); }
   expect(harvester.runs).toEqual([]);
@@ -863,7 +864,7 @@ test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact
   harvester.fail = true;
   harvester.failure = { key: "harvestWhySameLines", slots: { notes: "Diary" }, again: true };
   await tool(await ownTurn(h, chat.id, mara.id, "harvest this"), "chat_harvest");
-  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because something changed the same lines meanwhile: Diary. Nothing was saved. The next harvest tries again before this chat is compacted."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestFailedCompact", { reason: catalogLine("harvestWhySameLines", { notes: "Diary" }) })))).toBe(true);
 }, SLOW);
 
 test("[HV05] a store whose chats were harvested or never harvested keeps each chat's choice, however often its tables are made again", async () => {
@@ -890,12 +891,12 @@ test("[HV05][CH49] a chat set to never harvest compacts by its setting with no h
   await compactsAt(h, chat.id, "size 2000");
   expect(await until(h, async () => (await h.sql`select 1 from jobs where kind = 'handover' and stopped_at is null`).length > 0)).toBe(true);
   const waiting = h.discord.say(chat.place, "111", "and the rent?");
-  expect(await cardUntil(h, waiting.id, (t) => t.includes(line("waitCompactingOnly")))).not.toContain(line("waitCompacting"));
+  expect(await cardUntil(h, waiting.id, (t) => t.includes(catalogLine("waitCompactingOnly")))).not.toContain(catalogLine("waitCompacting"));
   go([{ text: "Handover: the diary so far." }]);
   expect(await until(h, async () => !!(await chatNamed(h, "Diary"))!.compacted_at)).toBe(true);
-  const handing = h.t.engines.calls().find((c) => promptOf(h, c).includes("[Write a handover"))!;
-  expect(promptOf(h, handing)).toContain(line("agentHandoverNoHarvest"));
-  expect(promptOf(h, handing)).not.toContain("The harvest saved");
+  const handing = h.t.engines.calls().find((c) => lineLike("agentWriteHandover").test(promptOf(h, c)))!;
+  expect(promptOf(h, handing)).toContain(catalogLine("agentHandoverNoHarvest"));
+  expect(promptOf(h, handing)).not.toMatch(lineLike("agentHandoverNotes"));
   expect(harvester.runs).toEqual([]);
   expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(true);
 }, SLOW);
@@ -911,8 +912,8 @@ test("[HV05][CH43] a person's compact of a chat set to never harvest asks nothin
   expect(await until(h, async () => !!(await chatNamed(h, "Diary"))!.compacted_at)).toBe(true);
   expect(await h.sql`select 1 from questions where kind = 'compact-first'`).toEqual([]);
   const prompt = promptOf(h, h.t.engines.calls().at(-1)!);
-  expect(prompt).toContain(line("agentHandoverNoHarvest"));
-  expect(prompt).not.toContain("The harvest saved");
+  expect(prompt).toContain(catalogLine("agentHandoverNoHarvest"));
+  expect(prompt).not.toMatch(lineLike("agentHandoverNotes"));
   expect(harvester.runs).toEqual([]);
   expect(await unharvested(h.sql, (await chatNamed(h, "Diary"))!)).toBe(true);
 }, SLOW);
@@ -930,8 +931,8 @@ test("[HV05][EN22] an engine change of a chat set to never harvest asks no harve
   await approve(h);
   expect(await until(h, async () => (await chatNamed(h, "Diary"))!.engine === "codex")).toBe(true);
   const prompt = promptOf(h, h.t.engines.calls().at(-1)!);
-  expect(prompt).toContain(line("agentHandoverNoHarvest"));
-  expect(prompt).not.toContain(line("agentHandoverUnsaved"));
+  expect(prompt).toContain(catalogLine("agentHandoverNoHarvest"));
+  expect(prompt).not.toContain(catalogLine("agentHandoverUnsaved"));
   await h.run(5);
   expect(await h.sql`select 1 from requests where kind = 'harvest'`).toEqual([]);
   expect(harvester.runs).toEqual([]);
@@ -948,7 +949,7 @@ test("[HV25] at the background work threshold the 3:00 harvest is skipped until 
   toHarvestTime(h, -60_000);
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('claude-code', 'household', 'five_hour', 85, ${new Date(h.t.clock.now().getTime() + 3_600_000)}, ${h.t.clock.now()})`;
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Not harvested tonight: the plan is almost used up. Next try at ")))).toBe(true);
-  expect(read(h, chat.place)).toContain(`Not harvested tonight: the plan is almost used up. Next try at ${when(nextDailyTime(h.t.clock.now(), "03:00", "UTC"), "UTC")}. Ask me to harvest to do it now.`);
+  expect(read(h, chat.place)).toContain(catalogLine("lineHarvestSkipped", { time: when(nextDailyTime(h.t.clock.now(), "03:00", "UTC"), "UTC") }));
   expect(harvester.runs).toEqual([]);
   const ctx = await ownTurn(h, chat.id, mara.id, "harvest now");
   await tool(ctx, "chat_harvest");
@@ -981,13 +982,13 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   harvester.failure = { key: "harvestWhySameLines", slots: { notes: "Grocery budget" }, again: true };
   await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
   const next = when(nextDailyTime(h.t.clock.now(), "03:00", "UTC"), "UTC");
-  expect(await until(h, () => read(h, chat.place).includes(`The harvest has failed because something changed the same lines meanwhile: Grocery budget. Nothing was saved. The next harvest tries again at ${next}.`))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestFailedAgain", { reason: catalogLine("harvestWhySameLines", { notes: "Grocery budget" }), time: next })))).toBe(true);
   expect(await failedWith("harvestWhySameLines")).toBe(true);
   expect(await unharvested(h.sql, (await chatNamed(h, "Budget"))!)).toBe(true);
   // Needs a person: the next harvest time leaves it out.
   harvester.failure = { key: "harvestWhyCheck", again: false };
   toHarvestTime(h, -60_000);
-  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because Vault Check could not finish. Nothing was saved. It will not try again until someone presses Try again on the Board."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestFailedPerson", { reason: catalogLine("harvestWhyCheck") })))).toBe(true);
   expect(harvester.runs.length).toBe(2);
   expect(await failedWith("harvestWhyCheck")).toBe(true);
   toHarvestTime(h, -60_000);
@@ -1002,9 +1003,9 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   // Past its time limit: the line says to give the chat a longer one.
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
   harvester.failure = { key: "harvestWhyPastLimit", slots: { time: "60 minutes" }, again: false };
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Started a new harvest for Budget.");
-  expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because it ran past 60 minutes. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again."))).toBe(true);
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-limit", form({ limit: "120" }), h.t.clock.now()))).toBe("Max harvest duration saved for Budget.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe(catalogLine("harvestTryAgainDone", { chat: "Budget" }));
+  expect(await until(h, () => read(h, chat.place).includes(catalogLine("lineHarvestFailedLong", { time: "60 minutes" })))).toBe(true);
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-limit", form({ limit: "120" }), h.t.clock.now()))).toBe(catalogLine("chatHarvestLimitSaved", { chat: "Budget" }));
   expect((await chatNamed(h, "Budget"))!.harvest_limit).toBe(120);
   // Try again after the fix: it works, and the error, the failure and the behind warning go.
   harvester.fail = false;
@@ -1013,7 +1014,7 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   expect((await h.sql`select 1 from warnings where kind = 'harvest-failed'`).length).toBe(0);
   h.t.clock.advance(61_000);
   expect(await until(h, async () => (await h.sql`select 1 from warnings where kind = 'harvest-behind'`).length === 0)).toBe(true);
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget has no failed harvest to retry.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe(catalogLine("harvestTryAgainNone", { chat: "Budget" }));
 }, SLOW);
 
 test("[HV41] a harvest that works after a failed one and saves nothing says so in one line, the one before a compact too; one with no failure before, or one that saves notes, adds no such line", async () => {
@@ -1022,7 +1023,7 @@ test("[HV41] a harvest that works after a failed one and saves nothing says so i
   setting(h, { compaction: "off", timeZone: "UTC" });
   await h.run(1);
   const chat = await talked(h, mara.id, "Budget");
-  const afterAll = () => read(h, chat.place).filter((l) => l === "Harvested after all: nothing new to keep.").length;
+  const afterAll = () => read(h, chat.place).filter((l) => l === catalogLine("lineHarvestAfterAll")).length;
   const daily = async () => {
     const id = await request(h.sql, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at: h.t.clock.now() });
     expect(await until(h, async () => (await h.sql`select 1 from requests where id = ${id} and state = 'done'`).length > 0)).toBe(true);
@@ -1035,7 +1036,7 @@ test("[HV41] a harvest that works after a failed one and saves nothing says so i
   expect(read(h, chat.place).at(-1)).toStartWith("The harvest has failed because");
   harvester.fail = false;
   await daily();
-  expect(read(h, chat.place).at(-1)).toBe("Harvested after all: nothing new to keep.");
+  expect(read(h, chat.place).at(-1)).toBe(catalogLine("lineHarvestAfterAll"));
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toBeNull();
   // No failure before: nothing to say.
   await says(h, chat.place, "The rent is 900.");
@@ -1063,5 +1064,5 @@ test("[HV41] a harvest that works after a failed one and saves nothing says so i
   await h.run(2);
   expect(afterAll()).toBe(2);
   const lines = read(h, chat.place);
-  expect(lines.indexOf("Harvested after all: nothing new to keep.", lines.findIndex((l) => l.startsWith("Budget is not compacted")))).toBeLessThan(lines.findIndex((l) => l.startsWith("Budget is compacted")));
+  expect(lines.indexOf(catalogLine("lineHarvestAfterAll"), lines.findIndex((l) => l.startsWith("Budget is not compacted")))).toBeLessThan(lines.findIndex((l) => l.startsWith("Budget is compacted")));
 }, SLOW);

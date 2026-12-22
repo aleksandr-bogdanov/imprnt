@@ -6,6 +6,8 @@ import { connect } from "../store/postgres.ts";
 import { hubVersion } from "./machines.ts";
 import { runUpdate } from "./update.ts";
 import { twoMachines } from "./test-machines.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -37,13 +39,13 @@ for (const version of ["1.1.0", "1.3.0", "1.2.0"]) {
       ["npm", "i", "-g", "imprnt@1.2.0", "imprnt-hub@1.2.0"],
       ["imprnt-hub", "install", "--home", x.a.home.root, "--refresh", "--defer-start"],
     ]);
-    expect(r.said.filter(s => s.includes("before joining"))).toEqual(version === "1.2.0" ? [] : [
-      "install: attic needs the household's version 1.2.0; installing it before joining.",
+    expect(r.said.filter(s => lineLike("installJoinVersion").test(s))).toEqual(version === "1.2.0" ? [] : [
+      line("installJoinVersion", { machine: "attic", version: "1.2.0" }),
     ]);
     await x.run(2);
     expect((await x.h.sql`select version from machines where machine = 'attic'`)[0].version).toBe("1.2.0");
     const page = await x.board.settings();
-    if (version === "1.1.0") expect(page.text).toContain("Hub 1.4.0 is available");
+    if (version === "1.1.0") expect(page.text).toContain(line("updateAvailable", { version: "1.4.0" }));
     else expect(page.html).not.toContain('action="/machines/update"');
   }, 120_000);
 }
@@ -64,7 +66,7 @@ for (const failure of ["packages", "refresh"]) {
     expect(failed.code).toBe(2);
     expect(await x.atticServices.running("chats")).toBe(false);
     expect(await x.atticServices.running("repair")).toBe(false);
-    expect(failed.said.join(" ")).not.toContain("runs its own chats");
+    expect(failed.said.join(" ")).not.toMatch(lineLike("installJoined"));
     x.runners.attic = play;
     x.ran.attic = [];
     expect((await x.join(["added"])).code).toBe(0);
@@ -86,7 +88,7 @@ test("[IH36] a machine on the household's pre-release joins it", async () => {
   await x.h.sql`update machines set version = ${beta} where kind = 'main'`;
   const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }]);
   expect(r.code).toBe(0);
-  expect(r.said.join(" ")).not.toContain("the household's version is not known");
+  expect(r.said.join(" ")).not.toMatch(lineLike("installJoinNoVersion"));
   expect(x.ran.attic).toEqual([]);
   expect(await x.atticServices.running("chats")).toBe(true);
 }, 120_000);
@@ -96,7 +98,7 @@ test("[IH36] joining refuses an unknown household version or a package install t
   await x.h.sql`update machines set version = null where kind = 'main'`;
   const unknown = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }]);
   expect(unknown.code).toBe(2);
-  expect(unknown.said.join(" ")).toContain("the household's version is not known");
+  expect(unknown.said.join(" ")).toMatch(lineLike("installJoinNoVersion"));
   expect(await x.atticServices.running("chats")).toBe(false);
   expect(x.ran.attic).toEqual([]);
   await x.run(1);
@@ -124,7 +126,7 @@ test("[IH36] joining waits for an in-flight household update and then uses its c
   await x.board.post("/machines/update", { version: "1.2.0" });
   const waiting = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); return ""; }]);
   expect(waiting.code).toBe(2);
-  expect(waiting.said.join(" ")).toContain("the household is updating");
+  expect(waiting.said.join(" ")).toMatch(lineLike("installJoinUpdating"));
   expect(await x.atticServices.running("chats")).toBe(false);
   expect(x.ran.attic).toEqual([]);
   // Finish the actual updater without advancing the clock to the restarted runtime's next report.

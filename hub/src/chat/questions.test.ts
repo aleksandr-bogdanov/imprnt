@@ -86,8 +86,8 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   let q = await shown(h, id);
-  expect(q.text).toBe("Change Initial retry delay from 30 to 60?");
-  expect(q.buttons).toEqual([{ label: "✅ Approve", id: `q:${id}:1:0` }, { label: "❌ Withdraw", id: `q:${id}:1:1` }]);
+  expect(q.text).toBe(line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" }));
+  expect(q.buttons).toEqual([{ label: line("buttonApprove"), id: `q:${id}:1:0` }, { label: line("buttonWithdraw"), id: `q:${id}:1:1` }]);
   expect(q.raw.components[0].components.map((b: any) => b.style)).toEqual([3, 4]);
   // Nothing runs on the question alone, and no code takes a yes from an open one.
   await h.run(5);
@@ -97,7 +97,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   q = await shown(h, id);
-  expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 60?");
+  expect(q.text).toBe(`**Approved** by Mara Lind, 2026-11-30 09:00.\n${line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" })}`);
   expect(q.buttons).toEqual([]);
   // Only that setting changed.
   expect(readSettings(h.t.home.settings).settings).toEqual({ ...before, retryStart: 60 });
@@ -115,14 +115,14 @@ test("[AP01][AP16] on Telegram, in a private chat and in a group, the same two b
   await h.run(1);
   const a = await shown(h, yes);
   const b = await shown(h, no);
-  expect(a.buttons.map((x) => x.label)).toEqual(["✅ Approve", "❌ Withdraw"]);
-  expect(b.buttons.map((x) => x.label)).toEqual(["✅ Approve", "❌ Withdraw"]);
+  expect(a.buttons.map((x) => x.label)).toEqual([line("buttonApprove"), line("buttonWithdraw")]);
+  expect(b.buttons.map((x) => x.label)).toEqual([line("buttonApprove"), line("buttonWithdraw")]);
   h.telegram.press(501, Number(a.id), 501, a.buttons[0]!.id);
   h.telegram.press(group.place, Number(b.id), 501, b.buttons[1]!.id);
   await h.run(2);
-  expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 45?");
-  expect((await shown(h, yes)).raw.entities).toEqual([{ type: "bold", offset: 0, length: "Approved".length }]);
-  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Maximum retry delay from 15 to 20?");
+  expect((await shown(h, yes)).text).toBe(`Approved by Mara Lind, 2026-11-30 09:00.\n${line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "45" })}`);
+  expect((await shown(h, yes)).raw.entities).toEqual([{ type: "bold", offset: 0, length: line("leadApproved").length }]);
+  expect((await shown(h, no)).text).toBe(`Withdrawn by Mara Lind, 2026-11-30 09:00.\n${line("questionSetting", { setting: line("settingRetryMost"), from: "15", to: "20" })}`);
   expect((await shown(h, no)).buttons).toEqual([]);
   expect(retryStart(h)).toBe(45);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
@@ -133,7 +133,7 @@ test("[AP04][AP16][AP20] someone else's Approve or Withdraw does nothing, and on
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   const q = await shown(h, id);
-  const note = "Only Mara Lind can answer this.";
+  const note = line("questionNotYours", { person: "Mara Lind" });
   for (const b of q.buttons) {
     expect(await h.discord.press(q.id, "222", b.id)).toMatchObject({ answered: true, response: { type: 7 } });
     for (let i = 0; i < 100 && h.discord.followups.length < q.buttons.indexOf(b) + 1; i++) await Bun.sleep(10);
@@ -147,7 +147,7 @@ test("[AP04][AP16][AP20] someone else's Approve or Withdraw does nothing, and on
   const share = await ask(kinds(h), { chat: group.id, person: mara.id, kind: "share", shows: "Share the note Recipes with the household?", buttons: [{ label: "Share", role: "approve" }] }, h.t.clock.now());
   await h.run(1);
   const s = await shown(h, share);
-  expect(s.buttons).toEqual([{ label: "Share", id: `q:${share}:1:0` }, { label: "❌ Withdraw", id: `q:${share}:1:1` }]);
+  expect(s.buttons).toEqual([{ label: line("buttonShare"), id: `q:${share}:1:0` }, { label: line("buttonWithdraw"), id: `q:${share}:1:1` }]);
   const press = h.telegram.press(group.place, Number(s.id), 502, s.buttons[0]!.id);
   await h.run(2);
   expect(h.telegram.answers.get(press)).toEqual({ text: note });
@@ -173,7 +173,7 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   await h.start();
   await h.run(2);
   expect(await stateOf(h, preview)).toBe("expired");
-  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Maximum retry delay from 15 to 20?");
+  expect((await shown(h, preview)).text).toBe(`${line("questionExpired")}\n${line("questionSetting", { setting: line("settingRetryMost"), from: "15", to: "20" })}`);
   expect((await shown(h, preview)).buttons).toEqual([]);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
   // One that expires by itself, with no press, says so too; a late Approve does nothing either.
@@ -208,7 +208,7 @@ test("[AP14][AP07] a corrected request edits the same message, never a second on
   expect(retryStart(h)).toBe(30);
   const now = await shown(h, id);
   expect(now.id).toBe(old.id);
-  expect(now.text).toBe("Change Initial retry delay from 30 to 90?");
+  expect(now.text).toBe(line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "90" }));
   expect((await h.sql`select snapshot from questions where id = ${id}`)[0].snapshot).toBe("30");
   expect(now.buttons.map((b) => b.id)).toEqual([`q:${id}:2:0`, `q:${id}:2:1`]);
   expect(h.discord.messages.filter((x) => x.author.id === h.discord.bot.id).length).toBe(1);
@@ -266,12 +266,12 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(q.id, "111", q.buttons[0]!.id);
   await h.run(2);
   expect(retryStart(h)).toBe(45);
-  expect(await shown(h, id)).toMatchObject({ text: "Not done: Initial retry delay changed in the meantime.\nChange Initial retry delay from 30 to 60?", buttons: [] });
+  expect(await shown(h, id)).toMatchObject({ text: `${line("questionChanged", { what: "Initial retry delay" })}\n${line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" })}`, buttons: [] });
   // The one who asked asks again: the new question shows the setting as it is now, and keeps that same value.
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
-  expect(await shown(h, again)).toMatchObject({ text: "Change Initial retry delay from 45 to 60?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
+  expect(await shown(h, again)).toMatchObject({ text: line("questionSetting", { setting: line("settingRetryStart"), from: "45", to: "60" }), buttons: [{ label: line("buttonApprove") }, { label: line("buttonWithdraw") }] });
   expect((await h.sql`select snapshot from questions where id = ${again}`)[0].snapshot).toBe("45");
   // Any flow's kind: a note's last commit, as a later flow keeps it. The Hub holds it against the snapshot at the press.
   let commit = "c1";
@@ -283,7 +283,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(n.id, "111", n.buttons[0]!.id);
   await h.run(1);
   expect(await stateOf(h, note)).toBe("stale");
-  expect((await shown(h, note)).text).toBe("Not done: the note Recipes changed in the meantime.\nRename the note Recipes?");
+  expect((await shown(h, note)).text).toBe(`${line("questionChanged", { what: "the note Recipes" })}\nRename the note Recipes?`);
 }, SLOW);
 
 test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns under one lock: both changes are kept, and a yes that a save overtook runs nothing; Discord has its answer within its 3 seconds meanwhile", async () => {
@@ -303,7 +303,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   // Nothing is written while the lock is held.
   expect(readSettings(h.t.home.settings).settings).toMatchObject({ fileWait: 60, retryStart: 30 });
   await lock.release();
-  expect((await board).text).toContain("Saved");
+  expect((await board).text).toContain(line("settingsSaved"));
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings).toMatchObject({ fileWait: 90, retryStart: 60 });
   expect(await stateOf(h, first)).toBe("approved");
@@ -317,11 +317,11 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   expect(await h.discord.press(r.id, "111", r.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await lock.waiting(2);
   await lock.release();
-  expect((await save).text).toContain("Saved");
+  expect((await save).text).toContain(line("settingsSaved"));
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");
-  expect((await shown(h, second)).text).toStartWith("Not done: Maximum retry delay changed in the meantime.");
+  expect((await shown(h, second)).text).toStartWith(line("questionChanged", { what: "Maximum retry delay" }));
   // Nothing is asked in its place by the Hub: the one who asked asks again with what is there now.
   expect(await h.sql`select shows from questions where id > ${second}`).toEqual([]);
 }, SLOW);
@@ -362,22 +362,22 @@ test("[AP15][AP21] a question that could not be shown with its result line, or a
   // Through the Ask tool: a choice of 81 characters cannot be a Discord button.
   const ctx = { home: h.t.home, chat: mara.discord!.id, person: mara.id, clock: h.t.clock };
   const refused = await answer({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "ask", arguments: { question: "Which one?", choices: ["y".repeat(81), "Friday"] } } }, ctx);
-  expect(refused).toEqual({ jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: "This question is too long to show with its buttons: at most 2000 characters with its result line, and 80 per button on Discord. Nothing was asked." }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
+  expect(refused).toEqual({ jsonrpc: "2.0", id: 7, result: { content: [{ type: "text", text: line("questionTooLong", { most: "2000", label: "80" }) }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
   // An action the agent asks for is its flow's to check: a setting that is none, or a kind that acts on nothing, is refused.
   const call = (action: unknown) => answer({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "ask", arguments: { action } } }, ctx);
-  expect(await call({ kind: "setting", name: "noSuchSetting", to: "60" })).toMatchObject({ result: { content: [{ text: "There is no setting noSuchSetting that can be set to 60, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
-  expect(await call({ kind: "setting", name: "retryStart", to: "forever" })).toMatchObject({ result: { content: [{ text: "There is no setting retryStart that can be set to forever, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
-  expect(await call({ kind: "setting", name: "port", to: "8080" })).toMatchObject({ result: { content: [{ text: "There is no setting port that can be set to 8080, so nothing was asked." }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await call({ kind: "setting", name: "noSuchSetting", to: "60" })).toMatchObject({ result: { content: [{ text: line("questionBadSetting", { setting: "noSuchSetting", value: "60" }) }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await call({ kind: "setting", name: "retryStart", to: "forever" })).toMatchObject({ result: { content: [{ text: line("questionBadSetting", { setting: "retryStart", value: "forever" }) }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await call({ kind: "setting", name: "port", to: "8080" })).toMatchObject({ result: { content: [{ text: line("questionBadSetting", { setting: "port", value: "8080" }) }, { text: line("mcpRefusedNext") }], isError: true } });
   expect(await call({ kind: "ask", what: "anything" })).toMatchObject({ result: { isError: true } });
   // Choices the agent got wrong are refused as they are, never cut down, filtered or swapped for Approve.
   for (const choices of [["Monday"], ["a", "b", "c", "d", "e", "f"], ["Monday", 3], ["Monday", " "]]) {
     expect(await answer({ jsonrpc: "2.0", id: 10, method: "tools/call", params: { name: "ask", arguments: { question: "Which day?", choices } } }, ctx))
-      .toEqual({ jsonrpc: "2.0", id: 10, result: { content: [{ type: "text", text: "Give 2 to 5 choices, each a word or more, or none for a yes. Nothing was asked." }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
+      .toEqual({ jsonrpc: "2.0", id: 10, result: { content: [{ type: "text", text: line("mcpAskBadChoices") }, { type: "text", text: line("mcpRefusedNext") }], isError: true } });
   }
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(2);
   // A store that does not answer: the call gets the protocol's internal error with a catalog line, never silence.
   const away = await answer({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "ask", arguments: { question: "Which one?" } } }, { ...ctx, home: { ...h.t.home, database: join(h.t.root, "no-database") } });
-  expect(away).toEqual({ jsonrpc: "2.0", id: 8, error: { code: -32603, message: "The question could not be asked or its answer read: the Hub's database did not answer. Nothing was approved." } });
+  expect(away).toEqual({ jsonrpc: "2.0", id: 8, error: { code: -32603, message: line("mcpAskFailed") } });
 }, SLOW);
 
 test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose message it answers: a button for each choice, the press back to the agent with the question's id; an action that needs a yes is asked as its flow's own, which runs it on the press", async () => {
@@ -405,14 +405,14 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   const choice = await shown(h, Number(q.id));
   expect(choice.text).toBe("Which day should the plumber come?");
   // A choice question can be taken back too (AP16).
-  expect(choice.buttons.map((b) => b.label)).toEqual(["Monday", "Friday", "❌ Withdraw"]);
+  expect(choice.buttons.map((b) => b.label)).toEqual(["Monday", "Friday", line("buttonWithdraw")]);
   h.telegram.press(place, Number(choice.id), 502, choice.buttons[1]!.id);
   await h.run(1, ["turn"]);
   h.telegram.press(place, Number(choice.id), 501, choice.buttons[1]!.id);
   for (let i = 0; i < 600 && !(await h.message(String(sam.message_id))).delivered_at; i++) { await h.run(1, ["turn"]); await Bun.sleep(20); }
   expect(await h.said("telegram", place)).toEqual([
     "Friday, chosen by Mara Lind, 2026-11-30 09:00.\nWhich day should the plumber come?",
-    `The person chose: Friday\n{"question":${q.id},"answer":"chosen","choice":"Friday"}`,
+    `${line("agentAskChose", { choice: "Friday" })}\n{"question":${q.id},"answer":"chosen","choice":"Friday"}`,
     "Noted.",
   ]);
   // An action that needs a yes is asked as its flow's own action: the setting's flow shows it, and runs it on the press.
@@ -420,15 +420,15 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   const change = h.telegram.say(place, 501, "Retry sooner, please");
   let yes: any;
   for (let i = 0; i < 1500 && !(yes = (await h.sql`select * from questions where id <> ${q.id}`)[0]); i++) { await h.run(1, ["turn"]); await Bun.sleep(10); }
-  expect(yes).toMatchObject({ kind: "setting", shows: "Change Initial retry delay from 30 to 60?", snapshot: "30" });
+  expect(yes).toMatchObject({ kind: "setting", shows: line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" }), snapshot: "30" });
   await h.run(1, ["turn"]);
   expect(readSettings(h.t.home.settings).settings.retryStart).toBe(30);
   const asked = await shown(h, Number(yes.id));
-  expect(asked.buttons.map((b) => b.label)).toEqual(["✅ Approve", "❌ Withdraw"]);
+  expect(asked.buttons.map((b) => b.label)).toEqual([line("buttonApprove"), line("buttonWithdraw")]);
   h.telegram.press(place, Number(asked.id), 501, asked.buttons[0]!.id);
   for (let i = 0; i < 600 && !(await h.message(String(change.message_id))).delivered_at; i++) { await h.run(1, ["turn"]); await Bun.sleep(20); }
   expect(readSettings(h.t.home.settings).settings.retryStart).toBe(60);
-  expect((await h.said("telegram", place)).at(-1)).toBe(`The person pressed Approve.\n{"question":${yes.id},"answer":"approved"}`);
+  expect((await h.said("telegram", place)).at(-1)).toBe(`${line("agentAskApproved")}\n{"question":${yes.id},"answer":"approved"}`);
   // Work no person's message started, such as background work, asks the last person who wrote in the chat.
   h.script({ steps: [{ text: "Fine." }] });
   const thanks = h.telegram.say(place, 502, "Thanks");
@@ -442,7 +442,7 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   expect(HUB_TOOLS.map((t) => t.name)).toEqual(["ask", "sync", "send_file"]);
   expect((HUB_TOOLS[0]!.inputSchema as any).additionalProperties).toBe(false);
   expect(Object.keys((HUB_TOOLS[0]!.inputSchema as any).properties)).toEqual(["question", "details", "choices", "action"]);
-  expect(await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask", arguments: { question: "Approve yourself?" } } })).toMatchObject({ result: { content: [{ text: "This tool works only in a chat." }, { text: line("mcpRefusedNext") }], isError: true } });
+  expect(await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "ask", arguments: { question: "Approve yourself?" } } })).toMatchObject({ result: { content: [{ text: line("mcpNoChat") }, { text: line("mcpRefusedNext") }], isError: true } });
 }, SLOW);
 
 test("[AP21][AP12][AP19] an action asked for with the Ask tool runs only through its own flow, on its own approved question: a free question's yes authorises nothing, a stale one runs nothing, the matching one runs once, also under two claims at once", async () => {
@@ -583,7 +583,7 @@ test("[AP05][AP20][AP21] a flow asked for, as the Ask tool asks for it, brings i
   const id = await ask(kinds(h), { chat: mara.discord!.id, person: mara.id, kind: "test-handoff", proposal: { chat: "garden" } }, h.t.clock.now());
   const q = (await h.sql`select * from questions where id = ${id}`)[0];
   expect(q).toMatchObject({ kind: "test-handoff", shows: "Hand the chat garden over to the laptop?", expired_line: "questionExpired" });
-  expect(q.buttons).toEqual([{ label: "Hand over", role: "approve" }, { label: "❌ Withdraw", role: "withdraw" }]);
+  expect(q.buttons).toEqual([{ label: "Hand over", role: "approve" }, { label: line("buttonWithdraw"), role: "withdraw" }]);
   expect(new Date(q.expires_at).getTime()).toBe(hour.getTime());
 }, SLOW);
 
@@ -673,7 +673,7 @@ test("[AP17] a press shows at once that it was taken, before the store is asked;
   const q = h.discord.messages.find((m) => m.content.startsWith("Go on?"))!;
   const before = h.discord.buttons(q.id);
   // Someone else's press.
-  expect(await h.discord.press(q.id, "999", before[0]!.id)).toMatchObject({ answered: true, response: { type: 7, data: { components: [{ components: [{ label: "⏳ Working on it", disabled: true }, { disabled: true }] }] } } });
+  expect(await h.discord.press(q.id, "999", before[0]!.id)).toMatchObject({ answered: true, response: { type: 7, data: { components: [{ components: [{ label: line("buttonWorking"), disabled: true }, { disabled: true }] }] } } });
   for (let i = 0; i < 20 && h.discord.buttons(q.id)[0]!.label !== before[0]!.label; i++) { await h.run(1); await Bun.sleep(20); }
   expect(h.discord.buttons(q.id)).toEqual(before);
   expect((await h.sql`select state from questions`)[0].state).toBe("open");

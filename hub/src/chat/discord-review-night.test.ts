@@ -8,6 +8,7 @@ import { request } from "./lifecycle.ts";
 import { Discord } from "./discord.ts";
 import { keepCards } from "./cards.ts";
 import { postChat } from "./posts.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -133,7 +134,7 @@ for (const global of [true, false]) test(`[X05][CH34][CH61] approved creation ${
   const chat = (await chatNamed(h, "Garden"))!;
   const step = async () => (await h.sql`select * from chat_steps where chat = ${chat.id} and step = 'channel'`)[0];
   expect(chat.place).toBeNull();
-  expect(await step()).toMatchObject({ state: "todo", cause: "Discord is limiting requests until its reset", told: false });
+  expect(await step()).toMatchObject({ state: "todo", cause: line("causeDiscordRateLimited"), told: false });
   expect((await step()).result.unsure).not.toBe(true);
   expect(new Date((await step()).result.retryAt).getTime()).toBe(reset);
   const attempts = () => h.discord.requests.slice(before).filter((r) => r.method === "POST" && r.path.endsWith(path));

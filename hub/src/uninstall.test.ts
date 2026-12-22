@@ -7,6 +7,8 @@ import { CLI, doneAll, testHome } from "./test-home.ts";
 import { dockerStartup } from "./grafana/startup.ts";
 import { homeAt } from "./home.ts";
 import { uninstallHub } from "./uninstall.ts";
+import { line } from "./text/catalog.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll);
 
@@ -18,14 +20,14 @@ test("[IH04] uninstall cannot report removed restart registrations while Docker 
       mounts: [join(t.home.root, "grafana/data") + ":/var/lib/grafana"], restart: "unless-stopped" },
   ] });
   const at = { home: t.home, programs: t.programs, clock: t.clock, platform: process.platform };
-  await expect(uninstallHub(t.services, at)).rejects.toThrow("Start Docker and run uninstall again.");
+  await expect(uninstallHub(t.services, at)).rejects.toThrow(lineLike("uninstallDockerStopped"));
   expect(fake.container(OWN.grafana)).toBeDefined();
   fake.start();
   await uninstallHub(t.services, at);
   expect(fake.container(OWN.grafana)).toBeUndefined();
   // A missing executable cannot prove deregistration either; retained Grafana data identifies this install.
   rmSync(join(t.bin, "docker"));
-  await expect(uninstallHub(t.services, at)).rejects.toThrow("Install and start Docker, then run uninstall again.");
+  await expect(uninstallHub(t.services, at)).rejects.toThrow(lineLike("uninstallDockerMissing"));
 });
 
 test("[IH04][IH10] uninstall ignores stopped Docker when this home never installed Grafana", async () => {
@@ -46,7 +48,7 @@ test("[IH04][X35] the CLI prints a refused uninstall as one actionable line", ()
   const result = t.cli(["uninstall"]);
   expect(result.code).toBe(2);
   expect(result.err.trim().split("\n")).toHaveLength(1);
-  expect(result.err).toContain("Start Docker and run uninstall again.");
+  expect(result.err).toContain(line("uninstallDockerStopped"));
   expect(result.err).not.toContain("at uninstallHub");
 });
 
@@ -118,8 +120,8 @@ test.skipIf(process.platform !== "darwin")("[IH04][X35] the CLI names another ho
   expect(result.err).toBe("");
   expect(result.code).toBe(0);
   expect(result.out.trim().split("\n")).toEqual([
-    `uninstall: left the Grafana Docker parts container ${OWN.grafana}, network ${OWN.network} in place, because they do not use this Hub home's data; another Hub home may still use them.`,
-    "uninstall: this machine’s Hub services were removed. Its data is kept.",
+    line("uninstallDockerKept", { parts: `container ${OWN.grafana}, network ${OWN.network}` }),
+    line("uninstallServicesDone"),
   ]);
 }, 60_000);
 
@@ -157,8 +159,8 @@ test.skipIf(process.platform !== "darwin")("[IH04][X35] the CLI names the Docker
   expect(result.err).toBe("");
   expect(result.code).toBe(0);
   expect(result.out.trim().split("\n")).toEqual([
-    `uninstall: left the Docker Desktop login agent ${login} in place, because it was not written for this Hub home; another Hub home may still use it.`,
-    "uninstall: this machine’s Hub services were removed. Its data is kept.",
+    line("uninstallLoginKept", { file: login }),
+    line("uninstallServicesDone"),
   ]);
 }, 60_000);
 

@@ -175,7 +175,7 @@ clearInterval(timer); process.exit(code);`);
     expect(await Promise.race([bridge.exited, Bun.sleep(4000).then(() => null)])).toBe(ending === "SIGTERM" ? 143 : ending === "SIGHUP" ? 129 : ending === "deadline" ? 2 : 130);
     const text = await out;
     for (const pid of ids()) expect(() => process.kill(pid, 0)).toThrow();
-    expect(text).not.toContain("the Hub is installed");
+    expect(text).not.toContain(line("installDone"));
     if (ending !== "deadline") { expect(text).not.toContain("failed."); expect(text).not.toContain("still missing"); }
   } finally {
     for (const pid of [...ids(), ...(existsSync(parentPid) ? [Number(readFileSync(parentPid, "utf8"))] : [])]) try { process.kill(pid, "SIGKILL"); } catch {}

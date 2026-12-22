@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "nod
 import { join } from "node:path";
 import { serviceBun } from "./service-bun.ts";
 import { doneAll, testHome } from "./test-home.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll);
 
@@ -24,17 +25,17 @@ test("[IH04][IH34] boot uses Homebrew's version-free Bun link even when PATH sta
   expect(serviceBun("", next)).toBe(stable);
   rmSync(stable);
   symlinkSync(old, stable);
-  expect(() => serviceBun(join(next, ".."), next)).toThrow("Reinstall it, then set up the Hub services again");
+  expect(() => serviceBun(join(next, ".."), next)).toThrow(lineLike("repairCauseBunMissing"));
 });
 
 test("[IH04][IH34] boot keeps a checked absolute Bun command from the installing PATH", () => {
   const t = testHome();
   expect(serviceBun(t.programs.path)).toBe(join(t.bin, "bun"));
   const missing = join(t.root, "missing/bun");
-  expect(() => serviceBun("", missing)).toThrow("Reinstall it, then set up the Hub services again");
+  expect(() => serviceBun("", missing)).toThrow(lineLike("repairCauseBunMissing"));
   const notExecutable = join(t.root, "bun");
   writeFileSync(notExecutable, "", { mode: 0o600 });
-  expect(() => serviceBun("", notExecutable)).toThrow("Reinstall it, then set up the Hub services again");
+  expect(() => serviceBun("", notExecutable)).toThrow(lineLike("repairCauseBunMissing"));
 });
 
 test("[IH04][IH34] the CLI services install records the checked Bun link", () => {

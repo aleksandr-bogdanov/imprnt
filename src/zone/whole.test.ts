@@ -17,6 +17,7 @@ import { MoveRefused } from "../errors.ts";
 import { move } from "./move.ts";
 import { locked } from "../vault/lock.ts";
 import { PAIR_ASIDE, PAIR_JOURNAL } from "../vault/pair.ts";
+import { line } from "../text/catalog.ts";
 
 // The second fix round's rules on what the note set becomes and on both repositories written whole or not at all.
 
@@ -154,7 +155,7 @@ test("[SZ09][SZ10] a harvest's finish checks its shared notes against the zone a
   move(t.vault, { note: "household/life/boiler", to: "own", now: NOW });
   const zoneWas = zhead();
   const f = finish(h.harvest, { now: NOW });
-  expect(f.status === "failed" && f.reasons.join(" ")).toContain("Heating is shared, but its link to Boiler does not open for the others.");
+  expect(f.status === "failed" && f.reasons.join(" ")).toContain(line("sharedLinksPrivate", { note: "Heating", name: "Boiler" }));
   expect([zhead(), zhas("life/heating.md")]).toEqual([zoneWas, false]);
 });
 
@@ -411,7 +412,7 @@ test("[SZ22] a shared note that names a private raw record in its Archive sectio
   const a = saved(t.saveAs({ notes: [{ text: plain("Letter", `To ${MARA}.`), area: "life", where: "own" }], source: { what: "letter", text: "The boiler letter." } }));
   const record = a.kept[0]!.replace(/\.[^./]*$/, "");
   const r = refused(t.saveAs({ notes: [{ text: plain("Boiler", `Serviced by [[household/orgs/allsure]].\n\n## Archive\n\n- [[${record}]]`), area: "life", where: "shared" }] }));
-  expect(r.reasons.map((x) => x.words)).toEqual(["The save would leave a new problem that Vault Check finds: Boiler is shared, but the record it was made from is in your notes."]);
+  expect(r.reasons.map((x) => x.words)).toEqual([`The save would leave a new problem that Vault Check finds: ${line("sharedPrivateRecord", { note: "Boiler" })}`]);
   byHand("life/car-insurance.md", insurance(`Insured by [[household/orgs/allsure]].\n\n## Archive\n\n- [[${record}]]`));
   expect(check(t.vault, { now: NOW }).findings.filter((f) => f.kind === "shared-private-record").map((f) => f.about)).toEqual([["household/life/car-insurance"]]);
 });

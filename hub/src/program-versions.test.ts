@@ -7,6 +7,7 @@ import { said } from "./text/said.ts";
 import { FakeRunner } from "./runner.ts";
 import { backupRig } from "./backup/test-backup.ts";
 import { setUp } from "./backup/destinations.ts";
+import { line } from "./text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -22,11 +23,11 @@ test("[IH24][SY04] install refuses old Git, rechecks an attempted upgrade, and t
   version(t, "git", "2.39.0");
   const refused = await t.install(["main", "yes"], "database");
   expect(refused.code).not.toBe(0);
-  expect(refused.said.join("\n")).toContain("git 2.39.0 is too old. The Hub requires version 2.43.0 or newer.");
+  expect(refused.said.join("\n")).toContain(line("programOldWhat", { program: "git", version: "2.39.0", minimum: "2.43.0" }));
   expect(t.runner.ran.some((c) => c.includes("git"))).toBe(true);
   const check = () => runCheck({ ...t, programs: t.programs });
   const old = await check();
-  expect(old.findings.filter((f) => f.kind === "program-version").map((f) => String(said(f.what)))).toEqual(["git 2.39.0 is too old. The Hub requires version 2.43.0 or newer."]);
+  expect(old.findings.filter((f) => f.kind === "program-version").map((f) => String(said(f.what)))).toEqual([line("programOldWhat", { program: "git", version: "2.39.0", minimum: "2.43.0" })]);
   version(t, "git", "2.43.0");
   expect((await t.install(["main"], "database")).code).toBe(0);
   expect((await check()).findings.filter((f) => f.kind === "program-version")).toEqual([]);
@@ -38,15 +39,15 @@ test("[BK16][BK20][BK26] backup setup rejects old restic after installation and 
   const runner = new FakeRunner(() => 0);
   const result = await setUp({ ...r.deps, runner }, "testdest");
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(String(result.line)).toContain("restic 0.17.3 is too old. The Hub requires version 0.19.1 or newer.");
+  if (!result.ok) expect(String(result.line)).toContain(line("programOldWhat", { program: "restic", version: "0.17.3", minimum: "0.19.1" }));
   expect(runner.ran.some((c) => c.includes("restic"))).toBe(true);
   const check = () => runCheck({ ...r.h.t, programs: r.h.t.programs });
-  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual(["restic 0.17.3 is too old. The Hub requires version 0.19.1 or newer."]);
+  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual([line("programOldWhat", { program: "restic", version: "0.17.3", minimum: "0.19.1" })]);
   version(r.h.t, "restic", "0.19.1");
   expect((await check()).findings.filter((f) => f.kind === "program-version")).toEqual([]);
   version(r.h.t, "restic", "unknown");
-  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual(["Could not read the restic version. The Hub requires version 0.19.1 or newer."]);
+  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual([line("programUnreadWhat", { program: "restic", minimum: "0.19.1" })]);
   rmSync(join(r.h.t.bin, "restic"));
   await r.h.sql`insert into backup_destinations (remote, name, state, picked_at) values ('testdest:imprnt-hub-backup', 'Test destination', 'trial', ${r.h.t.clock.now()})`;
-  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual(["restic is not installed. The Hub requires version 0.19.1 or newer."]);
+  expect((await check()).findings.filter((f) => f.subject === "restic").map((f) => String(said(f.what)))).toEqual([line("programMissingWhat", { program: "restic", minimum: "0.19.1" })]);
 }, 60_000);

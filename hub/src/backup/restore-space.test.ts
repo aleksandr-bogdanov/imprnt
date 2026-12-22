@@ -24,6 +24,8 @@ import { configText, keyFile, parseRecovery, readRecovery, recoveryFile, recover
 import { rcloneConfig } from "./programs.ts";
 import { restoreWhole, type FreeSpace } from "./restore.ts";
 import { backupRig, failingOn, filesUnder, type BackupRig } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 const SLOW = 240_000;
@@ -65,8 +67,8 @@ for (const state of ["configured", "absent"] as const) releaseTest(`[BK34][X09] 
       },
     },
   });
-  expect(result).toMatchObject({ ok: false, step: "restoring the files" });
-  if (!result.ok) expect(result.reason).toContain("Not enough free space");
+  expect(result).toMatchObject({ ok: false, step: line("restoreStepFiles") });
+  if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect(settings()).toEqual(before);
   expect(starts).toEqual(["board", "chats", "repair"]);
   expect(stops).toEqual(["repair", "chats", "board"]);
@@ -107,7 +109,7 @@ for (const kind of ["daily", "full"] as const) releaseTest(`[BK16][BK34] preflig
     expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n");
   } else {
     expect(result).toMatchObject({ ok: false });
-    if (!result.ok) expect(result.reason).toContain("Not enough free space");
+    if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
     expect(stops).toEqual([]);
     expect(configText(r.h.t.home)).toBe(before);
     expect(existsSync(note)).toBe(false);
@@ -127,7 +129,7 @@ releaseTest("[BK17][CH26][BK34] a space-refused retry preserves an incomplete re
   rmSync(join(r.vault(person), ZONE), { recursive: true });
   const fail = failingOn(r.h.t, "git", "clone"); fail.fail();
   const whole = { ...r.deps, machine: null, recovery: readRecovery(r.h.t.home)!, address: "127.0.0.1", services: r.h.t.services };
-  expect(await restoreWhole(whole)).toMatchObject({ ok: false, step: "restoring the shared notes" });
+  expect(await restoreWhole(whole)).toMatchObject({ ok: false, step: line("restoreStepShared") });
   const admin = connect(r.h.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
   try {
     expect((await admin`select id from chats where id = ${chat.id}`).length).toBe(1);
@@ -143,7 +145,7 @@ releaseTest("[BK17][CH26][BK34] a space-refused retry preserves an incomplete re
     const before = await credentials();
     const result = await restoreWhole({ ...whole, freeSpace: (dir) => dir === r.h.t.home.root ? 0 : Number.MAX_SAFE_INTEGER });
     expect(result).toMatchObject({ ok: false });
-    if (!result.ok) expect(result.reason).toContain("Not enough free space");
+    if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
     expect(await credentials()).toEqual(before);
     const writer = connect(r.h.t.home, machineLogin(r.h.t.machine), undefined, 1);
     let ran = false;
@@ -199,7 +201,7 @@ test("[BK34] a whole restore whose full copy has no room refuses in one line bef
   const { r, running, stops, whole } = await rig({ job: true });
   const result = await whole(() => 0);
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.reason).toContain("Not enough free space");
+  if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect(stops).toEqual([]);
   expect([...running].sort()).toEqual(["board", "chats", "repair"]);
   expect(await store(r)).toEqual({ limit: -1, closed: { attic: true, [r.h.t.machine]: false }, jobs: [false], writes: true });
@@ -211,7 +213,7 @@ test("[BK34] a whole restore refused for space only after its pick opens the sto
   rmSync(join(r.vault(person), "wiki/people/mara-lind.md"));
   const result = await whole((dir) => (dir === r.h.t.home.root ? 0 : Number.MAX_SAFE_INTEGER));
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.reason).toContain("Not enough free space");
+  if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect(stops).toEqual(["repair", "chats", "board"]);
   expect([...running].sort()).toEqual(["board", "chats", "repair"]);
   // The machine it closed opens again; the retiring one stays closed.
@@ -225,7 +227,7 @@ test("[BK34] a whole restore of a lost store refused for space after its pick st
   rmSync(join(r.vault(person), "wiki/people/mara-lind.md"));
   const result = await whole((dir) => (dir === r.h.t.home.root ? 0 : Number.MAX_SAFE_INTEGER));
   expect(result.ok).toBe(false);
-  if (!result.ok) expect(result.reason).toContain("Not enough free space");
+  if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect(stops).toEqual(["repair", "chats", "board"]);
   expect([...running].sort()).toEqual(["board", "chats", "repair"]);
   // No store was made: the pick comes first where the store is lost.
@@ -241,7 +243,7 @@ for (const where of ["scratch", "home"] as const) test(`[BK34] a ${where}-space 
   rmSync(note);
   const result = await whole((dir) => where === "scratch" || dir === r.h.t.home.root ? 0 : Number.MAX_SAFE_INTEGER);
   expect(result).toMatchObject({ ok: false });
-  if (!result.ok) expect(result.reason).toContain("Not enough free space");
+  if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect(await r.h.t.services.running("database")).toBe(false);
   expect(stops).toEqual(["repair", "chats", "board", "database"]);
   expect([...running].sort()).toEqual(["board", "chats", "repair"]);
@@ -333,8 +335,8 @@ test(`[BK34][BK33] a ${where}-space refusal in the ${state} added-machine home p
       },
     });
     expect(checked).toBe(true);
-    expect(result).toMatchObject({ ok: false, step: "restoring the files" });
-    if (!result.ok) expect(result.reason).toContain("Not enough free space");
+    expect(result).toMatchObject({ ok: false, step: line("restoreStepFiles") });
+    if (!result.ok) expect(result.reason).toMatch(lineLike("backupNoSpace"));
     expect(await authenticates()).toEqual({ status: 200, database: true });
     expect({ local: local(), remote: await remote() }).toEqual(before);
     expect([...running].sort()).toEqual(["chats", "repair"]);

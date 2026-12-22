@@ -16,6 +16,8 @@ import { commit, put, read, sh, syncRig } from "../sync/test-sync.ts";
 import { doneAll } from "../test-home.ts";
 import { rigOf } from "./test-repair.ts";
 import { runCore } from "../zone/core.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -56,18 +58,18 @@ test("[SR08] a vault copy missing on a machine is made by its install step; a co
   saveSettings(attic.t.home.settings, { installSteps: "off" }, readSettings(attic.t.home.settings).version);
   await pass();
   expect(existsSync(mine)).toBe(false);
-  expect((await rig.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["Mara Lind's vault is missing on Attic. The Hub is not allowed to create Mara Lind's vault on its own, so it left it."]);
+  expect((await rig.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([line("repairPermissionOff", { Problem: "Mara Lind's vault is missing on Attic", repair: "create Mara Lind's vault" })]);
   saveSettings(attic.t.home.settings, { installSteps: "on" }, readSettings(attic.t.home.settings).version);
   await pass();
   expect(read(mine, "wiki/people/mara-lind.md")).toBe("# Mara Lind\n");
-  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Mara Lind's vault is missing on Attic, repaired by choosing to create Mara Lind's vault.")]);
+  expect((await rig.history()).filter((h) => lineLike("repairWorked").test(h))).toEqual([expect.stringContaining("Mara Lind's vault is missing on Attic, repaired by choosing to create Mara Lind's vault.")]);
   // A copy that exists and looks wrong, its git gone and a file of its own in it, stays exactly as it is.
   rmSync(join(mine, ".git"), { recursive: true });
   put(mine, "wiki/odd.md", "# Odd\n");
   await pass();
   expect(existsSync(join(mine, ".git"))).toBe(false);
   expect(read(mine, "wiki/odd.md")).toBe("# Odd\n");
-  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to")).length).toBe(1);
+  expect((await rig.history()).filter((h) => lineLike("repairWorked").test(h)).length).toBe(1);
 }, SLOW);
 
 /** A copy of Mara's on the attic with its own commit, the main machine's commit it lacks, and a merge of its own left half done on a clash. */
@@ -122,9 +124,9 @@ releaseTest("[SR35] a copy with a commit the others lack and a merge left half d
   // One line with Undo in Mara's General, the repair's own.
   const qs = await r.h.sql`select * from questions where kind = 'sync-merge' and person = ${mara}`;
   expect(qs.length).toBe(1);
-  expect(qs[0].shows).toBe("Mara Lind's vault on Attic was repaired: its changes and the other copies' changes are merged.");
-  expect(qs[0].buttons.map((b: { label: string }) => b.label)).toContain("Undo");
-  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to merge Mara Lind's vault with the other copies."))).toHaveLength(1);
+  expect(qs[0].shows).toBe(line("repairCopyMerged", { Vault: "Mara Lind's vault", machine: "Attic" }));
+  expect(qs[0].buttons.map((b: { label: string }) => b.label)).toContain(line("buttonUndo"));
+  expect((await rig.history()).filter((h) => h.includes(`repaired by choosing to ${line("repairMergeCopy", { vault: "Mara Lind's vault" })}.`))).toHaveLength(1);
   // Undo: the other copies as they were before the repair, never a note holding two versions.
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
   const o = await decide(deps, Number(qs[0].id), Number(qs[0].version), 0, mara, r.h.t.clock.now());
@@ -146,7 +148,7 @@ releaseTest("[SR35] a step that fails once the operation is ended, the agent's m
   expect(attic.t.engines.calls().length).toBe(3);
   expect(gitView(mine)).toEqual(was);
   expect(gitView(main)).toEqual(mainWas);
-  expect((await rig.warnings()).filter((w) => w.kind === "repair-failed").map((w) => w.text)).toEqual(["Mara Lind's vault on Attic is broken and has changes the other copies lack. The Hub tried to merge Mara Lind's vault with the other copies 3 times. Last error: the merge did not finish."]);
+  expect((await rig.warnings()).filter((w) => w.kind === "repair-failed").map((w) => w.text)).toEqual([line("repairLastFailed", { Problem: line("problemDiverged", { vault: "Mara Lind's vault", machine: "Attic" }), repair: line("repairMergeCopy", { vault: "Mara Lind's vault" }), n: "3", cause: line("repairCauseMerge") })]);
   // The agent merges now, but the main machine's copy is held by another writer, so the send is refused.
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Garden\n\nTomatoes in bed 3. Beans in bed 4.\n" }] });
   writeFileSync(join(main, ".git", "imprnt.lock"), "1");
@@ -195,7 +197,7 @@ releaseTest("[SR35] with no clash left, the repair's own line with Undo; Undo ta
   expect(read(r.vault(mara), "wiki/life/garden.md")).toBe("# Garden\n\nTomatoes in bed 3.\n");
   expect(read(r.vault(mara), "wiki/life/shed.md")).toBe("# Shed\n");
   const q = (await r.h.sql`select * from questions where kind = 'sync-merge' and person = ${mara}`)[0];
-  expect(q.shows).toBe("Mara Lind's vault on Attic was repaired: its changes and the other copies' changes are merged.");
+  expect(q.shows).toBe(line("repairCopyMerged", { Vault: "Mara Lind's vault", machine: "Attic" }));
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
   const o = await decide(deps, Number(q.id), Number(q.version), 0, mara, r.h.t.clock.now());
   expect(o.decided).toBe(true);
@@ -227,7 +229,7 @@ releaseTest("[SR35] a pick stopped on a clash goes to the merge agent from the p
   expect(readFileSync(join(mine, "wiki/life/garden.md"), "utf8")).toBe(before);
   expect(read(r.vault(mara), "wiki/life/garden.md")).toBeNull();
   expect(existsSync(join(attic.t.home.root, "repair", "snapshots")) ? readdirSync(join(attic.t.home.root, "repair", "snapshots")) : []).toEqual([]);
-  expect((await rig.warnings()).filter((w) => w.kind === "repair-failed").map((w) => w.text)).toEqual(["Mara Lind's vault on Attic is broken and has changes the other copies lack. The Hub tried to merge Mara Lind's vault with the other copies 3 times. Last error: the unfinished git operation could not be ended."]);
+  expect((await rig.warnings()).filter((w) => w.kind === "repair-failed").map((w) => w.text)).toEqual([line("repairLastFailed", { Problem: line("problemDiverged", { vault: "Mara Lind's vault", machine: "Attic" }), repair: line("repairMergeCopy", { vault: "Mara Lind's vault" }), n: "3", cause: line("repairCauseUnfinished") })]);
   expect(attic.t.engines.calls()).toEqual([]);
   // Let go: the pick ends, its clash merged by the agent from both sides as the pick's stages held them, and sent.
   rmSync(join(mine, ".git", "imprnt.lock"));
@@ -260,7 +262,7 @@ test("[SR35] the main machine's own vault, a rebase stopped on a clash: carried 
   expect(sh(v, "symbolic-ref", "--short", "HEAD").trim()).toBe("main");
   expect(read(v, "wiki/life/garden.md")).toBe("# Garden\n\nTomatoes. Beans.\n");
   expect(r.h.t.engines.calls().length).toBe(1);
-  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to merge Mara Lind's vault with the other copies."))).toHaveLength(1);
+  expect((await rig.history()).filter((h) => h.includes(`repaired by choosing to ${line("repairMergeCopy", { vault: "Mara Lind's vault" })}.`))).toHaveLength(1);
   // Its one line's Undo brings the vault back to its own line as it stood before the repair, never to both versions.
   const q = (await r.h.sql`select * from questions where kind = 'sync-merge' and person = ${mara}`)[0];
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
@@ -320,7 +322,7 @@ releaseTest("[SR08] a vault made again whose join to the zone did not finish is 
   await rig.pass();
   expect(zoneOf(mara)).not.toBeNull();
   expect(existsSync(join(zoneOf(mara)!, ".git"))).toBe(true);
-  expect((await rig.history()).filter((x) => x.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Mara Lind's copy of the shared notes is missing on")]);
+  expect((await rig.history()).filter((x) => lineLike("repairWorked").test(x))).toEqual([expect.stringContaining(`${line("repairZoneOf", { person: "Mara Lind" })} is missing on`)]);
 }, SLOW);
 
 test("[SR08][X42] Core's programs are never put or run behind a link: a vault made again with the people's .bin a link is refused before anything is made, and Core is not run from it", async () => {
@@ -341,7 +343,7 @@ test("[SR08][X42] Core's programs are never put or run behind a link: a vault ma
   // Sam's vault is there, and Core on it would run from the linked folder: it is not run.
   const ran = await runCore({ home, programs: r.h.t.programs, bun: process.execPath, clock: r.h.t.clock }, sam, ["check", "--vault", vaultPath(home, sam)]);
   expect(ran.code).toBe(2);
-  expect(ran.err).toBe("imprnt Core is not installed on its machine");
+  expect(ran.err).toBe(line("turnNoCore"));
 }, SLOW);
 
 test("[SR10][SR20] Core's rules edited: Core's own repair restores them as one commit, its line with Undo in the person's General, and Undo reverts it; any other Vault Check finding is one loud warning with Fix with an agent", async () => {
@@ -366,10 +368,10 @@ test("[SR10][SR20] Core's rules edited: Core's own repair restores them as one c
   expect(readFileSync(rules, "utf8")).toContain("Search the vault first");
   // One commit of Core's own, the newest, besides the report Vault Check keeps.
   expect(sh(vault, "log", "-1", "--format=%s").trim()).toMatch(/^Core's rules in .+ are restored\.$/);
-  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Core's rules in Mara Lind's vault are missing, old or edited, repaired by choosing to restore Core's rules.")]);
+  expect((await rig.history()).filter((h) => lineLike("repairWorked").test(h))).toEqual([expect.stringContaining(`${line("repairProblemCoreRules", { vault: "Mara Lind's vault" })}, repaired by choosing to ${line("repairCoreRules")}.`)]);
   const q = (await r.h.sql`select * from questions where kind = 'zone-undo' and person = ${mara}`)[0];
   expect(q.shows).toMatch(/^Core's rules in .+ are restored\.$/);
-  expect(q.buttons.map((b: { label: string }) => b.label)).toContain("Undo");
+  expect(q.buttons.map((b: { label: string }) => b.label)).toContain(line("buttonUndo"));
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
   // The press carries this machine's programs explicitly, as the chats' press handler does.
   const o = await decide(deps, Number(q.id), Number(q.version), 0, mara, r.h.t.clock.now());

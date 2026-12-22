@@ -14,13 +14,15 @@ import { twoMachines } from "./test-machines.ts";
 import { askUpdate, runUpdate } from "./update.ts";
 import { GRAFANA_REFRESH_MS, install } from "../install.ts";
 import { CLI } from "../test-home.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
 // A refresh that leaves Grafana for the Board's check says why in one line and closes with the done line, never with
 // "nothing changed" (X35 IH37).
 const WAITS = "was not updated, so its dashboards wait";
-const DONE = "install: the Hub is installed on this machine.";
+const DONE = line("installDone");
 
 test("[IH37] the updater's emitted install command completes through the real CLI with no stdin", async () => {
   const t = testHome();
@@ -41,7 +43,7 @@ test("[IH37] the updater's emitted install command completes through the real CL
   } } });
   expect(installs).toHaveLength(1);
   expect(installs[0]!.code).toBe(0);
-  expect(installs[0]!.out).toContain("install: postgres schema ready; existing store settings unchanged.");
+  expect(installs[0]!.out).toContain(line("installDatabaseReady"));
   expect((await sql`select state from updates`)[0].state).toBe("done");
   expect(packages).toEqual([["npm", "i", "-g", "imprnt@1.2.0", "imprnt-hub@1.2.0"]]);
 }, 120_000);
@@ -113,7 +115,7 @@ releaseTest("[IH37][GF22] requested refresh installs untouched dashboards and as
   // Grafana not answering in time warns and finishes the refresh, its dashboards left for the Board's check (GF23).
   const unready = await t.cliBeside(["install", "--refresh"]);
   expect(unready.code).toBe(0);
-  expect(unready.out).toContain("was not updated, so its dashboards wait");
+  expect(unready.out).toMatch(lineLike("grafanaUpdateWaits"));
   expect(firstUnreadyProbe).toBeDefined();
   // The 30-second readiness deadline starts after CLI startup and the install stages.
   expect(Date.now() - firstUnreadyProbe!).toBeLessThan(45_000);
@@ -150,7 +152,7 @@ for (const platform of ["darwin", "linux"] as const) for (const refused of [fals
   expect(version).toBe("1.2.0");
   expect(packages).toHaveLength(1);
   expect(fake.writes).toHaveLength(0);
-  expect(said.filter(l => l.includes("Charts require Docker"))).toHaveLength(1);
+  expect(said.filter(l => lineLike("grafanaNoDocker").test(l))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
   expect(asked.some(q => q.includes("Install it?"))).toBe(false);
@@ -256,7 +258,7 @@ test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the U
   const code = await install({ ...t, platform: "darwin", hub: { bun: process.execPath, cli: CLI }, say: (...s) => said.push(...s), ask: async () => null }, "grafana", false, true);
   expect(code).toBe(0);
   expect(fake.writes).toHaveLength(1);
-  expect(said.join(" ")).toContain("Charts will return once someone signs in");
+  expect(said.join(" ")).toMatch(lineLike("grafanaDockerSignIn"));
 }, 60_000);
 
 // Every Grafana or Docker state short of an interruption leaves an Update successful, with one line for its cause and
@@ -313,7 +315,7 @@ for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37
   expect(said.filter(l => l.includes(c.said))).toHaveLength(1);
   if (c.said !== WAITS) expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
-  expect(said.join(" ")).not.toContain("could not install Docker");
+  expect(said.join(" ")).not.toMatch(lineLike("repairDockerFailed"));
   if (state === "no API connection") expect(own("imprnt.hub.grafana").running).toBe(false);
   if (c.kind === null) { expect(fake.writes.map(w => w.uid).sort()).toEqual(dashboardFiles().map(f => f.uid).sort()); return; }
   const { grafanaObserver } = await import("../grafana/observe.ts");
@@ -357,7 +359,7 @@ for (const hangs of [["network create", "rm", "run"], ["ps"]]) releaseTest(`[IH2
   expect(version).toBe("1.2.0");
   expect(said.filter(l => l.includes(hungCause[hangs.at(-1)!]!))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
-  expect(said.join(" ")).not.toContain("the Hub did not make it");
+  expect(said.join(" ")).not.toMatch(lineLike("grafanaTakenCli"));
   expect(said.at(-1)).toBe(DONE);
   expect(fake.writes).toHaveLength(0);
   // Grafana's own time, well inside the ten minutes the Update gives the whole refresh.
@@ -393,8 +395,8 @@ test("[IH34][IH37][X35] a Linux Update whose Docker answers once and then stops 
   expect((await sql`select state from updates`)[0].state).toBe("done");
   expect(readFileSync(refused, "utf8").trim().split("\n").length).toBeGreaterThanOrEqual(1);
   expect(t.runner.ran.filter(c => c[0] === "sudo")).toEqual([]);
-  expect(said.join(" ")).not.toContain("could not install Docker");
-  expect(said.filter(l => l.includes("Docker is stopped"))).toHaveLength(1);
+  expect(said.join(" ")).not.toMatch(lineLike("repairDockerFailed"));
+  expect(said.filter(l => l.includes(line("chartsDockerStoppedValue")))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
 }, 120_000);
