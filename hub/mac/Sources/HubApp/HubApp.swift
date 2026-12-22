@@ -9,6 +9,12 @@ import SwiftUI
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var app = AppModel.shared
 
+  init() {
+    #if DESIGN_OPTIONS
+    DesignOptions.startRecommended()
+    #endif
+  }
+
   var body: some Scene {
     Window(Lines.macHubControl, id: "main") {
       MainWindow()

@@ -41,8 +41,12 @@ import SwiftUI
     var search: String? = nil
     /// The page's own kept choices, such as Hub settings' Common or All.
     var defaults: [String: Any] = [:]
-    /// The setting its page scrolls to, and whether the picture is drawn dark as well as light.
+    /// The setting Hub settings scrolls to, the choices of Progress in chat shown there, and the seconds after which a
+    /// playing picture is taken, one file each.
     var setting: String? = nil
+    var progress: ProgressScene.Choices? = nil
+    var times: [Double] = []
+    /// Whether the picture is drawn dark as well as light.
     var dark = true
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
@@ -190,6 +194,7 @@ import SwiftUI
       shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
       shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
       shots += structureShots()
+      shots += try progressShots(settings: page("settings-chats"), chat: page("chat-own"))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -239,8 +244,9 @@ import SwiftUI
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
     // A design under trial is this picture's alone, never the next one's or the app's own.
-    defer { for key in [SidebarDesign.key, MarkingDesign.key, ExplainingDesign.key, ListDesign.key] { UserDefaults.standard.removeObject(forKey: key) } }
-    app.setting = shot.setting
+    defer { for key in [SidebarDesign.key, MarkingDesign.key, ExplainingDesign.key, ListDesign.key, ProgressDesign.key, ChatProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
+    if let choices = shot.progress { show(choices, chat: shot.chat) }
+    defer { if shot.progress != nil { show(nil, chat: shot.chat) } }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {
@@ -260,11 +266,83 @@ import SwiftUI
     // Off every screen: drawn and laid out, never seen.
     window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
     window.orderFrontRegardless()
-    try? await Task.sleep(for: .seconds(1.5))
-    if let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() {
+    // A window is never taller than the screen: the section asked for is scrolled to, as Open Quickly does.
+    if let setting = shot.setting {
+      try? await Task.sleep(for: .seconds(0.4))
+      app.setting = setting
+    }
+    func take(_ file: URL) {
+      guard let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() else { return }
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)
     }
+    if shot.times.isEmpty {
+      try? await Task.sleep(for: .seconds(1.5))
+      take(file)
+    } else {
+      let started = ContinuousClock.now
+      for (i, t) in shot.times.enumerated() {
+        try? await Task.sleep(until: started + .seconds(t))
+        take(file.deletingLastPathComponent().appendingPathComponent(file.deletingPathExtension().lastPathComponent + "-\(i + 1).png"))
+      }
+    }
     window.close()
+  }
+
+  /// Choices of Progress in chat shown as if picked, on Hub settings or a chat's page, and nothing sent; nil puts the
+  /// Board's back.
+  private static func show(_ choices: ProgressScene.Choices?, chat: Int?) {
+    let model = AppModel.shared.page(chat.map { "/chats/\($0)" } ?? Place.settingsTabs[0])
+    let form: BoardForm? = switch model.view {
+    case .settings(let v)?: v.groups.first { $0.id == "settings:chats:card" }
+    case .chat(let v)?: v.progress
+    default: nil
+    }
+    guard let form else { return }
+    for s in ProgressScene.Setting.allCases {
+      guard let input = form.inputs.first(where: { $0.name == s.rawValue }) else { continue }
+      if let choices { model.drafts.set(input, in: form, to: [choices[s]]) } else { model.drafts.discard(input, in: form) }
+    }
+  }
+
+  /// Progress in chat in each design under trial: on Hub settings, in a chat's inspector for those built there, and
+  /// what a press opens; the playing ones as they really play, a file for each time.
+  private static func progressShots(settings: Page, chat: Page) throws -> [Shot] {
+    guard case .settings(let tab) = settings, case .chat(let own) = chat, let card = tab.groups.first(where: { $0.id == "settings:chats:card" }) else { throw CocoaError(.coderReadCorrupt) }
+    let app = AppModel.shared
+    let form = ProgressForm(app: app, model: app.page(tab.base.path), form: card)
+    var shots: [Shot] = []
+    func window(_ name: String, _ design: ProgressDesign, _ choices: ProgressScene.Choices? = nil, on platform: ProgressScene.Platform = .discord, stage: ProgressStage = .init(), times: [Double] = []) {
+      shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: 1120,
+                        defaults: ["hubSettings.advanced": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices, times: times))
+    }
+    let full = ProgressScene.Choices(detail: "full"), trail = ProgressScene.Choices(detail: "trail"), quiet = ProgressStyle.quiet.choices
+    let emoji = ProgressScene.Choices(whileWorking: "reaction")
+    let play: [Double] = [0.95, 1.65, 2.55, 3.65, 4.75, 5.65, 6.45, 8.0]
+    for d in ProgressDesign.allCases { window(d.rawValue, d) }
+    for d in [ProgressDesign.twoQuestions, .storyboard, .tiles, .preview] {
+      window(d.rawValue + "-full", d, full)
+      window(d.rawValue + "-emoji", d, emoji, on: .telegram)
+      window(d.rawValue + "-telegram", d, trail, on: .telegram)
+    }
+    window("twoQuestions-quiet", .twoQuestions, quiet)
+    window("styles-custom", .styles, full)
+    window("rows-open", .rows, full, stage: .init(open: .detail))
+    window("play-preview", .preview, trail, stage: .init(plays: true), times: play)
+    window("play-preview-emoji", .preview, emoji, stage: .init(plays: true), times: play)
+    for m in [ProgressScene.Moment.sent, .first, .third, .replied, .after] { window("timeline-at\(m.rawValue)", .timeline, full, stage: .init(moment: m)) }
+    for s in ProgressScene.Setting.allCases {
+      shots.append(Shot(name: "progress-popover-" + s.rawValue, view: AnyView(ChoicesPopover(form: form, setting: s, platform: .discord).environment(app)), progress: full, sheet: true))
+    }
+    shots.append(Shot(name: "progress-compare-sheet", view: AnyView(CompareSheet(form: form, platform: .discord).environment(app)), sheet: true))
+    shots.append(Shot(name: "progress-play-compare", view: AnyView(CompareSheet(form: form, platform: .discord).environment(app).environment(\.progressStage, .init(plays: true))), times: play, sheet: true))
+    shots.append(Shot(name: "progress-still", view: AnyView(StillPair(choices: full, platform: .discord).frame(width: 560, height: 240).padding(16)), sheet: true))
+    // The inspector: a chat that follows the household, then one with choices of its own.
+    for d in [ChatProgressDesign.twoQuestions, .storyboard] {
+      for (name, id) in [("follows", 5), ("own", own.chat)] {
+        shots.append(Shot(name: "progress-inspector-\(d.rawValue)-\(name)", place: .chats, chat: id, tab: "settings", height: 1200, defaults: [ChatProgressDesign.key: d.rawValue], progress: name == "own" ? full : nil))
+      }
+    }
+    return shots
   }
 }
 

@@ -63,6 +63,15 @@ public struct Drafts: Sendable, Hashable {
     return action
   }
 
+  /// The press for several settings of a form changed by one pick, such as a named style: those values, every other
+  /// input as the Board has it.
+  public func submit(_ form: BoardForm, setting values: [String: [String]]) -> Action? {
+    guard var action = form.submit else { return nil }
+    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = sent(i, values[i.name] ?? i.value, form) }
+    if let version = form.version { action.fields["version"] = [version] }
+    return action
+  }
+
   /// One setting the Board took: its draft goes, unless it was changed again while the press was out. The form's other
   /// drafts stay, to be sent against the form as the Board now has it, so the person's own apply never makes their next
   /// one stale.

@@ -21,13 +21,24 @@ protocol DesignChoice: RawRepresentable, CaseIterable, Hashable, Identifiable wh
   static var area: String { get }
   static var key: String { get }
   static var today: Self { get }
+  /// What the Recommended preset picks.
+  static var recommended: Self { get }
   var title: String { get }
 }
 
-extension DesignChoice { var id: String { rawValue } }
+extension DesignChoice {
+  var id: String { rawValue }
+  static var recommendedValue: String { recommended.rawValue }
+}
 
 #if DEBUG || DESIGN_OPTIONS
 struct DesignOptions: Commands {
+  /// A bundle made to try the designs opens on the recommended ones, until something else is picked.
+  static func startRecommended() {
+    let areas: [any DesignChoice.Type] = [SidebarDesign.self, MarkingDesign.self, ExplainingDesign.self, ListDesign.self, ProgressDesign.self, ChatProgressDesign.self]
+    UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: areas.map { ($0.key, $0.recommendedValue) }))
+  }
+
   var body: some Commands {
     CommandMenu(Lines.macDesignOptions) {
       DesignPresets()
@@ -36,6 +47,8 @@ struct DesignOptions: Commands {
       DesignPicker<MarkingDesign>()
       DesignPicker<ExplainingDesign>()
       DesignPicker<ListDesign>()
+      DesignPicker<ProgressDesign>()
+      DesignPicker<ChatProgressDesign>()
     }
   }
 }
@@ -59,15 +72,17 @@ private struct DesignPresets: View {
   @AppStorage(MarkingDesign.key) private var marking = MarkingDesign.today
   @AppStorage(ExplainingDesign.key) private var explaining = ExplainingDesign.today
   @AppStorage(ListDesign.key) private var list = ListDesign.today
+  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
+  @AppStorage(ChatProgressDesign.key) private var chatProgress = ChatProgressDesign.today
 
   var body: some View {
-    preset(Lines.macDesignPresetRecommended, .recommended, .recommended, .recommended, .recommended)
-    preset(Lines.macDesignPresetToday, .today, .today, .today, .today)
+    preset(Lines.macDesignPresetRecommended, .recommended, .recommended, .recommended, .recommended, .recommended, .recommended)
+    preset(Lines.macDesignPresetToday, .today, .today, .today, .today, .today, .today)
   }
 
-  private func preset(_ name: String, _ s: SidebarDesign, _ m: MarkingDesign, _ e: ExplainingDesign, _ l: ListDesign) -> some View {
-    Toggle(isOn: Binding(get: { sidebar == s && marking == m && explaining == e && list == l }, set: { _ in
-      marking = m; explaining = e; list = l; sidebar = s
+  private func preset(_ name: String, _ s: SidebarDesign, _ m: MarkingDesign, _ e: ExplainingDesign, _ l: ListDesign, _ p: ProgressDesign, _ c: ChatProgressDesign) -> some View {
+    Toggle(isOn: Binding(get: { sidebar == s && marking == m && explaining == e && list == l && progress == p && chatProgress == c }, set: { _ in
+      marking = m; explaining = e; list = l; progress = p; chatProgress = c; sidebar = s
     })) { Text(verbatim: name) }
   }
 }

@@ -90,6 +90,7 @@ private struct ReadsSettings: ViewModifier {
   @Environment(AppModel.self) private var app
   @AppStorage("hubSettings.advanced") private var advanced = false
   @AppStorage(MarkingDesign.key) private var marking = MarkingDesign.today
+  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
 
   func body(content: Content) -> some View {
     let models = Place.settingsTabs.map { app.page($0) }
@@ -103,7 +104,9 @@ private struct ReadsSettings: ViewModifier {
           Task { @MainActor in
             // The rows just shown are laid out before they are scrolled to.
             try? await Task.sleep(for: .milliseconds(150))
-            withAnimation { proxy.scrollTo("setting-" + key, anchor: .center) }
+            // Drawn as pictures, the settings of Progress in chat are one block: its heading comes to the top.
+            let block = progress != .today && ProgressScene.Setting(rawValue: key) != nil
+            withAnimation { block ? proxy.scrollTo("section-settings:chats:card", anchor: .top) : proxy.scrollTo("setting-" + key, anchor: .center) }
             app.setting = nil
           }
         }
@@ -135,8 +138,15 @@ struct SettingsSections: View {
   @AppStorage(MarkingDesign.key) private var marking = MarkingDesign.today
   @AppStorage(ExplainingDesign.key) private var explaining = ExplainingDesign.today
   @AppStorage(ListDesign.key) private var list = ListDesign.today
+  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
   /// The sections whose advanced rows are unfolded.
   @State private var open: Set<String> = []
+
+  /// Progress in chat in the design under trial; while a search filters rows, its rows are plain.
+  private func pictured(_ part: Part) -> ProgressForm? {
+    guard progress != .today, query.isEmpty, part.id == "settings:chats:card", let row = part.basic.first else { return nil }
+    return ProgressForm(app: app, model: row.model, form: row.form)
+  }
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
@@ -204,9 +214,11 @@ struct SettingsSections: View {
     }
     ForEach(all) { part in
       let tuning = shows && !foot && !folds ? part.tuning : []
+      let pictures = pictured(part)
       if !part.basic.isEmpty || !tuning.isEmpty || (folds && !part.tuning.isEmpty) || (part.grafana && !searching && grafanaWarns) {
         Section {
-          rows(part.basic)
+          if let pictures { ProgressRows(design: progress, form: pictures).disabled(part.basic[0].readOnly) }
+          rows(part.basic.filter { pictures == nil || ProgressScene.Setting(rawValue: $0.id) == nil })
           if marking == .caption, !searching, !tuning.isEmpty {
             Text(verbatim: Lines.macAdvanced).font(.caption).foregroundStyle(.secondary)
           }
@@ -227,8 +239,9 @@ struct SettingsSections: View {
           if part.grafana { Grafana(status: app.page(Place.status.path!)) }
         } header: {
           SectionHead(lead: lead(part, in: all), title: part.title, intro: intro(part), rows: part.basic + (shows || folds ? part.tuning : []), explaining: explaining)
+            .id("section-" + part.id)
         } footer: {
-          if let about = part.about { Text(verbatim: about).foregroundStyle(.secondary) }
+          if let about = pictures.flatMap(progress.note) ?? part.about { Text(verbatim: about).foregroundStyle(.secondary) }
         }
       }
     }
