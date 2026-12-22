@@ -15,6 +15,7 @@ import { syncedCopies } from "../sync/copies.ts";
 import { startMachine } from "../machines/runtime.ts";
 import { openApps } from "../chat/runtime.ts";
 import type { Runner } from "../runner.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -139,7 +140,7 @@ test("[BK05][BK25] a copy runs as a job its stop reaches: the runtime's stop end
   const loop = startBackup(r.deps);
   r.h.t.clock.advance(1000);
   for (let i = 0; i < 200 && !(await r.h.sql`select 1 from jobs where kind = 'backup' and stopped_at is null`).length; i++) await Bun.sleep(25);
-  expect((await r.h.sql`select label from jobs where kind = 'backup' and stopped_at is null`).map((j: { label: string }) => j.label)).toEqual(["the backup"]);
+  expect((await r.h.sql`select label from jobs where kind = 'backup' and stopped_at is null`).map((j: { label: string }) => j.label)).toEqual([line("jobBackup")]);
   const at = Date.now();
   await loop.stop();
   expect(Date.now() - at).toBeLessThan(10_000);
@@ -207,16 +208,16 @@ test("[BK23] General gets one line when an archive has had no good copy for the 
   await backupTick(r.deps, { lastProbe: 0 });
   const machine = r.h.t.machine;
   expect(await posts()).toEqual([
-    `-# Backup: no good notes copy from ${machine} for 2 days. The Backup page says why.`,
-    `-# Backup: no good chats copy from ${machine} for 2 days. The Backup page says why.`,
+    `-# ${line("lineBackupNoGood", { archive: "notes", machine: machine, age: "2 days" })}`,
+    `-# ${line("lineBackupNoGood", { archive: "chats", machine: machine, age: "2 days" })}`,
   ]);
   setting(r.h, { backupDaily: "on" });
   await copyNow(r.deps);
   await checkArchives(r.deps);
   await backupTick(r.deps, { lastProbe: 0 });
   expect((await posts()).slice(2)).toEqual([
-    `-# Backup of notes on ${machine} works again; a new copy has landed.`,
-    `-# Backup of chats on ${machine} works again; a new copy has landed.`,
+    `-# ${line("lineBackupWorks", { archive: "notes", machine: machine })}`,
+    `-# ${line("lineBackupWorks", { archive: "chats", machine: machine })}`,
   ]);
 }, SLOW);
 
@@ -241,7 +242,7 @@ test("[BK15][BK05] a file's restore this machine took when it stopped is its to 
   const done = await retire({ home: r.h.t.home, sql: r.h.sql, clock: r.h.t.clock, vaultCopies: syncedCopies(r.h.t.home, r.h.t.programs, r.h.t.clock, r.h.sql), goneAfterDays: 0 }, "attic", "gone", r.h.t.clock.now());
   expect(done?.ok).toBe(true);
   expect((await r.h.sql`select ok, done_at is not null as done from backup_requests where machine = 'attic'`)).toEqual([{ ok: false, done: true }]);
-  expect((await r.h.sql`select said from backup_restores where machine = 'attic'`)[0].said).toEqual({ text: "Attic was retired before it restored the file." });
+  expect((await r.h.sql`select said from backup_restores where machine = 'attic'`)[0].said).toEqual({ text: line("backupRestoreRetired", { machine: "Attic" }) });
   void attic;
 }, SLOW);
 
@@ -270,5 +271,5 @@ test("[BK23] the backup's lines to General are the Hub's own lines on its chat a
     r.h.t.clock.advance(HOUR);
     for (let i = 0; i < 100 && !(await r.h.sql`select 1 from posts where kind = 'lineBackupNoGood'`).length; i++) { r.h.t.clock.advance(1000); await rt.idle(); }
   } finally { await rt.stop(); }
-  expect((await r.h.sql`select text from posts where kind = 'lineBackupNoGood' order by id`).map((p: { text: string }) => p.text)[0]).toBe(`-# Backup: no good notes copy from ${r.h.t.machine} for 1 hours. The Backup page says why.`);
+  expect((await r.h.sql`select text from posts where kind = 'lineBackupNoGood' order by id`).map((p: { text: string }) => p.text)[0]).toBe(`-# ${line("lineBackupNoGood", { archive: "notes", machine: r.h.t.machine, age: "1 hours" })}`);
 }, SLOW);

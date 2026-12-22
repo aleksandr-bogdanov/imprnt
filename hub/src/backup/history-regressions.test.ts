@@ -14,6 +14,7 @@ import { oldMessages, moveHistory, historyTranscript } from "./history.ts";
 import { storeAnswer } from "../chat/posts.ts";
 import { storeUploads } from "../voice/send.ts";
 import { backupRig } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
 
 const DAY = 86_400_000;
 afterEach(doneAll, 60_000);
@@ -138,7 +139,7 @@ test("[X25][SY24][AP15] shared Undo keeps its receipt without pinning unrelated 
   expect(s.r.h.discord.messages.find(m => m.id === platform)!.content).toContain("Undoing");
   await follow(s.deps, pressed.row);
   await keepQuestions(s.deps, second.chat);
-  expect(s.r.h.discord.messages.find(m => m.id === platform)!.content).toContain("Undone");
+  expect(s.r.h.discord.messages.find(m => m.id === platform)!.content).toContain(line("leadUndone"));
   expect((await s.r.h.sql`select snapshot from questions where id = ${second.id}`)[0].snapshot).toBe("undone");
   await s.cover();
   s.r.h.t.clock.advance(93 * DAY);
@@ -164,15 +165,15 @@ test("[X25][AP15] readable copies preserve question outcomes, attribution, time 
   expect(await s.r.h.sql`select 1 from questions`).toHaveLength(0);
   const [copy] = await s.r.h.sql`select id from backup_copies where archive = 'chats' order by id desc limit 1`;
   const text = (await archivedHistory(s.r.deps, Number(copy.id)))!.map(r => r.text).join("\n");
-  expect(text).toContain("Withdrawn");
-  expect(text).toContain("Approved");
+  expect(text).toContain(line("leadQuestionWithdrawn"));
+  expect(text).toContain(line("leadApproved"));
   expect(text).toContain("Use apples");
   expect(text).toContain("Mara Lind");
   expect(text).toContain("Use five apples");
   // The formatter's date includes the year of the actual decision, not the copy's date.
   expect(text).toContain(String(s.at.getUTCFullYear()));
   const page = await s.r.board.get(`/backup?copy=${copy.id}&history=1`);
-  expect(page.text).toContain("Withdrawn");
+  expect(page.text).toContain(line("leadQuestionWithdrawn"));
 }, 240_000);
 
 test("[X25][MS31] a regenerated photo description moves only after its reply and remains readable", async () => {
@@ -210,7 +211,7 @@ test("[X25][BK03][MS19] readable backups keep supplemental answer posts after an
   expect(m.answer).toBe("");
   expect(m.answered_at).not.toBeNull();
   const [notice] = await h.sql`select text from posts where message = ${m.id} and kind = 'answer'`;
-  expect(notice.text).toContain("the agent said nothing");
+  expect(notice.text).toContain(line("cardEmptyAnswer"));
   expect(h.discord.messages.some(p => p.content === notice.text)).toBe(true);
   await h.stop({ endTurns: true });
   await s.cover();
@@ -221,7 +222,7 @@ test("[X25][BK03][MS19] readable backups keep supplemental answer posts after an
   const [copy] = await h.sql`select id from backup_copies where archive = 'chats' order by id desc limit 1`;
   const { archivedHistory } = await import("./restore.ts");
   expect((await archivedHistory(s.r.deps, Number(copy.id)))!.map(r => r.text).join("\n")).toContain(notice.text);
-  expect((await s.r.board.get(`/backup?copy=${copy.id}&history=1`)).text).toContain("the agent said nothing");
+  expect((await s.r.board.get(`/backup?copy=${copy.id}&history=1`)).text).toContain(line("cardEmptyAnswer"));
 }, 240_000);
 
 test("[X25][BK03][MS18] a long answer split across posts reads once beside its message's own notices", async () => {

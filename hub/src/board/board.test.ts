@@ -12,6 +12,7 @@ import { PinnedClock } from "../clock.ts";
 import { bindOnly, startBoard } from "./server.ts";
 import { testBoard, type TestBoard } from "./test-board.ts";
 import { settingHelp } from "./settings/fields.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -55,7 +56,7 @@ test("[BD01][X30] the Board listens only on the machine's Tailscale address and 
   // No server is opened on an address not named outright and allowed: a missing name would bind every address.
   const opened: string[] = [];
   for (const bad of [undefined, "", "0.0.0.0", "::", "100.64.0.50"]) {
-    expect(() => bindOnly(bad, ["100.64.0.9", "127.0.0.1"], (h) => opened.push(h))).toThrow("wider than this machine's Tailscale address and the machine itself (rule IH20).");
+    expect(() => bindOnly(bad, ["100.64.0.9", "127.0.0.1"], (h) => opened.push(h))).toThrow(lineLike("refuseWide"));
   }
   expect(opened).toEqual([]);
   expect(bindOnly("100.64.0.9", ["100.64.0.9", "127.0.0.1"], (h) => h)).toBe("100.64.0.9");
@@ -67,7 +68,7 @@ test("[BD01][X30] the Board listens only on the machine's Tailscale address and 
   // Anyone on the network changes a setting, with no sign-in.
   const page = await b.settings();
   const saved = await b.post("/settings", { version: versionOf(page.html), checkEvery: "30" });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(line("settingsSaved"));
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(30);
   await b.stop();
 }, SLOW);
@@ -88,7 +89,7 @@ test("[BD03] a request under another host name, or a press another website sent,
   const version = versionOf(page.html);
   const foreign = await b.get("/", { host: "rebound.example:" + b.port });
   expect(foreign.status).toBe(404);
-  expect(foreign.text).toContain("Not found");
+  expect(foreign.text).toContain(line("notFound"));
   expect((await b.get("/", { host: `127.0.0.1:${b.port + 1}` })).status).toBe(404);
   // A link to a page, opened from another site such as a chat, opens it: only a press is fenced.
   expect((await b.get("/", { "sec-fetch-site": "cross-site" })).status).toBe(200);
@@ -115,7 +116,7 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   let page = await b.settings();
   const r = await b.post("/settings", { version: versionOf(page.html), freshCheckAfter: "20" });
   expect(r.status).toBe(200);
-  expect(r.text).toContain("Saved");
+  expect(r.text).toContain(line("settingsSaved"));
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(20);
   // A name the settings list works like the address, page and press alike.
   const read = readSettings(t.home.settings);
@@ -124,7 +125,7 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   expect((await b.get("/", { host })).status).toBe(200);
   page = await b.get("/settings", { host });
   const pressed = await b.post("/settings", { version: versionOf(page.html), freshCheckAfter: "25" }, { host, origin: `http://${host}` });
-  expect(pressed.text).toContain("Saved");
+  expect(pressed.text).toContain(line("settingsSaved"));
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(25);
   await b.stop();
 }, SLOW);
@@ -135,10 +136,10 @@ test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboar
   for (const name of ["Status", "Chats", "Workers", "Watchers", "Backup", "Settings"]) expect(status.html).toContain(`>${name}</a>`);
   expect(status.html).not.toContain(">Dashboards</a>");
   expect((await b.get("/dashboards")).status).toBe(404);
-  expect((await b.get("/chats")).text).toContain("No chats yet.");
-  expect((await b.get("/workers")).text).toContain("No workers yet.");
-  expect((await b.get("/watchers")).text).toContain("Watchers are not available in this version of the Hub.");
-  expect((await b.get("/backup")).text).toContain("No backups set up yet.");
+  expect((await b.get("/chats")).text).toContain(line("noChats"));
+  expect((await b.get("/workers")).text).toContain(line("noWorkers"));
+  expect((await b.get("/watchers")).text).toContain(line("watchersNotInVersion"));
+  expect((await b.get("/backup")).text).toContain(line("noBackups"));
   const page = await b.settings();
   await b.post("/settings", { version: versionOf(page.html), dashboards: "http://grafana.local:3000" });
   expect((await b.get("/")).html).toContain(`<a href="/dashboards">Dashboards</a>`);
@@ -181,7 +182,7 @@ test("[BD14] a saved setting works from the next request, with no restart", asyn
   await b.post("/settings", { version: versionOf((await b.settings()).html), timeZone: "Asia/Tokyo", logLevel: "debug" });
   expect((await b.get("/")).text).toContain("Times in Asia/Tokyo");
   // The history's level follows at once too: the check's own debug entry now shows.
-  expect((await b.get("/")).text).toContain("Check ran and found 0 warnings.");
+  expect((await b.get("/")).text).toContain(line("historyCheckRan", { count: "0" }));
   await b.stop();
 }, SLOW);
 
@@ -191,12 +192,12 @@ test("[BD15][BD16] Status shows the last check's time with Check again, then War
   expect(text).toContain(`Checked 30 Nov 2026`);
   expect(html).toContain(`<form method="post" action="/check"><button type="submit">Check again</button></form>`);
   const at = (h: string) => html.indexOf(`<h2 class="lab"><span>${h}</span>`);
-  expect(at("Warnings")).toBeGreaterThan(html.indexOf("Check again"));
-  expect(at("Providers")).toBeGreaterThan(at("Warnings"));
-  expect(at("Machines")).toBeGreaterThan(at("Providers"));
-  expect(text).toContain("No warnings.");
+  expect(at(line("warningsHeading"))).toBeGreaterThan(html.indexOf(line("checkAgain")));
+  expect(at(line("providersHeading"))).toBeGreaterThan(at(line("warningsHeading")));
+  expect(at(line("machinesHeading"))).toBeGreaterThan(at(line("providersHeading")));
+  expect(text).toContain(line("noWarnings"));
   // The household's default setup pays with OpenRouter's key: its provider shows with its spend (LG17).
-  expect(text).toContain("Providers OpenRouter key Spent over 7 days: no cost recorded");
+  expect(text).toContain(`Providers OpenRouter key ${line("quotaSpent", { days: "7", cost: line("costNone") })}`);
   await b.stop();
 }, SLOW);
 
@@ -222,8 +223,8 @@ test("[BD17] Check again answers at once and never holds the Board; Status says 
     const pressed = await Promise.race([press, Bun.sleep(2000).then(() => null)]);
     expect(pressed).not.toBeNull();
     expect(pressed!.status).toBe(200);
-    expect(pressed!.text).toContain("Checking. This takes about 30 seconds.");
-    expect(pressed!.text).toContain("Checking now");
+    expect(pressed!.text).toContain(line("checkPressed"));
+    expect(pressed!.text).toContain(line("checkingNow"));
     expect(b.board.checking()).toBe(true);
     expect((await b.settings()).status).toBe(200);
   } finally {
@@ -236,14 +237,14 @@ test("[BD17] Check again answers at once and never holds the Board; Status says 
   expect((await blockedStatus).status).toBe(200);
   await b.settle();
   const after = await b.get("/");
-  expect(after.text).not.toContain("Checking now");
+  expect(after.text).not.toContain(line("checkingNow"));
   expect(after.text).toContain("Checked 30 Nov 2026");
   // A check that cannot record what it found did not finish, and Status says so; the next press starts a new one.
   await admin`drop table checks cascade`;
   await b.post("/check", {});
   await b.settle();
   expect(b.board.checking()).toBe(false);
-  expect((await b.get("/")).text).toContain("Check did not finish. Try again.");
+  expect((await b.get("/")).text).toContain(line("checkDidNotFinish"));
   await admin.close();
   // Nothing the Board's check runs waits on a program by blocking the Board: Tailscale's answer included.
   const board = sources().filter((f) => ["tailscale.ts", "check.ts", "listen.ts", "machine.ts"].includes(f.name) || f.name.startsWith("board/"));
@@ -272,11 +273,11 @@ test("[BD18] the check also runs by itself every Check every minutes, read at ea
 test("[BD44] a Status page opened on a check older than Fresh check after starts a new check", async () => {
   const { t, b } = await ready();
   t.clock.advance(9 * 60_000);
-  expect((await b.get("/")).text).not.toContain("Checking now");
+  expect((await b.get("/")).text).not.toContain(line("checkingNow"));
   expect(b.board.checking()).toBe(false);
   t.clock.advance(60_000);
   const r = await b.get("/");
-  expect(r.text).toContain("Checking now");
+  expect(r.text).toContain(line("checkingNow"));
   await b.settle();
   expect((await b.get("/")).text).toContain("Checked 30 Nov 2026");
   await b.stop();
@@ -292,7 +293,7 @@ test("[BD16][BD44] Status reads the last check's time from the store each time, 
   const page = await b.get("/");
   expect(page.text).toContain("Checked 30 Nov 2026 at 09:30");
   // Five minutes old by the Board's clock: younger than Fresh check after, so opening Status starts nothing.
-  expect(page.text).not.toContain("Checking now");
+  expect(page.text).not.toContain(line("checkingNow"));
   expect(b.board.checking()).toBe(false);
 }, SLOW);
 
@@ -307,9 +308,9 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
   await b.settle();
   // Each named by its thing and its state, then what to do; its whole line is in its details.
   const want: [string, string, string][] = [
-    ["Hub settings: unreadable", "Fix the settings on the main machine. Board cannot open them yet.", "Hub settings cannot be read. Auto-repair is paused."],
-    [`Tailscale on ${t.machine}: offline`, `Start Tailscale on ${t.machine}. Board has no button for this.`, `Tailscale is offline on ${t.machine}, so other machines cannot reach the Hub.`],
-    ["Hub database: exposed beyond Tailscale", "Set it to listen only on this machine and its Tailscale address. Board cannot change this yet.", "Hub database is listening on *, beyond Tailscale and this machine, so the Hub will not start."],
+    ["Hub settings: unreadable", line("settingsUnreadableTodo"), line("settingsUnreadableWhat")],
+    [`${line("tailscaleTitle", { machine: t.machine })}: ${line("tailscaleDownValue")}`, line("tailscaleDownTodo", { machine: t.machine }), line("tailscaleDownWhat", { machine: t.machine })],
+    [`Hub database: ${line("listensWideValue")}`, line("listensWideTodo"), line("listensWideWhat", { part: "Hub database", addresses: "*" })],
   ];
   let page = await b.get("/");
   const items = () => [...page.html.matchAll(/<li><h3>(.*?)<\/h3><p class="st-todo">([^<]*)<\/p>/g)].map((m) => `${m[1]!.replace(/<[^>]+>/g, "")} ${m[2]}`.replace(/&#39;|&amp;#39;/g, "'").replace(/&amp;/g, "&"));
@@ -319,7 +320,7 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
     expect(page.text).toContain(whole);
   }
   expect(page.text).toContain("Auto-repair is paused. Reason: the settings could not be read");
-  expect(page.text).toContain("Listening on: *");
+  expect(page.text).toContain(line("factAddresses", { addresses: "*" }));
   // While the database does not answer, Status still says what is wrong and what to do.
   writeFileSync(t.home.settings, JSON.stringify({ port: b.port }));
   t.tailscale.current = "127.0.0.1";
@@ -327,8 +328,8 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
   await b.post("/check", {});
   await b.settle();
   page = await b.get("/");
-  expect(items()).toContain("Hub database: not responding Start Hub database on the main machine. Board has no button for this yet.");
-  expect(page.text).toContain("Reason: it is not running");
+  expect(items()).toContain(`Hub database: not responding ${line("databaseSilentTodo")}`);
+  expect(page.text).toContain(`Reason: ${line("reasonNotRunning")}`);
   await t.services.start("database");
   const reset = connect(t.home, ADMIN_LOGIN);
   await reset.unsafe("alter system reset listen_addresses");
@@ -401,7 +402,7 @@ test("[BD24][BD35][X18] Machines shows each machine's health, each share used an
   const { b } = await ready();
   const { text } = await b.get("/");
   const machines = text.slice(text.indexOf("Machines"), text.indexOf("History"));
-  for (const label of ["Runner", "Memory", "Active agents", "Load", "Disk", "Temperature", "Last seen"]) expect(machines).toContain(label);
+  for (const label of ["Runner", "Memory", line("machineChats"), "Load", "Disk", "Temperature", line("machineLastReport")]) expect(machines).toContain(label);
   // Each share says how much is used and how much is left, with its total (X18).
   expect(machines).toMatch(/Memory [\d.]+ GB used, [\d.]+ GB free of [\d.]+ GB/);
   expect(machines).toMatch(/Disk [\d.]+ GB used, [\d.]+ GB free of [\d.]+ GB/);
@@ -433,16 +434,16 @@ test("[X19] the Board shows only what is true: every value says when it was read
     await tx;
   }
   await b.settle();
-  expect((await b.get("/")).text.match(/Last seen (as of )?/)![0]).toBe("Last seen ");
+  expect((await b.get("/")).text.match(/Last seen (as of )?/)![0]).toBe(line("machineLastSeen", { time: "" }));
   await admin.close();
   // A page that cannot read the store says so, section by section, and never that there are no warnings.
   await t.services.stop("database");
   const down = (await b.get("/")).text;
-  expect(down).not.toContain("No warnings.");
-  expect(down).not.toContain("No events at this log level yet");
+  expect(down).not.toContain(line("noWarnings"));
+  expect(down).not.toContain(line("noHistory"));
   // Warnings, the cut-off turns waiting, each chat's cost, providers, machines and history.
   expect(down.match(/Unavailable: Hub database is not responding/g)?.length).toBe(6);
-  expect(down).toContain("Could not read the count of manual steps.");
+  expect(down).toContain(line("gapCountUnreadable"));
   await t.services.start("database");
   await b.stop();
 }, SLOW);
@@ -453,15 +454,15 @@ test("[X19] a warning the Board holds from its own check that could not record g
   t.clock.advance(60_000);
   await b.post("/check", {});
   await b.settle();
-  expect((await b.get("/")).text).toContain("Hub database is not responding, so new activity is not being saved");
+  expect((await b.get("/")).text).toContain(line("databaseSilentWhat"));
   await t.services.start("database");
   // A check run elsewhere, later, reaches the database and records: its warnings are the current ones.
   const later = await runCheck({ home: t.home, tailscale: t.tailscale, clock: new PinnedClock("2026-11-30T09:02:00Z"), machine: t.machine, log: t.log, programs: t.programs });
   expect(later.recorded).toBe(true);
   const { text } = await b.get("/");
   expect(b.board.checking()).toBe(false);
-  expect(text).toContain("No warnings.");
-  expect(text.split("History")[0]).not.toContain("Hub database is not responding, so new activity is not being saved");
+  expect(text).toContain(line("noWarnings"));
+  expect(text.split(line("historyHeading"))[0]).not.toContain(line("databaseSilentWhat"));
   await b.stop();
 }, SLOW);
 
@@ -499,13 +500,13 @@ test("[X29] the log level setting decides what the logs record and what the Boar
   const log = () => readFileSync(`${t.home.logs}/hub.log`, "utf8");
   expect(log()).toContain(" info Board started on ");
   expect(log()).not.toContain(" debug ");
-  expect((await b.get("/")).text).not.toContain("Check ran and found");
+  expect((await b.get("/")).text).not.toMatch(lineLike("historyCheckRan"));
   await b.post("/settings", { version: versionOf((await b.settings()).html), logLevel: "debug" });
   t.clock.advance(60_000);
   await b.post("/check", {});
   await b.settle();
-  expect(log()).toContain(" debug System check started.");
-  expect((await b.get("/")).text).toContain("Check ran and found 0 warnings.");
+  expect(log()).toContain(` debug ${line("logCheckStarted")}`);
+  expect((await b.get("/")).text).toContain(line("historyCheckRan", { count: "0" }));
   await b.post("/settings", { version: versionOf((await b.settings()).html), logLevel: "error" });
   const before = log();
   t.tailscale.current = null;
@@ -515,7 +516,7 @@ test("[X29] the log level setting decides what the logs record and what the Boar
   // At error, neither the check's start nor its warning end reaches the log, and the history shows no warning line.
   expect(log()).toBe(before);
   const page = await b.get("/");
-  expect(page.text.slice(page.text.indexOf("History"))).toContain("No events at this log level yet.");
+  expect(page.text.slice(page.text.indexOf(line("historyHeading")))).toContain(line("noHistory"));
   // The warning itself always shows on Status.
   expect(page.text).toContain(`Tailscale is offline on ${t.machine}`);
   await b.stop();
@@ -536,26 +537,26 @@ test("[BD46][BD56] a save from a page opened before another change is refused, w
   const { t, b } = await ready();
   const phoneA = await b.get("/settings/advanced");
   const phoneB = await b.get("/settings/advanced");
-  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain("Saved");
+  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain(line("settingsSaved"));
   const refused = await b.post("/settings", { version: versionOf(phoneB.html), tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
-  expect(refused.text).toContain("Not saved: someone else changed these settings while this page was open");
+  expect(refused.text).toContain(line("settingsStale"));
   expect(fieldOf(refused.html, "checkEvery")).toBe("45");
   expect(fieldOf(refused.html, "freshCheckAfter")).toBe("12");
   expect(refused.html).toMatch(/<button type="submit"[^>]*>Show current values<\/button>/);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(15);
   // Show current values: the saved values in the fields, what was typed next to them.
   const shown = await b.post("/settings/current", { tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
-  expect(shown.text).toContain("Someone else updated these settings. Your changes are shown beside each field so you can copy them and save again");
+  expect(shown.text).toContain(line("settingsCurrentShown"));
   expect(fieldOf(shown.html, "checkEvery")).toBe("15");
-  expect(shown.text).toContain("You entered: 45");
-  expect(shown.text).toContain("You entered: 12");
+  expect(shown.text).toContain(line("settingsTyped", { value: "45" }));
+  expect(shown.text).toContain(line("settingsTyped", { value: "12" }));
   const again = await b.post("/settings", { version: versionOf(shown.html), checkEvery: "45" });
-  expect(again.text).toContain("Saved");
+  expect(again.text).toContain(line("settingsSaved"));
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(45);
   // A save over a settings file that does not parse is refused too, rather than writing the defaults over it.
   writeFileSync(t.home.settings, "{ not json");
   const unread = await b.post("/settings", { version: versionOf((await b.settings()).html), checkEvery: "50" });
-  expect(unread.text).toContain("Not saved: current settings cannot be read, and saving now would overwrite them");
+  expect(unread.text).toContain(line("settingsUnreadableSave"));
   expect(readFileSync(t.home.settings, "utf8")).toBe("{ not json");
   await b.stop();
 }, SLOW);
@@ -566,10 +567,10 @@ test("[BD47] a Board on an added machine, whose settings are a copy, shows them 
   writeFileSync(t.home.settings, JSON.stringify({ ...settings, copy: true, checkEvery: 20 }));
   const before = readFileSync(t.home.settings, "utf8");
   const page = await b.get("/settings/advanced");
-  expect(page.text).toContain("Read-only copy. Change settings on the main machine's Board");
+  expect(page.text).toContain(line("settingsCopyNote"));
   expect(fieldOf(page.html, "checkEvery")).toBe("20");
   const r = await b.post("/settings", { version: versionOf(page.html), checkEvery: "5" });
-  expect(r.text).toContain("Not saved: change settings on the main machine's Board");
+  expect(r.text).toContain(line("settingsCopy"));
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   expect(saveSettings(t.home.settings, { checkEvery: "5" }, readSettings(t.home.settings).version)).toMatchObject({ ok: false, why: "copy" });
   await b.stop();
@@ -590,7 +591,7 @@ test("[BD45] a warning from an added machine says as of that machine's last chec
   await b.post("/check", {});
   await b.settle();
   const { text } = await b.get("/");
-  expect(text).toContain("Tailscale on pantry-pi: offline Start Tailscale on pantry-pi. Board has no button for this. Last checked on pantry-pi at 30 Nov 2026 at 08:30");
+  expect(text).toContain(`${line("tailscaleTitle", { machine: "pantry-pi" })}: ${line("tailscaleDownValue")} ${line("tailscaleDownTodo", { machine: "pantry-pi" })} ${line("checkedAsOf", { machine: "pantry-pi", time: "30 Nov 2026 at 08:30" })}`);
   // This machine's warning also carries the time of its own observation (X19).
   expect(text).toContain(`Last checked on ${t.machine} at 30 Nov 2026 at 09:00`);
   await b.stop();
@@ -627,7 +628,7 @@ test("[X16][BD10] settings keep defaults in code, save changes and the household
   writeFileSync(t.home.settings, JSON.stringify({ constructor: 1 }));
   let problem = "";
   expect(() => { problem = String(readSettings(t.home.settings).problem); }).not.toThrow();
-  expect(problem).toBe("the settings could not be read: Includes an unknown setting");
+  expect(problem).toBe(line("badSettingsFile", { reason: "Includes an unknown setting" }));
   rmSync(t.home.settings);
   const b = await testBoard(t);
   const page = await allSettings(b);

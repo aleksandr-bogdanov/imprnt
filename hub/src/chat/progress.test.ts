@@ -9,6 +9,7 @@ import { ask, registerKind } from "./questions.ts";
 import { openApps, startChats } from "./runtime.ts";
 import type { Preset } from "../engines/presets.ts";
 import { cardUntil, chatHome, driven, runUntil, setting, stepIn, type ChatHome } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 // Page 202: the status card, from the turn's first moment to what is left after the answer.
 
@@ -81,9 +82,9 @@ test("[PC02][PC03] the card appears as the turn starts, before the engine takes 
   expect(card?.text).toMatch(/^-# working · \ds$/);
   expect((await h.sql`select events from cards`)[0].events.filter((e: any) => e.kind === "tool" || e.kind === "text")).toEqual([]);
   writeFileSync(join(h.t.root, "first.json"), JSON.stringify([{ tool: "Read", input: { file_path: "/notes/week.md" } }, { wait: join(h.t.root, "second.json") }]));
-  for (let i = 0; i < 60 && !(await h.card(m.id))?.text.includes("reading a file"); i++) await tick(1);
+  for (let i = 0; i < 60 && !(await h.card(m.id))?.text.includes(line("stepRead")); i++) await tick(1);
   card = await h.card(m.id);
-  expect(card!.text).toContain("reading a file");
+  expect(card!.text).toContain(line("stepRead"));
   const first = card!.id;
   // The posting side restarts while the turn runs: the same card goes on being edited, and none is posted again.
   await h.stop();
@@ -110,7 +111,7 @@ test("[PC04] the card shows the current step only from the engine's real events:
   const go = driven(h, [{ tool: "Grep", input: { pattern: "dentist" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "When is the dentist?");
-  expect(await cardUntil(h, m.id, (t) => t.includes("searching files"))).toMatch(/^-# searching files · \ds$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepSearch")))).toMatch(/^-# searching files · \ds$/);
   // A minute with no event: the step stays the one the engine reported; only its time moves.
   await h.run(60, ["turn"]);
   const card = (await h.card(m.id))!.text;
@@ -118,7 +119,7 @@ test("[PC04] the card shows the current step only from the engine's real events:
   const steps = (await h.sql`select events from cards`)[0].events.filter((e: any) => e.kind === "tool" || e.kind === "text");
   expect(steps.map((e: any) => [e.kind, e.name, e.input])).toEqual([["tool", "Grep", { pattern: "dentist" }]]);
   go([{ tool: "WebSearch", input: { query: "dentist opening hours" } }, { wait: join(h.t.root, "never.json") }]);
-  expect(await cardUntil(h, m.id, (t) => t.includes("using the web"))).toMatch(/^-# using the web · 1m/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# using the web · 1m/);
   writeFileSync(join(h.t.root, "never.json"), JSON.stringify([{ text: "Friday at ten." }]));
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -129,7 +130,7 @@ test("[PC05] a routine change edits the card at most once per edit pace; a chang
   const go = driven(h, [{ tool: "Bash", input: { command: "make" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "Build it");
-  await cardUntil(h, m.id, (t) => t.includes("running shell command"));
+  await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   const id = (await h.card(m.id))!.id;
   const edits = () => h.discord.edits.filter((e) => e.id === id);
   const before = edits().length;
@@ -157,7 +158,7 @@ test("[PC07] with no step for the idle time the card adds how long ago the last 
   const go = driven(h, [{ tool: "Bash", input: { command: "backup" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "Back up the photos");
-  await cardUntil(h, m.id, (t) => t.includes("running shell command"));
+  await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   await h.run(100, ["turn"]);
   expect((await h.card(m.id))!.text).not.toContain("idle");
   const text = await cardUntil(h, m.id, (t) => t.includes("idle"), 30);
@@ -173,7 +174,7 @@ test("[PC08][PC13] the card says done only after the platform took every part of
   const go = driven(h, [{ tool: "Read", input: { file_path: "a.md" } }, { tool: "Grep", input: { pattern: "b" } }, { tool: "Bash", input: { command: "c" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "Three steps please");
-  await cardUntil(h, m.id, (t) => t.includes("running shell command"));
+  await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   // An answer of two parts, the second of which fails: the platform took the first, and the card is not done.
   const one = `All three done. ${"a".repeat(1400)}`;
   const two = `And the details. ${"b".repeat(1400)}`;
@@ -203,7 +204,7 @@ test("[PC09] the answer never waits for the card: a card that cannot be edited h
   const go = driven(h, [{ tool: "Bash", input: { command: "ls" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "List it");
-  await cardUntil(h, m.id, (t) => t.includes("running shell command"));
+  await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   h.discord.failingEdits = 1000;
   go([{ text: "Here is the list." }]);
   const row = await runUntil(h, m.id, (r) => r.delivered_at !== null);
@@ -253,7 +254,7 @@ test("[PC11] Reaction only's ⏳ needs Add Reactions on Discord: the check names
   general.permission_overwrites.push({ id: role, type: 0, allow: "0", deny: String(1 << 6) });
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "bot-feature-rights").map((f): string => said(f.what));
-  expect(await check()).toEqual(["The bot is missing Add Reactions in Lind household · General, so Emoji reaction cannot show an hourglass there. Messages and status cards still work."]);
+  expect(await check()).toEqual([line("rightsReactionsWhat", { rights: "Add Reactions", place: "Lind household · General" })]);
   const m = h.discord.say(dc!.place, "111", "Hello");
   const app = (await openApps(h.t.home, h.sql)).discord!;
   expect(await app.react(dc!.place, m.id, "⏳", true)).toBe("refused");
@@ -297,7 +298,7 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "Wait an hour");
-  await cardUntil(h, m.id, (t) => t.includes("running shell command"));
+  await cardUntil(h, m.id, (t) => t.includes(line("stepShell")));
   await h.sql`update cards set stop_asked = true`;
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
   const stopped = await cardUntil(h, m.id, (t) => t.includes("Interrupted"));
@@ -309,9 +310,9 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   await runUntil(h, String(t.message_id), (r) => r.answer !== null);
   for (let i = 0; i < 5; i++) { h.t.clock.advance(15 * 60_000); await h.run(2); }
   h.telegram.onPost = null;
-  const card = h.telegram.sent.find((x) => x.text.startsWith("Answer not delivered yet."))!;
+  const card = h.telegram.sent.find((x) => x.text.startsWith(line("leadNotDelivered")))!;
   expect(card.text).toMatch(/^Answer not delivered yet\. Still trying · \d+h \d+m\nlast: reading a file$/);
-  expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: "Answer not delivered yet.".length }]);
+  expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: line("leadNotDelivered").length }]);
   expect(tg).toBeDefined();
 }, SLOW);
 
@@ -359,7 +360,7 @@ test("[PC17] the detail level sets what the card says: Off only working and the 
   await h.run(2, ["turn"]);
   expect((await h.card(m.id))!.text).toMatch(/^-# working · \d+s$/);
   setting(h, { detail: "actions" });
-  expect(await cardUntil(h, m.id, (t) => t.includes("running shell command"))).toMatch(/^-# running shell command · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepShell")))).toMatch(/^-# running shell command · \d+s$/);
   go([{ text: "Done." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   setting(h, { detail: "everything" });
@@ -402,7 +403,7 @@ test("[PC18] Full shows the real command, search or file under the step, with li
   expect(/^-# running shell command · \d+s\n-# ↳ curl -H 'Authorization: && echo done --password=""$/.test(text)).toBe(true);
   expect(/abc\.def|example\.com|sk-live|horse|battery|staple/.test(text)).toBe(false);
   go([{ tool: "Read", input: { file_path: "/notes/garden.md" } }, { wait: join(h.t.root, "end.json") }]);
-  expect(await cardUntil(h, m.id, (t) => t.includes("reading a file"))).toMatch(/^-# reading a file · \d+s\n-# ↳ \/notes\/garden\.md$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepRead")))).toMatch(/^-# reading a file · \d+s\n-# ↳ \/notes\/garden\.md$/);
   writeFileSync(join(h.t.root, "end.json"), JSON.stringify([{ text: "Fetched." }]));
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
@@ -443,7 +444,7 @@ test("[PC19] Trail keeps every step as its own line; more than fits keeps the ne
   expect(lines[1]).toMatch(/^-# \.\.\. (\d+) earlier steps$/);
   const left = Number(lines[1]!.match(/(\d+) earlier/)![1]);
   expect(lines.length - 2 + left).toBe(60);
-  expect(lines.at(-1)).toBe(`-# • running shell command: step number 59 ${"x".repeat(40)}`);
+  expect(lines.at(-1)).toBe(`-# • ${line("stepShell")}: step number 59 ${"x".repeat(40)}`);
   // The chat's machine, with a name of 63 characters, goes out of touch: its reason comes in the card's first line,
   // and the steps make room for it, so the card still fits Discord's 2000 characters.
   const machine = `attic-${"x".repeat(57)}`;
@@ -451,7 +452,7 @@ test("[PC19] Trail keeps every step as its own line; more than fits keeps the ne
   const away = await cardUntil(h, m.id, (t) => t.includes(machine));
   expect(away.split("\n")[0]).toMatch(new RegExp(`^-# working · \\d+s · ${machine} is off or offline`));
   expect(away.length).toBeLessThanOrEqual(2000);
-  expect(away.split("\n").at(-1)).toBe(`-# • running shell command: step number 59 ${"x".repeat(40)}`);
+  expect(away.split("\n").at(-1)).toBe(`-# • ${line("stepShell")}: step number 59 ${"x".repeat(40)}`);
   await h.sql`update chats set machine = ${h.t.machine} where id = ${dc!.id}`;
   go([{ text: "Done." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);

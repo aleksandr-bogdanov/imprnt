@@ -6,6 +6,8 @@ import type { Clock } from "../clock.ts";
 import { CLI, doneAll, onDone } from "../test-home.ts";
 import { openApps, startChats } from "./runtime.ts";
 import { chatHome, runUntil, type ChatHome } from "./test-chats.ts";
+import { line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 // Page 201's waits as the status card names them, and the Board's two warnings about waits.
 
@@ -97,8 +99,8 @@ test("[MS15][MS24][MS32] the reason is the first of the fixed list that holds, a
   expect((await h.card(one.id))!.text).toMatch(new RegExp(`^-# working · \\d+s · ${machine}`));
   expect((await h.card(two.id))!.text).toMatch(new RegExp(`^-# waiting · \\d+s · ${machine}`));
   // Withdraw is only for a message nobody took: the one the session has gets none.
-  expect((await h.card(one.id))!.buttons.map((b) => b.label)).toEqual(["Stop"]);
-  expect((await h.card(two.id))!.buttons.map((b) => b.label)).toEqual(["Withdraw"]);
+  expect((await h.card(one.id))!.buttons.map((b) => b.label)).toEqual([catalogLine("buttonStop")]);
+  expect((await h.card(two.id))!.buttons.map((b) => b.label)).toEqual([catalogLine("buttonWithdrawMessage")]);
   // attic back: what holds next shows, the earlier message for the second, the session for the first.
   sleep(false);
   await h.run(20, ["turn"]);
@@ -110,7 +112,7 @@ test("[MS15][MS24][MS32] the reason is the first of the fixed list that holds, a
   await h.run(11, ["turn"]);
   expect((await h.card(one.id))!.text).toMatch(new RegExp(`^-# working · [^·]+ · ${machine}`));
   expect((await h.card(two.id))!.text).toMatch(new RegExp(`^-# waiting · [^·]+ · ${machine}`));
-  expect((await h.card(two.id))!.buttons.map((b) => b.label)).toEqual(["Withdraw"]);
+  expect((await h.card(two.id))!.buttons.map((b) => b.label)).toEqual([catalogLine("buttonWithdrawMessage")]);
   sleep(false);
   writeFileSync(first, JSON.stringify([{ text: "Done." }]));
   await runUntil(h, two.id, (r) => r.delivered_at !== null);
@@ -123,7 +125,7 @@ test("[MS16] each limit speaks once per message, also after a restart: no second
   const m = h.discord.say(dc!.place, "111", "Hello?");
   await h.run(31);
   const card = (await h.card(m.id))!;
-  expect(card.text).toContain("starting the agent");
+  expect(card.text).toContain(catalogLine("waitUnknown"));
   // The posting side restarts: the card stays the one it was, and nothing is posted again.
   await h.stop();
   await h.start({ parts: { read: true, turns: false, post: true } });
@@ -138,7 +140,7 @@ test("[MS16] each limit speaks once per message, also after a restart: no second
   await h.start();
   await runUntil(h, m.id, (r) => r.started_at !== null);
   await h.run(11, ["turn"]);
-  expect((await h.card(m.id))!.text).toContain("the agent is thinking");
+  expect((await h.card(m.id))!.text).toContain(catalogLine("waitSessionHas"));
   writeFileSync(go, JSON.stringify([{ tool: "Bash", input: { command: "b" } }, { wait: join(h.t.root, "go2.json") }]));
   for (let i = 0; i < 300 && !(await h.sql`select 1 from cards where events @> '[{"name": "Bash", "input": {"command": "b"}}]'::jsonb`).length; i++) await Bun.sleep(10);
   await h.run(15, ["turn"]);
@@ -155,12 +157,12 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   await h.start({ parts: { read: true, turns: false, post: true } });
   const m = h.discord.say(dc!.place, "111", "Hello?");
   await h.run(62);
-  expect((await h.card(m.id))!.text).toContain("starting the agent");
+  expect((await h.card(m.id))!.text).toContain(catalogLine("waitUnknown"));
   expect((await warningsOf(h, "unknown-wait")).map((w) => w.what)).toEqual([{ key: "unknownWaitWhat", slots: { chat: "General" } }]);
   expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General", stamp: { key: "stampAcked" } } }]);
   const status = (await b.get("/")).text;
-  expect(status).toContain("Stuck message: a message in General is waiting for an unknown reason.");
-  expect(status).toContain("Slow reply: a message in General has waited longer than allowed for the session to take it.");
+  expect(status).toContain(catalogLine("unknownWaitWhat", { chat: "General" }));
+  expect(status).toContain(catalogLine("lateWhat", { chat: "General", stamp: catalogLine("stampAcked") }));
   // The session takes it, past its limit for started too: the same warning now names that stamp.
   await h.stop();
   const go = join(h.t.root, "go.json");
@@ -208,16 +210,16 @@ test("[MS24][MS32] a chat whose machine is out of touch says so on the card at o
   const card = (await h.card(m.id))!;
   expect(card.text).toMatch(/^-# waiting · [0-2]s · attic is off or offline\. I answer once attic is back$/);
   const row = await h.message(m.id);
-  expect(card.buttons).toEqual([{ label: "Withdraw", id: `withdraw:${row.id}` }]);
+  expect(card.buttons).toEqual([{ label: catalogLine("buttonWithdrawMessage"), id: `withdraw:${row.id}` }]);
   // Someone else's press does nothing; only they see a note.
   expect(await h.discord.press(card.id, "222", card.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
   for (let i = 0; i < 100 && !h.discord.followups.length; i++) await Bun.sleep(10);
-  expect(h.discord.followups).toEqual([{ content: "Only Mara Lind can answer this.", flags: 64, allowed_mentions: { parse: [] } }]);
+  expect(h.discord.followups).toEqual([{ content: catalogLine("questionNotYours", { person: "Mara Lind" }), flags: 64, allowed_mentions: { parse: [] } }]);
   expect((await h.message(m.id)).outcome).toBeNull();
   expect(await h.discord.press(card.id, "111", card.buttons[0]!.id)).toEqual({ answered: true, response: { type: 6 } });
   await h.run(2);
   expect((await h.message(m.id)).outcome).toBe("withdrawn");
-  expect((await h.card(m.id))!).toEqual({ id: card.id, text: "-# **Withdrawn.** The agent will not see this message.", buttons: [] });
+  expect((await h.card(m.id))!).toEqual({ id: card.id, text: `-# **Withdrawn.** ${catalogLine("cardWithdrawn")}`, buttons: [] });
   // A second message, deleted in Discord instead: the Hub never follows a delete, so it is answered once attic is back.
   const n = h.discord.say(away.place, "111", "Feed the cat");
   await h.run(2);
@@ -263,7 +265,7 @@ test("[MS32] a file that comes late for a withdrawn message never reaches the ag
   expect(row).toMatchObject({ files_missing: true, taken: false, acked_at: null });
   expect((await h.sql`select missed_by from files`)[0].missed_by).toBe(row.id);
   // Mara withdraws it; then the photo arrives, the engine is back, and she writes again.
-  const line = h.telegram.sent.find((x) => x.text.includes("is still downloading"))!;
+  const line = h.telegram.sent.find((x) => lineLike("lineFileMissing").test(x.text))!;
   h.telegram.press(501, line.message_id, 501, `withdraw:${row.id}`);
   await h.run(2);
   expect((await h.message(String(photo.message_id))).outcome).toBe("withdrawn");

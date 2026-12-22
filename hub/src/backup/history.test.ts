@@ -16,6 +16,7 @@ import { copyNow } from "./copy.ts";
 import { readRecovery } from "./keys.ts";
 import { archivedHistory, restoreWhole } from "./restore.ts";
 import { backupRig, failingOn, type BackupRig } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 const SLOW = 240_000;
@@ -77,7 +78,7 @@ releaseTest("[X25][BK03][BK16][BD57][GF18] old history leaves the live database 
   expect(page.text).toContain("Older history moved to the backups");
   expect(page.html).toContain('href="/backup"');
   const copy = await copyOf(r);
-  expect((await r.board.get(`/backup?copy=${copy}`)).text).toContain("View chat history");
+  expect((await r.board.get(`/backup?copy=${copy}`)).text).toContain(line("backupReadHistory"));
   const read = await r.board.get(`/backup?copy=${copy}&history=1`);
   expect(read.text).toContain("old <recipe>");
   expect(read.text).toContain("asked to reveal this");

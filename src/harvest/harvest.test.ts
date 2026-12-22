@@ -18,6 +18,7 @@ import { undo } from "../undo/undo.ts";
 import { finish } from "./finish.ts";
 import { start, type StartRequest } from "./start.ts";
 import { useHarvest, type Started } from "./test-harvest.ts";
+import { line } from "../text/catalog.ts";
 
 const k = useHarvest();
 const boiler = () => ({ text: plain("Boiler", `The boiler of ${MARA}.`), area: "life" });
@@ -316,7 +317,7 @@ test("[HV35][VC09] the joined result is checked as the copy holds it: a stray th
   saved(k.put(h, { notes: [boiler()] }));
   writeFileSync(join(h.tree, "wiki/life/boiler.md.bak"), "old copy");
   const f = k.bad(k.done(h));
-  expect(f.reasons[0]).toContain("boiler.md.bak is among the notes, but is not a note.");
+  expect(f.reasons[0]).toContain(line("notANote", { item: "boiler.md.bak" }));
   expect(k.state()).toBe(before);
 });
 

@@ -22,6 +22,8 @@ import { engineProgram, PROGRAM, programFolder, programRecord } from "./installe
 import { DEFAULT_PRESET, ENGINES, type Engine, type Preset } from "./presets.ts";
 import { engineVersion, oldestTried } from "./programs.ts";
 import { installFakeEngines } from "./test-engine.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 const SLOW = 90_000;
@@ -95,7 +97,7 @@ test("[IH16] the full install offers a missing used engine, waits for yes, then 
     say: (...lines) => { said.push(...lines); },
     ask: async q => {
       said.push(q);
-      if (q.includes("main machine of a new household")) return "main";
+      if (q.includes(line("installAsk"))) return "main";
       if (q.startsWith("install: install OpenCode")) { offered(); return new Promise<string>(resolve => { answer = resolve; }); }
       return null;
     },
@@ -106,7 +108,7 @@ test("[IH16] the full install offers a missing used engine, waits for yes, then 
   answer("yes");
   expect(await running).toBe(0);
   expect(runner.calls).toHaveLength(2);
-  expect(said).toContain(`OpenCode is installed on ${t.machine} and ready to use.`);
+  expect(said).toContain(line("engineInstallDone", { program: "OpenCode", machine: t.machine }));
   expect(await engineVersion(t.programs, t.clock, "opencode", t.home)).toBe("2.1.4");
   expect((await t.install()).said.join("\n")).not.toContain("install: install OpenCode");
 }, SLOW);
@@ -123,8 +125,8 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   await b.settings(); await b.settle();
   expect((await b.settings()).html).toContain('action="/engine-install"');
   const preview = await b.post("/engine-install", { ...body, answer: "preview" });
-  expect(preview.text).toContain("Only the Hub will use it");
-  expect(preview.text).toContain("Install");
+  expect(preview.text).toMatch(lineLike("engineInstallConfirm"));
+  expect(preview.text).toContain(line("engineInstallYes"));
   t.clock.advance(1000); await runtime.idle();
   expect(runner.calls).toHaveLength(0);
   expect((await b.post("/engine-install", { ...body, answer: "no" })).text).toContain("is not installed on");
@@ -133,7 +135,7 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   // GET and a cross-origin press cannot approve the offer.
   expect((await b.get("/engine-install?answer=yes")).status).toBe(404);
   expect((await b.post("/engine-install", { ...body, answer: "yes" }, { origin: "https://elsewhere.invalid", "sec-fetch-site": "cross-site" })).status).toBe(404);
-  expect((await b.post("/engine-install", { ...body, answer: "yes" })).text).toContain("Waiting to install");
+  expect((await b.post("/engine-install", { ...body, answer: "yes" })).text).toMatch(lineLike("engineInstallWaiting"));
   expect(runner.calls).toHaveLength(0);
   t.clock.advance(1000); await runtime.idle();
   expect(runner.calls).toHaveLength(2);
@@ -205,7 +207,7 @@ test("[IH16] an added machine offers at join and a Board yes is executed only by
   expect(joined.code).toBe(0);
   expect(joined.said.join("\n")).toContain("install: install Claude Code for the Hub account on attic?");
   expect(x.a.runner.ran).toHaveLength(0);
-  expect((await x.board.settings()).text).toContain("Claude Code is not installed on Loft");
+  expect((await x.board.settings()).text).toContain(`${line("restoreReasonTool", { tool: "Claude Code" })} on Loft`);
   const form = { machine: "attic", engine: "claude-code", answer: "yes" };
   await x.board.post("/engine-install", form);
   const mainRunner = installer(x.h.t, "claude-code");
@@ -215,7 +217,7 @@ test("[IH16] an added machine offers at join and a Board yes is executed only by
   await runEngineInstalls({ ...x.a, sql: x.attic.sql!, runner, platform: "linux" });
   expect(runner.calls).toHaveLength(2);
   expect(await engineVersion(x.a.programs, x.a.clock, "claude-code", x.a.home)).toBe("2.1.332");
-  expect((await x.board.settings()).text).not.toContain("Claude Code is not installed on Loft");
+  expect((await x.board.settings()).text).not.toContain(`${line("restoreReasonTool", { tool: "Claude Code" })} on Loft`);
 }, SLOW);
 
 test("[IH16] adding a preset checks its old program, a failed install stays marked and a fresh yes retries", async () => {
@@ -228,7 +230,7 @@ test("[IH16] adding a preset checks its old program, a failed install stays mark
   const saved = await b.post("/presets/add", { engine: CODEX.engine, model: CODEX.model, provider: CODEX.provider, effort: CODEX.effort, pays: CODEX.pays, version: readSettings(t.home.settings).version });
   expect(saved.status).toBe(200);
   await b.settle();
-  expect((await b.settings()).text).toContain(`Needs version 0.163.0 or newer on ${t.machine}`);
+  expect((await b.settings()).text).toContain(line("engineInstallOld", { version: "0.163.0", machine: t.machine }));
   const form = { machine: t.machine, engine: "codex", answer: "yes" };
   await b.post("/engine-install", form);
   await runEngineInstalls({ ...t, sql: h.sql, runner: installer(t, "codex", true), platform: "linux" });
@@ -287,7 +289,7 @@ setInterval(() => {}, 1000);
   for (let i = 0; i < 2; i++) {
     const page = await b.settings();
     expect(page.status).toBe(200);
-    expect(page.text).toContain("Could not check the version of");
+    expect(page.text).toMatch(lineLike("engineUnreadWhat"));
     expect(page.html).toContain('action="/engine-install"');
   }
   expect(readFileSync(calls, "utf8")).toBe("probe\n");
@@ -390,30 +392,7 @@ setInterval(() => {}, 1000);
   // The actual foreground install and process runner; external commands, vault transport and services are local fakes.
   const entry = join(t.root, "foreground.ts");
   const effects = join(t.root, "foreground-effects");
-  writeFileSync(entry, `
-import { appendFileSync } from "node:fs";
-import { install } from ${JSON.stringify(join(import.meta.dir, "../install.ts"))};
-import { seams } from ${JSON.stringify(CLI)};
-import { homeAt } from ${JSON.stringify(join(import.meta.dir, "../home.ts"))};
-import { systemClock } from ${JSON.stringify(join(import.meta.dir, "../clock.ts"))};
-import { fileLog } from ${JSON.stringify(join(import.meta.dir, "../log.ts"))};
-import { realRunner, runProgram } from ${JSON.stringify(join(import.meta.dir, "../runner.ts"))};
-const home = homeAt(${JSON.stringify(t.home.root)});
-const programs = ${JSON.stringify(t.programs)};
-const s = seams(programs);
-const services = s.services(home);
-const note = (text: string) => appendFileSync(${JSON.stringify(effects)}, text + "\\n");
-process.exit(await install({ home, programs, machine: ${JSON.stringify(t.machine)}, clock: systemClock,
-  platform: process.platform, log: fileLog(home, systemClock), runner: realRunner,
-  services: { ...services, start: async part => { note("start:" + part); return services.start(part); } },
-  vaultCopies: { fetchAll: async (machine, signal) => {
-    await runProgram(["curl"], { env: { HOME: programs.home, PATH: programs.path }, clock: systemClock, withinMs: 600_000, signal });
-    return { copied: [], failed: [] };
-  }, unsynced: async () => 0, lastSync: async () => null },
-  tailscale: s.tailscale, hub: { bun: process.execPath, cli: ${JSON.stringify(CLI)} },
-  say: (...lines) => lines.forEach(note), ask: async q => q.includes("main machine of a new household") ? ${JSON.stringify(x ? "added" : "main")} : q.startsWith("install: the main machine's Tailscale address") ? ${JSON.stringify(x ? `127.0.0.1:${x.board.port}` : null)} : q.startsWith("install: install OpenCode") ? "yes" : q.startsWith("install: voice notes are transcribed") ? ${JSON.stringify(stage === "voice" ? "parakeet" : null)} : q.includes("run these commands now") ? "yes" : null,
-}, ${JSON.stringify(stage === "join" ? undefined : stage)}));
-`);
+  writeFileSync(entry, `\nimport { appendFileSync } from "node:fs";\nimport { install } from ${JSON.stringify(join(import.meta.dir, "../install.ts"))};\nimport { seams } from ${JSON.stringify(CLI)};\nimport { homeAt } from ${JSON.stringify(join(import.meta.dir, "../home.ts"))};\nimport { systemClock } from ${JSON.stringify(join(import.meta.dir, "../clock.ts"))};\nimport { fileLog } from ${JSON.stringify(join(import.meta.dir, "../log.ts"))};\nimport { realRunner, runProgram } from ${JSON.stringify(join(import.meta.dir, "../runner.ts"))};\nconst home = homeAt(${JSON.stringify(t.home.root)});\nconst programs = ${JSON.stringify(t.programs)};\nconst s = seams(programs);\nconst services = s.services(home);\nconst note = (text: string) => appendFileSync(${JSON.stringify(effects)}, text + "\\n");\nprocess.exit(await install({ home, programs, machine: ${JSON.stringify(t.machine)}, clock: systemClock,\n  platform: process.platform, log: fileLog(home, systemClock), runner: realRunner,\n  services: { ...services, start: async part => { note("start:" + part); return services.start(part); } },\n  vaultCopies: { fetchAll: async (machine, signal) => {\n    await runProgram(["curl"], { env: { HOME: programs.home, PATH: programs.path }, clock: systemClock, withinMs: 600_000, signal });\n    return { copied: [], failed: [] };\n  }, unsynced: async () => 0, lastSync: async () => null },\n  tailscale: s.tailscale, hub: { bun: process.execPath, cli: ${JSON.stringify(CLI)} },\n  say: (...lines) => lines.forEach(note), ask: async q => q.includes("main machine of a new household") ? ${JSON.stringify(x ? "added" : "main")} : q.startsWith("install: the ${line("settingAddressDefault")}") ? ${JSON.stringify(x ? `127.0.0.1:${x.board.port}` : null)} : q.startsWith("install: install OpenCode") ? "yes" : q.startsWith("install: voice notes are transcribed") ? ${JSON.stringify(stage === "voice" ? "parakeet" : null)} : q.includes("run these commands now") ? "yes" : null,\n}, ${JSON.stringify(stage === "join" ? undefined : stage)}));\n`);
   const parent = Bun.spawn([process.execPath, entry], {
     cwd: t.root, env: { HOME: t.fakeHome, PATH: t.bin, TMPDIR: t.root, IMPRNT_HUB_FAKES: "1", IMPRNT_HUB_TEST_PORT: process.env.IMPRNT_HUB_TEST_PORT! },
     stdin: "ignore", stdout: "ignore", stderr: "pipe",
@@ -434,8 +413,8 @@ process.exit(await install({ home, programs, machine: ${JSON.stringify(t.machine
   for (let i = 0; i < 100 && ids().some(alive); i++) await Bun.sleep(10);
   expect(ids().some(alive)).toBe(false);
   const said = existsSync(effects) ? readFileSync(effects, "utf8") : "";
-  expect(said).not.toContain("the Hub is installed");
-  expect(said).not.toContain("install: nothing changed");
+  expect(said).not.toContain(line("installDone"));
+  expect(said).not.toContain(line("installNothingChanged"));
   if (stage === "join") {
     expect(said).not.toContain("start:");
     expect(said).not.toContain("joined the household");
@@ -471,7 +450,7 @@ setInterval(() => {}, 1000);
   });
   // Wait for this CLI's readiness line before contacting its chosen port.
   const ready = await Promise.race([(parent.stdout as ReadableStream<Uint8Array>).getReader().read(), Bun.sleep(5000).then(() => null)]);
-  expect(ready && new TextDecoder().decode(ready.value)).toContain("the Board answers");
+  expect(ready && new TextDecoder().decode(ready.value)).toMatch(lineLike("boardListening"));
   const page = await fetch(`http://127.0.0.1:${port}/settings`);
   expect(page.status).toBe(200);
   await page.text();
@@ -502,14 +481,14 @@ test("[IH16] an added machine periodically detects removed and restored programs
   t.clock.advance(30_000); await x.attic.runtime!.idle();
   expect(await problem()).toBe("engine-missing");
   const page = await x.board.settings();
-  expect(page.text).toContain("Claude Code is not installed on Attic");
+  expect(page.text).toContain(`${line("restoreReasonTool", { tool: "Claude Code" })} on Attic`);
   expect(page.html).toContain('action="/engine-install"');
-  expect((await x.board.post("/engine-install", { machine: "attic", engine: "claude-code", answer: "no" })).text).toContain("Claude Code is not installed on Attic");
+  expect((await x.board.post("/engine-install", { machine: "attic", engine: "claude-code", answer: "no" })).text).toContain(`${line("restoreReasonTool", { tool: "Claude Code" })} on Attic`);
   expect(x.ran.attic).toHaveLength(0);
   writeFileSync(program, original, { mode: 0o755 });
   t.clock.advance(60_000); await x.attic.runtime!.idle();
   expect(await problem()).toBeNull();
-  expect((await x.board.settings()).text).not.toContain("Claude Code is not installed on Attic");
+  expect((await x.board.settings()).text).not.toContain(`${line("restoreReasonTool", { tool: "Claude Code" })} on Attic`);
   expect(readSettings(t.home.settings).version).toBe(settings);
 }, SLOW);
 
@@ -527,7 +506,7 @@ setInterval(() => {}, 1000);
   for (let i = 0; i < 200 && !existsSync(calls); i++) await Bun.sleep(10);
   expect(existsSync(calls)).toBe(true);
   t.clock.advance(15_000); await b.settle();
-  expect((await b.settings()).text).toContain("Could not check the version of");
+  expect((await b.settings()).text).toMatch(lineLike("engineUnreadWhat"));
   // The fake download preserves the official installer's command lookup and failed-version fallback
   // (https://opencode.ai/v2/install, check_version), then places a fake replacement locally.
   const replacement = join(t.root, "replacement.ts");
@@ -626,7 +605,7 @@ for (const source of ["probe", "check"] as const) test(`[IH16] an older ${source
   rmSync(join(t.bin, "opencode"));
   const b = await testBoard(t);
   await b.settings(); await b.settle();
-  expect((await b.settings()).text).toContain("OpenCode is not installed");
+  expect((await b.settings()).text).toContain(line("restoreReasonTool", { tool: "OpenCode" }));
   const started = join(t.root, "old-probe-started");
   writeFileSync(join(t.bin, "opencode"), `#!${process.execPath}
 import { writeFileSync } from "node:fs";
@@ -646,7 +625,7 @@ setInterval(() => {}, 1000);
   await older;
   expect(await state()).toEqual({ problem: null, installing: "done" });
   expect(await h.sql`select 1 from warnings where machine = ${t.machine} and kind = 'engine-unread'`).toHaveLength(0);
-  expect((await b.get("/")).text).not.toContain("Could not check the version of");
+  expect((await b.get("/")).text).not.toMatch(lineLike("engineUnreadWhat"));
   expect((await b.settings()).html).not.toContain('action="/engine-install"');
   expect(await engineVersion(t.programs, t.clock, "opencode", t.home)).toBe("2.1.4");
 }, SLOW);
@@ -714,7 +693,7 @@ ${effect === "clear" ? 'console.log("2.1.4");' : 'process.exit(1);'}
   expect(await warnings()).toEqual(before);
   expect((await sql`select problem from engine_programs where machine = ${t.machine} and engine = 'opencode'`)[0].problem).toBe(effect === "raise" ? null : "engine-missing");
   const status = (await b.get("/")).text;
-  expect(status).not.toContain("Could not check the version of");
+  expect(status).not.toMatch(lineLike("engineUnreadWhat"));
   if (effect === "clear") expect(status).toContain("OpenCode 1.0.0");
   // A fresh full check still reconciles warnings normally.
   expect((await runCheck(t)).recorded).toBe(true);

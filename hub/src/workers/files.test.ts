@@ -21,6 +21,7 @@ import { ADMIN_LOGIN, DATABASE_NAME } from "../home.ts";
 import { connect } from "../store/postgres.ts";
 import { stopWorker } from "./workers.ts";
 import { markerGone, TURN_MARKER } from "../engines/process-tree.ts";
+import { line as catalogLine } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 240_000;
@@ -117,7 +118,7 @@ test("[WK32] a worker on another machine makes a file: once it ends the file is 
   expect(basename(f.placed)).toBe("soups.pdf");
   expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
   const report = await reportOf(x.h.sql, w);
-  expect(report.text).toBe(`Made the PDF.\n\nFiles from worker ${w.name}, now in this chat's folder: ${f.placed}`);
+  expect(report.text).toBe(`Made the PDF.\n\n${catalogLine("workerFiles", { name: w.name, files: f.placed })}`);
   // The worker's own folder on the attic is gone.
   const call = x.a.engines.calls().find((c) => c.stdin.includes(WORKER))!;
   expect(existsSync(call.cwd)).toBe(false);
@@ -138,7 +139,7 @@ test("[WK32] a worker on the main machine makes a file for a chat on the added m
   const [f] = await x.h.sql`select * from worker_files where worker = ${w.id}`;
   expect(f.placed.startsWith(join(x.a.home.files, String(loft.id)))).toBe(true);
   expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
-  expect((await reportOf(x.h.sql, w)).text).toBe(`Planned.\n\nFiles from worker ${w.name}, now in this chat's folder: ${f.placed}`);
+  expect((await reportOf(x.h.sql, w)).text).toBe(`Planned.\n\n${catalogLine("workerFiles", { name: w.name, files: f.placed })}`);
 }, SLOW);
 
 test("[WK32] a hand-over to a main machine that does not answer holds up nothing else on the worker's machine: it gives up at its deadline, is tried again, and the report comes once the file is there", async () => {
@@ -168,7 +169,7 @@ test("[WK32] a hand-over to a main machine that does not answer holds up nothing
   expect(await x.until(async () => !!(await reportOf(x.h.sql, first)), 150)).toBe(true);
   const [f] = await x.h.sql`select * from worker_files where worker = ${first.id}`;
   expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
-  expect((await reportOf(x.h.sql, first)).text).toBe(`First done.\n\nFiles from worker ${first.name}, now in this chat's folder: ${f.placed}`);
+  expect((await reportOf(x.h.sql, first)).text).toBe(`First done.\n\n${catalogLine("workerFiles", { name: first.name, files: f.placed })}`);
 }, SLOW);
 
 test("[WK35][WK33] a worker on another machine stopped on the Board: its file is copied to the chat's folder, the report names where and that its own folder is kept 7 days, then it is removed", async () => {
@@ -191,7 +192,7 @@ test("[WK35][WK33] a worker on another machine stopped on the Board: its file is
   expect(f.placed.startsWith(join(x.h.t.home.files, String(recipes.id)))).toBe(true);
   const until = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", dateStyle: "medium", timeStyle: "short" }).format(new Date(after.keep_until));
   expect(new Date(after.keep_until).getTime() - new Date(after.ended_at).getTime()).toBe(7 * 86_400_000);
-  expect((await reportOf(x.h.sql, w)).text).toBe(`Worker ${w.name} was stopped on the Board before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed.\n\nFiles from worker ${w.name}, now in this chat's folder: ${f.placed}. Its own folder on attic is kept until ${until}.`);
+  expect((await reportOf(x.h.sql, w)).text).toBe(`${catalogLine("workerStoppedBoard", { name: w.name })}\n\n${catalogLine("workerFilesKept", { name: w.name, files: f.placed, machine: "attic", date: until })}`);
   const own = join(x.a.work, after.folder);
   expect(existsSync(join(own, "output", "half.txt"))).toBe(true);
   expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
@@ -231,7 +232,7 @@ test("[WK20] a worker cut off, its Hub gone with it, ends as failed once its eng
   expect(after.state).toBe("failed");
   const [f] = await h.sql`select * from worker_files where worker = ${w.id}`;
   expect(readFileSync(f.placed, "utf8")).toBe("half done\n");
-  expect((await reportOf(h.sql, w)).text).toContain(`Worker recipes-moss failed before it finished, so it has no result: its session was interrupted and there is nobody to ask whether it should go on.`);
+  expect((await reportOf(h.sql, w)).text).toContain(`Worker recipes-moss failed before it finished, so it has no result: ${catalogLine("workerWhyInterrupted")}.`);
   // Never rerun, nor carried on: no engine ran it again, and no cut-off question was asked.
   expect(h.t.engines.calls().filter((c) => c.stdin.includes(WORKER))).toEqual([]);
   expect(await h.sql`select * from questions where kind = 'cut-off'`).toEqual([]);
@@ -252,7 +253,7 @@ test("[WK36][WK26] while its plan is used up a worker runs on its person's fallb
   const w = (await workers(h.sql))[0];
   expect(w.ran_on).toBe(presetId(KEYED));
   expect(w.preset).toBe(presetId(OPUS));
-  const line = `Worker ${w.name} runs on OpenCode qwen/qwen3-coder, because the plan for Claude is used up.`;
+  const line = catalogLine("workerFallback", { name: w.name, fallback: "OpenCode qwen/qwen3-coder", provider: "Claude" });
   expect(await until(h, () => read(h, recipes.place).includes(line), 10)).toBe(true);
   expect(read(h, recipes.place).filter((l) => l === line)).toHaveLength(1);
   expect(h.t.engines.calls().filter((c) => promptOf(h, c).includes(WORKER)).map((c) => c.engine)).toEqual(["opencode"]);
@@ -282,7 +283,7 @@ test("[WK32] a worker's files in folders inside its output folder reach its chat
   const call = h.t.engines.calls().find((c) => c.stdin.includes(WORKER))!;
   expect(existsSync(call.cwd)).toBe(false);
   for (const f of files) expect(readFileSync(f.placed, "utf8")).toBe("written by the engine\n");
-  expect((await reportOf(h.sql, w)).text).toBe(`Charted.\n\nFiles from worker ${w.name}, now in this chat's folder: ${files[0].placed}, ${files[1].placed}`);
+  expect((await reportOf(h.sql, w)).text).toBe(`Charted.\n\n${catalogLine("workerFiles", { name: w.name, files: `${files[0].placed}, ${files[1].placed}` })}`);
 }, SLOW);
 
 test("[WK32] a file staged on the main machine for a chat whose added machine is away keeps the worker's own folder until it is in the chat's folder; once the chat runs on the main machine, the staged copy is where it is", async () => {
@@ -310,7 +311,7 @@ test("[WK32] a file staged on the main machine for a chat whose added machine is
   const [g] = await x.h.sql`select * from worker_files where worker = ${w.id}`;
   expect(g.placed).toBe(f.at_main);
   expect(readFileSync(g.placed, "utf8")).toBe("written by the engine\n");
-  expect((await reportOf(x.h.sql, w)).text).toBe(`Planned.\n\nFiles from worker ${w.name}, now in this chat's folder: ${g.placed}`);
+  expect((await reportOf(x.h.sql, w)).text).toBe(`Planned.\n\n${catalogLine("workerFiles", { name: w.name, files: g.placed })}`);
 }, SLOW);
 
 test("[WK14][WK35] with Finished helpers off, a stopped worker's own folder stays also after the Failed helper files kept time, and its file is in the chat's folder", async () => {
@@ -484,7 +485,7 @@ test("[WK20] a worker whose engine outlived its Hub is cut off by the next Hub's
   expect(running(pid)).toBe(false);
   const after = (await h.sql`select state, reason from workers where id = ${w.id}`)[0];
   expect(after.state).toBe("failed");
-  expect(after.reason).toBe("its session was interrupted and there is nobody to ask whether it should go on");
+  expect(after.reason).toBe(catalogLine("workerWhyInterrupted"));
   expect((await h.sql`select stopped_at from jobs where id = ${job.id}`)[0].stopped_at).not.toBeNull();
 }, SLOW);
 
@@ -520,7 +521,7 @@ test("[WK32][WK09] a worker on another machine hands over an output file larger 
   rmSync(f.placed);
   const w = (await workers(x.h.sql))[0];
   expect(await x.until(async () => !!(await reportOf(x.h.sql, w)), 60)).toBe(true);
-  expect((await reportOf(x.h.sql, w)).text).toBe(`Scanned.\n\nFiles from worker ${w.name}, now in this chat's folder: ${f.placed}`);
+  expect((await reportOf(x.h.sql, w)).text).toBe(`Scanned.\n\n${catalogLine("workerFiles", { name: w.name, files: f.placed })}`);
 }, SLOW);
 
 test("[WK32] a copy a worker's own machine wrote into its chat's folder is removed when its claim fails in the store, and the hand-over is tried again", async () => {
@@ -673,7 +674,7 @@ test("[WK27][CH23][CH28] a delete erases a worker's conversation its record alon
   await h.run(10);
   expect((await h.sql`select 1 from chats where id = ${recipes.id}`).length).toBe(1);
   expect(existsSync(join(projects, "session-loft.jsonl"))).toBe(true);
-  const waits = "Recipes is not fully deleted yet: waiting for its agent's saved conversation on loft.";
+  const waits = catalogLine("lineDeleteWaits", { name: "Recipes", list: catalogLine("partSessionOn", { machine: "loft" }) });
   expect(await until(h, () => read(h, mara.discord!.place).includes(waits), 10)).toBe(true);
   const loft = await otherMachine(h, "loft");
   for (let i = 0; i < 60 && (await h.sql`select 1 from chats where id = ${recipes.id}`).length; i++) await loft.run(1);

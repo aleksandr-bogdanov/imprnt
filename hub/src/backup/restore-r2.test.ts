@@ -16,6 +16,7 @@ import { copyNow } from "./copy.ts";
 import { readRecovery } from "./keys.ts";
 import { restoreWhole } from "./restore.ts";
 import { backupRig, pausing } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 async function until(check: () => boolean): Promise<void> {
@@ -54,7 +55,7 @@ releaseTest("[BK16][BK17] main recovery closes added-machine admission, waits fo
       if (part === "board") duringStop.push(await asJob(remote, job, new AbortController(), async () => "admitted during shutdown", () => r.h.t.clock.now()));
     } };
     const whole = { ...r.deps, machine: null, recovery: readRecovery(r.h.t.home)!, address: "127.0.0.1", services };
-    expect(await restoreWhole(whole)).toMatchObject({ ok: false, step: "stopping the machine's programs" });
+    expect(await restoreWhole(whole)).toMatchObject({ ok: false, step: line("restoreStepStop") });
     expect(duringStop).toEqual([null]);
     expect(existsSync(note)).toBe(false);
     expect(stopped).toBe(false);

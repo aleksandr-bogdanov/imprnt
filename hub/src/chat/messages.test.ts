@@ -13,6 +13,8 @@ import { testBoard } from "../board/test-board.ts";
 import { chatHome, OPUS, type ChatHome } from "./test-chats.ts";
 import { stamp } from "./turns.ts";
 import { DEFAULT_PRESET, presetId } from "../engines/presets.ts";
+import { line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -99,7 +101,7 @@ test("[MS05] only the Hub writes a stamp: each is written once and only after th
   expect(await refused(h.sql`update messages set delivered_at = ${h.t.clock.now()} where id = ${late.id}`)).toContain("check constraint");
   // The Hub's MCP server, the one an engine is handed, has no tool that writes a stamp, and refuses one by name.
   expect((answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }) as any).result.tools.map((t: any) => t.name)).toEqual(["ask", "sync", "send_file", "chat_new", "chat_archive", "chat_reopen", "chat_rename", "chat_compact", "chat_harvest", "chat_reconnect", "chat_delete", "chat_retry", "chat_change", "hub_worker", "hub_message", "hub_council", "hub_secret"]);
-  expect((answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "stamp", arguments: { message: late.id, stamp: "delivered" } } }) as any).error.message).toBe("stamp is not a tool of the Hub.");
+  expect((answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "stamp", arguments: { message: late.id, stamp: "delivered" } } }) as any).error.message).toBe(catalogLine("mcpUnknownTool", { tool: "stamp" }));
   expect((await h.message("x1")).delivered_at).toBeNull();
 }, SLOW);
 
@@ -151,8 +153,8 @@ test("[MS02][X15] a stranger writing to the bot gets no answer and reaches no ch
   expect(alarm).toBeGreaterThan(-1);
   expect(alarm).toBeLessThan(board.indexOf("received twice"));
   // Every person is told, whoever added whom: no admin among them (X15).
-  expect((await h.said("discord", mara!.place))).toEqual(["-# **Alarm:** Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
-  expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
+  expect((await h.said("discord", mara!.place))).toEqual([`-# **Alarm:** ${catalogLine("lineStranger", { platform: "Discord", name: "Night Visitor" })}`]);
+  expect((await h.said("telegram", 502))).toEqual([`Alarm: ${catalogLine("lineStranger", { platform: "Discord", name: "Night Visitor" })}`]);
   // A second attempt is logged too, and the alarm already raised adds no line.
   h.discord.say(mara!.place, "999", "hello again");
   // The channel had no message of a person's lately, so it is read at the slow pace.
@@ -260,7 +262,7 @@ test("[MS11][MS12] a fresh session first reads the last 24 hours and at least th
   h.discord.say(general!.place, "111", "What did I ask?");
   await h.run(2);
   const [first] = prompts(h);
-  expect(first).toContain("[The chat's recent history, oldest first:]");
+  expect(first).toContain(catalogLine("agentHistory"));
   // The last 30 messages, though most are 3 days old: the 2 recent ones and the newest 28 old ones.
   for (let i = 12; i < 40; i++) expect(first).toContain(`] old note ${i}\n`);
   expect(first).not.toContain("old note 11\n");
@@ -268,13 +270,13 @@ test("[MS11][MS12] a fresh session first reads the last 24 hours and at least th
   expect(first).toContain("] recent question\n[you, 2026-11-30 07:00] answer to recent question");
   expect(first).toContain("[Mara Lind, 2026-11-30 08:00, got no answer] missed question");
   expect(first!.indexOf("old note 12")).toBeLessThan(first!.indexOf("recent question"));
-  expect(first!.trimEnd().endsWith("[The new message, from Mara Lind:]\nWhat did I ask?")).toBe(true);
+  expect(first!.trimEnd().endsWith(`${catalogLine("agentNew", { sender: "Mara Lind" })}\nWhat did I ask?`)).toBe(true);
   h.discord.say(general!.place, "111", "And then?");
   await h.run(2);
   const calls = h.t.engines.calls();
   const session = (await h.sql`select session from chats where id = ${general!.id}`)[0].session;
   expect(calls[1]!.args.slice(-2)).toEqual(["--resume", session]);
-  expect(calls[1]!.stdin).not.toContain("recent history");
+  expect(calls[1]!.stdin).not.toContain(catalogLine("agentHistory"));
 }, SLOW);
 
 test("[MS11] on Codex and on OpenCode too, a chat's next turn goes on with the conversation its engine named, and only a fresh one reads the history", async () => {
@@ -342,7 +344,7 @@ test("[MS31] reply to a photo older than the history and ask about it: the agent
   h.telegram.say(501, 501, "How long does it bake?", { replyTo: photo.message_id });
   await h.run(3);
   const last = prompts(h).at(-1)!;
-  expect(last).not.toContain("recent history");
+  expect(last).not.toContain(catalogLine("agentHistory"));
   const [file] = await h.sql`select path from files`;
   expect(last).toContain(`[a reply to Mara Lind, 2026-11-23 18:00: Grandma's pie recipe]\n[photo photo-${photo.message_id}.jpg: ${file.path}]`);
   // A reply to the agent's own answer names the agent.
@@ -408,15 +410,15 @@ test("[MS31][MS30] a file of a reply's original that has not come within the fil
   await h.run(59);
   expect(h.t.engines.calls()).toEqual([]);
   await h.run(3);
-  expect(prompts(h)[0]).toContain("[a reply to Mara Lind, 2026-10-02 12:00: The tent's packing list]\n[file list.pdf not downloaded yet. It comes with a later message.]");
-  expect((await h.said("discord", dc!.place)).filter((p) => p.includes("is still downloading")).length).toBe(1);
+  expect(prompts(h)[0]).toContain(catalogLine("agentFileMissing", { kind: "a reply to Mara Lind, 2026-10-02 12:00: The tent's packing list]\n[file", name: "list.pdf" }));
+  expect((await h.said("discord", dc!.place)).filter((p) => lineLike("lineFileMissing").test(p)).length).toBe(1);
   h.discord.fileFails(before.attachments[0]!.id, 0);
   await h.run(61);
-  expect((await h.said("discord", dc!.place)).at(-1)).toBe("-# the file has arrived. It goes with your next message.");
+  expect((await h.said("discord", dc!.place)).at(-1)).toBe(catalogLine("lineFileArrived", { kind: "-# the file" }));
   h.discord.say(dc!.place, "111", "and now?");
   await h.run(3);
   const [file] = await h.sql`select path from files`;
-  expect(prompts(h)[1]).toContain(`[file list.pdf from an earlier message, downloaded late: ${file.path}]`);
+  expect(prompts(h)[1]).toContain(catalogLine("agentLateFile", { kind: "file", name: "list.pdf", path: file.path }));
 }, SLOW);
 
 test("[MS26] every attached file reaches the chat, whatever it is: a voice note, a photo, a file sent as a file, a sticker, a live photo's still and video, on Telegram and on Discord, and a Discord forward's and sticker's files", async () => {
@@ -442,7 +444,7 @@ test("[MS26] every attached file reaches the chat, whatever it is: a voice note,
   ].sort());
   for (const f of files) expect(readFileSync(f.path, "utf8")).toStartWith("bytes of ");
   const read = prompts(h).join("\n");
-  for (const f of files) expect(read).toContain(`[${f.kind === "voice" ? "voice note" : f.kind} ${f.name}: ${f.path}]`);
+  for (const f of files) expect(read).toContain(`[${f.kind === "voice" ? catalogLine("agentKindVoice") : f.kind} ${f.name}: ${f.path}]`);
   expect(read).toContain("grandma's cake");
 }, SLOW);
 
@@ -480,19 +482,19 @@ test("[MS30] send a photo whose download fails, then a text: nothing is answered
   expect(h.t.engines.calls()).toEqual([]);
   await h.run(3);
   expect((await h.message(String(photo.message_id))).files_missing).toBe(true);
-  expect(prompts(h)[0]).toContain(`[photo photo-${photo.message_id}.jpg not downloaded yet. It comes with a later message.]`);
+  expect(prompts(h)[0]).toContain(catalogLine("agentFileMissing", { kind: "photo", name: `photo-${photo.message_id}.jpg` }));
   expect(prompts(h)[1]).toContain("is it ripe?");
-  expect((await h.said("telegram", 501))[0]).toBe("the photo is still downloading, so your message went without it.");
-  expect((await h.said("telegram", 501)).filter((p) => p.includes("is still downloading")).length).toBe(1);
+  expect((await h.said("telegram", 501))[0]).toBe(catalogLine("lineFileMissing", { kind: catalogLine("kindPhoto") }));
+  expect((await h.said("telegram", 501)).filter((p) => lineLike("lineFileMissing").test(p)).length).toBe(1);
   // The download works at the next try.
   h.telegram.files.get(`photo-${photo.message_id}`)!.fail = 0;
   await h.run(61);
-  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
+  expect((await h.said("telegram", 501)).at(-1)).toBe(catalogLine("lineFileArrived", { kind: catalogLine("kindPhoto") }));
   expect(h.t.engines.calls().length).toBe(2);
   h.telegram.say(501, 501, "and now?");
   await h.run(3);
   const [file] = await h.sql`select path from files`;
-  expect(prompts(h)[2]).toContain(`[photo photo-${photo.message_id}.jpg from an earlier message, downloaded late: ${file.path}]`);
+  expect(prompts(h)[2]).toContain(catalogLine("agentLateFile", { kind: "photo", name: `photo-${photo.message_id}.jpg`, path: file.path }));
 }, SLOW);
 
 test("[MS30][MS25] a late photo taken by a turn its login refused stays that message's: its retry once the login works brings it again", async () => {
@@ -505,7 +507,7 @@ test("[MS30][MS25] a late photo taken by a turn its login refused stays that mes
   expect((await h.message(String(photo.message_id))).files_missing).toBe(true);
   h.telegram.files.get(`photo-${photo.message_id}`)!.fail = 0;
   await h.run(61);
-  expect((await h.said("telegram", 501)).at(-1)).toBe("the photo has arrived. It goes with your next message.");
+  expect((await h.said("telegram", 501)).at(-1)).toBe(catalogLine("lineFileArrived", { kind: catalogLine("kindPhoto") }));
   const late = `[photo photo-${photo.message_id}.jpg from an earlier message, downloaded late: `;
   // The engine takes the prompt, then its login is refused: the message waits for the login (MS25).
   h.script({ steps: [{ refuse: { claude: "authentication_failed" } }] });
@@ -535,7 +537,7 @@ test("[MS02][MS30] a late photo waits for its owner's next message; another pers
   h.discord.fileFails(photo.attachments[0]!.id, 0);
   await h.run(61);
   const [file] = await h.sql`select path from files where path is not null`;
-  const late = `[photo plant.jpg from an earlier message, downloaded late: ${file.path}]`;
+  const late = catalogLine("agentLateFile", { kind: "photo", name: "plant.jpg", path: file.path });
   const foreign = h.discord.say(kitchen.place, "222", "what's for dinner?");
   await h.run(3);
   expect(await h.message(foreign.id)).toBeUndefined();
@@ -609,7 +611,7 @@ test("[MS30] the file wait decides only when the message goes on: a download slo
   done();
   await h.run(2);
   expect((await h.sql`select tries, saved_at from files where name = 'big.mov'`)[0]).toMatchObject({ tries: 1 });
-  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# the file has arrived. It goes with your next message.");
+  expect((await h.said("discord", general!.place)).at(-1)).toBe(catalogLine("lineFileArrived", { kind: "-# the file" }));
   // A download that fails, then its address expires: the next try reads the message for a new one, and it comes.
   const late = h.discord.say(general!.place, "111", "the plan", { files: [{ name: "plan.pdf", type: "application/pdf", fail: 1 }] });
   await h.run(2);
@@ -719,7 +721,7 @@ test("[MS27] when the main machine comes back, each chat's messages sent meanwhi
   await h.run(2);
   const stored = await h.sql`select platform_id from messages where chat = ${fresh.id} order by id` as { platform_id: string }[];
   expect(stored.map((r) => r.platform_id)).toEqual(many.map((m) => m.id));
-  expect((await h.said("telegram", 502))).toEqual(["The Hub was down from 2026-11-30 09:00 to 2026-12-01 15:00. Telegram messages you sent between 2026-11-30 09:00 and 2026-11-30 15:00 may be lost, so send them again."]);
+  expect((await h.said("telegram", 502))).toEqual([catalogLine("lineOutage", { start: "2026-11-30 09:00", end: "2026-12-01 15:00", lost: "2026-11-30 15:00" })]);
   // Only people on Telegram are told.
   expect((await h.said("discord", general!.place)).every((p) => !p.includes("was down"))).toBe(true);
 }, SLOW);
@@ -777,8 +779,8 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
   await h.start();
   h.discord.say(dc!.place, "111", "the link?");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["The link:", "-# Too long for one message, so here it is as a file.", "That is it."]);
-  expect(h.discord.postedFiles(dc!.place)).toEqual([{ name: "answer.txt", text: link, caption: "-# Too long for one message, so here it is as a file." }]);
+  expect((await h.said("discord", dc!.place))).toEqual(["The link:", `-# ${catalogLine("lineAsFile")}`, "That is it."]);
+  expect(h.discord.postedFiles(dc!.place)).toEqual([{ name: "answer.txt", text: link, caption: `-# ${catalogLine("lineAsFile")}` }]);
   // The answer's own post, whether the turn's status card was first posted before it or after it.
   const lastPost = async () => {
     const cards = new Set((await h.sql`select platform_id from cards` as { platform_id: string | null }[]).map((r) => r.platform_id));
@@ -814,7 +816,7 @@ test("[MS18][MS28] what cannot fit a post unchanged goes as a file with one line
   h.telegram.say(501, 501, "and?");
   await h.run(3);
   const line = (await lastPost());
-  expect(line).toMatchObject({ text: "the agent said nothing. Ask again." });
+  expect(line).toMatchObject({ text: catalogLine("lineEmptyAnswer") });
   expect(line.entities).toBeUndefined();
 }, SLOW);
 
@@ -825,7 +827,7 @@ test("[MS19] an empty answer becomes a line that says so", async () => {
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent said nothing. Ask again."]);
+  expect((await h.said("discord", dc!.place))).toEqual([`-# ${catalogLine("lineEmptyAnswer")}`]);
   expect((await h.message(m.id)).delivered_at).not.toBeNull();
 }, SLOW);
 
@@ -837,7 +839,7 @@ test("[MS04][CT09] an engine that exits without a completion stamps neither acke
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect((await h.said("discord", dc!.place))).toEqual(["Claude Code stopped part way: the agent stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on."]);
+  expect((await h.said("discord", dc!.place))).toEqual([catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeEngine"), effects: catalogLine("cutNoAction") })]);
   const row = await h.message(m.id);
   expect(stampsOf(row).map((x) => x !== null)).toEqual([true, false, false, false, false]);
   expect(h.t.engines.calls().length).toBe(1);
@@ -854,7 +856,7 @@ for (const preset of [
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect(await h.said("discord", dc!.place)).toEqual(["-# the agent said nothing. Ask again."]);
+  expect(await h.said("discord", dc!.place)).toEqual([`-# ${catalogLine("lineEmptyAnswer")}`]);
   expect(stampsOf(await h.message(m.id)).map((x) => x !== null)).toEqual([true, true, false, false, false]);
   expect(h.t.engines.calls()).toHaveLength(1);
 }, SLOW);
@@ -890,7 +892,7 @@ releaseTest("[MS21] after 5 failed tries one line tells the person in their entr
   h.discord.failing = { status: 403, times: 1000, message: "Missing Permissions", channel: recipes.place };
   h.discord.say(recipes.place, "111", "soup?");
   await h.run(30 + 60 + 120 + 240 + 6);
-  expect((await h.said("discord", general!.place))).toEqual(["-# An answer in recipes is stuck: 403 Missing Permissions. Still trying."]);
+  expect((await h.said("discord", general!.place))).toEqual([`-# ${catalogLine("lineNotDelivered", { chat: "recipes", cause: "403 Missing Permissions" })}`]);
   const [post] = await h.sql`select tries from posts where chat = ${recipes.id} and kind = 'answer'`;
   expect(post.tries).toBe(5);
   await h.run(480);
@@ -901,7 +903,7 @@ releaseTest("[MS21] after 5 failed tries one line tells the person in their entr
   h.discord.failing = { status: 502, times: 1000, message: "Bad Gateway", channel: garden.place };
   h.discord.say(garden.place, "111", "frost tonight?");
   await h.run(30 + 60 + 120 + 240 + 6);
-  expect((await h.said("discord", general!.place)).at(-1)).toBe("-# An answer in garden may show twice: 502 Bad Gateway.");
+  expect((await h.said("discord", general!.place)).at(-1)).toBe(`-# ${catalogLine("lineMaybeLanded", { chat: "garden", cause: "502 Bad Gateway" })}`);
 }, SLOW);
 
 test("[MS22] parts arrive in order, and nothing overtakes a part not delivered yet", async () => {
@@ -942,7 +944,7 @@ test("[MS18][MS23] a Hub line longer than one post is stored in parts that each 
   const first = words.findIndex((p) => p.startsWith("recipes starts fresh from this summary:") && p.includes("Point 0:"));
   expect(first).toBe(0);
   const second = words.findIndex((p, i) => i > 0 && p.startsWith("recipes starts fresh from this summary:"));
-  expect(words.slice(0, second).join("\n")).toBe(`recipes starts fresh from this summary:\n${handover}`);
+  expect(words.slice(0, second).join("\n")).toBe(catalogLine("lineHandover", { chat: "recipes", handover: handover }));
   // A line longer than a post ends between its words.
   expect(words[second]).toBe("recipes starts fresh from this summary:");
   expect(words.slice(second + 1).join(" ")).toBe(oneLine);
@@ -956,16 +958,16 @@ test("[MS20][MS22][MS33] a post the platform refuses for its own form is tried n
   await h.sql`insert into posts (chat, kind, text, stored_at, next_try_at) values (${dc!.id}, 'lineHandover', ${"x ".repeat(1300)}, ${at}, ${at}), (${dc!.id}, 'lineCompacted', 'compacted', ${at}, ${at})`;
   await h.start();
   await h.run(3);
-  expect(await h.said("discord", dc!.place)).toEqual(["compacted", "-# A Hub message could not be posted here."]);
+  expect(await h.said("discord", dc!.place)).toEqual(["compacted", `-# ${catalogLine("linePostRefused")}`]);
   const [refused] = await h.sql`select tries, cause, refused_at, delivered_at from posts where kind = 'lineHandover'`;
   expect([refused.tries, refused.cause, refused.refused_at !== null, refused.delivered_at]).toEqual([1, "400 Invalid Form Body", true, null]);
   await h.run(1000);
   expect((await h.sql`select tries from posts where kind = 'lineHandover'`)[0].tries).toBe(1);
-  expect(await h.said("discord", dc!.place)).toEqual(["compacted", "-# A Hub message could not be posted here."]);
+  expect(await h.said("discord", dc!.place)).toEqual(["compacted", `-# ${catalogLine("linePostRefused")}`]);
   // The line refused in its turn is logged and tried no more, and no line follows it.
   await h.sql`insert into posts (chat, kind, text, stored_at, next_try_at) values (${dc!.id}, 'linePostRefused', ${"y ".repeat(1300)}, ${h.t.clock.now()}, ${h.t.clock.now()})`;
   await h.run(1000);
-  expect(await h.said("discord", dc!.place)).toEqual(["compacted", "-# A Hub message could not be posted here."]);
+  expect(await h.said("discord", dc!.place)).toEqual(["compacted", `-# ${catalogLine("linePostRefused")}`]);
   expect((await h.sql`select tries, refused_at from posts where kind = 'linePostRefused' order by id` as any[]).map((p) => [p.tries, p.refused_at !== null])).toEqual([[0, false], [1, true]]);
   expect(await h.sql`select 1 from posts where delivered_at is null and refused_at is null`).toHaveLength(0);
   expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was rejected as invalid and will not be retried/g)).toHaveLength(2);
@@ -979,8 +981,8 @@ test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold le
   h.discord.say(dc!.place, "111", "hi");
   h.telegram.say(501, 501, "hi");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# the agent said nothing. Ask again."]);
-  expect((await h.said("telegram", 501))).toEqual(["the agent said nothing. Ask again."]);
+  expect((await h.said("discord", dc!.place))).toEqual([`-# ${catalogLine("lineEmptyAnswer")}`]);
+  expect((await h.said("telegram", 501))).toEqual([catalogLine("lineEmptyAnswer")]);
   h.discord.say(dc!.place, "777", "who are you");
   await h.run(2);
   expect((await h.said("discord", dc!.place)).at(-1)).toStartWith("-# **Alarm:** Someone outside the household wrote to the bot");
@@ -1024,9 +1026,9 @@ test("[X26] quiet hours and important line types are set per person on the Board
   const page = (await b.settings()).text;
   expect(page).toContain("Mara Lind");
   expect(page).toContain("Sam Okafor");
-  expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved");
-  expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain("Saved");
-  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours need a start and end time");
+  expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain(catalogLine("settingsSaved"));
+  expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain(catalogLine("settingsSaved"));
+  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain(catalogLine("badQuiet"));
   h.script({ steps: [{ text: "Yes, at ten." }] });
   await h.start();
   // Each person asks in their own chat; Mara also has a stranger alarm and background work.
@@ -1040,12 +1042,12 @@ test("[X26] quiet hours and important line types are set per person on the Board
   await storeBackground(h.sql, mara!.id, "Write the weekly report", h.t.clock.now());
   await h.run(3);
   expect((await h.said("discord", mara!.place))).toEqual(["Yes, at ten."]);
-  expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: user666. They got no answer.", "For Sam: the bins go out tonight."]);
+  expect((await h.said("telegram", 502))).toEqual([`Alarm: ${catalogLine("lineStranger", { platform: "Discord", name: "user666" })}`, "For Sam: the bins go out tonight."]);
   h.t.clock.advance(5 * 60_000);
   await h.run(2);
   expect((await h.said("discord", mara!.place))).toEqual([
     "Yes, at ten.",
-    "-# **Alarm:** Someone outside the household wrote to the bot on Discord: user666. They got no answer.",
+    `-# **Alarm:** ${catalogLine("lineStranger", { platform: "Discord", name: "user666" })}`,
     "The weekly report.",
   ]);
 }, SLOW);
@@ -1083,7 +1085,7 @@ test("[X40] General gets only what needs the person and cannot wait: a warning t
   expect((await warningsOf(h, "engine-missing")).length).toBe(1);
   expect((await h.said("telegram", 501))).toEqual(["answered on opus"]);
   // A line that can wait is refused at the door to General.
-  await expect(toGeneral(h.sql, {}, mara, "lineFileMissing", { kind: "the photo" }, h.t.clock.now())).rejects.toThrow("stays on the Board");
+  await expect(toGeneral(h.sql, {}, mara, "lineFileMissing", { kind: catalogLine("kindPhoto") }, h.t.clock.now())).rejects.toThrow("stays on the Board");
   h.telegram.say(-100777, 999, "let me in");
   await h.run(3);
   expect((await h.said("telegram", 501)).at(-1)).toStartWith("Alarm: Someone outside the household wrote to the bot on Telegram");

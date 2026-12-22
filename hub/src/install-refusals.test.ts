@@ -7,6 +7,8 @@ import { realRunner } from "./runner.ts";
 import { FakeTailscale } from "./tailscale.ts";
 import { CLI, doneAll, testHome } from "./test-home.ts";
 import { refreshGrafana } from "./machines/test-refresh.ts";
+import { line } from "./text/catalog.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll);
 
@@ -26,7 +28,7 @@ test(`[IH24][GF01] a refresh's ${stage} manual command reaches the Board and cle
   if (stage === "database") writeFileSync(join(t.bin, "git-annex"), annex, { mode: 0o755 });
   else renameSync(join(t.bin, "docker-off"), join(t.bin, "docker"));
   expect(await run()).toBe(0);
-  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} in Terminal`);
+  expect((await b.get("/")).text.split(line("historyHeading"))[0]).not.toContain(`Run ${command} in Terminal`);
 }, 90_000);
 
 for (const stage of ["database", "grafana"] as const) for (const how of ["by hand", "by the install"] as const)
@@ -48,7 +50,7 @@ test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at
   expect(await install({ ...t, runner, platform: how === "by hand" ? "linux" : "darwin", hub: { bun: process.execPath, cli: CLI }, say: () => {},
     ask: async q => q.includes("main machine") ? "main" : "yes" }, stage)).toBe(0);
   expect(ran.some(c => c[0] === "brew")).toBe(how === "by the install");
-  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} in Terminal`);
+  expect((await b.get("/")).text.split(line("historyHeading"))[0]).not.toContain(`Run ${command} in Terminal`);
 }, 90_000);
 
 test("[GF01][IH24] a failed Docker install warns and continues to repair and the model key question, then ends saying that part failed", async () => {
@@ -56,11 +58,11 @@ test("[GF01][IH24] a failed Docker install warns and continues to repair and the
   const said: string[] = [], started: string[] = [], asked: string[] = [];
   const code = await install({ ...t, platform: "darwin", hub: { bun: process.execPath, cli: CLI },
     services: { ...t.services, start: async part => { started.push(part); return t.services.start(part); } },
-    say: (...lines) => said.push(...lines), ask: async q => { asked.push(q); return q.includes("main machine") ? "main" : q.includes("Charts need Docker") ? "yes" : null; },
+    say: (...lines) => said.push(...lines), ask: async q => { asked.push(q); return q.includes("main machine") ? "main" : lineLike("grafanaNoDockerCli").test(q) ? "yes" : null; },
   });
   expect(code).toBe(2);
   expect(said.join(" ")).toContain("brew install --cask docker failed");
-  expect(said).toContain("install: the rest is in place, but the parts that failed above were not set up. Run the install again once they are fixed.");
+  expect(said).toContain(line("installPartly"));
   expect(said.join(" ")).not.toMatch(/nothing changed|the Hub is installed on this machine/);
   expect(started).toContain("repair");
   expect(asked.some(q => q.includes("OpenRouter"))).toBe(true);

@@ -9,6 +9,7 @@ import { doneAll, onDone, testHome, CLI } from "../test-home.ts";
 import { publishSettings, fetchSettings } from "../machines/settings-copy.ts";
 import { superPass } from "../repair/runtime.ts";
 import { SETTING_KEYS, allowed, readSettings, saveSettings, underSettingsLock } from "./settings.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -75,7 +76,7 @@ test("[BD46] installer waits for the Board settings lock and refuses its stale e
   } finally { release(); await boardSave; await installing; }
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(20);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(60);
-  expect(words.join("\n")).toContain("someone else changed these settings while this page was open");
+  expect(words.join("\n")).toContain(line("settingsStale"));
 }, 60_000);
 
 
@@ -112,7 +113,7 @@ test("[BD46] voice and Backup saves wait for the settings lock and refuse stale 
       expect(finished).toBe(false);
       expect((await observer`select 1 from pg_stat_activity where wait_event = 'advisory' and query like '%imprnt-hub-settings%'`).length).toBeGreaterThan(0);
     } finally { release(); await held; await saving; }
-    expect(words.join("\n")).toContain("someone else changed these settings while this page was open");
+    expect(words.join("\n")).toContain(line("settingsStale"));
     expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
     expect(readSettings(t.home.settings).settings.backupDailyKeep).not.toBe(17);
   }

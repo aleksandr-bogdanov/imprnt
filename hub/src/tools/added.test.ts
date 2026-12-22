@@ -8,6 +8,8 @@ import { ProxySession } from "./test-proxy.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { readTokens, signedIn, startSignIn, toolOf } from "./logins.ts";
 import { FakeAuth, FakeTool } from "./test-tool.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 // A tool login reaches every chat of its person on every machine (LG29): a chat on an added machine runs its turn
 // there, and its engine reaches the tool through the Hub's proxy on that machine, with the login the main machine keeps.
@@ -28,7 +30,7 @@ test("[LG29] a chat on an added machine reaches its person's tool through the pr
   const read = readSettings(x.h.t.home.settings);
   const { link } = await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
   const back = await auth.signIn(link);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   const token = readTokens(x.h.t.home, x.mara.id, "tasks")!.access;
   // Discord chats are private to their person (CH02), so Sam writes in Mara's shared Telegram group.
   const c = await x.h.chat(x.mara.id, "telegram", "Loft");
@@ -37,7 +39,7 @@ test("[LG29] a chat on an added machine reaches its person's tool through the pr
   await x.h.sql`insert into accounts (platform, account, person) values ('telegram', '501', ${x.mara.id}), ('telegram', '502', ${(await x.h.person("Sam Okafor", {})).id})`;
   const bySam = String(x.h.telegram.say(Number(c.place), 502, "what are Mara's tasks?").message_id);
   expect(await x.until(async () => (await x.h.message(bySam))?.delivered_at != null)).toBe(true);
-  expect((await x.h.message(bySam)).answer).toContain("only works for the owner of this chat");
+  expect((await x.h.message(bySam)).answer).toMatch(lineLike("toolNotYours"));
   const byMara = String(x.h.telegram.say(Number(c.place), 501, "what are my tasks?").message_id);
   expect(await x.until(async () => (await x.h.message(byMara))?.delivered_at != null)).toBe(true);
   expect((await x.h.message(byMara)).answer).toBe("tasks of mara@example.test: water the plants");
@@ -63,7 +65,7 @@ test("[LG29][SE10] an added machine whose settings copy names the tool's old add
   const read = readSettings(x.h.t.home.settings);
   const { link } = await startSignIn(x.h.sql, x.h.t.home, read, x.h.t.machine, x.h.t.clock, toolOf(read.agents, x.mara.id, "tasks")!);
   const back = await auth.signIn(link);
-  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe("tasks is signed in. You can close this page.");
+  expect(String(await signedIn(x.h.sql, x.h.t.home, read, x.h.t.clock, back.searchParams.get("state")!, back.searchParams.get("code")))).toBe(line("toolSignedIn", { tool: "tasks" }));
   const login = async () => (await x.h.sql`select state, version from tool_logins`).map((r: any) => `${r.state} ${r.version}`);
   const before = await login();
   // A turn of Mara's chat on the attic, whose proxy runs there with the attic's own settings copy.
@@ -83,7 +85,7 @@ test("[LG29][SE10] an added machine whose settings copy names the tool's old add
     return s;
   };
   await turn();
-  expect(await proxy().call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await proxy().call()).toEqual({ text: line("toolNeedsLogin", { tool: "tasks" }), error: true });
   // Nothing reached the old address with a token, and the login is as it was: neither broken nor retired.
   expect(old.calls.filter((r) => r.token !== null).length).toBe(0);
   expect(await login()).toEqual(before);

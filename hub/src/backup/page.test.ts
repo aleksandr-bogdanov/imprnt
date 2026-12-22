@@ -83,11 +83,11 @@ test("[BK18] the destination is picked from a list of the Hub's own remotes and 
   mkdirSync(join(r.h.t.fakeHome, ".config", "rclone"), { recursive: true });
   writeFileSync(join(r.h.t.fakeHome, ".config", "rclone", "rclone.conf"), "[personal]\ntype = local\n");
   const page = await r.board.get("/backup", CLOSE);
-  expect(page.text).toContain("No backups set up yet.");
+  expect(page.text).toContain(line("noBackups"));
   expect(page.html).toContain(`name="destination" value="testdest"`);
   expect(page.html).not.toContain("personal");
   expect(page.html).not.toMatch(/<input[^>]*type="text"/);
-  expect((await r.board.post("/backup/setup", { destination: "personal" }, CLOSE)).text).toContain("That location is not in the list.");
+  expect((await r.board.post("/backup/setup", { destination: "personal" }, CLOSE)).text).toContain(line("backupNotListed"));
   let wrongHits = 0;
   const wrong = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch() { wrongHits++; return new Response("wrong"); } });
   onDone(async () => { await wrong.stop(true); });
@@ -103,7 +103,7 @@ test("[BK18] the destination is picked from a list of the Hub's own remotes and 
   expect((await yandexDone(r, `http://127.0.0.1:${wrong.port}/?state=test-state&code=from-yandex`)).text).toContain(line("backupYandexSent"));
   expect(wrongHits).toBe(0);
   const shown = await pageUntil(r, (text) => text.includes(line("backupYandexDone")));
-  expect(shown.text).toContain("Yandex Disk is connected. Choose it to start using it.");
+  expect(shown.text).toContain(line("backupYandexDone"));
   expect(shown.html).toContain(`name="destination" value="yandex"`);
   expect(readFileSync(join(r.h.t.home.root, "backup", "rclone.conf"), "utf8").includes(`token = {"access_token":"ya-from-yandex","token_type":"OAuth"}`)).toBe(true);
 }, SLOW);
@@ -140,7 +140,7 @@ releaseTest("[BK20][BK39][BK40] one press installs the tools it needs before any
   expect(done.text.includes(recovery.split("\n")[1]!)).toBe(true);
   const page = await b.get("/backup", CLOSE);
   expect(page.text.includes(recovery.split("\n")[1]!)).toBe(false);
-  expect(page.text.includes("Show recovery key")).toBe(true);
+  expect(page.text.includes(line("backupShowRecovery"))).toBe(true);
   const again = await b.post("/backup/recovery", {}, CLOSE);
   expect(again.html.includes(`<textarea readonly rows="12" cols="80">${recovery.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")}</textarea>`)).toBe(true);
   // An added machine with none of the tools gets them with its first copy.
@@ -201,8 +201,8 @@ test("[BK21] a failed setup stays on the page with its Retry, which presses it a
   const r = await backupRig({ setUp: false });
   addSections(r.h.t.home, new Map([["deaddest", "[deaddest]\ntype = alias\nremote = nowhere:\n"]]));
   const failed = await r.board.post("/backup/setup", { destination: "deaddest" }, CLOSE);
-  expect(failed.text).toContain("Could not set up backup: the backup location could not be reached");
-  const said = `${r.h.t.machine} · setup: the backup location could not be reached (failed 1 times`;
+  expect(failed.text).toContain(line("backupSetUpFailed", { reason: line("backupReasonUnreachable") }));
+  const said = `${r.h.t.machine} · setup: ${line("backupReasonUnreachable")} (failed 1 times`;
   const page = await r.board.get("/backup", CLOSE);
   expect(page.text).toContain(said);
   localRemote(r.h.t, "deaddest", join(r.h.t.root, "alive"));
@@ -216,7 +216,7 @@ test("[BK06][BK12][BK08] the page says the counts it keeps and when both copies 
   const r = await backupRig();
   await r.person("Mara Lind", "4242");
   let page = await r.board.get("/backup", CLOSE);
-  expect(page.text).toContain("Keeps the latest 365 daily backups and 12 full backups.");
+  expect(page.text).toContain(line("backupKeeps", { daily: "365", full: "12" }));
   expect(page.text).not.toContain("Both copies are off");
   for (const k of SETTING_KEYS.filter((k) => SETTINGS[k].where === "backup")) {
     expect(page.text).toContain(line(SETTINGS[k].label));
@@ -225,8 +225,8 @@ test("[BK06][BK12][BK08] the page says the counts it keeps and when both copies 
   // The two copies and Back up secrets are switches: a box not ticked is off.
   for (const k of ["backupDaily", "backupFull", "backupSecrets"]) expect(page.html).toMatch(new RegExp(`<input type="checkbox" id="${k}" name="${k}" value="on"`));
   page = await r.board.post("/backup/settings", { version: versionOf(page.html), backupDailyKeep: "30", backupFullKeep: "6" }, CLOSE);
-  expect(page.text).toContain("Daily and full backups are both off, so nothing is backed up.");
-  expect(page.text).toContain("Keeps the latest 30 daily backups and 6 full backups.");
+  expect(page.text).toContain(line("backupBothOff"));
+  expect(page.text).toContain(line("backupKeeps", { daily: "30", full: "6" }));
   // With both off, the daily time asks nothing.
   r.h.t.clock.advance(2 * 86_400_000);
   await tick(r);
@@ -242,7 +242,7 @@ releaseTest("[BK21] a failed action stays on the page with its Retry until someo
   setting(r.h, { backupFull: "off" });
   const undo = refusing(join(r.h.t.home.root, "backup", "keys", "notes"), 0);
   expect((await copyNow(r.deps)).daily).toBe("failed");
-  const said = `${r.h.t.machine} · daily backup: the backup could not be saved (failed 1 times, last at 30 Nov 2026 at 09:00)`;
+  const said = `${r.h.t.machine} · daily backup: ${line("backupReasonCopy")} (failed 1 times, last at 30 Nov 2026 at 09:00)`;
   const shown = await r.board.get("/backup", CLOSE);
   expect(shown.text).toContain(`${said} Retry`);
   const first = attemptOn(shown.html, r.h.t.machine, "daily")!;
@@ -254,7 +254,7 @@ releaseTest("[BK21] a failed action stays on the page with its Retry until someo
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);
   later();
-  const now = `${r.h.t.machine} · daily backup: the backup could not be saved (failed 1 times, last at 30 Nov 2026 at 09:02)`;
+  const now = `${r.h.t.machine} · daily backup: ${line("backupReasonCopy")} (failed 1 times, last at 30 Nov 2026 at 09:02)`;
   expect((await r.board.post("/backup/retry", { machine: r.h.t.machine, work: "daily", attempt: first }, CLOSE)).text).toContain(now);
   const pressed = await r.board.post("/backup/retry", { machine: r.h.t.machine, work: "daily", attempt: attemptOn((await r.board.get("/backup", CLOSE)).html, r.h.t.machine, "daily")! }, CLOSE);
   expect(pressed.text).not.toContain(now);
@@ -264,16 +264,16 @@ releaseTest("[BK21] a failed action stays on the page with its Retry until someo
   const again = refusing(join(r.h.t.home.root, "backup", "keys", "notes"), 0);
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("daily backup: the backup could not be saved (failed 1 times");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(`daily backup: ${line("backupReasonCopy")} (failed 1 times`);
   again();
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);
-  expect((await r.board.get("/backup", CLOSE)).text).not.toContain("daily backup: the backup could not be saved");
+  expect((await r.board.get("/backup", CLOSE)).text).not.toContain(`daily backup: ${line("backupReasonCopy")}`);
   // Each morning: a good copy of every archive of every machine, and the copies kept.
   await checkArchives(r.deps);
   const morning = (await r.board.get("/backup", CLOSE)).text;
-  expect(morning).toContain(`${r.h.t.machine}: notes and chats last backed up 30 Nov 2026 at 09:04.`);
-  expect(morning).toContain(`Keeping ${(await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n} daily and 0 full backups.`);
+  expect(morning).toContain(line("backupBothCopies", { machine: r.h.t.machine, time: "30 Nov 2026 at 09:04" }));
+  expect(morning).toContain(line("backupCopiesKept", { daily: (await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n, full: "0" }));
 }, SLOW);
 
 releaseTest("[BK22][BK35] a new destination runs beside the old one until it has a good copy of every archive from every machine, then the old one stops and keeps its copies; one that does not answer keeps the switch waiting", async () => {
@@ -287,23 +287,23 @@ releaseTest("[BK22][BK35] a new destination runs beside the old one until it has
   const fresh = join(r.h.t.root, "fresh");
   localRemote(r.h.t, "newdest", fresh);
   const picked = await r.board.post("/backup/setup", { destination: "newdest" }, CLOSE);
-  expect(picked.text.includes("Switching to newdest: waiting for the first complete backup of every archive. testdest stays active until then.")).toBe(true);
+  expect(picked.text.includes(line("backupSwitching", { new: "newdest", old: "testdest" }))).toBe(true);
   r.h.t.clock.advance(86_400_000);
   await tick(r, attic.deps);
   await copyNow(r.deps);
   await checkArchives(r.deps);
   await tick(r);
   // The attic has no copy at the new destination yet: the old one keeps running.
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Switching to newdest");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(line("chatsSwitchingTo", { setup: "newdest" }));
   await copyNow(attic.deps);
   await checkArchives(r.deps);
   // The attic's last run held its unsent shared changes in the notes archive too: the switch waits for those as well.
   await r.h.sql`update backup_runs set run = run || 'n' where machine = 'attic'`;
   await tick(r);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Switching to newdest");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(line("chatsSwitchingTo", { setup: "newdest" }));
   await r.h.sql`update backup_runs set run = left(run, -1) where machine = 'attic'`;
   await tick(r);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Switched to newdest. testdest is no longer used, though its existing backups remain there.");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(line("backupSwitched", { new: "newdest", old: "testdest" }));
   // The recovery file now opens the new destination first.
   expect(readRecovery(r.h.t.home)!.match(/^destination: (.+)$/m)![1]).toBe("newdest:imprnt-hub-backup");
   const old = snapshotsAt(r.deps, r.dest, "notes").length;
@@ -324,7 +324,7 @@ releaseTest("[BK22][BK35] a new destination runs beside the old one until it has
   await checkArchives(r.deps);
   await tick(r);
   expect(snapshotsAt(r.deps, fresh, "notes", r.h.t.machine).length).toBe(1);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Switching to deaddest: waiting for the first complete backup of every archive. newdest stays active until then.");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(line("backupSwitching", { new: "deaddest", old: "newdest" }));
   expect(existsSync(join(dead, "imprnt-hub-backup", "notes"))).toBe(true);
 }, SLOW);
 
@@ -360,8 +360,8 @@ releaseTest("[BK21] a failed restore of a file, on this machine or another, and 
   await r.board.post("/backup/restore", { copy: String(await copyOf(r.h.t.machine, "notes")), file: note }, CLOSE);
   await r.board.post("/backup/restore", { copy: String(await copyOf("attic", "chats")), file: join(voice, "note.ogg") }, CLOSE);
   await tick(r, attic.deps);
-  const ours = `${r.h.t.machine} · file restore: the file could not be restored (failed 1 times`;
-  const theirs = "Attic · file restore: the file could not be restored (failed 1 times";
+  const ours = `${r.h.t.machine} · file restore: ${line("backupReasonRestore")} (failed 1 times`;
+  const theirs = `Attic · file restore: ${line("backupReasonRestore")} (failed 1 times`;
   await r.board.get("/backup", CLOSE);
   const page = await r.board.get("/backup", CLOSE);
   expect(page.text).toContain(ours);
@@ -371,7 +371,7 @@ releaseTest("[BK21] a failed restore of a file, on this machine or another, and 
   rmSync(voice);
   expect((await r.board.post("/backup/retry", { machine: r.h.t.machine, work: "restore", attempt: attemptOn(page.html, r.h.t.machine, "restore")! }, CLOSE)).text).toContain(line("backupRestoredName"));
   expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n");
-  expect((await r.board.post("/backup/retry", { machine: "attic", work: "restore", attempt: attemptOn(page.html, "attic", "restore")! }, CLOSE)).text).toContain("Attic will restore the file within a minute.");
+  expect((await r.board.post("/backup/retry", { machine: "attic", work: "restore", attempt: attemptOn(page.html, "attic", "restore")! }, CLOSE)).text).toContain(line("backupRestoreAsked", { machine: "Attic" }));
   await tick(r, attic.deps);
   expect(readFileSync(join(voice, "note.ogg"), "utf8")).toBe("voice note on the attic");
   const after = (await r.board.get("/backup", CLOSE)).text;
@@ -385,7 +385,7 @@ releaseTest("[BK21] a failed restore of a file, on this machine or another, and 
   await r.board.post("/backup/yandex", {}, CLOSE);
   await pageUntil(r, (_t, html) => html.includes(`href="/backup/yandex/auth"`));
   await yandexDone(r, `http://127.0.0.1:${wrong.port}/?state=test-state&error=access_denied`);
-  const denied = `${r.h.t.machine} · Yandex Disk sign-in: sign-in did not finish (failed 1 times`;
+  const denied = `${r.h.t.machine} · ${line("backupActionYandex")}: ${line("backupReasonYandex")} (failed 1 times`;
   await r.board.get("/backup", CLOSE);
   const refreshed = await r.board.get("/backup", CLOSE);
   expect(refreshed.text).toContain(denied);
@@ -413,7 +413,7 @@ releaseTest("[BK22] the switch waits for one whole run of every machine: a notes
   await r.h.sql`update backup_ticks set notes = true, chats = true, settings = true`;
   await checkArchives(r.deps, true);
   await tick(r);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Switching to newdest");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain(line("chatsSwitchingTo", { setup: "newdest" }));
   // One run with both: it switches.
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);

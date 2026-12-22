@@ -10,6 +10,7 @@ import { openApps } from "../chat/runtime.ts";
 import { copyNow } from "./copy.ts";
 import { archivedHistory } from "./restore.ts";
 import { backupRig } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 240_000;
@@ -101,7 +102,7 @@ test("[X25][AP15] an approval survives a failed final edit until the current dec
   expect(await s.r.h.sql`select 1 from questions where id = ${id}`).toHaveLength(1);
   await keepQuestions(s.qdeps, s.chat.id);
   expect(s.r.h.discord.buttons(platform)).toEqual([]);
-  expect(s.r.h.discord.messages.find((m) => m.id === platform)!.content).toContain("Approved");
+  expect(s.r.h.discord.messages.find((m) => m.id === platform)!.content).toContain(line("leadApproved"));
   await s.copy();
   expect(await s.r.h.sql`select 1 from questions where id = ${id}`).toHaveLength(0);
 }, SLOW);

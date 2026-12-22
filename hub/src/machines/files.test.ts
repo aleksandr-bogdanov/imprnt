@@ -69,7 +69,7 @@ test("[IH10][VN32] the added machine writes a copy only inside its home: a files
   expect(await x.until(async () => { const r = await x.h.message(m.id); return r?.delivered_at != null || r?.outcome != null; }, 90)).toBe(true);
   expect(readdirSync(outside)).toEqual([]);
   expect(await delivered(x, m.id)).toBe(true);
-  expect(x.a.engines.calls()[0]!.stdin).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
+  expect(x.a.engines.calls()[0]!.stdin).toContain(line("agentFileMissing", { kind: "photo", name: "plant.jpg" }));
   expect((await x.h.sql`select copy_path, told_missing from files`)[0]).toEqual({ copy_path: null, told_missing: true });
   // With a files folder of its own, every place the next copy could go holds a link to outside: none is followed.
   rmSync(x.a.home.files);
@@ -96,7 +96,7 @@ test("[IH10][PC30][MS30] Stop ends a turn whose copy stalls, and the turn ends s
   x.a.engines.script({ steps: [{ text: "A fine plant." }] });
   const m = x.h.discord.say(loft.place, "111", "look", { files: [{ name: "plant.jpg", type: "image/jpeg", bytes: "the plant" }] });
   expect(await x.until(async () => (await x.h.sql`select 1 from jobs where chat = ${loft.id} and kind = 'file' and stopped_at is null`).length > 0, 10)).toBe(true);
-  expect((await x.board.post(`/chats/${loft.id}/stop`, {})).text).toContain("Stopping the current reply.");
+  expect((await x.board.post(`/chats/${loft.id}/stop`, {})).text).toContain(line("chatStopSent"));
   expect(await x.until(async () => (await x.h.message(m.id))?.outcome === "stopped", 5)).toBe(true);
   expect((await x.h.sql`select count(*)::int as n from jobs where chat = ${loft.id} and stopped_at is null`)[0].n).toBe(0);
   expect(x.a.engines.calls()).toEqual([]);
@@ -105,8 +105,8 @@ test("[IH10][PC30][MS30] Stop ends a turn whose copy stalls, and the turn ends s
   expect(await x.until(async () => (await x.h.sql`select 1 from jobs where chat = ${loft.id} and kind = 'file' and stopped_at is null`).length > 0, 10)).toBe(true);
   expect(await x.until(async () => (await x.h.sql`select 1 from jobs where chat = ${loft.id} and kind = 'file' and stopped_at is null`).length === 0, 70)).toBe(true);
   expect(await delivered(x, next.id)).toBe(true);
-  expect(x.a.engines.calls().at(-1)!.stdin).toContain("[photo fern.jpg not downloaded yet. It comes with a later message.]");
-  expect(said(x, loft.place)).toContain("the photo is still downloading, so your message went without it.");
+  expect(x.a.engines.calls().at(-1)!.stdin).toContain(line("agentFileMissing", { kind: "photo", name: "fern.jpg" }));
+  expect(said(x, loft.place)).toContain(line("lineFileMissing", { kind: "the photo" }));
 }, SLOW);
 
 test("[IH10][MS30][VN16] a copy that failed is tried again in the background, and once here goes with the person's next message", async () => {
@@ -118,22 +118,22 @@ test("[IH10][MS30][VN16] a copy that failed is tried again in the background, an
   x.a.engines.script({ steps: [{ text: "Not seen yet." }] });
   const m = x.h.discord.say(loft.place, "111", "look", { files: [{ name: "plant.jpg", type: "image/jpeg", bytes: "the plant" }] });
   expect(await delivered(x, m.id)).toBe(true);
-  expect(x.a.engines.calls()[0]!.stdin).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
+  expect(x.a.engines.calls()[0]!.stdin).toContain(line("agentFileMissing", { kind: "photo", name: "plant.jpg" }));
   const row = (await x.h.sql`select f.told_missing, f.copy_path, f.copy_cause, f.copy_next_try_at, w.platform_id from files f join messages w on w.id = f.missed_by`)[0];
   expect(row).toMatchObject({ told_missing: true, copy_path: null, platform_id: m.id });
   // The shown cause is the fixed line for a refusing machine, never the Board's own words (X03).
   expect(row.copy_cause).toBe(line("copyUnavailable"));
   expect(row.copy_next_try_at).not.toBeNull();
-  expect(said(x, loft.place)).toContain("the photo is still downloading, so your message went without it.");
+  expect(said(x, loft.place)).toContain(line("lineFileMissing", { kind: "the photo" }));
   // The Board answers again: the copy comes at its next try, and the person is told it goes with their next message.
   boardFor(x, real);
   expect(await x.until(async () => (await x.h.sql`select copy_path from files`)[0].copy_path !== null, 70)).toBe(true);
-  expect(await x.until(() => said(x, loft.place).includes("the photo has arrived. It goes with your next message."), 5)).toBe(true);
+  expect(await x.until(() => said(x, loft.place).includes(line("lineFileArrived", { kind: "the photo" })), 5)).toBe(true);
   const [f] = await x.h.sql`select id, copy_path from files`;
   x.a.engines.script({ steps: [{ text: "Now I see it." }] });
   const next = x.h.discord.say(loft.place, "111", "and now?");
   expect(await delivered(x, next.id)).toBe(true);
-  expect(x.a.engines.calls().at(-1)!.stdin).toContain(`[photo plant.jpg from an earlier message, downloaded late: ${f.copy_path}]`);
+  expect(x.a.engines.calls().at(-1)!.stdin).toContain(line("agentLateFile", { kind: "photo", name: "plant.jpg", path: f.copy_path }));
   expect((await x.h.sql`select w.platform_id from files f join messages w on w.id = f.went_with where f.id = ${f.id}`)[0].platform_id).toBe(next.id);
 }, SLOW);
 
@@ -184,10 +184,10 @@ test("[IH10][MS30] a file the main machine saves late, for a chat on the added m
     await x.attic.chats?.idle(["turn"]);
     await Bun.sleep(20);
   }
-  expect(x.a.engines.calls()[0]!.stdin).toContain("[photo plant.jpg not downloaded yet. It comes with a later message.]");
+  expect(x.a.engines.calls()[0]!.stdin).toContain(line("agentFileMissing", { kind: "photo", name: "plant.jpg" }));
   release();
   expect(await x.until(async () => (await x.h.sql`select copy_path from files`)[0].copy_path !== null, 10)).toBe(true);
-  const arrived = "the photo has arrived. It goes with your next message.";
+  const arrived = line("lineFileArrived", { kind: "the photo" });
   expect(await x.until(() => said(x, loft.place).includes(arrived), 5)).toBe(true);
   await x.run(3);
   expect(said(x, loft.place).split(arrived).length - 1).toBe(1);
@@ -195,5 +195,5 @@ test("[IH10][MS30] a file the main machine saves late, for a chat on the added m
   x.a.engines.script({ steps: [{ text: "Now I see it." }] });
   const next = x.h.discord.say(loft.place, "111", "and now?");
   expect(await delivered(x, next.id)).toBe(true);
-  expect(x.a.engines.calls().at(-1)!.stdin).toContain(`[photo plant.jpg from an earlier message, downloaded late: ${f.copy_path}]`);
+  expect(x.a.engines.calls().at(-1)!.stdin).toContain(line("agentLateFile", { kind: "photo", name: "plant.jpg", path: f.copy_path }));
 }, SLOW);

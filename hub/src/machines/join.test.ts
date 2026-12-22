@@ -15,6 +15,8 @@ import { readSettings, saveSettings } from "../settings/settings.ts";
 import { machineLogin } from "../home.ts";
 import { FakeVaultCopies } from "./vault-copies.ts";
 import { twoMachines } from "./test-machines.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -37,11 +39,11 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
     expect(await joinAs("admin", "4".repeat(64))).toEqual({ state: "refused" });
     return await x.yes("Attic upstairs").then(() => "");
   }]);
-  expect(r.said).toContain("install: the main machine's Tailscale address, with a colon and its Board's port after it when that is not the usual one:");
-  expect(r.said).toContain(`install: attic asked to join. Press Yes for it on the Board at 127.0.0.1:${x.board.port}, then press Enter here:`);
+  expect(r.said).toContain(line("installMainAddress"));
+  expect(r.said).toContain(line("installWaitingForYes", { machine: "attic", main: `127.0.0.1:${x.board.port}` }));
   expect(asked).toContain("attic wants to join Name Approve");
   expect(r.code).toBe(0);
-  expect(r.said).toContain(`install: attic joined the household at 127.0.0.1:${x.board.port}. It has the settings and 1 vault copies, and runs its own chats.`);
+  expect(r.said).toContain(line("installJoined", { machine: "attic", main: `127.0.0.1:${x.board.port}`, vaults: "1" }));
   // Its own login and password file, and its key's hash in the store, never the key itself.
   const key = readFileSync(join(x.a.home.root, "key"), "utf8").trim();
   expect(statSync(join(x.a.home.root, "key")).mode & 0o777).toBe(0o600);
@@ -65,7 +67,7 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
   expect((await x.h.sql`select count(*)::int as n from machines where lower(machine) = 'attic'`)[0].n).toBe(1);
   // The name can be changed on the Board later; the machine's own name stays what its chats hold.
   const renamed = await x.board.post("/machines/name", { machine: "attic", name: "Loft" });
-  expect(renamed.text).toContain("Renamed to Loft");
+  expect(renamed.text).toContain(line("machineRenamed", { machine: "Loft" }));
   expect((await x.h.sql`select machine, name from machines where machine = 'attic'`)[0]).toEqual({ machine: "attic", name: "Loft" });
 }, SLOW);
 
@@ -73,7 +75,7 @@ test("[IH22] an added machine whose request gets no Yes does not join: no login,
   const x = await twoMachines();
   const r = await x.join(["added", `127.0.0.1:${x.board.port}`]);
   expect(r.code).toBe(2);
-  expect(r.said.at(-1)).toBe("install: attic is not joined: it waits for the Yes on the Board. Run the install again after the Yes.");
+  expect(r.said.at(-1)).toBe(line("installNotJoined", { machine: "attic" }));
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0]).toEqual({ state: "asking" });
   expect((await x.h.sql`select 1 from pg_roles where rolname = 'hub_attic'`).length).toBe(0);
   expect(existsSync(x.a.home.settings)).toBe(false);
@@ -104,7 +106,7 @@ test("[IH06][IH12] a joined machine's install fetches the settings and asks the 
   expect(r.code).toBe(0);
   expect(before).toEqual([]);
   expect(x.copies.fetched).toEqual(["attic"]);
-  expect(r.said).toContain("install: the vault 2 at /srv/people/2/vault was not made (the main machine refused the copy): nothing.");
+  expect(r.said).toContain(line("installVaultNotCopied", { id: "2", path: "/srv/people/2/vault", cause: "the main machine refused the copy", found: "nothing" }));
   const copy = JSON.parse(readFileSync(x.a.home.settings, "utf8"));
   expect(copy.timeZone).toBe("Europe/Berlin");
   expect(copy.copy).toBe(true);
@@ -131,7 +133,7 @@ test("[IH10][IH22] the main machine reads the chat apps, posts and serves the Bo
   // A Board that started all the same is stopped at the end, so the test leaves nothing running.
   const started = startBoard({ home: x.a.home, tailscale: x.a.tailscale, clock: x.a.clock, machine: "attic", log: x.a.log, programs: x.a.programs })
     .then((b) => { onDone(() => b.stop()); return b; });
-  await expect(started).rejects.toThrow("board: the Board runs on the main machine only. This machine runs its own chats.");
+  await expect(started).rejects.toThrow(line("boardOnAdded"));
 }, SLOW);
 
 test("[IH11] while the main machine is down no chat works, and the added machine takes nothing over", async () => {
@@ -185,13 +187,13 @@ test("[IH22] the added machine takes only an answer for its own login, and start
   onDone(async () => { await hostile.stop(true); });
   const refused = await x.join(["added", `127.0.0.1:${hostile.port}`]);
   expect(refused.code).toBe(2);
-  expect(refused.said.at(-1)).toBe(`install: the main machine at 127.0.0.1:${hostile.port} answered with a login that is not attic's own, so attic did not join. Nothing more was changed.`);
+  expect(refused.said.at(-1)).toBe(line("installJoinOtherLogin", { main: `127.0.0.1:${hostile.port}`, machine: "attic" }));
   expect(existsSync(join(x.a.home.passwords, "../../escaped"))).toBe(false);
   expect(existsSync(join(x.a.home.root, "household.json"))).toBe(false);
   // The store has no settings for it when it fetches: it joins, but its chats do not start.
   const r = await x.join(["added", `127.0.0.1:${x.board.port}`, async () => { await x.yes("Attic"); await x.h.sql`delete from settings_versions`; return ""; }]);
   expect(r.code).toBe(2);
-  expect(r.said.at(-1)).toBe(`install: attic found no settings to copy from the main machine at 127.0.0.1:${x.board.port}, so its chats did not start. Run the install again.`);
+  expect(r.said.at(-1)).toBe(line("installNoSettings", { machine: "attic", main: `127.0.0.1:${x.board.port}` }));
   expect(await x.atticServices.running("chats")).toBe(false);
 }, SLOW);
 
@@ -273,10 +275,10 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: firstCard })).status).toBe(404);
   const card = await x.board.settings();
   const secondCard = card.html.match(/name="request" value="([^"]+)"/)![1]!;
-  expect(card.text).toContain("Decline");
+  expect(card.text).toContain(line("machineRemovePending"));
   expect(card.html).toContain(`name="request" value="${secondCard}"`);
   expect((await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: firstCard })).status).toBe(404);
-  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is available again");
+  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toMatch(lineLike("machinePendingRemoved"));
   expect(await ask(first)).toEqual({ state: "asking" });
   const thirdCard = (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: thirdCard });
@@ -303,11 +305,11 @@ for (const action of ["yes", "remove-pending"]) test(`[IH22] stale ${action} can
   const old = await card();
   x.h.t.clock.advance(16 * 60_000); await x.board.settle();
   expect(await ask()).toEqual({ state: "asking" });
-  expect((await x.board.post(`/machines/${action}`, { machine: "retry", name: "Retry", request: old })).status).toBe(404);
+  expect((await x.board.post(`/machines/${action}`, { machine: "retry", name: line("backupRetry"), request: old })).status).toBe(404);
   expect((await x.h.sql`select state from machines where machine = 'retry'`)[0]?.state).toBe("asking");
   const replacement = await card();
   expect(replacement).not.toBe(old);
-  expect((await x.board.post(`/machines/${action}`, { machine: "retry", name: "Retry", request: replacement })).status).toBe(200);
+  expect((await x.board.post(`/machines/${action}`, { machine: "retry", name: line("backupRetry"), request: replacement })).status).toBe(200);
 }, SLOW);
 
 test("[IH22][X19] while the main machine's database is down, every machine route answers try again, never refused or not found, and a waiting join keeps waiting", async () => {
@@ -351,7 +353,7 @@ test("[IH22][X19] while the main machine's database is down, every machine route
   }]);
   expect(during).toEqual({ "/join/status": 503, "/secrets/fetch": 503, "/secrets/tool": 503, "/secrets/signin": 503, "/logins/code": 503, "/backup/keys": 503, "/files": 503, "/git/": 503,
     "/join": 503, "/backup/rejoin": 503, "/backup/reading": 503, "/files in": 503, "/files out": 503 });
-  const waiting = `install: attic asked to join. Press Yes for it on the Board at 127.0.0.1:${x.board.port}, then press Enter here:`;
+  const waiting = line("installWaitingForYes", { machine: "attic", main: `127.0.0.1:${x.board.port}` });
   expect(r.said.filter((l) => l === waiting)).toHaveLength(2);
   expect(r.code).toBe(0);
   expect(r.said.at(-1)).toContain("install: attic joined the household");
@@ -361,10 +363,10 @@ test("[IH22][X19] a join request sent while the main machine's database is down 
   const x = await twoMachines();
   const main = `127.0.0.1:${x.board.port}`;
   const r = await x.join(["added", async () => { await x.h.t.services.stop("database"); return main; }, async () => { await x.h.t.services.start("database"); return ""; }, async () => { await x.yes("Attic"); return ""; }]);
-  const busy = `install: the main machine at ${main} answered, but cannot take the join request right now. Press Enter to send it again:`;
+  const busy = line("installMainBusy", { main: main });
   expect(r.said.filter((l) => l === busy)).toHaveLength(1);
   expect(r.said.some((l) => l.includes("did not answer"))).toBe(false);
-  expect(r.said).toContain(`install: attic asked to join. Press Yes for it on the Board at ${main}, then press Enter here:`);
+  expect(r.said).toContain(line("installWaitingForYes", { machine: "attic", main: main }));
   expect(r.code).toBe(0);
   expect(r.said.at(-1)).toContain("install: attic joined the household");
 }, SLOW);

@@ -3,6 +3,7 @@ import { install } from "../install.ts";
 import { CLI, doneAll, onDone } from "../test-home.ts";
 import type { Runner } from "../runner.ts";
 import { twoMachines } from "./test-machines.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -42,7 +43,7 @@ for (const end of ["success", "deadline", "SIGINT", "SIGTERM"] as const) test(`[
   } };
   const work = install({ ...t, signal: stop.signal, services: x.atticServices, clock: x.h.t.clock, runner,
     version: () => version, platform: "linux", hub: { bun: process.execPath, cli: CLI }, vaultCopies: x.copies,
-    say: (...lines) => said.push(...lines), ask: async q => q.includes("main machine of a new household") ? "added" : q.startsWith("install: the main machine's Tailscale address") ? `127.0.0.1:${x.board.port}` : null,
+    say: (...lines) => said.push(...lines), ask: async q => q.includes(line("installAsk")) ? "added" : q.startsWith(`install: the ${line("settingAddressDefault")}`) ? `127.0.0.1:${x.board.port}` : null,
   });
   onDone(async () => { stop.abort(); x.h.t.clock.advance(10 * 60_000); await work; });
   expect(await Promise.race([ready.then(() => true), work.then(() => false)])).toBe(true);
@@ -63,5 +64,5 @@ for (const end of ["success", "deadline", "SIGINT", "SIGTERM"] as const) test(`[
   expect(await x.atticServices.running("chats")).toBe(false);
   expect(await x.atticServices.running("repair")).toBe(false);
   expect(said.join("\n")).not.toContain("joined the household");
-  expect(said.join("\n")).not.toContain("the Hub is installed");
+  expect(said.join("\n")).not.toContain(line("installDone"));
 }, 90_000);

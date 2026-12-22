@@ -20,6 +20,7 @@ import { CORE_VERSION } from "../version.ts";
 import { gitOut, refusal, scratch, type Scratch } from "../test-scratch.ts";
 import { locateVault, machineFile, realPlace } from "../vault/locate.ts";
 import { setPerson, setup } from "./setup.ts";
+import { line as catalogLine } from "../text/catalog.ts";
 
 let s: Scratch;
 beforeEach(() => { s = scratch(); });
@@ -59,8 +60,8 @@ test("[SU03][SU08] setup makes the vault in ~/imprnt: a git repository with an i
   const vault = join(s.home, "imprnt");
   expect(r.vault).toBe(vault);
   expect(r.made).toBe(true);
-  expect(r.lines[0]).toBe(`made your vault at ${vault}: a git repository, locked to you, with a README that says what goes where.`);
-  expect(gitOut(vault, "log", "--format=%s").trim().split("\n")).toEqual([`Core's rules in imprnt are now those of version ${CORE_VERSION}.`, "Setup: a new vault"]);
+  expect(r.lines[0]).toBe(catalogLine("newVault", { folder: vault }));
+  expect(gitOut(vault, "log", "--format=%s").trim().split("\n")).toEqual([catalogLine("rulesInstalled", { vault: "imprnt", version: CORE_VERSION }), "Setup: a new vault"]);
   expect(gitOut(vault, "status", "--porcelain")).toBe("");
   expect(readFileSync(join(vault, ".gitignore"), "utf8")).toBe("/files/\n.DS_Store\nThumbs.db\ndesktop.ini\n");
   // The system's own folder files, such as the one Finder leaves in every folder it shows, are never committed.
@@ -86,7 +87,7 @@ test("[SU03] setup run again makes only what is missing, refuses a folder in a c
   rmdirSync(readme);
   const again = setup({ fullName: "Someone Else" });
   expect(again.made).toBe(false);
-  expect(again.lines[0]).toBe(`found your vault at ${vault}: 2 notes, left untouched.`);
+  expect(again.lines[0]).toBe(catalogLine("existingVault", { folder: vault, n: "2" }));
   expect(readFileSync(note, "utf8")).toContain("Changed by hand.");
   expect(readFileSync(join(vault, "wiki", "boiler.md"), "utf8")).toBe("a note");
   expect(existsSync(readme)).toBe(true);
@@ -117,7 +118,7 @@ test("[SU07] setup locks the vault folder to its owner, and says so when it was 
   else chmodSync(vault, 0o755);
   const again = setup({});
   privateFolder();
-  expect(again.lines).toContain(`locked ${vault} to its owner only (was ${process.platform === "win32" ? "open to other accounts" : "755"}).`);
+  expect(again.lines).toContain(catalogLine("locked", { folder: vault, mode: process.platform === "win32" ? catalogLine("openToOthers") : "755" }));
   expect(setup({}).lines.some((l) => l.startsWith("locked "))).toBe(false);
 });
 
@@ -308,7 +309,7 @@ test("[SU10][SU11] one vault per machine: a second setup elsewhere refuses and n
   expect(readFileSync(machineFile(), "utf8")).toBe(a + "\n");
   const e = refusal(() => setup({ vault: b, fullName: "Mara Lind" }));
   expect(e.code).toBe("SECOND_VAULT");
-  expect(e.message).toBe(`this machine already has a vault at ${a}, and a machine holds one vault. Nothing was made.`);
+  expect(e.message).toBe(catalogLine("secondVault", { folder: a }));
   expect(existsSync(b)).toBe(false);
   expect(locateVault()).toBe(a);
   expect(existsSync(join(s.home, "imprnt"))).toBe(false);
@@ -338,11 +339,11 @@ test("[SU04] setup refuses a folder inside another vault, judged by where a link
   // With the override, one vault per machine cannot refuse it, so only the nesting check can.
   const e = refusal(() => setup({ vault: join(vault, "wiki"), unsafeMultipleVaults: true }));
   expect(e.code).toBe("INSIDE_VAULT");
-  expect(e.message).toBe(`refusing: ${join(vault, "wiki")} is inside the vault at ${vault}.`);
+  expect(e.message).toBe(catalogLine("insideVault", { folder: join(vault, "wiki"), vault: vault }));
   const link = join(s.root, "looks-outside");
   symlinkSync(join(vault, "wiki"), link);
   const viaLink = refusal(() => setup({ vault: join(link, "deeper"), unsafeMultipleVaults: true }));
-  expect(viaLink.message).toBe(`refusing: ${join(vault, "wiki", "deeper")} is inside the vault at ${vault}.`);
+  expect(viaLink.message).toBe(catalogLine("insideVault", { folder: join(vault, "wiki", "deeper"), vault: vault }));
   expect(existsSync(join(vault, "wiki", "deeper"))).toBe(false);
 });
 
@@ -386,7 +387,7 @@ test("[X09] a machine file naming a folder with no vault is refused, never swapp
   mkdirSync(join(s.home, "imprnt"));
   const e = refusal(() => locateVault());
   expect(e.code).toBe("NO_VAULT");
-  expect(e.message).toBe(`no vault at ${gone}.`);
+  expect(e.message).toBe(catalogLine("namedVaultMissing", { folder: gone }));
   expect(existsSync(gone)).toBe(false);
   expect(readdirSync(join(s.home, "imprnt"))).toEqual([]);
 });

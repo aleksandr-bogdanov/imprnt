@@ -18,6 +18,8 @@ import { said } from "../text/said.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { testBoard } from "../board/test-board.ts";
 import { cardUntil, chatHome, OPUS, runUntil, setting, type ChatHome } from "../chat/test-chats.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 // Page 208's logins, keys and costs as the chats meet them: a turn records its cost, a refused login or a key with no
 // credit holds the message and says so once per person, and a real reply ends it.
@@ -89,11 +91,11 @@ for (const engine of ["codex", "opencode"] as const) test(`[LG08][LG28][MS15] ${
   await h.start();
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(8);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("refused the key"))).toEqual([`openrouter refused the key, so messages in ${md!.name} wait. Set it again on the Board.`]);
+  expect((await lines(h, md!.place)).filter((l) => lineLike("lineKeyRefused").test(l))).toEqual([line("lineKeyRefused", { provider: "openrouter", chats: md!.name })]);
   const side = await h.chat(id, "discord", "shopping");
   const other = h.discord.say(side.place, "111", "also hello");
   await h.run(8);
-  for (const msg of [m, other]) expect(await cardUntil(h, msg.id, (text) => text.includes("refused the key"))).toContain("refused the key");
+  for (const msg of [m, other]) expect(await cardUntil(h, msg.id, (text) => text.includes(line("waitKey")))).toContain(line("waitKey"));
   expect((await h.sql`select state from logins`)[0].state).toBe("missing");
   for (const msg of [m, other]) {
     expect((await h.message(msg.id)).held).toBe("login");
@@ -106,7 +108,7 @@ for (const engine of ["codex", "opencode"] as const) test(`[LG08][LG28][MS15] ${
   await b.post("/secrets/set", { name: "keys/openrouter", value: "invented-replacement-key" });
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, other.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("refused the key"))).toHaveLength(1);
+  expect((await lines(h, md!.place)).filter((l) => lineLike("lineKeyRefused").test(l))).toHaveLength(1);
 }, SLOW);
 
 for (const recovery of [false, true]) test(`[LG08][LG11][LG13][X35] key ${recovery ? "recovery" : "warning"} and its marker survive a failed post together (review M1)`, async () => {
@@ -146,7 +148,7 @@ test("[X03][X18] provider error with an endpoint URL is catalog text in chat (ni
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(10);
   const row = (await h.sql`select reason from turns order by id limit 1`)[0];
-  expect(row.reason).toBe("the model provider returned an error: \"No endpoints found that support tool use\"");
+  expect(row.reason).toBe(line("turnProviderReason", { reason: "No endpoints found that support tool use" }));
   expect((await h.card(m.id))!.text).not.toContain("openrouter.ai");
 }, SLOW);
 
@@ -182,9 +184,9 @@ test("[LG19][LG22] every turn records its cost: Claude Code's as it reports it, 
   expect(prices).toEqual([{ input: null, output: null, from: null }, { input: 1, output: 4, from: "2026-11-01" }, { input: null, output: null, from: null }]);
   const page = { zone: "UTC", gaps: [], dashboards: false };
   const since = new Date("2026-11-01T00:00:00Z");
-  expect(costWords(page, await costOf(h.sql, dc!.id, since))).toBe("0.43 dollars at standard API rates");
+  expect(costWords(page, await costOf(h.sql, dc!.id, since))).toBe(line("costAtApi", { amount: "0.43" }));
   expect(costWords(page, await costOf(h.sql, keyed.id, since))).toBe("0.00 dollars");
-  expect(costWords(page, await costOf(h.sql, codex.id, since))).toBe("no cost recorded");
+  expect(costWords(page, await costOf(h.sql, codex.id, since))).toBe(line("costNone"));
 }, SLOW);
 
 test("[LG19][LG22][LG17] a resumed Codex turn's tokens and cost are what its running total grew by since the session's last turn, at its model's price, and the Board counts them once", async () => {
@@ -223,13 +225,13 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   const n = h.discord.say(md!.place, "111", "and tomorrow?");
   await h.run(6);
   // One line in General for each person who uses the login on this machine, never one per chat (X35).
-  const broken = `Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`;
+  const broken = line("lineLoginBroken", { provider: "Claude", machine: h.t.machine, address: `http://${h.t.machine}:1337`, button: "Sign in again" });
   expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([broken]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([broken]);
   // No message is dropped: they wait, none failed, and the card says why.
   for (const x of [m, n]) expect((await h.message(x.id)).outcome).toBeNull();
   expect((await h.message(m.id)).held ?? (await h.message(n.id)).held).toBe("login");
-  expect((await h.card(m.id) ?? await h.card(n.id))!.text).toContain("signed out. Sign in again on the Board");
+  expect((await h.card(m.id) ?? await h.card(n.id))!.text).toContain(line("waitLogin"));
   expect((await h.sql`select state from logins`)[0].state).toBe("broken");
   // Nothing runs to test the login: no engine start until the retry is due.
   const starts = h.t.engines.calls().length;
@@ -241,7 +243,7 @@ test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real re
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, n.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  const works = `Claude on ${h.t.machine} works again.`;
+  const works = line("lineLoginWorks", { provider: "Claude", machine: h.t.machine });
   expect((await lines(h, md!.place)).filter((l) => l === works)).toEqual([works]);
   expect((await lines(h, sd!.place)).filter((l) => l === works)).toEqual([works]);
   expect((await h.sql`select state from logins`)[0].state).toBe("works");
@@ -269,10 +271,10 @@ test("[LG40] a key whose provider says the account has no credit: the message wa
   await h.run(8);
   for (const x of [m, o]) expect((await h.message(x.id)).outcome).toBeNull();
   const told = (await lines(h, md!.place)).filter((l) => l.includes("out of credit"));
-  expect(told).toEqual(["openrouter key is out of credit, so messages in keyed and other wait. Top it up or switch preset. I check every 2 min."]);
-  expect((await h.card(m.id))!.text).toContain("the key is out of credit. Top it up and I answer");
+  expect(told).toEqual([line("lineOutOfCredit", { provider: "openrouter", chats: "keyed and other", n: "2" })]);
+  expect((await h.card(m.id))!.text).toContain(line("waitCredit"));
   const [w] = await h.sql`select * from warnings where kind = 'out-of-credit'`;
-  expect<string>(said(w.what)).toBe("openrouter: out of credit since 30 Nov 2026 at 09:00.");
+  expect<string>(said(w.what)).toBe(`openrouter: ${line("creditValue", { time: "30 Nov 2026 at 09:00" })}.`);
   const b = await testBoard(h.t);
   expect((await b.get("/")).text).toContain("OpenRouter key Spent over 7 days");
   // The next try fails another way: the warning stays, and nobody hears the credit is back.
@@ -291,7 +293,7 @@ test("[LG40] a key whose provider says the account has no credit: the message wa
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect((await runUntil(h, o.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("credit again"))).toEqual(["openrouter has credit again. Answering now."]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("credit again"))).toEqual([line("lineCreditBack", { provider: "openrouter" })]);
   expect(await h.sql`select * from warnings where kind = 'out-of-credit'`).toEqual([]);
 }, SLOW);
 
@@ -344,7 +346,7 @@ releaseTest("[MS15][LG28] a provider that fails is told only on its second failu
   expect(await h.sql`select * from warnings where kind = 'out-of-credit'`).toEqual([]);
   // The first failure: nobody hears of it.
   expect(await h.sql`select * from warnings where kind = 'provider-failing'`).toEqual([]);
-  expect((await h.card(m.id))?.text ?? "").toContain("Trying again in");
+  expect((await h.card(m.id))?.text ?? "").toMatch(lineLike("waitLastTry"));
   expect(h.t.engines.calls().length).toBe(1);
   // OpenCode's own free-usage limit is the provider failing too (to-session-error.ts: provider.free-limit).
   h.script({ steps: [{ refuse: { opencode: { type: "provider.free-limit", message: "Free usage limit reached" } } }] });
@@ -352,7 +354,7 @@ releaseTest("[MS15][LG28] a provider that fails is told only on its second failu
   expect(h.t.engines.calls().length).toBe(2);
   await h.run(3);
   const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-  expect<string>(said(w.what)).toBe("openrouter: 2 failed attempts in a row. Last error: the model provider returned an error: \"Free usage limit reached\".");
+  expect<string>(said(w.what)).toBe(`openrouter: ${line("failingValue", { count: "2" })}. Last error: ${line("turnProviderReason", { reason: "Free usage limit reached" })}.`);
   expect((await h.card(m.id))!.text).toMatch(/the model provider returned an error: "Free usage limit reached"\. Trying again in \d+ s/);
   h.script({});
   await h.run(5 * 60);
@@ -402,7 +404,7 @@ test("[LG01][LG02] each machine keeps its own login: a login refused on one mach
   expect((await runUntil(h, sam.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([`Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([line("lineLoginBroken", { provider: "Claude", machine: h.t.machine, address: `http://${h.t.machine}:1337`, button: "Sign in again" })]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("needs a new sign-in"))).toEqual([]);
 }, SLOW);
 
@@ -428,14 +430,14 @@ releaseTest("[LG08][LG13][LG28] each engine's own refused-login words, as its pi
   expect((await h.message(x.id)).held).toBe("login");
   expect((await h.message(x.id)).outcome).toBeNull();
   const said = (await lines(h, md!.place)).filter((l) => l.includes("needs a new sign-in"));
-  expect(said.sort()).toEqual([`ChatGPT on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`,
-    `Claude on ${h.t.machine} needs a new sign-in. Open the Board http://${h.t.machine}:1337 and press Sign in again.`]);
+  expect(said.sort()).toEqual([line("lineLoginBroken", { provider: "ChatGPT", machine: h.t.machine, address: `http://${h.t.machine}:1337`, button: "Sign in again" }),
+    line("lineLoginBroken", { provider: "Claude", machine: h.t.machine, address: `http://${h.t.machine}:1337`, button: "Sign in again" })]);
   // Both logged in again: the retry is a real reply, and each works again.
   h.script({});
   await h.run(5 * 60);
   for (const m of [c, x]) expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await lines(h, md!.place)).filter((l) => l.includes("works again")).sort()).toEqual([`ChatGPT on ${h.t.machine} works again.`, `Claude on ${h.t.machine} works again.`]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("works again")).sort()).toEqual([line("lineLoginWorks", { provider: "ChatGPT", machine: h.t.machine }), line("lineLoginWorks", { provider: "Claude", machine: h.t.machine })]);
   // Codex's "Connection failed: ..." (protocol/src/error.rs, ConnectionFailed) is the provider failing: the message waits.
   h.script({ steps: [{ die: "Connection failed: error sending request for url (https://chatgpt.com/backend-api/codex/responses)" }] });
   const f = h.discord.say(codex.place, "111", "again");
@@ -454,12 +456,12 @@ test("[LG09] a login reads logged in only once a real reply proved it: a first r
   await h.run(4);
   expect((await h.message(m.id)).held).toBe("provider");
   const page = (await b.get("/providers/codex")).text;
-  expect(page).toContain(`${h.t.machine}: Not checked yet`);
-  expect(page).not.toContain("Signed in, checked");
+  expect(page).toContain(`${h.t.machine}: ${line("loginRowUnverified")}`);
+  expect(page).not.toMatch(lineLike("loginRowWorks"));
   h.script({});
   await h.run(5 * 60);
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Signed in, checked 30 Nov 2026 at 09:0`);
+  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: ${line("loginRowWorks", { time: "30 Nov 2026 at 09:0" })}`);
 }, SLOW);
 
 test("[LG02] a person's own login counts where a setup is checked: a person with only their own login can run the plan on a machine and nobody else can, and the machine's published logins follow a login that finishes", async () => {
@@ -498,7 +500,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   await h.run(6);
   expect(harvester.runs).toEqual([]);
   expect(h.t.engines.calls().length).toBe(starts);
-  expect((await lines(h, md!.place)).some((l) => l.includes("the plan is used up until"))).toBe(true);
+  expect((await lines(h, md!.place)).some((l) => lineLike("waitPlan").test(l))).toBe(true);
   // Released: the compact asked again runs, and its handover runs in Mara's own login's home.
   await h.sql`delete from windows`;
   rmSync(join(engineHome(h.t.home, "claude-code", `person-${mara}`), ".credentials.json"));
@@ -510,7 +512,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   expect(handover.env.CLAUDE_CONFIG_DIR).toBe(engineHome(h.t.home, "claude-code", `person-${mara}`));
   // Its login refused: the login's state says so, as a turn's would, and the compact, which cannot run now, says why.
   expect((await h.sql`select state from logins where login = ${`person-${mara}`}`)[0].state).toBe("broken");
-  expect((await lines(h, md!.place)).some((l) => l.includes("signed out. Sign in again on the Board"))).toBe(true);
+  expect((await lines(h, md!.place)).some((l) => l.includes(line("waitLogin")))).toBe(true);
   // A message meanwhile waits on the refused login, and is answered once the login works again.
   const w = h.discord.say(md!.place, "111", "still there?");
   await h.run(4);
@@ -532,12 +534,12 @@ test("[X26] the lines of logins and plans are types a person marks important: du
   await h.start();
   h.discord.say(md!.place, "111", "hello");
   await h.run(6);
-  const missing = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:1337 and press Sign in.`;
+  const missing = line("lineLoginMissing", { provider: "Claude", machine: h.t.machine, address: `http://${h.t.machine}:1337`, button: "Sign in" });
   expect((await lines(h, md!.place)).filter((l) => l.includes("has no login"))).toEqual([missing]);
   expect((await lines(h, sd!.place)).filter((l) => l.includes("has no login"))).toEqual([]);
   const b = await testBoard(h.t);
   const [first] = await h.sql`select id from people order by id limit 1`;
-  expect((await b.get(`/settings/people/${first.id}`)).text).toContain("A machine has no login yet");
+  expect((await b.get(`/settings/people/${first.id}`)).text).toContain(line("typeLoginMissing"));
 }, SLOW);
 
 test("[LG04] a login's person is one plain word: a setting that names a path is refused where settings are read and shown on the Board, and no login home outside the Hub's is ever made", async () => {
@@ -545,12 +547,12 @@ test("[LG04] a login's person is one plain word: a setting that names a path is 
   const b = await testBoard(h.t);
   setting(h, { logins: [{ engine: "codex", person: "../../../../outside" }] });
   const read = readSettings(h.t.home.settings);
-  expect(String(read.problem)).toContain("subscription accounts are not formatted properly");
+  expect(String(read.problem)).toContain(line("badLogins"));
   expect(read.agents.logins).toEqual([]);
   for (const bad of ["person-../../x", "..", "", "a/b", "."]) expect(() => engineHome(h.t.home, "codex", bad)).toThrow("[login-name]");
   await b.post("/check", {});
   await b.settle();
-  expect((await b.get("/")).text).toContain("Reason: the settings could not be read: subscription accounts are not formatted properly");
+  expect((await b.get("/")).text).toContain(`Reason: ${line("badSettingsFile", { reason: line("badLogins") })}`);
 }, SLOW);
 
 test("[LG14][LG10] page 208's settings are on the Board: a plan preset's three lines, and a plan's login with its person and machines, each saved through the settings and refused when out of range", async () => {
@@ -559,7 +561,7 @@ test("[LG14][LG10] page 208's settings are on the Board: a plan preset's three l
   const b = await testBoard(h.t);
   const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   const page = (await b.get("/settings/agents")).text + (await b.get("/settings/keys")).text;
-  for (const words of ["Pause background work at", "Subscription accounts by machine"]) expect(page).toContain(words);
+  for (const words of [line("planLineBackground"), line("planLoginsWho")]) expect(page).toContain(words);
   await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "90" });
   expect(readSettings(h.t.home.settings).agents.presets[0]).toEqual({ ...OPUS, background: 70, notice: 80, hold: 90 });
   const refused = await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "101" });
@@ -586,8 +588,8 @@ test("[EN32][LG40][MS15] a chat on its fallback is the fallback's: a key out of 
   await h.run(6);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(CODEX_KEY));
   expect((await h.message(m.id)).held).toBe("credit");
-  expect((await cardUntil(h, m.id, (t) => t.includes("credit")))).toContain("the key is out of credit.");
-  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([`openai key is out of credit, so messages in General wait. Top it up or switch preset. I check every 30 min.`]);
+  expect((await cardUntil(h, m.id, (t) => t.includes("credit")))).toContain(line("waitCredit"));
+  expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([line("lineOutOfCredit", { provider: "openai", chats: "General", n: "30" })]);
 }, SLOW);
 
 /** OpenAI's error body for an organization with no prepaid credit left (OpenAI API docs, Error codes). */
@@ -604,8 +606,8 @@ test("[LG40] OpenAI's 429 `credit_balance_exhausted` is out of credit, read befo
   const m = h.discord.say(md!.place, "111", "plan the week");
   await h.run(6);
   expect((await h.message(m.id)).held).toBe("credit");
-  expect((await h.card(m.id))!.text).toContain("the key is out of credit.");
-  const credit = (who: string) => `openai key is out of credit, so messages in ${who} wait. Top it up or switch preset. I check every 30 min.`;
+  expect((await h.card(m.id))!.text).toContain(line("waitCredit"));
+  const credit = (who: string) => line("lineOutOfCredit", { provider: "openai", chats: who, n: "30" });
   expect((await lines(h, md!.place)).filter((l) => l.includes("out of credit"))).toEqual([credit("General")]);
   // Sam's chat is on the key, and nothing of his waits: nobody tells him his chats wait.
   expect((await lines(h, sd!.place)).filter((l) => l.includes("out of credit"))).toEqual([]);
@@ -653,9 +655,9 @@ releaseTest("[LG28] OpenCode invalid provider output is held and told on its sec
     expect((await runUntil(h, m.id, (r) => r.held !== null)).held).toBe("provider");
     expect((await h.message(m.id)).outcome).toBeNull();
     await h.run(5 * 60);
-    expect(await cardUntil(h, m.id, (t) => t.includes("Trying again in"))).toContain("the model provider returned an error: \"The provider's answer could not be read\".");
+    expect(await cardUntil(h, m.id, (t) => lineLike("waitLastTry").test(t))).toContain(`${line("turnProviderReason", { reason: "The provider's answer could not be read" })}.`);
     const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-    expect<string>(said(w.what)).toBe("openrouter: 2 failed attempts in a row. Last error: the model provider returned an error: \"The provider's answer could not be read\".");
+    expect<string>(said(w.what)).toBe(`openrouter: ${line("failingValue", { count: "2" })}. Last error: ${line("turnProviderReason", { reason: "The provider's answer could not be read" })}.`);
     h.script({});
     await h.run(5 * 60);
     expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
@@ -704,21 +706,21 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   const m = h.discord.say(chat!.place, "111", "Hello");
   await h.run(5);
   expect((await h.message(m.id)).held).toBe("provider");
-  expect((await h.card(m.id))?.text ?? "").toContain("Trying again in");
+  expect((await h.card(m.id))?.text ?? "").toMatch(lineLike("waitLastTry"));
   // The retry streams a reply and then waits on its model: the provider has not yet answered a try.
   const release = join(h.t.root, "retry-result.json");
   h.script({ steps: [{ text: "Trying again." }, { wait: release }] });
   h.t.clock.advance(5 * 60_000);
   for (let i = 0; i < 20 && h.t.engines.calls().length < 2; i++) await h.run(1, ["turn"]);
   expect(h.t.engines.calls()).toHaveLength(2);
-  expect(await cardUntil(h, m.id, (text) => text.includes("writing a reply"), 20)).toContain("writing a reply");
+  expect(await cardUntil(h, m.id, (text) => text.includes(line("stepReply")), 20)).toContain(line("stepReply"));
   expect((await h.message(m.id)).held).toBeNull();
   await h.run(3, ["turn"]);
-  expect((await h.card(m.id))!.text).toContain("the model provider returned an error: \"Rate limited upstream\"");
+  expect((await h.card(m.id))!.text).toContain(line("turnProviderReason", { reason: "Rate limited upstream" }));
   writeFileSync(release, JSON.stringify([{ text: "Recovered." }]));
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);
-  expect((await h.card(m.id))?.text ?? "").not.toContain("Trying again in");
+  expect((await h.card(m.id))?.text ?? "").not.toMatch(lineLike("waitLastTry"));
 }, SLOW);
 
 test("[LG22][EN26] OpenRouter's list gives each model its maker, its efforts and its price in dollars per million tokens, at the hour asked; batch variants and models without tools are left out", () => {

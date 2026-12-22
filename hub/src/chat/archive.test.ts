@@ -7,6 +7,7 @@ import { closeChat, startJob } from "./jobs.ts";
 import { request } from "./lifecycle.ts";
 import { chatNamed, household, ownTurn, read, tool, until } from "./test-lifecycle.ts";
 import { driven } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -26,7 +27,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   // Discord does not let a person write there any more; the bot still does.
   expect(h.discord.write(recipes.place, "111", "one more thing")).toBeNull();
   expect(h.discord.effective(recipes.place, h.discord.bot.id) & SEND).toBe(SEND);
-  expect(await until(h, () => read(h, recipes.place).includes("Recipes is archived. You can reopen it any time."))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).includes(line("lineArchived", { chat: "Recipes", jobs: "" })))).toBe(true);
   // While it is archived, the server's owner gives Sam a grant there: no archive made it, so the reopen leaves it.
   const sams = { id: "222", type: 1, allow: String(1n << 10n), deny: "0" };
   channel.permission_overwrites.push(sams);
@@ -38,7 +39,7 @@ test("[CH10][CH11][CH15][CH20] a chat asked to archive itself does so at once: i
   expect(JSON.stringify(channel.permission_overwrites.filter((o) => o.id !== "222"))).toBe(before);
   expect(channel.permission_overwrites.find((o) => o.id === "222")).toEqual(sams);
   expect(h.discord.write(recipes.place, "111", "back again")).not.toBeNull();
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is open again."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineReopened", { chat: "Recipes" })))).toBe(true);
 }, SLOW);
 
 test("[CH17][CH15] an archive stops the agent and every job the chat started, a worker of a later unit too; it is done only once they have stopped, says why until then, and the archived line names them", async () => {
@@ -63,10 +64,10 @@ test("[CH17][CH15] an archive stops the agent and every job the chat started, a 
   expect(read(h, mara.discord!.place)).toContain("Recipes is not archived yet: the worker Plan meals have not stopped yet.");
   letGo();
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is archived. Stopped with it: the worker Plan meals. You can reopen it any time."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("lineArchived", { chat: "Recipes", jobs: " Stopped with it: the worker Plan meals." })))).toBe(true);
   expect((await h.sql`select kind from jobs where stopped_at is null`)).toEqual([]);
   expect((await h.message(m.id)).outcome).toBe("stopped");
-  expect(await until(h, async () => ((await h.card(m.id))?.text ?? "").includes("the chat was archived"))).toBe(true);
+  expect(await until(h, async () => ((await h.card(m.id))?.text ?? "").includes(line("causeArchived")))).toBe(true);
 }, SLOW);
 
 test("[CH14] a channel moved into Archive by hand archives the chat; moved out again, to any folder or none, it reopens and stays where it was put", async () => {
@@ -131,7 +132,7 @@ test("[CH18][CH29] an archived Telegram chat is read only too: a message there g
   expect(await until(h, async () => (await chatNamed(h, "Family"))!.state === "archived")).toBe(true);
   h.script({ steps: [{ text: "Saturday works." }] });
   h.telegram.say(Number(family.place), 501, "when is the picnic?");
-  expect(await until(h, async () => (await h.said("telegram", family.place)).includes("This chat is archived. Reopen it on the Board to talk here."))).toBe(true);
+  expect(await until(h, async () => (await h.said("telegram", family.place)).includes(line("lineArchivedTelegram")))).toBe(true);
   await h.run(5, ["turn"]);
   expect(h.t.engines.calls()).toEqual([]);
   const again = await ownTurn(h, general.id, mara.id, "reopen family");
@@ -147,7 +148,7 @@ test("[CH17][CH29] results that arrive for an archived chat are kept, General is
   expect(await until(h, async () => (await chatNamed(h, "Recipes"))!.state === "archived")).toBe(true);
   await storeBackground(h.sql, recipes.id, "The worker found three soup recipes", h.t.clock.now());
   await storeBackground(h.sql, recipes.id, "The council chose the pumpkin soup", h.t.clock.now());
-  const told = "2 results arrived for Recipes, which is archived. Reopen it and the agent reads them.";
+  const told = line("lineArchivedResults", { count: "2", name: "Recipes" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(told))).toBe(true);
   await h.run(5, ["turn"]);
   expect(read(h, mara.discord!.place).filter((l) => l === told).length).toBe(1);
@@ -162,12 +163,12 @@ test("[CH17][CH29] results that arrive for an archived chat are kept, General is
 test("[CH32] each person's General cannot be archived, by any route: the tool refuses it, and a General moved into Archive by hand is moved back and says why", async () => {
   const { h, mara } = await household();
   const ctx = await ownTurn(h, mara.discord!.id, mara.id, "archive this chat");
-  expect(await tool(ctx, "chat_archive")).toEqual({ refused: true, text: "General is a General, which is never archived or deleted." });
+  expect(await tool(ctx, "chat_archive")).toEqual({ refused: true, text: line("chatGeneralStays", { chat: "General" }) });
   expect(await h.sql`select * from requests`).toEqual([]);
   const general = h.discord.channels.get(mara.discord!.place)!;
   general.parent_id = h.folders!.archive;
   expect(await until(h, () => general.parent_id === h.folders!.chats, 40)).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("General is a General, which is never archived or deleted."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(line("chatGeneralStays", { chat: "General" })))).toBe(true);
   expect((await chatNamed(h, "General"))!.state).toBe("open");
   expect(h.discord.write(mara.discord!.place, "111", "still here")).not.toBeNull();
 }, SLOW);
@@ -190,10 +191,10 @@ test("[CH62] a Hub tool that says no tells the chat to say so to the person and 
     const r = (await answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }, ctx) as any).result;
     return { refused: r.isError, lines: r.content.map((c: { text: string }) => c.text) };
   };
-  const next = "Do not search the Hub's files, database, logs or source for why. If your own next call cannot put this right, tell the person what the Hub said and ask how to go on.";
-  expect(await said("chat_archive", { chat: "Old Recipes" })).toEqual({ refused: true, lines: ["None of your chats is called Old Recipes.", next] });
+  const next = line("mcpRefusedNext");
+  expect(await said("chat_archive", { chat: "Old Recipes" })).toEqual({ refused: true, lines: [line("chatNotFound", { chat: "Old Recipes" }), next] });
   // The same line goes with another tool's no, from the one place every Hub tool answers through.
-  expect(await said("hub_worker", { action: "stop", worker: "Soup finder" })).toEqual({ refused: true, lines: ["This chat has no worker called Soup finder.", next] });
+  expect(await said("hub_worker", { action: "stop", worker: "Soup finder" })).toEqual({ refused: true, lines: [line("mcpWorkerUnknown", { name: "Soup finder" }), next] });
   // A tool that does what was asked carries no such line.
   expect(await said("chat_archive")).toEqual({ refused: false, lines: ["Done: Recipes"] });
   // A fresh session's start text, before the person's message.
@@ -201,9 +202,9 @@ test("[CH62] a Hub tool that says no tells the chat to say so to the person and 
   h.discord.say(mara.discord!.place, "111", "hello");
   const prompt = () => h.t.engines.calls().map((c) => c.session ? sessionTurns(h.t.engines.dir, c.pid)[0] ?? "" : c.stdin).find((p) => p.includes("hello")) ?? "";
   expect(await until(h, () => prompt() !== "", 120)).toBe(true);
-  const hub = "[The Hub's own files, database, logs and source are not yours to investigate. When a Hub tool says no or finds nothing, tell the person and ask.]";
+  const hub = line("agentHubNotYours");
   expect(prompt()).toContain(hub);
-  expect(prompt().indexOf(hub)).toBeLessThan(prompt().indexOf("[The new message, from Mara Lind:]"));
+  expect(prompt().indexOf(hub)).toBeLessThan(prompt().indexOf(line("agentNew", { sender: "Mara Lind" })));
 }, SLOW);
 
 for (const strict of [false, true]) test(`[CH20] ${strict ? "strict" : "changed"} overwrite bits: a reopen puts back only the bits the archive changed, against each overwrite as it is now, and a channel of no folder goes back to none; one the person moved into Archive reopens into Chats`, async () => {

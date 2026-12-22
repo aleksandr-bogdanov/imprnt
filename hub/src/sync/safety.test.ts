@@ -11,6 +11,7 @@ import { said, syncRun } from "./run.ts";
 import { answersHeld } from "./serve.ts";
 import { testBoard } from "../board/test-board.ts";
 import { clashed, commit, loggedGit, put, read, recordingAnnex, sh, syncRig, type Added, type Rig } from "./test-sync.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -56,7 +57,7 @@ test("[SY07] a copy reached through a link, one whose git folder is elsewhere, a
   expect(read(pointed, "wiki/life/car.md")).toBeNull();
   expect(sh(worked, "rev-parse", "HEAD")).toBe(leeHead);
   expect(readdirSync(other)).toEqual(["keep.txt"]);
-  for (const p of [mara!, sam!, lee!]) expect(sh(r.vault(p), "log", "--format=%s")).not.toContain("Saved");
+  for (const p of [mara!, sam!, lee!]) expect(sh(r.vault(p), "log", "--format=%s")).not.toContain(line("settingsSaved"));
 }, SLOW);
 
 test("[SY07] a copy whose storage is borrowed from elsewhere or reached through a link inside its git folder is never gone into", async () => {
@@ -408,7 +409,7 @@ test("[SY08] a copy whose folder cannot be looked into fails on its own, with it
   } finally { chmodSync(closed, 0o755); }
   expect(read(vaultPath(attic.t.home, sam!), "wiki/life/boat.md")).toBe("# Boat\n");
   expect((await r.h.sql`select failing_since from sync_copies where machine = 'attic' and copy = ${`vault:${mara}`}`)[0].failing_since).not.toBeNull();
-  expect((await warnings(r.h.sql)).map((w) => said(w.what))).toContain("Mara Lind's vault failed to sync on Attic.");
+  expect((await warnings(r.h.sql)).map((w) => said(w.what))).toContain(`Mara Lind's vault ${line("syncFailedValue")} on Attic.`);
 }, SLOW);
 
 test("[BD03] what git requests leave behind when their Board stops, a push's spooled body and unpacked objects and a fetch's answer, is removed at the Board's next start", async () => {

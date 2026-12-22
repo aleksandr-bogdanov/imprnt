@@ -5,6 +5,7 @@ import { testBoard } from "../board/test-board.ts";
 import { sessionFolder } from "../engines/session.ts";
 import { sessionServers, sessionTurns, type Call } from "../engines/test-engine.ts";
 import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { ADMIN_LOGIN } from "../home.ts";
 import { connect } from "../store/postgres.ts";
@@ -139,7 +140,7 @@ test("[SL05][EN33] a kept-running chat's agent that is killed starts again at on
   expect(await until(h, async () => !!(await warned()), 3)).toBe(true);
   expect((await warned()).slots.count).toBe(3);
   const board = await testBoard(h.t);
-  expect((await board.get("/")).text).toContain("stopped unexpectedly 3 times in a row");
+  expect((await board.get("/")).text).toMatch(lineLike("sessionEndsWhat", { count: "3" }));
   // The third end in a row waits 10 seconds before it starts again.
   const now = sessionsOf(h, c.id).length;
   await h.run(5);

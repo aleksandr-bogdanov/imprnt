@@ -14,6 +14,7 @@ import { partsObserver } from "./repair/observe.ts";
 import { connect } from "./store/postgres.ts";
 import { machineLogin } from "./home.ts";
 import { readValue } from "./secrets/store.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -37,7 +38,7 @@ releaseTest("[IH04][IH19] a Mac install rerun from a different shell PATH repair
   const { t, hub, fake, services } = rig("darwin");
   const run = (current: typeof services, programs: typeof t.programs, key: string) => install({
     ...t, hub, platform: "darwin", services: current, programs, say() {},
-    ask: async (q) => q.includes("main machine") ? "main" : q.includes("Paste an OpenRouter key") ? key : null,
+    ask: async (q) => q.includes("main machine") ? "main" : lineLike("installModelKeyAsk").test(q) ? key : null,
   });
   expect(await run(services, t.programs, "")).toBe(0);
   // Automatic repairs are off in this rig; start these parts explicitly to check their loaded environments too.

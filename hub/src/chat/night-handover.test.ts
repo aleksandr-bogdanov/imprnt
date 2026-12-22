@@ -6,6 +6,7 @@ import { compactions } from './compact.ts';
 import { openApps } from './runtime.ts';
 import { presetId } from '../engines/presets.ts';
 import { CLI, doneAll } from '../test-home.ts';
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -27,7 +28,7 @@ for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fa
   const pass = async () => { const runs: Promise<unknown>[] = []; await compactions(d, (_key, fn) => { runs.push(fn()); }); await Promise.all(runs); };
   await pass();
   const lines = async () => await h.sql`select text from posts where chat = ${chat.id} and kind = 'lineSetupChangeHeld'`;
-  expect((await lines()).map((x: { text: string }) => x.text).join('\n')).toContain('signed out. Sign in again');
+  expect((await lines()).map((x: { text: string }) => x.text).join('\n')).toContain(line("waitLogin"));
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('open');
   await pass(); await pass();
   expect(await lines()).toHaveLength(1);
@@ -87,17 +88,17 @@ for (const held of ['change', 'move']) test(`[EN15][BD54][EN32] a held ${held ==
   await pass();
   expect((await h.sql`select state from requests where id = ${newer}`)[0].state).toBe('done');
   expect((await h.sql`select engine, effort, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: 'claude-code', effort: 'low', changing: false });
-  expect(await lines('lineSetupChangeDone')).toEqual(['Recipes now runs on effort low, from the next reply.']);
+  expect(await lines('lineSetupChangeDone')).toEqual([line("lineSetupChangeDone", { chat: "Recipes", parts: "effort low" })]);
   // A replaced change says nothing of itself.
   expect(await lines('lineSetupChangeRefused')).toEqual([]);
 }, 120_000);
 
 test('[EN15][EN25] a change whose effort the engine refused ends with that cause, and its line never says a message is kept', async () => {
   const { h, chat, codex, id, pass, lines } = await heldSetup('xhigh');
-  await h.sql`insert into turns (at, preset_id, engine, model, ended, reason) values (${h.t.clock.now()}, ${presetId(codex)}, 'codex', 'gpt-5.5', 'failed', 'its engine does not take the effort xhigh for model gpt-5.5')`;
+  await h.sql`insert into turns (at, preset_id, engine, model, ended, reason) values (${h.t.clock.now()}, ${presetId(codex)}, 'codex', 'gpt-5.5', 'failed', ${line("turnEffort", { effort: "xhigh", model: "gpt-5.5" })})`;
   await pass();
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('done');
-  expect(await lines('lineSetupChangeRefused')).toEqual(['Could not update Recipes: its engine does not take the effort xhigh for model gpt-5.5.']);
+  expect(await lines('lineSetupChangeRefused')).toEqual([line("lineSetupChangeRefused", { chat: "Recipes", reason: line("turnEffort", { effort: "xhigh", model: "gpt-5.5" }) })]);
   expect(await lines('lineSetupChangeHeld')).toEqual([]);
   // It never moved to Codex, and its chat takes turns again.
   expect((await h.sql`select engine, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: null, changing: false });

@@ -9,6 +9,7 @@ import { doneAll, onDone } from "../test-home.ts";
 import { slotsTicker } from "./memory.ts";
 import { FakeProbe } from "./probe.ts";
 import { slotCount, slotsFrom } from "./slots.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -43,7 +44,7 @@ test("[SL10][X08][AP19] a chat can propose its machine's maximum and only the as
   const first = ask("3");
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'machine-setting' and platform_id is not null`).length > 0)).toBe(true);
   expect(maximum()).toBe(5);
-  expect((await h.sql`select shows from questions where kind = 'machine-setting'`)[0].shows).toContain(`Chats at once on ${h.t.machine} from 5 to 3`);
+  expect((await h.sql`select shows from questions where kind = 'machine-setting'`)[0].shows).toContain(line("questionMachineMaximum", { machine: `${h.t.machine} from 5 to 3` }));
   await press(h, "machine-setting", "✅ Approve");
   await until(h, () => maximum() === 3);
   await h.run(2);

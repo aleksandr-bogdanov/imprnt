@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { bundle, sandbox, unbundle, type Sandbox } from "./test-cli.ts";
 import { runInstaller } from "./install-package.ts";
 import { CORE_VERSION } from "../version.ts";
+import { line } from "../text/catalog.ts";
 
 let box: Sandbox;
 beforeEach(() => { box = sandbox(); });
@@ -36,7 +37,7 @@ test.skipIf(process.platform === "win32")("[IH24] Core's imprnt hub hands everyt
 test("[IH24] with only Core installed, imprnt hub says the Hub is not installed and how to get it", () => {
   const r = box.cli(["hub", "check"]);
   expect(r.code).toBe(1);
-  expect(r.err).toBe("imprnt Hub is not installed on this machine. The Hub is a product of its own, installed with imprnt hub install. Run that command to get it.\n");
+  expect(r.err).toBe(`${line("hubMissing")}\n`);
 });
 
 

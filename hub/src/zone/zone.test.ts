@@ -23,6 +23,7 @@ import { takeReceipts } from "./receipts.ts";
 import { rulesLeft, settleRules } from "./board.ts";
 import { connect } from "../store/postgres.ts";
 import { ADMIN_LOGIN, machineLogin, vaultPath } from "../home.ts";
+import { line as catalogLine } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -154,9 +155,9 @@ releaseTest("[SZ20] a join that fails stays as work with its warning: the person
   chmodSync(ref, 0o000);
   let r;
   try { r = await addAs(x.h, "Sam Okafor", "222"); } finally { chmodSync(ref, 0o755); }
-  expect("added" in r && r.warning.join(" ")).toContain("could not get the shared notes");
+  expect("added" in r && r.warning.join(" ")).toContain(`could not get ${catalogLine("syncZoneName")}`);
   const board = await testBoard(x.h.t);
-  expect((await board.get("/settings/people")).text).toContain("Sam Okafor's vault could not get the shared notes");
+  expect((await board.get("/settings/people")).text).toContain(`Sam Okafor's vault could not get ${catalogLine("syncZoneName")}`);
   await withMachine(x, () => joinsLeft({ home: x.h.t.home, programs: x.h.t.programs, bun: process.execPath, sql: x.h.sql, machine: x.h.t.machine, clock: x.h.t.clock }));
   const sam = Number((await x.h.sql`select id, zone_join from people where name = 'Sam Okafor'`)[0].id);
   expect((await x.h.sql`select zone_join from people where id = ${sam}`)[0].zone_join).toBeNull();
@@ -183,12 +184,12 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
   expect((await board.post("/zone", { text, language: "German", yes: "yes", version })).text).toContain("changed the rules since this preview");
   const again = await board.post("/zone", { text, language: "German" });
   const yes = await board.post("/zone", { text, language: "German", yes: "yes", version: again.html.match(/name="version" value="([0-9a-f]+)"/)![1]! });
-  expect(yes.text).toContain("Rules updated");
+  expect(yes.text).toContain(catalogLine("zoneRulesSaved"));
   for (const n of ["Mara Lind", "Sam Okafor"]) {
     const now = readFileSync(join(x.zone(n), "_rules.md"), "utf8");
     expect(readRulesFile(now)).toEqual({ text, language: "German" });
     expect(now).toContain("Write every shared note in German.");
-    expect(await posts(x, n)).toContain("Shared notes rules were updated on the Board: the rules text, the language is now German. All chats will use them when saving new notes.");
+    expect(await posts(x, n)).toContain(catalogLine("zoneRulesChanged", { change: `${catalogLine("zoneRulesChangeText")}, ${catalogLine("zoneRulesChangeLanguage", { language: "German" })}` }));
   }
   expect((await board.get("/zone")).text).toContain("7. Pets: household.");
   // Add a person keeps the whole text.
@@ -207,7 +208,7 @@ releaseTest("[SZ14][SZ12][SZ17] the Share button runs Core's move as a job of th
   writeFileSync(join(x.h.t.root, "car.md"), note("Car", "Parked by [[household/life/heating]]."));
   expect((await x.core("Mara Lind", ["save", "--note", join(x.h.t.root, "car.md"), "--area", "life", "--where", "own", "--text", "The car is parked by the heating.", "--what", "letter"])).code).toBe(0);
   const q = await share(x, "Mara Lind", { note: "life/car", to: "shared", name: "Car" });
-  expect((await questions(x, "zone-share")).at(-1)!.buttons.map((b) => b.label)).toContain("Share");
+  expect((await questions(x, "zone-share")).at(-1)!.buttons.map((b) => b.label)).toContain(catalogLine("buttonShare"));
   // Nothing moves before the press.
   expect(existsSync(join(x.zone("Mara Lind"), "life/car.md"))).toBe(false);
   await press(x, q, "Mara Lind");
@@ -215,16 +216,16 @@ releaseTest("[SZ14][SZ12][SZ17] the Share button runs Core's move as a job of th
   // It ran as a job of the chat, which ended with it.
   expect(await x.h.sql`select kind, stopped_at is not null as ended from jobs where kind = 'zone'`).toEqual([{ kind: "zone", ended: true }]);
   const line = (await questions(x, "zone-undo")).at(-1)!;
-  expect(line.shows).toBe("Car is now shared, with 1 raw records and files. Mara Lind and Sam Okafor see it.");
+  expect(line.shows).toBe(catalogLine("zoneNowShared", { note: "Car", records: catalogLine("zoneRecords", { n: "1" }), people: "Mara Lind and Sam Okafor" }));
   expect((await questions(x, "zone-share")).at(-1)!.done_at).not.toBeNull();
-  expect(line.buttons.map((b) => b.label)).toContain("Undo");
+  expect(line.buttons.map((b) => b.label)).toContain(catalogLine("buttonUndo"));
   await press(x, line.id, "Mara Lind");
   expect([existsSync(join(x.vault("Mara Lind"), "wiki/life/car.md")), existsSync(join(x.zone("Mara Lind"), "life/car.md"))]).toEqual([true, false]);
   // A zone whose repository holds a setting the Hub does not go in with is never written by Core.
   sh(x.zone("Mara Lind"), "config", "core.hooksPath", join(x.h.t.root, "hooks"));
   await press(x, await share(x, "Mara Lind", { note: "life/car", to: "shared", name: "Car" }), "Mara Lind");
   expect([existsSync(join(x.vault("Mara Lind"), "wiki/life/car.md")), existsSync(join(x.zone("Mara Lind"), "life/car.md"))]).toEqual([true, false]);
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car was not moved: the move could not be completed.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(catalogLine("zoneMoveFailed", { note: "Car", reason: catalogLine("zoneReasonFailed") }));
 }, SLOW);
 
 releaseTest("[SZ34][SZ30][AP19] a Share question carries the model's excerpt and halves to Core, and a note or input changed since the question runs nothing", async () => {
@@ -260,7 +261,7 @@ test("[SZ30][X35] a share refused for its links says that the note links notes i
   writeFileSync(join(x.h.t.root, "policy.md"), note("Car policy", "Policy 4471-A, with [[household/life/heating]].\n\nMy own claim 88, in my [[life/diary]]."));
   expect((await x.core("Mara Lind", ["save", "--note", join(x.h.t.root, "diary.md"), "--area", "life", "--where", "own", "--note", join(x.h.t.root, "policy.md"), "--area", "life", "--where", "own"])).code).toBe(0);
   await press(x, await share(x, "Mara Lind", { note: "life/car-policy", to: "shared", name: "Car policy" }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Car policy was not moved: it links notes in your own notes, or what it was made from also feeds them. Share those too, or name them in plain words.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(catalogLine("zoneMoveFailed", { note: "Car policy", reason: catalogLine("zoneReasonRefused") }));
   expect(existsSync(join(x.zone("Mara Lind"), "life/car-policy.md"))).toBe(false);
 }, SLOW);
 
@@ -287,19 +288,19 @@ test("[SZ30][SZ14][X35] a move Core refuses for its own reason says that reason,
   expect((await x.core("Mara Lind", ["save", "--note", join(x.h.t.root, "garage.md"), "--area", "life", "--where", "own", "--note", join(x.h.t.root, "diary.md"), "--area", "life", "--where", "own", "--text", dump, "--what", "diary dump"])).code).toBe(0);
   const record = `raw/texts/${readdirSync(join(x.vault("Mara Lind"), "raw/texts"))[0]!}`;
   await press(x, await share(x, "Mara Lind", { note: "life/garage", to: "shared", name: "Garage", excerpts: { [record]: "The garage door was painted." } }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Garage was not moved: the part it gives of what it was made from is not word for word in it.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(catalogLine("zoneMoveFailed", { note: "Garage", reason: catalogLine("zoneReasonExcerpt") }));
   await press(x, await share(x, "Mara Lind", { note: "life/garage", to: "shared", name: "Garage" }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Garage was not moved: what it was made from also feeds your own notes, and the part the shared note needs was not given.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(catalogLine("zoneMoveFailed", { note: "Garage", reason: catalogLine("zoneReasonNeedsExcerpt") }));
   await press(x, await share(x, "Mara Lind", { note: "household/life/heating", to: "shared", name: "Heating" }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Heating was not moved: it is there already.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(catalogLine("zoneMoveFailed", { note: "Heating", reason: catalogLine("zoneReasonThere") }));
   // A note of Mara's own whose ID a shared note already has: that place is taken.
   writeFileSync(join(x.vault("Mara Lind"), "wiki/life/heating.md"), note("Heating at home", `The radiators of [[${card(x, "Mara Lind")}]].`));
   sh(x.vault("Mara Lind"), "add", "-A");
   sh(x.vault("Mara Lind"), "commit", "-q", "-m", "by hand");
   await press(x, await share(x, "Mara Lind", { note: "life/heating", to: "shared", name: "Heating at home" }), "Mara Lind");
-  expect((await posts(x, "Mara Lind")).at(-1)).toBe("Heating at home was not moved: another note already has that name there.");
+  expect((await posts(x, "Mara Lind")).at(-1)).toBe(`Heating at home was not moved: ${catalogLine("zoneReasonTaken")}`);
   const asked = (await questions(x, "zone-share")).length;
-  await expect(share(x, "Mara Lind", { note: "household/life/heating", to: "own", name: "Heating", split: { shared: note("Heating", "a"), own: note("Heating", "b") } })).rejects.toThrow("Heating was not moved: a note is split only as it is shared.");
+  await expect(share(x, "Mara Lind", { note: "household/life/heating", to: "own", name: "Heating", split: { shared: note("Heating", "a"), own: note("Heating", "b") } })).rejects.toThrow(catalogLine("zoneMoveFailed", { note: "Heating", reason: catalogLine("zoneReasonSplitNotShared") }));
   expect((await questions(x, "zone-share")).length).toBe(asked);
   expect(existsSync(join(x.zone("Mara Lind"), "life/garage.md"))).toBe(false);
 }, SLOW);
@@ -319,7 +320,7 @@ releaseTest("[SZ17] an approved Share is durable work: a run a restart cut off i
   expect((await x.core("Mara Lind", ["move", "life/car", "shared", "--yes", "--json", "--mark", mark])).code).toBe(0);
   await withMachine(x, () => resumeZoneWork(deps(x)));
   expect([existsSync(join(x.zone("Mara Lind"), "life/car.md")), existsSync(join(x.zone("Mara Lind"), "life/bike.md"))]).toEqual([true, true]);
-  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual(["Car is now shared, with no raw records. Mara Lind see it.", "Bike is now shared, with no raw records. Mara Lind see it."]);
+  expect((await questions(x, "zone-undo")).map((q) => q.shows)).toEqual([catalogLine("zoneNowShared", { note: "Car", records: catalogLine("zoneNoRecords"), people: "Mara Lind" }), catalogLine("zoneNowShared", { note: "Bike", records: catalogLine("zoneNoRecords"), people: "Mara Lind" })]);
   expect((await questions(x, "zone-share")).map((q) => q.done_at !== null)).toEqual([true, true]);
   // Once settled, nothing runs again.
   await withMachine(x, () => resumeZoneWork(deps(x)));
@@ -339,11 +340,11 @@ releaseTest("[SZ16][X36] a shared note moves back into a person's own notes afte
   const samHead = sh(x.vault("Sam Okafor"), "rev-parse", "HEAD");
   const samNote = readFileSync(join(x.vault("Sam Okafor"), "wiki/life/sam-s-car.md"), "utf8");
   const q = await share(x, "Mara Lind", { note: "household/life/car", to: "own", name: "Car" });
-  expect((await questions(x, "zone-share"))[0]!.buttons.map((b) => b.label)).toContain("Move back");
+  expect((await questions(x, "zone-share"))[0]!.buttons.map((b) => b.label)).toContain(catalogLine("buttonMoveBack"));
   await press(x, q, "Mara Lind");
   expect([existsSync(join(x.vault("Mara Lind"), "wiki/life/car.md")), existsSync(join(x.zone("Mara Lind"), "life/car.md"))]).toEqual([true, false]);
-  expect((await questions(x, "zone-undo")).at(-1)!.shows).toBe("Car is in Mara Lind's notes again.");
-  expect(await posts(x, "Sam Okafor")).toContain("Car is in Mara Lind's notes again.");
+  expect((await questions(x, "zone-undo")).at(-1)!.shows).toBe(catalogLine("zoneBackLine", { note: "Car", person: "Mara Lind" }));
+  expect(await posts(x, "Sam Okafor")).toContain(catalogLine("zoneBackLine", { note: "Car", person: "Mara Lind" }));
   expect([sh(x.vault("Sam Okafor"), "rev-parse", "HEAD"), readFileSync(join(x.vault("Sam Okafor"), "wiki/life/sam-s-car.md"), "utf8")]).toEqual([samHead, samNote]);
 }, SLOW);
 
@@ -368,8 +369,8 @@ releaseTest("[SZ09][HV11][CH49] production harvesting offers Share too without m
   await request(x.h.sql, { chat: g.id, kind: "compact", args: { by: "setting" }, at: x.h.t.clock.now() });
   let asked: Awaited<ReturnType<typeof questions>>[number] | undefined;
   expect(await until(x.h, async () => { asked = (await questions(x, "zone-share"))[0]; return !!asked; }, 250)).toBe(true);
-  expect(asked!.shows).toBe("Boiler room links Plumber, which is in your notes.");
-  expect(asked!.buttons.map((b) => b.label)).toContain("Share Plumber too");
+  expect(asked!.shows).toBe(catalogLine("zoneHarvestMove", { note: "Boiler room", name: "Plumber" }));
+  expect(asked!.buttons.map((b) => b.label)).toContain(catalogLine("zoneShareToo", { name: "Plumber" }));
   expect(await questions(x, "ask")).toHaveLength(0);
   expect(existsSync(join(x.vault("Mara Lind"), "wiki/life/plumber.md"))).toBe(true);
   expect(existsSync(join(x.zone("Mara Lind"), "life/plumber.md"))).toBe(false);
@@ -434,7 +435,7 @@ releaseTest("[SZ38][SZ17][X32] a turn that only removed a shared note: the mover
   expect((await save(x, "Mara Lind", ["Bills", "The [[household/life/rent]] and the [[household/life/heating]].", "shared"])).code).toBe(0);
   await turnWith(x, [{ tool: "save", arguments: { notes: [{ id: "household/life/rent", remove: true }] } }]);
   expect(readFileSync(join(x.zone("Mara Lind"), "life/bills.md"), "utf8")).toContain("The Rent and");
-  const words = "Rent is no longer shared. Links to it in your own notes now lead nowhere, and Vault Check lists them.";
+  const words = catalogLine("zoneRemoved", { note: "Rent" });
   const lines = await questions(x, "zone-undo");
   expect(lines.map((q) => [q.shows, q.buttons.map((b) => b.label).includes("Undo")])).toEqual([["Saved: Bills (changed, shared) · Rent (removed, shared)", true]]);
   expect(await posts(x, "Sam Okafor")).toContain(words);
@@ -497,7 +498,7 @@ releaseTest("[SZ17] a kept-running session closed while its receipts cannot go i
   await x.h.stop({ endTurns: true });
 }, SLOW);
 
-releaseTest("[SZ17] a worker's save into the shared notes gets its line with Undo in its chat, as a turn's does", async () => {
+releaseTest(`[SZ17] a worker's save into ${catalogLine("syncZoneName")} gets its line with Undo in its chat, as a turn's does`, async () => {
   const x = await house(["Mara Lind"]);
   await heating(x);
   x.h.t.engines.script({
@@ -570,18 +571,18 @@ releaseTest("[SZ07] a change of the rules a busy copy did not take is carried on
   const version = (await board.post("/zone", { text, language: "English" })).html.match(/name="version" value="([0-9a-f]+)"/)![1]!;
   const lock = join(x.zone("Sam Okafor"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
-  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("Updating rules across everyone's vaults");
-  const said = "Shared notes rules were updated on the Board: the rules text. All chats will use them when saving new notes.";
+  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain(catalogLine("zoneRulesPending"));
+  const said = catalogLine("zoneRulesChanged", { change: catalogLine("zoneRulesChangeText") });
   expect(await posts(x, "Mara Lind")).not.toContain(said);
   // Not "as they were" while a copy still lacks them.
-  expect((await board.post("/zone", { text, language: "English" })).text).toContain("Updating rules across everyone's vaults");
+  expect((await board.post("/zone", { text, language: "English" })).text).toContain(catalogLine("zoneRulesPending"));
   rmSync(lock);
   const d = { home: x.h.t.home, sql: x.h.sql, programs: x.h.t.programs, machine: x.h.t.machine, clock: x.h.t.clock };
   // Carried on in the background as a job of the first member's General; once done, nothing more runs.
   const jobs = async () => (await x.h.sql`select label from jobs where chat = ${await general(x, "Mara Lind")} and kind = 'zone'`).map((r: { label: string }) => r.label);
   await rulesLeft(d);
   await rulesLeft(d);
-  expect(await jobs()).toEqual(["Updating shared notes rules"]);
+  expect(await jobs()).toEqual([catalogLine("zoneRulesJob")]);
   expect(await settleRules(d)).toBe(true);
   for (const n of ["Mara Lind", "Sam Okafor"]) {
     expect(readRulesFile(readFileSync(join(x.zone(n), "_rules.md"), "utf8")).text).toBe(text);
@@ -623,7 +624,7 @@ releaseTest("[SZ20] a reference a restart left before its clone's remote was rem
   const r = await addAs(x.h, "Ines Berg", "333");
   if (!("added" in r)) throw new Error(r.refused.join(" "));
   const why = (await x.h.sql`select zone_join from people where name = 'Ines Berg'`)[0].zone_join as string;
-  expect(why).toBe("install: Ines Berg's vault could not get the shared notes: the sync failed.");
+  expect(why).toBe(catalogLine("installZoneFailed", { person: "Ines Berg", reason: catalogLine("syncReasonFailed") }));
 }, SLOW);
 
 test("[SZ20] Add a person cut off in the middle of its join leaves the join to do from the person's row alone: a later try finds it and joins them", async () => {
@@ -658,10 +659,10 @@ test("[SZ07][SZ20] a stopped rules change and a stopped join run nothing more: t
   const x = await house(["Mara Lind"]);
   const d = { home: x.h.t.home, sql: x.h.sql, programs: x.h.t.programs, machine: x.h.t.machine, clock: x.h.t.clock, bun: process.execPath };
   const rules = readFileSync(join(x.zone("Mara Lind"), "_rules.md"), "utf8");
-  await x.h.sql`insert into zone_rules_pending (text, language, change) values (${`${PAGE_221}\n\n7. Pets: household.`}, 'English', 'the rules text')`;
+  await x.h.sql`insert into zone_rules_pending (text, language, change) values (${`${PAGE_221}\n\n7. Pets: household.`}, 'English', ${catalogLine("zoneRulesChangeText")})`;
   expect(await settleRules(d, AbortSignal.abort())).toBe(false);
   expect([readFileSync(join(x.zone("Mara Lind"), "_rules.md"), "utf8"), (await x.h.sql`select 1 from zone_rules_pending`).length]).toEqual([rules, 1]);
-  expect(String(await joinZone(d, { id: x.ids["Mara Lind"]!, name: "Mara Lind" }, AbortSignal.abort()))).toBe("install: Mara Lind's vault could not get the shared notes: the sync ran out of time and stopped. It will continue on the next run.");
+  expect(String(await joinZone(d, { id: x.ids["Mara Lind"]!, name: "Mara Lind" }, AbortSignal.abort()))).toBe(`install: Mara Lind's vault could not get ${catalogLine("syncZoneName")}: ${catalogLine("syncReasonTime")}`);
 }, SLOW);
 
 test("[SZ14][AP19] an approved Share whose note changed before it ran moves nothing: Core holds the note to the one asked about, also when the run is taken up after a restart, whose files left behind are made again", async () => {
@@ -683,7 +684,7 @@ test("[SZ14][AP19] an approved Share whose note changed before it ran moves noth
   await withMachine(x, () => resumeZoneWork(deps(x)));
   expect([existsSync(join(x.zone("Mara Lind"), "life/car.md")), existsSync(join(x.zone("Mara Lind"), "life/bike.md"))]).toEqual([false, true]);
   expect((await questions(x, "zone-share")).map((q) => q.state)).toEqual(["stale", "approved"]);
-  expect(await posts(x, "Mara Lind")).toContain("Car was not moved: it changed since you were asked.");
+  expect(await posts(x, "Mara Lind")).toContain(catalogLine("zoneMoveFailed", { note: "Car", reason: catalogLine("zoneReasonChanged") }));
 }, SLOW);
 
 test("[SZ17] a Share whose Core was killed between its two commits is not taken as made: the next run has Core take it back and move the note into both repositories", async () => {
@@ -737,7 +738,7 @@ test("[SZ08] a turn's check of the person's repositories ends at its own deadlin
     expect(existsSync(pid)).toBe(true);
     x.h.t.clock.advance(CORE_MS + 1000);
     const r = await Promise.race([checking, Bun.sleep(20_000).then(() => "still waiting")]);
-    expect(r).toEqual({ refused: "the sync ran out of time and stopped. It will continue on the next run." });
+    expect(r).toEqual({ refused: catalogLine("syncReasonTime") });
   } finally {
     if (existsSync(pid)) for (const p of readFileSync(pid, "utf8").split("\n").filter(Boolean)) try { process.kill(Number(p), "SIGKILL"); } catch { /* ended with its group */ }
   }
@@ -763,7 +764,7 @@ test("[SZ14][SZ17] an approved Share whose lookups hang ends at its job's deadli
     x.h.t.clock.advance(CORE_MS + 1000);
     expect(await Promise.race([run.then(() => "ended"), Bun.sleep(20_000).then(() => "still waiting")])).toBe("ended");
     expect((await x.h.sql`select stopped_at from jobs where kind = 'zone'`).map((j: { stopped_at: Date | null }) => j.stopped_at !== null)).toEqual([true]);
-    expect(await posts(x, "Mara Lind")).toContain("Car was not moved: the move could not be completed.");
+    expect(await posts(x, "Mara Lind")).toContain(catalogLine("zoneMoveFailed", { note: "Car", reason: catalogLine("zoneReasonFailed") }));
     expect(existsSync(join(x.zone("Mara Lind"), "life/car.md"))).toBe(false);
   } finally {
     if (existsSync(pid)) for (const p of readFileSync(pid, "utf8").split("\n").filter(Boolean)) try { process.kill(Number(p), "SIGKILL"); } catch { /* ended with its group */ }
@@ -778,7 +779,7 @@ test("[SZ07] a rules change is refused whole when a later copy is one the Hub do
   const board = await testBoard(x.h.t);
   const text = `${PAGE_221}\n\n7. Pets: household.`;
   const version = (await board.post("/zone", { text, language: "English" })).html.match(/name="version" value="([0-9a-f]+)"/)![1]!;
-  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("the sync failed.");
+  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain(catalogLine("syncReasonFailed"));
   expect([readFileSync(join(x.zone("Mara Lind"), "_rules.md"), "utf8"), (await x.h.sql`select 1 from zone_rules_pending`).length]).toEqual([before, 0]);
 }, SLOW);
 
@@ -790,7 +791,7 @@ test("[SZ07][SZ20] a person who joins while a rules change waits for a busy copy
   const lock = join(x.zone("Mara Lind"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
   try {
-    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("Updating rules across everyone's vaults");
+    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain(catalogLine("zoneRulesPending"));
     const sam = await add(x.h, "Sam Okafor", "222");
     expect(readRulesFile(readFileSync(join(vaultPath(x.h.t.home, sam), ZONE, "_rules.md"), "utf8")).text).toBe(text);
   } finally { rmSync(lock, { force: true }); }
@@ -885,13 +886,13 @@ releaseTest("[SZ14][SZ17][X32] an added copy's unsynced Share, Show changes and 
   const { questionView } = await import("../chat/questions.ts");
   const row = async () => (await x.h.sql`select q.*, p.name as by_name from questions q left join people p on p.id = q.by_person where q.id = ${undo.id}`)[0];
   const pressed = await row();
-  expect(questionView(pressed, "UTC").lead).toBe("Undoing...");
+  expect(questionView(pressed, "UTC").lead).toBe(catalogLine("leadUndoing"));
   await withMachine(far, () => resumeZoneWork(deps(far)));
   expect(existsSync(shared)).toBe(false);
   expect(existsSync(own)).toBe(true);
   // Done: its line is edited again, now saying Undone (AP15).
   const done = await row();
   expect(Number(done.version)).toBeGreaterThan(Number(pressed.version));
-  expect(questionView(done, "UTC").lead).toBe("Undone");
+  expect(questionView(done, "UTC").lead).toBe(catalogLine("leadUndone"));
   expect(sh(x.vault("Mara Lind"), "rev-parse", "HEAD")).toBe(mainHead);
 }, SLOW);

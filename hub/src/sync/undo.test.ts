@@ -4,6 +4,7 @@ import { ask, decide, follow, keepQuestions } from "../chat/questions.ts";
 import { openApps } from "../chat/runtime.ts";
 import { doneAll } from "../test-home.ts";
 import "./clash.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -28,6 +29,6 @@ test("[SY24][AP15] a second person's Undo replaces an already delivered Undoing 
   const ended = await row();
   expect(ended.shown).toBe("approved:2");
   const words = h.discord.messages.find(m => m.id === String(ended.platform_id))?.content;
-  expect(words).toContain("Undone");
+  expect(words).toContain(line("leadUndone"));
   expect(words).not.toContain("Undoing");
 }, 60_000);

@@ -8,6 +8,8 @@ import { readSettings } from "../settings/settings.ts";
 import { connect } from "../store/postgres.ts";
 import { ADMIN_LOGIN, machineLogin } from "../home.ts";
 import { HISTORY_BATCH, HISTORY_FLOOR, HISTORY_FLOOR_WAIT, oldMessages, moveHistory, historyTranscript } from "./history.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 async function setup(n: number) {
@@ -127,7 +129,7 @@ test("[X25][MS31] captured rows are rechecked for new replies and changed child 
   await moveHistory(h.sql, h.t.home.settings, captured, h.t.clock.now());
   expect((await h.sql`select count(*)::int as n from messages where moved_at is not null`)[0].n).toBe(18);
   expect((await h.sql`select text from messages where id = 1`)[0].text).toBe("Recipe 1");
-  expect((await h.sql`select text from posts where message = 1`)[0].text).toBe("Saved");
+  expect((await h.sql`select text from posts where message = 1`)[0].text).toBe(line("settingsSaved"));
   expect((await h.sql`select description from files where message = 2`)[0].description).toBe("A changed recipe description");
 }, 180_000);
 
@@ -266,7 +268,7 @@ test("[X25] the smallest batch, still too slow once, waits and is tried once mor
     await moveHistory(h.sql, h.t.home.settings, rows, h.t.clock.now(), h.t.log);
   } finally { await admin.close(); }
   expect((await h.sql`select count(*)::int as n from messages where moved_at is not null`)[0].n).toBe(50);
-  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).not.toContain("will move in a later backup");
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).not.toMatch(lineLike("backupHistoryDeferred"));
 }, 180_000);
 
 releaseTest("[X25] a slowed machine with passing stalls moves a twenty-thousand-message General in about full batches", async () => {

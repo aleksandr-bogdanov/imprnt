@@ -150,7 +150,7 @@ test("[BD49][IH26][SY07][SY01][BD60] Add a person with a vault they have: it is 
   // made in the vault, as the vault kept its person when it was named (BD60).
   const press = connect(h.t.home, machineLogin(h.t.machine), undefined, 1);
   const renamed = await renamePress({ ...h.t, sql: press }, { get: (k: string) => (k === "person" ? String(id) : k === "name" ? "Mara Vale" : null) }).finally(() => press.close());
-  expect(String(renamed)).toBe("Mara Lind is now called Mara Vale. Changed: the people list, their vault's person, their card in their vault and the shared notes' list of people.");
+  expect(String(renamed)).toBe(line("personRenamed", { old: "Mara Lind", new: "Mara Vale", changed: `${line("renamedPeople")}, ${line("renamedVault")}, ${line("renamedOwnCard")} and ${line("renamedRules")}` }));
   expect(JSON.parse(read(notes, ".imprnt/settings.json")!).person).toBe("Mara Vale");
   expect(sh(notes, "grep", "-l", "^# Mara Vale$", "--", "wiki/people").trim()).not.toBe("");
 }, SLOW);
@@ -194,7 +194,7 @@ test("[IH22][SY07][SY01][SR08] a vault already on an added machine becomes its c
   expect(existsSync(notes)).toBe(false);
 }, SLOW);
 
-releaseTest("[IH26] the install offers the vault Core keeps on the machine: a folder refused is said and asked again, and Enter uses Core's vault where it is, joined to the shared notes, with no vault made in the Hub's home", async () => {
+releaseTest(`[IH26] the install offers the vault Core keeps on the machine: a folder refused is said and asked again, and Enter uses Core's vault where it is, joined to ${line("syncZoneName")}, with no vault made in the Hub's home`, async () => {
   const t = testHome();
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(t.bin, "imprnt"));
   const discord = new FakeDiscord();
@@ -213,7 +213,7 @@ releaseTest("[IH26] the install offers the vault Core keeps on the machine: a fo
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const id = Number((await sql`select id from people where name = 'Mara Lind'`)[0].id);
-  expect(r.said).toContain(`install: Mara Lind added: Discord 111, General (Discord), vault ${notes}. Add another person? (y/n)`);
+  expect(r.said).toContain(line("installPersonAdded", { person: "Mara Lind", accounts: "Discord 111", chat: "General (Discord)", path: notes }));
   expect(vaultPath(t.home, id)).toBe(notes);
   expect(existsSync(join(personFolder(t.home, id), "vault"))).toBe(false);
   expect(JSON.parse(readFileSync(join(notes, ".imprnt", "settings.json"), "utf8")).sharedFolders).toEqual([ZONE]);

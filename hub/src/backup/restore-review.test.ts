@@ -11,6 +11,8 @@ import { backupTick } from "./loop.ts";
 import { parseRecovery, recoveryProof, readRecovery, writeRecovery } from "./keys.ts";
 import { restoreWhole } from "./restore.ts";
 import { backupRig, pausing } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 const SLOW = 240_000;
@@ -46,7 +48,7 @@ test(`[BK33][BK26] stopping the main Board cancels an added-machine ${kind} arch
     await r.board.stop();
     // The paused reader must end on loss of protection, without needing its archive operation released.
     const result = await Promise.race([recovery, Bun.sleep(5000).then(() => "still reading")]);
-    expect(result).toMatchObject({ ok: false, step: "joining the household again" });
+    expect(result).toMatchObject({ ok: false, step: line("restoreStepHousehold") });
     expect((await r.h.sql`select * from machines where machine = 'attic'`)[0]).toEqual(before);
     expect((await r.h.sql`select bad from backup_copies where machine = 'attic'`).every((c: { bad: boolean }) => !c.bad)).toBe(true);
     expect(existsSync(join(whole.home.files, "9", "note.txt"))).toBe(false);
@@ -75,7 +77,7 @@ test(`[BK26][BK34] an added-machine read records its bad copy before ${outcome} 
     return outcome === "scratch" && ++scratchChecks >= 3 ? 0 : Number.MAX_SAFE_INTEGER;
   } });
   expect(result).toMatchObject({ ok: false });
-  if (!result.ok && outcome !== "exhausted") expect(result.reason).toContain("Not enough free space");
+  if (!result.ok && outcome !== "exhausted") expect(result.reason).toMatch(lineLike("backupNoSpace"));
   expect((await r.h.sql`select bad from backup_copies where id = ${broken.id}`)[0].bad).toBe(true);
   if (copies[1]) expect((await r.h.sql`select bad from backup_copies where id = ${copies[1].id}`)[0].bad).toBe(false);
   expect((await r.h.sql`select * from machines where machine = 'attic'`)[0]).toEqual(before);

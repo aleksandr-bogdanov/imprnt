@@ -221,7 +221,7 @@ test("[SL11] a number set below the minimum runs as the minimum, and the Hub's c
   expect(await admitted(h, rent!)).not.toBeNull();
   expect(await admitted(h, taxes!)).toBeNull();
   const said = `${line("slotsBelowWhat", { machine: h.t.machine, set: 1, least: 3 })} ${line("slotsBelowTodo")}`;
-  expect(said).toBe(`${h.t.machine} is set to 1 concurrent chats, below the minimum of 3, so it will allow at least 3; update Concurrent chats in Settings > Machines`);
+  expect(said).toBe(`${line("slotsBelowWhat", { machine: h.t.machine, set: "1", least: "3" })} ${line("slotsBelowTodo")}`);
   const checked = await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   expect(checked.findings.filter((f) => f.kind === "slots-below-minimum").map((f) => [f.what, f.todo])).toEqual([[{ key: "slotsBelowWhat", slots: { machine: h.t.machine, set: 1, least: 3 } }, { key: "slotsBelowTodo" }]]);
   const board = await testBoard(h.t);

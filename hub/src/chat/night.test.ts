@@ -8,7 +8,7 @@ import { doneAll } from "../test-home.ts";
 import { household, ownTurn as openOwnTurn, press, tool, until } from "./test-lifecycle.ts";
 import type { ChatHome } from "./test-chats.ts";
 import { turnNow, type McpContext } from "../mcp/server.ts";
-import { line } from "../text/catalog.ts";
+import { line, line as catalogLine } from "../text/catalog.ts";
 import { basename, join } from "node:path";
 import { driven, setting } from "./test-chats.ts";
 import { turnIn } from "./asker.ts";
@@ -315,7 +315,7 @@ for (const name of ["mcp__imprnt__undo", "imprnt_undo"]) test(`[PC17][CT09] ${na
     const events = (await h.sql`select events from cards where message = (select id from messages where platform_id = ${m.id})`)[0].events;
     const { actionOf } = await import("../engines/record.ts");
     expect(actionOf(events[0].name, events[0].input).kind).toBe("commit" in input ? "change" : "read");
-    expect(String(stepLine(events[0]))).toBe("commit" in input ? "undoing a vault change" : "looking at recent vault changes");
+    expect(String(stepLine(events[0]))).toBe("commit" in input ? catalogLine("stepVaultUndo") : catalogLine("stepVaultHistory"));
     await h.sql`update cards set stop_asked = true where message = (select id from messages where platform_id = ${m.id})`;
     await h.run(5);
 
@@ -396,7 +396,7 @@ for (const kept of [false, true]) releaseTest(`[EN25][MS25] unknown effort refus
   expect(await h.sql`select 1 from warnings where kind = 'effort-refused'`).toHaveLength(0);
   // The engine's latest list lacks "high": a change back to it is refused as it is asked, in the engine's terms (EN25).
   const change = await b.post(`/chats/${chat.id}/setup`, { preset: readSettings(h.t.home.settings).agents.household!, effort: "high" });
-  expect(change.text).toContain("The change to Recipes was not made: its engine does not take the effort high for model deepseek/deepseek-v3.2. It takes default.");
+  expect(change.text).toContain(`The change to Recipes was not made: ${catalogLine("effortNotListed", { effort: "high", model: "deepseek/deepseek-v3.2", efforts: "default" })}.`);
 }, SLOW);
 
 for (const state of ["failed", "needs_auth", "disabled", "pending"]) test(`[LG35][EN11][EN13] personal MCP ${state} never blocks ready Hub and Core tools (review B3)`, async () => {
@@ -418,7 +418,7 @@ for (const kept of [false, true]) for (const [state, wait] of [["failed", undefi
   h.script({ mcpStates: { imprnt: state }, ...(wait ? { readyWaitMs: wait } : {}), steps: [{ text: "Never asked." }] });
   const m = h.discord.say(chat.place, "111", "Save this to my vault");
   expect(await until(h, async () => !!(await h.message(m.id))?.outcome, 30)).toBe(true);
-  const expected = String(line("turnMcpNotReady"));
+  const expected = String(catalogLine("turnMcpNotReady"));
   expect(await h.sql`select ended, reason from turns where chat = ${chat.id}`).toEqual([{ ended: "failed", reason: expected }]);
   expect((await h.message(m.id)).answer).toBeNull();
   expect((await h.message(m.id)).held).toBeNull();
@@ -453,7 +453,7 @@ test(`[SL05][X03] a link at the readiness folder refuses the start with its line
   h.script({ steps: [{ text: "Answered." }] });
   const m = h.discord.say(chat.place, "111", "Hello");
   expect(await until(h, async () => !!(await h.message(m.id))?.outcome, 30)).toBe(true);
-  const expected = String(line("sessionFileRefused"));
+  const expected = String(catalogLine("sessionFileRefused"));
   expect(await h.sql`select reason from turns where chat = ${chat.id}`).toEqual([{ reason: expected }]);
   expect(await until(h, async () => (await h.said("discord", chat.place)).join("\n").includes(expected))).toBe(true);
   rmSync(linked);
@@ -483,7 +483,7 @@ for (const kept of [false, true]) test(`[MS19] OpenCode thinking text never beco
     const m = h.discord.say(chat.place, "111", "Remember or recall the note");
     expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
     expect((await h.message(m.id)).answer).toBe(expected);
-    expect((await h.said("discord", chat.place)).at(-1)).toBe(expected || "-# the agent said nothing. Ask again.");
+    expect((await h.said("discord", chat.place)).at(-1)).toBe(expected || `-# ${catalogLine("lineEmptyAnswer")}`);
   }
   expect(h.t.engines.calls()).toHaveLength(kept ? 1 : 7);
 }, SLOW);
@@ -614,9 +614,9 @@ test("[X43][WK07][WK11][CO17][CO35][SR21] a fix running in Mara's General lends 
   // An errand from Bob's chat, with a fix of Mara's opened beside it, newer.
   const errand = await errandIn(h, general.id, desk.id, mara.id);
   const fix = await fixIn(h, general.id, mara.id);
-  expect(await tool(errand, "hub_worker", { action: "start", task: "Errand soups" })).toEqual({ text: line("mcpWorkerProposedAsked"), refused: false });
+  expect(await tool(errand, "hub_worker", { action: "start", task: "Errand soups" })).toEqual({ text: catalogLine("mcpWorkerProposedAsked"), refused: false });
   expect(await workers()).toEqual([]);
-  expect(await tool(errand, "hub_council", { action: "stop" })).toEqual({ text: line("mcpCouncilPersonOnly"), refused: true });
+  expect(await tool(errand, "hub_council", { action: "stop" })).toEqual({ text: catalogLine("mcpCouncilPersonOnly"), refused: true });
   expect((await h.sql`select state from councils`)[0].state).not.toBe("stopped");
   await closed(h, errand);
   // Bob's own message in her General, newer than the fix: the fix's worker is Mara's, never Bob's.
@@ -642,7 +642,7 @@ test("[X43][AM02][AM12][AM30] beside a running fix, Mara's own turn sends her me
   await closed(h, mine);
   // Bob's own message, newer than the fix: the fix's engine sends nothing on his request.
   await openOwnTurn(h, general.id, bob.id, "tell the pantry too");
-  expect(await tool(fix, "hub_message", { action: "send", target: "Pantry", text: "Leek too." })).toEqual({ text: line("mcpMessageNotSent", { reason: line("messageWhyNoTurn") }), refused: true });
+  expect(await tool(fix, "hub_message", { action: "send", target: "Pantry", text: "Leek too." })).toEqual({ text: catalogLine("mcpMessageNotSent", { reason: catalogLine("messageWhyNoTurn") }), refused: true });
   expect(await sent()).toHaveLength(1);
 }, SLOW);
 
@@ -663,14 +663,14 @@ test("[CH16][X43][SR21] a fix in Mara's General archives, compacts and changes n
   const general = await h.chat(mara.id, "discord", "General");
   await h.chat(mara.id, "discord", "Pantry");
   const fix = await fixIn(h, general.id, mara.id);
-  const refusal = { text: line("mcpOwnMessage"), refused: true };
+  const refusal = { text: catalogLine("mcpOwnMessage"), refused: true };
   const calls = [["chat_archive", { chat: "Pantry" }], ["chat_compact", {}], ["chat_change", { effort: "low" }]] as const;
   for (const [name, args] of calls) expect(await tool(fix, name, args)).toEqual(refusal);
   // Her own message, taken and unanswered beside the fix: the fix's engine borrows nothing from her turn.
   const mine = await openOwnTurn(h, general.id, mara.id, "archive the pantry");
   for (const [name, args] of calls) expect(await tool(fix, name, args)).toEqual(refusal);
   expect(await h.sql`select * from requests`).toEqual([]);
-  expect(await tool(mine, "chat_archive", { chat: "Pantry" })).toEqual({ text: line("mcpChatAsked", { what: "Pantry" }), refused: false });
+  expect(await tool(mine, "chat_archive", { chat: "Pantry" })).toEqual({ text: catalogLine("mcpChatAsked", { what: "Pantry" }), refused: false });
   expect((await h.sql`select kind, person from requests`).map((r: any) => [r.kind, Number(r.person)])).toEqual([["archive", mara.id]]);
 }, SLOW);
 

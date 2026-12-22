@@ -13,6 +13,8 @@ import { TABLES } from "./store/store.ts";
 import { VIEWS } from "./grafana/views.ts";
 import { accountCore, INSTALL_COMMANDS } from "./prerequisites.ts";
 import { doneAll, FAKE_CORE, onDone, sources, testHome, testPlatform, type TestHome } from "./test-home.ts";
+import { line } from "./text/catalog.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll);
 
@@ -38,10 +40,10 @@ test("[IH05][IH19] run the install twice on a fresh machine: the first makes the
   const t = testHome();
   const first = t.cli(["install"], "main\n\n");
   expect(first.code).toBe(0);
-  expect(first.out).toContain(`install: made the Hub's database in ${t.home.database}.`);
-  expect(first.out).toContain("install: postgres schema ready; existing store settings unchanged.");
-  expect(first.out).toContain("install: the Hub is installed on this machine.");
-  expect(first.out).not.toContain("comes in a later build");
+  expect(first.out).toContain(line("installDatabaseMade", { folder: t.home.database }));
+  expect(first.out).toContain(line("installDatabaseReady"));
+  expect(first.out).toContain(line("installDone"));
+  expect(first.out).not.toMatch(lineLike("installStartLater"));
   expect(await t.services.running("database")).toBe(true);
   const own = connect(t.home, machineLogin(t.machine));
   const tables = (await own`select table_name from information_schema.tables where table_schema = 'public' order by 1`).map((r: any) => r.table_name);
@@ -61,11 +63,11 @@ test("[IH05][IH19] run the install twice on a fresh machine: the first makes the
 
   const second = t.cli(["install"], "main\n\n");
   expect(second.code).toBe(0);
-  expect(second.out).not.toContain("made the Hub's database");
-  expect(second.out).not.toContain("had no password");
-  expect(second.out).toContain("install: postgres schema ready; existing store settings unchanged.");
-  expect(second.out).toContain(`install: the services imprnt.hub.database, imprnt.hub.board, imprnt.hub.chats, imprnt.hub.repair in ${t.home.services} are already as they should be.`);
-  expect(second.out).toContain("install: nothing changed: everything was already in place.");
+  expect(second.out).not.toMatch(lineLike("installDatabaseMade"));
+  expect(second.out).not.toMatch(lineLike("installPasswordsSet"));
+  expect(second.out).toContain(line("installDatabaseReady"));
+  expect(second.out).toContain(line("installServicesSame", { labels: "imprnt.hub.database, imprnt.hub.board, imprnt.hub.chats, imprnt.hub.repair", folder: t.home.services }));
+  expect(second.out).toContain(line("installNothingChanged"));
   expect(await state()).toBe(before);
   expect(files(t.home.root, [t.home.data, t.home.logs, join(t.home.database, ".s.PGSQL")])).toEqual(keep);
   await admin.close();
@@ -94,19 +96,19 @@ test("[X13][IH07][X18] install names its paid default and asks for an OpenRouter
   const agents = readSettings(t.home.settings).agents;
   expect(agents.presets).toEqual([{ engine: "opencode", model: "deepseek/deepseek-v4.1-flash", provider: "openrouter", effort: "default", pays: "key", key: "openrouter" }]);
   expect(agents.household).toBe(presetId(DEFAULT_PRESET));
-  expect(r.said).toContain("install: OpenCode deepseek/deepseek-v4.1-flash is paid per token on OpenRouter. Paste an OpenRouter key from an account with credit; no Claude or ChatGPT subscription is needed:");
+  expect(r.said).toContain(line("installModelKeyAsk", { setup: "OpenCode deepseek/deepseek-v4.1-flash" }));
   expect(readValue(t.home, "keys/openrouter")).toBe(key);
   expect(statSync(join(t.home.keys, "openrouter")).mode & 0o777).toBe(0o600);
   expect(r.said.join("\n")).not.toContain(key);
   const again = await t.install();
-  expect(again.said.join("\n")).not.toContain("Paste an OpenRouter key");
+  expect(again.said.join("\n")).not.toMatch(lineLike("installModelKeyAsk"));
   expect(readValue(t.home, "keys/openrouter")).toBe(key);
 }, SLOW);
 
 test("[X13][IH07] install without a model key explains that the setup still needs one on the Board", async () => {
   const t = testHome();
   const r = await t.install();
-  expect(r.said).toContain("install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent preset.");
+  expect(r.said).toContain(line("installModelNoKey"));
   expect(readValue(t.home, "keys/openrouter")).toBeNull();
 }, SLOW);
 
@@ -122,7 +124,7 @@ async function installAnswering(t: TestHome, answer: (question: string) => strin
 }
 
 const KEY_ASK = "Paste an OpenRouter key";
-const NO_KEY = "install: no OpenRouter key was given. Set it on the Board with credit on its account before using this agent preset.";
+const NO_KEY = line("installModelNoKey");
 
 test("[IH19][IH07][X07] a rerun that saves the missing model key says the install changed, and the run after it changes nothing", async () => {
   const t = testHome();
@@ -131,13 +133,13 @@ test("[IH19][IH07][X07] a rerun that saves the missing model key says the instal
   const second = await installAnswering(t, (q) => q.startsWith("install: is this the main machine") ? "main" : q.includes(KEY_ASK) ? key : null);
   expect(second.code).toBe(0);
   expect(readValue(t.home, "keys/openrouter")).toBe(key);
-  expect(second.said).not.toContain("install: nothing changed: everything was already in place.");
-  const saved = second.said.indexOf("install: the OpenRouter key is saved. Usage is paid from its account's credit.");
+  expect(second.said).not.toContain(line("installNothingChanged"));
+  const saved = second.said.indexOf(line("installModelKeySet"));
   expect(saved).toBeGreaterThan(-1);
-  expect(second.said.indexOf("install: the Hub is installed on this machine.")).toBeGreaterThan(saved);
+  expect(second.said.indexOf(line("installDone"))).toBeGreaterThan(saved);
   const third = await t.install();
   expect(third.said.join("\n")).not.toContain(KEY_ASK);
-  expect(third.said).toContain("install: nothing changed: everything was already in place.");
+  expect(third.said).toContain(line("installNothingChanged"));
 }, SLOW);
 
 test("[X04][X35][IH07] an install stopped at the model key question gives no key advice and does not say it finished", async () => {
@@ -149,8 +151,8 @@ test("[X04][X35][IH07] an install stopped at the model key question gives no key
   }, stop.signal);
   expect(r.said.join("\n")).toContain(KEY_ASK);
   expect(r.said).not.toContain(NO_KEY);
-  expect(r.said).not.toContain("install: the Hub is installed on this machine.");
-  expect(r.said).not.toContain("install: nothing changed: everything was already in place.");
+  expect(r.said).not.toContain(line("installDone"));
+  expect(r.said).not.toContain(line("installNothingChanged"));
   expect(readValue(t.home, "keys/openrouter")).toBeNull();
 }, SLOW);
 
@@ -165,8 +167,8 @@ test("[X04][X35][IH07] a rerun stopped at voice with a saved model key never ann
   }, stop.signal);
   expect(stop.signal.aborted).toBe(true);
   expect(r.code).not.toBe(0);
-  expect(r.said).not.toContain("install: the Hub is installed on this machine.");
-  expect(r.said).not.toContain("install: nothing changed: everything was already in place.");
+  expect(r.said).not.toContain(line("installDone"));
+  expect(r.said).not.toContain(line("installNothingChanged"));
   expect(r.said).not.toContain(NO_KEY);
 }, SLOW);
 
@@ -175,7 +177,7 @@ test("[IH18] each database login of the Hub gets its own password, in its own fi
   const r = await t.install();
   expect(r.code).toBe(0);
   const login = machineLogin(t.machine);
-  expect(r.said).toContain(`install: ${ADMIN_LOGIN}, ${login} had no password. Each has one now, in its own file in ${t.home.passwords}.`);
+  expect(r.said).toContain(line("installPasswordsSet", { logins: `${ADMIN_LOGIN}, ${login}`, folder: t.home.passwords }));
   expect(readdirSync(t.home.passwords).sort()).toEqual([ADMIN_LOGIN, login].sort());
   expect(statSync(t.home.passwords).mode & 0o777).toBe(0o700);
   const pw: Record<string, string> = {};
@@ -200,22 +202,22 @@ test("[IH18] each database login of the Hub gets its own password, in its own fi
   // A machine login whose file is gone gets a new password, and only it.
   rmSync(join(t.home.passwords, login));
   const again = await t.install();
-  expect(again.said).toContain(`install: ${login} had no password. Each has one now, in its own file in ${t.home.passwords}.`);
+  expect(again.said).toContain(line("installPasswordsSet", { logins: login, folder: t.home.passwords }));
   expect(readFileSync(join(t.home.passwords, ADMIN_LOGIN), "utf8").trim() === pw[ADMIN_LOGIN]).toBe(true);
 }, SLOW);
 
 test("[IH23] the install first asks whether this is the main machine of a new household or an added one, and guesses nothing", async () => {
   const t = testHome();
   const added = t.cli(["install"], "added\n");
-  expect(added.out).toStartWith("install: is this the main machine of a new household, or an added machine? Answer main or added:");
-  expect(added.out).toContain("install: that is not a Tailscale address, so this machine did not ask to join. Nothing was changed.");
+  expect(added.out).toStartWith(line("installAsk"));
+  expect(added.out).toContain(line("installNoMainAddress"));
   expect(added.code).toBe(2);
   expect(existsSync(t.home.root)).toBe(false);
   const none = t.cli(["install"], "");
-  expect(none.out).toContain("install: answer main or added. Nothing was changed.");
+  expect(none.out).toContain(line("installNoAnswer"));
   expect(none.code).toBe(2);
   const other = await t.install(["yes"]);
-  expect(other.said).toEqual(["install: is this the main machine of a new household, or an added machine? Answer main or added:", "install: answer main or added. Nothing was changed."]);
+  expect(other.said).toEqual([line("installAsk"), line("installNoAnswer")]);
   expect(existsSync(t.home.root)).toBe(false);
 }, SLOW);
 
@@ -225,7 +227,7 @@ test("[IH25] the install checks that Tailscale is up before anything else", asyn
   const r = await t.install(["main", ""]);
   expect(r.code).toBe(2);
   // Not even the first question: Tailscale comes first.
-  expect(r.said).toEqual(["install: Tailscale is not up on this machine, and the Hub needs it. Start Tailscale, then run the install again. Nothing was changed."]);
+  expect(r.said).toEqual([line("installTailscaleDown")]);
   expect(existsSync(t.home.root)).toBe(false);
   t.tailscale.current = "127.0.0.1";
   expect((await t.install()).code).toBe(0);
@@ -235,12 +237,12 @@ test("[IH07] every setting has a default, which the install shows and a person m
   const t = testHome();
   const r = t.cli(["install"], "main\nCheck interval\n15\nLog level\nloud\n\n");
   expect(r.code).toBe(0);
-  expect(r.out).toContain("install: every setting has a value already. Change any of them now, or later on the Board:");
-  for (const row of ["  Board port: 1337. Network port used to reach Board.", "  Check interval: 60. ", "  Recheck on Status open: 10. ", "  Log level: info. ", "  Grafana address: not set. ", "  Additional Board names: not set. ", "  Board address: main machine's Tailscale address, 127.0.0.1. "]) {
+  expect(r.out).toContain(line("installSettingsHeader"));
+  for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, "  Check interval: 60. ", `  ${line("settingFreshCheckAfter")}: 10. `, "  Log level: info. ", "  Grafana address: not set. ", `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
     expect(r.out).toContain(row);
   }
   expect(r.out).toContain("install: Check interval is now 15.");
-  expect(r.out).toContain("install: Log level was not changed: Not saved: Log level: must be debug, info, warning or error");
+  expect(r.out).toContain(`install: Log level was not changed: Not saved: Log level: ${line("badLevel")}`);
   // The file holds only what the person changed; everything else is its default in code.
   expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String), householdMachine: t.machine });
   expect(readSettings(t.home.settings).settings).toMatchObject({ checkEvery: 15, freshCheckAfter: 10, port: 1337, logLevel: "info" });
@@ -281,13 +283,13 @@ test("[IH01] the install checks the programs it needs before it makes anything: 
   mkdirSync(empty);
   const r = t.cli(["install"], "main\n\n", { IMPRNT_HUB_PG_BIN: empty });
   expect(r.code).toBe(2);
-  expect(r.out).toContain("install: these programs are missing on this machine: PostgreSQL 17. The commands that install them here:");
-  expect(r.out).not.toContain("the Hub is installed");
+  expect(r.out).toContain(line("installMissingList", { programs: "PostgreSQL 17" }));
+  expect(r.out).not.toContain(line("installDone"));
   expect(existsSync(t.home.root)).toBe(false);
   rmSync(join(t.bin, "git-annex"));
   const said = (await t.install(["main", "n"])).said;
-  expect(said).toContain("install: these programs are missing on this machine: git-annex. The commands that install them here:");
-  expect(said).toContain("install: nothing was installed and nothing was changed. Install git-annex, then run the install again.");
+  expect(said).toContain(line("installMissingList", { programs: "git-annex" }));
+  expect(said).toContain(line("installRunNo", { programs: "git-annex" }));
   expect(t.runner.ran).toEqual([]);
   expect(existsSync(t.home.root)).toBe(false);
 }, SLOW);
@@ -299,10 +301,10 @@ test("[IH24] the install checks for Bun, Postgres, git, git-annex, shows the com
   const no = await t.install(["main", "n"]);
   expect(no.code).toBe(2);
   const brew = testPlatform() === "darwin";
-  expect(no.said).toContain("install: these programs are missing on this machine: git-annex. The commands that install them here:");
+  expect(no.said).toContain(line("installMissingList", { programs: "git-annex" }));
   expect(no.said).toContain(brew ? "  brew install git-annex" : "  sudo apt-get install --yes git-annex");
   expect(no.said.join(" ")).not.toContain("bun add --global imprnt");
-  expect(no.said).toContain("install: run these commands now? (y/n)");
+  expect(no.said).toContain(line("installRunAsk"));
   expect(t.runner.ran).toEqual([]);
   expect(existsSync(t.home.root)).toBe(false);
   expect(readdirSync(t.fakeHome)).toEqual([]);
@@ -318,7 +320,7 @@ test("[IH24] the install checks for Bun, Postgres, git, git-annex, shows the com
   const yes = await u.install(["main", "y", ""]);
   expect(yes.code).toBe(0);
   expect(u.runner.ran).toEqual([brew ? ["brew", "install", "git-annex"] : ["sudo", "apt-get", "install", "--yes", "git-annex"]]);
-  expect(yes.said).toContain("install: the Hub is installed on this machine.");
+  expect(yes.said).toContain(line("installDone"));
   // The Hub never installs Core: that is the preceding npm command.
   expect(existsSync(accountCore(u.programs))).toBe(false);
   // On macOS, Homebrew's post-install steps, which make a cluster of its own, are skipped.
@@ -342,7 +344,7 @@ test("[IH24] the install checks for Bun, Postgres, git, git-annex, shows the com
   expect(code).toBe(2);
   expect(v.runner.ran).toEqual([]);
   expect(answers).toEqual(["yes"]);
-  expect(said).toContain("The install has no step for entering an administrator password without a terminal. Run sudo apt-get install --yes git-annex in Terminal on this machine, then try again.");
+  expect(said).toContain(line("installNeedsTerminal", { command: "sudo apt-get install --yes git-annex" }));
   expect(existsSync(v.home.root)).toBe(false);
 }, SLOW);
 
@@ -357,9 +359,9 @@ test(`[IH24][GF01] ${platform}: at a terminal, the install offers Docker's own i
     const r = await t.install();
     expect(r.code, r.said.join("\n")).toBe(0);
     expect(r.said.some((l) => l.startsWith("install: Charts need Docker, which is not on "))).toBe(true);
-    expect(r.said).toContain("install: Docker was not installed, so Grafana was not started.");
-    expect(r.said).toContain("install: the Hub is installed on this machine.");
-    expect(r.said.join("\n")).not.toContain("in Terminal on this machine");
+    expect(r.said).toContain(line("grafanaDockerAsked"));
+    expect(r.said).toContain(line("installDone"));
+    expect(r.said.join("\n")).not.toMatch(lineLike("installNeedsTerminal"));
     expect(t.runner.ran).toEqual([]);
   } finally {
     if (was === undefined) delete process.env.IMPRNT_HUB_TEST_PLATFORM; else process.env.IMPRNT_HUB_TEST_PLATFORM = was;
@@ -377,7 +379,7 @@ test("[IH24][GF01] the CLI's fake seams install as at a terminal, so a test's CL
   });
   expect(code, said.join("\n")).toBe(0);
   expect(said.some((l) => l.startsWith("install: Charts need Docker, which is not on "))).toBe(true);
-  expect(said.join("\n")).not.toContain("in Terminal on this machine");
+  expect(said.join("\n")).not.toMatch(lineLike("installNeedsTerminal"));
 }, SLOW);
 
 // Only a sudo command reads the terminal flag, and a Mac's install meets none of its own, so the CLI's Tailscale here
@@ -396,8 +398,8 @@ FakeTailscale.prototype.setOperator = function (d) { this.operator = null; retur
     cwd: t.root, stdin: Buffer.from("main\n"), stdout: "pipe", stderr: "pipe", timeout: 90_000,
   });
   const out = r.stdout.toString() + r.stderr.toString();
-  expect(out).not.toContain("in Terminal on this machine");
-  expect(out).not.toContain("could not give the Hub account Tailscale operator access");
+  expect(out).not.toMatch(lineLike("installNeedsTerminal"));
+  expect(out).not.toContain(line("installTailscaleOperatorFailed"));
   expect(r.exitCode, out).toBe(0);
 }, SLOW);
 
@@ -412,7 +414,7 @@ test("[IH02] Windows is not part of the Hub: the install refuses there and chang
     say: (...l) => said.push(...l), ask: async () => answers.shift() ?? null,
   });
   expect(code).toBe(2);
-  expect(said).toEqual(["install: Windows is not part of the Hub. Install it on a Mac or a Linux machine. Nothing was changed."]);
+  expect(said).toEqual([line("installWindows")]);
   expect(existsSync(t.home.root)).toBe(false);
 });
 
@@ -436,7 +438,7 @@ test("[IH03] the Hub's programs run as the machine's own services, never in Dock
   const said: string[] = [];
   const code = await real.install({ home: t.home, tailscale: t.tailscale, services: manager, platform: "linux", machine: t.machine, hub, log: t.log, programs: t.programs, clock: t.clock, runner: t.runner, say: (...l) => said.push(...l), ask: async () => said.length ? "" : "main" });
   expect(code).toBe(0);
-  expect(said).toContain("install: starting the database stage's programs comes in a later build, so it changed nothing.");
+  expect(said).toContain(line("installStartLater", { stage: "database" }));
   expect(existsSync(t.home.data)).toBe(false);
   expect(readdirSync(t.home.services).sort()).toEqual(["imprnt.hub.board.service", "imprnt.hub.chats.service", "imprnt.hub.database.service", "imprnt.hub.repair.service"]);
   // No program the Hub runs is Docker or its compose, but Grafana's, the one part that runs in Docker (GF01).
@@ -485,15 +487,15 @@ test("[IH19] install --dry previews all or one stage without migrating credentia
   const t = testHome();
   const fresh = t.cli(["install", "--dry"]);
   expect(fresh.code).toBe(0);
-  expect(fresh.out).toContain("install preview");
-  expect(fresh.out).toContain("Create missing vaults");
+  expect(fresh.out).toContain(line("installDry"));
+  expect(fresh.out).toContain(line("installDryVaults"));
   expect(existsSync(t.home.root)).toBe(false);
   mkdirSync(join(t.home.root, "keys"), { recursive: true });
   writeFileSync(join(t.home.root, "keys", "example"), "invented-legacy-value");
   const before = files(t.home.root);
   const stage = t.cli(["install", "vaults", "--dry"]);
   expect(stage.code).toBe(0);
-  expect(stage.out).toContain("Create missing vaults");
+  expect(stage.out).toContain(line("installDryVaults"));
   expect(stage.out).not.toContain("Offer Docker");
   expect(files(t.home.root)).toEqual(before);
   expect(t.cli(["install", "unknown-stage"]).code).toBe(2);
@@ -577,7 +579,7 @@ test("[IH25] an administrator refusal stops install before it creates services o
   t.tailscale.operator = null;
   const result = await t.install(["main"], "database");
   expect(result.code).toBe(2);
-  expect(result.said.join(" ")).toContain("could not give the Hub account Tailscale operator access");
+  expect(result.said.join(" ")).toContain(line("installTailscaleOperatorFailed"));
   expect(existsSync(t.home.data)).toBe(false);
   expect(existsSync(t.home.services)).toBe(false);
 }, SLOW);

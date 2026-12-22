@@ -22,6 +22,8 @@ import { connect } from "../store/postgres.ts";
 import { machineLogin, vaultPath } from "../home.ts";
 import { sh } from "../sync/test-sync.ts";
 import { rigOf } from "./test-repair.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -44,7 +46,7 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   const key = await failedMerge(h, `vault:${mara.id}`);
   const b = await testBoard(h.t);
   const status = await b.get("/");
-  expect(status.text).toContain("Fix with agent");
+  expect(status.text).toContain(line("buttonFixWithAgent"));
   // Someone presses it on the Board, which has no sign-in.
   await b.post("/fix", { key });
   // The planning agent tries to change something before any yes: a file write and a shell write, both refused.
@@ -60,8 +62,8 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   expect(plan[0]!.stdin).toContain("the car note");
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id)]);
-  expect(qs[0].shows).toContain("Someone pressed Fix with agent on");
-  expect(qs[0].shows).toContain("in your notes. I can fix it:");
+  expect(qs[0].shows).toContain(`Someone pressed ${line("buttonFixWithAgent")} on`);
+  expect(qs[0].shows).toMatch(lineLike("repairFixOwnNotes"));
   expect(qs[0].buttons.map((x: { label: string }) => x.label)).toContain("Yes");
   // Another press while it is asked makes no second fix.
   await b.post("/fix", { key });
@@ -109,7 +111,7 @@ test("[SR21] a problem in the Hub's own parts goes to everyone, and the first ye
   await planFixes(fixDeps(h));
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id), Number(sam.id)]);
-  expect(qs[0].shows).toBe("I can fix Today: 2 charts failed after updating to 1.0.0: Point the chart at the new view.");
+  expect(qs[0].shows).toBe(`${line("grafanaChartsFail", { dashboard: "I can fix Today", n: "2", version: "1" })}0.0: Point the chart at the new view.`);
   for (const [q, p] of [[qs[1], sam], [qs[0], mara]] as const) {
     const o = await decide(ask(h), Number(q.id), 1, 0, Number(p.id), h.t.clock.now());
     if (o.decided) await follow(ask(h), o.row);
@@ -154,10 +156,10 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   const shown = (await rig.warnings()).filter((w) => w.kind.startsWith("needs-")).map((w) => w.text).sort();
   expect(shown.join(" ")).not.toMatch(/sudo|apt-get|docker.io/);
   expect(shown).toEqual([
-    `${h.t.machine} needs the Docker app, which requires an administrator password.`,
-    `The Claude sign-in on ${h.t.machine} has expired. Select Sign in.`,
-    `The disk on ${h.t.machine} is full: 2 GB free, and the Hub needs 5 GB. Free up space on ${h.t.machine}.`,
-    `The keychain on ${h.t.machine} is locked. Unlock that Mac.`,
+    line("repairAdmin", { Machine: h.t.machine, program: line("programDocker") }),
+    line("repairEngineLogin", { engine: "Claude", machine: h.t.machine }),
+    line("repairDiskFull", { machine: h.t.machine, free: "2", limit: "5" }),
+    line("repairKeychain", { machine: h.t.machine }),
   ]);
   await h.sql`update logins set state = 'works', locked = false`;
   saveSettings(h.t.home.settings, { diskNeeded: "1" }, readSettings(h.t.home.settings).version);
@@ -182,7 +184,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   const tight = rigOf(r.t, r.sql, { health: freeOf(1.1) });
   r.minutes(61);
   await tight.pass();
-  expect((await tight.warnings()).filter((w) => w.kind === "needs-person").map((w) => w.text)).toEqual([`The disk on ${h.t.machine} is full: 0.9 GB free, and the Hub needs 1 GB. 0.2 GB is held by vaults syncing to other machines and will clear in about 30 minutes. Free up space on ${h.t.machine}.`]);
+  expect((await tight.warnings()).filter((w) => w.kind === "needs-person").map((w) => w.text)).toEqual([line("repairDiskFullSending", { machine: h.t.machine, free: "0.9", limit: "1", held: "0.2", minutes: "30" })]);
   rmSync(answer);
   // Docker is there now, not running yet.
   symlinkSync("/usr/bin/false", join(h.t.bin, "docker"));
@@ -245,7 +247,7 @@ releaseTest("[SR21][X32] an approved fix is a turn: its record holds Vault Check
   expect(told.length).toBe(1);
   expect(Number(told[0].chat)).toBe(Number(general.id));
   expect(told[0].shows).toContain("Shed (new, in your notes)");
-  expect(told[0].buttons.map((b: { label: string }) => b.label)).toContain("Undo");
+  expect(told[0].buttons.map((b: { label: string }) => b.label)).toContain(line("buttonUndo"));
 }, SLOW);
 
 test("[SR21] a fix interrupted before its turn record fails and permits a fresh press", async () => {

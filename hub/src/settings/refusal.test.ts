@@ -2,6 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { doneAll, testHome } from "../test-home.ts";
 import { readSettings, saveSettings } from "./settings.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -12,7 +13,7 @@ test("[X03][X27] a refused time zone never repeats arbitrary input in its explan
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.line).not.toContain(value);
-      expect(r.line).toContain("Enter a time zone");
+      expect(r.line).toContain(line("badZone"));
     }
   }
 });

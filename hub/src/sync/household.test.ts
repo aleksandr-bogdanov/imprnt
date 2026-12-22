@@ -7,6 +7,7 @@ import { doneAll } from "../test-home.ts";
 import { twoMachines, type Household } from "../machines/test-machines.ts";
 import { vaultPath } from "../home.ts";
 import { commit, put, read, sh, ZONE } from "./test-sync.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -71,7 +72,7 @@ releaseTest("[SY02][SY22][SY01] every machine syncs by itself; a turn that commi
   await turnThatWrites(x, "attic", () => commit(join(attic, ZONE), "house/roof.md", "# Roof\n"));
   expect(await x.until(() => read(join(main, ZONE), "house/roof.md") !== null, 60)).toBe(true);
   expect(x.h.t.clock.now().getTime() - zoneAt).toBeLessThan(60_000);
-  expect((await x.board.get("/")).text).not.toContain("failed to sync");
+  expect((await x.board.get("/")).text).not.toContain(line("syncFailedValue"));
 }, SLOW);
 
 releaseTest("[IH30] with the sync's own copies, Retire machine counts the added machine's copies fresh on that machine: a change made after its last run that worked, which nothing asked to sync, is counted", async () => {
@@ -86,7 +87,7 @@ releaseTest("[IH30] with the sync's own copies, Retire machine counts the added 
   let said: string | null = null;
   void x.board.post("/machines/retire", { machine: "attic" }).then((r) => { said = r.text; });
   expect(await x.until(() => said !== null, 120)).toBe(true);
-  expect(said!).toContain("Not retired: Attic still has 1 vault copy not synced");
+  expect(said!).toContain(`Not retired: Attic still has ${line("leftCopy", { count: "1" })}`);
   expect((await x.h.sql`select state from machines where machine = 'attic'`)[0].state).toBe("joined");
 }, SLOW);
 
@@ -108,7 +109,7 @@ releaseTest("[SY23] the Sync tool in a chat on an added machine syncs that machi
   const call = answer({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "sync", arguments: {} } }, { home: x.a.home, chat: Number(c.id), clock: x.h.t.clock }) as Promise<{ result: { content: { text: string }[] } }>;
   void call.then((r) => { text = r.result.content[0]!.text; });
   expect(await x.until(() => text !== null)).toBe(true);
-  expect(text!).toBe("The sync ran: 1 changes sent, 0 changes taken.");
+  expect(text!).toBe(line("syncToolDone", { sent: "1", taken: "0" }));
   expect(read(main, "wiki/life/garden.md")).toBe("# Garden\n");
   expect((await x.h.sql`select machine from sync_requests where id > ${asked} and copy is null`).map((q: { machine: string }) => q.machine)).toEqual(["attic"]);
 }, SLOW);

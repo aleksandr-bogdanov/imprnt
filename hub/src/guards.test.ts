@@ -194,6 +194,67 @@ test("[X03] the catalog marks each gap line, and no line a person sees on the Bo
   for (const key of gaps) expect(CATALOG.en[key]).toMatch(/Board (cannot|has no button)|install has no step/);
 });
 
+/**
+ * Where a test copies a catalog line's words instead of reading the line through `line`: a rewording of the catalog
+ * would have to edit that test. A line counts from two words of its own when a literal is the line, from three when a
+ * literal holds it among other text; a slot stands for any text in one row. A line that is only names, such as an
+ * engine's or a Discord permission's, is the same in a test's data, so it does not count, nor does a match that is
+ * mostly slots.
+ */
+function copiedLines(files: { name: string; text: string }[]): string[] {
+  const escaped = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const lines = Object.entries(CATALOG.en).flatMap(([key, words]) => {
+    const parts = words.split(/\{\w+\}/);
+    const own = parts.join(" ");
+    const count = own.match(/\p{L}[\p{L}'’-]*/gu)?.length ?? 0;
+    const length = own.replace(/\s/g, "").length;
+    if (count < 2 || length < 8 || !/(^|[^\p{L}'’-])\p{Ll}/u.test(own)) return [];
+    const body = parts.map(escaped).join("[^\\n]*?");
+    const longest = parts.reduce((a, b) => (b.length > a.length ? b : a));
+    return [{ key, longest, length, whole: new RegExp(`^${body}$`), within: count >= 3 && length >= 12 ? new RegExp(body) : null }];
+  });
+  const out: string[] = [];
+  for (const f of files) {
+    const file = ts.createSourceFile(f.name, f.text, ts.ScriptTarget.Latest, true);
+    const visit = (n: ts.Node): void => {
+      // A test's own title and a line already read through the catalog are not copies.
+      if (ts.isCallExpression(n)) {
+        const callee = n.expression.getText(file);
+        if (/^(line|catalogLine)$/.test(callee)) return;
+        if (/^(test|it|describe)\b/.test(callee)) n.arguments.slice(1).forEach(visit);
+        else ts.forEachChild(n, visit);
+        return;
+      }
+      const text = ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) ? n.text
+        : ts.isTemplateExpression(n) ? n.head.text + n.templateSpans.map((s) => "\u0000" + s.literal.text).join("") : null;
+      if (text !== null) {
+        const copied = lines.find((l) => {
+          if (!text.includes(l.longest)) return false;
+          const match = (l.whole.exec(text) ?? l.within?.exec(text))?.[0];
+          return match !== undefined && 2 * l.length >= match.replace(/[\s\u0000]/g, "").length;
+        });
+        if (copied) out.push(`${f.name} ${copied.key}`);
+      }
+      ts.forEachChild(n, visit);
+    };
+    visit(file);
+  }
+  return [...new Set(out)];
+}
+
+test("[X18] a test reads a catalog line through the catalog, so a rewording edits no test", () => {
+  // Left out: the presets tests, the Hub's MCP tools and the Board's chat page, until they move to the catalog too.
+  const notYet = (name: string) => /^engines\/presets[^/]*\.test\.ts$|^mcp\/[^/]*\.test\.ts$|^board\/chats\.test\.ts$/.test(name);
+  // Left out on purpose: this file holds the examples below; said.test.ts keeps a stored row's old words.
+  const files = sources(true).filter((f) => f.name.endsWith(".test.ts") && !notYet(f.name) && !["guards.test.ts", "text/said.test.ts"].includes(f.name));
+  expect(copiedLines(files)).toEqual([]);
+  // The guard bites on a copied line, whole or inside other text, and lets a line read through the catalog pass.
+  const copied = CATALOG.en.installNoAnswer;
+  expect(copiedLines([{ name: "a.test.ts", text: `expect(said).toContain(${JSON.stringify(copied)});` }])).toEqual(["a.test.ts installNoAnswer"]);
+  expect(copiedLines([{ name: "b.test.ts", text: `expect(out).toBe(\`\${x}\\n${copied}\\n\`);` }])).toEqual(["b.test.ts installNoAnswer"]);
+  expect(copiedLines([{ name: "c.test.ts", text: `test(${JSON.stringify(copied)}, () => expect(said).toContain(line("installNoAnswer")));` }])).toEqual([]);
+});
+
 /** Where an import, a dynamic import or a require of a file lands, canonical; null when it names no file. */
 function target(spec: string, from: string): string | null {
   let p: string;

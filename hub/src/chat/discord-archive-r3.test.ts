@@ -7,6 +7,7 @@ import { Discord } from "./discord.ts";
 import { setting } from "./test-chats.ts";
 import { request } from "./lifecycle.ts";
 import { chatNamed, household, read, until } from "./test-lifecycle.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -79,9 +80,9 @@ test("[CH15][CH17][CH18][IH15] an Archive hidden from the bot is named so, ends 
   expect(read(h, mara.discord!.place).filter(s => s.includes(gone))).toHaveLength(1);
   const message = h.discord.write(chat.place, "111", "Can we make soup?")!;
   expect(message).not.toBeNull();
-  expect(await until(h, () => read(h, chat.place).includes("This chat is archived. Reopen it on the Board to talk here."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes(line("lineArchivedTelegram")))).toBe(true);
   await h.run(10);
-  expect(read(h, chat.place).filter(s => s.includes("This chat is archived."))).toHaveLength(1);
+  expect(read(h, chat.place).filter(s => s.includes(line("lineArchivedTelegram")))).toHaveLength(1);
   expect((await h.message(message.id))?.taken).toBe(false);
 }, SLOW);
 

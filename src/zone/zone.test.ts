@@ -15,6 +15,7 @@ import { MARA, note, NOW, otherVault, plain, refused, saved, testVault, withZone
 import { gitOut, refusal } from "../test-scratch.ts";
 import { undo, undoAll } from "../undo/undo.ts";
 import { PAIR_TRAILER } from "./write.ts";
+import { line } from "../text/catalog.ts";
 
 let t: TestVault;
 let zone: string;
@@ -440,7 +441,7 @@ test("[SZ18] Vault Check's own words for a shared note that links nothing never 
   gitOut(zone, "-c", "user.name=Mara Lind", "-c", "user.email=m@example.invalid", "commit", "-q", "-m", "by hand");
   const found = check(t.vault, { now: NOW }).findings.filter((f) => f.about[0] === "household/garden");
   expect(found.map((f) => f.kind)).toEqual(["unlinked"]);
-  expect(found[0]!.words).toBe("Garden is not linked to any other note.");
+  expect(found[0]!.words).toBe(line("unlinked", { note: "Garden" }));
 });
 
 test("[SZ35] the zone holds no index, tag list or review list on disk: Vault Check builds them in the vault's own .imprnt/", () => {

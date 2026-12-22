@@ -11,6 +11,8 @@ import { testBoard } from "../board/test-board.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { twoMachines } from "../machines/test-machines.ts";
 import { joinedTo, writeJoined } from "../machines/joined.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 
@@ -32,15 +34,15 @@ test("[WK22][WK33][BD52] a late job Stop reaches a worker back in Waiting and a 
   expect(other).not.toBeNull();
   const again = (await b.post(`/jobs/${running.job}/stop`, {})).text;
   expect(again).not.toContain("Stopping now");
-  expect(again).toContain("Could not stop");
-  expect(again).not.toContain("No reply is running right now");
+  expect(again).toContain(line("jobStopNotSent"));
+  expect(again).not.toContain(line("chatNothingRuns"));
   expect((await h.sql`select stopped_at from jobs where id = ${other!}`)[0].stopped_at).toBeNull();
   // Restart with no turn to end says so, never that the chat is idle while the file job runs.
   const restarted = (await b.post(`/chats/${chat.id}/restart`, {})).text;
-  expect(restarted).toContain("Nothing is running right now.");
-  expect(restarted).not.toContain("No reply is running right now");
+  expect(restarted).toContain(line("chatNoTurn"));
+  expect(restarted).not.toContain(line("chatNothingRuns"));
   await endJob(h.sql, other!, h.t.clock.now());
-  expect((await h.sql`select text from messages where platform_id = ${`worker-${running.id}`}`)[0].text).toContain("stopped on the Board");
+  expect((await h.sql`select text from messages where platform_id = ${`worker-${running.id}`}`)[0].text).toMatch(lineLike("workerStoppedBoard"));
 }, 120_000);
 
 releaseTest.each([16 * 1024 ** 2, 4 * 1024 ** 3 + 1])("[WK32][WK35][VN17] deliver and pulls bound bytes held behind a slow disk for %s bytes", async size => {

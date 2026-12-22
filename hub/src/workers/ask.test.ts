@@ -8,6 +8,7 @@ import { LOOKUP_MS, lookups, proposalsIn, titleIn, yesIn, yesWords } from "./cor
 import { PinnedClock } from "../clock.ts";
 import { readSettings } from "../settings/settings.ts";
 import { CLI, doneAll, onDone } from "../test-home.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -24,7 +25,7 @@ test("[WK07] a worker the chat proposes by itself starts only on a press of Appr
   h.script({ cases: [{ when: WORKER, steps: [{ text: "Found it." }] }, { when: REPORT, steps: [{ text: "noted" }] }], steps: [start("Find a soup", { proposed: true })] });
   h.discord.say(recipes.place, "111", "I am hungry");
   let q = await press(h, "worker", "❌ Withdraw");
-  expect(questionPost(h, q.platform_id).text).toContain(`A worker is proposed: Find a soup, on Claude Code opus, on ${h.t.machine}.`);
+  expect(questionPost(h, q.platform_id).text).toContain(line("workerProposed", { task: "Find a soup", setup: "Claude Code opus", machine: h.t.machine }));
   await h.run(3);
   expect(await workers(h)).toEqual([]);
   h.discord.say(recipes.place, "111", "Still hungry");
@@ -40,7 +41,7 @@ test("[WK07] a worker the chat proposes by itself starts only on a press of Appr
   expect((await workers(h))[0]).toMatchObject({ task: "Find a soup", asker: mara.id });
   // A turn no person's message started, a report's, cannot start one by itself: it is proposed.
   const ctx = { home: h.t.home, chat: recipes.id, clock: h.t.clock };
-  expect(await tool(ctx, "hub_worker", { action: "start", task: "Unasked" })).toEqual({ text: "The worker is proposed to the person with Approve and Withdraw. It starts only once they press Approve.", refused: false });
+  expect(await tool(ctx, "hub_worker", { action: "start", task: "Unasked" })).toEqual({ text: line("mcpWorkerProposedAsked"), refused: false });
   expect(await workers(h)).toHaveLength(1);
   // A person's own message is the permission.
   const own = await ownTurn(h, recipes.id, mara.id);
@@ -68,7 +69,7 @@ releaseTest("[WK34][WK25] a worker that needs the person's answer asks with butt
   expect(Number(q.person)).toBe(mara.id);
   const shown = questionPost(h, q.platform_id);
   expect(shown.text).toBe(`Worker ${w.name} asks: Tidy the test notes now?`);
-  expect(shown.buttons.map((b) => b.label)).toEqual(["✅ Approve", "❌ Withdraw"]);
+  expect(shown.buttons.map((b) => b.label)).toEqual([line("buttonApprove"), line("buttonWithdraw")]);
   // Waiting for the press past the quiet line is no silence.
   await until(h, () => false, 75);
   expect(read(h, recipes.place).filter((l) => l.includes("no output observed"))).toEqual([]);
@@ -77,12 +78,12 @@ releaseTest("[WK34][WK25] a worker that needs the person's answer asks with butt
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'vault-yes' and platform_id is not null`).length > 0, 60)).toBe(true);
   const yes = (await h.sql`select * from questions where kind = 'vault-yes'`)[0];
   // The note by its title, as Core opens it, never its ID or path (X03).
-  expect(questionPost(h, yes.platform_id).text).toBe(`Worker ${w.name} asks: May it remove these notes from your vault? Test note`);
+  expect(questionPost(h, yes.platform_id).text).toBe(line("workerAsks", { name: w.name, question: line("workerYesRemoveNotes", { notes: "Test note" }) }));
   await press(h, "vault-yes", "❌ Withdraw");
   expect(await until(h, async () => (await workers(h))[0].state === "done", 600)).toBe(true);
   // Withdraw: Core never saw the removal, and the note stays.
   expect(existsSync(note)).toBe(true);
-  expect(JSON.stringify((await workers(h))[0].reported_events)).toContain("The person pressed Withdraw: do none of it.");
+  expect(JSON.stringify((await workers(h))[0].reported_events)).toContain(line("agentAskWithdrawn"));
   // The next one, approved: the worker goes on.
   h.discord.say(recipes.place, "111", "Again");
   // A chat turn and a new worker start before it asks again, two engine programs that take real time.
@@ -110,9 +111,9 @@ test("[WK34][X03] a yes is asked by the titles and the words Core gives, never a
   const titles: Record<string, string> = { "life/test-note": "Test note", "letters/rent": "Rent contract" };
   const shown = proposalsIn(run([{ id: "p1-rules", what: "a shorter version of the Vault Rules", preview: [{ path: "RULES.md", was: "Long rules", now: "Rules" }] }]))[0]!.shows;
   const core = { title: async (id: string) => titles[id] ?? null, proposal: (id: string) => (id === "p1-rules" ? shown : null) };
-  expect(String(await yesWords({ notes: ["life/test-note"] }, core))).toBe("May it remove these notes from your vault? Test note");
-  expect(String(await yesWords({ document: "letters/rent" }, core))).toBe("May it remove this document from your vault? Rent contract");
-  expect(String(await yesWords({ answers: [{ proposal: "p1-rules", answer: "yes" }] }, core))).toBe("May it give these answers to the vault's maintenance proposals? shorten the Vault Rules: yes");
+  expect(String(await yesWords({ notes: ["life/test-note"] }, core))).toBe(line("workerYesRemoveNotes", { notes: "Test note" }));
+  expect(String(await yesWords({ document: "letters/rent" }, core))).toBe(line("workerYesRemoveDocument", { document: "Rent contract" }));
+  expect(String(await yesWords({ answers: [{ proposal: "p1-rules", answer: "yes" }] }, core))).toBe(line("workerYesAnswers", { answers: "shorten the Vault Rules: yes" }));
   expect(await yesWords({ notes: ["life/test-note", "life/gone"] }, core)).toBeNull();
   expect(await yesWords({ answers: [{ proposal: "p9-move", answer: "no" }] }, core)).toBeNull();
 });
@@ -132,18 +133,18 @@ test("[WK34][X03] a maintenance proposal is asked by what it changes in words, a
   ];
   const shows = proposalsIn(run(proposals)).map((p) => String(p.shows));
   expect(shows).toEqual([
-    "move the note Soup ideas to the folder its type belongs in",
+    line("workerYesMove", { note: "Soup ideas" }),
     "remove the file draft-2026.tmp",
-    "move the file config.json out of the notes, to the vault's own files",
-    "delete the note Old soup",
-    "merge the two notes titled Soup ideas into one",
+    line("workerYesControl", { name: "config.json" }),
+    line("workerYesDelete", { note: "Old soup" }),
+    line("workerYesMergeSame", { note: "Soup ideas" }),
   ]);
   // No note ID, no path, no folder of the vault in any of them.
   for (const s of shows) for (const bare of ["recipes/", "life/", "notes/", "stray/", ".imprnt", "soup-ideas"]) expect(s).not.toContain(bare);
   const by = new Map(proposalsIn(run(proposals)).map((p) => [p.id, p.shows]));
   const core = { title: async () => null, proposal: (id: string) => by.get(id) ?? null };
   expect(String(await yesWords({ answers: [{ proposal: "p1-move", answer: "yes" }, { proposal: "p3-item", answer: "no" }] }, core)))
-    .toBe("May it give these answers to the vault's maintenance proposals? move the note Soup ideas to the folder its type belongs in: yes, move the file config.json out of the notes, to the vault's own files: no");
+    .toBe(line("workerYesAnswers", { answers: "move the note Soup ideas to the folder its type belongs in: yes, move the file config.json out of the notes, to the vault's own files: no" }));
   // A kind not known here, or a note with no title, is not asked.
   expect(proposalsIn(run([{ id: "p5-unheard", what: "do something to life/x", preview: [] }]))[0]!.shows).toBeNull();
   expect(proposalsIn(run([{ id: "p6-delete", what: "delete x", preview: [{ path: "life/x.md", was: "no heading", now: null }] }]))[0]!.shows).toBeNull();
@@ -194,7 +195,7 @@ test("[WK34] a gate whose Core has exited asks it nothing more: a yes that needs
   const first = await Promise.race([reader.read().then((r) => new TextDecoder().decode(r.value)), Bun.sleep(10_000).then(() => "")]);
   reader.releaseLock();
   gate.stdin.end();
-  expect(JSON.parse(first.split("\n")[0]!)).toEqual({ jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: "Not done, and not asked: the vault could not show what this would change. Read it with the search tool first." }], isError: true } });
+  expect(JSON.parse(first.split("\n")[0]!)).toEqual({ jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: line("workerYesUnread") }], isError: true } });
 }, SLOW);
 
 test("[WK34] every question a worker asks opens with its name, an action it asks too, and the action runs only on Approve", async () => {
@@ -206,7 +207,7 @@ test("[WK34] every question a worker asks opens with its name, an action it asks
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'setting' and platform_id is not null`).length > 0, 60)).toBe(true);
   const w = (await workers(h))[0];
   const q = (await h.sql`select * from questions where kind = 'setting'`)[0];
-  expect(questionPost(h, q.platform_id).text).toStartWith(`Worker ${w.name} asks: `);
+  expect(questionPost(h, q.platform_id).text).toStartWith(line("workerAsks", { name: w.name, question: "" }));
   expect(questionPost(h, q.platform_id).text).toContain("90");
   await press(h, "setting", "✅ Approve");
   expect(await until(h, async () => (await workers(h))[0].state === "done", 600)).toBe(true);
@@ -222,8 +223,8 @@ releaseTest("[WK12] a worker with no output for the Quiet line, or on one attemp
   h.discord.say(recipes.place, "111", "Have a worker wait");
   expect(await until(h, async () => (await workers(h))[0]?.state === "working", 60)).toBe(true);
   const w = (await workers(h))[0];
-  const quiet = `Worker ${w.name}: no output observed for 5 min. It is still running and nothing was stopped. Press Stop on the Board if you want it ended.`;
-  const long = `Worker ${w.name} has been on its current attempt for 7 min. It is still running and nothing was stopped or rerun. Press Stop on the Board if you want it ended.`;
+  const quiet = line("workerQuiet", { name: w.name, minutes: "5" });
+  const long = line("workerLong", { name: w.name, minutes: "7" });
   expect(await until(h, () => read(h, recipes.place).includes(quiet), 330)).toBe(true);
   expect(read(h, recipes.place)).not.toContain(long);
   expect(await until(h, () => read(h, recipes.place).includes(long), 150)).toBe(true);

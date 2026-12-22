@@ -9,6 +9,7 @@ import { said } from "../text/said.ts";
 import { doneAll } from "../test-home.ts";
 import { chatHome } from "./test-chats.ts";
 import { sameModel } from "./turns.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -23,7 +24,7 @@ test("[EN16] a chat says its real engine, model and effort when asked: every tur
     h.discord.say(dc!.place, "111", "Which model are you?");
     await h.run(3);
     const call = h.t.engines.calls()[0]!;
-    expect((call.session ? sessionTurns(h.t.engines.dir, call.pid!)[0]! : call.stdin).split("\n")[0]).toBe(preset ? "[You run on Codex, model gpt-5.5, effort medium.]" : "[You run on Claude Code, model opus, effort high.]");
+    expect((call.session ? sessionTurns(h.t.engines.dir, call.pid!)[0]! : call.stdin).split("\n")[0]).toBe(preset ? line("agentSetup", { engine: "Codex", model: "gpt-5.5", effort: "medium" }) : line("agentSetup", { engine: "Claude Code", model: "opus", effort: "high" }));
     await h.stop();
   }
 }, SLOW);
@@ -40,7 +41,7 @@ test("[EN20] a chat whose engine is missing on its machine waits, and the Board 
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect(h.t.engines.calls()).toEqual([]);
   const [w] = await h.sql`select * from warnings where kind = 'engine-missing'`;
-  expect<string>(said(w.what)).toBe(`Claude Code is not installed on ${h.t.machine}, so chats using it cannot start.`);
+  expect<string>(said(w.what)).toBe(line("engineMissingWhat", { program: "Claude Code", machine: h.t.machine }));
   expect((await h.said("discord", dc!.place))).toEqual([]);
   writeFileSync(claude, saved);
   chmodSync(claude, 0o755);
@@ -62,7 +63,7 @@ test("[EN28] an answer from another model than the setup's is refused and never 
   h.script({ model: "claude-sonnet-4-5", steps: [{ text: "From the wrong model." }] });
   const wrong = h.discord.say(dc!.place, "111", "first");
   await h.run(3);
-  expect((await h.said("discord", dc!.place))).toEqual(["-# claude-sonnet-4-5 answered instead of opus, so I held the answer back."]);
+  expect((await h.said("discord", dc!.place))).toEqual([line("lineOtherModel", { reported: "-# claude-sonnet-4-5", model: "opus" })]);
   expect((await h.message(wrong.id)).answered_at).toBeNull();
   h.script({ model: "claude-opus-4-5-20251101", steps: [{ text: "From opus." }] });
   h.discord.say(dc!.place, "111", "second");
@@ -72,7 +73,7 @@ test("[EN28] an answer from another model than the setup's is refused and never 
   await h.run(3);
   expect((await h.said("discord", dc!.place)).slice(1)).toEqual(["From opus.", "From the newer opus."]);
   const lines: string[] = (await history(h.sql)).filter((e) => e.what.key === "modelNewVersion").map((e) => said(e.what));
-  expect(lines).toEqual([`Chats on ${presetName({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" })} now run on opus claude-opus-4-6-20260115. They keep running on it.`]);
+  expect(lines).toEqual([line("modelNewVersion", { preset: presetName({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan" }), model: "opus", version: "claude-opus-4-6-20260115" })]);
   // Codex reports no model: its answer is not compared, and it is posted.
   const c = await chatHome({ preset: CODEX });
   const { discord: cd } = await c.person("Mara Lind", { discord: "111" });
@@ -106,12 +107,12 @@ test("[IH15] at every check the Hub tests every right the bot needs; with one mi
   const r = await check();
   const rights: string[] = r.findings.filter((f) => f.kind === "bot-rights").map((f) => said(f.what)).sort();
   expect(r.findings.filter((f) => f.kind === "bot-feature-rights").map((f): string => said(f.what))).toEqual([
-    "The bot is missing Manage Roles in Lind household · Archive, so it cannot change permissions for that category. Existing chats keep their channel settings and still work.",
+    line("rightsFolderRolesWhat", { rights: "Manage Roles", place: "Lind household · Archive" }),
   ]);
   expect(rights).toEqual([
-    "The bot is missing Send Messages in Lind household · General, so the Hub cannot work there.",
-    "The bot is missing reading every group message, Send Messages and Send Documents in family group, so the Hub cannot work there.",
-    "The bot is missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub cannot work there.",
+    line("rightsWhat", { rights: "Send Messages", place: "Lind household · General" }),
+    line("rightsWhat", { rights: "reading every group message, Send Messages and Send Documents", place: "family group" }),
+    line("rightsWhat", { rights: line("rightContent"), place: "Discord" }),
   ]);
   // Nothing is read on Discord while a right is missing, nothing answered in the family group, and nothing posted
   // there, a line already stored included; the admins' group and Mara's own chat answer.

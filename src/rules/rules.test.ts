@@ -12,6 +12,7 @@ import { VAULT_BRIEF } from "./brief.ts";
 import { RULES_FILE } from "./change.ts";
 import { CORE_RULES } from "./core-rules.ts";
 import { coreBlock, coreFinding, coreState, installCoreRules, readRules, SHIPPED, splitRules, type CorePart } from "./rules.ts";
+import { line } from "../text/catalog.ts";
 
 let s: Scratch;
 let vault: string;
@@ -79,7 +80,7 @@ test("[RL09][RL11] core's part names its version and is replaced in place on an 
   writeVault(vault, [], "the person's own rules");
   const at = head();
   const r = installCoreRules(vault, v("1.1.0"));
-  expect(r.line).toBe("Core's rules in imprnt are now those of version 1.1.0.");
+  expect(r.line).toBe(line("rulesInstalled", { vault: "imprnt", version: "1.1.0" }));
   expect(gitOut(vault, "rev-list", "--count", `${at}..HEAD`).trim()).toBe("1");
   expect(subjects()[0]).toBe(r.line!);
   expect(rulesFile()).toBe(OWN_BEFORE + coreBlock(v("1.1.0")) + OWN_AFTER);
@@ -105,7 +106,7 @@ test("[RL09][RL11] an opening marker with no closing one is refused with the rea
   writeVault(vault, [], "the closing marker deleted by hand");
   const at = head();
   for (const r of [installCoreRules(vault, v("1.1.0"))]) {
-    expect(r.line).toBe("Core's rules in imprnt have an opening marker and no closing one, so Core cannot tell its part from the vault's. Put the line <!-- end of imprnt core rules --> back after Core's part. Nothing was changed.");
+    expect(r.line).toBe(line("rulesUnclosed", { vault: "imprnt", end: "<!-- end of imprnt core rules -->" }));
     expect(r.commit).toBeNull();
   }
   expect(rulesFile()).toBe(broken);
@@ -119,32 +120,32 @@ test("[RL11] an older core leaves a newer core's part as it is and asks for its 
   writeVault(vault, [], "a newer core");
   const at = head();
   for (const r of [installCoreRules(vault, v("1.0.0"))]) {
-    expect(r.line).toBe("The rules of imprnt come from Core version 9.0.0, newer than this Core, 1.0.0. Update Core. Nothing was changed.");
+    expect(r.line).toBe(line("rulesNewer", { vault: "imprnt", theirs: "9.0.0", version: "1.0.0" }));
     expect(r.commit).toBeNull();
   }
   expect(rulesFile()).toBe(newer);
   expect(head()).toBe(at);
   // A prerelease is older than its release.
   putRules(coreBlock(v("1.0.0")));
-  expect(installCoreRules(vault, v("1.0.0-rc.1")).line).toBe("The rules of imprnt come from Core version 1.0.0, newer than this Core, 1.0.0-rc.1. Update Core. Nothing was changed.");
+  expect(installCoreRules(vault, v("1.0.0-rc.1")).line).toBe(line("rulesNewer", { vault: "imprnt", theirs: "1.0.0", version: "1.0.0-rc.1" }));
   putRules(coreBlock(v("1.0.0-rc.9")));
-  expect(installCoreRules(vault, v("1.0.0-rc.10")).line).toBe("Core's rules in imprnt are now those of version 1.0.0-rc.10.");
-  expect(installCoreRules(vault, v("1.0.0")).line).toBe("Core's rules in imprnt are now those of version 1.0.0.");
+  expect(installCoreRules(vault, v("1.0.0-rc.10")).line).toBe(line("rulesInstalled", { vault: "imprnt", version: "1.0.0-rc.10" }));
+  expect(installCoreRules(vault, v("1.0.0")).line).toBe(line("rulesInstalled", { vault: "imprnt", version: "1.0.0" }));
 });
 
 test("[RL12] running setup again restores an edited or missing part as one commit with a line, and keeps the vault's own lines", () => {
   putRules(OWN_BEFORE + rulesFile().replace("Search the vault first", "Search when you like") + OWN_AFTER);
   expect(coreFinding(vault)).toBe("edited");
   const at = head();
-  expect(setup({ fullName: "Mara Lind" }).lines).toContain("Core's rules in imprnt were edited and are restored.");
+  expect(setup({ fullName: "Mara Lind" }).lines).toContain(line("rulesRestored", { vault: "imprnt", state: "edited" }));
   // The hand edit is committed first, then the repair is one commit with the line.
   expect(gitOut(vault, "rev-list", "--count", `${at}..HEAD`).trim()).toBe("2");
-  expect(subjects()[0]).toBe("Core's rules in imprnt were edited and are restored.");
+  expect(subjects()[0]).toBe(line("rulesRestored", { vault: "imprnt", state: "edited" }));
   expect(rulesFile()).toBe(OWN_BEFORE + coreBlock(SHIPPED) + OWN_AFTER);
   putRules(OWN_BEFORE);
-  expect(setup({ fullName: "Mara Lind" }).lines).toContain("Core's rules in imprnt were missing and are restored.");
+  expect(setup({ fullName: "Mara Lind" }).lines).toContain(line("rulesRestored", { vault: "imprnt", state: "missing" }));
   expect(coreState(rulesFile(), v("5.0.0"))).toBe("old");
-  expect(installCoreRules(vault, v("5.0.0")).line).toBe("Core's rules in imprnt are now those of version 5.0.0.");
+  expect(installCoreRules(vault, v("5.0.0")).line).toBe(line("rulesInstalled", { vault: "imprnt", version: "5.0.0" }));
   expect(installCoreRules(vault, v("5.0.0")).commit).toBeNull();
 });
 
@@ -166,7 +167,7 @@ test("[RL12] after an Undo of core's update, neither setup again nor the same in
 test("[RL12] after an Undo of setup's update of core's part, running setup again writes nothing", () => {
   putRules(coreBlock(v(`${CORE_VERSION.replace(/-.*$/, "")}-0`)));
   writeVault(vault, [], "an older core's part");
-  expect(setup({ fullName: "Mara Lind" }).lines).toContain(`Core's rules in imprnt are now those of version ${CORE_VERSION}.`);
+  expect(setup({ fullName: "Mara Lind" }).lines).toContain(line("rulesInstalled", { vault: "imprnt", version: CORE_VERSION }));
   undo(vault, head());
   const [at, before] = [head(), rulesFile()];
   expect(before).toBe(coreBlock(v(`${CORE_VERSION.replace(/-.*$/, "")}-0`)));

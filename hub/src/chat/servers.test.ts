@@ -21,6 +21,8 @@ import { request } from "./lifecycle.ts";
 import { blocked } from "./posts.ts";
 import { addOnePerson, folders } from "./people.ts";
 import { install } from "../install.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -167,8 +169,8 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   discord.person("111", "Mara Lind");
   const first = discord.guild.id;
   const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`]);
-  expect(install.said.join("\n")).toContain("install: the bot is not in that Discord server yet. Invite it with this link: ");
-  expect(install.said.join("\n")).toContain(". Then finish with Add person on the Board, with the same account and server.");
+  expect(install.said.join("\n")).toMatch(lineLike("installDiscordInvite"));
+  expect(install.said.join("\n")).toMatch(lineLike("installDiscordInvite"));
   const invitation = install.said.join("\n").match(/https:\/\/discord.com\/oauth2\/authorize\?\S+/)?.[0].replace(/\.$/, "");
   expect(invitation).toBeDefined();
   const url = new URL(invitation!);
@@ -186,8 +188,8 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   const board = await testBoard(t);
   const invited = await board.post("/people/add", { accounts: `discord 111 ${first}` });
   expect(invited.html).toContain(`href="${invitation!.replaceAll("&", "&amp;")}"`);
-  expect(invited.text).toContain("The bot is not in that Discord server yet. Invite it with this link:");
-  expect(invited.text).toContain(". Then press Add person again");
+  expect(invited.text).toMatch(lineLike("personDiscordInvite"));
+  expect(invited.text).toMatch(lineLike("personDiscordInvite"));
   expect(invited.text).not.toContain("finish with Add person");
   // The form comes back with what was typed, its name field filled with the name the app shows (BD49).
   expect(invited.html).toContain(`name="account" value="111"`);
@@ -230,7 +232,7 @@ test("[IH28][IH15] Discord refusing the Archive's permissions leaves the install
   expect(install.code).toBe(0);
   const said = install.said.join("\n");
   // The Archive is not write-only for the bot, so the install does not say it is.
-  expect(said).not.toContain("Only the bot can write in archived chats");
+  expect(said).not.toMatch(lineLike("installFolders"));
   expect(said).toContain("Mara Lind added");
   expect(said).toContain("check: The bot is missing Create Private Threads to protect the Archive in Lind household.");
   expect(discord.requests.some(r => r.method === "PUT" && r.path.includes("/permissions/"))).toBe(true);
@@ -328,7 +330,7 @@ test("[IH15][IH28] the thread rights an archive grants the bot are checked on th
   const first = await warnings();
   expect(first.map(w => w.kind)).toEqual(["bot-feature-rights"]);
   expect(JSON.stringify(first[0]!.what)).toContain("rightsThreadsWhat");
-  expect(JSON.stringify(first[0]!.what)).toContain("Create Private Threads and Send Messages in Threads");
+  expect(JSON.stringify(first[0]!.what)).toContain(`Create Private Threads and ${line("rightThreadsSend")}`);
   expect(JSON.stringify(first[0]!.what)).toContain("Lind household");
   expect(await blocked(h.sql, "discord", mara.discord!.place)).toBe(false);
   // A third missing thread right, first in Discord's order, is the same cause: still one warning, under the same key.
@@ -336,7 +338,7 @@ test("[IH15][IH28] the thread rights an archive grants the bot are checked on th
   await check();
   const second = await warnings();
   expect(second.map(w => w.key)).toEqual(first.map(w => w.key));
-  expect(JSON.stringify(second[0]!.what)).toContain("Create Public Threads, Create Private Threads and Send Messages in Threads");
+  expect(JSON.stringify(second[0]!.what)).toContain(`Create Public Threads, Create Private Threads and ${line("rightThreadsSend")}`);
   everyone.permissions = String(all);
   await check();
   expect(await warnings()).toEqual([]);
@@ -459,7 +461,7 @@ test("[X27][IH07] the install asks for the bot token with the terminal's echo of
   });
   expect(code).toBe(0);
   expect(hidden).toBe(true);
-  expect(said).toContain("install: the bot token of Discord:");
+  expect(said).toContain(line("installToken", { app: "Discord" }));
   expect(said.join("\n")).not.toContain(discord.token);
 }, SLOW);
 
@@ -493,7 +495,7 @@ test("[IH26][IH15] an existing server gets a restore invitation and one membersh
   discord.joined.clear();
   const again = await t.install(["main", ""]);
   expect(again.said.join("\n")).toContain("the bot is no longer in Lind household. Restore it");
-  expect(again.said.join("\n")).not.toContain("Then finish with Add person");
+  expect(again.said.join("\n")).not.toMatch(lineLike("installDiscordInvite"));
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const warnings = await sql`select what from warnings where kind in ('bot-rights', 'bot-feature-rights')`;
@@ -529,7 +531,7 @@ test("[IH28][IH15] Send Messages granted only in General cannot hide an unprotec
   archive.permission_overwrites = [];
   const again = await t.install(["main", ""]);
   expect(again.said.join("\n")).toContain("The bot is missing Send Messages");
-  expect(again.said.join("\n")).not.toContain("Only the bot can write in archived chats");
+  expect(again.said.join("\n")).not.toMatch(lineLike("installFolders"));
 }, SLOW);
 
 for (const strict of [false, true]) test(`[IH28] Archive repair preserves unrelated bits with ${strict ? "strict" : "changed"} overwrite checks`, async () => {

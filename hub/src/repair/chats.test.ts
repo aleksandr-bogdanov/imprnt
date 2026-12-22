@@ -9,6 +9,7 @@ import { readSettings, saveSettings } from "../settings/settings.ts";
 import { doneAll, onDone } from "../test-home.ts";
 import { line } from "../text/catalog.ts";
 import { rigOf, type RepairRig } from "./test-repair.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -67,7 +68,7 @@ test("[SR05] a running tool command is no hang: a command silent for 40 minutes 
     const m = await h.message(first);
     expect(m.outcome).toBe("stopped");
     expect((await h.sql`select stop_cause from cards where message = ${m.id}`)[0].stop_cause).toBe("brokeStall");
-    expect((await r.history()).some((x) => x.includes("A task in General has been running for 121 minutes, repaired by choosing to restart General."))).toBe(true);
+    expect((await r.history()).some((x) => x.includes(`${line("problemCommandLong", { chat: "General", minutes: "121" })}, repaired by choosing to restart General.`))).toBe(true);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -127,7 +128,7 @@ test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and
     const second = await h.message(waiting);
     expect(second.started_at).toBeNull();
     expect((await h.sql`select count(*)::int as n from cards where message = ${second.id} and started_at is not null` as { n: number }[])[0]!.n).toBe(0);
-    expect((await r.history()).filter((x) => x.includes("repaired by choosing to"))).toEqual([]);
+    expect((await r.history()).filter((x) => lineLike("repairWorked").test(x))).toEqual([]);
   } finally {
     await h.stop({ endTurns: true });
     for (const f of files) rmSync(f, { force: true });
@@ -167,7 +168,7 @@ test("[SR05] the stall time and the command limit are settings, and with Stuck w
     minutes(h, 11);
     await r.pass();
     expect(await stopAsked(h, first)).toBe(false);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["The model in General has not responded for 11 minutes. The Hub is not allowed to restart General on its own, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([line("repairPermissionOff", { Problem: "The model in General has not responded for 11 minutes", repair: "restart General" })]);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -194,7 +195,7 @@ test("[SR07][X08] a ⏳ left after the answer: with Its own messages off neither
     await r.pass();
     await h.run(3);
     expect(sent.reactions).toEqual([line("cardHourglass")]);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["A ⏳ remained in General after the reply. The Hub is not allowed to clear the ⏳ on its own, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([line("repairPermissionOff", { Problem: "A ⏳ remained in General after the reply", repair: "clear the ⏳" })]);
     // Switched on, the running loop's next tick takes an unsettled card's ⏳ off by itself and self-repair then finds
     // it gone; with the chats stopped, self-repair's pass through the same keeper is what removes it.
     await h.stop();
@@ -219,7 +220,7 @@ test("[X08] card upkeep Its own messages holds back is warned of, a running card
     const posted = (await card()).platform_id!;
     expect(posted).not.toBeNull();
     const shown = () => h.discord.messages.find((x) => x.id === posted)?.content ?? null;
-    const off = "1 status cards are out of date. The Hub is not allowed to update them on its own, so it left it.";
+    const off = line("repairPermissionOff", { Problem: "1 status cards are out of date", repair: "update them" });
     const warned = async () => (await r.warnings()).filter((w) => w.kind.startsWith("repair-")).map((w) => w.text);
     set(h, { ownMessages: "off" });
     // A new step while the turn runs: the card should show it, and the switch holds the edit back.
@@ -286,7 +287,7 @@ test("[SR34][SR30][SR11] a silent connection is reconnected by its adapter alone
   await discordAlive();
   await telegramRead();
   await r.pass();
-  expect((await r.history()).filter((x) => x.includes("connection"))).toEqual([`2026-11-30 09:05: the Telegram connection on ${h.t.machine} did not respond for 5 minutes and was restarted.`]);
+  expect((await r.history()).filter((x) => x.includes("connection"))).toEqual([line("repairConnection", { time: "2026-11-30 09:05", platform: "Telegram", machine: h.t.machine, minutes: "5" })]);
   // Silent again, with the wait a setting: each try counts, and the process hosting them restarting loses none.
   set(h, { connectionWait: "2" });
   minutes(h, 2);
@@ -298,7 +299,7 @@ test("[SR34][SR30][SR11] a silent connection is reconnected by its adapter alone
   expect(r.reconnected).toEqual(["telegram", "telegram"]);
   expect((await h.sql`select cardinality(tries) as n from repairs where kind = 'connection'`)[0].n).toBe(3);
   const w = (await r.warnings()).filter((x) => x.kind === "repair-failed");
-  expect(w.map((x) => x.text)).toEqual([`The Telegram connection on ${h.t.machine} is not responding. The Hub tried to restart the Telegram connection 3 times. Last error: it is still not responding.`]);
+  expect(w.map((x) => x.text)).toEqual([line("repairLastFailed", { Problem: `The Telegram connection on ${h.t.machine} is not responding`, repair: "restart the Telegram connection", n: "3", cause: "it is still not responding" })]);
   // A read at last: the warning goes, and the repair is its one line.
   minutes(h, 1);
   await discordAlive();

@@ -12,6 +12,7 @@ import { syncedCopies } from "./copies.ts";
 import { syncTick } from "./loop.ts";
 import { said, syncRun } from "./run.ts";
 import { commit, loggedGit, put, read, recordingAnnex, sh, syncRig, ZONE } from "./test-sync.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -26,7 +27,7 @@ releaseTest("[SY19] the Vault sync permission is on by default, a setting on the
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
   await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
-  expect((await r.board.settings()).text).toContain("Vault sync");
+  expect((await r.board.settings()).text).toContain(line("settingsGroupSync"));
   const mine = vaultPath(attic.t.home, mara);
   put(mine, "wiki/life/garden.md", "# Garden\n");
   settings(attic.t.home.settings, { vaultSync: "off" });
@@ -36,7 +37,7 @@ releaseTest("[SY19] the Vault sync permission is on by default, a setting on the
   await syncTick(attic.deps, { lastFull: null });
   expect(existsSync(log)).toBe(false);
   expect(read(r.vault(mara), "wiki/life/garden.md")).toBeNull();
-  expect((await warnings(r.h.sql)).map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual(["Vaults are not syncing on Attic. Sync vaults automatically is turned off. Turn it on in Settings to sync them."]);
+  expect((await warnings(r.h.sql)).map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([`${line("syncOffWhat", { machine: "Attic" })} ${line("syncOffTodo")}`]);
   expect((await r.h.sql`select result from sync_requests`)[0].result).toEqual({ off: true, sent: 0, taken: 0, failed: [], unsynced: null });
   settings(attic.t.home.settings, { vaultSync: "on" });
   await syncTick(attic.deps, { lastFull: null });
@@ -59,7 +60,7 @@ releaseTest("[SY10] every Sync interval each machine runs by itself, so a change
   await syncTick(attic.deps, state);
   expect(read(vaultPath(attic.t.home, mara), "wiki/life/car.md")).toBe("# Car\n");
   // The interval is a setting on the Board.
-  expect((await r.board.settings()).text).toContain("Sync interval");
+  expect((await r.board.settings()).text).toContain(line("settingSyncInterval"));
 }, SLOW);
 
 test("[SY23] Sync now on the Board asks every machine to sync now", async () => {
@@ -170,7 +171,7 @@ releaseTest("[SY20] while the chat's person's copy of the zone fails to sync on 
   sh(samZone, "config", "--unset", "filter.x.clean");
   sh(zone, "config", "filter.x.clean", "cat");
   await syncRun(r.main);
-  const stale = `The shared notes on ${r.h.t.machine} last synced ${new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at)}, so they may be out of date.`;
+  const stale = line("lineSharedStale", { machine: r.h.t.machine, time: new Intl.DateTimeFormat("sv-SE", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(at) });
   // A turn that read a note of its own vault only gets no such line.
   await ask([{ tool: "mcp__imprnt__search", input: { open: "people/mara-lind" } }, { text: "Not in your notes." }]);
   expect(await staleLines()).toEqual([]);
@@ -206,7 +207,7 @@ test("[SY08][SY23] what throws in one copy's work fails that copy alone, with it
   expect(q.result).toEqual({ sent: 0, taken: 0, failed: ["Mara Lind's vault", "Sam Okafor's vault"], unsynced: 2 });
   const rows = await r.h.sql`select copy, ok, failing_since from sync_copies where machine = 'attic' order by copy`;
   expect(rows.map((c: { ok: boolean; failing_since: Date | null }) => [c.ok, c.failing_since !== null])).toEqual([[false, true], [false, true]]);
-  expect((await warnings(r.h.sql)).map((w) => said(w.what))).toEqual(["Mara Lind's vault failed to sync on Attic.", "Sam Okafor's vault failed to sync on Attic."]);
+  expect((await warnings(r.h.sql)).map((w) => said(w.what))).toEqual([`Mara Lind's vault ${line("syncFailedValue")} on Attic.`, `Sam Okafor's vault ${line("syncFailedValue")} on Attic.`]);
   expect(readdirSync(outside)).toEqual([]);
 }, SLOW);
 

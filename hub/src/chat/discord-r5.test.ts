@@ -5,6 +5,8 @@ import { request } from "./lifecycle.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
 import { checkAddedPerson } from "./rights.ts";
 import { said } from "../text/said.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -43,7 +45,7 @@ for (const hidden of [false, true]) test(`[CH25][CH09][CH23] a hand-made chat's 
   denyBot(h, garden.id, hidden ? VIEW : MANAGE_CHANNELS);
   const chat = (await chatNamed(h, "Garden"))!;
   await request(h.sql, { chat: chat.id, kind: "delete", at: h.t.clock.now() });
-  expect(await until(h, () => read(h, mara.discord!.place).some(s => s.includes("delete it in Discord by hand")))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).some(s => lineLike("partChannelKept").test(s)))).toBe(true);
   expect(await chatNamed(h, "Garden")).toBeUndefined();
   if (hidden) {
     allowBot(h, garden.id, VIEW);
@@ -67,25 +69,25 @@ test("[IH15][X35][X19] a right the server lacks is one warning for the server, n
   const roles = [...h.discord.roles.values()].map(r => [r, r.permissions] as const);
   const take = (bits: bigint) => { for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~bits); };
   take(MANAGE_ROLES);
-  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles in Lind household, so the Hub cannot work there."]);
+  expect(await warnings(h)).toEqual([line("rightsWhat", { rights: "Manage Roles", place: "Lind household" })]);
   take(MANAGE_CHANNELS);
-  expect(await warnings(h)).toEqual(["The bot is missing Manage Channels and Manage Roles in Lind household, so the Hub cannot work there."]);
+  expect(await warnings(h)).toEqual([line("rightsWhat", { rights: "Manage Channels and Manage Roles", place: "Lind household" })]);
   // Manage Channels alone stops nothing: one warning for the server, which is true there.
   for (const [role, permissions] of roles) role.permissions = String(BigInt(permissions) & ~MANAGE_CHANNELS);
-  expect(await warnings(h)).toEqual(["The bot is missing Manage Channels in Lind household, so it cannot create, move or delete channels there. Existing chats still work."]);
+  expect(await warnings(h)).toEqual([line("rightsChannelsWhat", { rights: "Manage Channels", place: "Lind household" })]);
 }, SLOW);
 
 test("[IH15][CH15] an Archive hidden from the bot is warned of as hidden, by View Channel alone", async () => {
   const { h } = await household();
   denyBot(h, h.folders!.archive, VIEW);
-  expect(await warnings(h)).toEqual(["The bot is missing View Channels in Lind household · Archive, so it cannot see that category or manage channels in it. Existing chats still work."]);
+  expect(await warnings(h)).toEqual([line("rightsFolderHiddenWhat", { rights: "View Channels", place: "Lind household · Archive" })]);
 }, SLOW);
 
 test("[IH15][CH11][CH20][CH53] Manage Roles taken from the bot on Archive alone warns only of that category's own settings; archive, reopen and Reconnect work", async () => {
   const { h, mara } = await household();
   const chat = await h.chat(mara.id, "discord", "Recipes");
   denyBot(h, h.folders!.archive, MANAGE_ROLES);
-  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles in Lind household · Archive, so it cannot change permissions for that category. Existing chats keep their channel settings and still work."]);
+  expect(await warnings(h)).toEqual([line("rightsFolderRolesWhat", { rights: "Manage Roles", place: "Lind household · Archive" })]);
   const state = async () => (await chatNamed(h, "Recipes"))?.state;
   await request(h.sql, { chat: chat.id, kind: "archive", at: h.t.clock.now() });
   expect(await until(h, async () => await state() === "archived")).toBe(true);
@@ -115,8 +117,8 @@ for (const to of ["Garden", "#12"]) test(`[CH52][X35] a rename back Discord refu
   await h.run(6);
   denyBot(h, chat.place, MANAGE_CHANNELS);
   h.discord.channels.get(chat.place)!.name = to;
-  const why = to === "#12" ? "which is how a message names an agent by its number" : "which another chat already uses";
-  const text = `You renamed Recipes to ${to}, ${why}. Discord would not change it back (Missing Permissions), so here it stays Recipes.`;
+  const why = to === "#12" ? line("reasonNameAgentId") : line("reasonNameTaken");
+  const text = line("lineRenameRefused", { old: "Recipes", name: to, why: why, said: "Missing Permissions" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${chat.place}`)).length;
   expect(patches()).toBe(1);
@@ -138,7 +140,7 @@ test("[CH32][X35] a General Discord refuses to move out of Archive says so once,
   const general = mara.discord!.place;
   denyBot(h, general, MANAGE_CHANNELS);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
-  const text = "General cannot be archived, but Discord refused to move its channel out of Archive (Missing Permissions). Move it out of Archive in Discord.";
+  const text = line("lineGeneralBackRefused", { chat: "General", reason: "Discord refused to move its channel out of Archive (Missing Permissions)" });
   expect(await until(h, () => read(h, general).includes(text))).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${general}`)).length;
   expect(patches()).toBe(1);
@@ -154,7 +156,7 @@ test("[CH32][X35] a General Discord refuses to move out of Archive says so once,
   allowBot(h, general, MANAGE_CHANNELS);
   h.discord.channels.get(general)!.parent_id = h.folders!.archive;
   expect(await until(h, () => h.discord.channels.get(general)!.parent_id === h.folders!.chats)).toBe(true);
-  expect(await until(h, () => read(h, general).includes("General is a General, which is never archived or deleted."))).toBe(true);
+  expect(await until(h, () => read(h, general).includes(line("chatGeneralStays", { chat: "General" })))).toBe(true);
 }, SLOW);
 
 test("[CH02][CH11][CH20][CH09][IH15] a full Chats category gets Chats 2: a new chat is made there, a reopen goes there, and a channel made by hand there becomes a chat", async () => {
@@ -240,7 +242,7 @@ test("[CH09][IH15] a server stopped by missing Manage Roles and View Audit Log r
   const { h } = await household();
   setting(h, { channelRead: 5 });
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~(MANAGE_ROLES | (1n << 7n)));
-  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles and View Audit Log in Lind household, so the Hub cannot work there."]);
+  expect(await warnings(h)).toEqual([line("rightsWhat", { rights: "Manage Roles and View Audit Log", place: "Lind household" })]);
   h.discord.channel("Garden", 0, h.folders!.chats, "111");
   await h.run(15);
   expect(h.discord.requests.filter(r => r.path.endsWith("/audit-logs"))).toHaveLength(0);

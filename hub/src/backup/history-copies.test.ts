@@ -12,6 +12,7 @@ import { backupTick } from "./loop.ts";
 import { parseRecovery, readRecovery } from "./keys.ts";
 import { archivedHistory, restoreWhole } from "./restore.ts";
 import { backupRig, localRemote } from "./test-backup.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 const SLOW = 240_000;
@@ -39,7 +40,7 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][B
   expect((await archivedHistory(r.deps, Number(second)))!.some((x) => x.text === "The old apple recipe")).toBe(false);
 
   localRemote(r.h.t, "newdest", join(r.h.t.root, "new-destination"));
-  expect((await r.board.post("/backup/setup", { destination: "newdest" }, CLOSE)).text).toContain("Switching to newdest");
+  expect((await r.board.post("/backup/setup", { destination: "newdest" }, CLOSE)).text).toContain(line("chatsSwitchingTo", { setup: "newdest" }));
   r.h.t.clock.advance(86_400_000);
   expect(await copy()).toMatchObject({ [kind]: "ok" });
   await backupTick(r.deps, { lastProbe: 0 });
@@ -51,9 +52,9 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][B
   expect(page.html).toContain(`href="/backup?copy=${first.id}#restore"`);
   expect(page.text).toContain("at testdest");
   const selected = await r.board.get(`/backup?copy=${first.id}`, CLOSE);
-  expect(selected.text).toContain("Show recovery key for this backup");
+  expect(selected.text).toContain(line("backupCopyRecovery"));
   expect((await r.board.get(`/backup?copy=${first.id}&history=1`, CLOSE)).text).toContain("The old apple recipe");
-  expect((await r.board.post("/backup/recovery", { copy: "invalid" }, CLOSE)).text).toContain("That backup or file is no longer available.");
+  expect((await r.board.post("/backup/recovery", { copy: "invalid" }, CLOSE)).text).toContain(line("backupRestoreGone"));
   const shown = await r.board.post("/backup/recovery", { copy: String(first.id) }, CLOSE);
   const encoded = shown.html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
   expect(encoded).toBeDefined();

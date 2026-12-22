@@ -10,6 +10,7 @@ import { writeInHome } from "../home.ts";
 import { copyNow } from "./copy.ts";
 import { archivedHistory } from "./restore.ts";
 import { backupRig } from "./test-backup.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 const SLOW = 240_000;
@@ -188,7 +189,7 @@ test("[X25][VN02][VN34][CT03] Read chat history includes ready, deferred and rec
     const spoken = transcript.filter((entry) => entry.text.includes(words!));
     expect(spoken).toHaveLength(1);
     expect(spoken[0]!.text).toContain(label!);
-    expect(spoken[0]!.text).toContain("recognized from speech");
+    expect(spoken[0]!.text).toMatch(lineLike("agentVoiceWords"));
     expect(spoken[0]!.answer).toBe("Recipe saved");
   }
   const page = await s.r.board.get(`/backup?copy=${copy}&history=1`);

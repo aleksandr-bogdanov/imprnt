@@ -6,6 +6,7 @@ import { chatHome, setting, type ChatHome } from "../chat/test-chats.ts";
 import { doneAll } from "../test-home.ts";
 import { imageSize, partsOf, sendFileTool } from "./send.ts";
 import { makeImage } from "./test-voice.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -65,7 +66,7 @@ test("[VN26] a file the agent made, and any other file on its machine, goes out 
   expect((await h.sql`select name from uploads`).map((r: any) => r.name)).toEqual(["report.pdf", "elsewhere.txt"]);
   // What the tool told the agent, as the engine reported it.
   const told = JSON.stringify((await h.sql`select reported from cards`)[0].reported);
-  expect(told).toContain("report.pdf is stored and goes out with your answer.");
+  expect(told).toContain(line("mcpSendStored", { name: "report.pdf" }));
 }, SLOW);
 
 test("[VN28] a file too big for the platform is sent as an archive in parts, each under the limit, with a line that says how to join them", async () => {
@@ -82,7 +83,7 @@ test("[VN28] a file too big for the platform is sent as an archive in parts, eac
   const parts = h.discord.messages.filter((m) => m.channel_id === dc!.place && m.posted).flatMap((m) => m.posted!.map((p) => ({ ...p, caption: m.content, bytes: (p as any).bytes as Uint8Array })));
   expect(parts.map((p) => p.name)).toEqual(["holiday.mov.zip.001", "holiday.mov.zip.002", "holiday.mov.zip.003"]);
   for (const p of parts) expect(p.bytes.length).toBeLessThanOrEqual(20 * 1024 * 1024);
-  expect(parts.map((p) => p.caption)).toEqual(["-# holiday.mov is 41 MB, too big for Discord, so it comes in 3 parts. Open the first one to join them.", "", ""]);
+  expect(parts.map((p) => p.caption)).toEqual([line("lineInParts", { name: "-# holiday.mov", mb: "41", platform: "Discord", parts: "3" }), "", ""]);
   // Joined in order, the parts are a ZIP that holds the file as it was.
   const dir = mkdtempSync("/tmp/imprnt-zip-");
   try {
@@ -156,7 +157,7 @@ async function replyFailsOnce(): Promise<{ h: ChatHome; chat: number; outside: s
   await h.run(2);
   const [f] = await h.sql`select f.saved_at, f.tries, f.cause from files f join messages m on m.id = f.message where m.kind = 'replied'`;
   expect([f.saved_at, f.tries]).toEqual([null, 1]);
-  expect(f.cause).toBe("the destination is a link, so the file was not saved");
+  expect(f.cause).toBe(line("copyLinked"));
   expect(readdirSync(outside)).toEqual([]);
   return { h, chat: dc!.id, outside, files };
 }

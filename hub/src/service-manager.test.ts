@@ -7,6 +7,7 @@ import { isGap } from "./text/catalog.ts";
 import { renderServices, writeServices, ServiceError } from "./services.ts";
 import { doneAll, testHome, onDone } from "./test-home.ts";
 import { installFakeManager } from "./test-manager.ts";
+import { lineLike } from "./test-lines.ts";
 
 afterEach(doneAll);
 
@@ -225,10 +226,10 @@ for (const foreignPart of ["repair", "chats"] as const) test(`[IH04][X42] Linux 
   const before = fake.state();
   const calls = fake.calls().length;
   const { uninstallHub } = await import("./uninstall.ts");
-  await expect(uninstallHub(target, { home: foreignPart === "repair" ? other : t.home, programs: t.programs, clock: t.clock, platform: "linux" })).rejects.toThrow("Uninstall stopped: a service, container or network with the Hub's name belongs to another Hub home");
+  await expect(uninstallHub(target, { home: foreignPart === "repair" ? other : t.home, programs: t.programs, clock: t.clock, platform: "linux" })).rejects.toThrow(lineLike("uninstallForeignOwner"));
   expect(fake.state()).toEqual(before);
   expect(fake.calls().slice(calls).some((c) => c.includes("stop") || c.includes("disable"))).toBe(false);
-  await expect(target.stop(foreignPart)).rejects.toThrow("another Hub installation owns this item");
+  await expect(target.stop(foreignPart)).rejects.toThrow(lineLike("repairCauseForeignService"));
   expect(fake.state()).toEqual(before);
 }, 60_000);
 

@@ -4,8 +4,9 @@ import { household, otherMachine, ownTurn, read, tool, until } from "../chat/tes
 import { setting, type ChatHome } from "../chat/test-chats.ts";
 import { testBoard } from "../board/test-board.ts";
 import type { Preset } from "../engines/presets.ts";
-import { shownProblems } from "../text/catalog.ts";
+import { shownProblems, line } from "../text/catalog.ts";
 import { doneAll } from "../test-home.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -21,7 +22,7 @@ test("[WK15] the Workers page is its own page: each worker with its chat's name 
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
-  expect((await b.get("/workers")).text).toContain("No workers yet.");
+  expect((await b.get("/workers")).text).toContain(line("noWorkers"));
   h.script({ cost: 0.25, cases: [{ when: "Long", steps: [{ start: "Bash", input: { command: "sleep 600" } }] }, { when: WORKER, steps: [{ fail: "no" }] }, { when: REPORT, steps: [{ text: "noted" }] }], steps: [start("Long soup list"), start("Failing job")] });
   h.discord.say(recipes.place, "111", "Hand this to a worker");
   expect(await until(h, async () => (await workers(h)).length === 2 && (await workers(h))[1].state === "failed" && (await workers(h))[0].state === "working", 90)).toBe(true);
@@ -31,8 +32,8 @@ test("[WK15] the Workers page is its own page: each worker with its chat's name 
   await tool(ctx, "hub_worker", { action: "start", task: "Later", machine: "attic" });
   const [long, failing, later] = await workers(h);
   const page = await b.get("/workers");
-  expect(page.text).toContain(`Long soup list Recipes · ${long.name} · Claude Code opus · ${h.t.machine} · Working · no cost recorded Stop`);
-  expect(page.text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · Waiting to start · no cost recorded Stop`);
+  expect(page.text).toContain(`Long soup list Recipes · ${long.name} · Claude Code opus · ${h.t.machine} · Working · ${line("costNone")} Stop`);
+  expect(page.text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · ${line("workerStateWaiting")} · ${line("costNone")} Stop`);
   expect(page.text).toContain(`Failing job Recipes · ${failing.name} · Claude Code opus · ${h.t.machine} · Failed`);
   expect(long.name.startsWith("recipes-")).toBe(true);
   // Apart from Chats: the Chats page lists chats only.
@@ -42,7 +43,7 @@ test("[WK15] the Workers page is its own page: each worker with its chat's name 
   await b.post(`/workers/${later.id}/stop`, {});
   expect((await b.get("/workers")).text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · Stopped`);
   await h.t.services.stop("database");
-  expect((await b.get("/workers")).text).toContain("Could not load workers from the Hub database right now.");
+  expect((await b.get("/workers")).text).toContain(line("workersUnreadable"));
   await h.t.services.start("database");
 }, SLOW);
 
@@ -66,7 +67,7 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   expect(live).toContain(hang.name);
   expect(live).not.toContain(count.name);
   expect(finished).toContain(`Count notes Recipes · ${count.name} · Codex gpt-5.5 · ${h.t.machine} · Done`);
-  expect(finished).toContain("10 tokens in, 5 tokens out");
+  expect(finished).toContain(line("workerUsage", { input: "10", output: "5" }));
   expect(finished).toContain("shell ls notes");
   expect(finished).not.toContain(hang.name);
   expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Completed workers</a></summary>`);
@@ -80,7 +81,7 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   // The command's output, as the engine reported it.
   expect(own.text).toContain('"aggregated_output":"soups.md bread.md"');
   const failed = await b.get(`/workers/${broken.id}`);
-  expect(failed.text).toContain("Result No result. Why it stopped its session was interrupted and there is nobody to ask whether it should go on");
+  expect(failed.text).toContain(`Result No result. ${line("workerWhyHeading")} ${line("workerWhyInterrupted")}`);
 }, SLOW);
 
 test("[WK33] Stop on the Board ends a worker with no agent, also while its chat's machine is asleep: it shows stopped, and once the machine wakes its chat has a report that says it was stopped on the Board", async () => {
@@ -89,7 +90,7 @@ test("[WK33] Stop on the Board ends a worker with no agent, also while its chat'
   // The chat runs on the attic, which is asleep; its worker runs on this machine.
   await h.sql`update chats set machine = 'attic' where id = ${recipes.id}`;
   await h.sql`insert into in_touch (machine, at, logins) values ('attic', ${h.t.clock.now()}, ${h.sql.array(["claude-code"], "text")})`;
-  h.script({ cases: [{ when: WORKER, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }, { when: REPORT, steps: [{ text: "It was stopped on the Board." }] }], steps: [{ text: "ok" }] });
+  h.script({ cases: [{ when: WORKER, steps: [{ start: "Bash", input: { command: "sleep 600" } }] }, { when: REPORT, steps: [{ text: line("lineJobStopped", { job: "It" }) }] }], steps: [{ text: "ok" }] });
   const ctx = await ownTurn(h, recipes.id, mara.id);
   await tool(ctx, "hub_worker", { action: "start", task: "Long", machine: h.t.machine });
   expect(await until(h, async () => (await workers(h))[0]?.state === "working", 60)).toBe(true);
@@ -99,14 +100,14 @@ test("[WK33] Stop on the Board ends a worker with no agent, also while its chat'
   expect(await until(h, async () => (await workers(h))[0].state === "stopped", 60)).toBe(true);
   expect((await b.get("/workers")).text).toContain(`Long Recipes · ${w.name} · Claude Code opus · ${h.t.machine} · Stopped`);
   const report = await reportOf(h, w);
-  expect(report.text).toBe(`Worker ${w.name} was stopped on the Board before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed.`);
+  expect(report.text).toBe(line("workerStoppedBoard", { name: w.name }));
   expect(report.answer).toBeNull();
   // The machine wakes: its chats take the report.
   const attic = await otherMachine(h, "attic");
   for (let i = 0; i < 60 && !(await reportOf(h, w)).answer; i++) await attic.run(1);
-  expect((await reportOf(h, w)).answer).toBe("It was stopped on the Board.");
+  expect((await reportOf(h, w)).answer).toBe(line("lineJobStopped", { job: "It" }));
   // One line for one cause: the report, never the Board's own line about a job besides.
-  expect(read(h, recipes.place).filter((l) => l.includes("was stopped on the Board."))).toEqual([]);
+  expect(read(h, recipes.place).filter((l) => lineLike("lineJobStopped").test(l))).toEqual([]);
 }, SLOW);
 
 test("[WK27] when its chat is deleted the worker ends, and its records go with the chat", async () => {
@@ -143,7 +144,7 @@ test("[WK30] when its chat is archived the worker stops as if the chat stopped i
   await request(h.sql, { chat: recipes.id, kind: "reopen", person: mara.id, at: h.t.clock.now() });
   expect(await until(h, async () => !!(await reportOf(h, w)).answer, 120)).toBe(true);
   const report = await reportOf(h, w);
-  expect(report.text).toBe(`Worker ${w.name} was stopped before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed.`);
+  expect(report.text).toBe(line("workerStopped", { name: w.name }));
   expect(report.answer).toBe("The worker stopped with the archive.");
 }, SLOW);
 
@@ -185,7 +186,7 @@ test("[WK15][X03] the Workers page names each worker's setup in words: the one i
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
   expect(page.text).toContain(`On the chat's effort Recipes · ${ran.name} · Claude Code opus · ${h.t.machine} · Done`);
-  expect(page.text).toContain("Never ran Recipes · recipes-gone · removed preset · attic · Waiting to start");
+  expect(page.text).toContain(`Never ran Recipes · recipes-gone · removed preset · attic · ${line("workerStateWaiting")}`);
   expect(page.text).not.toMatch(/[0-9a-f]{16}/);
   expect((await b.get(`/workers/${ran.id}`)).text).not.toMatch(/[0-9a-f]{16}/);
 }, SLOW);

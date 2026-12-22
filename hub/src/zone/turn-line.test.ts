@@ -23,6 +23,8 @@ import { postChat } from "../chat/posts.ts";
 import { tellReceipts } from "./share.ts";
 import { talkOf } from "../chat/harvest.ts";
 import { historyTranscript } from "../backup/history.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -127,10 +129,10 @@ releaseTest("[AP15][SZ17][X32][HV07][BK03] a pressed Undo's line says Undoing, t
   await pressShown(h, rent.id, "Undo", async () => (await lines(h)).at(-1)!.state === "failed");
   for (let i = 0; i < 200 && !shown("Saved: Rent").includes("Undo failed"); i++) await h.run(1);
   expect(existsSync(join(vault, "wiki/life/rent.md"))).toBe(true);
-  expect(shown("Saved: Rent")).toBe("**Undo failed:** the change could not be taken back as it is now. Nothing was changed.\nSaved: Rent (new, in your notes)");
-  expect(h.discord.posts(g.place).join("\n")).not.toContain("changed in the meantime");
+  expect(shown("Saved: Rent")).toBe(`${line("questionFailed", { reason: `**Undo failed:** ${line("undoWhyFailed")}` })}\nSaved: Rent (new, in your notes)`);
+  expect(h.discord.posts(g.place).join("\n")).not.toMatch(lineLike("questionChanged"));
   const [chat] = await h.sql`select id, harvested_to from chats where place = ${g.place}`;
-  const failure = "the change could not be taken back as it is now. Nothing was changed.";
+  const failure = line("questionFailed", { reason: line("undoWhyFailed") });
   const harvested = (await talkOf(h.sql, chat)).find(t => t.source && "question" in t.source && t.source.question === Number(rent.id));
   expect(harvested?.text).toContain(failure);
   expect(harvested?.decision?.state).toBe("failed");
@@ -150,9 +152,9 @@ releaseTest("[X32] a turn that saved gets one line from code naming each note ne
   const [l] = await lines(h);
   // The model wrote none of it: the line is the Hub's, from what Core says the turn's commits changed.
   expect(l!.shows).toBe("Saved: Rent (new, in your notes) · Ramipril (changed, in your notes)");
-  expect(l!.buttons.map((b) => b.label)).toEqual(["Undo", "Show changes", "❌ Withdraw"]);
+  expect(l!.buttons.map((b) => b.label)).toEqual([line("buttonUndo"), line("buttonShowChanges"), line("buttonWithdraw")]);
   const before = (await posts(h)).length;
-  await pressShown(h, l!.id, "Show changes", async () => (await posts(h)).length > before);
+  await pressShown(h, l!.id, line("buttonShowChanges"), async () => (await posts(h)).length > before);
   const shown = (await posts(h)).slice(before).join("\n");
   expect(shown).toContain("Changes:");
   expect(shown).toContain("Ramipril: status: was 50 mg daily, now 75 mg daily");
@@ -192,8 +194,8 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   expect(sh(vault, "status", "--porcelain", "--", "wiki").split("\n").filter((l) => l && !l.endsWith("/"))).toEqual([]);
   expect(sh(join(vault, "wiki", "household"), "status", "--porcelain")).toBe("");
   const [l] = await lines(h);
-  expect(l!.shows).toBe("Saved: Boiler (changed, in your notes, 12 words taken out) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). "
-    + "New problems: Boiler links to nobody-new, which does not exist; Plan has conflicting versions of some lines");
+  expect(l!.shows).toBe(`Saved: Boiler (changed, in your notes, ${line("writeTakenOut", { n: "12" })}) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). `
+    + `New problems: Boiler ${line("problemClash", { a: "links to nobody-new, which does not exist; Plan" })}`);
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "household", "life", "shed.md")));
   expect(readFileSync(join(vault, "wiki", "life", "boiler.md"), "utf8")).toContain("who brings the spare valve");
   expect(existsSync(join(vault, "wiki", "household", "life", "shed.md"))).toBe(false);
@@ -226,7 +228,7 @@ releaseTest("[X32] a fact changed to a wrong value is no problem Vault Check fin
   const [l] = await lines(h);
   expect(l!.shows).toBe("Saved: Car (changed, in your notes)");
   const before = (await posts(h)).length;
-  await pressShown(h, l!.id, "Show changes", async () => (await posts(h)).length > before);
+  await pressShown(h, l!.id, line("buttonShowChanges"), async () => (await posts(h)).length > before);
   expect((await posts(h)).slice(before).join("\n")).toContain("Car: Tyre pressure: was 2.2 bar, now 22 bar");
   await h.stop({ endTurns: true });
 }, SLOW);
@@ -244,18 +246,18 @@ releaseTest("[X32] a turn that changed only raw records gets its line and Undo; 
   await turn(h, [{ wait: gate }]);
   await wrote;
   const [records] = await lines(h);
-  expect(records!.shows).toBe("Saved: the vault's raw records or files, and no note. New problems: no note references the raw record letter");
-  expect(records!.buttons.map((b) => b.label)).toEqual(["Undo", "Show changes", "❌ Withdraw"]);
+  expect(records!.shows).toBe(line("writeSavedProblems", { saved: line("writeNoNote"), problems: line("problemUnusedRecord", { a: "letter" }) }));
+  expect(records!.buttons.map((b) => b.label)).toEqual([line("buttonUndo"), line("buttonShowChanges"), line("buttonWithdraw")]);
   // Sixty notes, each with a fact: more than one message holds.
   const many = Array.from({ length: 60 }, (_, i) => ({ text: note(`A rather long title of a household note, number ${i}`, `For [[household/people/mara-lind]].\n\n- Reading: ${1000 + i} units`), area: "life", where: "own" }));
   await turn(h, [{ call: { server: "imprnt", tool: "save", arguments: { notes: many } } }]);
   const long = (await lines(h)).at(-1)!;
-  expect(long.shows).toBe("Saved: the 60 notes and 0 new problems listed above.");
+  expect(long.shows).toBe(line("writeSavedAbove", { notes: "60", problems: "0" }));
   const all = (await posts(h)).join("\n");
   for (let i = 0; i < 60; i++) expect(all).toContain(`A rather long title of a household note, number ${i} (new, in your notes)`);
   for (const p of await posts(h)) expect(p.length).toBeLessThanOrEqual(2000);
   const before = (await posts(h)).length;
-  await pressShown(h, long.id, "Show changes", async () => (await posts(h)).slice(before).join("\n").includes("number 59: Reading"));
+  await pressShown(h, long.id, line("buttonShowChanges"), async () => (await posts(h)).slice(before).join("\n").includes("number 59: Reading"));
   const facts = (await posts(h)).slice(before);
   expect(facts.length).toBeGreaterThan(1);
   for (let i = 0; i < 60; i++) expect(facts.join("\n")).toContain(`number ${i}: Reading: ${1000 + i} units (new)`);
@@ -428,7 +430,7 @@ test("[X32] findings without commits still get their complete report once, inclu
   expect((await h.sql`select after_check from turn_records where id = ${p.record}`)[0].after_check.commits).toEqual([]);
   const receipt = readFileSync(join(h.t.home.root, WAITING, `${p.chat}-r${p.record}.jsonl`));
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
-  expect((await posts(h)).join("\n")).toContain(`file ${file} has changed since it was saved`);
+  expect((await posts(h)).join("\n")).toContain(line("problemFileChanged", { a: file }));
   const before = await posts(h);
   writeFileSync(join(h.t.home.root, WAITING, `${p.chat}-retry-copy.jsonl`), receipt);
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
@@ -439,7 +441,7 @@ test("[X32] findings without commits still get their complete report once, inclu
     { kind: "shape", key: "b", names: ["Bill", "Every bill/receipt needs an amount."], details: { missing: ["amount", "currency"] } },
     { kind: "model-memory", key: "c", names: ["memory"], details: { engine: "Codex", count: 3 } },
     { kind: "setting-below", key: "d", names: ["settings.json", "vaultBriefChars"], details: { name: "vaultBriefChars", was: 500, least: 600 } },
-  ])).toEqual(["could not read the header of Broken: invalid key/value", "Bill does not match the vault's required note format (Every bill/receipt needs an amount.); missing: amount, currency", "Codex is keeping 3 memories outside the vault", "a vault setting is below Core's minimum, so the minimum is being used instead"]);
+  ])).toEqual([line("problemUnparsed", { a: "Broken", reason: "invalid key/value" }), line("problemShape", { a: "Bill", b: "Every bill/receipt needs an amount.", missing: "amount, currency" }), line("problemModelMemory", { engine: "Codex", count: "3" }), line("problemSettingBelow")]);
   await endJob(h.sql, p.job, h.t.clock.now());
 }, SLOW);
 
@@ -674,5 +676,5 @@ test("[X32] Show changes says a value Save added already replaced is an earlier 
     { note: "Aspirin", fact: "Pills", was: null, now: "1", older: true },
     { note: "Aspirin", fact: null, was: null, now: "Kept dry.", older: true },
     { note: "Aspirin", fact: "Box", was: null, now: "30" },
-  ])).toBe("Aspirin: Pills: 1 (added as a past value)\nAspirin: Kept dry. (added as a past value)\nAspirin: Box: 30 (new)");
+  ])).toBe(`${line("writeFactOlder", { note: "Aspirin", fact: "Pills", now: "1" })}\n${line("writeLineOlder", { note: "Aspirin", now: "Kept dry." })}\nAspirin: Box: 30 (new)`);
 });

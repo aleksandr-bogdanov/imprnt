@@ -22,6 +22,8 @@ import { connect } from "../store/postgres.ts";
 import { machineLogin } from "../home.ts";
 import { FakeAuth, FakeTool } from "./test-tool.ts";
 import { sessionServers, sessionTurns } from "../engines/test-engine.ts";
+import { line as catalogLine } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 // Page 208's tool logins (LG29 to LG42) and X43, driven through the Hub's real code: the chat's MCP list, the proxy an
 // engine starts from it, the sign-in with the fake tool's own authorization server, the renewer and the lines.
@@ -144,7 +146,7 @@ test("[LG33][X43] a person's MCP settings that put a key or token in the server 
   const x = await toolHome("sign-in");
   const base = readSettings(x.h.t.home.settings).agents;
   const with_ = (server: McpServer) => agentsProblem({ ...base, people: { [String(x.mara)]: { mcp: { notes: server } } } });
-  const refused = `the tool server notes for ${x.mara} has an API key or token in its settings; add it as a tool on the Board instead so the Hub can manage its sign-in`;
+  const refused = catalogLine("mcpInlineCredential", { name: "notes", person: x.mara });
   for (const server of [
     { command: "notes", env: { NOTES_API_KEY: "k-1" } }, { command: "notes", env: { GITHUB_TOKEN: "t" } }, { command: "notes", args: ["--api-key", "k-1"] },
     { command: "notes", args: ["--token=t"] }, { command: "notes", args: ["--header", "Authorization: Bearer t"] }, { command: "notes", args: ["Bearer t"] },
@@ -180,7 +182,7 @@ test("[LG33][X43] a fixed key acts only in its person's own turns: the proxy add
   const calls = x.tool.calls.length;
   await turnBy(x, x.sam);
   expect((await own.request("tools/list")).result.tools).toEqual([]);
-  expect(await own.call()).toEqual({ text: "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.", error: true });
+  expect(await own.call()).toEqual({ text: catalogLine("toolNotYours", { tool: "tasks" }), error: true });
   expect(x.tool.calls.length).toBe(calls);
 }, SLOW);
 
@@ -191,7 +193,7 @@ test("[X43][AM08] a turn on another chat's message is no request of the chat's p
   const p = proxyFor(x);
   const lab = Number((await x.h.chat(x.sam, "discord", "lab")).id);
   const den = Number((await x.h.chat(x.mara, "discord", "den")).id);
-  const other = "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.";
+  const other = catalogLine("toolNotYours", { tool: "tasks" });
   // An errand from Sam's chat, and a background message from another chat of Mara's own, each taken by a turn of her desk.
   for (const [from, kind] of [[lab, "errand"], [den, "agent"]] as const) {
     await x.h.sql`update turn_records set decided = 'answered' where chat = ${x.desk} and decided is null`;
@@ -212,7 +214,7 @@ test("[X43] the reply to a person's own errand, landing back in their chat, is t
   x.tool.keys.add("tk-secret-0123");
   const p = proxyFor(x);
   const lab = Number((await x.h.chat(x.sam, "discord", "lab")).id);
-  const other = "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.";
+  const other = catalogLine("toolNotYours", { tool: "tasks" });
   const at = () => x.h.t.clock.now();
   const said = async (chat: number, person: number) =>
     Number((await x.h.sql`insert into messages (chat, platform_id, person, kind, text, received_at, taken, answer) values (${chat}, ${`p-${Math.random()}`}, ${person}, 'person', 'ask Sam', ${at()}, true, 'asked') returning id`)[0].id);
@@ -253,7 +255,7 @@ test("[X43][LG29] one proxy kept for a chat reads each call's turn from the stor
   expect((await p.reply(slow)).result.isError).toBeFalsy();
   x.tool.callDelay = 0;
   const heard = x.tool.calls.length;
-  expect((await p.call()).text).toBe("tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.");
+  expect((await p.call()).text).toBe(catalogLine("toolNotYours", { tool: "tasks" }));
   expect((await p.request("tools/list")).result.tools).toEqual([]);
   expect(x.tool.calls.length).toBe(heard);
   await turnBy(x, x.mara);
@@ -276,7 +278,7 @@ test("[X43][LG29][SR21] a fix running in Mara's chat beside another turn lends t
   const chat = proxyFor(x);
   const fixing = proxyFor(x, x.desk, x.mara, `${x.desk}-fix`);
   const lab = Number((await x.h.chat(x.sam, "discord", "lab")).id);
-  const other = "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.";
+  const other = catalogLine("toolNotYours", { tool: "tasks" });
   const mine = "tasks of key: water the plants";
   /** The chat's engine calls the tool: refused, and the tool hears nothing of it. */
   const refused = async () => {
@@ -353,7 +355,7 @@ test("[LG29] the same tool for two people with two accounts: each person's own t
 
 test("[LG29][X43] a tool login acts only in its person's own turns: Mara's turn carries her token, a turn Sam asked in her chat runs without it", async () => {
   const x = await toolHome("sign-in");
-  expect(await signIn(x)).toBe("tasks is signed in. You can close this page.");
+  expect(await signIn(x)).toBe(catalogLine("toolSignedIn", { tool: "tasks" }));
   const token = (await loginNow(x)).access;
   await turnBy(x, x.mara);
   const own = proxyFor(x);
@@ -377,11 +379,11 @@ test("[LG29] a login is bound to the address it was made for: once the tool's ad
   const other = new FakeTool(x.auth);
   onDone(async () => other.stop());
   const saved = await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), name: "tasks", url: other.url, login: "sign-in", clientId: "", scopes: "" });
-  expect(saved.text).toContain("Saved");
+  expect(saved.text).toContain(catalogLine("settingsSaved"));
   // Retired by the settings' own change, before any chat asked for the tool.
   expect(shape(await loginNow(x))).toMatchObject({ state: "missing", access: false, refresh: false });
   await turnBy(x, x.mara);
-  expect(await proxyFor(x).call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await proxyFor(x).call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   expect(other.calls.filter((c) => c.token !== null).length).toBe(0);
   expect(x.tool.tokens().length).toBe(0);
   expect(shape(await loginNow(x))).toMatchObject({ state: "missing", access: false, refresh: false });
@@ -398,7 +400,7 @@ test("[LG29][LG32] a proxy whose settings name another address than the login's,
   setting(x.h, { otherNames: ["hub.tail.test"], people: { [String(x.mara)]: { mcp: { tasks: { url: old.url, login: "sign-in" } } } } });
   await turnBy(x, x.mara);
   const p = proxyFor(x);
-  expect(await p.call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await p.call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   expect(old.calls.filter((c) => c.token !== null).length).toBe(0);
   expect((await x.h.sql`select * from tool_logins`)[0]).toEqual(before);
   // Once that machine has the settings the login was made under, the same login works there, with no new sign-in.
@@ -412,12 +414,12 @@ test("[LG29][LG33] an address and the same address with a slash after its path a
   await signIn(x);
   setting(x.h, { otherNames: ["hub.tail.test"], people: { [String(x.mara)]: { mcp: { tasks: { url: `${x.tool.url}/`, login: "sign-in" } } } } });
   await turnBy(x, x.mara);
-  expect(await proxyFor(x).call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await proxyFor(x).call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   expect(x.tool.calls.filter((c) => c.token !== null).length).toBe(0);
   saveKey(x.h.t.home, { ...specOf(x), url: x.tool.url, login: "key" }, "tk-secret-0123");
   x.tool.keys.add("tk-secret-0123");
   setting(x.h, { otherNames: ["hub.tail.test"], people: { [String(x.mara)]: { mcp: { tasks: { url: `${x.tool.url}/`, login: "key" } } } } });
-  expect(await proxyFor(x).call()).toEqual({ text: "tasks needs an API key, and none is set in Board yet.", error: true });
+  expect(await proxyFor(x).call()).toEqual({ text: catalogLine("toolNoKey", { tool: "tasks" }), error: true });
   expect(x.tool.calls.filter((c) => c.token !== null).length).toBe(0);
 }, SLOW);
 
@@ -430,7 +432,7 @@ test("[LG33][LG29] a key is bound to the address it was typed for: once the tool
   moved.keys.add("tk-secret-0123");
   setting(k.h, { people: { [String(k.mara)]: { mcp: { tasks: { url: moved.url, login: "key" } } } } });
   await turnBy(k, k.mara);
-  expect(await proxyFor(k).call()).toEqual({ text: "tasks needs an API key, and none is set in Board yet.", error: true });
+  expect(await proxyFor(k).call()).toEqual({ text: catalogLine("toolNoKey", { tool: "tasks" }), error: true });
   expect(moved.calls).toEqual([]);
   expect((await k.b.get(`/settings/people/${k.mara}`)).text).toContain("tasks: No key set");
 }, SLOW);
@@ -443,7 +445,7 @@ test("[LG33] a key typed on the Board is never written through a link in the Hub
   mkdirSync(x.h.t.home.secrets, { recursive: true });
   symlinkSync(outside, join(x.h.t.home.secrets, "tool-keys"));
   const saved = await b.post("/tools/key", { person: String(x.mara), tool: "tasks", key: "tk-typed-4567" });
-  expect(saved.text).toContain("uses a symbolic link");
+  expect(saved.text).toMatch(lineLike("causeBehindLink"));
   expect(readdirSync(outside)).toEqual([]);
 }, SLOW);
 
@@ -452,13 +454,13 @@ test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's 
   const b = x.b;
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: Signed out Sign in");
   const pressed = await b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
-  expect(pressed.text).toContain("tasks: Waiting for sign-in Open sign-in page Cancel");
+  expect(pressed.text).toContain(`tasks: ${catalogLine("loginRowWaiting")} ${catalogLine("loginOpenLink")} Cancel`);
   const link = linkIn(pressed.html);
   const back = await x.auth.signIn(link);
   // The tool's own site sends the browser back to the Board, whose callback is the redirect the Hub registered.
   expect(`${back.origin}${back.pathname}`).toBe(`${returnOrigin(x)}/tools/callback`);
   // The browser comes back under the host the Hub registered, and is sent on to a page with no code or state in its address.
-  expect(await land(b, back)).toContain("tasks is signed in. You can close this page.");
+  expect(await land(b, back)).toContain(catalogLine("toolSignedIn", { tool: "tasks" }));
   const asked = x.auth.asked[0]!;
   expect(asked.get("code_challenge_method")).toBe("S256");
   expect(asked.get("resource")).toBe(x.tool.url);
@@ -474,14 +476,14 @@ test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's 
   // The Status page shows the login, when it was renewed, the account it is signed in to, and Change (LG38 LG41).
   expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Signed in, renewed [^·]+ · Signed in as mara@example\.test Change/);
   // The same link works once.
-  expect(await land(b, back)).toContain("That sign-in link has expired.");
+  expect(await land(b, back)).toContain(catalogLine("toolNotOpen"));
 }, SLOW);
 
 test("[LG30] sign-in asks with the tool's own client ID where its server registers none, and with the scopes the settings name, else those the tool advertises", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
   x.auth.registers = false;
-  expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text).toContain("Could not start sign-in: the tool's server does not accept new clients, and no client ID is set");
+  expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text).toContain(catalogLine("toolSignInFailed", { why: catalogLine("toolWhyNoRegistration") }));
   const redirect = `${returnOrigin(x)}/tools/callback`;
   x.auth.clients.set("hub-public", [redirect]);
   setting(x.h, { otherNames: ["hub.tail.test"], people: { [String(x.mara)]: { mcp: { tasks: { url: x.tool.url, login: "sign-in", clientId: "hub-public", scopes: ["tasks.read", "tasks.write"] } } } } });
@@ -500,7 +502,7 @@ test("[LG30] sign-in is used only with metadata that names the tool itself and i
   const x = await toolHome("sign-in");
   const b = x.b;
   const press = async () => (await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text;
-  const why = "Could not start sign-in: the tool's sign-in details point to a different address";
+  const why = catalogLine("toolSignInFailed", { why: catalogLine("toolWhyNotItself") });
   x.tool.resource = "http://127.0.0.1:9/elsewhere";
   expect(await press()).toContain(why);
   // The same address with a slash after its path is another resource (RFC 9728 section 3.3: identical).
@@ -511,7 +513,7 @@ test("[LG30] sign-in is used only with metadata that names the tool itself and i
   expect(await press()).toContain(why);
   expect(x.auth.clients.size).toBe(0);
   x.auth.issuer = null;
-  expect(await press()).toContain("Waiting for sign-in");
+  expect(await press()).toContain(catalogLine("toolRowWaiting"));
 }, SLOW);
 
 releaseTest("[LG07] a tool's sign-in link works for Login link life, 15 minutes: after it the sign-in is deleted, and coming back from it signs nothing in", async () => {
@@ -520,7 +522,7 @@ releaseTest("[LG07] a tool's sign-in link works for Login link life, 15 minutes:
   const link = linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html);
   const back = await x.auth.signIn(link);
   x.h.t.clock.advance(15 * 60_000);
-  expect(await land(b, back)).toContain("This sign-in link has expired.");
+  expect(await land(b, back)).toMatch(lineLike("toolLinkExpired"));
   expect(readTokens(x.h.t.home, x.mara, "tasks") === null).toBe(true);
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
   // A link left alone ends on the main machine's pass at the same age.
@@ -538,11 +540,11 @@ test("[LG06] Cancel ends a tool's sign-in on its way and keeps nothing of it: co
   const b = x.b;
   const link = linkIn((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).html);
   const cancelled = await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" });
-  expect(cancelled.text).toContain("Sign-in cancelled");
+  expect(cancelled.text).toContain(catalogLine("toolCancelled"));
   expect(cancelled.text).toContain("tasks: Signed out Sign in");
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
   const back = await x.auth.signIn(link);
-  expect(await land(b, back)).toContain("That sign-in link has expired.");
+  expect(await land(b, back)).toContain(catalogLine("toolNotOpen"));
   expect(x.auth.tokenForms.length).toBe(0);
   expect(await x.h.sql`select * from tool_logins`).toEqual([]);
 }, SLOW);
@@ -556,8 +558,8 @@ test("[LG06] Cancel pressed while a sign-in exchanges its code wins: the tokens 
   for (let i = 0; i < 100 && !x.auth.tokenForms.length; i++) await Bun.sleep(20);
   // The Board offers Cancel while the code is exchanged.
   expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Waiting for sign-in Open sign-in page Cancel/);
-  expect((await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" })).text).toContain("Sign-in cancelled");
-  expect(await landing).toContain("That sign-in link has expired.");
+  expect((await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" })).text).toContain(catalogLine("toolCancelled"));
+  expect(await landing).toContain(catalogLine("toolNotOpen"));
   expect(await x.h.sql`select * from tool_logins`).toEqual([]);
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
 }, SLOW);
@@ -569,10 +571,10 @@ test("[LG06] Cancel pressed while a sign-in is still being prepared wins: it nev
   const pressing = b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
   for (let i = 0; i < 100 && !x.tool.metaAsked; i++) await Bun.sleep(20);
   // The Board offers Cancel while the sign-in is prepared, before it has a link.
-  expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: Waiting for sign-in Cancel");
-  expect((await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" })).text).toContain("Sign-in cancelled");
+  expect((await b.get(`/settings/people/${x.mara}`)).text).toContain(`tasks: ${catalogLine("loginRowWaiting")} Cancel`);
+  expect((await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" })).text).toContain(catalogLine("toolCancelled"));
   const pressed = await pressing;
-  expect(pressed.text).toContain("Could not start sign-in: it was cancelled while it was being prepared");
+  expect(pressed.text).toContain(catalogLine("toolSignInFailed", { why: catalogLine("toolWhyCancelled") }));
   expect(pressed.html).not.toContain("/authorize?");
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
 }, SLOW);
@@ -632,7 +634,7 @@ test("[LG30] two sign-ins of the same tool coming back at once both end: one ins
   }
   release();
   await holder;
-  expect((await Promise.all(both)).map(String).sort()).toEqual(["That sign-in link has expired. Select Sign in to start again", "tasks is signed in. You can close this page."]);
+  expect((await Promise.all(both)).map(String).sort()).toEqual([catalogLine("toolNotOpen"), catalogLine("toolSignedIn", { tool: "tasks" })]);
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
 }, SLOW);
 
@@ -696,13 +698,13 @@ test("[LG31][LG41] a renewal that ends after a Change changes nothing of the new
   };
   // A renewal of the first account that works, landing after a Change to a second.
   x.auth.account = "mara.work@example.test";
-  await renewing(async () => { expect(await signIn(x)).toBe("tasks is signed in. You can close this page."); });
+  await renewing(async () => { expect(await signIn(x)).toBe(catalogLine("toolSignedIn", { tool: "tasks" })); });
   const work = await loginNow(x);
   expect(x.auth.valid.get(work.access)).toBe("mara.work@example.test");
   expect(shape(work)).toMatchObject({ account: "mara.work@example.test", state: "signed-in" });
   // A renewal of the second, refused as that account is signed out on the tool's site, landing after a Change to a third.
   x.auth.account = "mara.home@example.test";
-  await renewing(async () => { x.auth.signOut("mara.work@example.test"); expect(await signIn(x)).toBe("tasks is signed in. You can close this page."); });
+  await renewing(async () => { x.auth.signOut("mara.work@example.test"); expect(await signIn(x)).toBe(catalogLine("toolSignedIn", { tool: "tasks" })); });
   const home = await loginNow(x);
   expect(x.auth.valid.get(home.access)).toBe("mara.home@example.test");
   expect(home.refresh !== null).toBe(true);
@@ -728,7 +730,7 @@ test("[LG31][LG34] a refused renewal is a broken login: the person gets one line
   expect((await x.h.sql`select count(*)::int as n from tool_signins where state = 'waiting'`)[0].n).toBe(1);
   expect(x.auth.refreshes.length).toBe(1);
   const status = (await b.get("/")).text + (await b.get(`/settings/people/${x.mara}`)).text;
-  expect(status).toContain("Mara Lind's tasks is signed out.");
+  expect(status).toContain(catalogLine("toolBrokenWhat", { person: "Mara Lind", tool: "tasks" }));
   expect(status).toMatch(/tasks: Signed out since [^·]+ · Waiting for sign-in Open sign-in page Cancel/);
   // Sam has no line of it.
   const samGeneral = (await x.h.sql`select place from chats where person = ${x.sam} and general`)[0].place;
@@ -740,7 +742,7 @@ test("[LG34] a tool asked for with no login yet is noticed by itself from the ch
   const general = (await x.h.sql`select place from chats where person = ${x.mara} and general`)[0].place;
   await x.h.start();
   await turnBy(x, x.mara);
-  expect(await proxyFor(x).call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await proxyFor(x).call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   // The tool was never reached with a token.
   expect(x.tool.calls.filter((c) => c.token !== null).length).toBe(0);
   await x.h.run(3);
@@ -756,7 +758,7 @@ test("[LG34] a tool that refuses the token in an MCP error, not a 401, is a brok
   expect((await p.call()).error).toBe(false);
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("works");
   x.auth.signOut();
-  expect(await p.call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await p.call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("broken");
   // The same error in the body of a 403 with no WWW-Authenticate header is a refusal all the same.
   x.tool.refusal = "403";
@@ -764,7 +766,7 @@ test("[LG34] a tool that refuses the token in an MCP error, not a 401, is a brok
   await signIn(x);
   expect((await p.call()).error).toBe(false);
   x.auth.signOut("mara.work@example.test");
-  expect(await p.call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await p.call()).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("broken");
 }, SLOW);
 
@@ -773,7 +775,7 @@ test("[LG32][LG42] one proxy kept across a first sign-in and a renewal: with no 
   await turnBy(x, x.mara);
   const p = proxyFor(x);
   expect((await p.request("tools/list")).result.tools.map((t: { name: string }) => t.name)).toEqual(["sign_in"]);
-  expect(await p.call("sign_in")).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
+  expect(await p.call("sign_in")).toEqual({ text: catalogLine("toolNeedsLogin", { tool: "tasks" }), error: true });
   // The call asked for the tool, so the turn's answer will carry a link.
   expect(await x.h.sql`select message, tool from tool_asks`).toEqual([{ message: expect.anything(), tool: "tasks" }]);
   // Signed in while the proxy runs: it tells the engine its list changed, and the list and the next call have the tool.
@@ -892,7 +894,7 @@ test("[LG34][LG35][LG36][LG42] sign a tool out on its own site and ask a chat to
   const m1 = x.h.discord.say(recipes.place, "111", "and now?");
   const r1 = await runUntil(x.h, m1.id, (r) => r.delivered_at !== null);
   // Nothing waits on a tool: the chat answers without it (LG35).
-  expect(r1.answer).toBe("tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.");
+  expect(r1.answer).toBe(catalogLine("toolNeedsLogin", { tool: "tasks" }));
   await x.h.run(3);
   const inRecipes = await lines(x.h, recipes.place);
   const asked = inRecipes.filter((l) => ASKED.test(l));
@@ -905,22 +907,22 @@ test("[LG34][LG35][LG36][LG42] sign a tool out on its own site and ask a chat to
   await runUntil(x.h, m2.id, (r) => r.delivered_at !== null);
   await x.h.run(3);
   expect((await lines(x.h, general.place)).filter((l) => BROKEN.test(l)).length).toBe(1);
-  expect((await b.get("/")).text).toContain("Mara Lind's tasks is signed out.");
+  expect((await b.get("/")).text).toContain(catalogLine("toolBrokenWhat", { person: "Mara Lind", tool: "tasks" }));
   // Mara signs in from the link in General; the next message in the other chat has the tool.
   const link = (await lines(x.h, general.place)).find((l) => BROKEN.test(l))!.match(BROKEN)![1]!;
   expect(await land(b, await x.auth.signIn(link))).toContain("tasks is signed in.");
   // Signed in is not yet working: the warning waits for a call that works (LG36).
   await x.h.run(2);
-  expect((await b.get("/")).text).toContain("Mara Lind's tasks is signed out.");
+  expect((await b.get("/")).text).toContain(catalogLine("toolBrokenWhat", { person: "Mara Lind", tool: "tasks" }));
   const m3 = x.h.discord.say(recipes.place, "111", "and now?");
   expect((await runUntil(x.h, m3.id, (r) => r.delivered_at !== null)).answer).toBe("tasks of mara@example.test: water the plants");
   await x.h.run(3);
-  expect((await lines(x.h, general.place)).filter((l) => l === "tasks is signed in again. Every chat has it.").length).toBe(1);
+  expect((await lines(x.h, general.place)).filter((l) => l === catalogLine("lineToolBack", { tool: "tasks" })).length).toBe(1);
   // The Board's warning ended with it; only the history keeps it.
   expect((await b.get("/")).text).toContain("Warnings No warnings.");
   await x.h.run(5);
   // General's own lines of it stay the two: broken, and back.
-  expect((await lines(x.h, general.place)).filter((l) => BROKEN.test(l) || l === "tasks is signed in again. Every chat has it.").length).toBe(2);
+  expect((await lines(x.h, general.place)).filter((l) => BROKEN.test(l) || l === catalogLine("lineToolBack", { tool: "tasks" })).length).toBe(2);
 }, SLOW);
 
 releaseTest("[LG42] an answer's login link works as LG07 says: once it has expired, the person asks again and signs in through the new answer's own link", async () => {
@@ -985,7 +987,7 @@ test("[X43][LG29] sign a tool in for one person, let another person write in tha
   // Only the sign-in's own discovery reached the tool so far, with no token.
   x.tool.calls.length = 0;
   const bySam = inGroup(x, recipes.place, "sam", "what are Mara's tasks?");
-  expect((await runUntil(x.h, bySam, (r) => r.delivered_at !== null)).answer).toBe("tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.");
+  expect((await runUntil(x.h, bySam, (r) => r.delivered_at !== null)).answer).toBe(catalogLine("toolNotYours", { tool: "tasks" }));
   expect(x.tool.calls).toEqual([]);
   const byMara = inGroup(x, recipes.place, "mara", "what are my tasks?");
   expect((await runUntil(x.h, byMara, (r) => r.delivered_at !== null)).answer).toBe("tasks of mara@example.test: water the plants");
@@ -1020,9 +1022,9 @@ test("[LG33] a tool's fixed key is typed on the Board, kept in a file only the H
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: No key set");
   await turnBy(x, x.mara);
   const p = proxyFor(x);
-  expect(await p.call()).toEqual({ text: "tasks needs an API key, and none is set in Board yet.", error: true });
+  expect(await p.call()).toEqual({ text: catalogLine("toolNoKey", { tool: "tasks" }), error: true });
   const saved = await b.post("/tools/key", { person: String(x.mara), tool: "tasks", key: "tk-typed-4567" });
-  expect(saved.text).toContain("Key saved. Chats will use it next time");
+  expect(saved.text).toContain(catalogLine("toolKeySaved"));
   expect(saved.html.includes("tk-typed-4567")).toBe(false);
   for (const path of ["/", `/settings/people/${x.mara}`, "/settings/keys"]) expect((await b.get(path)).html.includes("tk-typed-4567")).toBe(false);
   expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Key set \d/);
@@ -1038,14 +1040,14 @@ test("[LG30][LG33] the Board's Tool form adds, changes and removes a person's to
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("Tools");
   const press = async (form: Record<string, string>) => (await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: String(x.mara), url: "", login: "", clientId: "", scopes: "", ...form })).text;
   const mcp = () => readSettings(x.h.t.home.settings).agents.people[String(x.mara)]?.mcp ?? {};
-  expect(await press({ name: "notes", url: "https://notes.example.test/mcp", login: "key" })).toContain("Saved");
+  expect(await press({ name: "notes", url: "https://notes.example.test/mcp", login: "key" })).toContain(catalogLine("settingsSaved"));
   expect(mcp().notes).toEqual({ url: "https://notes.example.test/mcp", login: "key" });
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("notes: No key set");
-  expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: "notes.read notes.write" })).toContain("Saved");
+  expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: "notes.read notes.write" })).toContain(catalogLine("settingsSaved"));
   expect(mcp().notes).toEqual({ url: "https://notes.example.test/v2", login: "sign-in", clientId: "hub-public", scopes: ["notes.read", "notes.write"] });
   // A client ID only a sign-in asks with: a key tool with one is refused as the settings file would be.
   expect(await press({ name: "notes", url: "https://notes.example.test/v2", login: "key", clientId: "hub-public" })).toContain("Not saved");
-  expect(await press({ name: "notes", remove: "yes" })).toContain("Saved");
+  expect(await press({ name: "notes", remove: "yes" })).toContain(catalogLine("settingsSaved"));
   expect(Object.keys(mcp())).toEqual(["tasks"]);
   // Only one of the household's people.
   expect((await b.post("/presets/tool", { version: readSettings(x.h.t.home.settings).version, person: "999", name: "x", url: "https://x.example.test" })).status).toBe(404);
@@ -1068,7 +1070,7 @@ for (const preset of ENGINES_TOO) {
     await x.h.start();
     x.tool.calls.length = 0;
     const bySam = inGroup(x, recipes.place, "sam", "what are Mara's tasks?");
-    expect((await runUntil(x.h, bySam, (r) => r.delivered_at !== null)).answer).toBe("tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.");
+    expect((await runUntil(x.h, bySam, (r) => r.delivered_at !== null)).answer).toBe(catalogLine("toolNotYours", { tool: "tasks" }));
     expect(x.tool.calls).toEqual([]);
     const byMara = inGroup(x, recipes.place, "mara", "what are my tasks?");
     expect((await runUntil(x.h, byMara, (r) => r.delivered_at !== null)).answer).toBe("tasks of mara@example.test: water the plants");
@@ -1085,7 +1087,7 @@ test("[X43][LG29] a kept-running chat's one tool proxy, started once with its se
   x.h.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
   await x.h.start();
   const own = "tasks of key: water the plants";
-  const other = "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.";
+  const other = catalogLine("toolNotYours", { tool: "tasks" });
   const answers: string[] = [];
   for (const who of ["mara", "sam", "mara"] as const) {
     const m = inGroup(x, recipes.place, who, "what are the tasks?");
@@ -1162,7 +1164,7 @@ test("[LG30][IH25] disabled Tailscale HTTPS gives the Board one line with the fi
   await x.b.stop();
   x.h.t.tailscale.httpsEnabled = false;
   const b = await testBoard(x.h.t);
-  const fix = "Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. Board has no button for this";
+  const fix = catalogLine("toolHttpsDisabled");
   expect((await b.get(`/settings/people/${x.mara}`)).text.split(fix).length - 1).toBe(1);
   expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text.split(fix).length - 1).toBe(1);
   expect(x.auth.clients.size).toBe(0);
@@ -1238,14 +1240,14 @@ test("[BD02][LG30] settings reserve the HTTPS return port and explain an existin
   const before = readSettings(file);
   const refused = saveSettings(file, { port: String(TOOL_HTTPS_PORT) }, before.version);
   expect(refused.ok).toBe(false);
-  if (!refused.ok) expect(String(refused.line)).toContain("reserved for HTTPS tool sign-ins; choose another Board port");
+  if (!refused.ok) expect(String(refused.line)).toMatch(lineLike("reservedHttpsPort"));
   expect(readSettings(file).settings.port).toBe(x.b.port);
   expect(new URL(returnOrigin(x)).port).not.toBe(String(x.b.port));
   const original = readFileSync(file, "utf8");
   try {
     writeFileSync(file, JSON.stringify({ ...JSON.parse(original), port: TOOL_HTTPS_PORT }));
     const existing = readSettings(file);
-    expect(String(existing.problem)).toContain("reserved for HTTPS tool sign-ins; choose another Board port");
+    expect(String(existing.problem)).toMatch(lineLike("reservedHttpsPort"));
     expect(existing.settings.port).not.toBe(TOOL_HTTPS_PORT);
   } finally { writeFileSync(file, original); }
 }, SLOW);

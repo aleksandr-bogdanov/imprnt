@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { doneAll, testHome } from "../test-home.ts";
 import { dockerStartup, removeDockerStartup } from "./startup.ts";
 import { installFakeDocker } from "./test-docker.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 
@@ -81,7 +82,7 @@ for (const refresh of [false, true]) test(`[IH34][X35] Linux Docker that answers
   // A person's chosen Grafana not set up is a part that failed (IH24); an Update never fails on Docker (IH37).
   expect(code).toBe(refresh ? 0 : 2);
   expect(privileged).toEqual([]);
-  expect(said.join(" ")).toContain("this account cannot use Docker");
-  expect(said.join(" ")).not.toContain("could not install Docker");
+  expect(said.join(" ")).toMatch(lineLike("grafanaDockerDenied"));
+  expect(said.join(" ")).not.toMatch(lineLike("repairDockerFailed"));
   expect(fake.state()).toMatchObject({ bootEnabled: true, running: true });
 }, 120_000);

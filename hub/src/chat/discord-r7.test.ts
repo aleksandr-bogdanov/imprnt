@@ -11,6 +11,8 @@ import { chatNamed, household, nobody, read, until } from "./test-lifecycle.ts";
 import { request } from "./lifecycle.ts";
 import { checkAddedPerson } from "./rights.ts";
 import { setting, type ChatHome } from "./test-chats.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
@@ -39,7 +41,7 @@ test("[CH56][X35] a channel made by hand whose rename was refused becomes a chat
   const byHand = h.discord.channel("Recipes", 0, h.folders!.chats, "111");
   // The bot may not rename this one channel.
   byHand.permission_overwrites = [{ id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
-  const text = "The channel Recipes has the same name as the chat Recipes, and Discord would not rename it (Missing Permissions). Rename it yourself to connect it.";
+  const text = line("lineMadeByHandRenameRefused", { chat: "Recipes", other: "Recipes", said: "Missing Permissions" });
   expect(await until(h, () => read(h, mara.discord!.place).includes(text), 40)).toBe(true);
   // The other chat gives the name up: its channel is renamed by hand, and the chat with it.
   h.discord.channels.get(recipes.place)!.name = "Cooking";
@@ -112,7 +114,7 @@ test("[IH26][BD49][X19] a General whose making Discord never answered says so tr
   const undo = losing((method, path) => method === "POST" && path.endsWith(`/guilds/${h.discord.guild.id}/channels`) && lost++ === 0);
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Could not add person: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
+  expect(said).toBe(line("personNotAdded", { reason: line("personGeneralNoAnswer", { person: "Sam Okafor" }) }));
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
@@ -151,12 +153,12 @@ test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord 
   });
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Could not add person: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
+  expect(said).toBe(line("personNotAdded", { reason: line("personGeneralNoAnswer", { person: "Sam Okafor" }) }));
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(generals(h)).toHaveLength(1);
   const posts = channelPosts(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("That Discord server already has a channel named general");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toMatch(lineLike("personGeneralThere"));
   expect(await add(`discord 222 ${h.discord.guild.id} use`)).toContain("Added Sam Okafor.");
   expect(channelPosts(h)).toBe(posts);
   const found = generals(h);
@@ -171,7 +173,7 @@ test("[IH26][BD49][X19] a server error while the server's categories are made re
   const people = await peopleCount(h);
   const before = personFolders(h);
   h.discord.failingLists = 1;
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: Discord did not answer while making the Chats and Archive categories, so nothing was added. Press Add person again");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe(line("personNotAdded", { reason: line("personFoldersNoAnswer") }));
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);
@@ -214,7 +216,7 @@ test("[CH02][X35] a channel a deleted Chats left that Discord refuses to move sa
   const channel = h.discord.channels.get(recipes.place)!;
   channel.permission_overwrites = [...(channel.permission_overwrites ?? []), { id: h.discord.bot.id, type: 1, allow: "0", deny: String(MANAGE_CHANNELS) }];
   h.discord.removeChannel(h.folders!.chats);
-  const text = "Recipes has no category in Discord: Discord refused to move it into Chats (Missing Permissions). It still works. Move it into Chats to tidy up.";
+  const text = line("lineChatsUnmoved", { chat: "Recipes", reason: "Discord refused to move it into Chats (Missing Permissions)" });
   expect(await until(h, () => read(h, general).includes(text), 40)).toBe(true);
   const patches = () => h.discord.requests.filter(r => r.method === "PATCH" && r.path.endsWith(`/channels/${recipes.place}`)).length;
   const tries = patches();

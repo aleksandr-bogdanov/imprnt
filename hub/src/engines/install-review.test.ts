@@ -6,6 +6,8 @@ import { chatHome } from "../chat/test-chats.ts";
 import { accountCore } from "../prerequisites.ts";
 import { vaultPath } from "../home.ts";
 import { CLI, doneAll, onDone, testHome, type TestHome } from "../test-home.ts";
+import { line } from "../text/catalog.ts";
+import { lineLike } from "../test-lines.ts";
 
 afterEach(doneAll);
 const SLOW = 90_000;
@@ -36,14 +38,14 @@ test("[IH16] cancelling the household question starts no later stage or service 
   const result = await install({ ...t, signal: stop.signal, platform: process.platform, hub: { bun: process.execPath, cli: CLI },
     services: { ...t.services, start: async part => { if (stop.signal.aborted) after.push(part); return t.services.start(part); } },
     say: (...lines) => said.push(...lines), ask: async q => {
-      if (q.includes("main machine of a new household")) return "main";
-      if (q.includes("which chat apps")) stop.abort();
+      if (q.includes(line("installAsk"))) return "main";
+      if (q.includes(line("installApps"))) stop.abort();
       return null;
     },
   });
   expect(after).toEqual([]);
   expect(result).toBe(2);
-  expect(said.join("\n")).not.toContain("the Hub is installed");
+  expect(said.join("\n")).not.toContain(line("installDone"));
   expect(said.join("\n")).not.toContain("no recognizer");
 });
 
@@ -102,8 +104,8 @@ process.exit(await install({ home, programs, machine: ${JSON.stringify(t.machine
   expect(probe.ids()).toHaveLength(2);
   const said = readFileSync(effects, "utf8");
   expect(said).not.toContain("start:");
-  expect(said).not.toContain("the Hub is installed");
-  expect(said).not.toContain("nothing changed");
+  expect(said).not.toContain(line("installDone"));
+  expect(said).not.toContain(line("installNothingChanged"));
   expect(said).not.toContain("was not made");
   expect(said).not.toContain("failed");
   expect(said).not.toContain("still missing");
@@ -169,10 +171,10 @@ for (const cancel of ["value", "registration", "token"] as const) test(`[IH16] c
   const code = await install({ ...t, signal: stop.signal, platform: "linux", hub: { bun: process.execPath, cli: CLI },
     services: { ...t.services, register: async part => { registered.push(part); if (cancel === "registration") stop.abort(); } },
     say: (...lines) => said.push(...lines), ask: async q => {
-      if (q.includes("main machine of a new household")) return "main";
-      if (cancel === "value" && q.includes("type a setting")) return "Grafana address";
+      if (q.includes(line("installAsk"))) return "main";
+      if (cancel === "value" && q.includes(line("installSettingAsk"))) return line("settingGrafanaAddress");
       if (cancel === "value" && q.includes("new value")) { stop.abort(); return null; }
-      if (cancel === "token" && q.includes("which chat apps")) return "discord";
+      if (cancel === "token" && q.includes(line("installApps"))) return "discord";
       if (cancel === "token" && q.includes("token")) { stop.abort(); return null; }
       return null;
     },
@@ -181,8 +183,8 @@ for (const cancel of ["value", "registration", "token"] as const) test(`[IH16] c
   expect(readSettings(t.home.settings).settings.grafanaAddress).toBe("100.64.0.9");
   if (cancel === "registration") expect(registered).toHaveLength(1);
   expect(said.join("\n")).not.toContain("is now none");
-  expect(said.join("\n")).not.toContain("refused that bot token");
-  expect(said.join("\n")).not.toContain("the Hub is installed");
+  expect(said.join("\n")).not.toMatch(lineLike("installTokenRefused"));
+  expect(said.join("\n")).not.toContain(line("installDone"));
 }, SLOW);
 
 test("[IH16] database readiness polling ends immediately when cancelled", async () => {

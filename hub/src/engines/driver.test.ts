@@ -14,6 +14,7 @@ import { engineHome, HOUSEHOLD_LOGIN, runTurn, type TurnDeps, type TurnEvent, ty
 import { DRIVERS } from "./engines.ts";
 import { agentsProblem, DEFAULT_PRESET, presetId, presetProblem, setPerson, type Engine, type Preset } from "./presets.ts";
 import { fakeLogin, sessionTurns, type Call, type Step } from "./test-engine.ts";
+import { line } from "../text/catalog.ts";
 
 afterEach(doneAll);
 
@@ -166,12 +167,12 @@ test("[EN01] the Hub drives Claude Code, Codex and OpenCode the same way: one tu
   for (let i = 0; i < 500 && !armed; i++) await Bun.sleep(10);
   expect(armed).toBe(true);
   t.clock.advance(1500);
-  expect(await late).toMatchObject({ ended: "timeout", reason: "the agent took too long to start" });
+  expect(await late).toMatchObject({ ended: "timeout", reason: line("turnTimeout") });
   t.engines.script({ steps: [{ text: "half" }, { die: true }] });
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "closed", reason: "the agent quit unexpectedly" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "closed", reason: line("turnClosed") });
   // A failed turn uses a stable catalog reason; raw diagnostics remain in Everything.
   t.engines.script({ steps: [{ fail: true }] });
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: "the model provider returned an error: \"the model refused the request\"" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: line("turnProviderReason", { reason: "the model refused the request" }) });
   // The fake holds a launch to the engine's help: a flag the engine does not have, or a missing headless flag, stops it.
   const fake = (program: string, args: string[]) => Bun.spawnSync([join(t.bin, program), ...args], { env: { PATH: t.bin, HOME: t.fakeHome }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   for (const [program, args] of [
@@ -189,13 +190,13 @@ test("[EN01] a failed turn names known causes and uses catalog text for other en
   const { t, deps } = await machine();
   const cases: [Preset, Step, string][] = [
     // Claude Code's error result: its words in `errors`.
-    [CLAUDE, { fail: "sandbox unavailable" }, "the model provider returned an error: \"sandbox unavailable\""],
-    [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, "model or provider is not supported by this engine"],
+    [CLAUDE, { fail: "sandbox unavailable" }, line("turnProviderReason", { reason: "sandbox unavailable" })],
+    [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, line("whyModel")],
     // Mentioning a model alone does not mean its setup was refused.
-    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "the model provider returned an error: \"the model stream sent invalid JSON\""],
+    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, line("turnProviderReason", { reason: "the model stream sent invalid JSON" })],
     // An engine that closes with no end of its turn: its last error lines, mapped where they fit.
-    [CLAUDE, { die: "Error: Not logged in" }, "Claude Code is not signed in on its machine"],
-    [OPENCODE, { die: "fatal: the disk is full" }, "the model provider returned an error: \"fatal: the disk is full\""],
+    [CLAUDE, { die: "Error: Not logged in" }, line("turnNotLoggedIn", { program: "Claude Code" })],
+    [OPENCODE, { die: "fatal: the disk is full" }, line("turnProviderReason", { reason: "fatal: the disk is full" })],
   ];
   for (const [p, step, reason] of cases) {
     t.engines.script({ steps: [step] });
@@ -216,9 +217,9 @@ test("[EN25] a non-default effort reaches each engine and a refusal names effort
   // does not have (model-resolver.ts, VariantUnavailableError).
   const max: Preset = { ...OPENCODE, effort: "max" };
   t.engines.script({ steps: [{ fail: `Variant unavailable for openrouter/${OPENCODE.model}: max` }] });
-  expect(await turn(t, deps, max)).toMatchObject({ ended: "failed", reason: `its engine does not take the effort max for model ${OPENCODE.model}` });
+  expect(await turn(t, deps, max)).toMatchObject({ ended: "failed", reason: line("turnEffort", { effort: "max", model: OPENCODE.model }) });
   t.engines.script({ steps: [{ fail: "unsupported effort high" }] });
-  expect(await turn(t, deps, CLAUDE, { model: "sonnet" })).toMatchObject({ ended: "failed", reason: "its engine does not take the effort high for model sonnet" });
+  expect(await turn(t, deps, CLAUDE, { model: "sonnet" })).toMatchObject({ ended: "failed", reason: line("turnEffort", { effort: "high", model: "sonnet" }) });
   // OpenCode model variants are not limited to the UI's common effort names.
   expect(presetProblem({ ...OPENCODE, effort: "xhigh" })).toBeNull();
 }, SLOW);
@@ -231,7 +232,7 @@ test("[EN05] every turn records its preset ID, with the engine, the model and th
   await turn(t, deps, OPENCODE);
   // Codex is not on this machine: the turn says so and is recorded all the same.
   const missing = await turn(t, deps, CODEX_PLAN);
-  expect(missing).toMatchObject({ ended: "not-started", reason: "Codex is not installed on its machine" });
+  expect(missing).toMatchObject({ ended: "not-started", reason: line("turnNoProgram", { program: "Codex" }) });
   // A turn that fails in a way the Hub did not expect is recorded with its preset ID and a reason before the error goes on.
   // Its turn's folder cannot be made: a file stands where the turns' folders go.
   rmSync(t.work, { recursive: true, force: true });
@@ -241,8 +242,8 @@ test("[EN05] every turn records its preset ID, with the engine, the model and th
   expect(rows.map((r: any) => ({ ...r, input_tokens: r.input_tokens === null ? null : Number(r.input_tokens), output_tokens: r.output_tokens === null ? null : Number(r.output_tokens), cached_tokens: r.cached_tokens === null ? null : Number(r.cached_tokens) }))).toEqual([
     { preset_id: presetId(CLAUDE), engine: "claude-code", model: "opus", reported_model: "claude-opus-4-9", input_tokens: 7, output_tokens: 3, cached_tokens: 1, ended: "answered", reason: null },
     { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: `openrouter/${OPENCODE.model}`, input_tokens: 7, output_tokens: 3, cached_tokens: 1, ended: "answered", reason: null },
-    { preset_id: presetId(CODEX_PLAN), engine: "codex", model: "gpt-5.5", reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: "Codex is not installed on its machine" },
-    { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: "an unexpected error prevented the agent from starting" },
+    { preset_id: presetId(CODEX_PLAN), engine: "codex", model: "gpt-5.5", reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: line("turnNoProgram", { program: "Codex" }) },
+    { preset_id: presetId(OPENCODE), engine: "opencode", model: OPENCODE.model, reported_model: null, input_tokens: null, output_tokens: null, cached_tokens: null, ended: "not-started", reason: line("turnUnexpected") },
   ]);
 }, SLOW);
 
@@ -254,7 +255,7 @@ test("[EN05] a turn whose reader throws stops its engine, and no turn leaves its
   // The engine was stopped and reaped: its process is gone.
   const pid = Number(readdirSync(join(t.engines.dir, "calls")).at(-1)!.split("-")[1]!.replace(".json", ""));
   expect(() => process.kill(pid, 0)).toThrow();
-  expect((await deps.sql`select ended, reason from turns`).map((r: any) => [r.ended, r.reason])).toEqual([["failed", "an unexpected error prevented the agent from starting"]]);
+  expect((await deps.sql`select ended, reason from turns`).map((r: any) => [r.ended, r.reason])).toEqual([["failed", line("turnUnexpected")]]);
   t.engines.script({});
   const done = await turn(t, deps, CLAUDE);
   expect(done.ended).toBe("answered");
@@ -318,7 +319,7 @@ test("[EN26] a chat on a Claude Code preset runs a model the preset offers, and 
   expect(args[args.indexOf("--model") + 1]).toBe("sonnet");
   // A model it does not offer is never run, and the preset's own is not run in its place.
   const calls = t.engines.calls().length;
-  expect(await turn(t, deps, CLAUDE, { model: "gpt-5.5" })).toMatchObject({ ended: "not-started", reason: "model or provider is not supported by this engine" });
+  expect(await turn(t, deps, CLAUDE, { model: "gpt-5.5" })).toMatchObject({ ended: "not-started", reason: line("whyModel") });
   expect(t.engines.calls().length).toBe(calls);
   const rows = await deps.sql`select preset_id, model, ended from turns order by id`;
   expect(rows.map((x: any) => [x.preset_id, x.model, x.ended])).toEqual([[presetId(CLAUDE), "sonnet", "answered"], [presetId(CLAUDE), "gpt-5.5", "not-started"]]);
@@ -360,12 +361,12 @@ test("[EN02] a plan never runs on a key: Codex on a ChatGPT plan runs on the log
     if (before === undefined) delete process.env.OPENAI_API_KEY; else process.env.OPENAI_API_KEY = before;
   }
   // A plan with no login in its engine home does not answer, and says why in page 207's words.
-  expect(await turn(t, deps, CODEX_PLAN)).toMatchObject({ ended: "failed", text: "", reason: "Codex is not signed in on its machine" });
+  expect(await turn(t, deps, CODEX_PLAN)).toMatchObject({ ended: "failed", text: "", reason: line("turnNotLoggedIn", { program: "Codex" }) });
   rmSync(join(homeOf(t, "claude-code"), ".credentials.json"));
-  expect(await turn(t, deps, CLAUDE)).toMatchObject({ ended: "failed", reason: "Claude Code is not signed in on its machine" });
+  expect(await turn(t, deps, CLAUDE)).toMatchObject({ ended: "failed", reason: line("turnNotLoggedIn", { program: "Claude Code" }) });
   // A key preset whose key is not set up does not start, and is never moved onto a plan.
   rmKey(t, "openai-tokens");
-  expect(await turn(t, deps, CODEX_KEY)).toMatchObject({ ended: "not-started", reason: "the API key openai-tokens is missing" });
+  expect(await turn(t, deps, CODEX_KEY)).toMatchObject({ ended: "not-started", reason: line("turnKeyMissing", { key: "openai-tokens" }) });
 }, SLOW);
 
 const rmKey = (t: TestHome, name: string) => writeFileSync(join(t.home.keys, name), "");
@@ -400,8 +401,8 @@ test("[EN10] the engine's own helpers are off on every engine, and a setup that 
   expect(claude!.args[claude!.args.indexOf("--tools") + 1]).toBe(CLAUDE_TOOLS.join(","));
   expect((codex!.config as any).agents).toEqual({ enabled: false });
   expect((opencode!.config as any).permission.task).toBe("deny");
-  expect(String(presetProblem({ ...CLAUDE, agents: true }))).toBe("turns on built-in helper agents, which the Hub does not allow");
-  expect(String(presetProblem({ ...OPENCODE, subagents: "on" }))).toBe("turns on built-in helper agents, which the Hub does not allow");
+  expect(String(presetProblem({ ...CLAUDE, agents: true }))).toBe(line("whyHelpers"));
+  expect(String(presetProblem({ ...OPENCODE, subagents: "on" }))).toBe(line("whyHelpers"));
 }, SLOW);
 
 test("[EN19] files and shell on every engine, web search on Claude Code, web pages on Claude Code and OpenCode", async () => {
@@ -416,7 +417,7 @@ test("[EN19] files and shell on every engine, web search on Claude Code, web pag
     expect([existsSync(join(r.turn!, "notes.txt")), existsSync(join(r.turn!, "out.txt"))]).toEqual([true, true]);
   }
   expect(offered).toEqual({
-    "claude-code": ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "NotebookEdit", "WebSearch", "WebFetch"],
+    "claude-code": ["Bash", "Read", "Write", line("pluginEdit"), "Glob", "Grep", "NotebookEdit", "WebSearch", "WebFetch"],
     codex: ["shell", "edit"],
     opencode: ["bash", "read", "edit", "glob", "grep", "list", "webfetch"],
   });
@@ -484,7 +485,7 @@ test("[EN11][EN13] every chat on every engine gets the same MCP servers: the Hub
   // A person's own server never takes the name of the Hub's or Core's.
   for (const name of ["hub", "imprnt"]) {
     expect(String(agentsProblem({ ...readSettings(t.home.settings).agents, people: { "Mara Lind": { mcp: { [name]: { command: BUN } } } } })))
-      .toBe(`the MCP server ${name} for Mara Lind is missing a name, program, or address`);
+      .toBe(line("badMcpServer", { name: name, person: "Mara Lind" }));
   }
   // Another person's servers are not Mara's: Dr Rossi gets the Hub's and Core's only.
   t.engines.script({ steps: [{ tools: true }] });
@@ -499,7 +500,7 @@ test("[EN11][EN13] every chat on every engine gets the same MCP servers: the Hub
   writeFileSync(t.home.settings, settings);
   rmSync(join(t.bin, "imprnt"));
   rmSync(accountCore(t.programs));
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "not-started", reason: "imprnt Core is not installed on its machine" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "not-started", reason: line("turnNoCore") });
   expect(t.engines.calls().length).toBe(calls);
 }, 120_000);
 

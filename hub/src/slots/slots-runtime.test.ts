@@ -108,7 +108,7 @@ test("[SL17][HV39] on a machine with one shared slot, a running harvest a person
   let release!: () => void;
   harvester.hold = new Promise<void>((r) => { release = r; });
   await request(h.sql, { chat: budget.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
-  await press(h, "compact-first", "Harvest first");
+  await press(h, "compact-first", line("buttonHarvestFirst"));
   expect(await soon(h, () => harvester.runs.length === 1)).toBe(true);
   expect((await h.sql`select slot, yields from jobs where kind = 'harvest' and stopped_at is null`)[0]).toEqual({ slot: "shared", yields: true });
   // A person's message needs the only slot: the harvest stops through its job, and the message is answered.
@@ -501,7 +501,7 @@ test("[SL26][SL27] a handover is a running agent like any other: measured each m
   gate(h, "handover");
   const before = h.t.engines.calls().length;
   await request(h.sql, { chat: budget.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
-  await press(h, "compact-first", "Harvest first");
+  await press(h, "compact-first", line("buttonHarvestFirst"));
   expect(await soon(h, () => h.t.engines.calls().length === before + 1)).toBe(true);
   const pid = h.t.engines.calls().at(-1)!.group!;
   expect((await h.sql`select kind, pid from jobs where stopped_at is null and pid is not null` as { kind: string; pid: number }[]).map((j) => [j.kind, Number(j.pid)])).toEqual([["handover", pid]]);

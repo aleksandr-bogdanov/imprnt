@@ -63,7 +63,7 @@ import Testing
     let c = BoardClient(address: address, transport: t)
     guard case .failed(let o) = await c.meta() else { Issue.record("answered"); return }
     #expect(o == .older)
-    #expect(o.line(address).contains("older than this app"))
+    #expect(o.line(address) == Lines.macOlderBoard(address: address.shown))
     // The summary the app polls says the same, so an older Board never counts as silent (MA19).
     guard case .failed(let s) = await c.summary() else { Issue.record("answered"); return }
     #expect(s == .older)
