@@ -580,6 +580,8 @@ export const SCHEMA = [
   `alter table plan_logins add column if not exists started_at timestamptz`,
   // A chat's own Kept running switch: null follows the household default (SL01 SL03).
   `alter table chats add column if not exists kept boolean`,
+  // A General's default is kept running (SL02), so a General an older Hub made with its switch on follows the default.
+  `update chats set kept = null where general and kept`,
   // The fingerprint of the plugins and skills a chat's conversation started with, and of the ones a fresh turn handed
   // its engine, which the chat takes on once that conversation is its own: the Board compares it with what the chat
   // would start with now (PL22).

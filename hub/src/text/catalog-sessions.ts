@@ -5,7 +5,7 @@ import { board, type Entry } from "./entry.ts";
 
 export const SESSION_LINES = {
   settingKeptRunning: board("Agent activity"),
-  settingKeptRunningAbout: board("Whether agents stay active between replies by default: kept or per-message. Each person's General chat always stays active."),
+  settingKeptRunningAbout: board("Whether agents stay active between replies by default: kept or per-message. A General stays active unless it is set otherwise."),
   // A chat's Board page: its switch, and what each choice does (SL01 SL06).
   chatKeptLabel: board("Agent activity"),
   chatKeptRunning: board("Stay active: keeps the agent ready between replies for faster responses, using memory continuously"),

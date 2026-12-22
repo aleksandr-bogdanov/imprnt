@@ -43,7 +43,7 @@ export interface SlotCount {
  */
 export async function reserved(sql: SQL, read: Read, machine: string): Promise<{ id: number; name: string }[]> {
   const byDefault = read.settings.keptRunning === "kept";
-  return (await sql`select id, name from chats c where (machine = ${machine} and state = 'open' and gone_at is null and not paused and coalesce(kept, ${byDefault}))
+  return (await sql`select id, name from chats c where (machine = ${machine} and state = 'open' and gone_at is null and not paused and coalesce(kept, general or ${byDefault}))
                     or exists (select 1 from jobs j where j.chat = c.id and j.machine = ${machine} and j.stopped_at is null and j.slot = 'own')
                     order by id` as { id: number; name: string }[]).map((r) => ({ id: Number(r.id), name: r.name }));
 }

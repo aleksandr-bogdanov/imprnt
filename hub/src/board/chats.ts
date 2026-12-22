@@ -673,7 +673,7 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       if (v !== "kept" && v !== "per-message" && v !== "default") return null;
       const kept = v === "default" ? null : v === "kept";
       await sql`update chats set kept = ${kept} where id = ${chat.id}`;
-      const how = keptRunning({ kept }, readSettings(home.settings).settings);
+      const how = keptRunning({ kept, general: chat.general }, readSettings(home.settings).settings);
       return line("chatKeptSaved", { chat: chat.name, how: line(how ? "chatKeptHow" : "chatPerMessageHow") });
     }
     case "setup": {

@@ -45,7 +45,7 @@ flowchart TD
 ## Which chats stay running?
 
 - Each chat is **Stay active** or **Stop after each reply**. The switch is on the chat's own Board page. ✅ `SL01`
-- Each person's **General** is **kept running by default**. Its switch can be turned off like any chat's. ✅ `SL02`
+- Each person's **General** is **kept running by default**: it follows the default like any chat, and the default for a General is kept running, whatever the household picks for the rest. Its own switch can be turned off like any chat's, and its choice of the default names that default as kept running. ✅ `SL02`
 - Every other chat follows the **household default**, Per message unless Settings changes it. Each chat's own switch overrides it. ✅ `SL03`
 - A kept-running chat's agent **starts before its first message**. When something that kept it from starting ends, it starts with no message. ✅ `SL04`
 - A kept-running chat's agent is **never stopped** to make room, and never under memory pressure. **If** it ends, it starts again at once and resumes the conversation ([`EN33`](207-engines-and-presets.md)). ✅ `SL05`

@@ -126,7 +126,7 @@ function agentOf(page: Page, d: ChatPageData, s: Settings): ChatView["agent"] {
   return {
     form: { id: "kept", title: ln(page, "chatKeptHeading"), pick: true, submit: save(page, `/chats/${c.id}/kept`),
       inputs: [{ id: "kept", name: "kept", label: ln(page, "chatKeptHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })),
-        tip: ln(page, "chatKeptTip"), resolved: keptRunning({ kept: null }, s) ? "kept" : "per-message" }] },
+        tip: ln(page, "chatKeptTip"), resolved: keptRunning({ kept: null, general: c.general }, s) ? "kept" : "per-message" }] },
     now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage") + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
     presses, ...(presses.length ? { about: ln(page, "chatPressesAbout") } : {}),
   };

@@ -193,7 +193,7 @@ test("[SL03] every chat with no switch of its own follows the household default,
   expect(await until(h, () => !alive(pid))).toBe(true);
 }, SLOW);
 
-test("[SL02] each person's General is kept running as Add a person makes it; on the Board its switch reads Kept running, and turned off its next answer starts its agent for that message", async () => {
+test("[SL02] each person's General follows the default, which keeps a General running; on the Board its switch reads Kept running, and turned off its next answer starts its agent for that message", async () => {
   const { h } = await household();
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
@@ -201,7 +201,7 @@ test("[SL02] each person's General is kept running as Add a person makes it; on 
   h.discord.person("222", "Sam Okafor", [], server);
   await board.post("/people/add", { accounts: `discord 222 ${server}` });
   const general = (await h.sql`select c.* from chats c join people p on p.id = c.person where p.name = 'Sam Okafor'`)[0];
-  expect(general.kept).toBe(true);
+  expect(general.kept).toBe(null);
   expect(await until(h, () => sessionsOf(h, general.id).length === 1)).toBe(true);
   const page = (await board.get(`/chats/${general.id}`)).text;
   expect(page).toContain(line("chatKeptRunning"));
