@@ -1,6 +1,7 @@
 import { SETTING_KEYS, SETTINGS, type SettingKey, type Settings } from "../../settings/settings.ts";
 import { esc, t, type Page } from "../html.ts";
 import { hiddenFields } from "./agents.ts";
+import { asked } from "./amounts.ts";
 import { formGroups, householdPreset, settingRow, shownValue } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import type { SettingsView, Tab } from "./view.ts";
@@ -59,7 +60,7 @@ export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | un
       `<span class="set-at" id="rules"></span>${v.panes?.rules ?? `<p class="note">${t(page, "storeUnreadable")}</p>`}` };
   }
   const drawn = formGroups(tab).map((g) => {
-    const rows = g.keys.map((key) => settingRow(page, key, v, bad));
+    const rows = g.keys.filter((key) => asked(key, v)).map((key) => settingRow(page, key, v, bad));
     const inner = (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + `<div class="sgrp-b">${rows.map((r) => r.html).join("")}</div>`;
     // A section of tuning alone goes with its rows while advanced settings are hidden.
     const only = rows.every((r) => r.advanced) ? " adv-only" : "";

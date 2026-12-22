@@ -77,7 +77,7 @@ struct OpenQuickly: View {
     }
     let settings: [Target] = query.isEmpty ? [] : Place.settingsTabs.flatMap { path -> [Target] in
       guard case .settings(let v)? = app.page(path).view else { return [] }
-      return v.groups.flatMap { g in g.inputs.filter { ListDesign.current.shows($0.settingKey) }.map { i in
+      return v.groups.flatMap { g in g.inputs.filter { g.asks($0) && ListDesign.current.shows($0.settingKey) }.map { i in
         let place = SidebarDesign.current.page(group: g.id, key: i.settingKey)
         return Target(id: "setting:" + i.settingKey, title: i.label, detail: g.title, symbol: place.symbol, place: place, setting: i.settingKey)
       } }

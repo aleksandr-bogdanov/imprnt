@@ -166,13 +166,13 @@ for (const cancel of ["value", "registration", "token"] as const) test(`[IH16] c
   const { readSettings, saveSettings } = await import("../settings/settings.ts");
   const t = testHome();
   await t.install();
-  saveSettings(t.home.settings, { grafanaAddress: "100.64.0.9" }, readSettings(t.home.settings).version);
+  saveSettings(t.home.settings, { dashboards: "http://grafana.local:3000" }, readSettings(t.home.settings).version);
   const stop = new AbortController(), said: string[] = [], registered: string[] = [];
   const code = await install({ ...t, signal: stop.signal, platform: "linux", hub: { bun: process.execPath, cli: CLI },
     services: { ...t.services, register: async part => { registered.push(part); if (cancel === "registration") stop.abort(); } },
     say: (...lines) => said.push(...lines), ask: async q => {
       if (q.includes(line("installAsk"))) return "main";
-      if (cancel === "value" && q.includes(line("installSettingAsk"))) return line("settingGrafanaAddress");
+      if (cancel === "value" && q.includes(line("installSettingAsk"))) return line("settingDashboards");
       if (cancel === "value" && q.includes("new value")) { stop.abort(); return null; }
       if (cancel === "token" && q.includes(line("installApps"))) return "discord";
       if (cancel === "token" && q.includes("token")) { stop.abort(); return null; }
@@ -180,7 +180,7 @@ for (const cancel of ["value", "registration", "token"] as const) test(`[IH16] c
     },
   }, cancel === "registration" ? "services" : undefined);
   expect(code).toBe(2);
-  expect(readSettings(t.home.settings).settings.grafanaAddress).toBe("100.64.0.9");
+  expect(readSettings(t.home.settings).settings.dashboards).toBe("http://grafana.local:3000");
   if (cancel === "registration") expect(registered).toHaveLength(1);
   expect(said.join("\n")).not.toContain("is now none");
   expect(said.join("\n")).not.toMatch(lineLike("installTokenRefused"));

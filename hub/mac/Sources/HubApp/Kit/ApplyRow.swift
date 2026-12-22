@@ -6,7 +6,9 @@ import SwiftUI
 //   Section { ForEach(form.inputs) { ApplyRow(model: model, form: form, input: $0) } }
 //
 // - A choice (switch, picker, segments) applies when picked; a typed value applies on Return or when the field is
-//   left, as a Mac field commits its edit. A number is typed in the system's number format, its unit after it, with the Mac's stepper.
+//   left, as a Mac field commits its edit. A number is typed in the system's number format, its unit after it, with
+//   the Mac's stepper; how long or how much is picked from its usual values instead (AmountControls). What a stepper
+//   or the time field changes applies once it rests, since each click or digit is not the value meant.
 // - Each apply sends the whole form, this one change and every other input as the Board has it, with the version it
 //   was read with (Drafts.submit(_:only:)), so the Board reads no absent switch as off and a value typed elsewhere in
 //   the form and not applied stays unsent. Once taken, only this input's draft goes.
@@ -27,19 +29,22 @@ struct ApplyRow: View {
   let form: BoardForm
   let input: Input
   var applies = true
-  /// An item after a choice's values, such as New Preset: picking it runs its action, which may hand back a value to
-  /// apply, and leaves the choice as it was until then.
-  var extra: (label: String, action: (@escaping (String) -> Void) -> Void)?
+  /// An item after a choice's values, such as New Preset: picking it runs its action and leaves the choice as it was.
+  var extra: (label: String, action: () -> Void)?
+  /// A value to pick for the person, as the preset New Preset just added; empty again once it is sent.
+  var landed: Binding<String?> = .constant(nil)
   /// Custom picked from a value's menu: the field to type it in is open.
   @State private var custom = false
   /// The field being typed in, so leaving it applies what was typed.
   @FocusState private var focused: Bool
   /// The value last sent, so leaving a field after Return or a refusal sends nothing again.
   @State private var sent: [String]?
+  /// The apply that waits for a stepper or the time field to rest.
+  @State private var resting: Task<Void, Never>?
 
   private var formKey: String { "form:" + form.id }
   private var source: String { formKey + "/" + input.name }
-  private var picks: Bool { [.choice, .segmented, .switch, .checks].contains(input.kind) || (input.kind == .text && !input.suggestions.isEmpty && !custom) }
+  private var picks: Bool { [.choice, .segmented, .switch, .checks, .modes].contains(input.kind) || (input.kind == .number && !input.suggestions.isEmpty) || (input.kind == .text && !input.suggestions.isEmpty && !custom) }
 
   var body: some View {
     let busy = model.pressing.contains(source)
@@ -62,6 +67,7 @@ struct ApplyRow: View {
           .onSubmit(send)
           .focused($focused)
       }
+      if let note = input.note { InputNote(model: model, note: note) }
       if let notice, notice.code == .stale {
         Stale(now: boardValue) {
           model.drafts.rebase(form.id)
@@ -75,6 +81,14 @@ struct ApplyRow: View {
     .onChange(of: focused) { was, now in
       if was, !now, model.drafts.changed(input, in: form), model.drafts.value(input, in: form) != sent { send() }
     }
+    .onChange(of: landed.wrappedValue) { _, value in
+      guard let value else { return }
+      landed.wrappedValue = nil
+      text.wrappedValue = value
+      send()
+    }
+    // A change still resting when the row goes is applied, not lost.
+    .onDisappear { if resting != nil { send() } }
   }
 
   // MARK: - The control, by the input's kind
@@ -147,6 +161,10 @@ struct ApplyRow: View {
       } label: {
         label(busy: busy)
       }
+    case .number where !input.suggestions.isEmpty:
+      AmountRow(title: input.label, offers: input.suggestions, worded: input.worded, unit: input.unit, value: applied) { label(busy: busy) }
+    case .modes:
+      ModesRow(input: input, value: applied) { label(busy: busy) }
     case .checks:
       // Each box says its choice beside it, so its label stays shown.
       LabeledContent { control } label: { label(busy: busy) }
@@ -188,17 +206,22 @@ struct ApplyRow: View {
     Binding(get: { values.wrappedValue.first ?? "" }, set: { values.wrappedValue = [$0] })
   }
 
+  /// A value kept as typed and sent at once.
+  private var applied: Binding<String> {
+    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; send() })
+  }
+
   /// A number as the stepper moves it, from the value it follows while it has none of its own. Kept as typed, and sent
-  /// once the stepper is let go.
+  /// once the stepper rests.
   private var number: Binding<Double> {
-    Binding(get: { Double(text.wrappedValue) ?? input.placeholder.flatMap { Double($0) } ?? input.min ?? 0 }, set: { text.wrappedValue = String(Int64($0)) })
+    Binding(get: { Double(text.wrappedValue) ?? input.placeholder.flatMap { Double($0) } ?? input.min ?? 0 }, set: { text.wrappedValue = String(Int64($0)); sendOnceResting() })
   }
 
   /// A pick: kept as typed, then sent at once.
   private var picked: Binding<String> {
     Binding(get: { text.wrappedValue }, set: { value in
       if value == Self.extraTag {
-        extra?.action { landed in text.wrappedValue = landed; send() }
+        extra?.action()
         return
       }
       text.wrappedValue = value
@@ -217,15 +240,18 @@ struct ApplyRow: View {
         .pickerStyle(.segmented)
         .fixedSize()
     case .number:
-      // The unit and the stepper stand where a pop-up has its value's end and its arrows, so the rows line up.
+      // The unit and the stepper stand where a pop-up has its value's end and its arrows, so the rows line up. A number
+      // with no unit, as a port, is a name: its digits are never grouped and nothing steps it.
       HStack(spacing: 4) {
-        NumberField(label: input.label, prompt: input.placeholder, text: text, commit: send)
-        if let unit = input.unit { Text(verbatim: unit == Lines.unitMinutes ? Lines.macUnitMinutes : unit).foregroundStyle(.secondary) }
-        Stepper(value: number, in: (input.min ?? 0)...(input.max ?? .greatestFiniteMagnitude)) { Text(verbatim: input.label) } onEditingChanged: { stepping in
-          if !stepping, model.drafts.changed(input, in: form) { send() }
+        NumberField(label: input.label, prompt: input.placeholder, text: text, grouped: input.unit != nil, commit: send)
+        if let unit = input.unit {
+          Text(verbatim: unit == Lines.unitMinutes ? Lines.macUnitMinutes : unit).foregroundStyle(.secondary)
+          Stepper(value: number, in: (input.min ?? 0)...(input.max ?? .greatestFiniteMagnitude)) { Text(verbatim: input.label) }
+            .padding(.leading, 12)
         }
-        .padding(.leading, 12)
       }
+    case .time:
+      TimeField(label: input.label, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; sendOnceResting() }))
     case .checks:
       VStack(alignment: .leading, spacing: 2) {
         ForEach(input.choices, id: \.value) { choice in
@@ -241,7 +267,7 @@ struct ApplyRow: View {
       SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
         .onSubmit(send)
         .focused($focused)
-    case .text, .textarea, .switch, .choice:
+    case .text, .textarea, .switch, .choice, .modes:
       field
     case .unsupported:
       Button { app.openInBrowser(model.path) } label: { Label(Lines.macOpenInBrowser, systemImage: "arrow.up.forward.square") }
@@ -260,8 +286,7 @@ struct ApplyRow: View {
 
   /// The value the Board holds now, as its choices word it.
   private var boardValue: String {
-    let shown = input.value.map { v in input.choices.first { $0.value == v }?.shown ?? v }.joined(separator: ", ")
-    return [shown, input.unit].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ")
+    input.value.map(input.worded).joined(separator: ", ")
   }
 
   // MARK: - Applying
@@ -269,6 +294,8 @@ struct ApplyRow: View {
   /// Sends the whole form with this change. A choice the Board marks with a question asks it first, and a no puts
   /// the saved value back.
   private func send() {
+    resting?.cancel()
+    resting = nil
     guard applies, var action = model.drafts.submit(form, only: input) else { return }
     sent = model.drafts.value(input, in: form)
     let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
@@ -283,6 +310,14 @@ struct ApplyRow: View {
         await model.press(action, source: source, form: formKey, input: input.name)
         after()
       }
+    }
+  }
+
+  private func sendOnceResting() {
+    resting?.cancel()
+    resting = Task {
+      try? await Task.sleep(for: .seconds(1.2))
+      if !Task.isCancelled { send() }
     }
   }
 
@@ -305,12 +340,13 @@ struct ApplyRow: View {
   }
 }
 
-/// A number in the system's number format, with no grouping, empty while nothing is typed. Like any Mac field it takes
+/// A number in the system's number format, its digits grouped where it is an amount, empty while nothing is typed. Like any Mac field it takes
 /// what was typed on Return or when it is left; `commit` follows a change.
 struct NumberField: View {
   let label: String
   let prompt: String?
   @Binding var text: String
+  let grouped: Bool
   let commit: () -> Void
 
   var body: some View {
@@ -320,7 +356,7 @@ struct NumberField: View {
       guard next != text else { return }
       text = next
       commit()
-    }), format: .number.grouping(.never), prompt: prompt.map { Text(verbatim: $0) }) {
+    }), format: .number.grouping(grouped ? .automatic : .never), prompt: prompt.map { Text(verbatim: $0) }) {
       Text(verbatim: label)
     }
   }

@@ -697,7 +697,7 @@ test("[GF01][GF03] on Linux Grafana runs as the Hub's own account, so its own fi
   expect(r.docker.container(OWN.grafana)!.user).toBe("4321:99");
 }, SLOW);
 
-test("[GF16][GF02] a link on the way to any of Grafana's mounts is refused before Docker is asked anything; an address that is not this machine's Tailscale address is refused", async () => {
+test("[GF16][GF02] a link on the way to any of Grafana's mounts is refused before Docker is asked anything", async () => {
   const r = await rig();
   const outside = join(r.h.t.root, "other-grafana");
   mkdirSync(outside);
@@ -705,12 +705,6 @@ test("[GF16][GF02] a link on the way to any of Grafana's mounts is refused befor
   symlinkSync(outside, join(r.h.t.home.root, "grafana", "data"));
   expect((await installGrafana(r.g)).ok).toBe(false);
   expect(r.docker.calls().filter((c) => c[0] === "run")).toEqual([]);
-  const a = await rig();
-  set(a.h.t.home, { grafanaAddress: "192.168.1.20" });
-  const i = await installGrafana(a.g);
-  expect(i.ok).toBe(false);
-  expect(i.said as string[]).toEqual([line("grafanaNotTailscale", { address: "192.168.1.20" })]);
-  expect(a.docker.calls().filter((c) => c[0] === "run")).toEqual([]);
 }, SLOW);
 
 test("[GF17] the port compared is the one the settings ask for now: a changed Port moves Grafana there at the next check", async () => {

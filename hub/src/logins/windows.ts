@@ -9,7 +9,7 @@ import type { ChatRow } from "../chat/posts.ts";
 import { ENGINE_JOBS } from "../chat/jobs.ts";
 import { effectiveSetup, saveWindow } from "./state.ts";
 
-// The ChatGPT plan's windows (LG27), read every ChatGPT reading, between replies, on a machine that runs a Codex chat on
+// The ChatGPT plan's windows (LG27), read every hour, between replies, on a machine that runs a Codex chat on
 // the plan, from what Codex itself wrote in the login's own engine home: no call, no turn. Codex keeps each session as
 // a rollout file, `sessions/<year>/<month>/<day>/rollout-<time>-<thread>.jsonl` (codex-rs/rollout, recorder.rs), one
 // JSON line per item, `{ timestamp, type, payload }` (codex-rs/history, RolloutLine and rollout_payload.rs), and keeps
@@ -65,11 +65,17 @@ export function codexWindows(home: string): Window[] {
 
 export interface ReadingDeps { sql: SQL; clock: Clock; machine: string; home: Home }
 
+/**
+ * How often the windows are read. Codex keeps them in its own files, while Claude reports its with each reply, so this
+ * timer is how the Hub learns them and no choice of a household's.
+ */
+const EVERY_MS = 60 * 60_000;
+
 /** When each login was last read in this process, by login. */
 const LAST = new Map<string, number>();
 
 /**
- * Reads the ChatGPT plan windows of each login a Codex chat on this machine runs on now, once every ChatGPT reading, and
+ * Reads the ChatGPT plan windows of each login a Codex chat on this machine runs on now, once an hour, and
  * only while no job here runs Codex on that login, a turn, a harvest or a handover, by the engine and login it really
  * runs on, a move's to its fallback too: between replies (LG27).
  */
@@ -85,7 +91,7 @@ export async function chatgptReading(d: ReadingDeps): Promise<void> {
   }
   for (const login of logins) {
     const last = LAST.get(`${d.home.root}/${d.machine}/${login}`);
-    if (last !== undefined && now - last < read.settings.chatgptReading * 60_000) continue;
+    if (last !== undefined && now - last < EVERY_MS) continue;
     if ((await d.sql`select 1 from jobs where machine = ${d.machine} and engine = 'codex' and login = ${login} and kind in ${d.sql(ENGINE_JOBS)} and stopped_at is null limit 1`).length) continue;
     LAST.set(`${d.home.root}/${d.machine}/${login}`, now);
     for (const w of codexWindows(engineHome(d.home, "codex", login))) await saveWindow(d.sql, "codex", login, w, d.clock.now());

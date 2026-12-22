@@ -16,7 +16,7 @@ import { aimed, apiOf, dashboardsDue, datasourceSettings, differences, grafanaAt
 // queries' check is a warning; the update it was for, the time zone and the saved dashboards are kept once the
 // warnings are settled.
 
-const OWN_WARNINGS = ["grafana-no-docker", "grafana-docker-stopped", "grafana-docker-denied", "grafana-taken", "grafana-address"];
+const OWN_WARNINGS = ["grafana-no-docker", "grafana-docker-stopped", "grafana-docker-denied", "grafana-taken"];
 
 export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machine" | "home" | "programs">): Observer {
   return {
@@ -40,7 +40,6 @@ export function grafanaObserver(base: Omit<GrafanaDeps, "sql" | "clock" | "machi
       const aim = await aimed(d);
       if (!aim) return { repairs: [], findings, record: observed };
       if ("taken" in aim) { warn("grafana-taken", { key: "grafanaTaken", slots: { machine } }); return { repairs: [], findings, record: observed }; }
-      if ("refused" in aim) { warn("grafana-address", aim.refused); return { repairs: [], findings, record: observed }; }
       const at = grafanaAt(o.home);
       const problems: Difference[] = at ? await differences(d, s, aim.at) : [{ what: "repairGrafanaGone", part: "grafana" }];
       const repairs: Repair[] = [];

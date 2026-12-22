@@ -1,15 +1,17 @@
 import { SETTING_KEYS, SETTINGS, valueKind, type SettingKey } from "../../settings/settings.ts";
+import { secretTitle } from "../../secrets/list.ts";
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
 import { hiddenFields } from "../settings/agents.ts";
-import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, UNITS, ZONES } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, UNITS, ZONES } from "../settings/fields.ts";
+import { asked, COMPACTION_MODES, MEASURES, OFFERS, voiceNote, waitParts, WHEN, ZERO } from "../settings/amounts.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
-import type { Fact, SettingInput, SettingsTabView } from "./types.ts";
+import type { Fact, Form, Input, SettingInput, SettingsTabView } from "./types.ts";
 
 // Settings' Chats and Household tabs as data (BD43 BD47 BD68 BD69): the page's groups, each a form a program
 // applies as each setting changes. A setting is sent as the text the settings file holds and the save parses, so a
-// control the page splits in parts (compaction, keeping files, repair waits) is one typed value here.
+// control the page splits in parts (compaction, keeping files) is one typed value here; the repair waits are an input each.
 
 export type FormTab = SettingsTabView["tab"];
 export const FORM_TABS: readonly FormTab[] = ["chats", "household"];
@@ -20,22 +22,58 @@ const TITLES = { chats: "settingsGroupChats", household: "tabHousehold" } as con
 function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInput {
   const now = shownValue(key, v.settings);
   const help = settingHelp(key);
+  const note = key === "recognizer" ? voiceNote(v) : undefined;
   const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), ...(help ? { help: ln(page, help) } : {}),
-    ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}) };
+    ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}), ...(WHEN[key] ? { when: { input: WHEN[key].input, values: [...WHEN[key].values] } } : {}),
+    ...(note ? { note: { line: ln(page, note.line), ...(note.key ? { set: deepgramKey(page, v) } : {}) } } : {}) };
   if (SWITCHES.has(key)) return { ...base, kind: "switch", value: now === "on" ? ["on"] : [] };
   if (key === "imageReader") return { ...base, kind: "choice", choices: imageReaderChoices(page, v.agents, v.settings, now).map(([value, label]) => ({ value, label })) };
   if (key === "timeZone") return { ...base, kind: "choice", choices: (ZONES.includes(now) || !now ? ZONES : [now, ...ZONES]).map((z) => ({ value: z, label: z })) };
-  if (key === "deleteAfter") return { ...base, kind: "number", unit: ln(page, "unitDays"), min: 0, max: 3650 };
-  if (key === "repairWaits") return { ...base, kind: "text", unit: ln(page, "unitMinutes") };
+  if (key === "harvestTime") return { ...base, kind: "time" };
+  if (key === "compaction") return { ...base, kind: "modes", modes: compactionModes(page) };
   const kind = valueKind(key);
-  if (kind.kind === "whole") return { ...base, kind: "number", ...(UNITS[kind.bad] ? { unit: ln(page, UNITS[kind.bad]!) } : {}), ...(kind.min === undefined ? {} : { min: kind.min }), ...(kind.max === undefined ? {} : { max: kind.max }) };
+  if (kind.kind === "whole") return { ...base, kind: "number", ...(UNITS[kind.bad] ? { unit: ln(page, UNITS[kind.bad]!) } : {}), ...(MEASURES[kind.bad] ? { measure: MEASURES[kind.bad]! } : {}), ...(OFFERS[key] ? { suggestions: offered(page, key) } : {}), ...(kind.min === undefined ? {} : { min: kind.min }), ...(kind.max === undefined ? {} : { max: kind.max }) };
   if (kind.kind === "choice") {
     const choices = kind.choices.map((c) => ({ value: c, label: choiceLine(key, c) ? ln(page, choiceLine(key, c)!) : c }));
     // A value no choice names, read from the file, stays chosen so a save keeps it (BD46).
     if (now && !kind.choices.includes(now)) choices.push({ value: now, label: now });
     return { ...base, kind: "choice", choices };
   }
-  return { ...base, kind: "text", ...(key === "recognizerModel" ? { placeholder: ln(page, "settingEmptyDefault") } : {}) };
+  const suggestions = textOffers(page, key, v.charts);
+  return { ...base, kind: "text", ...(suggestions ? { suggestions } : {}) };
+}
+
+const offered = (page: Page, key: SettingKey) => OFFERS[key]!.map((n) => ({ value: String(n), ...(n === 0 ? { label: ln(page, ZERO[key]!) } : {}) }));
+
+/** The waits before each new attempt, an input each, which the save joins into the one setting (composeTyped). */
+function waitInputs(page: Page, v: SettingsView): SettingInput[] {
+  const key = "repairWaits";
+  const now = waitParts(shownValue(key, v.settings));
+  const was = waitParts(defaultText(key));
+  return now.map((w, i) => ({
+    id: w.name, name: w.name, key: w.name, label: ln(page, w.last ? "repairWaitFrom" : "repairWaitBefore", { attempt: w.attempt }), kind: "number", value: [w.value], default: (was[i] ?? was.at(-1)!).value,
+    help: ln(page, settingHelp(key)!), advanced: true, unit: ln(page, "unitMinutes"), measure: "minutes", suggestions: offered(page, key), min: 1, max: 10_080,
+  }));
+}
+
+/** Compaction's ways as an input's modes (CH49). */
+export const compactionModes = (page: Page): NonNullable<Input["modes"]> => COMPACTION_MODES.map(({ mode, label, amount: a }) => ({
+  value: mode, label: ln(page, label),
+  ...(a ? { amount: { label: ln(page, a.label), unit: ln(page, a.unit), ...(a.measure ? { measure: a.measure } : {}), min: a.min, ...(a.max ? { max: a.max } : {}), start: a.start, suggestions: a.offers.map((n) => ({ value: String(n) })) } } : {}),
+}));
+
+/** Deepgram's key as Keys and accounts sets it, on the row that misses it. */
+const deepgramKey = (page: Page, v: SettingsView): Form => ({
+  id: "set:keys/deepgram", title: secretTitle("keys/deepgram", v.agents),
+  inputs: [{ id: "value", name: "value", label: ln(page, "secretValueLabel"), kind: "secret", value: [] }],
+  submit: press("set", ln(page, "voiceSetKey"), "/secrets/set", { name: "keys/deepgram" }),
+});
+
+/** The input a refused setting is typed in: itself, or the first of its parts that does not parse. */
+export function fieldOf(key: SettingKey | undefined, typed: string | undefined): string | undefined {
+  if (key !== "repairWaits" || typed === undefined) return key;
+  const parts = waitParts(typed);
+  return (parts.find((w) => "reason" in SETTINGS.repairWaits.parse(w.value)) ?? parts[0]!).name;
 }
 
 /** The settings set at the install, shown with what they do and never changed here (X16). */
@@ -65,7 +103,7 @@ export function settingsTabView(page: Page, v: SettingsView, tab: FormTab): Sett
   const groups = formGroups(tab).map((g) => ({
     // A group's id is unique across the three tabs, since a program shows them on one page.
     id: `settings:${tab}:${g.id}`, title: ln(page, g.label), ...(g.about ? { about: ln(page, g.about) } : {}), apply: true, version: v.version,
-    inputs: g.keys.map((key) => settingInput(page, key, v)),
+    inputs: g.keys.filter((key) => asked(key, v)).flatMap((key) => key === "repairWaits" ? waitInputs(page, v) : [settingInput(page, key, v)]),
     submit: press("save", ln(page, "saveBarSave"), "/settings", { tab, group: g.id, version: v.version }),
   }));
   const zone = Boolean(shownValue("zoneFolder" as SettingKey, v.settings));

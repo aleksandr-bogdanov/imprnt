@@ -141,8 +141,7 @@ struct SettingsSections: View {
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
     let words = query.split(separator: " ").map(String.init)
-    let value = input.value.map { v in input.choices.first { $0.value == v }?.shown ?? v }.joined(separator: " ")
-    let text = [input.label, input.help ?? "", value, input.unit ?? ""].joined(separator: " ")
+    let text = [input.label, input.help ?? "", input.value.map(input.worded).joined(separator: " "), input.unit ?? ""].joined(separator: " ")
     return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
   }
 
@@ -179,6 +178,8 @@ struct SettingsSections: View {
     var parts = groups.map { Part(id: $0.1.id, title: $0.1.title, about: $0.1.about) }
     for (tab, group) in groups {
       for input in group.inputs where list.shows(input.settingKey) && design.page(group: group.id, key: input.settingKey) == place && (query.isEmpty || Self.matches(input, query)) {
+        // A setting that does nothing under the values its section has now is not asked.
+        guard group.asks(input, now: { tab.model.drafts.value($0, in: group) }) else { continue }
         let row = Row(model: tab.model, form: group, input: input, readOnly: tab.view.readOnly)
         guard let i = parts.firstIndex(where: { $0.id == design.section(group: group.id, key: row.id) }) else { continue }
         if input.advanced { parts[i].tuning.append(row) } else { parts[i].basic.append(row) }
@@ -247,11 +248,17 @@ struct SettingsSections: View {
 
   private func rows(_ rows: [Row], advanced: Bool = false) -> some View {
     ForEach(rows) { row in
-      ApplyRow(model: row.model, form: row.form, input: row.input)
-        .environment(\.rowLook, RowLook(quiet: advanced && marking == .quiet, symbol: advanced && marking == .symbol,
-                                       line: explaining == .lines ? SettingTrial.settings[row.id].flatMap { $0.shown ? $0.help : nil } : nil))
-        .disabled(row.readOnly)
-        .id("setting-" + row.id)
+      Group {
+        if row.form.id == "settings:chats:agent" {
+          PresetMenuRow(model: row.model, form: row.form, input: row.input)
+        } else {
+          ApplyRow(model: row.model, form: row.form, input: row.input)
+        }
+      }
+      .environment(\.rowLook, RowLook(quiet: advanced && marking == .quiet, symbol: advanced && marking == .symbol,
+                                     line: explaining == .lines ? SettingTrial.settings[row.id].flatMap { $0.shown ? $0.help : nil } : nil))
+      .disabled(row.readOnly)
+      .id("setting-" + row.id)
     }
   }
 

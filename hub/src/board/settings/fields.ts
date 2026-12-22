@@ -5,6 +5,8 @@ import { imageReader } from "../../voice/images.ts";
 import { esc, t, type Page } from "../html.ts";
 import { ln } from "../api/parts.ts";
 import { CHOICE_NAMES } from "../pages.ts";
+import { DEEPGRAM_MODELS } from "../../voice/recognizer.ts";
+import { asked, COMPACTION_MODES, voiceNote, waitParts, WHEN } from "./amounts.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
 // The household's settings as Settings draws them: one row per setting with its name, its control and what it does in
@@ -39,10 +41,10 @@ const HOUSEHOLD: SettingsGroup[] = [
   { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups", "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
   { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
   { id: "sync", label: "settingsGroupSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
-  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry"] },
+  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry"] },
   { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
   { id: "joining", label: "settingsGroupMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
-  { id: "dashboards", label: "navDashboards", keys: ["grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
+  { id: "dashboards", label: "navDashboards", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
 ];
 
 /** The Household tab's groups: every Board setting no section names lands under Other, so none is ever missing. */
@@ -78,9 +80,9 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats",
   "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait",
   "syncInterval", "noticeAfter", "longestRun", "sendTries",
-  "providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry",
+  "providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry",
   "checkEvery", "freshCheckAfter", "logLevel", "joinKeyLife", "goneAfter", "diskNeeded",
-  "grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
+  "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
 ]);
 
 /** The word beside a whole number, from the refusal its setting names. */
@@ -103,11 +105,6 @@ export const SWITCHES = new Set<SettingKey>(["ownPrograms", "stuckWork", "ownMes
 
 /** Every time zone the runtime knows, grouped by region for the zone's select. */
 export const ZONES: readonly string[] = (() => { try { return Intl.supportedValuesOf("timeZone"); } catch { return []; } })();
-
-/** Compaction's four ways, each with the one number it takes (CH49). */
-const COMPACTION_MODES: [string, LineKey, LineKey | null, number][] = [
-  ["size", "compactionModeSize", "unitTokens", 200_000], ["share", "compactionModeShare", "unitPercent", 80], ["quiet", "compactionModeQuiet", "unitMinutes", 120], ["off", "compactionModeOff", null, 0],
-];
 
 const typedAttrs = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
 
@@ -141,17 +138,24 @@ export function imageReaderChoices(page: Page, a: Agents, s: Settings, value: st
   return options;
 }
 
+/** What a typed setting offers, its empty value first as what the Hub then uses: the recognizer's models, and the address Dashboards opens. */
+export function textOffers(page: Page, key: SettingKey, charts?: string): { value: string; label?: string }[] | undefined {
+  if (key === "recognizerModel") return [{ value: "", label: ln(page, "recognizerModelDefault", { model: DEEPGRAM_MODELS[0]! }) }, ...DEEPGRAM_MODELS.map((value) => ({ value }))];
+  if (key === "dashboards") return [{ value: "", label: charts ? ln(page, "dashboardsAutomaticNow", { address: charts }) : ln(page, "dashboardsAutomatic") }];
+  return undefined;
+}
+
 /** A setting's control, by what its values are. */
-function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s: Settings): { control: string; group: boolean } {
+function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s: Settings, charts?: string): { control: string; group: boolean } {
   const label = t(page, SETTINGS[key].label);
   if (SWITCHES.has(key)) return { group: true, control: switchControl(page, key, key, value === "on", label) };
   if (key === "compaction") {
     const [mode = "off", number = ""] = value.split(" ");
-    const known = COMPACTION_MODES.some(([m]) => m === mode);
-    const options = COMPACTION_MODES.map(([m, l]) => `<option value="${m}"${m === mode ? " selected" : ""}>${t(page, l)}</option>`).join("") +
+    const known = COMPACTION_MODES.some((m) => m.mode === mode);
+    const options = COMPACTION_MODES.map((m) => `<option value="${m.mode}"${m.mode === mode ? " selected" : ""}>${t(page, m.label)}</option>`).join("") +
       (known ? "" : `<option value="${esc(mode)}" selected>${esc(value)}</option>`);
-    const numbers = COMPACTION_MODES.filter(([, , unit]) => unit).map(([m, l, unit, example]) =>
-      `<div class="sub" data-when="compaction-mode=${m}"><label for="compaction-${m}">${t(page, l)}</label>${numberInput(page, `compaction-${m}`, `compaction-${m}`, m === mode ? number : String(example), unit, { min: 1 })}</div>`).join("");
+    const numbers = COMPACTION_MODES.flatMap(({ mode: m, amount: a }) => a ? [
+      `<div class="sub" data-when="compaction-mode=${m}"><label for="compaction-${m}">${t(page, a.label)}</label>${numberInput(page, `compaction-${m}`, `compaction-${m}`, m === mode ? number : a.start, a.unit, a)}</div>`] : []).join("");
     return { group: false, control: `<select id="compaction" name="compaction-mode" data-mode>${options}</select>${numbers}` };
   }
   if (key === "deleteAfter") {
@@ -161,9 +165,10 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
       `<div class="sub" data-when="deleteAfter-mode=after">${numberInput(page, "deleteAfter", "deleteAfter-days", keep ? "30" : value, "unitDays", { min: 1, max: 3650 })}</div>` };
   }
   if (key === "repairWaits") {
-    const [first = "", second = ""] = value.split(",").map((x) => x.trim());
-    return { group: true, control: `<div class="pair">${numberInput(page, "repairWaits", "repairWaits-1", first, "unitMinutes", { min: 1 }, ` aria-label="${t(page, "repairWaitFirst")}"`)}` +
-      `${numberInput(page, "repairWaits-2", "repairWaits-2", second, "unitMinutes", { min: 1 }, ` aria-label="${t(page, "repairWaitThen")}"`)}</div>` };
+    return { group: true, control: waitParts(value).map((w, i) => {
+      const id = i ? w.name : key;
+      return `<div class="sub"><label for="${id}">${t(page, w.last ? "repairWaitFrom" : "repairWaitBefore", { attempt: w.attempt })}</label>${numberInput(page, id, w.name, w.value, "unitMinutes", { min: 1, max: 10_080 })}</div>`;
+    }).join("") };
   }
   if (key === "imageReader") {
     const options = imageReaderChoices(page, a, s, value);
@@ -186,9 +191,12 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
     if (options.length > 4) return { group: false, control: `<select id="${key}" name="${key}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${l}</option>`).join("")}</select>` };
     return { group: true, control: `<div class="seg" role="radiogroup" aria-label="${label}">${options.map(([v, l]) => `<label><input type="radio" name="${key}" value="${esc(v)}"${v === value ? " checked" : ""}>${l}</label>`).join("")}</div>` };
   }
-  const type = key === "dashboards" ? `type="url" inputmode="url" ${typedAttrs} ` : key === "grafanaAddress" ? `inputmode="decimal" ${typedAttrs} ` : "";
-  const empty = key === "recognizerModel" ? ` placeholder="${t(page, "settingEmptyDefault")}"` : "";
-  return { group: false, control: `<input id="${key}" ${type}${empty ? `${empty.trim()} ` : ""}name="${key}" value="${esc(value)}">` };
+  if (key === "harvestTime") return { group: false, control: `<input id="${key}" name="${key}" type="time" value="${esc(value)}">` };
+  const offers = textOffers(page, key, charts);
+  const type = key === "dashboards" ? `type="url" inputmode="url" ${typedAttrs} ` : "";
+  const [empty, ...rest] = offers ?? [];
+  const list = rest.length ? `<datalist id="${key}-offers">${rest.map((o) => `<option value="${esc(o.value)}">`).join("")}</datalist>` : "";
+  return { group: false, control: `<input id="${key}" ${type}${empty ? `placeholder="${esc(empty.label ?? "")}" ` : ""}${list ? `list="${key}-offers" ` : ""}name="${key}" value="${esc(value)}">${list}` };
 }
 
 /** The parts a composite control posts, joined into the text its setting parses; a form that posts the plain key keeps it. */
@@ -198,8 +206,13 @@ export function composeTyped(form: { get(name: string): unknown }, typed: Partia
   if (mode !== undefined && typed.compaction === undefined) typed.compaction = mode === "off" ? "off" : `${mode} ${text(`compaction-${mode}`) ?? ""}`.trim();
   const keep = text("deleteAfter-mode");
   if (keep !== undefined && typed.deleteAfter === undefined) typed.deleteAfter = keep === "keep" ? "0" : text("deleteAfter-days") ?? "";
-  const first = text("repairWaits-1");
-  if (first !== undefined && typed.repairWaits === undefined) typed.repairWaits = [first, text("repairWaits-2") ?? ""].filter(Boolean).join(", ");
+  if (text("repairWaits-1") !== undefined && typed.repairWaits === undefined) {
+    const waits: string[] = [];
+    for (let i = 1, wait = text("repairWaits-1"); wait !== undefined; wait = text(`repairWaits-${++i}`)) waits.push(wait);
+    // The last wait holds for every later attempt, so a repeat of it says nothing more.
+    while (waits.length > 1 && waits.at(-1) === waits.at(-2)) waits.pop();
+    typed.repairWaits = waits.join(", ");
+  }
   // A program saves one group of a tab and sends a switch only when it is on, as a Board form reads an absent switch
   // (BD68); the page's own form names no group and always sends each switch.
   const group = text("group");
@@ -215,7 +228,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   recentFor: "helpRecentFor", slowRead: "helpSlowRead", retryStart: "helpRetryStart", retryMost: "helpRetryMost", whileWorking: "helpWhileWorking",
   afterAnswer: "helpAfterAnswer", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime", pieceLength: "helpPieceLength",
   retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
-  loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry",
+  loginLinkLife: "helpLoginLinkLife", creditRetry: "helpCreditRetry",
   harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
   keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms",
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps",
@@ -274,7 +287,7 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
   const reader = key === "imageReader" ? imageReader(v.agents, v.settings) : null;
   const invalid = typeof reader === "string" ? `<p class="hint typed">${t(page, "settingImageReaderInvalid", { why: reader })}</p>` : "";
   const noReader = key === "imageReader" && reader === null ? `<p class="hint">${t(page, "imageReaderNone")}</p>` : "";
-  const built = settingControl(page, key, inField, v.agents, v.settings);
+  const built = settingControl(page, key, inField, v.agents, v.settings, v.charts);
   const refused = bad?.key === key;
   const control = refused ? built.control.replace(`id="${key}"`, () => `id="${key}" aria-invalid="true"`) : built.control;
   const why = refused ? `<p class="hint bad">${esc(bad.reason)}</p>` : "";
@@ -285,8 +298,11 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
   const changed = advanced && now !== defaultText(key);
   const meta = advanced ? `<p class="adv-meta"><span class="soft">${t(page, "settingDefaultIs", { value: defaultWords(page, key) })}</span>` +
     (changed ? `<span class="mark-changed">${t(page, "settingChanged")}</span><button type="button" class="lnk js-only" data-restore="${esc(defaultText(key))}" data-for="${key}">${t(page, "settingRestore")}</button>` : "") + `</p>` : "";
-  // A field shown only while another holds a value (history kept live, only while old history moves) says so to the script.
-  const when = key === "chatHistoryDays" ? ` data-when="oldHistory=on"` : "";
+  const note = key === "recognizer" ? voiceNote(v) : undefined;
+  const missing = note ? `<p class="hint bad">${t(page, note.line)}${note.key ? ` <a href="/settings/keys">${t(page, "voiceSetKey")}</a>` : ""}</p>` : "";
+  // A row that does nothing under another setting's value says so to the script.
+  const w = WHEN[key];
+  const when = w ? ` data-when="${w.input}=${w.values.join("|")}"` : "";
   return { open: differs || invalid !== "" || refused, advanced,
-    html: `<div class="srow${advanced ? " adv" : ""}" id="set-${key}"${when}><div class="srow-t">${label}${about}${meta}</div><div class="srow-c">${control}${why}${next}${invalid}${noReader}</div></div>` };
+    html: `<div class="srow${advanced ? " adv" : ""}" id="set-${key}"${when}><div class="srow-t">${label}${about}${meta}</div><div class="srow-c">${control}${missing}${why}${next}${invalid}${noReader}</div></div>` };
 }

@@ -73,6 +73,7 @@ import { currentRules } from "../zone/rules.ts";
 import { pressFix } from "../repair/fix.ts";
 import { allFrames, frame, FRAMED, grafanaUp, messageLink, newVersionQuestions } from "../grafana/board.ts";
 import { searchMessages, searchPage } from "./search.ts";
+import { voiceReady } from "../voice/recognizer.ts";
 import { answerNewVersion, apiOf, grafanaAt, grafanaUrl, installGrafana, type GrafanaDeps } from "../grafana/grafana.ts";
 import { dockerStartup } from "../grafana/startup.ts";
 import { DOCKER_INSTALL, DOCKER_NAME, DOCKER_START } from "../grafana/docker.ts";
@@ -488,6 +489,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       }
       if (offers) base.engineOffers = offersHtml(page, offers);
     }
+    if (place.tab === "chats" || place.tab === "household") Object.assign(base, formReads());
     if (place.tab === "machines") {
       // Each machine's working chats on its card (SL10 SL28).
       const slots = await read(async (q) => new Map(await Promise.all((joined ?? [])
@@ -573,14 +575,19 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     });
     return { page, view: api.providerView(page, id, got) };
   };
+  /** What the Chats and Household tabs say beside the settings: what each recognizer misses, and where Dashboards opens by itself. */
+  const formReads = (): Pick<SettingsView, "voice" | "charts"> => {
+    const at = grafanaAt(home);
+    return { voice: voiceReady(home, deps.programs), ...(at ? { charts: grafanaUrl(at) } : {}) };
+  };
   /** Settings' Chats or Household tab as data, with a save's line, a refused value named by its setting (BD68). */
   const settingsData = async (tab: api.FormTab, extra: Partial<SettingsView>) => {
     const r = readSettings(home.settings);
     const page = pageOf();
-    const v: SettingsView = { settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, ...extra };
+    const v: SettingsView = { settings: r.settings, agents: r.agents, version: r.version, copy: r.copy, ...formReads(), ...extra };
     const said = api.savedLine(v);
     const bad = refusedSetting(v);
-    return json({ type: "page", page: { ...api.settingsTabView(page, v, tab), ...(said ? { notice: api.noticeOf(said, !!extra.stale || refused(said), bad?.key) } : {}) } }, page);
+    return json({ type: "page", page: { ...api.settingsTabView(page, v, tab), ...(said ? { notice: api.noticeOf(said, !!extra.stale || refused(said), api.fieldOf(bad?.key, bad && v.typed?.[bad.key])) } : {}) } }, page);
   };
   /** Where on Settings a press returns to: its route, the person or machine it named, and the group whose Save it was. */
   const pressOf = (path: string, form: { get(name: string): unknown }) => {

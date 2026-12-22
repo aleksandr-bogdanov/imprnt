@@ -186,7 +186,9 @@ import SwiftUI
         }
       }
       shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 1130, defaults: ["hubSettings.advanced": true]))
+      // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
       shots += structureShots()
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {

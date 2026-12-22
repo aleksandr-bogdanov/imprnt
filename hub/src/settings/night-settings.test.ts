@@ -176,3 +176,17 @@ test("[X08][X19] the Board shows no Moved chats switch, since moving a chat is n
   expect(page).not.toContain('name="movedChats"');
   expect(page).not.toContain("Moved chats");
 });
+
+test("[LG27][GF02] a settings file that still holds how often the ChatGPT windows are read, or an address for Grafana, is read with nothing refused, and neither is a setting", async () => {
+  const t = testHome();
+  await t.install();
+  const raw = JSON.parse(readFileSync(t.home.settings, "utf8"));
+  writeFileSync(t.home.settings, JSON.stringify({ ...raw, chatgptReading: 5, grafanaAddress: "100.64.0.9", checkEvery: 37 }));
+  const read = readSettings(t.home.settings);
+  expect(read.problem).toBeUndefined();
+  expect(read.settings.checkEvery).toBe(37);
+  for (const gone of ["chatgptReading", "grafanaAddress"]) {
+    expect(SETTING_KEYS as string[]).not.toContain(gone);
+    expect(read.settings).not.toHaveProperty(gone);
+  }
+});

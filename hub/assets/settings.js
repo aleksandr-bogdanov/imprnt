@@ -23,7 +23,7 @@
     for (const el of form.querySelectorAll("[data-when]")) {
       const [name, value] = el.getAttribute("data-when").split("=");
       // A choice made on another tab is not on this page; what depends on it stays shown.
-      el.hidden = form.querySelector(`[name="${CSS.escape(name)}"]`) !== null && valueOf(form, name) !== value;
+      el.hidden = form.querySelector(`[name="${CSS.escape(name)}"]`) !== null && !value.split("|").includes(valueOf(form, name));
     }
   };
   // What a form holds, one entry per name, so a count of changes counts settings, not inputs.
