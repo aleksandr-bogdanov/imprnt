@@ -154,6 +154,8 @@ export const MAC_LINES = {
   macDefaultChoice: board("Default ({value})"),
   // A chat's choice that follows the household, naming what the household picks: a chat may differ by its own default, as a General does.
   macHouseholdDefaultChoice: board("Household default ({value})"),
+  // Agent activity's choice that follows the default, which differs for a General (SL02), naming what it gives this chat.
+  macAutomaticChoice: board("Automatic ({value})"),
   macCustom: board("Custom"),
   macSortBy: board("Sort By"),
   macSectionAgent: board("Agent"),

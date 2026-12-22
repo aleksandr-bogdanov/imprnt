@@ -64,15 +64,15 @@
               },
               {
                 "value": "default",
-                "label": "Use household default"
+                "label": "Automatic"
               }
             ],
-            "tip": "Stay active replies faster by keeping the agent in memory",
+            "tip": "Automatic follows the household setting; General always stays active.",
             "resolved": "per-message"
           }
         ]
       },
-      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards (household default)",
+      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards (automatic)",
       "presses": [
         {
           "id": "compact",
