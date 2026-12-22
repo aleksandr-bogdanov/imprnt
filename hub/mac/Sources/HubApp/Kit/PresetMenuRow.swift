@@ -4,7 +4,7 @@ import SwiftUI
 // A preset's row, whose menu ends with New Preset, for a chat and for the household's default (EN03 EN08): New Preset
 // opens the Agent presets page's own Add sheet, and the preset it adds is picked here.
 
-struct PresetRow: View {
+struct PresetMenuRow: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let form: BoardForm

@@ -82,7 +82,7 @@ struct OpenQuickly: View {
       } }
     }
     let words = query.split(separator: " ").map(String.init)
-    return (pages + chats + settings).filter { t in words.allSatisfy { t.title.localizedCaseInsensitiveContains($0) || t.detail.localizedCaseInsensitiveContains($0) } }
+    return (pages + chats + settings).filter { t in words.allSatisfy { FoundWords.found($0, in: t.title) || FoundWords.found($0, in: t.detail) } }
   }
 
   private func move(_ by: Int, in matches: [Target]) {

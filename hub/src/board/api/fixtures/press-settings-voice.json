@@ -1,0 +1,1822 @@
+{
+  "type": "page",
+  "page": {
+    "type": "settings",
+    "path": "/settings/chats",
+    "title": "Chats",
+    "zoneLine": "Times in Europe/Berlin",
+    "complete": true,
+    "tab": "chats",
+    "version": "2fc5fa43093de97a",
+    "readOnly": false,
+    "groups": [
+      {
+        "id": "settings:chats:agent",
+        "title": "Agent",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "preset",
+            "name": "preset",
+            "label": "Preset",
+            "kind": "choice",
+            "value": [
+              "78f1924ecb68ef62"
+            ],
+            "help": "Chats follow it, unless they or their person pick another.",
+            "choices": [
+              {
+                "value": "78f1924ecb68ef62",
+                "label": "Claude Code opus"
+              },
+              {
+                "value": "8815241206f91da3",
+                "label": "Everyday helper (OpenRouter, pay as you go)"
+              },
+              {
+                "value": "b9635793dfa54d09",
+                "label": "Codex gpt-5.5"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/presets/household",
+          "fields": {
+            "version": [
+              "2fc5fa43093de97a"
+            ],
+            "setup-label-78f1924ecb68ef62": [
+              "Claude Code opus"
+            ],
+            "setup-label-8815241206f91da3": [
+              "Everyday helper (OpenRouter, pay as you go)"
+            ],
+            "setup-label-b9635793dfa54d09": [
+              "Codex gpt-5.5"
+            ],
+            "chats": [
+              "new"
+            ],
+            "from": [
+              "chats"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:activity",
+        "title": "Activity",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "keptRunningGeneral",
+            "name": "keptRunningGeneral",
+            "key": "keptRunningGeneral",
+            "label": "General chats",
+            "value": [
+              "kept"
+            ],
+            "default": "kept",
+            "help": "Staying active gives faster replies but uses memory all the time.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "per-message",
+                "label": "Stop after each reply"
+              },
+              {
+                "value": "kept",
+                "label": "Stay active"
+              }
+            ]
+          },
+          {
+            "id": "keptRunning",
+            "name": "keptRunning",
+            "key": "keptRunning",
+            "label": "Other chats",
+            "value": [
+              "per-message"
+            ],
+            "default": "per-message",
+            "help": "Staying active gives faster replies but uses memory all the time.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "per-message",
+                "label": "Stop after each reply"
+              },
+              {
+                "value": "kept",
+                "label": "Stay active"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "activity"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:harvest",
+        "title": "Vault",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "harvestMode",
+            "name": "harvestMode",
+            "key": "harvestMode",
+            "label": "Harvest",
+            "value": [
+              "nightly"
+            ],
+            "default": "nightly",
+            "help": "When chats are harvested, unless a chat sets its own.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "nightly",
+                "label": "Every night"
+              },
+              {
+                "value": "compact",
+                "label": "Before compacting"
+              },
+              {
+                "value": "never",
+                "label": "Never"
+              }
+            ]
+          },
+          {
+            "id": "harvestTime",
+            "name": "harvestTime",
+            "key": "harvestTime",
+            "label": "Daily harvest time",
+            "value": [
+              "03:00"
+            ],
+            "default": "03:00",
+            "help": "When the nightly harvest runs, in the household's time zone.",
+            "kind": "time"
+          },
+          {
+            "id": "harvestLimit",
+            "name": "harvestLimit",
+            "key": "harvestLimit",
+            "label": "Max harvest duration",
+            "value": [
+              "45"
+            ],
+            "default": "60",
+            "help": "Longest a harvest can run unless a chat sets its own limit.",
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "45"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "180"
+              }
+            ],
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "harvestSilence",
+            "name": "harvestSilence",
+            "key": "harvestSilence",
+            "label": "Harvest idle timeout",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Stop a harvest that makes no progress for this long.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "harvestBehind",
+            "name": "harvestBehind",
+            "key": "harvestBehind",
+            "label": "Overdue harvest warning",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Warn on the Board when unharvested messages are older than this.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              }
+            ],
+            "min": 1,
+            "max": 366
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "harvest"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:card",
+        "title": "Progress in chat",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "whileWorking",
+            "name": "whileWorking",
+            "key": "whileWorking",
+            "label": "Progress in chat",
+            "value": [
+              "card"
+            ],
+            "default": "card",
+            "help": "Show a full status card or just a reaction while an agent is working.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "card",
+                "label": "Status card"
+              },
+              {
+                "value": "reaction",
+                "label": "Emoji reaction"
+              }
+            ]
+          },
+          {
+            "id": "afterAnswer",
+            "name": "afterAnswer",
+            "key": "afterAnswer",
+            "label": "Status card after reply",
+            "value": [
+              "keep"
+            ],
+            "default": "keep",
+            "help": "Keep, shrink, or remove the status card once the reply is sent.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "keep",
+                "label": "Keep card"
+              },
+              {
+                "value": "line",
+                "label": "Collapse to one line"
+              },
+              {
+                "value": "remove",
+                "label": "Remove card"
+              }
+            ]
+          },
+          {
+            "id": "detail",
+            "name": "detail",
+            "key": "detail",
+            "label": "Status card detail",
+            "value": [
+              "actions"
+            ],
+            "default": "actions",
+            "help": "How much detail to show for each step on the status card.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "off",
+                "label": "Time only"
+              },
+              {
+                "value": "actions",
+                "label": "Current step"
+              },
+              {
+                "value": "full",
+                "label": "Current step in full"
+              },
+              {
+                "value": "trail",
+                "label": "Every step"
+              },
+              {
+                "value": "everything",
+                "label": "Everything"
+              }
+            ]
+          },
+          {
+            "id": "editPace",
+            "name": "editPace",
+            "key": "editPace",
+            "label": "Status card update delay",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Minimum time between routine status card updates.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "idleTime",
+            "name": "idleTime",
+            "key": "idleTime",
+            "label": "Show idle time after",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Show when the last step finished if no new step starts within this time.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "card"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:history",
+        "title": "History",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "compaction",
+            "name": "compaction",
+            "key": "compaction",
+            "label": "Auto-compact",
+            "value": [
+              "size 200000"
+            ],
+            "default": "size 200000",
+            "help": "Summarises older messages to keep chats fast, based on context size.",
+            "kind": "modes",
+            "modes": [
+              {
+                "value": "off",
+                "label": "Never"
+              },
+              {
+                "value": "share",
+                "label": "At a percentage of context",
+                "amount": {
+                  "label": "Context used",
+                  "unit": "percent",
+                  "measure": "percent",
+                  "min": 1,
+                  "max": 100,
+                  "start": 80,
+                  "suggestions": [
+                    {
+                      "value": "50"
+                    },
+                    {
+                      "value": "60"
+                    },
+                    {
+                      "value": "70"
+                    },
+                    {
+                      "value": "80"
+                    },
+                    {
+                      "value": "90"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "size",
+                "label": "At a set token count",
+                "amount": {
+                  "label": "Size",
+                  "unit": "tokens",
+                  "min": 1000,
+                  "start": 200000,
+                  "suggestions": [
+                    {
+                      "value": "50000"
+                    },
+                    {
+                      "value": "100000"
+                    },
+                    {
+                      "value": "150000"
+                    },
+                    {
+                      "value": "200000"
+                    },
+                    {
+                      "value": "300000"
+                    },
+                    {
+                      "value": "500000"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "quiet",
+                "label": "After idle time",
+                "amount": {
+                  "label": "Idle time",
+                  "unit": "minutes",
+                  "measure": "minutes",
+                  "min": 1,
+                  "max": 100000,
+                  "start": 120,
+                  "suggestions": [
+                    {
+                      "value": "15"
+                    },
+                    {
+                      "value": "30"
+                    },
+                    {
+                      "value": "60"
+                    },
+                    {
+                      "value": "120"
+                    },
+                    {
+                      "value": "240"
+                    },
+                    {
+                      "value": "480"
+                    },
+                    {
+                      "value": "1440"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "oldHistory",
+            "name": "oldHistory",
+            "key": "oldHistory",
+            "label": "Archive old activity",
+            "value": [],
+            "default": "off",
+            "kind": "switch"
+          },
+          {
+            "id": "chatHistoryDays",
+            "name": "chatHistoryDays",
+            "key": "chatHistoryDays",
+            "label": "Keep recent activity for",
+            "value": [
+              "90"
+            ],
+            "default": "90",
+            "help": "Days before finished chats move to backups when archiving is on.",
+            "when": {
+              "input": "oldHistory",
+              "values": [
+                "on"
+              ]
+            },
+            "kind": "number",
+            "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "90"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "365"
+              }
+            ],
+            "min": 1,
+            "max": 36500
+          },
+          {
+            "id": "historyHours",
+            "name": "historyHours",
+            "key": "historyHours",
+            "label": "Fresh start history",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "Hours of recent messages loaded when a chat starts fresh.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "72"
+              },
+              {
+                "value": "168"
+              }
+            ],
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "historyMessages",
+            "name": "historyMessages",
+            "key": "historyMessages",
+            "label": "Minimum fresh start messages",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Minimum number of recent messages loaded, regardless of age.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 0,
+            "max": 1000
+          },
+          {
+            "id": "historySize",
+            "name": "historySize",
+            "key": "historySize",
+            "label": "Fresh start context limit",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Maximum context percentage used for recent messages, newest first.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "percent",
+            "measure": "percent",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "20"
+              },
+              {
+                "value": "30"
+              }
+            ],
+            "min": 1,
+            "max": 50
+          },
+          {
+            "id": "suggestShare",
+            "name": "suggestShare",
+            "key": "suggestShare",
+            "label": "Suggest compacting at",
+            "value": [
+              "50"
+            ],
+            "default": "50",
+            "help": "Context percentage used before a chat offers to summarise history.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "percent",
+            "measure": "percent",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "40"
+              },
+              {
+                "value": "50"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "70"
+              },
+              {
+                "value": "80"
+              },
+              {
+                "value": "90"
+              }
+            ],
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "deletePreviewTime",
+            "name": "deletePreviewTime",
+            "key": "deletePreviewTime",
+            "label": "Delete preview expiry",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How long a delete preview stays valid before expiring.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "360"
+              },
+              {
+                "value": "1440"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "history"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:voice",
+        "title": "Voice and photos",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "recognizer",
+            "name": "recognizer",
+            "key": "recognizer",
+            "label": "Voice messages",
+            "value": [
+              "deepgram"
+            ],
+            "default": "none",
+            "help": "Parakeet runs free on your main machine. Deepgram is a paid cloud service.",
+            "note": {
+              "line": "Deepgram has no API key. Voice messages wait until you add one.",
+              "set": {
+                "id": "set:keys/deepgram",
+                "title": "Deepgram key",
+                "inputs": [
+                  {
+                    "id": "value",
+                    "name": "value",
+                    "label": "Value",
+                    "kind": "secret",
+                    "value": []
+                  }
+                ],
+                "submit": {
+                  "id": "set",
+                  "type": "press",
+                  "label": "Set Deepgram Key",
+                  "path": "/secrets/set",
+                  "fields": {
+                    "name": [
+                      "keys/deepgram"
+                    ]
+                  },
+                  "style": "default"
+                }
+              }
+            },
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "none",
+                "label": "Off"
+              },
+              {
+                "value": "parakeet",
+                "label": "Parakeet (on main machine)"
+              },
+              {
+                "value": "deepgram",
+                "label": "Deepgram (paid per use)"
+              }
+            ]
+          },
+          {
+            "id": "imageReader",
+            "name": "imageReader",
+            "key": "imageReader",
+            "label": "Image reader",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "Describes photos for chats whose own model cannot see images.",
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "",
+                "label": "Lowest-cost preset with vision (Claude Code opus)"
+              },
+              {
+                "value": "Claude Code opus",
+                "label": "Claude Code opus"
+              },
+              {
+                "value": "Codex gpt-5.5",
+                "label": "Codex gpt-5.5"
+              }
+            ]
+          },
+          {
+            "id": "deleteAfter",
+            "name": "deleteAfter",
+            "key": "deleteAfter",
+            "label": "Keep media for",
+            "value": [
+              "0"
+            ],
+            "default": "0",
+            "help": "How long to keep voice messages, transcripts, and received files.",
+            "kind": "number",
+            "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "0",
+                "label": "Keep forever"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "90"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "365"
+              }
+            ],
+            "min": 0,
+            "max": 3650
+          },
+          {
+            "id": "recognizerModel",
+            "name": "recognizerModel",
+            "key": "recognizerModel",
+            "label": "Transcription model",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "The Deepgram model that transcribes voice messages.",
+            "advanced": true,
+            "when": {
+              "input": "recognizer",
+              "values": [
+                "deepgram"
+              ]
+            },
+            "kind": "text",
+            "suggestions": [
+              {
+                "value": "",
+                "label": "Default (nova-3)"
+              },
+              {
+                "value": "nova-3"
+              },
+              {
+                "value": "nova-3-medical"
+              },
+              {
+                "value": "nova-3-pharma"
+              },
+              {
+                "value": "nova-2"
+              },
+              {
+                "value": "nova-2-meeting"
+              },
+              {
+                "value": "nova-2-phonecall"
+              },
+              {
+                "value": "nova-2-voicemail"
+              },
+              {
+                "value": "nova-2-finance"
+              },
+              {
+                "value": "nova-2-conversationalai"
+              },
+              {
+                "value": "nova-2-video"
+              },
+              {
+                "value": "nova-2-medical"
+              },
+              {
+                "value": "nova-2-drivethru"
+              },
+              {
+                "value": "nova-2-automotive"
+              },
+              {
+                "value": "nova-2-atc"
+              },
+              {
+                "value": "whisper-tiny"
+              },
+              {
+                "value": "whisper-base"
+              },
+              {
+                "value": "whisper-small"
+              },
+              {
+                "value": "whisper-medium"
+              },
+              {
+                "value": "whisper-large"
+              }
+            ]
+          },
+          {
+            "id": "pieceLength",
+            "name": "pieceLength",
+            "key": "pieceLength",
+            "label": "Transcription chunk length",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Splits long audio into parts of this length before transcribing.",
+            "advanced": true,
+            "when": {
+              "input": "recognizer",
+              "values": [
+                "parakeet",
+                "deepgram"
+              ]
+            },
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "0",
+                "label": "Whole message"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "300"
+              }
+            ],
+            "min": 0,
+            "max": 3600
+          },
+          {
+            "id": "retryWait",
+            "name": "retryWait",
+            "key": "retryWait",
+            "label": "Media retry interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How long to wait before retrying a failed voice message or download.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "retryWindow",
+            "name": "retryWindow",
+            "key": "retryWindow",
+            "label": "Media delay alert",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "Wait time before alerting someone once about a missing note or file.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "72"
+              }
+            ],
+            "min": 1,
+            "max": 720
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "voice"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:reading",
+        "title": "Reading messages",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "fileWait",
+            "name": "fileWait",
+            "key": "fileWait",
+            "label": "Attachment wait time",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Messages carry on without files that take longer.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "300"
+              }
+            ],
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "fastRead",
+            "name": "fastRead",
+            "key": "fastRead",
+            "label": "Active chat check",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "How often to check active Discord chats for new messages.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              }
+            ],
+            "min": 1,
+            "max": 60
+          },
+          {
+            "id": "recentFor",
+            "name": "recentFor",
+            "key": "recentFor",
+            "label": "Active chat duration",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a Discord chat stays active after its last message.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "slowRead",
+            "name": "slowRead",
+            "key": "slowRead",
+            "label": "Quiet chat check",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often to check inactive Discord chats for new messages.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "channelRead",
+            "name": "channelRead",
+            "key": "channelRead",
+            "label": "Channel sync interval",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How often to check Discord for manually changed channels.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "300"
+              }
+            ],
+            "min": 5,
+            "max": 3600
+          },
+          {
+            "id": "retryStart",
+            "name": "retryStart",
+            "key": "retryStart",
+            "label": "Initial retry delay",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How long to wait before retrying a failed post.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "retryMost",
+            "name": "retryMost",
+            "key": "retryMost",
+            "label": "Maximum retry delay",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "Maximum wait time between retries for a failed post.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "triesBeforeTelling",
+            "name": "triesBeforeTelling",
+            "key": "triesBeforeTelling",
+            "label": "Retries before notice",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Failed delivery attempts before alerting the person.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "reading"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:cutoff",
+        "title": "Incomplete replies",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "carryOnInARow",
+            "name": "carryOnInARow",
+            "key": "carryOnInARow",
+            "label": "Auto-continue limit",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "Times a cut-off reply continues automatically before asking.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 0,
+            "max": 10
+          },
+          {
+            "id": "lookAgainEvery",
+            "name": "lookAgainEvery",
+            "key": "lookAgainEvery",
+            "label": "Recheck interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often the Hub checks on a reply that has not finished.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 3600
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "cutoff"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:between",
+        "title": "Messages between chats",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "hopLimit",
+            "name": "hopLimit",
+            "key": "hopLimit",
+            "label": "Max consecutive messages",
+            "value": [
+              "8"
+            ],
+            "default": "8",
+            "help": "Maximum consecutive messages between chats before stopping the chain.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "chainLimit",
+            "name": "chainLimit",
+            "key": "chainLimit",
+            "label": "Max total chain activity",
+            "value": [
+              "32"
+            ],
+            "default": "32",
+            "help": "Maximum total messages and workers allowed in a single chain.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 1000
+          },
+          {
+            "id": "messageLength",
+            "name": "messageLength",
+            "key": "messageLength",
+            "label": "Max message length",
+            "value": [
+              "20000"
+            ],
+            "default": "20000",
+            "help": "Maximum length of a message sent between chats.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "characters",
+            "suggestions": [
+              {
+                "value": "5000"
+              },
+              {
+                "value": "10000"
+              },
+              {
+                "value": "20000"
+              },
+              {
+                "value": "50000"
+              },
+              {
+                "value": "100000"
+              }
+            ],
+            "min": 1,
+            "max": 1000000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "between"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:workers",
+        "title": "Workers and councils",
+        "apply": true,
+        "version": "2fc5fa43093de97a",
+        "inputs": [
+          {
+            "id": "failedHelperDays",
+            "name": "failedHelperDays",
+            "key": "failedHelperDays",
+            "label": "Keep failed worker logs for",
+            "value": [
+              "7"
+            ],
+            "default": "7",
+            "help": "Days to keep the folder of a failed or stopped worker.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              },
+              {
+                "value": "30"
+              }
+            ],
+            "min": 1,
+            "max": 365
+          },
+          {
+            "id": "quietLine",
+            "name": "quietLine",
+            "key": "quietLine",
+            "label": "Quiet worker alert",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Posts a status note in chat if a worker is silent this long.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "longAttemptLine",
+            "name": "longAttemptLine",
+            "key": "longAttemptLine",
+            "label": "Long attempt alert",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Posts a status note in chat if one attempt takes this long.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "checkpoint",
+            "name": "checkpoint",
+            "key": "checkpoint",
+            "label": "Check in after",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Time before a council pauses to ask about running another round.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "seatKeep",
+            "name": "seatKeep",
+            "key": "seatKeep",
+            "label": "Keep council seats for",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "How long finished council members stay ready for follow-up questions.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "168"
+              }
+            ],
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "mostSeats",
+            "name": "mostSeats",
+            "key": "mostSeats",
+            "label": "Maximum seats",
+            "value": [
+              "12"
+            ],
+            "default": "12",
+            "help": "The maximum number of seats in a council.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seats",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "workers"
+            ],
+            "version": [
+              "2fc5fa43093de97a"
+            ]
+          },
+          "style": "default"
+        }
+      }
+    ],
+    "notice": {
+      "code": "done",
+      "said": "Saved: Voice messages",
+      "stays": false
+    }
+  }
+}

@@ -242,6 +242,27 @@ test("[BD71][BD61][BD62][BD65] Search messages finds words across the chats, as 
   expect(many.hits.map((h) => h.at)).toEqual([...many.hits.map((h) => h.at)].sort().reverse());
 }, SLOW);
 
+test("[BD71] Search messages finds Russian words in any case, ё as е and е as ё, in the C locale every Hub's database has, and shows the words it found", async () => {
+  const d = await demo();
+  expect((await d.sql`select datctype from pg_database where datname = current_database()` as { datctype: string }[])[0]!.datctype).toBe("C");
+  const { hits: [first] } = (await d.get("/chats/search?q=tomato%20tart")).json.page as ChatsSearchView;
+  const far = "Сначала другое слово. ".repeat(20);
+  await d.sql`update messages set text = ${`😀 ${far}ОТЧЁТ\nГОТОВ, осталось отправить. ${far}`}, answer = 'Ещё ЁЛКА и щётка' where id = ${first!.messageId}`;
+  const search = async (q: string) => ((await d.get(`/chats/search?q=${encodeURIComponent(q)}`)).json.page as ChatsSearchView).hits;
+  for (const q of ["отчёт", "ОТЧЁТ", "отчет", "ОТЧЕТ", "Отчёт готов"]) {
+    const hits = await search(q);
+    expect([q, hits.map((h) => h.messageId)]).toEqual([q, [first!.messageId]]);
+    expect(hits[0]!.snippet).toContain("ОТЧЁТ ГОТОВ, осталось отправить.");
+    // Around the match, cut at whole words on both sides.
+    expect(hits[0]!.snippet.length).toBeLessThan(200);
+    expect(hits[0]!.snippet).toMatch(/^(Сначала|другое|слово\.) .* (Сначала|другое|слово\.)$/);
+  }
+  // Found in the answer alone, its words are the ones shown.
+  for (const q of ["ёлка", "елка", "ЕЛКА", "ЩЕТКА", "еще"]) expect([q, (await search(q)).map((h) => h.snippet)]).toEqual([q, ["Ещё ЁЛКА и щётка"]]);
+  // No other letters are taken for one another.
+  expect(await search("ещо")).toEqual([]);
+}, SLOW);
+
 test("[BD73][BD69][BD64] a message's attachments: pictures drawn, other files a row, each served by its id under its own chat, a picture only when its bytes are one", async () => {
   const d = await demo();
   const recipes = await d.id("Recipes");
@@ -826,9 +847,9 @@ test("[BD43][VN04][VN20][VN23] each setting's control says what a program draws:
 
   // Every amount offers its default, and every value offered is one the setting takes; a count and a port offer none.
   for (const v of [chats, await tab("household")]) for (const i of all(v).filter((x) => x.kind === "number")) {
-    if (i.measure === "count" || i.key === "grafanaPort") { expect(i.suggestions).toBeUndefined(); continue; }
-    expect(i.suggestions!.map((s) => s.value)).toContain(i.default!);
-    for (const s of i.suggestions!) expect("value" in SETTINGS[settingOf(i.key!)].parse(s.value)).toBe(true);
+    if (!i.suggestions) { expect(i.measure).toBeUndefined(); continue; }
+    expect(i.suggestions.map((s) => s.value)).toContain(i.default!);
+    for (const s of i.suggestions) expect("value" in SETTINGS[settingOf(i.key!)].parse(s.value)).toBe(true);
   }
 
   // A wait before each new attempt, joined as they save; a wrong one names its own field, and a third is a row of its own.

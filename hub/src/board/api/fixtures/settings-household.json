@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "792766ac3eb690d0",
+    "version": "8459cf4fe4046f53",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "timeZone",
@@ -1856,7 +1856,7 @@
               "time"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -1866,7 +1866,7 @@
         "id": "settings:household:permissions",
         "title": "Auto-repair",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -1938,7 +1938,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 1,
             "max": 100
           },
@@ -2103,7 +2102,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 1,
             "max": 1000
           },
@@ -2155,7 +2153,7 @@
               "permissions"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2165,7 +2163,7 @@
         "id": "settings:household:housekeeping",
         "title": "Housekeeping",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "ownMessages",
@@ -2228,7 +2226,7 @@
               "housekeeping"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2238,7 +2236,7 @@
         "id": "settings:household:sync",
         "title": "Vault sync",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "syncInterval",
@@ -2352,7 +2350,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -2370,7 +2367,7 @@
               "sync"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2380,7 +2377,7 @@
         "id": "settings:household:providers",
         "title": "Providers",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "providerRetry",
@@ -2429,7 +2426,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 1,
             "max": 100
           },
@@ -2515,7 +2511,7 @@
               "providers"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2525,7 +2521,7 @@
         "id": "settings:household:checks",
         "title": "Health checks and logs",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "checkEvery",
@@ -2637,7 +2633,7 @@
               "checks"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2647,7 +2643,7 @@
         "id": "settings:household:joining",
         "title": "Machines",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -2758,7 +2754,7 @@
               "joining"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2768,7 +2764,7 @@
         "id": "settings:household:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "dashboards",
@@ -2909,7 +2905,7 @@
               "dashboards"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -2929,7 +2925,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "63940",
+          "value": "64705",
           "hint": "Network port used to reach Board."
         },
         {

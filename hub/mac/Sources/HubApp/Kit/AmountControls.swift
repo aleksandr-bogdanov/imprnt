@@ -1,9 +1,9 @@
 import HubKit
 import SwiftUI
 
-// The controls of a value that is measured, counted or told by the clock (BD43). One rule: how long or how much is a
-// menu of usual values ending with Custom, which opens a field under it; how many is a field with a stepper; a time of
-// day is the system's time field.
+// The controls of a value that is measured or told by the clock (BD43). One rule: how long or how much is a menu of
+// usual values ending with Custom, which opens a field under it; how many is ApplyRow's number with its stepper; a time
+// of day is the system's time field.
 
 /// How long or how much: the usual values in words, the value held now among them, and Custom.
 struct AmountRow<Label: View>: View {
@@ -87,25 +87,6 @@ struct ModesRow<Label: View>: View {
                 value: Binding(get: { Input.mode(of: value.wrappedValue).1 }, set: { value.wrappedValue = mode + " " + $0 })) {
         Text(verbatim: amount.label).foregroundStyle(.secondary)
       }
-    }
-  }
-}
-
-/// How many: a field with the system's stepper beside it, and what it counts.
-struct CountField: View {
-  let input: Input
-  let text: Binding<String>
-  let commit: () -> Void
-  let stepped: () -> Void
-
-  var body: some View {
-    HStack {
-      NumberField(label: input.label, prompt: input.placeholder, text: text, grouped: true, commit: commit)
-        .multilineTextAlignment(.trailing)
-        .frame(width: 60)
-      Stepper(value: Binding(get: { Double(text.wrappedValue) ?? 0 }, set: { text.wrappedValue = String(Int($0)); stepped() }),
-              in: (input.min ?? 0)...(input.max ?? 1_000_000)) { Text(verbatim: input.label) }
-      if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
     }
   }
 }

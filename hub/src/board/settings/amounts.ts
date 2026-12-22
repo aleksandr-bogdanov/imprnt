@@ -29,10 +29,9 @@ export const OFFERS: Partial<Record<SettingKey, readonly number[]>> = {
 export const ZERO: Partial<Record<SettingKey, LineKey>> = { deleteAfter: "keepForGood", pieceLength: "pieceWhole" };
 
 /** What a number measures, for a program that words it by its system, such as 60 minutes as 1 hour. */
-export type Measure = "seconds" | "minutes" | "hours" | "days" | "years" | "percent" | "count";
+export type Measure = "seconds" | "minutes" | "hours" | "days" | "years" | "percent";
 export const MEASURES: Partial<Record<WholeBad, Measure>> = {
   badSeconds: "seconds", badMinutes: "minutes", badHours: "hours", badDays: "days", badYears: "years", badPercent: "percent",
-  badTries: "count", badMessages: "count", badSeats: "count", badCopies: "count",
 };
 
 /** Compaction's ways, each with the one number it takes: its unit, what a pick of it starts with, and its usual values (CH49). */

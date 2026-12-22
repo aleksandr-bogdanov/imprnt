@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "cc448df6987ea7cf",
+    "version": "f117535ff0e58d3b",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -290,7 +290,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -459,7 +459,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -496,7 +496,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -1981,6 +1981,10 @@
                 {
                   "value": "openrouter",
                   "label": "openrouter"
+                },
+                {
+                  "value": "deepgram",
+                  "label": "deepgram"
                 }
               ]
             },
@@ -2120,7 +2124,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2222,7 +2226,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2255,7 +2259,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2292,7 +2296,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2586,7 +2590,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2676,7 +2680,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2709,7 +2713,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2746,7 +2750,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "cc448df6987ea7cf"
+                "f117535ff0e58d3b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2825,7 +2829,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "cc448df6987ea7cf"
+            "f117535ff0e58d3b"
           ],
           "person-label-1": [
             "Sam"
@@ -2846,7 +2850,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "cc448df6987ea7cf"
+      "version": "f117535ff0e58d3b"
     },
     "add": {
       "title": "Add preset",
@@ -3034,7 +3038,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3305,7 +3309,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3457,9 +3461,13 @@
                 "label": "API key",
                 "kind": "choice",
                 "value": [
-                  "openrouter"
+                  "deepgram"
                 ],
                 "choices": [
+                  {
+                    "value": "deepgram",
+                    "label": "deepgram key, not set yet"
+                  },
                   {
                     "value": "openrouter",
                     "label": "openrouter key, added 2026-11-22"
@@ -3512,7 +3520,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -5025,6 +5033,10 @@
                     "label": "openrouter key, added 2026-11-22"
                   },
                   {
+                    "value": "deepgram",
+                    "label": "deepgram key, not set yet"
+                  },
+                  {
                     "value": "",
                     "label": "Paste a new key"
                   }
@@ -5072,7 +5084,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "cc448df6987ea7cf"
+                  "f117535ff0e58d3b"
                 ],
                 "person-label-1": [
                   "Sam"

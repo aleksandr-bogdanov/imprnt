@@ -6,9 +6,9 @@ import SwiftUI
 //   Section { ForEach(form.inputs) { ApplyRow(model: model, form: form, input: $0) } }
 //
 // - A choice (switch, picker, segments) applies when picked; a typed value applies on Return or when the field is
-//   left, as a Mac field commits its edit. A number is typed in the system's number format; how long or how much is
-//   picked from its usual values, how many has a stepper (AmountControls). What a stepper or the time field changes
-//   applies once it rests, since each click or digit is not the value meant.
+//   left, as a Mac field commits its edit. A number is typed in the system's number format, its unit after it, with
+//   the Mac's stepper; how long or how much is picked from its usual values instead (AmountControls). What a stepper
+//   or the time field changes applies once it rests, since each click or digit is not the value meant.
 // - Each apply sends the whole form, this one change and every other input as the Board has it, with the version it
 //   was read with (Drafts.submit(_:only:)), so the Board reads no absent switch as off and a value typed elsewhere in
 //   the form and not applied stays unsent. Once taken, only this input's draft goes.
@@ -93,13 +93,10 @@ struct ApplyRow: View {
 
   // MARK: - The control, by the input's kind
 
-  /// The setting's name, its unit under it, with a small spinner beside it while it applies.
+  /// The setting's name, with a small spinner beside it while it applies.
   private func label(busy: Bool) -> some View {
     HStack(spacing: 6) {
-      VStack(alignment: .leading) {
-        Text(verbatim: input.label)
-        if input.kind == .number, input.measure == nil, let unit = input.unit { Text(verbatim: unit).font(.caption).foregroundStyle(.secondary) }
-      }
+      Text(verbatim: input.label)
       if busy { ProgressView().controlSize(.small) }
     }
   }
@@ -214,6 +211,12 @@ struct ApplyRow: View {
     Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; send() })
   }
 
+  /// A number as the stepper moves it, from the value it follows while it has none of its own. Kept as typed, and sent
+  /// once the stepper rests.
+  private var number: Binding<Double> {
+    Binding(get: { Double(text.wrappedValue) ?? input.placeholder.flatMap { Double($0) } ?? input.min ?? 0 }, set: { text.wrappedValue = String(Int64($0)); sendOnceResting() })
+  }
+
   /// A pick: kept as typed, then sent at once.
   private var picked: Binding<String> {
     Binding(get: { text.wrappedValue }, set: { value in
@@ -236,11 +239,17 @@ struct ApplyRow: View {
       Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
         .pickerStyle(.segmented)
         .fixedSize()
-    case .number where input.measure == "count":
-      CountField(input: input, text: text, commit: send, stepped: sendOnceResting)
     case .number:
-      // A number with nothing it measures, as a port, is a name: its digits are never grouped.
-      NumberField(label: input.label, prompt: input.placeholder, text: text, grouped: input.unit != nil, commit: send)
+      // The unit and the stepper stand where a pop-up has its value's end and its arrows, so the rows line up. A number
+      // with no unit, as a port, is a name: its digits are never grouped and nothing steps it.
+      HStack(spacing: 4) {
+        NumberField(label: input.label, prompt: input.placeholder, text: text, grouped: input.unit != nil, commit: send)
+        if let unit = input.unit {
+          Text(verbatim: unit == Lines.unitMinutes ? Lines.macUnitMinutes : unit).foregroundStyle(.secondary)
+          Stepper(value: number, in: (input.min ?? 0)...(input.max ?? .greatestFiniteMagnitude)) { Text(verbatim: input.label) }
+            .padding(.leading, 12)
+        }
+      }
     case .time:
       TimeField(label: input.label, text: Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; sendOnceResting() }))
     case .checks:

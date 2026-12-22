@@ -117,7 +117,7 @@ private struct SettingsForm: View {
             ForEach(part.rows) { row in
               Group {
                 if row.form.id == "settings:chats:agent" {
-                  PresetRow(model: row.model, form: row.form, input: row.input)
+                  PresetMenuRow(model: row.model, form: row.form, input: row.input)
                 } else {
                   ApplyRow(model: row.model, form: row.form, input: row.input)
                 }

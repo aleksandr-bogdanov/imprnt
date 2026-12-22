@@ -17,30 +17,37 @@ export interface Found { query: string; hits: SearchHit[]; more: boolean }
 /** The words typed, as searched: one line, its spaces as typed between words. */
 export const searchQuery = (q: string | null): string => (q ?? "").replace(/\s+/g, " ").trim();
 
-/** The words around the first match, cut at whole words, so a match reads in its place. */
-export function snippetOf(text: string, query: string, before = 60, after = 120): string {
-  const flat = text.replace(/\s+/g, " ").trim();
-  const at = Math.max(0, flat.toLowerCase().indexOf(query.toLowerCase()));
-  const start = at <= before ? 0 : flat.indexOf(" ", at - before) + 1;
-  const end = flat.length - at - query.length <= after ? flat.length : flat.lastIndexOf(" ", at + query.length + after);
-  return flat.slice(start, end > at ? end : flat.length);
+/** The words around a match, cut at whole words, so it reads in its place: `at` is where it starts and `length` how long it is, in characters as the database counts them. */
+export function snippetOf(text: string, at: number, length: number, before = 60, after = 120): string {
+  const chars = [...text];
+  const last = at + length;
+  // A word too long to end near the match, such as a link, is cut inside itself, never the match.
+  const open = chars.indexOf(" ", at - before) + 1, close = chars.lastIndexOf(" ", last + after);
+  const start = at <= before ? 0 : open > 0 && open <= at ? open : at - before;
+  const end = chars.length - last <= after ? chars.length : close >= last ? close : last + after;
+  return chars.slice(start, end).join("");
 }
 
 export async function searchMessages(sql: SQL, q: string | null): Promise<Found> {
   const query = searchQuery(q);
   if (!query) return { query, hits: [], more: false };
-  // The words as LIKE reads them: its own marks taken as they are.
-  const like = `%${query.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-  const rows = await sql`select m.id, m.chat, c.name, p.name as person, m.received_at as at, m.text, m.answer
+  // The one rule for what matches: letters in any case, and ё as е. The collation is named because the Hub's database
+  // is made with the C locale, whose own lower and ilike know no letters but a to z. The database also says where the
+  // match is, so the words shown are the ones it found.
+  const fold = (words: SQL.Query<unknown>) => sql`replace(lower(${words} collate "und-x-icu"), 'ё', 'е')`;
+  const flat = (words: SQL.Query<unknown>) => sql`btrim(regexp_replace(${words}, '\\s+', ' ', 'g'))`;
+  const rows = await sql`select m.id, m.chat, c.name, p.name as person, m.received_at as at, w.words, w.place
                          from messages m left join messages o on o.id = m.carry_of join chats c on c.id = m.chat join people p on p.id = c.person
+                         cross join lateral (
+                           select f.words, s.place
+                           from (values (1, ${flat(sql`m.text`)}), (2, ${flat(sql`m.answer`)})) f(part, words)
+                           cross join lateral strpos(${fold(sql`f.words`)}, ${fold(sql`${query}::text`)}) s(place)
+                           where s.place > 0 order by f.part limit 1) w
                          where m.moved_at is null and m.kind != 'replied' and reached(coalesce(o.kind, m.kind), coalesce(o.id, m.id))
-                           and (m.text ilike ${like} or m.answer ilike ${like})
                          order by m.received_at desc, m.id desc limit ${SEARCH_MOST + 1}` as
-    { id: number; chat: number; name: string; person: string; at: Date; text: string; answer: string | null }[];
-  const hits = rows.slice(0, SEARCH_MOST).map((r) => {
-    const inText = r.text.toLowerCase().includes(query.toLowerCase()) || !r.answer;
-    return { message: Number(r.id), chat: Number(r.chat), name: r.name, person: r.person, at: new Date(r.at), snippet: snippetOf(inText ? r.text : r.answer!, query) };
-  });
+    { id: number; chat: number; name: string; person: string; at: Date; words: string; place: number }[];
+  const hits = rows.slice(0, SEARCH_MOST).map((r) => ({ message: Number(r.id), chat: Number(r.chat), name: r.name, person: r.person, at: new Date(r.at),
+    snippet: snippetOf(r.words, r.place - 1, [...query].length) }));
   return { query, hits, more: rows.length > SEARCH_MOST };
 }
 

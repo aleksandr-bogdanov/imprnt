@@ -57,7 +57,7 @@ export interface Input {
   choices?: { value: string; label: string; confirm?: string }[];
   /** Offered; any value may be typed. */
   suggestions?: { value: string; label?: string }[];
-  /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu; a count has a stepper. */
+  /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu. */
   measure?: Measure;
   modes?: { value: string; label: string; amount?: { label: string; unit: string; measure?: Measure; min: number; max?: number; start: number; suggestions: { value: string }[] } }[];
   /** The input does something only while another of its form holds one of these values, and shows only then. */

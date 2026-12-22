@@ -49,8 +49,8 @@ struct ConversationPlace {
 struct Conversation: NSViewRepresentable {
   let model: PageModel
   let messages: [Message]
-  /// A message to bring into view, read here so a new one draws the view again.
-  let reveal: String?
+  /// A search's match to bring into view, read here so a new one draws the view again.
+  let reveal: Reveal?
   let handle: ConversationHandle
 
   func makeNSView(context: Context) -> NSScrollView {
@@ -144,7 +144,7 @@ struct Conversation: NSViewRepresentable {
       if let picture = cell as? PictureCell { AppModel.shared.attachments.open(picture.file) }
     }
 
-    func show(_ model: PageModel, messages: [Message], reveal: String?) {
+    func show(_ model: PageModel, messages: [Message], reveal: Reveal?) {
       guard let text, let storage = text.textStorage else { return }
       let next = Transcript.segments(messages)
       byID = Dictionary(messages.map { ($0.id, $0) }, uniquingKeysWith: { _, b in b })
@@ -252,12 +252,19 @@ struct Conversation: NSViewRepresentable {
       scroll(toCharacter: place.top, offset: place.offset)
     }
 
-    /// Show in Conversation: the message in view, marked as the Mac marks a found word.
-    private func bring(_ id: String) {
-      guard let text, let i = segments.firstIndex(where: { $0.message.id == id }) else { return }
-      let range = NSRange(location: lengths[..<i].reduce(0, +), length: lengths[i])
-      text.scrollRangeToVisible(range)
-      text.showFindIndicator(for: NSRange(location: range.location, length: min(range.length, 200)))
+    /// A search's match in view, its words marked as the Mac marks a found word. Words the drawing broke up, as by a
+    /// link's address left out, mark the start of their message.
+    private func bring(_ match: Reveal) {
+      guard let text, let storage = text.textStorage, let i = segments.firstIndex(where: { $0.message.id == match.message }) else { return }
+      let whole = NSRange(location: lengths[..<i].reduce(0, +), length: lengths[i])
+      var found = NSRange(location: whole.location, length: min(whole.length, 200))
+      storage.enumerateAttribute(.hubWords, in: whole) { said, range, stop in
+        guard said != nil, let at = FoundWords.range(of: match.words, in: (storage.string as NSString).substring(with: range)) else { return }
+        found = NSRange(location: range.location + at.location, length: at.length)
+        stop.pointee = true
+      }
+      text.scrollRangeToVisible(found)
+      text.showFindIndicator(for: found)
       Task { @MainActor [weak model] in model?.reveal = nil }
     }
 
@@ -335,6 +342,8 @@ final class ConversationText: NSTextView {
 extension NSAttributedString.Key {
   /// The message a stretch of the conversation belongs to, by its id.
   static let hubMessage = NSAttributedString.Key("hub.message")
+  /// What a person or the chat said, apart from the names and times around it: where a search's words are looked for.
+  static let hubWords = NSAttributedString.Key("hub.words")
   /// A picture's file name, which a copy holds in its place.
   static let hubFileName = NSAttributedString.Key("hub.fileName")
 }
@@ -403,6 +412,7 @@ extension NSAttributedString.Key {
         out.append(inline(part.text, color: color, paragraph: paragraph(after: 4, blocks: blocks)))
       }
     }
+    out.addAttribute(.hubWords, value: true, range: NSRange(location: 0, length: out.length))
     return out
   }
 

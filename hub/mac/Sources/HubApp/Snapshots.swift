@@ -184,8 +184,8 @@ import SwiftUI
       }
       shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
       // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 5200, defaults: ["hubSettings.advanced": true]))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1900, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -205,6 +205,8 @@ import SwiftUI
         let split = await checkSplit()
         // A developer check, so it reports in key=value form rather than in the catalog's words.
         print(split.map { "split=failed " + $0 } ?? "split=ok")
+        let search = if case .search(let found) = try page("chats-search") { await checkSearch(found) } else { String?.some("fixture") }
+        print(search.map { "search=failed " + $0 } ?? "search=ok")
         let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
         for shot in shots where only?.contains(where: shot.name.hasPrefix) ?? true {
           for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -212,7 +214,7 @@ import SwiftUI
           }
         }
         print(out.path)
-        if split != nil { exit(1) }
+        if split != nil || search != nil { exit(1) }
         NSApp.terminate(nil)
       }
     } catch {
@@ -240,7 +242,9 @@ import SwiftUI
     hosting.sceneBridgingOptions = [.toolbars, .title]
     // A sheet is drawn as the sheet it is, at the size it takes; a page in the window's.
     let size = shot.sheet ? hosting.fittingSize : NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+    // A titled window is never taller than the screen, so a longer page is drawn with no title bar.
+    let bare = shot.sheet || size.height > 2000
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: bare ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: appearance)
@@ -303,6 +307,47 @@ extension Snapshots {
   }
 }
 
+extension Snapshots {
+  /// A search of the messages typed letter by letter in a live window, pausing until its results land: the field keeps
+  /// the keyboard and every letter while the list, the wait and the results take each other's place. Then a
+  /// result picked shows its chat. What went wrong, or nil.
+  static func checkSearch(_ found: ChatsSearchView) async -> String? {
+    let app = AppModel.shared
+    app.place = .chats; app.chat = nil; app.chatsQuery = ""; app.chatsScope = .messages
+    let hosting = NSHostingView(rootView: MainWindow().environment(app))
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
+    window.isReleasedWhenClosed = false
+    window.contentView = hosting
+    window.setContentSize(size)
+    window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
+    window.orderFrontRegardless()
+    defer { window.close(); app.chat = nil; app.chatsQuery = ""; app.chatsScope = .chats }
+    func settle(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
+    func views<V: NSView>(_ kind: V.Type, in view: NSView) -> [V] { (view as? V).map { [$0] } ?? view.subviews.flatMap { views(kind, in: $0) } }
+    await settle(1000)
+    guard let field = views(NSSearchField.self, in: hosting).first else { return "field=none" }
+    window.makeFirstResponder(field)
+    var typed = ""
+    for part in ["st", "ore", "-cupboard"] {
+      for letter in part {
+        typed.append(letter)
+        (window.firstResponder as? NSTextView)?.insertText(String(letter), replacementRange: NSRange(location: NSNotFound, length: 0))
+        await settle(60)
+        if field.window == nil || field.currentEditor() == nil || app.chatsQuery != typed { return "typing=\(typed) query=\(app.chatsQuery) keyboard=\(type(of: window.firstResponder))" }
+      }
+      await settle(500)
+      app.page(MessageSearch.path(typed)).show(.search(found))
+      await settle(500)
+      if field.window == nil || field.currentEditor() == nil || field.stringValue != typed { return "landed=\(typed) keyboard=\(type(of: window.firstResponder))" }
+    }
+    guard let list = views(NSTableView.self, in: hosting).max(by: { $0.numberOfRows < $1.numberOfRows }), let hit = found.hits.max(by: { $0.at < $1.at }) else { return "results=none" }
+    // Picked as a click picks it, by the table itself: a mouse press is not delivered to a list off every screen.
+    list.selectRowIndexes([(0..<list.numberOfRows).first { list.rect(ofRow: $0).height > 40 } ?? 0], byExtendingSelection: false)
+    await settle(800)
+    return app.chat == hit.chatId ? nil : "picked=\(hit.chatId) shown=\(app.chat.map(String.init) ?? "none")"
+  }
+}
+
 /// The window as the window server composed it: a view's own drawing leaves out what SwiftUI hands straight to layers,
 /// such as lists and the sidebar. Looked up by name because the call is marked old in macOS 14 while the newer one asks
 /// for screen recording; for the app's own windows this one needs no permission.
@@ -339,7 +384,7 @@ private struct KitSample: View {
         TableColumn(Lines.navChats, value: \.name).customizationID("chat")
         TableColumn(Lines.macState) { Text(verbatim: $0.status?.line ?? "") }.customizationID("state")
         TableColumn(Lines.macColEngine, value: \.engine).customizationID("engine").defaultVisibility(.hidden)
-        TableColumn(Lines.macCame, value: \.last?.at, comparator: EmptyLast<String>()) { row in
+        TableColumn(Lines.chatsColLast, value: \.last?.at, comparator: EmptyLast<String>()) { row in
           Text(verbatim: row.last.map { app.formats.time($0.at) } ?? "").help(row.last.map { app.formats.full($0.at) } ?? "")
         }
         .customizationID("last")

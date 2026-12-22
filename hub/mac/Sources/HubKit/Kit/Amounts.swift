@@ -21,6 +21,8 @@ public enum Amounts {
     f.zeroFormattingBehavior = .dropAll
     var c = Calendar(identifier: .gregorian)
     c.locale = Locale(identifier: "en_GB")
+    // In a zone whose clocks change, 90 days would come to an hour more or less.
+    c.timeZone = TimeZone(secondsFromGMT: 0)!
     f.calendar = c
     return string(f)
   }

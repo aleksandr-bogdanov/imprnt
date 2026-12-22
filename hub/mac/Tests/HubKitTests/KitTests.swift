@@ -31,6 +31,18 @@ import Testing
     #expect(f.day("2025-12-12") == "Fri, 12 Dec 2025")
   }
 
+  /// The Board's own rule (BD71): any case, ё as е and е as ё, and no other letters for one another.
+  @Test func foundWordsMatchAsTheBoardDoes() {
+    for words in ["отчёт", "ОТЧЁТ", "отчет", "ОТЧЕТ"] {
+      for text in ["😀 Мой Отчёт готов", "😀 Мой ОТЧЕТ готов"] {
+        let at = FoundWords.range(of: words, in: text)
+        #expect(at.map { (text as NSString).substring(with: $0).count } == 5 && at?.location == 7)
+      }
+    }
+    #expect(FoundWords.found("отчёт готов", in: "Отчет\nготов"))
+    #expect(!FoundWords.found("май", in: "маи") && !FoundWords.found("50%", in: "50 percent") && !FoundWords.found(" ", in: "a b"))
+  }
+
   @Test func durationsAndAmounts() {
     #expect(Formats.duration(240) == "4 min")
     #expect(Formats.duration(25) == Lines.macUnderMinute)
@@ -50,6 +62,36 @@ import Testing
   }
 
   struct Row: Equatable { var name: String; var last: String? }
+
+  /// How long and how much read as a person says them, numbers in the Mac's own format.
+  @Test func amountsReadInWords() throws {
+    let us = Locale(identifier: "en_US"), german = Locale(identifier: "de_DE")
+    let words = { (v: String, measure: String?, unit: String?) in Amounts.words(v, measure: measure, unit: unit, locale: us) }
+    #expect(words("60", "minutes", "minutes") == "1 hour" && words("45", "minutes", nil) == "45 minutes" && words("1440", "minutes", nil) == "1 day")
+    #expect(words("90", "minutes", nil) == "1 hour, 30 minutes" && words("30", "seconds", nil) == "30 seconds" && words("48", "hours", nil) == "2 days")
+    #expect(words("90", "days", nil) == "90 days" && words("2", "years", nil) == "2 years" && words("80", "percent", nil) == "80%")
+    #expect(words("200000", nil, "tokens") == "200,000 tokens")
+    #expect(Amounts.words("200000", measure: nil, unit: "tokens", locale: german) == "200.000 tokens")
+    #expect(words("soon", "minutes", nil) == "soon")
+  }
+
+  /// A setting's controls as the Board sends them: compaction's ways, a row that waits for another, a missing key.
+  @Test func settingsSayTheirControls() throws {
+    guard case .settings(let v) = try Fixtures.page("press-settings-voice") else { Issue.record("not settings"); return }
+    let voice = try #require(v.groups.first { $0.id == "settings:chats:voice" }), history = try #require(v.groups.first { $0.id == "settings:chats:history" })
+    let input = { (form: BoardForm, name: String) throws in try #require(form.inputs.first { $0.name == name }) }
+    #expect(try input(voice, "recognizer").note?.set?.submit?.path == "/secrets/set")
+    let model = try input(voice, "recognizerModel")
+    #expect(voice.asks(model))
+    #expect(!voice.asks(model, now: { _ in ["parakeet"] }))
+    #expect(!history.asks(try input(history, "chatHistoryDays")))
+    let compaction = try input(history, "compaction")
+    #expect(compaction.kind == .modes && Input.mode(of: "size 200000") == ("size", "200000") && Input.mode(of: "off") == ("off", ""))
+    #expect(compaction.worded("quiet 120").hasSuffix(", 2 hours") && compaction.worded("off") == compaction.modes.first?.label)
+    #expect(try input(voice, "deleteAfter").worded("0") == "Keep forever")
+    let harvest = try #require(v.groups.first { $0.id == "settings:chats:harvest" })
+    #expect(try input(harvest, "harvestTime").kind == .time)
+  }
 
   @Test func emptyValuesSortLastBothWays() {
     let rows = [Row(name: "a", last: "2026-12-01"), Row(name: "b", last: nil), Row(name: "c", last: "2026-12-12")]

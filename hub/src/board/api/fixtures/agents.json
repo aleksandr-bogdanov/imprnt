@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "792766ac3eb690d0",
+    "version": "8459cf4fe4046f53",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -291,7 +291,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -460,7 +460,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -497,7 +497,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -2121,7 +2121,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -2223,7 +2223,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2256,7 +2256,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2293,7 +2293,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -2587,7 +2587,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -2677,7 +2677,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2710,7 +2710,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2747,7 +2747,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "792766ac3eb690d0"
+                "8459cf4fe4046f53"
               ],
               "person-label-1": [
                 "Sam"
@@ -2826,7 +2826,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "792766ac3eb690d0"
+            "8459cf4fe4046f53"
           ],
           "person-label-1": [
             "Sam"
@@ -2847,7 +2847,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "792766ac3eb690d0"
+      "version": "8459cf4fe4046f53"
     },
     "add": {
       "title": "Add preset",
@@ -3035,7 +3035,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3306,7 +3306,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3513,7 +3513,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -5073,7 +5073,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "792766ac3eb690d0"
+                  "8459cf4fe4046f53"
                 ],
                 "person-label-1": [
                   "Sam"

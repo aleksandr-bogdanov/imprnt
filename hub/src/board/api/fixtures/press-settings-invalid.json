@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "792766ac3eb690d0",
+    "version": "8459cf4fe4046f53",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Agent",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "preset",
@@ -48,7 +48,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,7 +73,7 @@
         "id": "settings:chats:activity",
         "title": "Activity",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -133,7 +133,7 @@
               "activity"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -143,7 +143,7 @@
         "id": "settings:chats:harvest",
         "title": "Vault",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "harvestMode",
@@ -301,7 +301,7 @@
               "harvest"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -311,7 +311,7 @@
         "id": "settings:chats:card",
         "title": "Progress in chat",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "whileWorking",
@@ -477,7 +477,7 @@
               "card"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -487,7 +487,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "compaction",
@@ -699,7 +699,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
-            "measure": "count",
             "min": 0,
             "max": 1000
           },
@@ -828,7 +827,7 @@
               "history"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -838,7 +837,7 @@
         "id": "settings:chats:voice",
         "title": "Voice and photos",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "recognizer",
@@ -1138,7 +1137,7 @@
               "voice"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -1148,7 +1147,7 @@
         "id": "settings:chats:reading",
         "title": "Reading messages",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "fileWait",
@@ -1386,7 +1385,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -1404,7 +1402,7 @@
               "reading"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -1414,7 +1412,7 @@
         "id": "settings:chats:cutoff",
         "title": "Incomplete replies",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -1429,7 +1427,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
-            "measure": "count",
             "min": 0,
             "max": 10
           },
@@ -1478,7 +1475,7 @@
               "cutoff"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -1488,7 +1485,7 @@
         "id": "settings:chats:between",
         "title": "Messages between chats",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "hopLimit",
@@ -1503,7 +1500,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
-            "measure": "count",
             "min": 1,
             "max": 100
           },
@@ -1520,7 +1516,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
-            "measure": "count",
             "min": 1,
             "max": 1000
           },
@@ -1571,7 +1566,7 @@
               "between"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
@@ -1581,7 +1576,7 @@
         "id": "settings:chats:workers",
         "title": "Workers and councils",
         "apply": true,
-        "version": "792766ac3eb690d0",
+        "version": "8459cf4fe4046f53",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -1766,7 +1761,6 @@
             "advanced": true,
             "kind": "number",
             "unit": "seats",
-            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -1784,7 +1778,7 @@
               "workers"
             ],
             "version": [
-              "792766ac3eb690d0"
+              "8459cf4fe4046f53"
             ]
           },
           "style": "default"
