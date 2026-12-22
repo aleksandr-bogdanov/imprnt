@@ -124,7 +124,7 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Machine out of touch ⚠️ | {machine} is off or offline. I answer once  {machine} is back Button **Withdraw** ⚠️ | `MS24` `MS32` |
 | Session starting again 🔲 | this chat is not running on {machine} now, and the Hub there is starting it again. Your message is kept. | `MS10` |
 | Card, withdrawn ✅ | **Withdrawn.** The agent will not see this message. | `MS32` |
-| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | reasoning effort {effort} is not supported by {model}. {fix} Your message is kept. ({fix}: Choose one of {efforts} on the Board. · Choose Default (none) on the Board. · Change the preset's effort in Settings > Agent presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |
+| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Choose one of {efforts} on the Board. · Choose Default (none) on the Board. · Change the preset's effort in Settings > Agent presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |
 | Login refused, a plan ([`LG`](208-logins-and-usage.md)) | signed out. Sign in again on the Board | `MS15` `MS25` |
 | Key refused, a key ([`LG`](208-logins-and-usage.md)) | the provider refused the key. Set it again on the Board | `MS15` `MS25` |
 | Plan used up ([`LG`](208-logins-and-usage.md)) | the plan is used up until {date} | `MS15` `MS25` |

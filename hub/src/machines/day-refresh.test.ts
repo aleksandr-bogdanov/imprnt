@@ -150,7 +150,7 @@ for (const platform of ["darwin", "linux"] as const) for (const refused of [fals
   expect(version).toBe("1.2.0");
   expect(packages).toHaveLength(1);
   expect(fake.writes).toHaveLength(0);
-  expect(said.filter(l => l.includes("Charts need Docker"))).toHaveLength(1);
+  expect(said.filter(l => l.includes("Charts require Docker"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
   expect(asked.some(q => q.includes("Install it?"))).toBe(false);
@@ -199,7 +199,7 @@ for (const platform of ["darwin", "linux"] as const) test(`[IH29][IH34][GF23] Up
   expect(packages).toHaveLength(1);
   expect(fake.writes).toHaveLength(0);
   expect(docker.state().running).toBe(false);
-  expect(said.filter(l => l.includes(platform === "darwin" ? "Charts will return after someone signs in" : "Start Docker"))).toHaveLength(1);
+  expect(said.filter(l => l.includes(platform === "darwin" ? "Charts will return once someone signs in" : "Start Docker"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
   const { grafanaObserver } = await import("../grafana/observe.ts");
@@ -256,7 +256,7 @@ test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the U
   const code = await install({ ...t, platform: "darwin", hub: { bun: process.execPath, cli: CLI }, say: (...s) => said.push(...s), ask: async () => null }, "grafana", false, true);
   expect(code).toBe(0);
   expect(fake.writes).toHaveLength(1);
-  expect(said.join(" ")).toContain("Charts will return after someone signs in");
+  expect(said.join(" ")).toContain("Charts will return once someone signs in");
 }, 60_000);
 
 // Every Grafana or Docker state short of an interruption leaves an Update successful, with one line for its cause and
@@ -267,7 +267,7 @@ const grafanaStates = {
   "taken on macOS": { platform: "darwin", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
   address: { platform: "linux", said: "is not this machine's Tailscale address, so Grafana was not started", kind: "grafana-address" },
   "login item": { platform: "darwin", said: "Docker Desktop login item the Hub did not make", kind: null },
-  "not responding": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
+  "not answering": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
   "failed run": { platform: "linux", said: "Docker could not start Grafana's containers", kind: "repairGrafanaGone" },
   "API error": { platform: "linux", said: WAITS, kind: "repairGrafanaDashboards" },
   "no API connection": { platform: "linux", said: WAITS, kind: "repairGrafanaGone" },
@@ -284,7 +284,7 @@ for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37
     mkdirSync(agents, { recursive: true });
     writeFileSync(join(agents, "imprnt.hub.docker-desktop.plist"), "<plist>an earlier release's agent</plist>\n");
   }
-  if (state === "not responding") fake.up = false;
+  if (state === "not answering") fake.up = false;
   // A release with a new Grafana program replaces the container, which then cannot be pulled or stops at once.
   if (state === "failed run" || state === "no API connection") docker.change(s => {
     s.containers.find(x => x.name === "imprnt.hub.grafana")!.image = "grafana/grafana-oss:old";

@@ -67,7 +67,7 @@ test("[LG10][LG03][LG04] a provider's page lists every machine that can hold its
   const { h, b, general } = await setUp(CODEX);
   setting(h, { logins: [{ engine: "codex", machines: [h.t.machine, "attic"] }] });
   const page = await b.get("/providers/codex");
-  expect(page.text).toContain(`${h.t.machine}: Sign in`);
+  expect(page.text).toContain(`${h.t.machine}: Signed out`);
   // A machine out of touch offers Log in too: the login waits for it, and the row says it is offline.
   expect(page.text).toContain("attic: Not checked: machine offline Sign in Chats");
   // Only a machine and login the page lists can be pressed for: nothing typed names a folder of its own.
@@ -153,7 +153,7 @@ test("[LG41][LG04] a Claude login's account is the email of its status object, r
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=def", then: "finish" }, projectsDirectory: "/srv/sam@example.test/projects" });
   await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[1]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not checked yet · Account unknown Change`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not checked yet · Unknown account Change`);
 }, SLOW);
 
 test("[LG06] Cancel pressed while a finished login's account is read ends that status too: nothing of it keeps running and nothing is kept", async () => {
@@ -182,7 +182,7 @@ test("[LG41] Codex's login status names no account: its plan login reads account
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "finish" }, account: "mara@example.test" });
   await b.post("/providers/codex/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[0]?.state === "done")).toBe(true);
-  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Not checked yet · Account unknown Change`);
+  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Not checked yet · Unknown account Change`);
 }, SLOW);
 
 test("[LG06] Cancel stops a login on its way: its process group ends and nothing of it is kept", async () => {
@@ -198,7 +198,7 @@ test("[LG06] Cancel stops a login on its way: its process group ends and nothing
   expect((await loginRows(h)).map((r) => [r.link, r.code])).toEqual([[null, null]]);
   expect(await gone(h.t.engines.dir)).toEqual([]);
   expect(existsSync(join(engineHome(h.t.home, "codex", HOUSEHOLD_LOGIN), "auth.json"))).toBe(false);
-  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Sign in`);
+  expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Signed out`);
   // A login asked of a machine that is off ends at Cancel, though that machine never started it.
   setting(h, { logins: [{ engine: "codex", machines: [h.t.machine, "attic"] }] });
   await b.post("/providers/codex/login", { machine: "attic", login: "household" });
@@ -243,7 +243,7 @@ test("[LG26] a login link is shown only when it points to the provider's own sit
   await h.run(3);
   expect((await lines(h, general)).filter((l) => l.includes("login"))).toEqual([]);
   const failedPage = await b.get("/providers/codex");
-  expect(failedPage.text).toContain("Sign-in failed: the account pointed to auth.openai.example.com");
+  expect(failedPage.text).toContain("Sign-in failed: the sign-in link pointed to auth.openai.example.com");
   expect(failedPage.html).not.toContain('href="https://auth.openai.example.com');
 }, SLOW);
 
@@ -334,7 +334,7 @@ test("[LG06] a Cancel accepted before the login ended wins: a command that finis
   expect(await h.sql`select * from logins where machine = 'attic'`).toEqual([]);
 }, SLOW);
 
-test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's store, listed and never in the database; one pasted again before it is handed on is the one the login gets; it goes once taken, and with a account cancelled or expired", async () => {
+test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's store, listed and never in the database; one pasted again before it is handed on is the one the login gets; it goes once taken, and with a login cancelled or expired", async () => {
   const { h, b } = await setUp(OPUS);
   await h.stop();
   const d = { sql: h.sql, clock: h.t.clock, machine: h.t.machine, home: h.t.home, programs: h.t.programs };
@@ -370,7 +370,7 @@ test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's 
   await b.post("/providers/claude-code/cancel", { id: String(row.id) });
   expect([existsSync(file), (await listed(name)).length]).toEqual([false, 0]);
   const afterCancel = madeUp("code-");
-  expect((await b.post("/providers/claude-code/code", { id: String(row.id), code: afterCancel })).text).toContain("has ended");
+  expect((await b.post("/providers/claude-code/code", { id: String(row.id), code: afterCancel })).text).toContain("Sign-in expired");
   expect(existsSync(file)).toBe(false);
   // One pasted for a login whose link ran out goes at the main machine's next pass, its own machine never asked; and
   // neither a paste nor a take is accepted for it then.
@@ -384,7 +384,7 @@ test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's 
   expect(sent2.length).toBe(0);
   await endedCodes(h.sql, h.t.home, h.t.clock.now());
   expect([existsSync(late.file), (await listed(late.name)).length]).toEqual([false, 0]);
-  expect((await b.post("/providers/claude-code/code", { id: String(late.row.id), code: madeUp("code-") })).text).toContain("has ended");
+  expect((await b.post("/providers/claude-code/code", { id: String(late.row.id), code: madeUp("code-") })).text).toContain("Sign-in expired");
   expect(existsSync(late.file)).toBe(false);
   for (const v of [third, fourth, afterCancel]) expect(await copiesOf(h.t.root, [h.t.home], h.sql, v)).toEqual([]);
 }, SLOW);
@@ -475,7 +475,7 @@ test("[X42][LG06] Cancel refuses a linked login home without signing out an exte
   expect((await b.get("/providers/claude-code")).text).toContain("Could not cancel sign-in: the Claude Code sign-out did not finish. You may still be signed in");
 }, SLOW);
 
-test("[LG06] a login with no executable ends and Cancel cannot block the next account", async () => {
+test("[LG06] a login with no executable ends and Cancel cannot block the next login", async () => {
   const { h, b } = await setUp(OPUS);
   await h.stop();
   const at = engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN);
@@ -496,7 +496,7 @@ test("[LG06] a login with no executable ends and Cancel cannot block the next ac
 }, SLOW);
 
 
-test("[LG06][X05] failed sign-out ends Cancel with a visible reason and permits a subsequent account", async () => {
+test("[LG06][X05] failed sign-out ends Cancel with a visible reason and permits a subsequent login", async () => {
   const { h, b } = await setUp(CODEX);
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
   onDone(async () => { endLogins(h.t.home); await gone(h.t.engines.dir); });

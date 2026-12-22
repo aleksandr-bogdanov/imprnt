@@ -85,7 +85,7 @@ test("[SY07] a folder at a vault's place that holds another repository is never 
   expect(sh(stranger, "remote")).toBe("hub\n");
   expect(read(r.vault(mara), "wiki/life/diary.md")).toBeNull();
   expect(sh(r.vault(sam), "log", "--format=%s")).not.toContain("another history");
-  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonOther")} The sync tries again by itself, and this warning goes once a sync works.`);
+  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonOther")} Syncing retries automatically, and this warning clears once it succeeds.`);
 }, SLOW);
 
 releaseTest("[SY16] the sync never runs a program a vault's own git settings name: a vault whose settings name one is refused with that reason, and a hook never runs", async () => {
@@ -111,7 +111,7 @@ releaseTest("[SY16] the sync never runs a program a vault's own git settings nam
   expect(read(r.vault(sam), "wiki/life/boat.md")).toBe("# Boat\n");
   expect(existsSync(ran)).toBe(false);
   for (const hook of ["pre-commit", "post-commit", "post-merge", "pre-push", "reference-transaction"]) expect(existsSync(`${ran}-${hook}`)).toBe(false);
-  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonProgram")} The sync tries again by itself, and this warning goes once a sync works.`);
+  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonProgram")} Syncing retries automatically, and this warning clears once it succeeds.`);
   // The main machine serves no copy whose settings name a program, and runs none of its hooks when one is pushed to.
   writeFileSync(join(r.vault(sam), ".git", "hooks", "post-receive"), `#!/bin/sh\ntouch ${ran}-receive\n`, { mode: 0o755 });
   put(hooked, "wiki/life/tent.md", "# Tent\n");
@@ -213,7 +213,7 @@ test("[SY11] when two copies changed the index, the tag list or the review list,
   expect(await r.h.sql`select 1 from questions`).toEqual([]);
 }, SLOW);
 
-releaseTest("[SY24] conflicting versions of one note are merged by an agent on the machine, on the household's default setup; code checks nothing is lost, and the line has Undo, which brings both versions back", async () => {
+releaseTest("[SY24] two versions of one note are merged by an agent on the machine, on the household's default setup; code checks nothing is lost, and the line has Undo, which brings both versions back", async () => {
   const { r, mara, attic, mine } = await clashed();
   attic.t.engines.script({ steps: [{ text: "MERGED\n# Car\n\nPlate KA-125, changed from KA-124.\n" }] });
   const run = await syncRun(attic.deps);
@@ -229,7 +229,7 @@ releaseTest("[SY24] conflicting versions of one note are merged by an agent on t
   // The agent has no tool that writes a vault: no MCP server at all.
   expect((calls[0]!.config as { mcp: Record<string, unknown> }).mcp).toEqual({});
   const [q] = await r.h.sql`select * from questions where kind = 'sync-merge'`;
-  expect(q.shows).toBe(`Merged conflicting versions of Car, changed on Attic and ${r.h.t.machine}.`);
+  expect(q.shows).toBe(`Merged two versions of Car, changed on Attic and ${r.h.t.machine}.`);
   expect(q.buttons.map((b: { label: string }) => b.label)).toEqual(["Undo", line("buttonWithdraw")]);
   expect((await r.h.sql`select person from chats where id = ${q.chat}`)[0].person).toBe(mara);
   // Only the sync asks this kind: an agent's Ask cannot name a commit for Undo to revert.
@@ -307,7 +307,7 @@ test("[SY17] one run keeps one copy Longest run on one copy at most: then its gi
   r.h.t.clock.advance(60_000);
   const run = await running;
   expect(run.copies[0]).toMatchObject({ state: "failed", reason: { key: "syncReasonTime" } });
-  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonTime")} The sync tries again by itself, and this warning goes once a sync works.`);
+  expect(await shown(r.h.sql)).toContain(`Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonTime")} Syncing retries automatically, and this warning clears once it succeeds.`);
   // What the agent wrote is left where it is: nothing is saved before the copy is known to be the vault, and the next
   // run, with the Board answering, saves and sends it.
   expect(read(mine, "wiki/life/garden.md")).toBe("# Garden\n");
@@ -362,7 +362,7 @@ test("[SY08][SY15] a failed copy is a warning naming the vault and the machine u
   const lines = async () => (await r.h.sql`select p.text, c.person from posts p join chats c on c.id = p.chat where p.kind = 'lineSyncFailing' order by p.id`).map((p: { text: string }) => p.text.replace(/^-# /gm, ""));
   broken();
   await syncRun(attic.deps);
-  const warned = `Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonProgram")} The sync tries again by itself, and this warning goes once a sync works.`;
+  const warned = `Mara Lind's vault failed to sync on Attic. Reason: ${line("syncReasonProgram")} Syncing retries automatically, and this warning clears once it succeeds.`;
   expect(await shown(r.h.sql)).toEqual([warned]);
   r.h.t.clock.advance(29 * 60_000);
   await syncRun(attic.deps);

@@ -150,7 +150,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Backup's sections and columns | Destination · Copies · What each machine copies · Settings; Machine · Archive · Last good copy · Kind · Kept · State; Notes · Chats; Daily · Full; the grid's Notes · Chats · Settings files | `MA24` |
 | Backup's presses | **Change** **Back Up Now** **Restore File** **Show Recovery Key** **Restore Machine** | `MA24` |
 | Restore File | Copy · Files · Search · No files in this copy · **Read Chat History** · the Board's line | `MA24` |
-| Restore Machine | Use the recovery file to restore a lost machine from backup. · Save the recovery file on the new machine and run the Hub restore in its terminal, as the Board has no button for this. | `MA24` |
+| Restore Machine | Use the recovery key to restore a lost machine from backup. · Save the recovery key on the new machine and run the Hub restore in its terminal, as the Board has no button for this. | `MA24` |
 | The recovery file shown once | the Board's heading and where to keep it · Notes backup key · Chats backup key · **Copy** **Save** **Done** | `MA15` |
 | Machines' Log | Log · the Board's Logs lines | `MA24` |
 | Accounts' sections and columns | Plans · Keys · Tool logins · Chat apps · Hub; Name · Whose · State · Usage · Set; Login broken | `MA24` |

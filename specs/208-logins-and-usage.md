@@ -166,7 +166,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | No tool login yet ✅ | {tool} has no login yet. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
 | Tool works again ✅ | {tool} is signed in again. Every chat has it. | `LG36` |
 | A chat asked to use a broken tool ✅ | {tool} needs a new login. Open {link} and sign in. The link works for 15 minutes. | `LG42` |
-| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access. Grant Tailscale operator access to {account} on the main machine. Board has no button for this | `LG30` |
+| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access. Run sudo tailscale set --operator={account} on the main machine. The Board cannot do this yet | `LG30` |
 | Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. Board has no button for this | `LG30` |
 | Board, tool login rows ✅ | Signed in, renewed {time} · Needs a sign-in since {time} · Waiting for your sign-in · Sign in · Cancel | `LG38` |
 | Board, login account ✅ | Signed in as {account} · Account unknown · button **Change account** on a tool, **Change** on a plan login | `LG41` |

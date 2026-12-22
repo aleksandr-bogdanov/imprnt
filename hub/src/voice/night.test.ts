@@ -72,7 +72,7 @@ test("[VN21][MS15][MS17][MS31] a second reply to media already marked missing na
   const second = h.telegram.say(501, 501, "Read it again", { replyTo: original.message_id });
   await h.run(3);
   expect((await h.message(String(second.message_id))).acked_at).toBeNull();
-  expect((await h.card(String(second.message_id)))?.text).toContain("downloading what you sent");
+  expect((await h.card(String(second.message_id)))?.text).toContain("downloading attachment");
   const [card] = await h.sql`select k.reason from cards k join messages m on m.id = k.message where m.platform_id = ${String(second.message_id)}`;
   expect(card.reason.key).toBe("waitDownloading");
 }, 120_000);

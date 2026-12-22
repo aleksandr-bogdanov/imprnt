@@ -62,7 +62,7 @@ export const REPAIR_LINES = {
   problemDiverged: board("{vault} on {machine} is broken and has changes the other copies lack"),
   repairProblemCoreRules: board("Core's rules in {vault} are missing, old or edited"),
   problemGrafanaDiffers: board("Grafana on {machine} does not match its settings: {what}"),
-  problemDeferredFiles: board("{n} voice notes or files on {machine} did not download"),
+  problemDeferredFiles: board("{n} voice messages or files on {machine} did not download"),
   problemDeferredBackup: board("A backup of {machine} failed"),
   problemDeferredStatus: board("{n} status cards are out of date"),
   repairFetchAgain: board("download them again"),

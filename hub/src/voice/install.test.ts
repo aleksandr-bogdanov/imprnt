@@ -175,7 +175,7 @@ test("[VN04] Deepgram out of the box: its pre-recorded API gets each piece as a 
     h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
     await h.run(4);
     expect(heard.map((x) => ({ ...x, auth: x.auth === "Token dg-test-key-42" }))).toEqual([{ path: "/v1/listen", model: "nova-2", auth: true, type: "audio/wav", riff: "RIFF" }]);
-    expect(prompts(h)[0]).toContain("[voice message transcript, recognized from speech so it may contain errors] pick up the parcel");
+    expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] pick up the parcel");
   } finally { server.stop(true); }
 }, SLOW);
 
@@ -194,7 +194,7 @@ test("[VN04] Parakeet on the household's machine: sherpa-onnx's program runs wit
   const given = readFileSync(args, "utf8").trim().split("\n");
   expect(given.slice(0, 5)).toEqual([`--encoder=${model}/encoder.int8.onnx`, `--decoder=${model}/decoder.int8.onnx`, `--joiner=${model}/joiner.int8.onnx`, `--tokens=${model}/tokens.txt`, "--model-type=nemo_transducer"]);
   expect(given[5]).toEndWith("/piece.wav");
-  expect(prompts(h)[0]).toContain("[voice message transcript, recognized from speech so it may contain errors] water the tomatoes");
+  expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] water the tomatoes");
 }, SLOW);
 
 test("[VN04][IH24] the voice part writes nothing through a link: a key file or a program folder behind one leaves voice not set up, the install exiting 2 and never saying nothing changed, and Parakeet writes no piece into a work folder that is a link", async () => {

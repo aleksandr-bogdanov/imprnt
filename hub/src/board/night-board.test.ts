@@ -49,7 +49,7 @@ test("[X03][X19][BD46][BD56] retained login selections show people and option la
   await b.post("/settings", { version, checkEvery: "15" });
   for (const [person, label] of [[String(mara.id), "Mara Lind"], ["", "everyone"]]) {
     const refused = await b.post("/presets/login", { version, engine: "claude-code", person: person!, machines: "" });
-    expect(refused.text).toContain("Not saved: someone changed these settings");
+    expect(refused.text).toContain("Not saved: someone else changed these settings");
     const current = await b.post("/settings/current", currentFields(refused.html));
     expect(current.text).toContain(`You entered: ${label}`);
     expect(current.text).toContain("You entered: Claude Code");
@@ -73,7 +73,7 @@ test("[X03][BD46][BD56] a retained person option stays named after it disappears
   await b.post("/settings", { version: opened.version!, checkEvery: "15" });
   await h.sql`delete from people where id = ${person.id}`;
   const refused = await b.post("/presets/login", { ...opened, engine: "codex", person: String(person.id), machines: "" });
-  expect(refused.text).toContain("Not saved: someone changed these settings");
+  expect(refused.text).toContain("Not saved: someone else changed these settings");
   expect(refused.html).toContain(`<option value="${person.id}" selected>Nora Vale</option>`);
   const current = await b.post("/settings/current", currentFields(refused.html));
   expect(current.text).toContain("You entered: Nora Vale");
@@ -92,9 +92,9 @@ test("[X03][X19][BD46][BD56] retained empty setup selections keep their valid op
   const version = readSettings(h.t.home.settings).version;
   await b.post("/settings", { version, checkEvery: "15" });
   const refused = await b.post("/presets/person", { version, person: String(mara.id), preset: "", fallback: "" });
-  expect(refused.text).toContain("Not saved: someone changed these settings");
+  expect(refused.text).toContain("Not saved: someone else changed these settings");
   const current = await b.post("/settings/current", currentFields(refused.html));
-  expect(current.text).toContain("You entered: Household default, now");
+  expect(current.text).toContain("You entered: Household default (");
   expect(current.text).toContain("You entered: Wait for reset");
   expect(current.text).not.toContain("Removed preset");
   const householdRefused = await b.post("/presets/household", { version, preset: "" });
@@ -120,7 +120,7 @@ test("[BD59] Restart ends an idle kept-running engine and its replacement answer
   const first = await session();
   const b = await testBoard(h.t);
   const page = await b.post(`/chats/${c.id}/restart`, {});
-  expect(page.text).toContain("The chat's engine was ended");
+  expect(page.text).toContain("Agent stopped. It will start fresh");
   expect(await until(h, async () => { const next = await session(); return next && next.id !== first.id && next.pid !== first.pid; })).toBe(true);
   expect((await h.sql`select stopped_at from jobs where id = ${first.id}`)[0].stopped_at).not.toBeNull();
   h.script({ steps: [{ text: "Ready again." }] });
@@ -137,16 +137,16 @@ test("[X19][BD24][BD35][SL01] engine health follows the runtime heartbeat and ac
   await h.start();
   const session = async () => (await h.sql`select id, pid from jobs where chat = ${c.id} and kind = 'session' and stopped_at is null and pid is not null`)[0];
   expect(await until(h, async () => !!await session())).toBe(true);
-  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent Running");
+  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent activity Active");
   await runCheck(h.t);
   const health = (await h.sql`select health from machine_reports where machine = ${h.t.machine}`)[0].health;
-  expect(health.runner).toBe("Running");
+  expect(health.runner).toBe("Active");
   expect(health.chatsLoaded).toBeGreaterThan(0);
   await h.stop({ endTurns: true });
   await beat(h.sql, h.t.machine, h.t.clock.now());
-  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent Stopped");
+  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent activity Stopped");
   const starting = await startJob(h.sql, { chat: c.id, kind: "session", label: "start", machine: h.t.machine, at: h.t.clock.now() }, () => {});
-  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent Starting");
+  expect((await b.get(`/chats/${c.id}`)).text).toContain("Agent activity Starting");
   await endJob(h.sql, starting!, h.t.clock.now());
   h.t.clock.advance(11_000);
   expect((await b.get(`/chats/${c.id}`)).text).toContain("Not responding");
@@ -163,7 +163,7 @@ test("[BD46][BD56] stale preset fields survive refusal and Show current values",
   await b.post("/settings", { version, checkEvery: "15" });
   const typed = { engine: "codex", model: "gpt-5.2", provider: "openai", effort: "high", pays: "plan", description: 'Draft <text> $& "kept"', room: "250000" };
   const refused = await b.post("/presets/add", { version, ...typed });
-  expect(refused.text).toContain("Not saved: someone changed these settings");
+  expect(refused.text).toContain("Not saved: someone else changed these settings");
   // The combination chosen on the first page rides along hidden; the second page shows it by name.
   expect(refused.html).toMatch(/name="model"[^>]*value="gpt-5.2"|value="gpt-5.2" selected/);
   expect(refused.html).toContain('name="engine" value="codex"');
@@ -204,8 +204,8 @@ test("[X19][BD35][SL01] a missing executable with a fresh runner never says Star
   await h.run(2);
   expect((await h.sql`select 1 from jobs where chat = ${c.id} and kind = 'session'`).length).toBe(0);
   const page = await b.get(`/chats/${c.id}`);
-  expect(page.text).toContain("Agent Stopped");
-  expect(page.text).not.toContain("Agent Starting");
+  expect(page.text).toContain("Agent activity Stopped");
+  expect(page.text).not.toContain("Agent activity Starting");
 }, SLOW);
 
 test("[BD46][BD56] rejected thresholds and model stay visible after their form or option disappears", async () => {
@@ -218,7 +218,7 @@ test("[BD46][BD56] rejected thresholds and model stay visible after their form o
   await b.post("/presets/remove", { version: read.version, preset });
   const typed = { preset, background: "61", notice: "73", hold: "89" };
   const refused = await b.post("/presets/lines", { version: read.version, ...typed });
-  expect(refused.text).toContain("Not saved: someone changed these settings");
+  expect(refused.text).toContain("Not saved: someone else changed these settings");
   for (const value of ["61", "73", "89"]) expect(refused.text).toContain(`You entered: ${value}`);
   const current = await b.post("/settings/current", { "draft-action": "/presets/lines", ...Object.fromEntries(Object.entries(typed).map(([k, v]) => [`draft-${k}`, v])) });
   for (const value of ["61", "73", "89"]) expect(current.text).toContain(`You entered: ${value}`);

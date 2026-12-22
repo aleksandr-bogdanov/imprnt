@@ -34,10 +34,10 @@ test("[BD17][X19] a successful CLI check supersedes the Board's failed check", a
   t.log.write = () => { throw new Error("invented log failure"); };
   await b.post("/check", {}); await b.settle();
   t.log.write = write;
-  expect((await b.get("/")).text).toContain("The check did not finish");
+  expect((await b.get("/")).text).toContain("Check did not finish");
   const later = await runCheck({ ...t, clock: new PinnedClock("2026-11-30T09:02:00Z") });
   expect(later.recorded).toBe(true);
-  expect((await b.get("/")).text).not.toContain("The check did not finish");
+  expect((await b.get("/")).text).not.toContain("Check did not finish");
 }, 60_000);
 
 test("[X03] Board and CLI gaps shown while the database is down are counted after both restart", async () => {
@@ -87,7 +87,7 @@ test("[X03][X19][BD17] empty and unreadable gap batches are reported once per ch
     // Two unreadable batches are one line per check, and opening pages adds none.
     expect(events.filter((e) => e === "logGapUnreadable")).toHaveLength(1);
     const page = (await b.get("/")).text;
-    expect(page).not.toContain("the Hub&#39;s database does not answer");
+    expect(page).not.toContain("the database is not responding");
     await b.settings(); await b.get("/"); await b.settle();
     expect(events.filter((e) => e === "logGapUnreadable")).toHaveLength(1);
     const cli = await t.cli(["check"]);
@@ -95,7 +95,7 @@ test("[X03][X19][BD17] empty and unreadable gap batches are reported once per ch
     // Failure to persist a new showing must also leave the page available.
     chmodSync(folder, 0o500);
     writeFileSync(t.home.settings, "{");
-    expect((await b.get("/")).text).toContain("Board could not do for you");
+    expect((await b.get("/")).text).toContain("Board cannot do yet");
   } finally { chmodSync(folder, 0o700); chmodSync(join(folder, "0001.json"), 0o600); }
 }, 60_000);
 
@@ -127,7 +127,7 @@ test("[IH10][BD03][X30] machine routes refuse an unproven caller before any body
 test("[X19][CO39] a refused Finish reports that action without claiming Stop or an idle chat", async () => {
   const { b } = await ready();
   const text = (await b.post("/councils/999999/finish", {})).text;
-  expect(text).toContain("Finishing was not started");
-  expect(text).not.toContain("Stop was not sent");
-  expect(text).not.toContain("Nothing runs in this chat now");
+  expect(text).toContain("Could not start finishing");
+  expect(text).not.toContain("Could not stop");
+  expect(text).not.toContain("No reply is running right now");
 }, 60_000);

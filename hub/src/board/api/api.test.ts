@@ -631,7 +631,7 @@ test("[BD65] the summary and a read again start nothing; opening Status still st
   await p.b.settle();
 }, SLOW);
 
-test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] API keys and logins, People, each person, Add a person and each provider's page answer as data with the page's own presses and lines, both ways", async () => {
+test("[BD61][BD62][SE12][LG10][LG20][LG38][BD49][PL06] Keys and logins, People, each person, Add a person and each provider's page answer as data with the page's own presses and lines, both ways", async () => {
   const d = await demo();
   const people = (await d.sql`select id from people order by id` as { id: number }[]).map((p) => Number(p.id));
   const providers = providersOf(readSettings(d.t.home.settings).agents).map((p) => p.id);

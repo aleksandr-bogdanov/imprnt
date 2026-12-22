@@ -188,7 +188,7 @@ releaseTest("[SZ04][SZ07][SZ15] the zone starts with page 221's rule text; it ch
     const now = readFileSync(join(x.zone(n), "_rules.md"), "utf8");
     expect(readRulesFile(now)).toEqual({ text, language: "German" });
     expect(now).toContain("Write every shared note in German.");
-    expect(await posts(x, n)).toContain("Shared note rules were updated on the Board: the rule text, the language is now German. All chats will use them when saving new notes.");
+    expect(await posts(x, n)).toContain("Shared notes rules were updated on the Board: the rules text, the language is now German. All chats will use them when saving new notes.");
   }
   expect((await board.get("/zone")).text).toContain("7. Pets: household.");
   // Add a person keeps the whole text.
@@ -570,11 +570,11 @@ releaseTest("[SZ07] a change of the rules a busy copy did not take is carried on
   const version = (await board.post("/zone", { text, language: "English" })).html.match(/name="version" value="([0-9a-f]+)"/)![1]!;
   const lock = join(x.zone("Sam Okafor"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
-  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy has them yet");
-  const said = "Shared note rules were updated on the Board: the rules text. All chats will use them when saving new notes.";
+  expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("Updating rules across everyone's vaults");
+  const said = "Shared notes rules were updated on the Board: the rules text. All chats will use them when saving new notes.";
   expect(await posts(x, "Mara Lind")).not.toContain(said);
   // Not "as they were" while a copy still lacks them.
-  expect((await board.post("/zone", { text, language: "English" })).text).toContain("not every copy has them yet");
+  expect((await board.post("/zone", { text, language: "English" })).text).toContain("Updating rules across everyone's vaults");
   rmSync(lock);
   const d = { home: x.h.t.home, sql: x.h.sql, programs: x.h.t.programs, machine: x.h.t.machine, clock: x.h.t.clock };
   // Carried on in the background as a job of the first member's General; once done, nothing more runs.
@@ -790,7 +790,7 @@ test("[SZ07][SZ20] a person who joins while a rules change waits for a busy copy
   const lock = join(x.zone("Mara Lind"), ".git", "imprnt.lock");
   writeFileSync(lock, "1");
   try {
-    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("not every copy has them yet");
+    expect((await board.post("/zone", { text, language: "English", yes: "yes", version })).text).toContain("Updating rules across everyone's vaults");
     const sam = await add(x.h, "Sam Okafor", "222");
     expect(readRulesFile(readFileSync(join(vaultPath(x.h.t.home, sam), ZONE, "_rules.md"), "utf8")).text).toBe(text);
   } finally { rmSync(lock, { force: true }); }

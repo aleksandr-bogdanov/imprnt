@@ -20,12 +20,12 @@ export const VOICE_LINES = {
   lineInParts: board("{name} is {mb} MB, too big for {platform}, so it comes in {parts} parts. Open the first one to join them."),
 
   // What the agent reads.
-  agentVoiceWords: board("[voice message transcript, recognized from speech so it may contain errors] {words}"),
-  agentWordsComing: board("[voice message; transcript will follow in a later message.] {words}"),
-  agentWordsGap: board("[... {gap} seconds not transcribed]"),
-  agentNoWords: board("[voice message with no recognizable speech]"),
-  agentNotTranscribed: board("[voice messages are not transcribed in this household]"),
-  agentLateWords: board("[late transcript of voice message {name} from {time}, recognized from speech so it may contain errors] {words}"),
+  agentVoiceWords: board("[the voice note's words, recognized from speech, so they may hold mistakes] {words}"),
+  agentWordsComing: board("[voice note, words not ready yet. They come with a later message.] {words}"),
+  agentWordsGap: board("[... {gap} s not transcribed]"),
+  agentNoWords: board("[the voice note holds no words that could be made out]"),
+  agentNotTranscribed: board("[voice notes are not transcribed in this household, so it has no words]"),
+  agentLateWords: board("[the words of the voice note {name} from {time}, transcribed late, recognized from speech so they may hold mistakes] {words}"),
   agentFileDeleted: board("[{kind} {name} was deleted, with its words, after the days the delete setting keeps them]"),
   agentFileTooBig: board("[{kind} {name} is too big for {platform} to let the bot fetch it]"),
   agentImageSeen: board("[what the photo shows, as the image reader described it] {description}"),

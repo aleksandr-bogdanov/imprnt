@@ -149,7 +149,7 @@ test("[MS02][X15] a stranger writing to the bot gets no answer and reaches no ch
   const board = (await (await testBoard(h.t)).get("/")).text;
   const alarm = board.indexOf("Night Visitor");
   expect(alarm).toBeGreaterThan(-1);
-  expect(alarm).toBeLessThan(board.indexOf("came twice"));
+  expect(alarm).toBeLessThan(board.indexOf("received twice"));
   // Every person is told, whoever added whom: no admin among them (X15).
   expect((await h.said("discord", mara!.place))).toEqual(["-# **Alarm:** Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
   expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
@@ -968,7 +968,7 @@ test("[MS20][MS22][MS33] a post the platform refuses for its own form is tried n
   expect(await h.said("discord", dc!.place)).toEqual(["compacted", "-# A Hub message could not be posted here."]);
   expect((await h.sql`select tries, refused_at from posts where kind = 'linePostRefused' order by id` as any[]).map((p) => [p.tries, p.refused_at !== null])).toEqual([[0, false], [1, true]]);
   expect(await h.sql`select 1 from posts where delivered_at is null and refused_at is null`).toHaveLength(0);
-  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was refused for its form, so it is not tried again/g)).toHaveLength(2);
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was rejected as invalid and will not be retried/g)).toHaveLength(2);
 }, SLOW);
 
 test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold lead when they matter; on Telegram plain short lines", async () => {

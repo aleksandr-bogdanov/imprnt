@@ -62,13 +62,13 @@ releaseTest("[SE18] after a whole restore with Back up secrets off, the machines
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: r.h.t.machine, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what, todo from warnings where kind = 'secrets-restored'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`));
   };
-  expect(await restored()).toEqual(["3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them in Settings > Keys and accounts."]);
-  expect((await r.board.get("/")).text).toContain("3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them in Settings > Keys and accounts.");
+  expect(await restored()).toEqual(["3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks account. Set them in Settings > Keys and accounts."]);
+  expect((await r.board.get("/")).text).toContain("3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks account. Set them in Settings > Keys and accounts.");
   // Typed on the Board, one at a time: the warning names what is left, then goes.
   await r.board.post("/secrets/set", { name: "bots/telegram", value: madeUp("424242:") });
-  expect(await restored()).toEqual(["2 items are missing after the restore: the openrouter key and the tasks login. Set them in Settings > Keys and accounts."]);
+  expect(await restored()).toEqual(["2 items are missing after the restore: the openrouter key and the tasks account. Set them in Settings > Keys and accounts."]);
   await r.board.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
-  expect(await restored()).toEqual(["1 items are missing after the restore: the tasks login. Set them in Settings > Keys and accounts."]);
+  expect(await restored()).toEqual(["1 items are missing after the restore: the tasks account. Set them in Settings > Keys and accounts."]);
   // A tool login comes back by its own sign-in, never typed, which writes its tokens and lists it as set: the warning goes.
   writeValue(home, "tool-logins/1/tasks", JSON.stringify({ access: madeUp("at-"), refresh: null, clientSecret: null, version: 3 }));
   await fresh(r, (sql) => listSet(sql, "tool-logins/1/tasks", r.h.t.machine, { account: "mara@example.test" }, r.h.t.clock.now()));
@@ -130,7 +130,7 @@ test("[SE02][SE16][SE20] the backup's keys and its destination's login are liste
   expect(await listed("attic")).toEqual(["backup-keys/chats", "backup-keys/notes", "backup/rclone"]);
   expect((await r.board.get("/secrets")).text).toContain("Notes backup key · Household · on Attic · Set");
   await r.board.post("/machines/gone", { machine: "attic" });
-  expect((await r.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired");
+  expect((await r.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic has been removed");
   const gone = (await r.h.sql`select what, todo from warnings where kind = 'secrets-gone'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`);
   expect(gone.length).toBe(1);
   for (const words of ["the chats backup key", "the notes backup key", "the backup destination account", "make new backup keys"]) expect([words, gone[0]!.includes(words)]).toEqual([words, true]);
@@ -146,13 +146,13 @@ releaseTest("[SE18][SE03] a plan login that did not come back with a whole resto
   const m = r.h.t.machine;
   fakeLogin(engineHome(home, "codex", "household"), "codex");
   await r.h.sql`insert into logins (provider, login, machine, state, worked, account, since) values ('codex', 'household', ${m}, 'works', true, 'sam@example.test', ${r.h.t.clock.now()})`;
-  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan login · Everyone · on ${m} · Set`);
+  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan account · Everyone · on ${m} · Set`);
   await copyNow(r.deps);
   const recovery = readRecovery(home)!;
   await r.h.t.services.stop("database");
   for (const p of [home.database, home.passwords, home.secrets, home.engines, join(home.root, "backup")]) rmSync(p, { recursive: true, force: true });
   expect(await restoreWhole({ home, programs: r.h.t.programs, machine: null, clock: r.h.t.clock, recovery, services: r.h.t.services, address: "127.0.0.1" })).toMatchObject({ ok: true });
-  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan login · Everyone · on ${m} · Not set`);
+  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan account · Everyone · on ${m} · Not set`);
   const restored = async () => {
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: m, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what from warnings where kind = 'secrets-restored'`).map((w: any) => String(said(w.what))));
@@ -164,7 +164,7 @@ releaseTest("[SE18][SE03] a plan login that did not come back with a whole resto
     fakeLogin(engineHome(home, "codex", "household"), "codex");
     await loginEnded({ sql, clock: r.h.t.clock, machine: m, home, programs: r.h.t.programs }, row, 0);
   });
-  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan login · Everyone · on ${m} · Set`);
+  expect((await r.board.get("/secrets")).text).toContain(`ChatGPT plan account · Everyone · on ${m} · Set`);
   expect(await restored()).toEqual([]);
 }, SLOW);
 

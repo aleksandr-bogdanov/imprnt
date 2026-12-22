@@ -49,8 +49,8 @@ test("[IH29][BD50] press Update with 2 machines: each card shows its progress, t
   x.runners.attic = { run: async (c) => installFails(c) ? 1 : await playAttic.run(c) };
   const pressed = await x.board.post("/machines/update", { version: "1.1.0" });
   expect(pressed.text).toContain("Update started on all machines. Progress is shown on each card");
-  expect(pressed.text).toContain(`${main}: updating, waiting workers to start`);
-  expect(pressed.text).toContain("Attic: updating, waiting workers to start");
+  expect(pressed.text).toContain(`${main}: updating, waiting to start`);
+  expect(pressed.text).toContain("Attic: updating, waiting to start");
   // Pressed again while they wait, it asks nothing more: the store holds one waiting or running update per machine.
   await x.board.post("/machines/update", { version: "1.1.0" });
   expect((await x.h.sql`select count(*)::int as n from updates`)[0].n).toBe(2);
@@ -211,7 +211,7 @@ test("[IH29] an install that fails goes through the same recovery: the older ver
   await x.board.post("/machines/update", { machine: "attic" });
   await x.run(4);
   const page = (await x.board.settings()).text;
-  expect(page).toContain("Attic failed to update: The chats did not restart after the update, and restoring the previous version also failed: 1.0.0 did not install again Try again");
+  expect(page).toContain("Attic failed to update: The chats did not restart after the update, and restoring the previous version also failed: 1.0.0 could not be restored Try again");
   expect(page).not.toContain("It keeps 1.0.0");
   expect(x.ran.attic).toEqual([UPDATE_COMMAND, installCommand(x.a.home), restoreCommand("1.0.0")]);
   // A start that throws is a failed start, though the program then runs.
@@ -224,7 +224,7 @@ test("[IH29] an install that fails goes through the same recovery: the older ver
   let thrown = false;
   x.atticServices.start = async (p) => {
     const r = await start(p);
-    if (p === "chats" && !thrown) { thrown = true; throw new Error("the chats said they failed to start"); }
+    if (p === "chats" && !thrown) { thrown = true; throw new Error("the chats said they did not start"); }
     return r;
   };
   await x.board.post("/machines/update", { machine: "attic" });

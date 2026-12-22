@@ -126,7 +126,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 <details><summary>Why a worker failed (the fixed list)</summary>
 
-the job was refused before it started · reasoning effort {effort} is not supported by {model}[. It takes {efforts}]. Change how hard the setup thinks, under Settings, Agents / Change how hard this chat thinks on its Board page · its session was interrupted and there is nobody to ask whether it should go on · its engine could not be started with this configuration on its machine · the chat that started it was deleted
+the job was refused before it started · its engine does not take the effort {effort} for model {model}[. It takes {efforts}]. Change how hard the setup thinks, under Settings, Agents / Change how hard this chat thinks on its Board page · its session was interrupted and there is nobody to ask whether it should go on · its engine could not be started with this configuration on its machine · the chat that started it was deleted
 
 A stop is no failure: a worker the chat or the Board stopped gets its own result line, "Worker stopped" or "Worker stopped on the Board".
 

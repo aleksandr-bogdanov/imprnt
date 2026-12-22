@@ -22,7 +22,7 @@ export const TOOL_LINES = {
   // The one tool a list offers while a tool has no working login and none of its tools is known yet (LG42).
   toolPlaceholder: board("{tool} is signed out right now. Call this to send the user a sign-in link."),
   // A person's server that carries a key or token in its own settings (LG33 X43).
-  mcpInlineCredential: board("the tool server {name} for {person} has a key or token in its settings; add it as a tool in Board instead so the Hub can manage its sign-in"),
+  mcpInlineCredential: board("the tool server {name} for {person} has an API key or token in its settings; add it as a tool on the Board instead so the Hub can manage its sign-in"),
   // The Settings page's Tool form (LG30 LG33).
   toolSettingsHeading: board("Tools"),
   toolSettingsAbout: board("Connect external services, like a calendar, to {person}'s chats"),
@@ -66,7 +66,7 @@ export const TOOL_LINES = {
   toolWhyNotHttps: board("the tool's sign-in server does not use a secure connection"),
   toolWhyAnswer: board("the server returned {status}"),
   jobHttpsCertificate: board("Refreshing tool sign-in certificate"),
-  toolHttpsPermission: gap("Tool sign-in needs certificate access. Grant Tailscale operator access to {account} on the main machine. Board has no button for this"),
+  toolHttpsPermission: gap("Tool sign-in needs certificate access. Run sudo tailscale set --operator={account} on the main machine. The Board cannot do this yet"),
   installTailscaleOperatorFailed: cli("install: could not give the Hub account Tailscale operator access; run the install again and allow the administrator password prompt."),
   toolHttpsDisabled: gap("Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. Board has no button for this"),
   toolHttpsUnavailable: gap("Tool sign-in cannot reach its secure return address. Check Tailscale on the main machine. Board has no button for this"),

@@ -193,7 +193,7 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   expect(sh(join(vault, "wiki", "household"), "status", "--porcelain")).toBe("");
   const [l] = await lines(h);
   expect(l!.shows).toBe("Saved: Boiler (changed, in your notes, 12 words taken out) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). "
-    + "New problems: Boiler links nobody-new, which is no note; Plan has conflicting versions of some lines");
+    + "New problems: Boiler links to nobody-new, which does not exist; Plan has conflicting versions of some lines");
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "household", "life", "shed.md")));
   expect(readFileSync(join(vault, "wiki", "life", "boiler.md"), "utf8")).toContain("who brings the spare valve");
   expect(existsSync(join(vault, "wiki", "household", "life", "shed.md"))).toBe(false);
@@ -674,5 +674,5 @@ test("[X32] Show changes says a value Save added already replaced is an earlier 
     { note: "Aspirin", fact: "Pills", was: null, now: "1", older: true },
     { note: "Aspirin", fact: null, was: null, now: "Kept dry.", older: true },
     { note: "Aspirin", fact: "Box", was: null, now: "30" },
-  ])).toBe("Aspirin: Pills: 1 (added as an earlier value, replaced since)\nAspirin: Kept dry. (added as an earlier value, replaced since)\nAspirin: Box: 30 (new)");
+  ])).toBe("Aspirin: Pills: 1 (added as a past value)\nAspirin: Kept dry. (added as a past value)\nAspirin: Box: 30 (new)");
 });

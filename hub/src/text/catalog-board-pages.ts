@@ -54,7 +54,7 @@ export const BOARD_PAGES_LINES = {
   backupLate: board("{machine}: no {archive} backup since {time} (over {hours} hours ago)."),
   backupRestoreCopyAt: board("{machine}: {archive}, {kind} from {time}, on {destination}"),
   backupFilesNone: board("Could not list files in this backup. Try another backup or reload in a minute."),
-  backupRecoveryMissing: board("No recovery file found on this machine."),
+  backupRecoveryMissing: board("No recovery key found on this machine."),
 
   // Shared notes' rules (SZ07).
 

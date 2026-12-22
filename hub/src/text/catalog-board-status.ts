@@ -184,5 +184,5 @@ export const BOARD_STATUS_LINES = {
   // A stored line this Hub's catalog cannot word as it was stored (BD25).
   storedLineOther: board("Entry from another Hub version"),
   // A cut-off turn named by its chat, then its state (CT20).
-  statusCutOffValue: board("reply cut off"),
+  statusCutOffValue: board("reply stopped partway through"),
 };

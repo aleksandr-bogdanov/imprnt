@@ -14,7 +14,7 @@ export const BOARD_RAIL_LINES = {
   tabChatsAbout: board("How chats run, show progress, and handle voice messages and photos"),
   tabMachinesAbout: board("The computers that run your chats"),
   tabKeysAbout: board("API keys, bot tokens and sign-ins. Values stay hidden until you click Show"),
-  tabHouseholdAbout: board("Time zone, automatic repairs, dashboards and shared notes"),
+  tabHouseholdAbout: board("Time zone, auto-repair, dashboards and shared notes"),
   tabAdvancedAbout: board("System limits and timings. Most households never need to change these"),
   settingsRailLabel: board("Settings sections"),
   railNeedsYou: board("needs attention"),
@@ -122,7 +122,7 @@ export const BOARD_RAIL_LINES = {
   chatsSwitchYes: board("Switch {n} chats"),
   chatsSwitched: board("Switching {n} open chats to {setup}"),
   chatsSwitchedSome: board("Switching {n} open chats to {setup}. Kept unchanged due to missing machine sign-ins: {k}"),
-  agentsNone: board("No presets yet. Add a preset so chats can run"),
+  agentsNone: board("No presets yet. Add one so chats can run"),
   agentsNoHousehold: board("No household default. New chats from anyone without a preset are refused"),
   detailsOpen: board("More settings"),
   detailPlanLines: board("Subscription running low"),
@@ -230,7 +230,7 @@ export const BOARD_RAIL_LINES = {
   keysGroupInternal: board("Hub passwords"),
   secretToolKeyWhere: board("Set on {person}'s page"),
   planLoginsWho: board("Subscription accounts by machine"),
-  loginsNone: board("No subscription logins yet. Presets using a subscription will ask you to sign in on their machine"),
+  loginsNone: board("No subscription accounts yet. Presets using a subscription will ask you to sign in on their machine"),
   loginMachinesNone: board("Leave all unticked to allow every machine used by the household"),
 
   // Machines.

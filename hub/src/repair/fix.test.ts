@@ -143,7 +143,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   writeFileSync(join(h.t.bin, "sudo"), `#!/bin/sh\nprintf started > '${marker}'\necho "sudo: a password is required" >&2\nexit 1\n`, { mode: 0o755 });
   const b = await testBoard(h.t, { runner: realRunner, platform: "linux" });
   const asked = await b.post("/grafana/docker", {});
-  expect(asked.text).toContain("Run sudo apt-get install --yes docker.io by hand on this machine, then retry.");
+  expect(asked.text).toContain("Run sudo apt-get install --yes docker.io in Terminal on this machine, then try again.");
   expect(existsSync(marker)).toBe(true);
   expect((await h.sql`select 1 from warnings where kind = 'needs-admin'`).length).toBe(1);
   rmSync(join(h.t.bin, "sudo"));

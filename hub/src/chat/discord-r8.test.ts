@@ -36,7 +36,7 @@ test("[IH26][BD49] a Discord server another person has is refused with one line,
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const posts = channelPosts(h, h.discord.guild.id);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add preset: That Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: That Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
   expect(await generalOf(h, "222")).toBeUndefined();
   expect((await h.sql`select 1 from people where name = 'Sam Okafor'`).length).toBe(0);
   expect(channelPosts(h, h.discord.guild.id)).toBe(posts);
@@ -99,7 +99,7 @@ test("[BD49][IH26] Add a person takes the name typed, else the app's own; a stop
   expect(stopped.name).toBe("Sam Okafor");
   const long = "S".repeat(101);
   const refused = await press(`discord 222 ${server} use`, long);
-  expect([String(refused.said), refused.name]).toEqual(["Could not add preset: must be a single line of up to 100 characters, and cannot start with a hyphen.", long]);
+  expect([String(refused.said), refused.name]).toEqual(["Could not add person: must be a single line of up to 100 characters, and cannot start with a hyphen.", long]);
   expect(await h.sql`select 1 from people where id <> (select min(id) from people)`).toHaveLength(0);
   expect((await press(`discord 222 ${server} use`, " Sam O. ")).said).toStartWith("Added Sam O.. General chat: General (Discord). Vault: ");
   expect((await h.sql`select p.name from people p join accounts a on a.person = p.id where a.account = '222'`)[0].name).toBe("Sam O.");

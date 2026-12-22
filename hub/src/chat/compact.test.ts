@@ -81,7 +81,7 @@ test("[CH46] a handover that fails leaves its folder behind no more than one tha
   const { h, mara } = await household({ harvester: new FakeHarvester() });
   const chat = await talked(h, mara.id, "Budget");
   await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
-  h.script({ steps: [{ fail: "the model rejected the request" }] });
+  h.script({ steps: [{ fail: "the model refused the request" }] });
   await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
   expect(readdirSync(h.t.work).filter((n) => n.startsWith(`${chat.id}-`))).toEqual([]);
@@ -95,7 +95,7 @@ test("[CH45][CH49] a conversation's size is the context its engine reports for i
   const budget = await talked(h, mara.id, "Budget", 1500);
   expect(Number((await chatNamed(h, "Budget"))!.size)).toBe(1500);
   // A turn that fails reports no size: the old one is cleared, not kept.
-  h.script({ steps: [{ fail: "the model rejected the request" }] });
+  h.script({ steps: [{ fail: "the model refused the request" }] });
   const failed = h.discord.say(budget.place, "111", "and the rent?");
   expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
   expect((await chatNamed(h, "Budget"))!.size).toBeNull();
@@ -479,10 +479,10 @@ test("[EN15][EN25] a person asks the chat for another effort or model: the chat 
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(chat.place, "111", "go on");
   expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
-  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("reasoning effort turbo is not supported by opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved."))).toBe(true);
+  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("its engine does not take the effort turbo for model opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved."))).toBe(true);
   // Now the chat offers the efforts Claude Code named, and refuses another name in its terms.
   expect((await tool(ctx, "chat_change")).text).toContain("Its efforts: low, medium, high, xhigh, max.");
-  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Could not update Budget: reasoning effort warp is not supported by opus. Supported levels: low, medium, high, xhigh, max.");
+  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Could not update Budget: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max.");
   expect((await tool(ctx, "chat_change", { effort: "max", model: "sonnet" })).refused).toBe(false);
   await approve(h);
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on model sonnet · effort max, from the next reply."))).toBe(true);
@@ -621,7 +621,7 @@ test("[EN12] an approved model its preset no longer offers makes the chat wait a
   setting(h, { presets: [opus] });
   const calls = h.t.engines.calls().length;
   const m = h.discord.say(chat.place, "111", "hello?");
-  expect(await until(h, () => read(h, chat.place).includes("Budget is stopped: preset removed. Pick another on its Board page."))).toBe(true);
+  expect(await until(h, () => read(h, chat.place).includes("Budget is stopped because its preset was removed. Choose a new preset on the Board."))).toBe(true);
   for (let i = 0; i < 3; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(h.t.engines.calls().length).toBe(calls);
   expect((await h.message(m.id)).acked_at).toBeNull();
@@ -646,7 +646,7 @@ test("[EN12] the Hub never switches a chat's setup by itself: when the setup now
   const said = "Budget is stopped because it uses Claude Code, while its preset changed to Codex. Switch the preset back to Claude Code on the Board.";
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
   const p = h.discord.say(plans.place, "222", "and the plans?");
-  const gone = "Plans is stopped: preset removed. Pick another on its Board page.";
+  const gone = "Plans is stopped because its preset was removed. Choose a new preset on the Board.";
   expect(await until(h, () => read(h, plans.place).includes(gone))).toBe(true);
   for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(read(h, chat.place).filter((l) => l === said).length).toBe(1);
@@ -665,7 +665,7 @@ test("[CH49][EN25] a compact whose harvest the engine refuses for its effort nam
   await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'compact-first' and platform_id is not null`).length > 0)).toBe(true);
   await press(h, "compact-first", "Harvest first");
-  const said = "Budget is not compacted: reasoning effort turbo is not supported by opus. Supported levels: low, medium, high, xhigh, max.";
+  const said = "Budget is not compacted: its engine does not take the effort turbo for model opus. It takes low, medium, high, xhigh, max.";
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
   expect(await h.sql`select 1 from turns where reason = 'its engine does not take the effort turbo for model opus'`).toHaveLength(1);
   // Asked again, the gate holds it on that refusal with no engine started, and it says the same.
@@ -677,7 +677,7 @@ test("[CH49][EN25] a compact whose harvest the engine refuses for its effort nam
   expect(await until(h, () => read(h, chat.place).slice(lines).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
   expect(read(h, chat.place).slice(lines).find((l) => l.startsWith("Budget is not compacted"))).toBe(said);
   expect(h.t.engines.calls()).toHaveLength(calls);
-  expect(read(h, chat.place).join("\n")).not.toContain("Your message is kept");
+  expect(read(h, chat.place).join("\n")).not.toContain("Your message was saved");
 }, SLOW);
 
 test("[MS15][CH49] a compact the gate holds after a provider's first failure says its last try failed, the reason the card gives, never another (review r2 low 4)", async () => {
@@ -686,7 +686,7 @@ test("[MS15][CH49] a compact the gate holds after a provider's first failure say
   await h.sql`update chats set harvested_to = 1000000000 where id = ${chat.id}`;
   const due = new Date(h.t.clock.now().getTime() + 5 * 60_000);
   // The provider failed once since the chat's answer: one failure, its retry not due yet.
-  await h.sql`update logins set state = 'failing', why = 'overloaded', since = ${h.t.clock.now()}, retry_at = ${due}, failures = 1 where provider = 'claude-code' and account = 'household'`;
+  await h.sql`update logins set state = 'failing', why = 'overloaded', since = ${h.t.clock.now()}, retry_at = ${due}, failures = 1 where provider = 'claude-code' and login = 'household'`;
   await request(h.sql, { chat: chat.id, kind: "compact", person: mara.id, args: { by: "board" }, at: h.t.clock.now() });
   expect(await until(h, async () => read(h, chat.place).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
   const said = read(h, chat.place).find((l) => l.startsWith("Budget is not compacted"))!;

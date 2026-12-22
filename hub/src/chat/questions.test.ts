@@ -97,7 +97,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   q = await shown(h, id);
-  expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 60?");
+  expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 60?");
   expect(q.buttons).toEqual([]);
   // Only that setting changed.
   expect(readSettings(h.t.home.settings).settings).toEqual({ ...before, retryStart: 60 });
@@ -120,9 +120,9 @@ test("[AP01][AP16] on Telegram, in a private chat and in a group, the same two b
   h.telegram.press(501, Number(a.id), 501, a.buttons[0]!.id);
   h.telegram.press(group.place, Number(b.id), 501, b.buttons[1]!.id);
   await h.run(2);
-  expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 45?");
+  expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 45?");
   expect((await shown(h, yes)).raw.entities).toEqual([{ type: "bold", offset: 0, length: "Approved".length }]);
-  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Maximum retry delay from 15 to 20?");
   expect((await shown(h, no)).buttons).toEqual([]);
   expect(retryStart(h)).toBe(45);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
@@ -173,7 +173,7 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   await h.start();
   await h.run(2);
   expect(await stateOf(h, preview)).toBe("expired");
-  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Maximum retry delay from 15 to 20?");
   expect((await shown(h, preview)).buttons).toEqual([]);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
   // One that expires by itself, with no press, says so too; a late Approve does nothing either.
@@ -266,7 +266,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(q.id, "111", q.buttons[0]!.id);
   await h.run(2);
   expect(retryStart(h)).toBe(45);
-  expect(await shown(h, id)).toMatchObject({ text: "Not done: First post retry changed in the meantime.\nChange First post retry from 30 to 60?", buttons: [] });
+  expect(await shown(h, id)).toMatchObject({ text: "Not done: Initial retry delay changed in the meantime.\nChange Initial retry delay from 30 to 60?", buttons: [] });
   // The one who asked asks again: the new question shows the setting as it is now, and keeps that same value.
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());

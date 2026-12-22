@@ -69,10 +69,10 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   expect(finished).toContain("10 tokens in, 5 tokens out");
   expect(finished).toContain("shell ls notes");
   expect(finished).not.toContain(hang.name);
-  expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Finished workers</a></summary>`);
+  expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Completed workers</a></summary>`);
   // Opened by its own address, the fold stays open, as nothing on that page reads itself again.
   const opened = await b.get("/workers?finished=1");
-  expect(opened.html).toContain(`<details open><summary><a href="/workers">Finished workers</a></summary>`);
+  expect(opened.html).toContain(`<details open><summary><a href="/workers">Completed workers</a></summary>`);
   expect(opened.html).not.toContain(`http-equiv="refresh"`);
   const own = await b.get(`/workers/${count.id}`);
   expect(own.text).toContain("Result Two notes.");

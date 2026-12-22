@@ -56,7 +56,7 @@ test("[BD29][BD36][BD37] a chat's page shows its setup as it really runs: machin
   expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain('"notes":{"command":"notes-server"');
   // The Chats list shows the model the answer came from; a failed turn and a handover after it never replace it.
   expect((await b.get("/chats")).text).toContain("Recipes Mara Lind Discord, Lind household Open Claude Code opus model claude-opus-4-5-20251101");
-  h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model rejected the request" }] });
+  h.script({ model: "claude-opus-4-9", steps: [{ fail: "the model refused the request" }] });
   const failed = h.discord.say(recipes.place, "111", "again");
   expect(await until(h, async () => (await h.message(failed.id))?.outcome === "failed")).toBe(true);
   await h.sql`insert into turns (at, preset_id, engine, model, reported_model, ended, chat, handover) values (${h.t.clock.now()}, 'p', 'claude-code', 'opus', 'claude-opus-4-9', 'answered', ${recipes.id}, true)`;
@@ -76,7 +76,7 @@ test("[BD38][BD40][BD57] a chat's page pauses and resumes it, and shows its hist
   const older = page.html.match(/href="(\/chats\/\d+\?before=\d+)"/)![1]!;
   const next = await b.get(older);
   expect(next.text).toContain("note 5 ");
-  expect(next.text).toContain("Older history moved to the backups on 1 Oct 2026");
+  expect(next.text).toContain("Older activity was archived to backups on 1 Oct 2026");
   // Paused on the Board, a message waits and its card says why; Resume lets it answer.
   await b.post(`/chats/${recipes.id}/pause`, {});
   h.script({ steps: [{ text: "Soup." }] });
@@ -108,7 +108,7 @@ test("[BD41] a chat's page shows its slowest answers, the three slowest, slowest
   expect(shown.every((i) => i > 0)).toBe(true);
   expect([...shown].sort((a, b) => a - b)).toEqual(shown);
   expect(slow).not.toContain("quick soup");
-  expect(slow).toMatch(/30 Nov 2026: came \d\d:\d\d, picked up \d\d:\d\d, started work .*, answered .*, sent /);
+  expect(slow).toMatch(/30 Nov 2026: received \d\d:\d\d, queued \d\d:\d\d, started .*, finished .*, sent /);
   expect(slow).toContain("the photo has not downloaded yet");
 }, SLOW);
 
@@ -120,8 +120,8 @@ test("[BD52][BD53] the Workers page stops a worker and a council with no word fr
   await startJob(h.sql, { chat: recipes.id, kind: "council", label: "the council on soups", machine: h.t.machine, at: h.t.clock.now() }, () => { stopped.push("council"); });
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
-  expect(page.text).toContain("worker Plan meals, of Recipes Stop");
-  expect(page.text).toContain("the council on soups, of Recipes Stop");
+  expect(page.text).toContain("worker Plan meals in Recipes Stop");
+  expect(page.text).toContain("the council on soups in Recipes Stop");
   for (const id of [...page.html.matchAll(/action="(\/jobs\/\d+\/stop)"/g)].map((x) => x[1]!)) await b.post(id, {});
   expect(await until(h, () => stopped.length === 2)).toBe(true);
   expect(await until(h, () => read(h, recipes.place).includes("worker Plan meals was stopped on the Board.") && read(h, recipes.place).includes("the council on soups was stopped on the Board."))).toBe(true);
@@ -162,11 +162,11 @@ test("[BD54][EN12] a chat whose approved preset was removed waits, and its page 
   // The household drops the chat's preset; its default is now another one.
   setting(h, { presets: [sonnet], household: presetId(sonnet) });
   const m = h.discord.say(recipes.place, "111", "hi");
-  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is stopped: preset removed")))).toBe(true);
+  expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith("Recipes is stopped because its preset was removed")))).toBe(true);
   expect((await h.message(m.id)).outcome).toBeNull();
   const b = await testBoard(h.t);
   const said = await b.post(`/chats/${recipes.id}/setup`, { preset: presetId(sonnet), model: "sonnet", effort: "high" });
-  expect(said.text).toContain("Asked: preset of Recipes changes to");
+  expect(said.text).toContain("Updated. Recipes will switch to");
   h.script({ steps: [{ text: "Hello from sonnet." }] });
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   expect((await chatNamed(h, "Recipes"))!.preset).toBe(presetId(sonnet));
@@ -202,18 +202,18 @@ test("[BD58][LG17] a chat's page and Status show each chat's cost over the Spend
   await h.sql`insert into turns (at, preset_id, engine, model, ended, chat, cost, pays) values (${new Date(now.getTime() - 9 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 9, 'plan'),
               (${new Date(now.getTime() - 6 * 86_400_000)}, 'p', 'claude-code', 'opus', 'answered', ${recipes.id}, 2, 'plan')`;
   const b = await testBoard(h.t);
-  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (7 days 3.75 dollars at API) prices");
-  expect((await b.get(`/chats/${soups.id}`)).text).toContain("Cost (7 days no price recorded)");
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (7 days) 3.75 dollars at standard API rates");
+  expect((await b.get(`/chats/${soups.id}`)).text).toContain("Cost (7 days) no cost recorded");
   let status = (await b.get("/")).text;
   expect(status).toContain("Cost by chat (7 days)");
-  expect(status).toContain("Recipes: 3.75 dollars at API prices");
+  expect(status).toContain("Recipes: 3.75 dollars at standard API rates");
   expect(status).toContain("Soups: no cost recorded");
   // A shorter Spend period leaves the older turn out, on both pages.
   setting(h, { spendPeriod: 3 });
-  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (3 days 1.75 dollars at API) prices");
+  expect((await b.get(`/chats/${recipes.id}`)).text).toContain("Cost (3 days) 1.75 dollars at standard API rates");
   status = (await b.get("/")).text;
   expect(status).toContain("Cost by chat (3 days)");
-  expect(status).toContain("Recipes: 1.75 dollars at API prices");
+  expect(status).toContain("Recipes: 1.75 dollars at standard API rates");
 }, SLOW);
 
 test("[BD59] a chat's page has Stop and Restart: Restart ends the running turn's engine, the cut-off turn does not carry on by itself, and the next message gets an answer", async () => {
@@ -341,7 +341,7 @@ test("[HV05] a chat's Board page sets when it is harvested: three choices, the c
   const pressed = (html: string) => [...html.matchAll(/<button type="submit" name="mode" value="(\w+)" aria-pressed="true"/g)].map((m) => m[1]);
   let page = await b.get(`/chats/${diary.id}`);
   expect(pressed(page.html)).toEqual(["nightly"]);
-  expect(page.text).toContain("Every night Only before a compact Never Saved to the vault every day at 03:00, before a compact, after an engine change and whenever someone asks in the chat.");
+  expect(page.text).toContain("Every night Before compacting Never Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.");
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "compact" });
   expect(page.text).toContain("Diary will now harvest only before compacting.");
   expect(pressed(page.html)).toEqual(["compact"]);
@@ -378,7 +378,7 @@ test("[BD70] a chat's state has one set of words, worst first: a cut-off turn be
   ]);
   expect(holds.get(1)).toEqual(at);
   expect(statusLine(row({}), holds, "Europe/Berlin")).toMatchObject({ line: "Paused until 12 Dec 2026 at 21:00", state: "idle", status: { kind: "held" } });
-  expect(statusLine(row({ id: 2 }), holds, "Europe/Berlin").line).toBe("Held");
+  expect(statusLine(row({ id: 2 }), holds, "Europe/Berlin").line).toBe("Paused");
   expect(statusLine(row({ id: 3 }), holds, "Europe/Berlin")).toMatchObject({ line: "Open", state: "idle", status: null });
   expect(statusLine(row({ id: 3, state: "archived" }), holds, "Europe/Berlin").line).toBe("Archived");
 });

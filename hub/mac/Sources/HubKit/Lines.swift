@@ -265,8 +265,8 @@ public enum Lines {
   public static let macFiles = "Files"
   public static let macSearch = "Search"
   public static let macRecoveryFileName = "imprnt-hub-recovery.txt"
-  public static let macRestoreMachineAbout = "Use the recovery file to restore a lost machine from backup."
-  public static let macRestoreMachineSteps = "Save the recovery file on the new machine and run the Hub restore in its terminal, as the Board has no button for this."
+  public static let macRestoreMachineAbout = "Use the recovery key to restore a lost machine from backup."
+  public static let macRestoreMachineSteps = "Save the recovery key on the new machine and run the Hub restore in its terminal, as the Board has no button for this."
   public static let macLog = "Log"
   public static func macNotAPart(part: String, parts: String) -> String { "services: \(part) is not a part of this machine. Use one of: \(parts)." }
   public static let navStatus = "Status"

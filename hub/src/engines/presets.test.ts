@@ -29,8 +29,8 @@ const presetProblem = (p: unknown): string | null => problem(p);
 afterEach(doneAll);
 
 const SLOW = 60_000;
-const OPUS: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", description: "Opus on your Claude subscription" };
-const OPUS_FORM = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", description: "Opus on your Claude subscription" };
+const OPUS: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", description: "Opus on your Claude plan" };
+const OPUS_FORM = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", description: "Opus on your Claude plan" };
 const CODEX_KEY: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" };
 
 /** An installed home with its Board, and a page's version for the next press. */
@@ -187,7 +187,7 @@ for (const known of [true, false]) test(`[EN25][EN15] chat setup ${known ? "forw
   const b = await testBoard(h.t);
   const effort = known ? "xhigh" : "deep";
   const r = await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort });
-  expect(r.text).toContain("Asked:");
+  expect(r.text).toContain("Updated.");
   expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === effort)).toBe(true);
   const m = h.discord.say(c.place, "111", "hello");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
@@ -204,11 +204,11 @@ test("[EN25][MS25] the latest engine choices include its held effort even withou
   const other = await h.chat(mara.id, "discord", "Shopping");
   const b = await testBoard(h.t);
   for (const [c, effort] of [[deep, "deep"], [other, "high"]] as const) {
-    expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort })).text).toContain("Asked:");
+    expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort })).text).toContain("Updated.");
     expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === effort)).toBe(true);
   }
   // The first run on deep ends without an answer, after the engine took the effort.
-  h.script({ steps: [{ die: "the agent quit unexpectedly" }] });
+  h.script({ steps: [{ die: "the engine closed unexpectedly" }] });
   const first = h.discord.say(deep.place, "111", "hello");
   expect(await until(h, async () => !!(await h.message(first.id))?.outcome || (await h.message(first.id))?.held === "setup")).toBe(true);
   expect((await h.message(first.id)).held).toBeNull();
@@ -240,7 +240,7 @@ test("[EN25][MS25] a resumed conversation records the model choices and held eff
     return h.message(m.id);
   };
   const change = async (c: { id: number }, effort: string) => {
-    expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(later), model: later.model, effort })).text).toContain("Asked:");
+    expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(later), model: later.model, effort })).text).toContain("Updated.");
     expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === effort)).toBe(true);
   };
   expect((await answered(kept, "hello")).held).toBeNull();
@@ -300,11 +300,11 @@ test("[EN25] an effort missing from the engine's latest list is refused as a set
   const b = await testBoard(h.t);
   const before = readFileSync(h.t.home.settings, "utf8");
   const form = { engine: "opencode", model: preset.model, provider: "openrouter", effort: "none", pays: "key", key: "openrouter" };
-  const said = "reasoning effort none is not supported by future-model. Supported levels: default, low, high, ultra";
+  const said = "its engine does not take the effort none for model future-model. It takes default, low, high, ultra";
   // A joined machine without the engine, or one no check read, runs no version that could take it.
   await h.sql`insert into machines (machine, name, kind, state, asked_at, joined_at) values ('attic', 'Attic', 'added', 'joined', ${h.t.clock.now()}, ${h.t.clock.now()})`;
   await h.sql`insert into engine_programs (machine, engine) values ('attic', 'opencode')`;
-  expect((await b.post("/presets/add", { ...form, version: readSettings(h.t.home.settings).version })).text).toContain(`Could not add person: ${said}`);
+  expect((await b.post("/presets/add", { ...form, version: readSettings(h.t.home.settings).version })).text).toContain(`Could not add preset: ${said}`);
   expect(readFileSync(h.t.home.settings, "utf8")).toBe(before);
   expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort: "none" })).text).toContain(`Could not update Budget: ${said}.`);
   expect(await h.sql`select 1 from requests where chat = ${c.id}`).toHaveLength(0);
@@ -313,7 +313,7 @@ test("[EN25] an effort missing from the engine's latest list is refused as a set
   expect(await until(h, async () => !!(await h.message(first.id))?.delivered_at)).toBe(true);
   expect(await cachedEfforts(h.sql, preset, preset.model, h.t.machine)).toEqual(["default", "none", "low", "high"]);
   expect((await b.post("/presets/add", { ...form, version: readSettings(h.t.home.settings).version })).text).toContain("Added");
-  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort: "none" })).text).toContain("Asked:");
+  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort: "none" })).text).toContain("Updated.");
   expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === "none")).toBe(true);
   const m = h.discord.say(c.place, "111", "again");
   expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at || (await h.message(m.id))?.held === "setup")).toBe(true);
@@ -332,7 +332,7 @@ test("[EN25][EN21] effort lists are kept per engine version: a machine on a newe
   const c = await h.chat(mara.id, "discord", "Budget");
   const b = await testBoard(h.t);
   const ask = () => b.post(`/chats/${c.id}/setup`, { preset: presetId(OPUS), model: "opus", effort: "ultra" });
-  const refused = "Could not update Budget: reasoning effort ultra is not supported by opus. Supported levels: low, medium, high, xhigh, max.";
+  const refused = "Could not update Budget: its engine does not take the effort ultra for model opus. It takes low, medium, high, xhigh, max.";
   expect((await ask()).text).toContain(refused);
   // A check that reads the same version keeps reading its list.
   await check("2026-12-06T10:05:00Z");
@@ -344,7 +344,7 @@ test("[EN25][EN21] effort lists are kept per engine version: a machine on a newe
   await check("2026-12-06T10:10:00Z");
   expect(await cachedEfforts(h.sql, OPUS, "opus", h.t.machine)).toBeNull();
   expect(await h.sql`select 1 from model_efforts where version = ${first}`).toHaveLength(1);
-  expect((await ask()).text).toContain("Asked:");
+  expect((await ask()).text).toContain("Updated.");
   expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === "ultra")).toBe(true);
   // The engine judges it on the next run: this one refuses "ultra" and lists what it takes, which becomes its list.
   h.script({ version: { "claude-code": "2.1.340 (Claude Code)" }, steps: [{ text: "Answered on the default effort." }] });
@@ -389,7 +389,7 @@ test("[EN25][EN21] a machine on an older engine version holds nothing on one run
   // A save of "ultra" here is not refused by the laptop's list: the chat's change, and a new household setup.
   const b = await testBoard(h.t);
   await h.sql`update chats set preset = ${presetId(ultra)}, effort = 'high' where id = ${c.id}`;
-  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(ultra), model: "opus", effort: "ultra" })).text).toContain("Asked:");
+  expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(ultra), model: "opus", effort: "ultra" })).text).toContain("Updated.");
   const form = { engine: "claude-code", model: "claude-opus-4-6", provider: "anthropic", effort: "ultra", pays: "plan" };
   await h.sql`insert into model_efforts (engine, version, provider, model, efforts) values ('claude-code', '2.1.337', 'anthropic', 'claude-opus-4-6', ${JSON.stringify(listed)}::text::jsonb)`;
   expect((await b.post("/presets/add", { ...form, version: readSettings(h.t.home.settings).version })).text).toContain("Added");
@@ -400,7 +400,7 @@ test("[EN25][EN21] a machine on an older engine version holds nothing on one run
   expect(await addOffers(b, "claude-code-plan")).toContain("laptop-only");
   // Once this machine's version lists efforts without it too, a household setup on it is refused at the save.
   await h.sql`insert into model_efforts (engine, version, provider, model, efforts) values ('claude-code', '2.1.341', 'anthropic', 'claude-opus-4-6', ${JSON.stringify(listed)}::text::jsonb)`;
-  expect((await b.post("/presets/add", { ...form, model: "claude-opus-4-6", effort: "turbo", version: readSettings(h.t.home.settings).version })).text).toContain("Could not add person: reasoning effort turbo is not supported by claude-opus-4-6. Supported levels: low, medium, high, xhigh, max");
+  expect((await b.post("/presets/add", { ...form, model: "claude-opus-4-6", effort: "turbo", version: readSettings(h.t.home.settings).version })).text).toContain("Could not add preset: its engine does not take the effort turbo for model claude-opus-4-6. It takes low, medium, high, xhigh, max");
 }, SLOW);
 
 test("[EN25][MS25] the engine's own refusal of an effort its cached list names still holds the message by name, keeps it, and offers only efforts other than the refused one", async () => {
@@ -413,7 +413,7 @@ test("[EN25][MS25] the engine's own refusal of an effort its cached list names s
   const m = h.discord.say(c.place, "111", "hello");
   expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
   expect(await h.message(m.id)).toMatchObject({ held: "setup", outcome: null, answer: null });
-  const named = "reasoning effort none is not supported by future-model. Choose one of high on the Board. Your message was saved.";
+  const named = "its engine does not take the effort none for model future-model. Choose one of high on the Board. Your message was saved.";
   expect(await until(h, async () => !!(await h.card(m.id))?.text.includes(named))).toBe(true);
   // Another chat on the same setup is held on the engine's refusal too, with no engine started again.
   const side = await h.chat(mara.id, "discord", "Shopping");
@@ -510,7 +510,7 @@ for (const kept of [false, true]) test(`[EN25] Claude Code's warning that it ign
   const m = h.discord.say(c.place, "111", "hello");
   expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
   expect(await h.message(m.id)).toMatchObject({ held: "setup", outcome: null, answer: null, delivered_at: null });
-  const named = "reasoning effort turbo is not supported by opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved.";
+  const named = "its engine does not take the effort turbo for model opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved.";
   expect(await until(h, async () => !!(await h.card(m.id))?.text.includes(named))).toBe(true);
   expect(await cachedEfforts(h.sql, preset, "opus", h.t.machine)).toEqual(["low", "medium", "high", "xhigh", "max"]);
   // Another chat's message on the same setup waits on the same refusal, with no engine started for it.
@@ -532,7 +532,7 @@ for (const engine of ["opencode", "codex"] as const) for (const override of [fal
     const c = await h.chat(mara.id, "discord", "Budget");
     const b = await testBoard(h.t);
     if (override) {
-      expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort })).text).toContain("Asked:");
+      expect((await b.post(`/chats/${c.id}/setup`, { preset: presetId(preset), model: preset.model, effort })).text).toContain("Updated.");
       expect(await until(h, async () => (await h.sql`select effort from chats where id = ${c.id}`)[0].effort === effort)).toBe(true);
     }
     const page = await b.get(`/chats/${c.id}`);
@@ -579,7 +579,7 @@ test("[EN25] an effort name is 1 to 32 letters, digits, - or _: any other is ref
   for (const effort of ["x".repeat(33), "x".repeat(200_000), "a.b", "a'b", "max;rm", "turbo\u200b", "two words"]) expect(presetProblem({ ...OPUS, effort })).toBe(why);
   const { t, press } = await board();
   const before = readFileSync(t.home.settings, "utf8");
-  expect((await press("/presets/add", { ...OPUS_FORM, effort: "x".repeat(33) })).text).toContain(`Could not add person: ${why}`);
+  expect((await press("/presets/add", { ...OPUS_FORM, effort: "x".repeat(33) })).text).toContain(`Could not add preset: ${why}`);
   expect(readFileSync(t.home.settings, "utf8")).toBe(before);
   const { h, mara } = await household({ preset: OPUS });
   const c = await h.chat(mara.id, "discord", "Budget");
@@ -589,13 +589,13 @@ test("[EN25] an effort name is 1 to 32 letters, digits, - or _: any other is ref
 }, SLOW);
 
 test("[EN23] a preset has a one-line description, shown where it is set up; with none it is named by its engine and model", async () => {
-  expect(presetName(OPUS)).toBe("Opus on your Claude subscription");
+  expect(presetName(OPUS)).toBe("Opus on your Claude plan");
   expect(presetName(CODEX_KEY)).toBe("Codex gpt-5.5");
   expect(presetProblem({ ...OPUS, description: "two\nlines" })).toBe("name must be on a single line");
   const { press, b } = await board();
   await press("/presets/add", OPUS_FORM);
   const page = (await b.settings()).text;
-  expect(page).toContain("Opus on your Claude subscription");
+  expect(page).toContain("Opus on your Claude plan");
   expect(page).toContain(`${DEFAULT_MODEL} on OpenRouter`);
   // Nobody reads or types an ID.
   expect(page).not.toContain(presetId(OPUS));
@@ -607,7 +607,7 @@ test("[EN24] a chat names a preset in plain words, by its description or a model
   const a: Agents = { ...DEFAULT_AGENTS(), presets: [OPUS, CODEX_KEY, sonnetKey, sonnetPlan] };
   expect<unknown>(presetNamedBy(a, "Opus on your claude plan")).toEqual({ id: presetId(OPUS), preset: OPUS });
   expect<unknown>(presetNamedBy(a, "gpt-5.5")).toEqual({ id: presetId(CODEX_KEY), preset: CODEX_KEY });
-  expect<unknown>(presetNamedBy(a, "sonnet")).toEqual({ refused: "sonnet matches both a plan preset and a key preset: OpenCode anthropic/sonnet, Claude Code sonnet. Specify one by name." });
+  expect<unknown>(presetNamedBy(a, "sonnet")).toEqual({ refused: "sonnet matches both a subscription preset and an API key preset: OpenCode anthropic/sonnet, Claude Code sonnet. Specify one by name." });
   expect<unknown>(presetNamedBy(a, "Claude Code sonnet")).toEqual({ id: presetId(sonnetPlan), preset: sonnetPlan });
   expect<unknown>(presetNamedBy(a, "gemini")).toEqual({ refused: "No preset matches gemini. Available presets: Opus on your Claude plan, Codex gpt-5.5, OpenCode anthropic/sonnet, Claude Code sonnet." });
 });
@@ -625,7 +625,7 @@ test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, 
   const picked = setPerson(a, "Mara Lind", { preset: presetId(offering), model: "haiku" });
   if (!("agents" in picked)) throw new Error(picked.refused);
   expect(presetFor(picked.agents, "Mara Lind")).toEqual({ id: presetId(OPUS), preset: offering, model: "haiku", machine: null });
-  expect<unknown>(setPerson(a, "Mara Lind", { preset: presetId(offering), model: "gpt-5.5" })).toEqual({ refused: "Could not save default: gpt-5.5 is not offered by Opus on your Claude plan." });
+  expect<unknown>(setPerson(a, "Mara Lind", { preset: presetId(offering), model: "gpt-5.5" })).toEqual({ refused: "Not saved: gpt-5.5 is not offered by Opus on your Claude plan." });
 });
 
 test("[EN27] the household default is not removed; another preset goes in one press, and the people and chats on it move to the household default", async () => {

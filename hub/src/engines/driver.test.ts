@@ -171,7 +171,7 @@ test("[EN01] the Hub drives Claude Code, Codex and OpenCode the same way: one tu
   for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "closed", reason: "the agent quit unexpectedly" });
   // A failed turn uses a stable catalog reason; raw diagnostics remain in Everything.
   t.engines.script({ steps: [{ fail: true }] });
-  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: "the model provider returned an error: “the model refused the request”" });
+  for (const p of [CLAUDE, CODEX_PLAN, OPENCODE]) expect(await turn(t, deps, p)).toMatchObject({ ended: "failed", text: "", reason: "the model provider returned an error: \"the model refused the request\"" });
   // The fake holds a launch to the engine's help: a flag the engine does not have, or a missing headless flag, stops it.
   const fake = (program: string, args: string[]) => Bun.spawnSync([join(t.bin, program), ...args], { env: { PATH: t.bin, HOME: t.fakeHome }, stdin: "ignore", stdout: "pipe", stderr: "pipe" });
   for (const [program, args] of [
@@ -189,13 +189,13 @@ test("[EN01] a failed turn names known causes and uses catalog text for other en
   const { t, deps } = await machine();
   const cases: [Preset, Step, string][] = [
     // Claude Code's error result: its words in `errors`.
-    [CLAUDE, { fail: "sandbox unavailable" }, "the model provider returned an error: “sandbox unavailable”"],
+    [CLAUDE, { fail: "sandbox unavailable" }, "the model provider returned an error: \"sandbox unavailable\""],
     [CODEX_PLAN, { fail: "unexpected status 404 Not Found: the model gpt-9 does not exist" }, "model or provider is not supported by this engine"],
     // Mentioning a model alone does not mean its setup was refused.
-    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "the model provider returned an error: “the model stream sent invalid JSON”"],
+    [CODEX_PLAN, { fail: "the model stream sent invalid JSON" }, "the model provider returned an error: \"the model stream sent invalid JSON\""],
     // An engine that closes with no end of its turn: its last error lines, mapped where they fit.
     [CLAUDE, { die: "Error: Not logged in" }, "Claude Code is not signed in on its machine"],
-    [OPENCODE, { die: "fatal: the disk is full" }, "the model provider returned an error: “fatal: the disk is full”"],
+    [OPENCODE, { die: "fatal: the disk is full" }, "the model provider returned an error: \"fatal: the disk is full\""],
   ];
   for (const [p, step, reason] of cases) {
     t.engines.script({ steps: [step] });
@@ -216,9 +216,9 @@ test("[EN25] a non-default effort reaches each engine and a refusal names effort
   // does not have (model-resolver.ts, VariantUnavailableError).
   const max: Preset = { ...OPENCODE, effort: "max" };
   t.engines.script({ steps: [{ fail: `Variant unavailable for openrouter/${OPENCODE.model}: max` }] });
-  expect(await turn(t, deps, max)).toMatchObject({ ended: "failed", reason: `reasoning effort max is not supported by ${OPENCODE.model}` });
+  expect(await turn(t, deps, max)).toMatchObject({ ended: "failed", reason: `its engine does not take the effort max for model ${OPENCODE.model}` });
   t.engines.script({ steps: [{ fail: "unsupported effort high" }] });
-  expect(await turn(t, deps, CLAUDE, { model: "sonnet" })).toMatchObject({ ended: "failed", reason: "reasoning effort high is not supported by sonnet" });
+  expect(await turn(t, deps, CLAUDE, { model: "sonnet" })).toMatchObject({ ended: "failed", reason: "its engine does not take the effort high for model sonnet" });
   // OpenCode model variants are not limited to the UI's common effort names.
   expect(presetProblem({ ...OPENCODE, effort: "xhigh" })).toBeNull();
 }, SLOW);

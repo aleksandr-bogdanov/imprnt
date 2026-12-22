@@ -65,7 +65,7 @@ test("[SE12][SE02][SE04][SE06] a bot token typed at install: the Board lists it 
   expect([row.holder, row.set_by]).toEqual([t.machine, "install"]);
   const b = await testBoard(t);
   const page = await b.get("/secrets");
-  expect(page.text).toContain(`Telegram bot token · Household · on ${t.machine} · Set ${shown(new Date(row.set_at))} by the install · Used by the Telegram chats`);
+  expect(page.text).toContain(`Telegram bot token · Household · on ${t.machine} · Set ${shown(new Date(row.set_at))} by setup · Used by the Telegram chats`);
   expect(page.html.includes(token)).toBe(false);
   // No copy anywhere else: the settings, every log, the vaults, the fake HOME, the engines' records, the database (SE04).
   expect(await copiesOf(t.root, [t.home], sql, token, [file])).toEqual([]);
@@ -160,7 +160,7 @@ test("[SE10] bot tokens and database passwords stay with the Hub's own programs:
   expect([...new Set(h.t.engines.calls().flatMap((c) => Object.keys(c.credentials)))]).toEqual(["HUB_OPENCODE_API_KEY"]);
 }, SLOW);
 
-test("[SE13] Show on the Board reveals the value on the page that press returns, and nowhere else; a plan account has no Show", async () => {
+test("[SE13] Show on the Board reveals the value on the page that press returns, and nowhere else; a plan login has no Show", async () => {
   const { h, b } = await keyHome();
   const key = madeUp("sk-or-v1-");
   await b.post("/secrets/set", { name: "keys/openrouter", value: key });
@@ -171,8 +171,8 @@ test("[SE13] Show on the Board reveals the value on the page that press returns,
   expect(shownPage.text.includes(`OpenRouter key: ${key}`)).toBe(true);
   expect((await b.get("/secrets")).html.includes(key)).toBe(false);
   // A plan login is listed, by the account its sign-in used, with no Show: the Hub never reads it (SE03).
-  const plan = list.html.split("<li>").find((r) => r.includes("Claude subscription account"))!;
-  expect(textOf(plan)).toContain(`Claude plan login · Everyone · on ${h.t.machine} · Set`);
+  const plan = list.html.split("<li>").find((r) => r.includes("Claude plan account"))!;
+  expect(textOf(plan)).toContain(`Claude plan account · Everyone · on ${h.t.machine} · Set`);
   expect(textOf(plan)).toContain("by mara@example.test");
   expect(plan).not.toContain("/secrets/show");
   expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code plan account has no value to show.");
@@ -251,7 +251,7 @@ test("[SE14] a value that cannot be put in place leaves no copy of it beside: a 
   mkdirSync(join(outbox, "keys~openrouter"), { recursive: true });
   const value = madeUp("sk-or-v1-");
   const set = await b.post("/secrets/set", { name: "keys/openrouter", value });
-  expect([set.text.includes("Saved the"), set.text.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
+  expect([set.text.includes("Saved the"), set.text.includes("uses a symbolic link, so nothing was saved there")]).toEqual([false, true]);
   expect(readdirSync(outbox)).toEqual(["keys~openrouter"]);
   // A folder stands where the value itself goes.
   rmSync(outbox, { recursive: true });
@@ -260,7 +260,7 @@ test("[SE14] a value that cannot be put in place leaves no copy of it beside: a 
   mkdirSync(join(h.t.home.keys, "openrouter"));
   const again = madeUp("sk-or-v1-");
   const second = (await b.post("/secrets/set", { name: "keys/openrouter", value: again })).text;
-  expect([second.includes("Saved the"), second.includes("is behind a link, so nothing was saved there")]).toEqual([false, true]);
+  expect([second.includes("Saved the"), second.includes("uses a symbolic link, so nothing was saved there")]).toEqual([false, true]);
   expect(readdirSync(h.t.home.keys)).toEqual(["openrouter"]);
   // A file it cannot replace, such as one the system locked (macOS), fails after the new file is written: that goes too.
   rmSync(join(h.t.home.keys, "openrouter"), { recursive: true });
@@ -320,7 +320,7 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   await b.post("/secrets/set", { name: "keys/openrouter", value: key });
   const desk = await h.chat(mara, "discord", "desk");
   const asked = await b.post("/secrets/remove", { name: "keys/openrouter" });
-  expect(asked.text).toContain(`the openrouter key is still used by General · Mara Lind, General · Sam Okafor and ${desk.name}. They will stop working until you set it again. Keep it Remove`);
+  expect(asked.text).toContain(`the openrouter key is still used by General · Mara Lind, General · Sam Okafor and ${desk.name}. They will stop working until you set it again. Keep Remove`);
   // Nothing is removed until Remove is pressed on that line.
   expect(holds(join(h.t.home.keys, "openrouter"), key)).toBe(true);
   const done = await b.post("/secrets/remove", { name: "keys/openrouter", yes: "yes" });
@@ -375,11 +375,11 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
   expect(r.finished).toBe(true);
   const said = r.findings.filter((f) => f.kind.startsWith("secret-")).map((f) => `${said_(f.what)} ${said_(f.todo)}`).sort();
   expect(said).toEqual([
+    `Cannot read the Discord bot token on ${h.t.machine}: its file cannot be read. Set it again in Settings > Keys and accounts.`,
+    `Cannot read the openrouter key on ${h.t.machine}: its file is missing. Set it again in Settings > Keys and accounts.`,
     "General · Mara Lind needs the tasks key, which is not set. Set it in Settings > Keys and accounts.",
     "Telegram needs the Telegram bot token, which is not set. Set it in Settings > Keys and accounts.",
-    `Cannot read the Discord bot token on ${h.t.machine}: its file cannot be read. Set it again in Settings > Keys and accounts.`,
-    `Cannot read the openrouter key on ${h.t.machine}: its file is not there. Set it again in Settings > Keys and accounts.`,
-    "voice notes needs the deepgram key, which is not set. Set it in Settings > Keys and accounts.",
+    "voice messages needs the deepgram key, which is not set. Set it in Settings > Keys and accounts.",
   ]);
   const page = (await b.get("/")).text;
   expect(page).toContain("Telegram: the Telegram bot token not set Set it in Settings > Keys and accounts.");
@@ -469,7 +469,7 @@ test("[SE01][SE02][SE03] the list names every secret the Hub uses, each with wha
     `Discord bot token · Household · on ${m} · Set`,
     `OpenRouter key · Household · on ${m} · Set`,
     `tasks key · Mara Lind · on ${m} · Set`,
-    `ChatGPT plan login · Everyone · on ${m} · Set`,
+    `ChatGPT plan account · Everyone · on ${m} · Set`,
     `Database password · Household · on ${m} · Set`,
   ]) expect(text).toContain(row);
   expect(text).toContain("Used by General · Mara Lind");
@@ -478,7 +478,7 @@ test("[SE01][SE02][SE03] the list names every secret the Hub uses, each with wha
   expect((await h.sql`select count(*)::int as n from secrets where name like 'plan/%'`)[0].n).toBe(0);
 }, SLOW);
 
-test("[SE02] an existing home's values move into the store once: bot tokens, keys and tool keys leave where they were, and setup lists them", async () => {
+test("[SE02] an existing home's values move into the store once: bot tokens, keys and tool keys leave where they were, and the install lists them", async () => {
   const t = testHome();
   const token = madeUp("424242:");
   const key = madeUp("sk-or-v1-");

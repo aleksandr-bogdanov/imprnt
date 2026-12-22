@@ -22,14 +22,14 @@ test(`[IH24][GF01] a refresh's ${stage} manual command reaches the Board and cle
   expect(await run()).toBe(stage === "grafana" ? 0 : 2);
   const b = await testBoard(t);
   const command = stage === "database" ? "sudo apt-get install --yes git-annex" : "sudo apt-get install --yes docker.io";
-  expect((await b.get("/")).text).toContain(`Run ${command} by hand on this machine, then retry.`);
+  expect((await b.get("/")).text).toContain(`Run ${command} in Terminal on this machine, then try again.`);
   if (stage === "database") writeFileSync(join(t.bin, "git-annex"), annex, { mode: 0o755 });
   else renameSync(join(t.bin, "docker-off"), join(t.bin, "docker"));
   expect(await run()).toBe(0);
-  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} by hand`);
+  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} in Terminal`);
 }, 90_000);
 
-for (const stage of ["database", "grafana"] as const) for (const how of ["by hand", "by setup"] as const)
+for (const stage of ["database", "grafana"] as const) for (const how of ["by hand", "by the install"] as const)
 test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at the terminal finds the program ${how}`, async () => {
   const t = testHome();
   await t.install();
@@ -39,7 +39,7 @@ test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at
   expect(await install({ ...t, platform: "linux", hub: { bun: process.execPath, cli: CLI }, say: () => {}, ask: async () => null }, stage, false, true)).toBe(stage === "grafana" ? 0 : 2);
   const b = await testBoard(t);
   const command = stage === "database" ? "sudo apt-get install --yes git-annex" : "sudo apt-get install --yes docker.io";
-  expect((await b.get("/")).text).toContain(`Run ${command} by hand on this machine, then retry.`);
+  expect((await b.get("/")).text).toContain(`Run ${command} in Terminal on this machine, then try again.`);
   const found = () => stage === "database" ? writeFileSync(join(t.bin, "git-annex"), annex, { mode: 0o755 }) : renameSync(join(t.bin, "docker-off"), join(t.bin, "docker"));
   if (how === "by hand") found();
   // The install's own command on a Mac needs no administrator, so it runs here without a terminal.
@@ -47,8 +47,8 @@ test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at
   const runner = { run: async (c: string[]) => { ran.push(c); if (c[0] === "brew") found(); return 0; } };
   expect(await install({ ...t, runner, platform: how === "by hand" ? "linux" : "darwin", hub: { bun: process.execPath, cli: CLI }, say: () => {},
     ask: async q => q.includes("main machine") ? "main" : "yes" }, stage)).toBe(0);
-  expect(ran.some(c => c[0] === "brew")).toBe(how === "by setup");
-  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} by hand`);
+  expect(ran.some(c => c[0] === "brew")).toBe(how === "by the install");
+  expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} in Terminal`);
 }, 90_000);
 
 test("[GF01][IH24] a failed Docker install warns and continues to repair and the model key question, then ends saying that part failed", async () => {
@@ -72,7 +72,7 @@ test("[IH25] an unattended Tailscale operator refusal names the command without 
   const said: string[] = [];
   // Unattended is handed, so a run from an interactive terminal tests the same thing.
   expect(await tailscale.setOperator({ ...t, runner: realRunner, terminal: () => false, say: (...lines) => said.push(...lines) })).toBe(false);
-  expect(said.join(" ")).toContain("Run sudo -- tailscale set --operator=hub-user by hand");
+  expect(said.join(" ")).toContain("Run sudo -- tailscale set --operator=hub-user in Terminal");
 });
 
 test("[IH24][IH25] an update's refresh never runs the operator grant's sudo, even from a process with a terminal", async () => {
@@ -84,5 +84,5 @@ test("[IH24][IH25] an update's refresh never runs the operator grant's sudo, eve
   const code = await install({ ...t, terminal: () => true, platform: "linux", hub: { bun: process.execPath, cli: CLI }, say: (...l) => said.push(...l), ask: async () => null }, undefined, false, true);
   expect(code).toBe(2);
   expect(t.runner.ran).toEqual([]);
-  expect(said.join(" ")).toContain("Run sudo -- tailscale set --operator=hub-user by hand");
+  expect(said.join(" ")).toContain("Run sudo -- tailscale set --operator=hub-user in Terminal");
 }, 90_000);

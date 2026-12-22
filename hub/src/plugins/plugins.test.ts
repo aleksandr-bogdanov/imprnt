@@ -236,7 +236,7 @@ test("[X25][PL09] plugin saves enforce an aggregate 80000 character budget and h
   }
   const before = readFileSync(h.t.home.settings, "utf8");
   const refused = await press(b, h, "/plugins/save", { person: String(mara.id), name: "Third", kind: "persona", text: "seven!!" });
-  expect(refused.text).toContain("exceed the limit of 80000 characters by 7 characters");
+  expect(refused.text).toContain("are 7 characters over the 80000 character limit");
   expect(readFileSync(h.t.home.settings, "utf8")).toBe(before);
   const raw = JSON.parse(before);
   raw.people[String(mara.id)].plugins.push({ name: "Third", kind: "voice", text: "seven!!", on: true });
@@ -244,7 +244,7 @@ test("[X25][PL09] plugin saves enforce an aggregate 80000 character budget and h
   raw.people[String(sam.id)] = { plugins: [{ name: "Short", kind: "instructions", text: "Sam's short rule.", on: true }] };
   writeFileSync(h.t.home.settings, JSON.stringify(raw));
   const page = (await pluginPages(b, h)).text;
-  expect(page.includes("Mara Lind's plugins are off: they are 7 characters over the limit of 80000 characters")).toBe(true);
+  expect(page.includes("Mara Lind's plugins are off because they are 7 characters over the 80000 character limit")).toBe(true);
   h.script({ steps: [{ text: "Ready." }] });
   await h.start();
   const own = await say(h, mara.discord!.place, "Hello");

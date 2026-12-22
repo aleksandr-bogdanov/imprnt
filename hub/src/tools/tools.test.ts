@@ -119,7 +119,7 @@ async function land(b: TestBoard, back: URL): Promise<string> {
   return (await b.get(to)).text;
 }
 
-test("[LG29][LG33] a chat's MCP list names the Hub's proxy for a tool that signs in or takes a key, told only the person and the chat, never the tool's address, account or key", async () => {
+test("[LG29][LG33] a chat's MCP list names the Hub's proxy for a tool that signs in or takes a key, told only the person and the chat, never the tool's address, login or key", async () => {
   const x = await toolHome("key");
   saveKey(x.h.t.home, specOf(x), "tk-secret-0123");
   const entry = listFor(x, { chat: x.desk, asker: x.mara, message: 7 }).find((e) => e.name === "tasks")!;
@@ -144,7 +144,7 @@ test("[LG33][X43] a person's MCP settings that put a key or token in the server 
   const x = await toolHome("sign-in");
   const base = readSettings(x.h.t.home.settings).agents;
   const with_ = (server: McpServer) => agentsProblem({ ...base, people: { [String(x.mara)]: { mcp: { notes: server } } } });
-  const refused = `the tool server notes for ${x.mara} has a key or token in its settings; add it as a tool in Board instead so the Hub can manage its sign-in`;
+  const refused = `the tool server notes for ${x.mara} has an API key or token in its settings; add it as a tool on the Board instead so the Hub can manage its sign-in`;
   for (const server of [
     { command: "notes", env: { NOTES_API_KEY: "k-1" } }, { command: "notes", env: { GITHUB_TOKEN: "t" } }, { command: "notes", args: ["--api-key", "k-1"] },
     { command: "notes", args: ["--token=t"] }, { command: "notes", args: ["--header", "Authorization: Bearer t"] }, { command: "notes", args: ["Bearer t"] },
@@ -370,7 +370,7 @@ test("[LG29][X43] a tool login acts only in its person's own turns: Mara's turn 
   expect(await x.h.sql`select * from tool_asks`).toEqual([]);
 }, SLOW);
 
-test("[LG29] a login is bound to the address it was made for: once the tool's address changes on the Board, the old one is retired with that change, never sent, and the tool needs a new account", async () => {
+test("[LG29] a login is bound to the address it was made for: once the tool's address changes on the Board, the old one is retired with that change, never sent, and the tool needs a new login", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
   await signIn(x);
@@ -385,10 +385,10 @@ test("[LG29] a login is bound to the address it was made for: once the tool's ad
   expect(other.calls.filter((c) => c.token !== null).length).toBe(0);
   expect(x.tool.tokens().length).toBe(0);
   expect(shape(await loginNow(x))).toMatchObject({ state: "missing", access: false, refresh: false });
-  expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: Needs a sign-in since");
+  expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: Signed out since");
 }, SLOW);
 
-test("[LG29][LG32] a proxy whose settings name another address than the login's, as an older copy of the settings on an added machine may, sends nothing and changes nothing of the account", async () => {
+test("[LG29][LG32] a proxy whose settings name another address than the login's, as an older copy of the settings on an added machine may, sends nothing and changes nothing of the login", async () => {
   const x = await toolHome("sign-in");
   await signIn(x);
   const before = (await x.h.sql`select * from tool_logins`)[0];
@@ -443,16 +443,16 @@ test("[LG33] a key typed on the Board is never written through a link in the Hub
   mkdirSync(x.h.t.home.secrets, { recursive: true });
   symlinkSync(outside, join(x.h.t.home.secrets, "tool-keys"));
   const saved = await b.post("/tools/key", { person: String(x.mara), tool: "tasks", key: "tk-typed-4567" });
-  expect(saved.text).toContain("is behind a link");
+  expect(saved.text).toContain("uses a symbolic link");
   expect(readdirSync(outside)).toEqual([]);
 }, SLOW);
 
-test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's own site, and the sign-in comes back to the Board by itself: PKCE and the resource travel, nothing is pasted, the browser is sent on to a clean page, and nothing of the sign-in is kept but the account", async () => {
+test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's own site, and the sign-in comes back to the Board by itself: PKCE and the resource travel, nothing is pasted, the browser is sent on to a clean page, and nothing of the sign-in is kept but the login", async () => {
   const x = await toolHome("sign-in");
   const b = x.b;
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("tasks: Signed out Sign in");
   const pressed = await b.post("/tools/login", { person: String(x.mara), tool: "tasks" });
-  expect(pressed.text).toContain("tasks: Waiting for your sign-in Open the sign-in page Cancel");
+  expect(pressed.text).toContain("tasks: Waiting for sign-in Open sign-in page Cancel");
   const link = linkIn(pressed.html);
   const back = await x.auth.signIn(link);
   // The tool's own site sends the browser back to the Board, whose callback is the redirect the Hub registered.
@@ -474,7 +474,7 @@ test("[LG30][LG41] a person presses Log in on the Board, signs in on the tool's 
   // The Status page shows the login, when it was renewed, the account it is signed in to, and Change (LG38 LG41).
   expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Signed in, renewed [^·]+ · Signed in as mara@example\.test Change/);
   // The same link works once.
-  expect(await land(b, back)).toContain("That sign-in has ended.");
+  expect(await land(b, back)).toContain("That sign-in link has expired.");
 }, SLOW);
 
 test("[LG30] sign-in asks with the tool's own client ID where its server registers none, and with the scopes the settings name, else those the tool advertises", async () => {
@@ -542,7 +542,7 @@ test("[LG06] Cancel ends a tool's sign-in on its way and keeps nothing of it: co
   expect(cancelled.text).toContain("tasks: Signed out Sign in");
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
   const back = await x.auth.signIn(link);
-  expect(await land(b, back)).toContain("That sign-in has ended.");
+  expect(await land(b, back)).toContain("That sign-in link has expired.");
   expect(x.auth.tokenForms.length).toBe(0);
   expect(await x.h.sql`select * from tool_logins`).toEqual([]);
 }, SLOW);
@@ -555,9 +555,9 @@ test("[LG06] Cancel pressed while a sign-in exchanges its code wins: the tokens 
   const landing = land(b, back);
   for (let i = 0; i < 100 && !x.auth.tokenForms.length; i++) await Bun.sleep(20);
   // The Board offers Cancel while the code is exchanged.
-  expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Waiting for your sign-in Open the sign-in page Cancel/);
+  expect((await b.get(`/settings/people/${x.mara}`)).text).toMatch(/tasks: Waiting for sign-in Open sign-in page Cancel/);
   expect((await b.post("/tools/cancel", { person: String(x.mara), tool: "tasks" })).text).toContain("Sign-in cancelled");
-  expect(await landing).toContain("That sign-in has ended.");
+  expect(await landing).toContain("That sign-in link has expired.");
   expect(await x.h.sql`select * from tool_logins`).toEqual([]);
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
 }, SLOW);
@@ -632,7 +632,7 @@ test("[LG30] two sign-ins of the same tool coming back at once both end: one ins
   }
   release();
   await holder;
-  expect((await Promise.all(both)).map(String).sort()).toEqual(["That sign-in has ended. Press Sign in for a new one", "tasks is signed in. You can close this page."]);
+  expect((await Promise.all(both)).map(String).sort()).toEqual(["That sign-in link has expired. Select Sign in to start again", "tasks is signed in. You can close this page."]);
   expect(await x.h.sql`select * from tool_signins`).toEqual([]);
 }, SLOW);
 
@@ -729,7 +729,7 @@ test("[LG31][LG34] a refused renewal is a broken login: the person gets one line
   expect(x.auth.refreshes.length).toBe(1);
   const status = (await b.get("/")).text + (await b.get(`/settings/people/${x.mara}`)).text;
   expect(status).toContain("Mara Lind's tasks is signed out.");
-  expect(status).toMatch(/tasks: Needs a sign-in since [^·]+ · Waiting for your sign-in Open the sign-in page Cancel/);
+  expect(status).toMatch(/tasks: Signed out since [^·]+ · Waiting for sign-in Open sign-in page Cancel/);
   // Sam has no line of it.
   const samGeneral = (await x.h.sql`select place from chats where person = ${x.sam} and general`)[0].place;
   expect((await lines(x.h, samGeneral)).filter((l) => l.includes("tasks"))).toEqual([]);
@@ -768,7 +768,7 @@ test("[LG34] a tool that refuses the token in an MCP error, not a 401, is a brok
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("broken");
 }, SLOW);
 
-test("[LG32][LG42] one proxy kept across a first sign-in and a renewal: with no account and no catalog it offers one tool that asks for the login; a sign-in reaches it with a list change and its next call; a renewal reaches its next call, and a call in flight keeps its token", async () => {
+test("[LG32][LG42] one proxy kept across a first sign-in and a renewal: with no login and no catalog it offers one tool that asks for the login; a sign-in reaches it with a list change and its next call; a renewal reaches its next call, and a call in flight keeps its token", async () => {
   const x = await toolHome("sign-in");
   await turnBy(x, x.mara);
   const p = proxyFor(x);
@@ -938,7 +938,7 @@ releaseTest("[LG42] an answer's login link works as LG07 says: once it has expir
   };
   const first = await ask("what are my tasks?");
   await x.h.run(16 * 60);
-  expect(await land(b, await x.auth.signIn(first))).toMatch(/That sign-in has ended\.|This sign-in link has expired\./);
+  expect(await land(b, await x.auth.signIn(first))).toMatch(/That sign-in link has expired\.|This sign-in link has expired\./);
   const second = await ask("and now?");
   expect(second).not.toBe(first);
   expect(await land(b, await x.auth.signIn(second))).toContain("tasks is signed in.");
@@ -1001,13 +1001,13 @@ test("[LG38][LG41] the Status page shows the account a tool login is signed in t
   x.auth.account = "mara.work@example.test";
   const changing = await b.post("/tools/change", { person: String(x.mara), tool: "tasks" });
   // While the new sign-in waits, the old login still serves the chats.
-  expect(changing.text).toMatch(/tasks: Signed in, renewed [^·]+ · Signed in as mara@example\.test · Waiting for your sign-in Open the sign-in page Cancel/);
+  expect(changing.text).toMatch(/tasks: Signed in, renewed [^·]+ · Signed in as mara@example\.test · Waiting for sign-in Open sign-in page Cancel/);
   expect((await loginNow(x)).access === first).toBe(true);
   expect(await signInFrom(changing.html)).toContain("tasks is signed in.");
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("· Signed in as mara.work@example.test Change");
   // A chat of Mara's shows the state of its tools beside its MCP list.
   const general = (await x.h.sql`select id from chats where person = ${x.mara} and general`)[0].id;
-  expect((await b.get(`/chats/${general}`)).text).toMatch(/Tool logins tasks: Signed in, renewed [^·]+ · Signed in as mara\.work@example\.test/);
+  expect((await b.get(`/chats/${general}`)).text).toMatch(/Tool accounts tasks: Signed in, renewed [^·]+ · Signed in as mara\.work@example\.test/);
   // A tool whose server names no account says so.
   await x.h.sql`update tool_logins set account = null`;
   expect((await b.get(`/settings/people/${x.mara}`)).text).toContain("· Unknown account Change");
@@ -1101,7 +1101,7 @@ test("[X43][LG29] a kept-running chat's one tool proxy, started once with its se
   expect(new Set(proxies.map((p) => p.pid)).size).toBe(1);
 }, SLOW);
 
-test("[LG29][LG34] hand-editing a tool address retires its account before renewal", async () => {
+test("[LG29][LG34] hand-editing a tool address retires its login before renewal", async () => {
   const x = await toolHome("sign-in");
   x.auth.expiresIn = 600;
   await signIn(x);
@@ -1179,7 +1179,7 @@ test("[LG30][IH25] refused certificate access names the exact operator fix and r
   await x.b.stop();
   x.h.t.tailscale.operator = null;
   const b = await testBoard(x.h.t);
-  const fix = "Tool sign-in needs certificate access. On the main machine, run sudo tailscale set --operator=hub-user.";
+  const fix = "Tool sign-in needs certificate access. Run sudo tailscale set --operator=hub-user on the main machine.";
   expect(x.h.t.tailscale.commands.some(c => c[0] === "cert")).toBe(true);
   expect((await b.get(`/settings/people/${x.mara}`)).text.split(fix).length - 1).toBe(1);
   expect((await b.post("/tools/login", { person: String(x.mara), tool: "tasks" })).text.split(fix).length - 1).toBe(1);
@@ -1213,7 +1213,7 @@ test("[LG30][IH30] certificate renewal obeys admission and shared shutdown waits
   };
   try {
     clock.advance(60_000);
-    await Promise.race([entering, Bun.sleep(3000).then(() => { throw new Error("certificate failed to start"); })]);
+    await Promise.race([entering, Bun.sleep(3000).then(() => { throw new Error("certificate did not start"); })]);
     expect(await jobsOn(x.h.sql, machine)).toBe(1);
     await closeMachine(x.h.sql, machine, true);
     const stops: Promise<unknown>[] = [];

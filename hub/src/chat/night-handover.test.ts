@@ -97,7 +97,7 @@ test('[EN15][EN25] a change whose effort the engine refused ends with that cause
   await h.sql`insert into turns (at, preset_id, engine, model, ended, reason) values (${h.t.clock.now()}, ${presetId(codex)}, 'codex', 'gpt-5.5', 'failed', 'its engine does not take the effort xhigh for model gpt-5.5')`;
   await pass();
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('done');
-  expect(await lines('lineSetupChangeRefused')).toEqual(['Could not update Recipes: reasoning effort xhigh is not supported by gpt-5.5.']);
+  expect(await lines('lineSetupChangeRefused')).toEqual(['Could not update Recipes: its engine does not take the effort xhigh for model gpt-5.5.']);
   expect(await lines('lineSetupChangeHeld')).toEqual([]);
   // It never moved to Codex, and its chat takes turns again.
   expect((await h.sql`select engine, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: null, changing: false });

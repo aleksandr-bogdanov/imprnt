@@ -324,7 +324,7 @@ test("[AM02][CH52][CH09] reserved agent numbers are refused on rename and hand-m
   expect((await chatNamed(h, "Recipes"))?.id).toBe(recipes.id);
   expect(h.discord.channels.get(recipes.place)!.name).toBe("Recipes");
   expect(await h.sql`select 1 from chats where place = ${manual.id}`).toHaveLength(0);
-  expect(read(h, mara.discord!.place).join("\n")).toContain("no chat can be called that");
+  expect(read(h, mara.discord!.place).join("\n")).toContain("so a chat cannot use it");
   manual.name = "Garden";
   expect(await until(h, async () => !!await chatNamed(h, "Garden"), 40)).toBe(true);
 }, SLOW);

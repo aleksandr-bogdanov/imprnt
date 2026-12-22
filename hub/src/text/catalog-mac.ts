@@ -311,8 +311,8 @@ export const MAC_LINES = {
   macFiles: board("Files"),
   macSearch: board("Search"),
   macRecoveryFileName: board("imprnt-hub-recovery.txt"),
-  macRestoreMachineAbout: board("Use the recovery file to restore a lost machine from backup."),
-  macRestoreMachineSteps: gap("Save the recovery file on the new machine and run the Hub restore in its terminal, as the Board has no button for this."),
+  macRestoreMachineAbout: board("Use the recovery key to restore a lost machine from backup."),
+  macRestoreMachineSteps: gap("Save the recovery key on the new machine and run the Hub restore in its terminal, as the Board has no button for this."),
   macLog: board("Log"),
 
   // The CLI's answer the app reads (MA20): a part that is not one of this machine's.

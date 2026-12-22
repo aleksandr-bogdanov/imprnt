@@ -23,7 +23,7 @@ const SLOW = 180_000;
 /** A join request as a machine's install posts it to the Board. */
 let joinAs: (machine: string, key: string) => Promise<unknown>;
 
-test("[IH22][IH14] an added machine asks for the main machine's address and sends a join request with its name and a key; the Board shows it wants to join and asks its name; Yes makes its own account and lets its key in", async () => {
+test("[IH22][IH14] an added machine asks for the main machine's address and sends a join request with its name and a key; the Board shows it wants to join and asks its name; Yes makes its own login and lets its key in", async () => {
   const x = await twoMachines();
   joinAs = async (machine, key) => await (await fetch(`http://127.0.0.1:${x.board.port}/join`, { method: "POST", headers: machineHeaders({ machine, key }), body: JSON.stringify({ machine, key }) })).json();
   let asked = "";
@@ -37,11 +37,11 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
     expect(await joinAs("admin", "4".repeat(64))).toEqual({ state: "refused" });
     return await x.yes("Attic upstairs").then(() => "");
   }]);
-  expect(r.said).toContain("install: main machine's Tailscale address, with a colon and its Board's port after it when that is not the usual one:");
+  expect(r.said).toContain("install: the main machine's Tailscale address, with a colon and its Board's port after it when that is not the usual one:");
   expect(r.said).toContain(`install: attic asked to join. Press Yes for it on the Board at 127.0.0.1:${x.board.port}, then press Enter here:`);
-  expect(asked).toContain("attic wants to join Name Let it join");
+  expect(asked).toContain("attic wants to join Name Approve");
   expect(r.code).toBe(0);
-  expect(r.said).toContain(`install: attic joined the Hub at 127.0.0.1:${x.board.port}. It has the settings and 1 vault copies, and runs its own chats.`);
+  expect(r.said).toContain(`install: attic joined the household at 127.0.0.1:${x.board.port}. It has the settings and 1 vault copies, and runs its own chats.`);
   // Its own login and password file, and its key's hash in the store, never the key itself.
   const key = readFileSync(join(x.a.home.root, "key"), "utf8").trim();
   expect(statSync(join(x.a.home.root, "key")).mode & 0o777).toBe(0o600);
@@ -155,7 +155,7 @@ test("[IH11] while the main machine is down no chat works, and the added machine
   expect(await x.until(async () => (await x.h.message(m.id))?.delivered_at != null)).toBe(true);
 }, SLOW);
 
-test("[IH22] two Yes presses at once make one account and one password file that works", async () => {
+test("[IH22] two Yes presses at once make one login and one password file that works", async () => {
   const x = await twoMachines();
   // Another Yes for the attic's login holds its lock: neither press makes anything until it lets go.
   const holder = connect(x.h.t.home, machineLogin(x.h.t.machine), undefined, 1);
@@ -236,7 +236,7 @@ test("[IH10] a photo sent to a chat on the added machine reaches its turn as a f
   expect(await ask("attic", key)).toBe(404);
 }, SLOW);
 
-test("[IH10] the added machine's check judges the database by main machine's Tailscale address, and looks for no Board of its own", async () => {
+test("[IH10] the added machine's check judges the database by the main machine's Tailscale address, and looks for no Board of its own", async () => {
   // The main machine's database listens on its Tailscale address too, which here only the store's answer names.
   const x = await twoMachines({ listen: "127.0.0.1,100.64.0.9", tailscale: "100.64.0.9" });
   await x.joined();
@@ -273,10 +273,10 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: firstCard })).status).toBe(404);
   const card = await x.board.settings();
   const secondCard = card.html.match(/name="request" value="([^"]+)"/)![1]!;
-  expect(card.text).toContain("Refuse");
+  expect(card.text).toContain("Decline");
   expect(card.html).toContain(`name="request" value="${secondCard}"`);
   expect((await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: firstCard })).status).toBe(404);
-  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is free again");
+  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is available again");
   expect(await ask(first)).toEqual({ state: "asking" });
   const thirdCard = (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: thirdCard });
@@ -310,7 +310,7 @@ for (const action of ["yes", "remove-pending"]) test(`[IH22] stale ${action} can
   expect((await x.board.post(`/machines/${action}`, { machine: "retry", name: "Retry", request: replacement })).status).toBe(200);
 }, SLOW);
 
-test("[IH22][X19] while the main machine's database is down, every machine route answers try again, never refused or not found, and a waiting join keeps waiting workers", async () => {
+test("[IH22][X19] while the main machine's database is down, every machine route answers try again, never refused or not found, and a waiting join keeps waiting", async () => {
   const x = await twoMachines();
   // Backup keys on the main machine, so a recovery proof can be made for the attic.
   if (!keysOf(x.h.t.home)) writeKeys(x.h.t.home, { notes: "a".repeat(64), chats: "b".repeat(64) });

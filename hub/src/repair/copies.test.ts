@@ -60,14 +60,14 @@ test("[SR08] a vault copy missing on a machine is made by its install step; a co
   saveSettings(attic.t.home.settings, { installSteps: "on" }, readSettings(attic.t.home.settings).version);
   await pass();
   expect(read(mine, "wiki/people/mara-lind.md")).toBe("# Mara Lind\n");
-  expect((await rig.history()).filter((h) => h.includes("repaired:"))).toEqual([expect.stringContaining("Mara Lind's vault is missing on Attic. Repaired: create Mara Lind's vault.")]);
+  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Mara Lind's vault is missing on Attic, repaired by choosing to create Mara Lind's vault.")]);
   // A copy that exists and looks wrong, its git gone and a file of its own in it, stays exactly as it is.
   rmSync(join(mine, ".git"), { recursive: true });
   put(mine, "wiki/odd.md", "# Odd\n");
   await pass();
   expect(existsSync(join(mine, ".git"))).toBe(false);
   expect(read(mine, "wiki/odd.md")).toBe("# Odd\n");
-  expect((await rig.history()).filter((h) => h.includes("repaired:")).length).toBe(1);
+  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to")).length).toBe(1);
 }, SLOW);
 
 /** A copy of Mara's on the attic with its own commit, the main machine's commit it lacks, and a merge of its own left half done on a clash. */
@@ -124,7 +124,7 @@ releaseTest("[SR35] a copy with a commit the others lack and a merge left half d
   expect(qs.length).toBe(1);
   expect(qs[0].shows).toBe("Mara Lind's vault on Attic was repaired: its changes and the other copies' changes are merged.");
   expect(qs[0].buttons.map((b: { label: string }) => b.label)).toContain("Undo");
-  expect((await rig.history()).filter((h) => h.includes("repaired: merge Mara Lind's vault with the other copies."))).toHaveLength(1);
+  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to merge Mara Lind's vault with the other copies."))).toHaveLength(1);
   // Undo: the other copies as they were before the repair, never a note holding two versions.
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
   const o = await decide(deps, Number(qs[0].id), Number(qs[0].version), 0, mara, r.h.t.clock.now());
@@ -260,7 +260,7 @@ test("[SR35] the main machine's own vault, a rebase stopped on a clash: carried 
   expect(sh(v, "symbolic-ref", "--short", "HEAD").trim()).toBe("main");
   expect(read(v, "wiki/life/garden.md")).toBe("# Garden\n\nTomatoes. Beans.\n");
   expect(r.h.t.engines.calls().length).toBe(1);
-  expect((await rig.history()).filter((h) => h.includes("repaired: merge Mara Lind's vault with the other copies."))).toHaveLength(1);
+  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to merge Mara Lind's vault with the other copies."))).toHaveLength(1);
   // Its one line's Undo brings the vault back to its own line as it stood before the repair, never to both versions.
   const q = (await r.h.sql`select * from questions where kind = 'sync-merge' and person = ${mara}`)[0];
   const deps = { sql: r.h.sql, settingsFile: r.h.t.home.settings, clock: r.h.t.clock, programs: r.h.t.programs };
@@ -320,7 +320,7 @@ releaseTest("[SR08] a vault made again whose join to the zone did not finish is 
   await rig.pass();
   expect(zoneOf(mara)).not.toBeNull();
   expect(existsSync(join(zoneOf(mara)!, ".git"))).toBe(true);
-  expect((await rig.history()).filter((x) => x.includes("repaired:"))).toEqual([expect.stringContaining("Mara Lind's copy of the shared notes is missing on")]);
+  expect((await rig.history()).filter((x) => x.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Mara Lind's copy of the shared notes is missing on")]);
 }, SLOW);
 
 test("[SR08][X42] Core's programs are never put or run behind a link: a vault made again with the people's .bin a link is refused before anything is made, and Core is not run from it", async () => {
@@ -366,7 +366,7 @@ test("[SR10][SR20] Core's rules edited: Core's own repair restores them as one c
   expect(readFileSync(rules, "utf8")).toContain("Search the vault first");
   // One commit of Core's own, the newest, besides the report Vault Check keeps.
   expect(sh(vault, "log", "-1", "--format=%s").trim()).toMatch(/^Core's rules in .+ are restored\.$/);
-  expect((await rig.history()).filter((h) => h.includes("repaired:"))).toEqual([expect.stringContaining("Core's rules in Mara Lind's vault are missing, old or edited. Repaired: restore Core's rules.")]);
+  expect((await rig.history()).filter((h) => h.includes("repaired by choosing to"))).toEqual([expect.stringContaining("Core's rules in Mara Lind's vault are missing, old or edited, repaired by choosing to restore Core's rules.")]);
   const q = (await r.h.sql`select * from questions where kind = 'zone-undo' and person = ${mara}`)[0];
   expect(q.shows).toMatch(/^Core's rules in .+ are restored\.$/);
   expect(q.buttons.map((b: { label: string }) => b.label)).toContain("Undo");

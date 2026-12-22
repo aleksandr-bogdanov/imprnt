@@ -49,7 +49,7 @@ for (const terminal of [true, false]) for (const stage of ["prerequisites", "doc
       if (${JSON.stringify(stage)} === "commands") {
         for (const command of ${JSON.stringify(commands)}) {
           const failure = await runInstallCommand(realRunner, command, programs);
-          ${terminal ? 'assert.equal(failure, null);' : 'assert.ok(failure?.includes("by hand on this machine")); console.log(failure);'}
+          ${terminal ? 'assert.equal(failure, null);' : 'assert.ok(failure?.includes("in Terminal on this machine")); console.log(failure);'}
         }
       } else {
         const code = await install({
@@ -66,7 +66,7 @@ for (const terminal of [true, false]) for (const stage of ["prerequisites", "doc
         // A failed Docker install is a failed part: the install ends with its line, never "nothing changed".
         assert.equal(code, 2);
         assert.ok(!said.some(l => l.includes("nothing changed")));
-        assert.ok(said.some(l => l.includes(${JSON.stringify(!terminal ? "by hand on this machine" : stage === "docker" ? "failed, so Grafana was not set up." : "failed. Nothing more was changed.")})));
+        assert.ok(said.some(l => l.includes(${JSON.stringify(!terminal ? "in Terminal on this machine" : stage === "docker" ? "failed, so Grafana was not set up." : "failed. Nothing more was changed.")})));
       }
       console.log("driver complete");
       process.exit(0);
@@ -106,8 +106,8 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_term
         expect(existsSync(calls)).toBe(false);
         if (stage === "prerequisites") {
           expect(out).toContain("  sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf");
-          expect(out).toContain("Run sudo apt-get install --yes postgresql-common && sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf && sudo apt-get install --yes postgresql-17 && sudo apt-get install --yes git-annex by hand");
-        } else expect(out).toContain(stage === "docker" ? "Run sudo apt-get install --yes docker.io by hand" : "Run sudo apt-get install --yes git-annex by hand");
+          expect(out).toContain("Run sudo apt-get install --yes postgresql-common && sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf && sudo apt-get install --yes postgresql-17 && sudo apt-get install --yes git-annex in Terminal");
+        } else expect(out).toContain(stage === "docker" ? "Run sudo apt-get install --yes docker.io in Terminal" : "Run sudo apt-get install --yes git-annex in Terminal");
       }
     } finally {
       clearTimeout(timer!);
@@ -349,7 +349,7 @@ test(`[IH24][IH16][VN04] the voice part's ffmpeg install, ${row}`, async () => {
   expect(out).not.toContain("nothing changed: everything was already in place");
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([]);
-    expect(out).toContain("Run sudo apt-get install --yes ffmpeg by hand on this machine, then retry.");
+    expect(out).toContain("Run sudo apt-get install --yes ffmpeg in Terminal on this machine, then try again.");
     return;
   }
   expect(sudoCalls(calls)).toEqual([["apt-get", "install", "--yes", "ffmpeg"]]);
@@ -402,7 +402,7 @@ test(`[IH24][IH34][GF01] Docker's start needing the administrator password at th
   const tried = ["--non-interactive", "systemctl", "enable", "--now", "docker.service"];
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([tried]);
-    expect(out).toContain("Run sudo systemctl enable --now docker.service by hand on this machine, then retry.");
+    expect(out).toContain("Run sudo systemctl enable --now docker.service in Terminal on this machine, then try again.");
     expect(out).not.toContain("Docker's service has to start now");
     expect(docker.state().bootEnabled).toBe(false);
     return;

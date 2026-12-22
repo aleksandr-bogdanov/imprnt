@@ -144,7 +144,7 @@ test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboar
   expect((await b.get("/")).html).toContain(`<a href="/dashboards">Dashboards</a>`);
   const dash = await b.get("/dashboards");
   expect(dash.status).toBe(200);
-  expect(dash.html).toContain(`<a href="http://grafana.local:3000">Open the dashboards</a>`);
+  expect(dash.html).toContain(`<a href="http://grafana.local:3000">Open Grafana</a>`);
   await b.stop();
 }, SLOW);
 
@@ -307,9 +307,9 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
   await b.settle();
   // Each named by its thing and its state, then what to do; its whole line is in its details.
   const want: [string, string, string][] = [
-    ["The Hub's settings: unreadable", "Fix the settings on the main machine. Board cannot open them yet.", "Hub settings cannot be read. Automatic repairs are paused."],
+    ["Hub settings: unreadable", "Fix the settings on the main machine. Board cannot open them yet.", "Hub settings cannot be read. Auto-repair is paused."],
     [`Tailscale on ${t.machine}: offline`, `Start Tailscale on ${t.machine}. Board has no button for this.`, `Tailscale is offline on ${t.machine}, so other machines cannot reach the Hub.`],
-    ["The Hub's database: exposed beyond Tailscale", "Set it to listen only on this machine and its Tailscale address. Board cannot change this yet.", "Hub database is listening on *, beyond Tailscale and this machine, so the Hub will not start."],
+    ["Hub database: exposed beyond Tailscale", "Set it to listen only on this machine and its Tailscale address. Board cannot change this yet.", "Hub database is listening on *, beyond Tailscale and this machine, so the Hub will not start."],
   ];
   let page = await b.get("/");
   const items = () => [...page.html.matchAll(/<li><h3>(.*?)<\/h3><p class="st-todo">([^<]*)<\/p>/g)].map((m) => `${m[1]!.replace(/<[^>]+>/g, "")} ${m[2]}`.replace(/&#39;|&amp;#39;/g, "'").replace(/&amp;/g, "&"));
@@ -318,7 +318,7 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
     expect(items()).toContain(`${name} ${todo}`);
     expect(page.text).toContain(whole);
   }
-  expect(page.text).toContain("Automatic repairs are paused. Why: the settings file cannot be read");
+  expect(page.text).toContain("Auto-repair is paused. Reason: the settings could not be read");
   expect(page.text).toContain("Listening on: *");
   // While the database does not answer, Status still says what is wrong and what to do.
   writeFileSync(t.home.settings, JSON.stringify({ port: b.port }));
@@ -327,7 +327,7 @@ test("[BD21][X06] look at Status: every warning says what is wrong and what to d
   await b.post("/check", {});
   await b.settle();
   page = await b.get("/");
-  expect(items()).toContain("The Hub's database: not answering Start Hub database on the main machine. Board has no button for this yet.");
+  expect(items()).toContain("Hub database: not responding Start Hub database on the main machine. Board has no button for this yet.");
   expect(page.text).toContain("Reason: it is not running");
   await t.services.start("database");
   const reset = connect(t.home, ADMIN_LOGIN);
@@ -364,7 +364,7 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   const press = (path: string, form: Record<string, string> = {}) => fetch(base + path, { method: "POST", body: new URLSearchParams(form), headers: { origin: base, "sec-fetch-site": "same-origin" } });
   const page = async () => await (await fetch(base + "/")).text();
   // No Seen for it, and a Seen sent anyway is refused and changes nothing.
-  expect(await page()).not.toContain(">Seen</button>");
+  expect(await page()).not.toContain(">Mark as seen</button>");
   const key = (await admin`select key from warnings`)[0].key;
   expect((await press("/seen", { key })).status).toBe(404);
   expect(await kinds()).toEqual(["settings-unreadable"]);
@@ -373,7 +373,7 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   await (await press("/check")).text();
   await board.pending();
   expect(await kinds()).toEqual([]);
-  expect(await page()).toContain(`<b class="st-kind">Cleared:</b> The Hub's settings: cannot be read`);
+  expect(await page()).toContain(`<b class="st-kind">Cleared:</b> Hub settings: unreadable`);
   // A lost message's warning and a gone machine's, whose causes code can never see go, raised by their own code: the
   // check owns neither, so ordinary checks, the CLI's and the Board's, leave both; each has Seen, and Seen removes it.
   expect(CHECK_KINDS).not.toContain("lost-message");
@@ -385,7 +385,7 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   await (await press("/check")).text();
   await board.pending();
   expect(await kinds()).toEqual(["lost-message", "machine-gone"]);
-  expect((await page()).match(/>Seen<\/button>/g)?.length).toBe(2);
+  expect((await page()).match(/>Mark as seen<\/button>/g)?.length).toBe(2);
   const keyOf = async (kind: string) => (await admin`select key from warnings where kind = ${kind}`)[0].key;
   expect((await press("/seen", { key: await keyOf("lost-message") })).status).toBe(200);
   expect(await kinds()).toEqual(["machine-gone"]);
@@ -393,7 +393,7 @@ test("[BD23][X06] a warning stays until a check sees its cause gone: no timer, r
   expect(await kinds()).toEqual([]);
   const after = await page();
   expect(after).toContain(`<b class="st-kind">Marked seen:</b> A voice note from Mara in kitchen: lost`);
-  expect(after).toContain(`<b class="st-kind">Marked seen:</b> Secrets on pantry-pi: machine lost`);
+  expect(after).toContain(`<b class="st-kind">Marked seen:</b> Secrets on pantry-pi: machine missing`);
   await admin.close();
 }, SLOW);
 
@@ -403,9 +403,9 @@ test("[BD24][BD35][X18] Machines shows each machine's health, each share used an
   const machines = text.slice(text.indexOf("Machines"), text.indexOf("History"));
   for (const label of ["Runner", "Memory", "Active agents", "Load", "Disk", "Temperature", "Last seen"]) expect(machines).toContain(label);
   // Each share says how much is used and how much is left, with its total (X18).
-  expect(machines).toMatch(/Memory [\d.]+ GB used, [\d.]+ GB left, of [\d.]+ GB/);
-  expect(machines).toMatch(/Disk [\d.]+ GB used, [\d.]+ GB left, of [\d.]+ GB/);
-  expect(machines).toMatch(/Load [\d.]+ programs waiting, on average over the last minute/);
+  expect(machines).toMatch(/Memory [\d.]+ GB used, [\d.]+ GB free of [\d.]+ GB/);
+  expect(machines).toMatch(/Disk [\d.]+ GB used, [\d.]+ GB free of [\d.]+ GB/);
+  expect(machines).toMatch(/Load [\d.]+ tasks waiting on average/);
   expect(machines).toContain("Runner not recorded");
   expect(machines).toContain("Active agents not recorded");
   expect(machines).toContain("Temperature not recorded");
@@ -426,22 +426,22 @@ test("[X19] the Board shows only what is true: every value says when it was read
     t.clock.advance(11 * 60_000);
     const { text } = await b.get("/");
     const machines = text.slice(text.indexOf("Machines"), text.indexOf("History"));
-    expect(machines).toMatch(/Last report as of 30 Nov 2026 at \d\d:\d\d/);
+    expect(machines).toMatch(/Last seen as of 30 Nov 2026 at \d\d:\d\d/);
   } finally {
     // Let go whatever happened, so the check waiting on the lock ends and the Board stops.
     release();
     await tx;
   }
   await b.settle();
-  expect((await b.get("/")).text.match(/Last report (as of )?/)![0]).toBe("Last seen ");
+  expect((await b.get("/")).text.match(/Last seen (as of )?/)![0]).toBe("Last seen ");
   await admin.close();
   // A page that cannot read the store says so, section by section, and never that there are no warnings.
   await t.services.stop("database");
   const down = (await b.get("/")).text;
   expect(down).not.toContain("No warnings.");
-  expect(down).not.toContain("Nothing has happened yet");
+  expect(down).not.toContain("No events at this log level yet");
   // Warnings, the cut-off turns waiting, each chat's cost, providers, machines and history.
-  expect(down.match(/Cannot show this now: the Hub's database is not answering/g)?.length).toBe(6);
+  expect(down.match(/Unavailable: Hub database is not responding/g)?.length).toBe(6);
   expect(down).toContain("Could not read the count of manual steps.");
   await t.services.start("database");
   await b.stop();
@@ -453,7 +453,7 @@ test("[X19] a warning the Board holds from its own check that could not record g
   t.clock.advance(60_000);
   await b.post("/check", {});
   await b.settle();
-  expect((await b.get("/")).text).toContain("Hub database does not answer");
+  expect((await b.get("/")).text).toContain("Hub database is not responding, so new activity is not being saved");
   await t.services.start("database");
   // A check run elsewhere, later, reaches the database and records: its warnings are the current ones.
   const later = await runCheck({ home: t.home, tailscale: t.tailscale, clock: new PinnedClock("2026-11-30T09:02:00Z"), machine: t.machine, log: t.log, programs: t.programs });
@@ -461,7 +461,7 @@ test("[X19] a warning the Board holds from its own check that could not record g
   const { text } = await b.get("/");
   expect(b.board.checking()).toBe(false);
   expect(text).toContain("No warnings.");
-  expect(text.split("History")[0]).not.toContain("Hub database does not answer");
+  expect(text.split("History")[0]).not.toContain("Hub database is not responding, so new activity is not being saved");
   await b.stop();
 }, SLOW);
 
@@ -477,8 +477,8 @@ test("[BD25] Status has a history list: a warning raised and a warning gone are 
   await b.settle();
   const { text } = await b.get("/");
   const history = text.slice(text.indexOf("History"));
-  const gone = history.indexOf(`Cleared: Tailscale on ${t.machine}: not up`);
-  const raised = history.indexOf(`Warning: Tailscale on ${t.machine}: not up`);
+  const gone = history.indexOf(`Cleared: Tailscale on ${t.machine}: offline`);
+  const raised = history.indexOf(`Warning: Tailscale on ${t.machine}: offline`);
   expect(gone).toBeGreaterThan(0);
   expect(raised).toBeGreaterThan(gone);
   // A stored line this catalog no longer words as stored, or never had, shows as from another Hub version, and the
@@ -497,9 +497,9 @@ test("[BD25] Status has a history list: a warning raised and a warning gone are 
 test("[X29] the log level setting decides what the logs record and what the Board's history shows; warnings always show", async () => {
   const { t, b } = await ready();
   const log = () => readFileSync(`${t.home.logs}/hub.log`, "utf8");
-  expect(log()).toContain(" info The Board started on port ");
+  expect(log()).toContain(" info Board started on ");
   expect(log()).not.toContain(" debug ");
-  expect((await b.get("/")).text).not.toContain("The check ran and found");
+  expect((await b.get("/")).text).not.toContain("Check ran and found");
   await b.post("/settings", { version: versionOf((await b.settings()).html), logLevel: "debug" });
   t.clock.advance(60_000);
   await b.post("/check", {});
@@ -590,7 +590,7 @@ test("[BD45] a warning from an added machine says as of that machine's last chec
   await b.post("/check", {});
   await b.settle();
   const { text } = await b.get("/");
-  expect(text).toContain("Tailscale on pantry-pi: not up Start Tailscale on pantry-pi: the Board has no button for it. Checked: as of pantry-pi's last check, 30 Nov 2026 at 08:30");
+  expect(text).toContain("Tailscale on pantry-pi: offline Start Tailscale on pantry-pi. Board has no button for this. Last checked on pantry-pi at 30 Nov 2026 at 08:30");
   // This machine's warning also carries the time of its own observation (X19).
   expect(text).toContain(`Last checked on ${t.machine} at 30 Nov 2026 at 09:00`);
   await b.stop();

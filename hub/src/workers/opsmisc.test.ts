@@ -26,19 +26,19 @@ test("[WK22][WK33][BD52] a late job Stop reaches a worker back in Waiting and a 
   writeFileSync(go, JSON.stringify([{ refuse: { claude: "authentication_failed" } }]));
   expect(await until(h, async () => (await worker()).state === "waiting", 60)).toBe(true);
   const b = await testBoard(h.t);
-  expect((await b.post(`/jobs/${running.job}/stop`, {})).text).toContain("Stop was sent");
+  expect((await b.post(`/jobs/${running.job}/stop`, {})).text).toContain("Stopping now");
   expect((await worker()).state).toBe("stopped");
   const other = await startJob(h.sql, { chat: chat.id, kind: "file", label: "a file", machine: h.t.machine, at: h.t.clock.now() }, () => {});
   expect(other).not.toBeNull();
   const again = (await b.post(`/jobs/${running.job}/stop`, {})).text;
-  expect(again).not.toContain("Stop was sent");
-  expect(again).toContain("Stop was not sent");
-  expect(again).not.toContain("Nothing runs in this chat now");
+  expect(again).not.toContain("Stopping now");
+  expect(again).toContain("Could not stop");
+  expect(again).not.toContain("No reply is running right now");
   expect((await h.sql`select stopped_at from jobs where id = ${other!}`)[0].stopped_at).toBeNull();
   // Restart with no turn to end says so, never that the chat is idle while the file job runs.
   const restarted = (await b.post(`/chats/${chat.id}/restart`, {})).text;
   expect(restarted).toContain("Nothing is running right now.");
-  expect(restarted).not.toContain("Nothing runs in this chat now");
+  expect(restarted).not.toContain("No reply is running right now");
   await endJob(h.sql, other!, h.t.clock.now());
   expect((await h.sql`select text from messages where platform_id = ${`worker-${running.id}`}`)[0].text).toContain("stopped on the Board");
 }, 120_000);

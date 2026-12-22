@@ -233,10 +233,10 @@ test("[IH25] the install checks that Tailscale is up before anything else", asyn
 
 test("[IH07] every setting has a default, which the install shows and a person may change then", async () => {
   const t = testHome();
-  const r = t.cli(["install"], "main\nTime between checks\n15\nLog detail\nloud\n\n");
+  const r = t.cli(["install"], "main\nCheck interval\n15\nLog level\nloud\n\n");
   expect(r.code).toBe(0);
   expect(r.out).toContain("install: every setting has a value already. Change any of them now, or later on the Board:");
-  for (const row of ["  Board port: 1337. Network port used to reach Board.", "  Time between checks: 60. ", "  Check age limit: 10. ", "  Log detail: info. ", "  Dashboards page link: not set. ", "  Other Board names: not set. ", "  Board address: main machine's Tailscale address, 127.0.0.1. "]) {
+  for (const row of ["  Board port: 1337. Network port used to reach Board.", "  Check interval: 60. ", "  Recheck on Status open: 10. ", "  Log level: info. ", "  Grafana address: not set. ", "  Additional Board names: not set. ", "  Board address: main machine's Tailscale address, 127.0.0.1. "]) {
     expect(r.out).toContain(row);
   }
   expect(r.out).toContain("install: Check interval is now 15.");
@@ -359,7 +359,7 @@ test(`[IH24][GF01] ${platform}: at a terminal, the install offers Docker's own i
     expect(r.said.some((l) => l.startsWith("install: Charts need Docker, which is not on "))).toBe(true);
     expect(r.said).toContain("install: Docker was not installed, so Grafana was not started.");
     expect(r.said).toContain("install: the Hub is installed on this machine.");
-    expect(r.said.join("\n")).not.toContain("by hand on this machine");
+    expect(r.said.join("\n")).not.toContain("in Terminal on this machine");
     expect(t.runner.ran).toEqual([]);
   } finally {
     if (was === undefined) delete process.env.IMPRNT_HUB_TEST_PLATFORM; else process.env.IMPRNT_HUB_TEST_PLATFORM = was;
@@ -377,7 +377,7 @@ test("[IH24][GF01] the CLI's fake seams install as at a terminal, so a test's CL
   });
   expect(code, said.join("\n")).toBe(0);
   expect(said.some((l) => l.startsWith("install: Charts need Docker, which is not on "))).toBe(true);
-  expect(said.join("\n")).not.toContain("by hand on this machine");
+  expect(said.join("\n")).not.toContain("in Terminal on this machine");
 }, SLOW);
 
 // Only a sudo command reads the terminal flag, and a Mac's install meets none of its own, so the CLI's Tailscale here
@@ -396,7 +396,7 @@ FakeTailscale.prototype.setOperator = function (d) { this.operator = null; retur
     cwd: t.root, stdin: Buffer.from("main\n"), stdout: "pipe", stderr: "pipe", timeout: 90_000,
   });
   const out = r.stdout.toString() + r.stderr.toString();
-  expect(out).not.toContain("by hand on this machine");
+  expect(out).not.toContain("in Terminal on this machine");
   expect(out).not.toContain("could not give the Hub account Tailscale operator access");
   expect(r.exitCode, out).toBe(0);
 }, SLOW);

@@ -168,7 +168,7 @@ releaseTest("[IH26][IH28][BD49] invitation uses application id and checked permi
   const first = discord.guild.id;
   const install = await t.install(["main", "", "discord", discord.token, `discord 111 ${first}`]);
   expect(install.said.join("\n")).toContain("install: the bot is not in that Discord server yet. Invite it with this link: ");
-  expect(install.said.join("\n")).toContain(". Then finish with Add a person on the Board, with the same account and server.");
+  expect(install.said.join("\n")).toContain(". Then finish with Add person on the Board, with the same account and server.");
   const invitation = install.said.join("\n").match(/https:\/\/discord.com\/oauth2\/authorize\?\S+/)?.[0].replace(/\.$/, "");
   expect(invitation).toBeDefined();
   const url = new URL(invitation!);
@@ -232,7 +232,7 @@ test("[IH28][IH15] Discord refusing the Archive's permissions leaves the install
   // The Archive is not write-only for the bot, so the install does not say it is.
   expect(said).not.toContain("Only the bot can write in archived chats");
   expect(said).toContain("Mara Lind added");
-  expect(said).toContain("check: The bot missing Create Private Threads needed to protect Archive in Lind household.");
+  expect(said).toContain("check: The bot is missing Create Private Threads to protect the Archive in Lind household.");
   expect(discord.requests.some(r => r.method === "PUT" && r.path.includes("/permissions/"))).toBe(true);
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
@@ -328,7 +328,7 @@ test("[IH15][IH28] the thread rights an archive grants the bot are checked on th
   const first = await warnings();
   expect(first.map(w => w.kind)).toEqual(["bot-feature-rights"]);
   expect(JSON.stringify(first[0]!.what)).toContain("rightsThreadsWhat");
-  expect(JSON.stringify(first[0]!.what)).toContain("Create Private Threads and Continue Messages in Threads");
+  expect(JSON.stringify(first[0]!.what)).toContain("Create Private Threads and Send Messages in Threads");
   expect(JSON.stringify(first[0]!.what)).toContain("Lind household");
   expect(await blocked(h.sql, "discord", mara.discord!.place)).toBe(false);
   // A third missing thread right, first in Discord's order, is the same cause: still one warning, under the same key.
@@ -336,7 +336,7 @@ test("[IH15][IH28] the thread rights an archive grants the bot are checked on th
   await check();
   const second = await warnings();
   expect(second.map(w => w.key)).toEqual(first.map(w => w.key));
-  expect(JSON.stringify(second[0]!.what)).toContain("Create Public Threads, Create Private Threads and Continue Messages in Threads");
+  expect(JSON.stringify(second[0]!.what)).toContain("Create Public Threads, Create Private Threads and Send Messages in Threads");
   everyone.permissions = String(all);
   await check();
   expect(await warnings()).toEqual([]);
@@ -434,8 +434,8 @@ test("[MS02] a stranger log names the known chat", async () => {
   await h.start({ parts: { turns: false } });
   await h.run(1);
   const log = readFileSync(join(h.t.home.logs, "hub.log"), "utf8");
-  expect(log).toContain(`in ${mara.discord!.name}, and got no answer`);
-  expect(log).not.toContain(`in ${mara.discord!.place}, and got no answer`);
+  expect(log).toContain(`unknown sender on discord in ${mara.discord!.name}.`);
+  expect(log).not.toContain(`unknown sender on discord in ${mara.discord!.place}.`);
   expect(await h.sql`select id from strangers`).toHaveLength(1);
   expect(await h.sql`select id from messages`).toEqual([]);
 }, SLOW);
@@ -469,7 +469,7 @@ test("[IH15][IH16][BD49] content is checked without a person, and adding a perso
   discord.application.flags = 0;
   discord.joined.clear();
   const first = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`]);
-  expect(first.said.join("\n")).toContain("check: The bot missing the Message Content intent");
+  expect(first.said.join("\n")).toContain("check: The bot is missing the Message Content intent");
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
   expect(await sql`select 1 from people`).toHaveLength(0);
@@ -528,7 +528,7 @@ test("[IH28][IH15] Send Messages granted only in General cannot hide an unprotec
   const archive = [...discord.channels.values()].find(c => c.name === "Archive")!;
   archive.permission_overwrites = [];
   const again = await t.install(["main", ""]);
-  expect(again.said.join("\n")).toContain("The bot missing Send Messages");
+  expect(again.said.join("\n")).toContain("The bot is missing Send Messages");
   expect(again.said.join("\n")).not.toContain("Only the bot can write in archived chats");
 }, SLOW);
 

@@ -457,7 +457,7 @@ test("[CT18][CT13] an engine that no longer has its conversation is never handed
   expect(await until(h, async () => (await cutQuestions(h)).length === 2 && (await cutQuestions(h))[1].platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[1];
   const shown = questionPost(h, q.platform_id);
-  expect(shown.text).toBe("Claude Code cannot pick this conversation up yet: its conversation could not be found. Until it can, neither a new message nor the cut-off work starts. It is tried again every 30 s. Or press Start fresh: Code drops its memory of this conversation, and the cut-off work is not continued.");
+  expect(shown.text).toBe("Claude Code cannot pick this conversation up yet: its conversation could not be found. Until it can, neither a new message nor the cut-off work starts. It is tried again every 30 s. Or press Start fresh: Claude Code drops its memory of this conversation, and the cut-off work is not continued.");
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", "Start fresh"]);
   // Nothing was handed to the engine, and the message waits; it is looked up again after 30 s, and said once.
   for (let i = 0; i < 35; i++) await h.run(1);
@@ -747,10 +747,10 @@ test("[CT09] one table judges every engine's tool calls the same: each engine's 
 test("[CT09] an engine that ends with its own error after a tool action is a cut-off turn and asks; one that fails before any is a message with no answer; one that dies with no end after only reads asks too", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  h.script({ steps: [{ fail: "the model rejected the request" }] });
+  h.script({ steps: [{ fail: "the model refused the request" }] });
   const refused = h.discord.say(recipes.place, "111", "Hello");
   expect(await until(h, async () => (await h.message(refused.id))?.outcome === "failed")).toBe(true);
-  expect(await until(h, async () => (await said(h, recipes.place)).includes("No answer: the model provider returned an error: “the model refused the request”"))).toBe(true);
+  expect(await until(h, async () => (await said(h, recipes.place)).includes(`No answer: the model provider returned an error: "the model refused the request"`))).toBe(true);
   h.script({ steps: [{ tool: "Write", input: { file_path: "plan.md" } }, { fail: "overloaded" }] });
   const worked = h.discord.say(recipes.place, "111", "Write the plan");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
@@ -984,7 +984,7 @@ test("[CT23][MS11] a compact that passes a carry-on while it waits keeps its ans
 test("[CT01][CT04] an end that is no cut, written before its Hub died, settles after a restart as it would have: a message with no answer, nothing asked, nothing carried on", async () => {
   const { h, mara } = await household({ start: false });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  const t = await turnOf(h, recipes.id, mara.id, "Hello", { boot: "boot-B", pid: null, events: [{ kind: "end", ok: false, error: "the model rejected the request" }] });
+  const t = await turnOf(h, recipes.id, mara.id, "Hello", { boot: "boot-B", pid: null, events: [{ kind: "end", ok: false, error: "the model refused the request" }] });
   await h.sql`update turn_records set ended = 'failed', complete = true where id = ${t.record}`;
   await orphans(cutDeps(h, "boot-B"));
   expect((await h.message((await h.sql`select platform_id from messages where id = ${t.message}`)[0].platform_id)).outcome).toBe("failed");

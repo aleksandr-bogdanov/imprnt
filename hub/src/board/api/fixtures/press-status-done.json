@@ -450,7 +450,7 @@
           "id": "cutoff:6",
           "title": "Garden plans: a reply stopped partway through and is waiting for a decision in chat.",
           "name": "Garden plans",
-          "value": "reply cut off",
+          "value": "reply stopped partway through",
           "controls": [
             {
               "id": "open",

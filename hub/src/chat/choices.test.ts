@@ -110,7 +110,7 @@ test("[PC27] with Reaction only, the card still shows for a wait with a reason a
   await h.start();
   const w = h.discord.say(attic.place, "111", "Anyone there?");
   await h.run(2);
-  expect((await h.card(w.id))!.text).toStartWith("-# waiting workers · ");
+  expect((await h.card(w.id))!.text).toStartWith("-# waiting · ");
   expect((await h.card(w.id))!.text).toContain("attic is off or offline");
   // A stopped turn shows its whole card.
   driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);

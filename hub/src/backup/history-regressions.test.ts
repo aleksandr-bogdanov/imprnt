@@ -210,7 +210,7 @@ test("[X25][BK03][MS19] readable backups keep supplemental answer posts after an
   expect(m.answer).toBe("");
   expect(m.answered_at).not.toBeNull();
   const [notice] = await h.sql`select text from posts where message = ${m.id} and kind = 'answer'`;
-  expect(notice.text).toContain("empty answer");
+  expect(notice.text).toContain("the agent said nothing");
   expect(h.discord.messages.some(p => p.content === notice.text)).toBe(true);
   await h.stop({ endTurns: true });
   await s.cover();
@@ -221,7 +221,7 @@ test("[X25][BK03][MS19] readable backups keep supplemental answer posts after an
   const [copy] = await h.sql`select id from backup_copies where archive = 'chats' order by id desc limit 1`;
   const { archivedHistory } = await import("./restore.ts");
   expect((await archivedHistory(s.r.deps, Number(copy.id)))!.map(r => r.text).join("\n")).toContain(notice.text);
-  expect((await s.r.board.get(`/backup?copy=${copy.id}&history=1`)).text).toContain("empty answer");
+  expect((await s.r.board.get(`/backup?copy=${copy.id}&history=1`)).text).toContain("the agent said nothing");
 }, 240_000);
 
 test("[X25][BK03][MS18] a long answer split across posts reads once beside its message's own notices", async () => {

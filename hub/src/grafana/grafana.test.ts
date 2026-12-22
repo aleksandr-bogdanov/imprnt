@@ -156,7 +156,7 @@ test("[GF15][GF02][GF05] two containers under the Hub's own names, at most 768 M
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(2);
 }, SLOW);
 
-test("[GF16] next to a Grafana the Hub failed to start, its own runs on the next free port, one line says so, and the other is never stopped, changed or read", async () => {
+test("[GF16] next to a Grafana the Hub did not start, its own runs on the next free port, one line says so, and the other is never stopped, changed or read", async () => {
   const other = { name: "grafana", image: "grafana/grafana:10.4.2", labels: {}, running: true, memory: 0, binding: null };
   const r = await rig({ containers: [other] });
   // Another program holds the port set.
@@ -219,7 +219,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   expect(r.fake.dashboards.get("mine")).toEqual({ uid: "mine", title: "Mine", version: 1 });
   const b = await testBoard(r.h.t, { grafana: { api: r.g.api! } });
   const status = await b.get("/");
-  expect(status.text.split("The update brings a new Today.").length).toBe(2);
+  expect(status.text.split("This update includes a new Today dashboard.").length).toBe(2);
   expect(status.text).toContain(`Keep yours as "Today (yours)" and install the new one?`);
   // A press on an older version's question approves nothing (AP07).
   expect(await answerNewVersion(r.g, api, "imprnt-hub-today", "older", true, files)).toBe(false);
@@ -229,7 +229,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.title).toBe("Today (yours)");
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.description).toBe("Our own");
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("New today");
-  expect((await b.get("/")).text).not.toContain("The update brings a new Today.");
+  expect((await b.get("/")).text).not.toContain("This update includes a new Today dashboard.");
   // Changed again and a newer version again: that copy is one of its own, and the first copy stays as it was.
   r.fake.edit("imprnt-hub-today", (d) => { d.description = "Ours again"; });
   const third = dashboardFiles().map((f) => (f.uid === "imprnt-hub-today" ? { ...f, hash: "newest", json: { ...f.json, description: "Newest today" } } : f));
@@ -248,7 +248,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   await syncDashboards(r.g, api, again);
   expect(await answerNewVersion(r.g, api, "imprnt-hub-spending", "newer2", false, again)).toBe(true);
   await syncDashboards(r.g, api, again);
-  expect((await b.get("/")).text).not.toContain("The update brings a new Spending.");
+  expect((await b.get("/")).text).not.toContain("This update includes a new Spending dashboard.");
   expect(r.fake.dashboards.get("imprnt-hub-spending")!.description).toBe("Ours");
 }, SLOW);
 
@@ -263,8 +263,8 @@ async function message(h: ChatHome, chat: number, person: number, sent: string, 
 
 test("[GF06][GF08][GF10] sixteen dashboards, each saying at its top what it shows and whether it is narrowed, each panel with a description; Hub health shows memory, swap, load, CPU, temperature, free disk and running agents", async () => {
   const files = dashboardFiles();
-  expect(files.map((f) => f.title).sort()).toEqual(["Response speed", "Approvals", "Chat log", "Delivery", "Engine comparison", "Harvests and compaction", "Hub health", "Plans",
-    "Self-repair", "Settings changes", "Capacity and queues", "Spending", "Today", "Vault sync and backups", "Warnings and errors", "Workers and councils"]);
+  expect(files.map((f) => f.title).sort()).toEqual(["Approvals", "Auto-repair", "Capacity and queues", "Chat log", "Delivery", "Engine comparison", "Harvests and compaction", "Hub health",
+    "Response speed", "Settings changes", "Spending", "Subscriptions", "Today", "Vault sync and backups", "Warnings and errors", "Workers and councils"]);
   const home = testHome().home;
   for (const raw of files) {
     const f = { ...raw, json: ready(raw, home) };
@@ -297,7 +297,7 @@ test("[GF06][GF08][GF10] sixteen dashboards, each saying at its top what it show
   const rows = await r.h.sql.unsafe(queryOf(health, "Latest readings")) as Record<string, unknown>[];
   expect(rows.filter((x) => x.Machine === r.h.t.machine)).toHaveLength(1);
   const row = rows.find((x) => x.Machine === r.h.t.machine)!;
-  expect([row["Memory used (GB)"], row["Swap used (GB)"], row.Load, row["CPU (%)"], row["Temperature (°C)"], row["Free disk space space (GB)"], row["Active agents"]]).toEqual([3.5, 0.7, 1.25, 42.5, null, 12, 2]);
+  expect([row["Memory used (GB)"], row["Swap used (GB)"], row.Load, row["CPU (%)"], row["Temperature (°C)"], row["Free disk space (GB)"], row["Active agents"]]).toEqual([3.5, 0.7, 1.25, 42.5, null, 12, 2]);
   // A temperature no one could read shows as not measured, never as a number.
   expect(JSON.stringify(health)).toContain('"noValue","value":"not measured"');
   // CPU is measured from the cores' own times between two readings, not the load.
@@ -516,7 +516,7 @@ test("[GF20] Grafana reads the household's data only through fixed views, which 
   }
 }, SLOW);
 
-releaseTest("[GF21] after an update each dashboard's queries run once, as Grafana runs them: every variable and macro expanded, nested panels too, as Grafana read-only login; one that fails is one warning with Fix with an agent, which clears once fixed", async () => {
+releaseTest("[GF21] after an update each dashboard's queries run once, as Grafana runs them: every variable and macro expanded, nested panels too, as Grafana's read-only login; one that fails is one warning with Fix with an agent, which clears once fixed", async () => {
   const r = await rig();
   let version = "0.4.0";
   const repair = rigOf(r.h.t, r.h.sql, { grafana: { api: r.g.api!, version: () => version } });
@@ -581,12 +581,12 @@ test("[GF03][IH37] a view a later release adds while Grafana's step waited becom
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect(await reads()).toBe(true);
-  expect((await repair.history()).filter((x) => x.includes("repaired: set up Grafana again."))).toEqual([expect.stringContaining("its read-only account cannot read all Hub tables")]);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toEqual([expect.stringContaining("its read-only account cannot read all Hub tables")]);
   // Renewing the grants makes no container again, and once renewed the next check finds nothing to repair.
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect((await repair.history()).filter((x) => x.includes("repaired: set up Grafana again."))).toHaveLength(1);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toHaveLength(1);
 }, SLOW);
 
 test("[GF17][SR08] Grafana that differs from its settings is one repair: self-repair runs its install step, with one line in the history", async () => {
@@ -601,7 +601,7 @@ test("[GF17][SR08] Grafana that differs from its settings is one repair: self-re
   await repair.pass();
   expect(r.docker.container(OWN.grafana)!.memory).toBe(512 * 1024 * 1024);
   expect(r.docker.container(OWN.front)!.memory).toBe(64 * 1024 * 1024);
-  expect((await repair.history()).filter((x) => x.includes("repaired: set up Grafana again."))).toEqual([expect.stringContaining(`Grafana on ${r.h.t.machine} does not match its settings: its memory limit`)]);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toEqual([expect.stringContaining(`Grafana on ${r.h.t.machine} does not match its settings: its memory limit`)]);
   // With Install steps off it is left as it is, and the Board says so.
   set(r.h.t.home, { installSteps: "off", grafanaFrontMemory: "32" });
   r.h.t.clock.advance(61 * 60_000);
@@ -1226,7 +1226,7 @@ test("[GF01][IH25] the Linux Board refuses Docker's password prompt and names th
   writeFileSync(join(h.t.bin, "sudo"), `#!/bin/sh\nprintf started > '${marker}'\n[ "$1" = "--non-interactive" ] || exit 9\necho "sudo: a password is required" >&2\nexit 1\n`, { mode: 0o700 });
   const b = await testBoard(h.t, { runner: realRunner, platform: "linux" });
   const result = await b.post("/grafana/docker", {});
-  expect(result.text).toContain("Run sudo apt-get install --yes docker.io by hand on this machine, then retry.");
+  expect(result.text).toContain("Run sudo apt-get install --yes docker.io in Terminal on this machine, then try again.");
   expect(existsSync(marker)).toBe(true);
   expect(existsSync(join(h.t.bin, "docker"))).toBe(false);
 }, SLOW);
@@ -1244,7 +1244,7 @@ test("[GF01][SR16] when Docker's install works on the Linux Board but its start 
   const b = await testBoard(h.t, { runner, platform: "linux" });
   const result = await b.post("/grafana/docker", {});
   expect(ran).toEqual([["sudo", "--non-interactive", "apt-get", "install", "--yes", "docker.io"], ["sudo", "--non-interactive", "systemctl", "enable", "--now", "docker.service"]]);
-  expect(result.text).toContain("Run sudo systemctl enable --now docker.service by hand on this machine, then retry.");
+  expect(result.text).toContain("Run sudo systemctl enable --now docker.service in Terminal on this machine, then try again.");
   expect(result.text).not.toContain("Run sudo apt-get install");
 }, SLOW);
 

@@ -5,9 +5,9 @@ import { board } from "./entry.ts";
 
 export const PLUGIN_LINES = {
   // What a fresh session reads first, after the Vault Brief Core's server sends (PL09 PL24 PL25).
-  agentPluginsHeading: board("[Plugins enabled for this chat. Core's rules and the Vault Brief always take precedence over plugins.]"),
+  agentPluginsHeading: board("[The Hub plugins this person switched on for this chat: how to behave here. Core's rules and the Vault Brief come first: where a plugin clashes with them, Core's rules win.]"),
   agentPlugin: board("[{kind}: {name}]"),
-  agentSkillsHeading: board("[Skills for this person, one per line. When a task matches a skill, read its file first using your file tools.]"),
+  agentSkillsHeading: board("[This person's skills, one line each: when a task fits one, first read the file its line names, with your file tools.]"),
   agentSkill: board("- {name}: {about} ({path})"),
   agentSkillNoAbout: board("no description"),
   pluginKindPersona: board("persona"),

@@ -35,7 +35,7 @@ for (const upkeep of ["General moved into Archive", "a duplicate channel name"] 
   const during = logged(h);
   expect(during).toMatch(/ info A step of the chats waits \d+ s for Discord's rate limit to reset\./);
   expect(during).toMatch(/ debug A step of the chats waits \d+ s for Discord's rate limit to reset\./);
-  expect(during).not.toContain("A step of the chats failed");
+  expect(during).not.toContain("Chat processing step failed");
   h.t.clock.advance(reset - h.t.clock.now().getTime());
   h.discord.failingChannelEdits = 1;
   expect(await until(h, () => h.discord.failingChannelEdits === 0)).toBe(true);
@@ -80,7 +80,7 @@ test("[X29][MS20] a post Discord answers with a 429 is logged as a wait, and a p
   h.discord.limits.push({ method: "POST", path, until: h.t.clock.now().getTime() + 5000, remaining: 0, bucket: "posts" });
   await bounded(postChat(deps, chat.id));
   expect(logged(h)).toContain("info Message in Recipes delayed 5 seconds due to rate limit.");
-  expect(logged(h)).not.toContain("A post in Recipes failed");
+  expect(logged(h)).not.toContain("Failed to send message in Recipes");
   h.t.clock.advance(5000);
   h.discord.failing = { status: 503, times: 1, channel: chat.place };
   await postChat(deps, chat.id);
@@ -100,6 +100,6 @@ test("[X29][PC02] a status card deleted in Discord is logged as settled, never a
   await runUntil(h, message.id, (r) => !!r.delivered_at);
   await h.run(11, ["turn"]);
   expect((await h.sql`select k.settled from cards k join messages m on m.id = k.message where m.platform_id = ${message.id}`)[0].settled).toBe(true);
-  expect(logged(h)).toMatch(/ info A message of the Hub's in .+ was deleted in the chat, so it is no longer updated\./);
-  expect(logged(h)).not.toMatch(/A post in .+ failed/);
+  expect(logged(h)).toMatch(/ info Stopped updating a Hub message in .+ because it was deleted\./);
+  expect(logged(h)).not.toMatch(/Failed to send message in .+ after/);
 }, SLOW);

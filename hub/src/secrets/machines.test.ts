@@ -61,9 +61,9 @@ test("[SE05] what the Hub can make, it makes: each machine's database password a
   const main = await rowOf(x, "Database password · Household · on " + x.h.t.machine);
   expect(main!.text).toContain("by setup");
   const attic = await rowOf(x, "Database password · Household · on Attic");
-  expect(attic!.text).toMatch(/· Set .+ by the machine's join · Used by the Hub's programs on Attic/);
-  const key = await rowOf(x, "Vault copies key · Household · on Attic");
-  expect(key!.text).toMatch(/· Set .+ by the machine's join ·/);
+  expect(attic!.text).toMatch(/· Set .+ by machine setup · Used by the Hub's programs on Attic/);
+  const key = await rowOf(x, "Vault sync key · Household · on Attic");
+  expect(key!.text).toMatch(/· Set .+ by machine setup ·/);
   // The attic's password stays on the attic: the main machine keeps no copy of it and lists none there (SE03 SR24).
   expect(await rowOf(x, `Attic's database password · Household · on ${x.h.t.machine}`)).toBeNull();
   expect(existsSync(join(x.h.t.home.passwords, "hub_attic"))).toBe(false);
@@ -159,19 +159,21 @@ test("[SE20] a machine retired as gone gets one warning on the Board and one lin
   const sam = await x.h.person("Sam Okafor", { discord: "222" });
   await x.board.post("/machines/gone", { machine: "attic" });
   const r = await x.board.post("/machines/retire-gone", { machine: "attic" });
-  expect(r.text).toContain("Attic is retired");
-  const line = "Attic was retired as lost while holding the vault copies key, the openrouter key, the database password and the Codex plan account. " +
+  expect(r.text).toContain("Attic has been removed");
+  const line = "Attic was retired as lost while holding the vault sync key, the openrouter key, the database password and the Codex plan account. " +
     "Anyone who has it could use them: the Hub already ended the vault sync key and the database password, replace the openrouter key at its provider and sign the Codex plan account out at its provider.";
   const shown = (await warnings(x.h.sql)).filter((w) => w.kind === "secrets-gone");
   expect(shown.map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual([line]);
   const page = (await x.board.get("/")).text;
-  expect(page).toContain("Secrets on Attic: machine lost Whoever has it may use them");
-  expect(page).toContain(line.split(". Whoever")[0]!);
+  expect(page).toContain("Secrets on Attic: machine missing Anyone who has it could use them");
+  expect(page).toContain(line.split(". Anyone")[0]!);
   // One line in each person's General.
+  const generalLine = "Attic was retired as lost and held the vault sync key, the openrouter key, the database password and the Codex plan account. " +
+    "Whoever has it may use them: the Hub already ended the vault sync key and the database password, replace the openrouter key at its provider and sign the Codex plan account out at its provider.";
   await x.run(3);
   for (const person of [x.mara.id, sam.id]) {
     const general = (await x.h.sql`select place from chats where person = ${person} and general and platform = 'discord'`)[0].place;
-    expect((await x.h.said("discord", general)).filter((l) => l.includes("retired as lost"))).toEqual([expect.stringContaining(line)]);
+    expect((await x.h.said("discord", general)).filter((l) => l.includes("retired as lost"))).toEqual([expect.stringContaining(generalLine)]);
   }
   // Nothing else changed by itself: the main machine's own key stays as it was.
   expect(holds(join(x.h.t.home.keys, "openrouter"), key)).toBe(true);
@@ -202,7 +204,7 @@ test("[SE04][SE02] a code pasted on the Board for an added machine's Claude logi
   expect(await copiesOf(x.h.t.root, [x.h.t.home, x.a.home], x.h.sql, code)).toEqual([]);
 }, SLOW);
 
-test("[SE16] a retire ends a plan sign-in still on its way on the machine before its sign-out, so approving it in the browser afterwards brings no account back", async () => {
+test("[SE16] a retire ends a plan sign-in still on its way on the machine before its sign-out, so approving it in the browser afterwards brings no login back", async () => {
   const { x } = await keyed();
   const claude = engineHome(x.a.home, "claude-code", "household");
   const approve = join(x.h.t.root, "approved");
@@ -235,7 +237,7 @@ test("[SE16] a retire that cannot end every secret says why and keeps the machin
   for (const gone of [join(plan, "auth.json"), join(x.a.home.root, "key")]) expect([gone, existsSync(gone)]).toEqual([gone, false]);
 }, SLOW);
 
-test("[SE14][SE15] a Status and a Remove of one key at the same moment, over two connections, end with every holder agreeing: the main machine's file, every row of the list, and the attic's handover", async () => {
+test("[SE14][SE15] a Set and a Remove of one key at the same moment, over two connections, end with every holder agreeing: the main machine's file, every row of the list, and the attic's handover", async () => {
   const { x } = await keyed();
   await x.atticServices.stop("chats");
   const name = "keys/openrouter";

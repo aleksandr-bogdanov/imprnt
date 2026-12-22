@@ -23,7 +23,7 @@ import Testing
     // A press that does the step leaves no step line.
     #expect(v.needs.first { $0.id == "mac/slots-above" }?.step == nil)
     let cut = try #require(v.needs.first { $0.kind == .cutOff })
-    #expect(cut.title == "Garden plans" && cut.value == "reply cut off")
+    #expect(cut.title == "Garden plans" && cut.value == "reply stopped partway through")
     #expect(v.forInformation.map(\.kind) == [.info])
   }
 

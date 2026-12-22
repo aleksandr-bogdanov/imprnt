@@ -166,10 +166,10 @@ test("[BK20][SR16][IH24] on Linux the tools install tries sudo only without a pa
     return 1;
   } };
   const b = await testBoard(r.h.t, { runner, platform: "linux" });
-  const byHand = "run sudo apt-get install --yes restic rclone by hand on this machine, then retry, as the Board has no button for it";
+  const byHand = "run sudo apt-get install --yes restic rclone on this machine, then retry, as the Board has no button for this yet";
   const failed = await b.post("/backup/setup", { destination: "testdest" }, CLOSE);
   expect(ran).toEqual([["sudo", "--non-interactive", "apt-get", "install", "--yes", "restic", "rclone"]]);
-  expect(failed.text).toContain(`Could not set up backup: installing the backup tools needs the administrator password: ${byHand}`);
+  expect(failed.text).toContain(`Could not set up backup: installing backup tools requires an administrator password: ${byHand}`);
   expect((await b.get("/backup", CLOSE)).text).toContain(byHand);
   // An added machine's first copy, in the background, says the same in its warning.
   const attic = await r.addedBackup("attic", { tools: false });
@@ -179,7 +179,7 @@ test("[BK20][SR16][IH24] on Linux the tools install tries sudo only without a pa
   await tick(r, { ...attic.deps, runner, platform: "linux" });
   const warned = (await warnings(r.h.sql)).filter((w) => w.kind === "backup-failed" && w.machine === "attic").map((w) => said(w.what));
   expect(warned.length).toBe(2);
-  for (const w of warned) expect(w).toContain("needs the administrator password: run sudo apt-get install --yes restic rclone openssl tar by hand on this machine, then retry, as the Board has no button for it");
+  for (const w of warned) expect(w).toContain("requires an administrator password: run sudo apt-get install --yes restic rclone openssl tar on this machine, then retry, as the Board has no button for this yet");
 }, SLOW);
 
 test("[BK19][BK22] a key the machine lost comes back from its recovery file, the other is never replaced; two presses at once leave one destination active and one on trial", async () => {
@@ -264,19 +264,19 @@ releaseTest("[BK21] a failed action stays on the page with its Retry until someo
   const again = refusing(join(r.h.t.home.root, "backup", "keys", "notes"), 0);
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("daily copy: the backup could not be saved (failed 1 times");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain("daily backup: the backup could not be saved (failed 1 times");
   again();
   r.h.t.clock.advance(60_000);
   await copyNow(r.deps);
-  expect((await r.board.get("/backup", CLOSE)).text).not.toContain("daily copy: the backup program");
+  expect((await r.board.get("/backup", CLOSE)).text).not.toContain("daily backup: the backup could not be saved");
   // Each morning: a good copy of every archive of every machine, and the copies kept.
   await checkArchives(r.deps);
   const morning = (await r.board.get("/backup", CLOSE)).text;
   expect(morning).toContain(`${r.h.t.machine}: notes and chats last backed up 30 Nov 2026 at 09:04.`);
-  expect(morning).toContain(`Copies kept: ${(await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n} daily and 0 full.`);
+  expect(morning).toContain(`Keeping ${(await r.h.sql`select count(distinct run)::int as n from backup_copies where kind = 'daily'`)[0].n} daily and 0 full backups.`);
 }, SLOW);
 
-releaseTest("[BK22][BK35] a new destination runs beside the old one until it has a good copy of every archive from every machine, then the old one stops and keeps its copies; one that does not answer keeps the switch waiting workers", async () => {
+releaseTest("[BK22][BK35] a new destination runs beside the old one until it has a good copy of every archive from every machine, then the old one stops and keeps its copies; one that does not answer keeps the switch waiting", async () => {
   const r = await backupRig();
   await r.person("Mara Lind", "4242");
   setting(r.h, { backupFull: "off", backupDailyKeep: 1 });
@@ -360,8 +360,8 @@ releaseTest("[BK21] a failed restore of a file, on this machine or another, and 
   await r.board.post("/backup/restore", { copy: String(await copyOf(r.h.t.machine, "notes")), file: note }, CLOSE);
   await r.board.post("/backup/restore", { copy: String(await copyOf("attic", "chats")), file: join(voice, "note.ogg") }, CLOSE);
   await tick(r, attic.deps);
-  const ours = `${r.h.t.machine} · restore of a file: the file could not be restored (failed 1 times`;
-  const theirs = "Attic · restore of a file: the file could not be restored (failed 1 times";
+  const ours = `${r.h.t.machine} · file restore: the file could not be restored (failed 1 times`;
+  const theirs = "Attic · file restore: the file could not be restored (failed 1 times";
   await r.board.get("/backup", CLOSE);
   const page = await r.board.get("/backup", CLOSE);
   expect(page.text).toContain(ours);

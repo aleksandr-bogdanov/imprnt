@@ -601,7 +601,7 @@ test("[CO19][EN25] a seat whose effort its engine refused is named with the engi
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const [, con] = await seats(h);
   const q = await openQuestion(h, "council-seat");
-  expect(q.shows).toContain(`${con.name}: reasoning effort high is not supported by opus.`);
+  expect(q.shows).toContain(`${con.name}: its engine does not take the effort high for model opus.`);
   expect(q.shows).not.toContain("interrupted");
 }, SLOW);
 
@@ -617,7 +617,7 @@ test("[CO19][EN25] later council seats report the recorded engine effort refusal
   expect(await until(h, async () => Number((await openQuestion(h, "council-seat"))?.chat) === Number(second.id), 120)).toBe(true);
   const q = await openQuestion(h, "council-seat");
   for (const w of (await seats(h)).filter(w => Number(w.chat) === Number(second.id))) {
-    expect(q.shows).toContain(`${w.name}: reasoning effort high is not supported by opus.`);
+    expect(q.shows).toContain(`${w.name}: its engine does not take the effort high for model opus.`);
   }
   expect(h.t.engines.calls()).toHaveLength(before);
 }, SLOW);
@@ -637,7 +637,7 @@ test("[CO19][EN25] a resumed council seat reports an effort refused while reopen
   await over(h);
   expect(await until(h, async () => !!(await openQuestion(h, "council-seat")), 120)).toBe(true);
   const q = await openQuestion(h, "council-seat");
-  for (const w of await seats(h)) expect(q.shows).toContain(`${w.name}: reasoning effort high is not supported by ${high.model}.`);
+  for (const w of await seats(h)) expect(q.shows).toContain(`${w.name}: its engine does not take the effort high for model ${high.model}.`);
   expect((await seats(h)).map(w => w.session)).toEqual(original);
   expect(await h.sql`select 1 from turns where ended = 'not-started' and reason = ${`its engine does not take the effort high for model ${high.model}`}`).not.toHaveLength(0);
 }, SLOW);
@@ -663,7 +663,7 @@ test("[CO19][CO20][CO22] a seat that fails stops nothing else: the council waits
   expect(await until(h, () => status(h, recipes.place)[0]?.content.includes("waiting for your choice") ?? false, 20)).toBe(true);
   // General: one line, with a link to the chat.
   expect(await until(h, () => read(h, mara.discord!.place).some((x) => x.startsWith("Council \"Which soup for Friday?\" needs you")), 20)).toBe(true);
-  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs attention"))).toEqual([`Council "Which soup for Friday?" needs you: no answer from ${con.name}. <#${recipes.place}>`]);
+  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you"))).toEqual([`Council "Which soup for Friday?" needs you: no answer from ${con.name}. <#${recipes.place}>`]);
   expect((await h.sql`select count(*)::int as n from questions where kind = 'council-seat'`)[0].n).toBe(1);
   // Wait: the council goes on waiting for the person and the choices stay, asked again as they were; nothing reruns,
   // and General is not told again (CO21 X35).
@@ -673,7 +673,7 @@ test("[CO19][CO20][CO22] a seat that fails stops nothing else: the council waits
   expect(kept.shows).toBe(q.shows);
   expect(questionPost(h, kept.platform_id).buttons.map((b) => b.label)).toEqual(["Wait", "Retry", "Replace", "Use the answers in", "Stop the council"]);
   await h.run(3);
-  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs attention")).length).toBe(1);
+  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you")).length).toBe(1);
   expect(seatCalls(h).filter((c) => promptOf(h, c).includes("Argue against it.")).length).toBe(1);
 }, SLOW);
 
@@ -846,7 +846,7 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
     return status(h, recipes.place)[n]!.content.split("\n").at(-1);
   };
   await asked(h, recipes.id, mara.id, { seats: [{}, {}] });
-  expect(await costOf(0)).toBe("Cost so far: 0.50 dollars at API prices");
+  expect(await costOf(0)).toBe("Cost so far: 0.50 dollars at standard API rates");
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   expect(await costOf(1)).toBe("Cost so far: no cost recorded");
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, output: 1000, from: "2026-01-01" }] });
@@ -1057,7 +1057,7 @@ test("[CO38] Stop on the Board stops a council with no agent, also while its cha
     .toEqual(["-# Council \"Which soup for Friday?\" was stopped on the Board. Nothing new starts, and the answers already in are kept."]);
 }, SLOW);
 
-test("[CO39] every seat answered and the chat wrote no answer: stuck closing, with Finish with saved replies in the chat and on the Board, which writes the one answer from the saved answers and runs no seat again; the chat's own Carry on cannot write a second", async () => {
+test("[CO39] every seat answered and the chat wrote no answer: stuck closing, with Finish from saved answers in the chat and on the Board, which writes the one answer from the saved answers and runs no seat again; the chat's own Carry on cannot write a second", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   // The chat's turn on the news is cut off after it started changing something: it asks Carry on too.
@@ -1434,7 +1434,7 @@ test("[CO31] a follow-up to a kept council starts its own chain: the first reque
   expect(Number((await h.sql`select chain from messages where kind = 'council' order by id desc limit 1`)[0].chain)).toBe(Number(m.id));
 }, SLOW);
 
-test("[CO39] an empty reply to a stuck council's Carry on is no answer: Finish with saved replies still writes the council's one answer", async () => {
+test("[CO39] an empty reply to a stuck council's Carry on is no answer: Finish from saved answers still writes the council's one answer", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({ cases: [{ when: SEAT, steps: [{ text: "Saved: pea." }] }, { when: NEWS, steps: [{ tool: "Bash", input: { command: "make soup" } }, { die: true }] }] });
@@ -1502,9 +1502,9 @@ test("[CO19][CO22] twelve seats with long names fail at once: they are asked abo
     expect(post.buttons.map((b) => b.label)).toEqual(["Wait", "Retry", "Replace", "Use the answers in", "Stop the council"]);
     for (const id of q.subject.seats) expect(q.shows).toContain(`${all.find((w) => Number(w.id) === Number(id)).name}: its attempt was interrupted after it started`);
   }
-  expect(await until(h, () => read(h, mara.discord!.place).some((x) => x.includes("needs attention")), 20)).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).some((x) => x.includes("needs you")), 20)).toBe(true);
   await h.run(3);
-  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs attention")).length).toBe(1);
+  expect(read(h, mara.discord!.place).filter((x) => x.includes("needs you")).length).toBe(1);
 }, SLOW);
 
 test("[CO07] the Board's council settings keep each seat's model: saving them unchanged changes nothing, and the seat sits on that model (X09)", async () => {

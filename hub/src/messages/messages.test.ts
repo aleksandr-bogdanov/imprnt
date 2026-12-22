@@ -487,7 +487,7 @@ test("[AM14][AM15][AM16][AM17] at the background work threshold an errand runs i
   expect(read(h, recipes.place).filter((x) => x === heldLine).length).toBe(1);
   // The Board lists it with its chat and reset (AM17).
   const board = await testBoard(h.t);
-  expect((await board.get("/chats")).text).toContain('Held messages From "Recipes" to "Garden": held until the Claude allowance resets at 30 Nov 2026 at 11:00. Unread.');
+  expect((await board.get("/chats")).text).toContain('Queued messages From "Recipes" to "Garden": held until the Claude allowance resets at 30 Nov 2026 at 11:00. Unread.');
   // A moved reset says so once more; a sending chat that is gone has the line in its person's General.
   await h.sql`update windows set resets_at = ${new Date(at + 3 * 3_600_000)}`;
   await h.run(3);
@@ -555,7 +555,7 @@ releaseTest("[AM32] during the receiving person's quiet hours the receiving chat
   expect((await agentRows(h)).find((m) => Number(m.chat) === Number(garden.id))?.answer).toBe("Told Mara's chat ten works.");
   expect(read(h, garden.place)).toEqual([]);
   expect(await until(h, async () => read(h, garden.place).includes("Told Mara's chat ten works."), 900)).toBe(true);
-  expect(read(h, garden.place)).toEqual(["**From Recipes (Mara Lind):** Details time suits Ben?", "Told Mara's chat ten works."]);
+  expect(read(h, garden.place)).toEqual(["**From Recipes (Mara Lind):** What time suits Ben?", "Told Mara's chat ten works."]);
 }, SLOW);
 
 test("[AM15] a background message waits behind a later message of the person", async () => {
@@ -768,7 +768,7 @@ test("[AM17] a message held by a plan whose reset is not known shows on the Boar
   await tool(await agentTurn(h, recipes, garden, { kind: "agent" }), "hub_message", { action: "send", target: "Garden", text: "Background note" });
   await startLife(h);
   const board = await testBoard(h.t);
-  expect(await until(h, async () => (await board.get("/chats")).text.includes('From "Recipes" to "Garden": held until the Claude allowance resets; the plan has not said when.'), 60)).toBe(true);
+  expect(await until(h, async () => (await board.get("/chats")).text.includes('From "Recipes" to "Garden": held until the Claude allowance resets (reset time unknown). Unread.'), 60)).toBe(true);
 }, SLOW);
 
 test("[AM17][AM14] an errand the plan holds at its hold line shows on the Board until it runs, its sender told once, by page 201's wait line; at the background work threshold a refusal holds no errand there", async () => {

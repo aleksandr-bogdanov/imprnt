@@ -131,7 +131,7 @@ test("[IH26][IH27] the install asks what name to use, the app's own as the defau
   expect(r.code).toBe(0);
   const asked = "install: what name should the Hub use for this person? Press Enter for Sam Okafor:";
   expect(r.said.filter((l) => l === asked)).toHaveLength(2);
-  expect(r.said).toContain("install: must be a single line of up to 100 characters, and cannot start with a hyphen.");
+  expect(r.said).toContain("install: a name is one line of at most 100 characters, and does not start with a dash.");
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const [person] = await sql`select id, name from people` as { id: number; name: string }[];
@@ -237,7 +237,7 @@ test("[CH52] a General keeps the channel name Discord gave it as it is made, so 
   expect(name).toBe(`🏠-${general.channel_name}`);
 }, SLOW);
 
-releaseTest("[IH26] an account named twice, one another person has, or a server another person has, is refused before anything is made for the person, and setup asks again", async () => {
+releaseTest("[IH26] an account named twice, one another person has, or a server another person has, is refused before anything is made for the person, and the install asks again", async () => {
   const { t, discord } = household();
   const moss = discord.addServer("Moss home");
   discord.person("222", "Kit Moss", [], moss);
@@ -262,7 +262,7 @@ test("[IH15] after the install the Hub tests the bot's rights: with one missing 
   discord.application.flags = 0;
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain("check: The bot missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub does not work there. Give the bot those rights in Discord, for Discord.");
+  expect(r.said).toContain("check: The bot is missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub cannot work there. Grant the bot these permissions in Discord for Discord.");
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
   expect((await sql`select count(*)::int as n from warnings where kind = 'bot-rights'`)[0].n).toBe(1);

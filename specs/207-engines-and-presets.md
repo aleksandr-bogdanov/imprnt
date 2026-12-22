@@ -131,20 +131,20 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | An engine change, the handover | the "Compacted from a handover" line of [`CH46`](204-chats.md) | `EN22` |
 | Removing a preset refused ✅ | {preset} is not removed: {uses} still use it. Change them first. | `EN27` |
 | A change refused | Could not update {chat}: {reason}. | `EN15` |
-| An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | reasoning effort {effort} is not supported by {model}. Supported levels: {efforts} | `EN25` |
+| An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | its engine does not take the effort {effort} for model {model}. It takes {efforts} | `EN25` |
 | Efforts the chat offers, none listed yet | none listed by its engine yet, which judges an effort asked for on the next reply | `EN15` `EN25` |
 | New chat, no default | no setup is set for new chats | `EN09` |
 | New chat, wrong machine | the agent preset {preset} cannot run on {machine}, because its ChatGPT login is not set up there | `EN17` |
 | Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
 | Fallback on ✅ | {provider} plan is used up until {reset}. Until then {chats} run on {fallback}. | `EN32` |
 | Fallback off ✅ | Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again. | `EN32` |
-| Board, an effort its engine refused | {preset}: reasoning effort {effort} is not supported by {model}. {fix} Your message is kept. Under it: Change the preset's effort in Settings > Agent presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
+| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the preset's effort in Settings > Agent presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
 | Board, new model version ✅ | Chats on {preset} now run on {model} {version}. They keep running on it. | `EN28` |
 | Board, new version | Chats on {machine} now run on {engine} {version}. The Hub has not been tried on this version yet; the chats keep running on it. | `EN21` |
 
 <details><summary>Why a chat's engine does not start (part of the fixed list)</summary>
 
-Claude Code is not installed on its machine · Codex is not signed in on its machine · turns on built-in helper agents, which the Hub does not allow · its setup changed since it was approved · reasoning effort {effort} is not supported by {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools failed to start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the agent took too long to start · engine closed unexpectedly
+Claude Code is not installed on its machine · Codex is not signed in on its machine · turns on built-in helper agents, which the Hub does not allow · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools failed to start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the agent took too long to start · engine closed unexpectedly
 
 </details>
 

@@ -8,7 +8,7 @@ import { testBoard } from "../test-board.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
 const TABS = ["agents", "people", "chats", "machines", "keys", "household", "advanced"];
-const NAMES = ["Agent presets", "People", "Chats", "Machines", "API keys and accounts", "Household", "Advanced"];
+const NAMES = ["Agent presets", "People", "Chats", "Machines", "Keys and accounts", "Household", "Advanced"];
 
 test("[BD06][BD08] Settings is seven tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
   const { h } = await household({ start: false });
@@ -61,7 +61,7 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   expect(page.html).toContain(`id="setup-${id}"`);
   const row = page.html.slice(page.html.indexOf(`id="setup-${id}"`));
   expect(row.slice(0, row.indexOf("</li>"))).not.toContain(`action="/presets/remove"`);
-  expect(row.slice(0, row.indexOf("</li>"))).toContain("make another preset the household default first");
+  expect(row.slice(0, row.indexOf("</li>"))).toContain("Make another preset the household default before removing this one");
   const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000" });
   expect(edited.text).toContain("Saved");
   const after = readSettings(h.t.home.settings);
@@ -102,9 +102,9 @@ test("[EN08][EN22] making a preset the household's default can move every open c
   const asked = async () => Number((await h.sql`select count(*)::int as n from requests where kind = 'change' and args->>'preset' = ${second}`)[0].n);
   await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "new" });
   expect(await asked()).toBe(0);
-  expect((await b.get("/settings/agents")).text).toContain("Switch all chats to this preset preset");
+  expect((await b.get("/settings/agents")).text).toContain("Switch all chats to this preset");
   const moved = await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "all" });
-  expect(moved.text).toContain("to Second: ");
+  expect(moved.text).toContain("open chats to Second");
   expect(await asked()).toBe(open);
 }, SLOW);
 
@@ -124,9 +124,9 @@ test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the w
   expect(card.indexOf(`<optgroup label="Acme">`)).toBeLessThan(card.indexOf(`<optgroup label="Vendor">`));
   expect(card).toContain(`<option value="vendor/flash" data-words="Flash 1" data-efforts="default low max" data-price="$0.05 in · $0.48 out per 1M tokens" selected>Flash 1</option>`);
   expect(card).toMatch(/<select id="effort-\d" name="effort"[^>]*><option value="default">Engine default<\/option><option value="low" selected>low<\/option><option value="max">max<\/option><\/select>/);
-  expect(card).toContain(`Chats running</span><div class="at-v">${count}</div>`);
+  expect(card).toContain(`Active chats</span><div class="at-v">${count}</div>`);
   const remove = async () => b.post("/presets/remove", { version: readSettings(h.t.home.settings).version, preset: id });
-  expect((await remove()).text).toContain(`${count} of its chats cannot run on the household default`);
+  expect((await remove()).text).toContain(`${count} chats are on machines not signed in to the household default`);
   const to = home.presets.find((p) => presetId(p) === home.household)!;
   await h.sql`insert into in_touch (machine, at, logins) select distinct machine, ${h.t.clock.now()}::timestamptz, ${h.sql.array([to.pays === "key" ? `key:${to.key}` : to.engine], "text")} from chats on conflict (machine) do update set logins = excluded.logins`;
   expect((await remove()).text).toContain("Removed Desk");

@@ -67,7 +67,7 @@ test("[SR05] a running tool command is no hang: a command silent for 40 minutes 
     const m = await h.message(first);
     expect(m.outcome).toBe("stopped");
     expect((await h.sql`select stop_cause from cards where message = ${m.id}`)[0].stop_cause).toBe("brokeStall");
-    expect((await r.history()).some((x) => x.includes("A task in General has been running for 121 minutes. Repaired: restart General."))).toBe(true);
+    expect((await r.history()).some((x) => x.includes("A task in General has been running for 121 minutes, repaired by choosing to restart General."))).toBe(true);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -127,7 +127,7 @@ test("[SR05] a chat that keeps calling tools for 2 hours is never restarted, and
     const second = await h.message(waiting);
     expect(second.started_at).toBeNull();
     expect((await h.sql`select count(*)::int as n from cards where message = ${second.id} and started_at is not null` as { n: number }[])[0]!.n).toBe(0);
-    expect((await r.history()).filter((x) => x.includes("repaired:"))).toEqual([]);
+    expect((await r.history()).filter((x) => x.includes("repaired by choosing to"))).toEqual([]);
   } finally {
     await h.stop({ endTurns: true });
     for (const f of files) rmSync(f, { force: true });
@@ -203,7 +203,7 @@ test("[SR07][X08] a ⏳ left after the answer: with Its own messages off neither
     await r.pass();
     expect(sent.reactions).toEqual([]);
     expect((await h.sql`select hourglass from cards where message = ${m.id}` as { hourglass: string | null }[])[0]!.hourglass).toBeNull();
-    expect((await r.history()).filter((x) => x.includes("repaired: remove the ⏳."))).toHaveLength(1);
+    expect((await r.history()).filter((x) => x.includes("repaired by choosing to clear the ⏳."))).toHaveLength(1);
     expect((await r.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
   } finally { await h.stop(); }
 }, SLOW);

@@ -191,7 +191,7 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   rmSync(join(h.t.bin, "claude"));
   const o = h.discord.say(dc!.place, "111", "Still there?");
   await h.run(31);
-  expect((await h.card(o.id))!.text).toMatch(/^-# waiting · 3\ds · Claude Code is not installed on .+, so its chats cannot start\.$/);
+  expect((await h.card(o.id))!.text).toMatch(/^-# waiting · 3\ds · Claude Code is not installed on .+, so chats using it cannot start\.$/);
   expect(await warningsOf(h, "unknown-wait")).toEqual([]);
 }, SLOW);
 

@@ -119,7 +119,7 @@ test("[SE07][SE04] a tool login is the tool's own sign-in from a link, with no f
   const signInFile = join(x.h.t.home.secrets, "signins", String(x.mara), "tasks", open.files[0]!);
   expect(await copiesOf(x.h.t.root, [x.h.t.home], x.h.sql, held.verifier, [signInFile])).toEqual([]);
   expect(await copiesOf(x.h.t.root, [x.h.t.home], x.h.sql, held.clientSecret, [signInFile])).toEqual([]);
-  expect((await x.b.get("/secrets")).text).toMatch(new RegExp(`tasks sign-in in progress · Mara Lind · on ${x.h.t.machine} · Set .+ by the tool's sign-in`));
+  expect((await x.b.get("/secrets")).text).toMatch(new RegExp(`Pending tasks sign-in · Mara Lind · on ${x.h.t.machine} · Set .+ by sign-in`));
   // Signed in: the tokens go into the store, and the sign-in's file and row go.
   const back = await x.auth.signIn(link);
   const read = readSettings(x.h.t.home.settings);
@@ -164,7 +164,7 @@ test("[SE15] a tool login removed on the Board while its renewal is on its way s
   expect(x.auth.refreshes.length).toBe(1);
   expect(readTokens(x.h.t.home, x.mara, "tasks") === null).toBe(true);
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("missing");
-  expect((await x.b.get("/secrets")).text).toContain(`tasks login · Mara Lind · on ${x.h.t.machine} · Not set`);
+  expect((await x.b.get("/secrets")).text).toContain(`tasks account · Mara Lind · on ${x.h.t.machine} · Not set`);
 }, SLOW);
 
 test("[SE12][SE15] a tool login retired by a change of its tool's address while its renewal is on its way stays not set: the renewal's tokens are never written back, and a call that ends late makes it work no more", async () => {
@@ -191,7 +191,7 @@ test("[SE12][SE15] a tool login retired by a change of its tool's address while 
   // A call with the old login that ends only now changes nothing either.
   await markWorks(x.h.sql, x.mara, "tasks", version, x.h.t.clock.now());
   expect((await x.h.sql`select state from tool_logins`)[0].state).toBe("missing");
-  expect((await x.b.get("/secrets")).text).toContain(`tasks login · Mara Lind · on ${x.h.t.machine} · Not set`);
+  expect((await x.b.get("/secrets")).text).toContain(`tasks account · Mara Lind · on ${x.h.t.machine} · Not set`);
 }, SLOW);
 
 test("[SE13] a tool sign-in in progress has Show like any listed value, which gives the client secret its tool's registration gave, and Cancel still ends it; a sign-in whose tool gave none has nothing to show", async () => {
@@ -216,7 +216,7 @@ test("[SE13] a tool sign-in in progress has Show like any listed value, which gi
   expect(none.html.includes(verifier)).toBe(false);
 }, SLOW);
 
-test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on the main machine, so the callback there finds its verifier and client secret, and the account works", async () => {
+test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on the main machine, so the callback there finds its verifier and client secret, and the login works", async () => {
   const x = await twoMachines();
   await x.joined();
   const auth = new FakeAuth();
@@ -229,8 +229,8 @@ test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on 
   await x.h.sql`update chats set machine = 'attic' where id = ${c.id}`;
   x.a.engines.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
   const asked = x.h.discord.say(c.place, "111", "what are my tasks?");
-  expect(await x.until(async () => (await x.h.said("discord", c.place)).some((l) => l.includes("needs a new account")))).toBe(true);
-  const said = (await x.h.said("discord", c.place)).find((l) => l.includes("needs a new account"))!;
+  expect(await x.until(async () => (await x.h.said("discord", c.place)).some((l) => l.includes("needs a new login")))).toBe(true);
+  const said = (await x.h.said("discord", c.place)).find((l) => l.includes("needs a new login"))!;
   const link = said.match(/Open (\S+) and sign in/)![1]!;
   expect(link.startsWith(auth.url)).toBe(true);
   expect(asked.id).toBeDefined();
