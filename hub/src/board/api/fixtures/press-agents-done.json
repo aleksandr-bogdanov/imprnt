@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "c6dbc57868488449",
+    "version": "cc448df6987ea7cf",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -122,23 +122,112 @@
               "id": "compaction",
               "name": "compaction",
               "label": "Auto-compact",
-              "kind": "text",
+              "kind": "modes",
               "value": [
                 ""
               ],
-              "placeholder": "size 200000",
-              "suggestions": [
+              "modes": [
+                {
+                  "value": "",
+                  "label": "Default"
+                },
                 {
                   "value": "off",
                   "label": "Never"
                 },
                 {
-                  "value": "share 80",
-                  "label": "At 80 percent of context"
+                  "value": "share",
+                  "label": "At a percentage of context",
+                  "amount": {
+                    "label": "Context used",
+                    "unit": "percent",
+                    "measure": "percent",
+                    "min": 1,
+                    "max": 100,
+                    "start": 80,
+                    "suggestions": [
+                      {
+                        "value": "50"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "70"
+                      },
+                      {
+                        "value": "80"
+                      },
+                      {
+                        "value": "90"
+                      }
+                    ]
+                  }
                 },
                 {
-                  "value": "quiet 60",
-                  "label": "After 1 hour idle"
+                  "value": "size",
+                  "label": "At a set token count",
+                  "amount": {
+                    "label": "Size",
+                    "unit": "tokens",
+                    "min": 1000,
+                    "start": 200000,
+                    "suggestions": [
+                      {
+                        "value": "50000"
+                      },
+                      {
+                        "value": "100000"
+                      },
+                      {
+                        "value": "150000"
+                      },
+                      {
+                        "value": "200000"
+                      },
+                      {
+                        "value": "300000"
+                      },
+                      {
+                        "value": "500000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "quiet",
+                  "label": "After idle time",
+                  "amount": {
+                    "label": "Idle time",
+                    "unit": "minutes",
+                    "measure": "minutes",
+                    "min": 1,
+                    "max": 100000,
+                    "start": 120,
+                    "suggestions": [
+                      {
+                        "value": "15"
+                      },
+                      {
+                        "value": "30"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "120"
+                      },
+                      {
+                        "value": "240"
+                      },
+                      {
+                        "value": "480"
+                      },
+                      {
+                        "value": "1440"
+                      }
+                    ]
+                  }
                 }
               ],
               "help": "When the Hub shortens memory for chats on this preset. Leave empty to use the household default (size 200000). Type off to never shorten, share and a percentage of context used, size and a token limit, or quiet and idle minutes.",
@@ -201,7 +290,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -370,7 +459,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -407,7 +496,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -1899,23 +1988,112 @@
               "id": "compaction",
               "name": "compaction",
               "label": "Auto-compact",
-              "kind": "text",
+              "kind": "modes",
               "value": [
                 ""
               ],
-              "placeholder": "size 200000",
-              "suggestions": [
+              "modes": [
+                {
+                  "value": "",
+                  "label": "Default"
+                },
                 {
                   "value": "off",
                   "label": "Never"
                 },
                 {
-                  "value": "share 80",
-                  "label": "At 80 percent of context"
+                  "value": "share",
+                  "label": "At a percentage of context",
+                  "amount": {
+                    "label": "Context used",
+                    "unit": "percent",
+                    "measure": "percent",
+                    "min": 1,
+                    "max": 100,
+                    "start": 80,
+                    "suggestions": [
+                      {
+                        "value": "50"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "70"
+                      },
+                      {
+                        "value": "80"
+                      },
+                      {
+                        "value": "90"
+                      }
+                    ]
+                  }
                 },
                 {
-                  "value": "quiet 60",
-                  "label": "After 1 hour idle"
+                  "value": "size",
+                  "label": "At a set token count",
+                  "amount": {
+                    "label": "Size",
+                    "unit": "tokens",
+                    "min": 1000,
+                    "start": 200000,
+                    "suggestions": [
+                      {
+                        "value": "50000"
+                      },
+                      {
+                        "value": "100000"
+                      },
+                      {
+                        "value": "150000"
+                      },
+                      {
+                        "value": "200000"
+                      },
+                      {
+                        "value": "300000"
+                      },
+                      {
+                        "value": "500000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "quiet",
+                  "label": "After idle time",
+                  "amount": {
+                    "label": "Idle time",
+                    "unit": "minutes",
+                    "measure": "minutes",
+                    "min": 1,
+                    "max": 100000,
+                    "start": 120,
+                    "suggestions": [
+                      {
+                        "value": "15"
+                      },
+                      {
+                        "value": "30"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "120"
+                      },
+                      {
+                        "value": "240"
+                      },
+                      {
+                        "value": "480"
+                      },
+                      {
+                        "value": "1440"
+                      }
+                    ]
+                  }
                 }
               ],
               "help": "When the Hub shortens memory for chats on this preset. Leave empty to use the household default (size 200000). Type off to never shorten, share and a percentage of context used, size and a token limit, or quiet and idle minutes.",
@@ -1942,7 +2120,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -2044,7 +2222,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2077,7 +2255,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2114,7 +2292,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -2240,23 +2418,112 @@
               "id": "compaction",
               "name": "compaction",
               "label": "Auto-compact",
-              "kind": "text",
+              "kind": "modes",
               "value": [
                 "share 80"
               ],
-              "placeholder": "size 200000",
-              "suggestions": [
+              "modes": [
+                {
+                  "value": "",
+                  "label": "Default"
+                },
                 {
                   "value": "off",
                   "label": "Never"
                 },
                 {
-                  "value": "share 80",
-                  "label": "At 80 percent of context"
+                  "value": "share",
+                  "label": "At a percentage of context",
+                  "amount": {
+                    "label": "Context used",
+                    "unit": "percent",
+                    "measure": "percent",
+                    "min": 1,
+                    "max": 100,
+                    "start": 80,
+                    "suggestions": [
+                      {
+                        "value": "50"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "70"
+                      },
+                      {
+                        "value": "80"
+                      },
+                      {
+                        "value": "90"
+                      }
+                    ]
+                  }
                 },
                 {
-                  "value": "quiet 60",
-                  "label": "After 1 hour idle"
+                  "value": "size",
+                  "label": "At a set token count",
+                  "amount": {
+                    "label": "Size",
+                    "unit": "tokens",
+                    "min": 1000,
+                    "start": 200000,
+                    "suggestions": [
+                      {
+                        "value": "50000"
+                      },
+                      {
+                        "value": "100000"
+                      },
+                      {
+                        "value": "150000"
+                      },
+                      {
+                        "value": "200000"
+                      },
+                      {
+                        "value": "300000"
+                      },
+                      {
+                        "value": "500000"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "value": "quiet",
+                  "label": "After idle time",
+                  "amount": {
+                    "label": "Idle time",
+                    "unit": "minutes",
+                    "measure": "minutes",
+                    "min": 1,
+                    "max": 100000,
+                    "start": 120,
+                    "suggestions": [
+                      {
+                        "value": "15"
+                      },
+                      {
+                        "value": "30"
+                      },
+                      {
+                        "value": "60"
+                      },
+                      {
+                        "value": "120"
+                      },
+                      {
+                        "value": "240"
+                      },
+                      {
+                        "value": "480"
+                      },
+                      {
+                        "value": "1440"
+                      }
+                    ]
+                  }
                 }
               ],
               "help": "When the Hub shortens memory for chats on this preset. Leave empty to use the household default (size 200000). Type off to never shorten, share and a percentage of context used, size and a token limit, or quiet and idle minutes.",
@@ -2319,7 +2586,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -2409,7 +2676,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2442,7 +2709,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2479,7 +2746,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "c6dbc57868488449"
+                "cc448df6987ea7cf"
               ],
               "person-label-1": [
                 "Sam"
@@ -2558,7 +2825,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "c6dbc57868488449"
+            "cc448df6987ea7cf"
           ],
           "person-label-1": [
             "Sam"
@@ -2579,7 +2846,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "c6dbc57868488449"
+      "version": "cc448df6987ea7cf"
     },
     "add": {
       "title": "Add preset",
@@ -2767,7 +3034,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3038,7 +3305,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3245,7 +3512,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -4805,7 +5072,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "c6dbc57868488449"
+                  "cc448df6987ea7cf"
                 ],
                 "person-label-1": [
                   "Sam"

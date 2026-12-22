@@ -171,14 +171,14 @@
       "id": "settings",
       "title": "Backup settings",
       "apply": true,
-      "version": "8a57bb48373ef8b9",
+      "version": "792766ac3eb690d0",
       "inputs": [
         {
           "id": "backupTime",
           "name": "backupTime",
           "label": "Backup time",
           "help": "When daily backups start.",
-          "kind": "text",
+          "kind": "time",
           "value": [
             "03:00"
           ]
@@ -325,7 +325,7 @@
         "path": "/backup/settings",
         "fields": {
           "version": [
-            "8a57bb48373ef8b9"
+            "792766ac3eb690d0"
           ]
         },
         "style": "default"

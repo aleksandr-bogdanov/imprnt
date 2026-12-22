@@ -166,9 +166,6 @@ private struct ChatSettings: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let view: ChatView
-  /// The preset being added from the chat's menu, and where its preset lands once added.
-  @State private var adding: AgentsView.Add?
-  @State private var landed: ((String) -> Void)?
 
   var body: some View {
     Form {
@@ -197,29 +194,12 @@ private struct ChatSettings: View {
       }
     }
     .formStyle(.grouped)
-    .sheet(isPresented: Binding(get: { adding != nil }, set: { if !$0 { adding = nil } })) {
-      if let add = adding {
-        AddPresetSheet(model: app.page("/settings/agents"), add: add) { id in if let id { landed?(id) } }
-      }
-    }
   }
 
   /// The agent's row: its preset menu ends with New Preset.
-  private func agentRow(_ input: Input, in form: BoardForm) -> ApplyRow {
-    let extra: (label: String, action: (@escaping (String) -> Void) -> Void)? =
-      input.kind == .choice ? (label: Lines.macNewPreset, action: { then in newPreset(then) }) : nil
-    return ApplyRow(model: model, form: form, input: shaped(input), extra: extra)
-  }
-
-  /// New Preset: the Agent presets page's own Add sheet, read fresh; the preset it adds becomes this chat's.
-  private func newPreset(_ then: @escaping (String) -> Void) {
-    Task {
-      let agents = app.page("/settings/agents")
-      await agents.read(again: true)
-      guard case .agents(let v)? = agents.view, let add = v.add else { return }
-      landed = then
-      adding = add
-    }
+  @ViewBuilder private func agentRow(_ input: Input, in form: BoardForm) -> some View {
+    let input = shaped(input)
+    if input.kind == .choice { PresetRow(model: model, form: form, input: input) } else { ApplyRow(model: model, form: form, input: input) }
   }
 
   private func rows(_ form: BoardForm) -> some View {

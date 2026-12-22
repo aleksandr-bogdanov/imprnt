@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "9909bd6acdc5d5e9",
+    "version": "b130e8d05bf59667",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Agent",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "preset",
@@ -48,7 +48,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,7 +73,7 @@
         "id": "settings:chats:activity",
         "title": "Activity",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -133,7 +133,7 @@
               "activity"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -143,7 +143,7 @@
         "id": "settings:chats:harvest",
         "title": "Vault",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "harvestMode",
@@ -181,7 +181,7 @@
             ],
             "default": "03:00",
             "help": "When the nightly harvest runs, in the household's time zone.",
-            "kind": "text"
+            "kind": "time"
           },
           {
             "id": "harvestLimit",
@@ -195,6 +195,27 @@
             "help": "Longest a harvest can run unless a chat sets its own limit.",
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "45"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "180"
+              }
+            ],
             "min": 1,
             "max": 10080
           },
@@ -211,6 +232,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -227,6 +266,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              }
+            ],
             "min": 1,
             "max": 366
           }
@@ -244,7 +301,7 @@
               "harvest"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -254,7 +311,7 @@
         "id": "settings:chats:card",
         "title": "Progress in chat",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "whileWorking",
@@ -351,6 +408,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 600
           },
@@ -367,6 +442,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              }
+            ],
             "min": 1,
             "max": 1440
           }
@@ -384,7 +477,7 @@
               "card"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -394,7 +487,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "compaction",
@@ -406,7 +499,107 @@
             ],
             "default": "size 200000",
             "help": "Summarises older messages to keep chats fast, based on context size.",
-            "kind": "text"
+            "kind": "modes",
+            "modes": [
+              {
+                "value": "off",
+                "label": "Never"
+              },
+              {
+                "value": "share",
+                "label": "At a percentage of context",
+                "amount": {
+                  "label": "Context used",
+                  "unit": "percent",
+                  "measure": "percent",
+                  "min": 1,
+                  "max": 100,
+                  "start": 80,
+                  "suggestions": [
+                    {
+                      "value": "50"
+                    },
+                    {
+                      "value": "60"
+                    },
+                    {
+                      "value": "70"
+                    },
+                    {
+                      "value": "80"
+                    },
+                    {
+                      "value": "90"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "size",
+                "label": "At a set token count",
+                "amount": {
+                  "label": "Size",
+                  "unit": "tokens",
+                  "min": 1000,
+                  "start": 200000,
+                  "suggestions": [
+                    {
+                      "value": "50000"
+                    },
+                    {
+                      "value": "100000"
+                    },
+                    {
+                      "value": "150000"
+                    },
+                    {
+                      "value": "200000"
+                    },
+                    {
+                      "value": "300000"
+                    },
+                    {
+                      "value": "500000"
+                    }
+                  ]
+                }
+              },
+              {
+                "value": "quiet",
+                "label": "After idle time",
+                "amount": {
+                  "label": "Idle time",
+                  "unit": "minutes",
+                  "measure": "minutes",
+                  "min": 1,
+                  "max": 100000,
+                  "start": 120,
+                  "suggestions": [
+                    {
+                      "value": "15"
+                    },
+                    {
+                      "value": "30"
+                    },
+                    {
+                      "value": "60"
+                    },
+                    {
+                      "value": "120"
+                    },
+                    {
+                      "value": "240"
+                    },
+                    {
+                      "value": "480"
+                    },
+                    {
+                      "value": "1440"
+                    }
+                  ]
+                }
+              }
+            ]
           },
           {
             "id": "oldHistory",
@@ -427,8 +620,32 @@
             ],
             "default": "90",
             "help": "Days before finished chats move to backups when archiving is on.",
+            "when": {
+              "input": "oldHistory",
+              "values": [
+                "on"
+              ]
+            },
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "90"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "365"
+              }
+            ],
             "min": 1,
             "max": 36500
           },
@@ -445,6 +662,27 @@
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "72"
+              },
+              {
+                "value": "168"
+              }
+            ],
             "min": 0,
             "max": 720
           },
@@ -461,6 +699,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "measure": "count",
             "min": 0,
             "max": 1000
           },
@@ -477,6 +716,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "percent",
+            "measure": "percent",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "20"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 50
           },
@@ -493,6 +750,30 @@
             "advanced": true,
             "kind": "number",
             "unit": "percent",
+            "measure": "percent",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "40"
+              },
+              {
+                "value": "50"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "70"
+              },
+              {
+                "value": "80"
+              },
+              {
+                "value": "90"
+              }
+            ],
             "min": 1,
             "max": 100
           },
@@ -509,6 +790,27 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "360"
+              },
+              {
+                "value": "1440"
+              }
+            ],
             "min": 1,
             "max": 1440
           }
@@ -526,7 +828,7 @@
               "history"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -536,7 +838,7 @@
         "id": "settings:chats:voice",
         "title": "Voice and photos",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "recognizer",
@@ -602,6 +904,28 @@
             "help": "How long to keep voice messages, transcripts, and received files.",
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "0",
+                "label": "Keep forever"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "90"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "365"
+              }
+            ],
             "min": 0,
             "max": 3650
           },
@@ -614,10 +938,78 @@
               ""
             ],
             "default": "",
-            "help": "Leave blank to use the service default.",
+            "help": "The Deepgram model that transcribes voice messages.",
             "advanced": true,
+            "when": {
+              "input": "recognizer",
+              "values": [
+                "deepgram"
+              ]
+            },
             "kind": "text",
-            "placeholder": "Default"
+            "suggestions": [
+              {
+                "value": "",
+                "label": "Default (nova-3)"
+              },
+              {
+                "value": "nova-3"
+              },
+              {
+                "value": "nova-3-medical"
+              },
+              {
+                "value": "nova-3-pharma"
+              },
+              {
+                "value": "nova-2"
+              },
+              {
+                "value": "nova-2-meeting"
+              },
+              {
+                "value": "nova-2-phonecall"
+              },
+              {
+                "value": "nova-2-voicemail"
+              },
+              {
+                "value": "nova-2-finance"
+              },
+              {
+                "value": "nova-2-conversationalai"
+              },
+              {
+                "value": "nova-2-video"
+              },
+              {
+                "value": "nova-2-medical"
+              },
+              {
+                "value": "nova-2-drivethru"
+              },
+              {
+                "value": "nova-2-automotive"
+              },
+              {
+                "value": "nova-2-atc"
+              },
+              {
+                "value": "whisper-tiny"
+              },
+              {
+                "value": "whisper-base"
+              },
+              {
+                "value": "whisper-small"
+              },
+              {
+                "value": "whisper-medium"
+              },
+              {
+                "value": "whisper-large"
+              }
+            ]
           },
           {
             "id": "pieceLength",
@@ -628,10 +1020,36 @@
               "60"
             ],
             "default": "60",
-            "help": "Splits long audio into parts of this size, or sends whole if zero.",
+            "help": "Splits long audio into parts of this length before transcribing.",
             "advanced": true,
+            "when": {
+              "input": "recognizer",
+              "values": [
+                "parakeet",
+                "deepgram"
+              ]
+            },
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "0",
+                "label": "Whole message"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "300"
+              }
+            ],
             "min": 0,
             "max": 3600
           },
@@ -648,6 +1066,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -664,6 +1100,27 @@
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "72"
+              }
+            ],
             "min": 1,
             "max": 720
           }
@@ -681,7 +1138,7 @@
               "voice"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -691,7 +1148,7 @@
         "id": "settings:chats:reading",
         "title": "Reading messages",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "fileWait",
@@ -706,6 +1163,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "300"
+              }
+            ],
             "min": 1,
             "max": 3600
           },
@@ -722,6 +1197,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              }
+            ],
             "min": 1,
             "max": 60
           },
@@ -738,6 +1228,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -754,6 +1259,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 600
           },
@@ -770,6 +1293,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "300"
+              }
+            ],
             "min": 5,
             "max": 3600
           },
@@ -786,6 +1324,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
             "min": 1,
             "max": 3600
           },
@@ -802,6 +1355,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -818,6 +1386,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -835,7 +1404,7 @@
               "reading"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -845,7 +1414,7 @@
         "id": "settings:chats:cutoff",
         "title": "Incomplete replies",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -860,6 +1429,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 0,
             "max": 10
           },
@@ -876,6 +1446,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "measure": "seconds",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 3600
           }
@@ -893,7 +1478,7 @@
               "cutoff"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -903,7 +1488,7 @@
         "id": "settings:chats:between",
         "title": "Messages between chats",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "hopLimit",
@@ -918,6 +1503,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "measure": "count",
             "min": 1,
             "max": 100
           },
@@ -934,6 +1520,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "measure": "count",
             "min": 1,
             "max": 1000
           },
@@ -950,6 +1537,23 @@
             "advanced": true,
             "kind": "number",
             "unit": "characters",
+            "suggestions": [
+              {
+                "value": "5000"
+              },
+              {
+                "value": "10000"
+              },
+              {
+                "value": "20000"
+              },
+              {
+                "value": "50000"
+              },
+              {
+                "value": "100000"
+              }
+            ],
             "min": 1,
             "max": 1000000
           }
@@ -967,7 +1571,7 @@
               "between"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"
@@ -977,7 +1581,7 @@
         "id": "settings:chats:workers",
         "title": "Workers and councils",
         "apply": true,
-        "version": "9909bd6acdc5d5e9",
+        "version": "b130e8d05bf59667",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -992,6 +1596,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 365
           },
@@ -1008,6 +1630,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -1024,6 +1664,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -1040,6 +1695,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -1056,6 +1729,27 @@
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "measure": "hours",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "6"
+              },
+              {
+                "value": "12"
+              },
+              {
+                "value": "24"
+              },
+              {
+                "value": "48"
+              },
+              {
+                "value": "168"
+              }
+            ],
             "min": 0,
             "max": 720
           },
@@ -1072,6 +1766,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "seats",
+            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -1089,7 +1784,7 @@
               "workers"
             ],
             "version": [
-              "9909bd6acdc5d5e9"
+              "b130e8d05bf59667"
             ]
           },
           "style": "default"

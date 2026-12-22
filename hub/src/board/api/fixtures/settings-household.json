@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "8a57bb48373ef8b9",
+    "version": "792766ac3eb690d0",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "timeZone",
@@ -1821,6 +1821,24 @@
             "help": "Timeframe for spending totals on Status and chat pages.",
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "90"
+              }
+            ],
             "min": 1,
             "max": 366
           }
@@ -1838,7 +1856,7 @@
               "time"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -1848,7 +1866,7 @@
         "id": "settings:household:permissions",
         "title": "Auto-repair",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -1920,22 +1938,89 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 1,
             "max": 100
           },
           {
-            "id": "repairWaits",
-            "name": "repairWaits",
-            "key": "repairWaits",
-            "label": "Delay between attempts",
+            "id": "repairWaits-1",
+            "name": "repairWaits-1",
+            "key": "repairWaits-1",
+            "label": "Delay before attempt 2",
+            "kind": "number",
             "value": [
-              "5, 30"
+              "5"
             ],
-            "default": "5, 30",
-            "help": "Minutes to wait before the second and third attempts, comma-separated.",
+            "default": "5",
+            "help": "How long to wait before trying the same repair again.",
             "advanced": true,
-            "kind": "text",
-            "unit": "minutes"
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "repairWaits-2",
+            "name": "repairWaits-2",
+            "key": "repairWaits-2",
+            "label": "Delay before attempt 3 and later",
+            "kind": "number",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How long to wait before trying the same repair again.",
+            "advanced": true,
+            "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
+            "min": 1,
+            "max": 10080
           },
           {
             "id": "stallTime",
@@ -1950,6 +2035,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -1966,6 +2069,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "240"
+              },
+              {
+                "value": "480"
+              }
+            ],
             "min": 1,
             "max": 10080
           },
@@ -1982,6 +2103,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 1,
             "max": 1000
           },
@@ -1998,6 +2120,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 1440
           }
@@ -2015,7 +2155,7 @@
               "permissions"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2025,7 +2165,7 @@
         "id": "settings:household:housekeeping",
         "title": "Housekeeping",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "ownMessages",
@@ -2088,7 +2228,7 @@
               "housekeeping"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2098,7 +2238,7 @@
         "id": "settings:household:sync",
         "title": "Vault sync",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "syncInterval",
@@ -2113,6 +2253,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "360"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2129,6 +2287,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "360"
+              },
+              {
+                "value": "1440"
+              }
+            ],
             "min": 1,
             "max": 10080
           },
@@ -2145,6 +2321,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2161,6 +2352,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 1,
             "max": 100
           }
@@ -2178,7 +2370,7 @@
               "sync"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2188,7 +2380,7 @@
         "id": "settings:household:providers",
         "title": "Providers",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "providerRetry",
@@ -2203,6 +2395,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2219,6 +2429,7 @@
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "measure": "count",
             "min": 1,
             "max": 100
           },
@@ -2235,22 +2446,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
-            "min": 1,
-            "max": 1440
-          },
-          {
-            "id": "chatgptReading",
-            "name": "chatgptReading",
-            "key": "chatgptReading",
-            "label": "ChatGPT subscription check",
-            "value": [
-              "60"
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
             ],
-            "default": "60",
-            "help": "How often to check ChatGPT subscription usage.",
-            "advanced": true,
-            "kind": "number",
-            "unit": "minutes",
             "min": 1,
             "max": 1440
           },
@@ -2267,6 +2480,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "360"
+              }
+            ],
             "min": 1,
             "max": 1440
           }
@@ -2284,7 +2515,7 @@
               "providers"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2294,7 +2525,7 @@
         "id": "settings:household:checks",
         "title": "Health checks and logs",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "checkEvery",
@@ -2309,6 +2540,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "360"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2325,6 +2574,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2373,7 +2637,7 @@
               "checks"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2383,7 +2647,7 @@
         "id": "settings:household:joining",
         "title": "Machines",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -2398,6 +2662,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "5"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
             "min": 1,
             "max": 1440
           },
@@ -2414,6 +2693,21 @@
             "advanced": true,
             "kind": "number",
             "unit": "days",
+            "measure": "days",
+            "suggestions": [
+              {
+                "value": "3"
+              },
+              {
+                "value": "7"
+              },
+              {
+                "value": "14"
+              },
+              {
+                "value": "30"
+              }
+            ],
             "min": 1,
             "max": 365
           },
@@ -2430,6 +2724,23 @@
             "advanced": true,
             "kind": "number",
             "unit": "GB",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "20"
+              }
+            ],
             "min": 1,
             "max": 10000
           }
@@ -2447,7 +2758,7 @@
               "joining"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2457,21 +2768,8 @@
         "id": "settings:household:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "8a57bb48373ef8b9",
+        "version": "792766ac3eb690d0",
         "inputs": [
-          {
-            "id": "grafanaAddress",
-            "name": "grafanaAddress",
-            "key": "grafanaAddress",
-            "label": "Grafana address",
-            "value": [
-              ""
-            ],
-            "default": "",
-            "help": "Address to open Grafana, or leave blank for Tailscale.",
-            "advanced": true,
-            "kind": "text"
-          },
           {
             "id": "dashboards",
             "name": "dashboards",
@@ -2483,7 +2781,13 @@
             "default": "",
             "help": "Usage and spending charts.",
             "advanced": true,
-            "kind": "text"
+            "kind": "text",
+            "suggestions": [
+              {
+                "value": "",
+                "label": "Automatic"
+              }
+            ]
           },
           {
             "id": "grafanaPort",
@@ -2513,6 +2817,24 @@
             "advanced": true,
             "kind": "number",
             "unit": "years",
+            "measure": "years",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "2"
+              },
+              {
+                "value": "3"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              }
+            ],
             "min": 1,
             "max": 100
           },
@@ -2529,6 +2851,20 @@
             "advanced": true,
             "kind": "number",
             "unit": "MB",
+            "suggestions": [
+              {
+                "value": "256"
+              },
+              {
+                "value": "384"
+              },
+              {
+                "value": "512"
+              },
+              {
+                "value": "768"
+              }
+            ],
             "min": 64,
             "max": 768
           },
@@ -2545,6 +2881,17 @@
             "advanced": true,
             "kind": "number",
             "unit": "MB",
+            "suggestions": [
+              {
+                "value": "16"
+              },
+              {
+                "value": "32"
+              },
+              {
+                "value": "64"
+              }
+            ],
             "min": 16,
             "max": 64
           }
@@ -2562,7 +2909,7 @@
               "dashboards"
             ],
             "version": [
-              "8a57bb48373ef8b9"
+              "792766ac3eb690d0"
             ]
           },
           "style": "default"
@@ -2582,7 +2929,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "58894",
+          "value": "63940",
           "hint": "Network port used to reach Board."
         },
         {

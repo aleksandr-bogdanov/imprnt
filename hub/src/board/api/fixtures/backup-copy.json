@@ -25,7 +25,7 @@
               "daily"
             ],
             "attempt": [
-              "36648473-650a-4dbc-8a19-e6fa5a35fbae"
+              "7c2993d9-9655-4530-aab3-463734fbb3ef"
             ]
           },
           "style": "quiet",
@@ -82,7 +82,7 @@
                 "daily"
               ],
               "attempt": [
-                "36648473-650a-4dbc-8a19-e6fa5a35fbae"
+                "7c2993d9-9655-4530-aab3-463734fbb3ef"
               ]
             },
             "style": "quiet",
@@ -114,7 +114,7 @@
                 "daily"
               ],
               "attempt": [
-                "36648473-650a-4dbc-8a19-e6fa5a35fbae"
+                "7c2993d9-9655-4530-aab3-463734fbb3ef"
               ]
             },
             "style": "quiet",
@@ -237,14 +237,14 @@
       "id": "settings",
       "title": "Backup settings",
       "apply": true,
-      "version": "8a57bb48373ef8b9",
+      "version": "792766ac3eb690d0",
       "inputs": [
         {
           "id": "backupTime",
           "name": "backupTime",
           "label": "Backup time",
           "help": "When daily backups start.",
-          "kind": "text",
+          "kind": "time",
           "value": [
             "03:00"
           ]
@@ -391,7 +391,7 @@
         "path": "/backup/settings",
         "fields": {
           "version": [
-            "8a57bb48373ef8b9"
+            "792766ac3eb690d0"
           ]
         },
         "style": "default"

@@ -61,8 +61,7 @@ private struct SettingsForm: View {
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
     let words = query.split(separator: " ").map(String.init)
-    let value = input.value.map { v in input.choices.first { $0.value == v }?.shown ?? v }.joined(separator: " ")
-    let text = [input.label, input.help ?? "", value, input.unit ?? ""].joined(separator: " ")
+    let text = [input.label, input.help ?? "", input.value.map(input.worded).joined(separator: " "), input.unit ?? ""].joined(separator: " ")
     return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
   }
 
@@ -95,6 +94,7 @@ private struct SettingsForm: View {
     tabs.flatMap { model, view in
       view.groups.map { group in
         let rows = group.inputs
+          .filter { group.asks($0) { model.drafts.value($0, in: group) } }
           .filter { query.isEmpty ? advanced || !$0.advanced : Self.matches($0, query) }
           .map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
         return Part(id: group.id, title: group.title, about: group.about, rows: rows, grafana: group.id == "settings:household:dashboards")
@@ -115,9 +115,15 @@ private struct SettingsForm: View {
         ForEach(parts) { part in
           Section {
             ForEach(part.rows) { row in
-              ApplyRow(model: row.model, form: row.form, input: row.input)
-                .disabled(row.readOnly)
-                .id("setting-" + row.id)
+              Group {
+                if row.form.id == "settings:chats:agent" {
+                  PresetRow(model: row.model, form: row.form, input: row.input)
+                } else {
+                  ApplyRow(model: row.model, form: row.form, input: row.input)
+                }
+              }
+              .disabled(row.readOnly)
+              .id("setting-" + row.id)
             }
             if part.grafana { Grafana(status: status) }
           } header: {
