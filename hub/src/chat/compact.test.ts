@@ -493,10 +493,10 @@ test("[EN15][EN25][EN34] a person asks the chat for another effort or model: the
   h.script({ steps: [{ text: "ok" }] });
   const m = h.discord.say(chat.place, "111", "go on");
   expect(await until(h, async () => (await h.message(m.id))?.held === "setup")).toBe(true);
-  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("its engine does not take the effort turbo for model opus. Pick one of: low, medium, high, xhigh, max on the Board. Your message is kept."))).toBe(true);
+  expect(await until(h, async () => !!(await h.card(m.id))?.text.includes("its engine does not take the effort turbo for model opus. Choose one of low, medium, high, xhigh, max on the Board. Your message was saved."))).toBe(true);
   // Now the chat offers the efforts Claude Code named, and refuses another name in its terms.
   expect((await tool(ctx, "chat_change")).text).toContain("The efforts its engine takes for that model: low, medium, high, xhigh, max.");
-  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Budget did not change: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max.");
+  expect((await tool(ctx, "chat_change", { effort: "warp" })).text).toBe("Could not update Budget: its engine does not take the effort warp for model opus. It takes low, medium, high, xhigh, max.");
   expect((await tool(ctx, "chat_change", { effort: "max", model: "sonnet" })).refused).toBe(false);
   await approve(h);
   expect(await until(h, () => read(h, chat.place).includes("Budget now runs on model sonnet · effort max, from the next reply."))).toBe(true);
@@ -652,10 +652,10 @@ test("[EN12] the Hub never switches a chat's setup by itself: when the setup now
   setting(h, { presets: [codex, sonnet], household: presetId(codex as never), people: { [String(sam.id)]: { preset: presetId(sonnet) } } });
   const calls = h.t.engines.calls().length;
   const m = h.discord.say(chat.place, "111", "hello?");
-  const said = "Budget is stopped: it runs on Claude Code, but its preset now says Codex. Set it back to Claude Code on its Board page.";
+  const said = "Budget is stopped because it uses Claude Code, while its preset changed to Codex. Switch the preset back to Claude Code on the Board.";
   expect(await until(h, () => read(h, chat.place).includes(said))).toBe(true);
   const p = h.discord.say(plans.place, "222", "and the plans?");
-  const gone = "Plans is stopped: its preset was removed. Pick another on its Board page.";
+  const gone = "Plans is stopped because its preset was removed. Choose a new preset on the Board.";
   expect(await until(h, () => read(h, plans.place).includes(gone))).toBe(true);
   for (let i = 0; i < 5; i++) { await h.run(1, ["turn"]); await Bun.sleep(100); }
   expect(read(h, chat.place).filter((l) => l === said).length).toBe(1);
@@ -688,7 +688,7 @@ test("[CH49][EN25] a compact whose harvest the engine refuses for its effort nam
   expect(await until(h, () => read(h, chat.place).slice(lines).some((l) => l.startsWith("Budget is not compacted")))).toBe(true);
   expect(read(h, chat.place).slice(lines).find((l) => l.startsWith("Budget is not compacted"))).toBe(said);
   expect(h.t.engines.calls()).toHaveLength(calls);
-  expect(read(h, chat.place).join("\n")).not.toContain("Your message is kept");
+  expect(read(h, chat.place).join("\n")).not.toContain("Your message was saved");
 }, SLOW);
 
 test("[MS15][CH49] a compact the gate holds after a provider's first failure says its last try failed, the reason the card gives, never another (review r2 low 4)", async () => {
@@ -820,7 +820,7 @@ test("[HV05][HV06] a chat set to never harvest on its Board page is never harves
   await h.run(1);
   const chat = await talked(h, mara.id, "Diary");
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "never" }), h.t.clock.now()))).toBe("Diary is never harvested now.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "never" }), h.t.clock.now()))).toBe("Diary will no longer be harvested.");
   const ctx = await ownTurn(h, chat.id, mara.id, "harvest this");
   expect(await tool(ctx, "chat_harvest")).toEqual({ refused: true, text: line("mcpHarvestNever") });
   expect(await until(h, () => read(h, chat.place).some((l) => /^This chat is set to never harvest\. Change it on its Board page: http:\/\/\S+\/chats\/\d+$/.test(l)))).toBe(true);
@@ -841,7 +841,7 @@ test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact
   await h.run(1);
   const chat = await talked(h, mara.id, "Diary", 5000);
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "compact" }), h.t.clock.now()))).toBe("Diary is harvested only before a compact now.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest", form({ mode: "compact" }), h.t.clock.now()))).toBe("Diary will now harvest only before compacting.");
   // Three harvest times pass, so its talk is older than the behind warning: no harvest, and no warning.
   for (let day = 0; day < 3; day++) { toHarvestTime(h, -60_000); await h.run(5); }
   expect(harvester.runs).toEqual([]);
@@ -1002,9 +1002,9 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   // Past its time limit: the line says to give the chat a longer one.
   const form = (v: Record<string, string>) => ({ get: (k: string) => v[k] });
   harvester.failure = { key: "harvestWhyPastLimit", slots: { time: "60 minutes" }, again: false };
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget is harvested again at once.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Started a new harvest for Budget.");
   expect(await until(h, () => read(h, chat.place).includes("The harvest has failed because it ran past 60 minutes. Nothing was saved. Give this chat a longer time limit on the Board, then press Try again."))).toBe(true);
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-limit", form({ limit: "120" }), h.t.clock.now()))).toBe("Harvest time limit for Budget saved.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-limit", form({ limit: "120" }), h.t.clock.now()))).toBe("Max harvest duration saved for Budget.");
   expect((await chatNamed(h, "Budget"))!.harvest_limit).toBe(120);
   // Try again after the fix: it works, and the error, the failure and the behind warning go.
   harvester.fail = false;
@@ -1013,7 +1013,7 @@ test("[HV22][HV36][HV15][HV28] a failed harvest says why in the chat and on the 
   expect((await h.sql`select 1 from warnings where kind = 'harvest-failed'`).length).toBe(0);
   h.t.clock.advance(61_000);
   expect(await until(h, async () => (await h.sql`select 1 from warnings where kind = 'harvest-behind'`).length === 0)).toBe(true);
-  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget has no failed harvest to try again.");
+  expect(String(await chatPress(h.sql, h.t.home, chat.id, "harvest-again", form({}), h.t.clock.now()))).toBe("Budget has no failed harvest to retry.");
 }, SLOW);
 
 test("[HV41] a harvest that works after a failed one and saves nothing says so in one line, the one before a compact too; one with no failure before, or one that saves notes, adds no such line", async () => {

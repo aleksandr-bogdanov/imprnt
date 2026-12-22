@@ -139,7 +139,7 @@ test("[SL05][EN33] a kept-running chat's agent that is killed starts again at on
   expect(await until(h, async () => !!(await warned()), 3)).toBe(true);
   expect((await warned()).slots.count).toBe(3);
   const board = await testBoard(h.t);
-  expect((await board.get("/")).text).toContain("ended by itself 3 times in a row");
+  expect((await board.get("/")).text).toContain("stopped unexpectedly 3 times in a row");
   // The third end in a row waits 10 seconds before it starts again.
   const now = sessionsOf(h, c.id).length;
   await h.run(5);
@@ -229,7 +229,7 @@ test("[EN15] a change to a preset of another model or effort starts a kept-runni
   const low = { ...OPUS, effort: "low", description: "Opus thinking lightly" };
   setting(h, { presets: [...JSON.parse(readFileSync(h.t.home.settings, "utf8")).presets, low] });
   const board = await testBoard(h.t);
-  expect((await board.post(`/chats/${c.id}/setup`, { preset: presetId(low) })).text).toContain("Asked:");
+  expect((await board.post(`/chats/${c.id}/setup`, { preset: presetId(low) })).text).toContain("Updated.");
   expect(await until(h, () => sessionsOf(h, c.id).length === 2)).toBe(true);
   expect(alive(first.pid)).toBe(false);
   const second = sessionsOf(h, c.id)[1]!;

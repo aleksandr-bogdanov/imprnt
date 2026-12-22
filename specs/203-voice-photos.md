@@ -14,7 +14,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 Words on this page:
 - **Recognizer**: the program that converts speech to text. It runs on the household's own machines, or as a paid cloud service.
 - **Piece**: one part of a long voice note, sent to the recognizer on its own.
-- **Voice note retry notice**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
+- **Media delay alert**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
 - **Lost message**: a voice note or file that never reached the agent.
 
 ```mermaid
@@ -25,11 +25,11 @@ flowchart TD
   VN17q -- no --> VN16d{"`Did the **download** work?`"}
   VN16d -- yes --> VN13b["`The agent gets the **file** with its message`"]
   VN16d -- no --> VN01q{"`Has the **file wait** passed?`"}
-  VN01q -- no --> VN16r["`**Tries again**`"] --> VN16d
+  VN01q -- no --> VN16r["`**Retries**`"] --> VN16d
   VN01q -- yes --> VN01b["`The message **goes on without it**, marked as missing it. **1 line**: still trying. The Board shows the download`"] --> VN16c{"`Did a **later try** work?`"}
   VN16c -- yes --> VN34f["`**1 line**: it arrived. It goes with the person's **next message**`"]
   VN16c -- no --> VN16{"`Has the **retry window** passed?`"}
-  VN16 -- no --> VN16t["`**Tries again**, at most 1 retry wait apart`"] --> VN16c
+  VN16 -- no --> VN16t["`**Retries**, at most 1 retry wait apart`"] --> VN16c
   VN16 -- yes --> VN16b["`Tells the person **once**, and **keeps trying**. Board: **a lost message**`"] --> VN16t
   VN13 -- "no, a voice note from the app" --> VN23{"`Is a **recognizer** set?`"}
   VN23 -- no --> VN23b["`Asks to **type it**`"]
@@ -108,8 +108,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Card, transcribing | transcribing your voice note · {time} | `VN21` |
-| Card, downloading | downloading what you sent · {time} | `VN21` |
+| Card, transcribing | transcribing voice message · {time} | `VN21` |
+| Card, downloading | downloading attachment · {time} | `VN21` |
 | Recognizer fails | Transcription is down. I try again every {n} s. | `VN07` |
 | To the agent, words coming ✅ | [voice note, words not ready yet. They come with a later message.] {words so far} | `VN36` |
 | Recognizer works again | Transcription works again. Voice notes waiting: {count}. | `VN08` |
@@ -119,22 +119,22 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Words missing in the middle (to the agent) | [... {seconds} s not transcribed] | `VN11` |
 | No recognizer | Voice notes are not set up yet. Please type it. | `VN23` |
 | Download slow | I cannot download {kind} yet ({cause}). Still trying. | `VN16` |
-| Too big | {kind} is over {mb} MB, too big for a bot on {platform}. Send a smaller one or a link. | `VN17` |
+| Too large | {kind} is over {mb} MB, too big for a bot on {platform}. Send a smaller one or a link. | `VN17` |
 | A file too big to send ✅ | {name} is {mb} MB, too big for {platform}, so it comes in {n} parts. Open the first one to join them. | `VN28` |
 | Board, recognizer ⚠️ | Voice transcription has failed for {age}; check its unit | `VN09` |
-| Board, lost message ⚠️ | **A lost message**: A voice note or attachment never reached the agent: it was not transcribed or not downloaded. Ask the person to send it again. The warning stays until the media is fetched or you press Seen. | `VN18` |
+| Board, lost message ⚠️ | **A lost message**: A voice note or attachment never reached the agent: it was not transcribed or not downloaded. Ask them to send the message again. This warning clears once the attachment downloads or you select Seen. | `VN18` |
 | Board, download still trying ✅ | Still downloading: {kind} from {time}, {attempts} tries, last: {cause}. | `VN35` |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Voice notes to text | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
-| Voice note piece length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
-| Voice note retry wait | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
-| Voice note retry notice | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
-| Photo reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). | the household's cheapest model that sees images | Board |
-| Stored files ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
+| Voice messages | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
+| Transcription chunk length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
+| Media retry interval | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
+| Media delay alert | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
+| Image reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). | the household's cheapest model that sees images | Board |
+| Keep media for ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
 | Transcribe limit | How long a person waits for a voice note's words before the status card says so. | 120 s | each person, Board |
 
 ## Acceptance tests

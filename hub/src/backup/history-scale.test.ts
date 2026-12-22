@@ -169,9 +169,9 @@ test("[X25] a slow chat is logged once and skipped while the next chat moves tha
   expect((await h.sql`select count(*)::int as n from messages where chat = ${chat.id} and moved_at is not null`)[0].n).toBe(0);
   expect((await h.sql`select count(*)::int as n from messages where chat = ${other.id} and moved_at is not null`)[0].n).toBe(20);
   const log = readFileSync(join(h.t.home.logs, "hub.log"), "utf8");
-  expect(log.split("stays live until a later backup")).toHaveLength(2);
+  expect(log.split("will move in a later backup")).toHaveLength(2);
   expect(log).toContain(chat.name);
-  expect(log).toContain("220 entries remain");
+  expect(log).toContain("220 entries are still waiting");
 }, 180_000);
 
 releaseTest("[X25][MS04] one night moves forty thousand messages whose agents sent files", async () => {
@@ -266,7 +266,7 @@ test("[X25] the smallest batch, still too slow once, waits and is tried once mor
     await moveHistory(h.sql, h.t.home.settings, rows, h.t.clock.now(), h.t.log);
   } finally { await admin.close(); }
   expect((await h.sql`select count(*)::int as n from messages where moved_at is not null`)[0].n).toBe(50);
-  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).not.toContain("stays live until a later backup");
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).not.toContain("will move in a later backup");
 }, 180_000);
 
 releaseTest("[X25] a slowed machine with passing stalls moves a twenty-thousand-message General in about full batches", async () => {
@@ -343,7 +343,7 @@ async function writerOn(h: Awaited<ReturnType<typeof setup>>["h"], chat: number)
   return { release, done: async () => { release(); await writing; await writer.close(); } };
 }
 const deferrals = (h: Awaited<ReturnType<typeof setup>>["h"]) => {
-  try { return readFileSync(join(h.t.home.logs, "hub.log"), "utf8").split("stays live until a later backup").length - 1; }
+  try { return readFileSync(join(h.t.home.logs, "hub.log"), "utf8").split("will move in a later backup").length - 1; }
   catch { return 0; }
 };
 

@@ -51,7 +51,7 @@ test("[IH26][BD49][X19] a General Discord refuses to make is said as Discord's r
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
   const refused = await add(`discord 222 ${h.discord.guild.id}`);
-  expect(refused).toBe("Not added: Discord did not make the General for Sam Okafor (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
+  expect(refused).toBe("Could not add person: Discord did not make the General for Sam Okafor (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
   expect(refused).not.toContain("database");
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
@@ -68,7 +68,7 @@ test("[IH26][BD49][X19] a Discord refusal while the server's categories are made
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~MANAGE_CHANNELS);
   const people = (await h.sql`select count(*)::int as n from people`)[0].n;
   const before = personFolders(h);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not make the Chats and Archive categories in that server (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: Discord did not make the Chats and Archive categories in that server (Missing Permissions), so nothing was added. Check the bot's permissions there, then press Add person again");
   expect((await h.sql`select count(*)::int as n from people`)[0].n).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);

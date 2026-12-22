@@ -39,7 +39,7 @@ flowchart TD
   MS13 -- yes --> MS14["`The **status card** names the reason`"] --> MS13
   MS13 -- "no, answered" --> MS18["`The hub **posts the answer**, in parts if long, never cutting a quote`"]
   MS18 --> MS20{"`Did the platform **take it**?`"}
-  MS20 -- no --> MS20b["`**Tries again**, while the chat and its channel exist`"] --> MS21["`After **5** failed tries: **1 line** to the person, and the card says not delivered. The tries go on`"] --> MS20
+  MS20 -- no --> MS20b["`**Retries**, while the chat and its channel exist`"] --> MS21["`After **5** failed tries: **1 line** to the person, and the card says not delivered. The tries go on`"] --> MS20
   MS20 -- yes --> MS04b["`Stamp: **delivered**`"]
 ```
 
@@ -124,7 +124,7 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Machine out of touch ⚠️ | {machine} is off or offline. I answer once  {machine} is back Button **Withdraw** ⚠️ | `MS24` `MS32` |
 | Session starting again 🔲 | this chat is not running on {machine} now, and the Hub there is starting it again. Your message is kept. | `MS10` |
 | Card, withdrawn ✅ | **Withdrawn.** The agent will not see this message. | `MS32` |
-| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Pick one of: {efforts} on the Board. · Choose default (no effort) on the Board. · Change the preset's effort, under Settings, Agent presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |
+| Effort refused by the engine ([`EN25`](207-engines-and-presets.md)) | its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. ({fix}: Choose one of {efforts} on the Board. · Choose Default (none) on the Board. · Change the preset's effort in Settings > Agent presets. {efforts} never holds the refused effort.) | `MS15` `MS25` |
 | Login refused, a plan ([`LG`](208-logins-and-usage.md)) | signed out. Sign in again on the Board | `MS15` `MS25` |
 | Key refused, a key ([`LG`](208-logins-and-usage.md)) | the provider refused the key. Set it again on the Board | `MS15` `MS25` |
 | Plan used up ([`LG`](208-logins-and-usage.md)) | the plan is used up until {date} | `MS15` `MS25` |
@@ -158,15 +158,15 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Accounts | The one Discord or Telegram account of this person. A second account on the other app is refused ([`IH26`](200-install-hub.md)). | none: nobody's messages are stored for this person | each person, Board |
 | Late limits | How long this person waits for acked and started, and how long a chat may take no step, before the card says why. | 30 s, 60 s, 10 minutes with no step | each person, Board |
 | Delivery limit | How long after the answer a missing delivery shows as "A late message". | 60 s | each person, Board |
-| Wait for files ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
-| Active chat interval ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
-| Quiet chat interval ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
-| Fresh start hours | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
-| Fresh start messages 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
-| Fresh start size | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
-| First post retry | The wait after the first failed post. | 30 s | Board |
-| Longest post retry | The longest wait between two tries. | 15 minutes | Board |
-| Tries before telling | Failed tries before the person gets a line. | 5 | Board |
+| Attachment wait time ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
+| Active chat check ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
+| Quiet chat check ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
+| Fresh start history | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
+| Minimum fresh start messages 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
+| Fresh start context limit | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
+| Initial retry delay | The wait after the first failed post. | 30 s | Board |
+| Maximum retry delay | The longest wait between two tries. | 15 minutes | Board |
+| Retries before notice | Failed tries before the person gets a line. | 5 | Board |
 
 ## Acceptance tests
 

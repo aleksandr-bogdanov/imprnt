@@ -54,10 +54,10 @@ flowchart TD
 | Bot token, each chat app | household | main machine | typed at install, changed on the Board | [`IH07`](200-install-hub.md) |
 | Plan login, Claude or ChatGPT | a person, or everyone | where the engine keeps it, on each machine | the provider's sign-in | [`LG01`](208-logins-and-usage.md) [`LG04`](208-logins-and-usage.md) |
 | Per-token key, such as OpenRouter's | a person, or everyone | each machine whose chats use it | typed on the Board | [`EN18`](207-engines-and-presets.md) |
-| Tool login | one person | main machine | the tool's sign-in | [`LG29`](208-logins-and-usage.md) [`LG30`](208-logins-and-usage.md) |
+| Tool login | one person | main machine | sign-in | [`LG29`](208-logins-and-usage.md) [`LG30`](208-logins-and-usage.md) |
 | Tool's fixed key | one person | each machine whose chats use it. The person's MCP file names only the tool | typed on the Board | [`LG33`](208-logins-and-usage.md) `SE21` |
 | Database password, each machine | household | that machine. The database keeps only its hash | made by the machine, never sent | [`IH18`](200-install-hub.md) [`SR24`](215-self-repair.md) [`SR25`](215-self-repair.md) |
-| Grafana's read-only login | household | main machine | made by the install | [`GF`](217-grafana.md) |
+| Grafana read-only login | household | main machine | made by the install | [`GF`](217-grafana.md) |
 | Machine key for the vault copies | household | that machine | made by the machine when it joins | [`IH22`](200-install-hub.md) |
 | Backup keys, destination's login | household | every machine that copies, and the recovery file kept outside | made or picked at backup setup | [`BK19`](214-backup.md) [`BK39`](214-backup.md) |
 | Cloud recognizer key, Yandex Disk account, a watcher's or tool's credential file | household | the machine that uses it | typed or signed in on the Board | [`VN`](203-voice-photos.md) [`DC06`](106-documents.md) [`WA`](216-watchers.md) |
@@ -95,7 +95,7 @@ flowchart TD
 
 ## What does a backup hold?
 
-- With **Back up keys and logins** off, the default, no archive holds a secret, except a value a person asked to see in a chat, which is part of that chat's history (`SE13`). With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
+- With **Include keys and logins** off, the default, no archive holds a secret, except a value a person asked to see in a chat, which is part of that chat's history (`SE13`). With it on, the notes archive holds the values the store holds ([`BK24`](214-backup.md)). **Never** in an archive: the backup keys, which live in the recovery file ([`BK39`](214-backup.md)), and plan logins, which are never copied ([`LG04`](208-logins-and-usage.md)). ✅ `SE17`
 - After a whole restore, every secret that did not come back shows as **not set** on the Board. The Hub makes its own again ([`SR33`](215-self-repair.md)). A person signs the rest in again, or types them on the Board. ✅ `SE18`
 
 ## What does the check report?
@@ -110,13 +110,13 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Board, a secret's row ✅ | {name} · {owner} · on {holder} · set {time} by {who} · set {time} on the Board · not set · used by {users} · button **Show** | `SE12` `SE13` |
-| Board, before a remove ✅ | {secret} is still used by {users}. They stop working until it is set again. Button **Remove** | `SE15` |
+| Board, before a remove ✅ | {secret} is still used by {users}. They will stop working until you set it again. Button **Remove** | `SE15` |
 | Board, after a retire ✅ | {machine} is retired, and its secrets are removed. Only the provider can end these, which it held: {secrets}. | `SE16` |
-| Board and General, retired as gone ✅ | {machine} was retired as lost and held {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |
+| Board and General, retired as gone ✅ | {machine} was retired as lost while holding {secrets}. Whoever has it may use them: {what to do}, for example replace {secret} at its provider or make new backup keys. Button **Seen** | `SE20` |
 | Chat, a value asked for ✅ | {secret}: button **Show** | `SE13` |
-| Board, after a restore ✅ | {n} secrets are not set after the restore: {secrets}. Set them on the Board. | `SE18` |
-| Hub's check, not set ✅ | {part} needs {secret}, which is not set. Set it under Settings, Keys and logins. | `SE19` |
-| Hub's check, unreadable ✅ | {secret} on {machine} cannot be read: {why}. Set it again on the Board. | `SE19` |
+| Board, after a restore ✅ | {n} items are missing after the restore: {secrets}. Set them on the Board. | `SE18` |
+| Hub's check, not set ✅ | {part} needs {secret}, which is not set. Set it in Settings > Keys and accounts. | `SE19` |
+| Hub's check, unreadable ✅ | Cannot read {secret} on {machine}: {why}. Set it again on the Board. | `SE19` |
 
 ## Settings
 

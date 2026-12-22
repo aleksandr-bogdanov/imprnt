@@ -1,5 +1,5 @@
 {
   "type": "error",
   "code": "too-large",
-  "said": "Not sent: the press is larger than the Board takes, 1 MiB at most."
+  "said": "Request too large. The maximum size is 1 MB."
 }

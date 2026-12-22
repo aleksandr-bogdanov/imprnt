@@ -325,7 +325,7 @@ releaseTest("[SY21][BK15] a file restores from a daily and from a full backup ta
     const copy = Number((await r.h.sql`select id from backup_copies where kind = ${kind} and archive = 'notes' order by id desc limit 1`)[0].id);
     expect(await filesIn(r.deps, copy)).toContain(file);
     rmSync(file);
-    expect(String(await restoreFile(r.deps, copy, file))).toBe("Restored under its original name. This does not reopen a chat.");
+    expect(String(await restoreFile(r.deps, copy, file))).toBe("Restored with its original name. This does not reopen a chat.");
     expect(readFileSync(file, "utf8")).toBe("scan bytes\0");
   }
 }, SLOW);

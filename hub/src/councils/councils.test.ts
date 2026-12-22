@@ -846,13 +846,13 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
     return status(h, recipes.place)[n]!.content.split("\n").at(-1);
   };
   await asked(h, recipes.id, mara.id, { seats: [{}, {}] });
-  expect(await costOf(0)).toBe("Cost so far: 0.50 dollars at API prices");
+  expect(await costOf(0)).toBe("Cost so far: 0.50 dollars at standard API rates");
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
-  expect(await costOf(1)).toBe("Cost so far: no price recorded");
+  expect(await costOf(1)).toBe("Cost so far: no cost recorded");
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   // Cached tokens have a separate real price (LG22); missing that price is still unknown cost.
-  expect(await costOf(2)).toBe("Cost so far: no price recorded");
+  expect(await costOf(2)).toBe("Cost so far: no cost recorded");
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, cached: 500, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   expect(await costOf(3)).toBe("Cost so far: 0.02 dollars");
@@ -1044,7 +1044,7 @@ test("[CO38] Stop on the Board stops a council with no agent, also while its cha
   const b = await testBoard(h.t);
   const [k0] = await councils(h);
   expect((await b.get("/workers")).html).toContain(`/councils/${k0.id}/stop`);
-  expect((await b.post(`/councils/${k0.id}/stop`, {})).text).toContain("The council is stopped.");
+  expect((await b.post(`/councils/${k0.id}/stop`, {})).text).toContain("Council stopped.");
   const [k] = await councils(h);
   expect({ state: k.state, stop_by: k.stop_by }).toEqual({ state: "stopped", stop_by: "board" });
   // Its running seats are asked to end, and do: their processes are gone and their jobs ended.
@@ -1068,16 +1068,16 @@ test("[CO39] every seat answered and the chat wrote no answer: stuck closing, wi
   expect(await until(h, async () => !!(await openQuestion(h, "council-finish")) && !!(await openQuestion(h, "cut-off")), 20)).toBe(true);
   const q = await openQuestion(h, "council-finish");
   expect(q.shows).toBe("The master's turn has ended and the council's result was not recorded. Nothing will be sent again.");
-  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("Finish from saved answers");
+  expect(questionPost(h, q.platform_id).buttons.map((x) => x.label)).toContain("Finish with saved replies");
   const b = await testBoard(h.t);
   const board = await b.get("/");
-  expect(board.text).toContain("Recipes: council stuck closing.");
+  expect(board.text).toContain("Recipes: council could not finish closing.");
   const id = (await councils(h))[0].id;
   expect(board.html).toContain(`/councils/${id}/finish`);
   expect(await until(h, () => status(h, recipes.place)[0]?.content.includes("without the council's answer") ?? false, 20)).toBe(true);
   // Finish on the Board: the chat writes the one answer from the saved answers it is handed.
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  expect((await b.post(`/councils/${id}/finish`, {})).text).toContain("The council's answer is being written from its saved answers.");
+  expect((await b.post(`/councils/${id}/finish`, {})).text).toContain("Writing the council's final answer from its saved replies.");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done" && read(h, recipes.place).includes("From the saved answers: pea soup."), 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
   expect(seatCalls(h).length).toBe(2);
@@ -1099,8 +1099,8 @@ test("[CO36] the person never starts, stops or removes a seat: seats never show 
   const [w] = await seats(h);
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
-  expect(page.text).toContain("No worker runs now.");
-  expect(page.text).toContain(`Councils Council "Which soup for Friday?", of Recipes: the seats are answering Seat ${w.seat}, Claude Code opus: working Stop`);
+  expect(page.text).toContain("No workers are running.");
+  expect(page.text).toContain(`Councils Council "Which soup for Friday?" in Recipes: the seats are answering Seat ${w.seat}, Claude Code opus: working Stop`);
   expect(page.html).not.toContain(`/workers/${w.id}`);
   expect((await b.get(`/workers/${w.id}`)).status).toBe(404);
   await b.post(`/workers/${w.id}/stop`, {});
@@ -1320,7 +1320,7 @@ test("[CO32] removal erases every conversation a seat ever had, one only a recov
   expect(kept(h, first)).toBe(false);
   expect((await seats(h))[0].erased.length).toBeGreaterThan(0);
   const board = (await (await testBoard(h.t)).get("/")).text;
-  expect(board).toContain(`Recipes: the Hub could not erase every conversation of council "Which soup for Friday?"'s seats.`);
+  expect(board).toContain(`Recipes: could not delete all conversations for council "Which soup for Friday?".`);
   // Which conversation, plainly: its engine and its seat, never where it lies or its id (X03).
   expect(board).toContain(`Not erased: the Codex conversation of seat ${w.name}`);
   expect(board).not.toContain(h.t.root);
@@ -1448,7 +1448,7 @@ test("[CO39] an empty reply to a stuck council's Carry on is no answer: Finish f
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  await press(h, "council-finish", "Finish from saved answers");
+  await press(h, "council-finish", "Finish with saved replies");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
 }, SLOW);
@@ -1465,13 +1465,13 @@ test("[CO39] Finish pressed while the chat's Carry on is still running does noth
   h.script({ steps: [{ wait: go }] });
   await press(h, "cut-off", "Carry on");
   expect(await until(h, async () => (await h.sql`select taken from messages where kind = 'carry-on'`)[0]?.taken === true, 60)).toBe(true);
-  const q = await press(h, "council-finish", "Finish from saved answers");
-  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === "Finish from saved answers"), 20)).toBe(true);
+  const q = await press(h, "council-finish", "Finish with saved replies");
+  expect(await until(h, () => questionPost(h, q.platform_id).buttons.some((x) => x.label === "Finish with saved replies"), 20)).toBe(true);
   expect((await councils(h))[0].state).toBe("stuck");
   writeFileSync(go, JSON.stringify([{ text: "  " }]));
   expect(await until(h, async () => (await h.sql`select answer from messages where kind = 'carry-on'`)[0]?.answer === "", 60)).toBe(true);
   h.script({ cases: [{ when: "Saved: pea.", steps: [{ text: "From the saved answers: pea soup." }] }] });
-  await press(h, "council-finish", "Finish from saved answers");
+  await press(h, "council-finish", "Finish with saved replies");
   expect(await until(h, async () => (await councils(h))[0]?.state === "done", 60)).toBe(true);
   expect((await councils(h))[0].answer).toBe("From the saved answers: pea soup.");
 }, SLOW);

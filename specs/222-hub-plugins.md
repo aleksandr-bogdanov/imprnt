@@ -86,7 +86,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | The list, after a change ✅ | {name} is {on or off}. {chats} pick it up when each next starts fresh | `PL22` |
 | The list, after a change, one chat ✅ | {name} is {on or off}. {chats} picks it up when it next starts fresh | `PL22` |
 | The list, after a change, no chat ✅ | {name} is {on or off}. | `PL22` |
-| The list, chats on old instructions ✅ | {chats} pick up the change when each next starts fresh · one chat: {chats} picks up the change when it next starts fresh | `PL22` |
+| The list, chats on old instructions ✅ | {chats} will pick up the change when they next start fresh · one chat: {chats} will pick up the change when it next starts fresh | `PL22` |
 
 ## Settings
 

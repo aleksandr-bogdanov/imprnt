@@ -86,7 +86,7 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   await h.run(4);
   expect(await lines(h)).toEqual([FAILED]);
   const [w] = await warningsOf(h, "recognizer-failed");
-  expect(String(said(w.what))).toBe("Voice transcription has failed for 0s.");
+  expect(String(said(w.what))).toBe("Voice transcription has been failing for 0s.");
   expect(w.facts.map(said)).toEqual(["Last answer: connection refused"]);
   // The note went on with its words coming, and the text was answered after it, well within the window.
   expect(prompts(h).length).toBe(2);
@@ -97,14 +97,14 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   await h.run(2);
   expect(rec.pieces.length).toBe(2);
   expect(await lines(h)).toEqual([FAILED]);
-  expect(String(said((await warningsOf(h, "recognizer-failed"))[0].what))).toMatch(/^Voice transcription has failed for 5m \ds\.$/);
+  expect(String(said((await warningsOf(h, "recognizer-failed"))[0].what))).toMatch(/^Voice transcription has been failing for 5m \ds\.$/);
   // The recognizer works again: one line with the count, one line that the words are ready, the warning goes with history.
   rec.then = { words: "oat milk and eggs" };
   h.t.clock.advance(300_000);
   await h.run(2);
   expect((await lines(h)).slice(1)).toEqual(["Transcription works again. Voice notes waiting: 1.", `Your voice note from ${shownTime(sentAt, "UTC")} is transcribed. It goes with your next message.`]);
   expect(await warningsOf(h, "recognizer-failed")).toEqual([]);
-  expect((await historyOf(h)).some((x) => x.startsWith("Gone: Voice transcription has failed for"))).toBe(true);
+  expect((await historyOf(h)).some((x) => x.startsWith("Resolved: Voice transcription has been failing for"))).toBe(true);
   expect(prompts(h).length).toBe(2);
   h.telegram.say(501, 501, "did you get it?");
   await h.run(3);
@@ -178,8 +178,8 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
   const window = "Your voice note is still not transcribed after 24 h. Type it if it is urgent.";
   expect(await lines(h)).toEqual([FAILED, window]);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("A lost message: the voice note from Mara Lind in General Mara Lind never reached the agent: it was not transcribed.");
-  expect(String(said(lost.todo))).toBe("Ask the person to send it again. The warning stays until the media is fetched or you press Seen.");
+  expect(String(said(lost.what))).toBe("Missed message: the voice note from Mara Lind in General Mara Lind never reached the agent because it was not transcribed.");
+  expect(String(said(lost.todo))).toBe("Ask them to send the message again. This warning clears once the attachment downloads or you select Seen.");
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   // Time alone brings nothing back; the next failed try does.
@@ -196,7 +196,7 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
   h.t.clock.advance(300_000);
   await h.run(2);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
-  expect((await historyOf(h)).filter((x) => x.startsWith("Gone: A lost message")).length).toBe(1);
+  expect((await historyOf(h)).filter((x) => x.startsWith("Resolved: Missed message")).length).toBe(1);
   expect((await lines(h)).filter((x) => x.includes("is transcribed. It goes")).length).toBe(1);
   h.telegram.say(501, 501, "so?");
   await h.run(3);
@@ -280,8 +280,8 @@ test("[VN21] while it downloads the card says downloading what you sent; while i
   await h.run(20, ["voice", "file"]);
   expect(await h.card(String(note.message_id))).toBeNull();
   await h.run(12, ["voice", "file"]);
-  expect((await h.card(photo.id))?.text).toMatch(/^-# downloading what you sent · 3\ds$/);
-  expect((await h.card(String(note.message_id)))?.text).toMatch(/^transcribing your voice note · 3\ds$/);
+  expect((await h.card(photo.id))?.text).toMatch(/^-# downloading attachment · 3\ds$/);
+  expect((await h.card(String(note.message_id)))?.text).toMatch(/^transcribing voice message · 3\ds$/);
   release();
   open();
   await h.run(4);
@@ -335,7 +335,7 @@ test("[VN07] a recognizer that does not answer: once the piece's deadline passes
   await h.run(3);
   expect(rec.stopped).toBe(1);
   expect(rec.hanging).toBe(0);
-  expect((await h.sql`select state, cause from voices`)[0]).toEqual({ state: "failed", cause: "no answer within 10 s" });
+  expect((await h.sql`select state, cause from voices`)[0]).toEqual({ state: "failed", cause: "timed out after 10 seconds" });
   expect(await lines(h)).toEqual([FAILED]);
   expect(prompts(h)[0]).toContain("[voice note, words not ready yet. They come with a later message.]");
   expect(prompts(h)[1]).toContain("and then?");
@@ -371,9 +371,9 @@ test("[VN05] a stop asked before ffmpeg or the recognizer starts is kept: neithe
     writeFileSync(join(t.bin, name), `#!/bin/sh\ntouch ${marker}\n`);
     chmodSync(join(t.bin, name), 0o755);
   }
-  await expect(decode(join(t.bin, "ffmpeg"), join(t.root, "note.ogg"), t.programs, AbortSignal.abort())).rejects.toThrow("stopped before it started");
+  await expect(decode(join(t.bin, "ffmpeg"), join(t.root, "note.ogg"), t.programs, AbortSignal.abort())).rejects.toThrow("stopped before starting");
   const heard = await new Parakeet(join(t.bin, "sherpa-onnx-offline"), join(t.root, "model"), join(t.root, "tmp"), t.programs.path).transcribe(new Uint8Array(44), AbortSignal.abort());
-  expect(heard).toEqual({ ok: false, cause: "stopped before it started" });
+  expect(heard).toEqual({ ok: false, cause: "stopped before starting" });
   expect(existsSync(marker)).toBe(false);
 });
 
@@ -540,7 +540,7 @@ test("[VN31] a voice note's words are written beside it only inside the Hub's ho
   const linked = join(personFolder(t.home, 2), "voice");
   mkdirSync(join(linked, ".."), { recursive: true });
   symlinkSync(outside, linked);
-  expect(() => writeWords(t.home, join(linked, "kept.txt"), "words\n")).toThrow("is behind a link, so nothing was saved there");
+  expect(() => writeWords(t.home, join(linked, "kept.txt"), "words\n")).toThrow("uses a symbolic link, so nothing was saved there");
   expect(readFileSync(join(outside, "kept.txt"), "utf8")).toBe("keep\n");
   // Inside, a words file is written, and one written before is written anew.
   writeWords(t.home, join(voice, "other.txt"), "first\n");

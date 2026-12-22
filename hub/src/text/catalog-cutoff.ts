@@ -17,11 +17,11 @@ export const CUTOFF_LINES = {
   cutLeft: board("recorded: \"{what}\" is left as it is, and {agent} takes new messages."),
   cutFresh: board("recorded: {agent} starts fresh. New messages run; \"{what}\" is not continued and nothing was undone."),
   cutCannotResume: board("{agent} cannot pick this conversation up yet: {why}. Until it can, neither a new message nor the cut-off work starts. It is tried again every {seconds} s. Or press Start fresh: {agent} drops its memory of this conversation, and the cut-off work is not continued."),
-  cutWhyUnknown: board("its engine does not find the conversation it had"),
+  cutWhyUnknown: board("its conversation could not be found"),
   // The cause on a cut-off turn's stopped card (CT09, PC16's "Turn stopped").
   causeCutOff: board("It was cut off: {broke}"),
   // Each machine's Send again after on the Board's Status page (CT02).
-  machineSendAgain: board("Send again after"),
+  machineSendAgain: board("Retry after"),
   machineSendAgainValue: board("{seconds} s"),
   machineSendAgainSave: board("Save"),
   buttonCarryOn: board("Carry on"),
@@ -32,7 +32,7 @@ export const CUTOFF_LINES = {
   brokeHubRestarted: board("the Hub restarted"),
   brokeHubStopped: board("the Hub or the machine stopped while it worked"),
   brokeStopped: board("it was stopped on request"),
-  brokeEngine: board("the engine stopped unexpectedly"),
+  brokeEngine: board("the agent stopped unexpectedly"),
 
   // The last action, named by what it does and what it was given, never by the engine's own tool name (CT09).
   actionRead: board("a read of {target}"),
@@ -47,14 +47,14 @@ export const CUTOFF_LINES = {
   agentCarryOn: board("This message was cut off before it was answered ({broke}). Check the current state before you repeat anything you may already have done. The message was:\n{text}"),
 
   // The settings of page 206 (CT02 CT05 CT17).
-  settingCarryOnInARow: board("Automatic carry-ons"),
-  settingCarryOnInARowAbout: board("How many times in a row a cut-off answer carries on by itself before the chat asks"),
-  settingLookAgainEvery: board("Unclear answer check"),
-  settingLookAgainEveryAbout: board("How often, in seconds, the Hub looks again at an answer whose end is not known"),
+  settingCarryOnInARow: board("Auto-continue limit"),
+  settingCarryOnInARowAbout: board("How many times an interrupted reply continues automatically before asking in chat"),
+  settingLookAgainEvery: board("Recheck interval"),
+  settingLookAgainEveryAbout: board("Seconds between checks when a reply stops without a clear end"),
 
   // The Board's Status page (CT20).
-  statusCutOffHeading: board("Replies that stopped halfway"),
-  statusCutOffChat: board("{chat}: a reply stopped halfway. Its person decides in the chat whether it carries on."),
-  statusCutOffNone: board("No reply that stopped halfway waits for its person."),
+  statusCutOffHeading: board("Interrupted replies"),
+  statusCutOffChat: board("{chat}: a reply stopped partway through and is waiting for a decision in chat."),
+  statusCutOffNone: board("No interrupted replies waiting."),
   buttonOpen: board("Open"),
 } as const satisfies Record<string, Entry>;

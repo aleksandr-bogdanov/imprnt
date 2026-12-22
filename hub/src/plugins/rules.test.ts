@@ -138,7 +138,7 @@ test("[PL14] a plugin holds only behaviour: one that names an imprnt command in 
   const b = await testBoard(h.t);
   for (const [text, command] of [["Run imprnt save with the note's file.", "imprnt save"], ["Try imprnt --help first.", "imprnt --help"], ["Or imprnt -h.", "imprnt -h"], ["Use `imprnt tidy` for that.", "imprnt tidy"]]) {
     const refused = await press(b, h, "/plugins/save", { person: String(mara), name: "Shortcut", kind: "instructions", text: text! });
-    expect(refused.text).toContain(`Not saved: the Hub plugin Shortcut names the command "${command}": a plugin names Core's tools only, never an imprnt command.`);
+    expect(refused.text).toContain(`Not saved: the plugin Shortcut mentions the command "${command}": plugins may only mention Core's tools, not imprnt commands.`);
   }
   expect(readSettings(h.t.home.settings).agents.people[String(mara)]?.plugins).toBeUndefined();
   // Naming Core's tools, and the product in a sentence, is what a plugin does instead.

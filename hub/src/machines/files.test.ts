@@ -96,7 +96,7 @@ test("[IH10][PC30][MS30] Stop ends a turn whose copy stalls, and the turn ends s
   x.a.engines.script({ steps: [{ text: "A fine plant." }] });
   const m = x.h.discord.say(loft.place, "111", "look", { files: [{ name: "plant.jpg", type: "image/jpeg", bytes: "the plant" }] });
   expect(await x.until(async () => (await x.h.sql`select 1 from jobs where chat = ${loft.id} and kind = 'file' and stopped_at is null`).length > 0, 10)).toBe(true);
-  expect((await x.board.post(`/chats/${loft.id}/stop`, {})).text).toContain("Stop was sent to the running turn.");
+  expect((await x.board.post(`/chats/${loft.id}/stop`, {})).text).toContain("Stopping the current reply.");
   expect(await x.until(async () => (await x.h.message(m.id))?.outcome === "stopped", 5)).toBe(true);
   expect((await x.h.sql`select count(*)::int as n from jobs where chat = ${loft.id} and stopped_at is null`)[0].n).toBe(0);
   expect(x.a.engines.calls()).toEqual([]);

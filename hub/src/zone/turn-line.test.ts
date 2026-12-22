@@ -193,7 +193,7 @@ releaseTest("[X32][VC08] what a turn wrote around Core's tools, in the vault and
   expect(sh(join(vault, "wiki", "household"), "status", "--porcelain")).toBe("");
   const [l] = await lines(h);
   expect(l!.shows).toBe("Saved: Boiler (changed, in your notes, 12 words taken out) · Passport (new, in your notes) · Plan (new, in your notes) · Shed (new, shared). "
-    + "New problems: Boiler links nobody-new, which is no note; Plan holds two competing versions of some of its lines");
+    + "New problems: Boiler links to nobody-new, which does not exist; Plan has conflicting versions of some lines");
   await pressShown(h, l!.id, "Undo", async () => !existsSync(join(vault, "wiki", "household", "life", "shed.md")));
   expect(readFileSync(join(vault, "wiki", "life", "boiler.md"), "utf8")).toContain("who brings the spare valve");
   expect(existsSync(join(vault, "wiki", "household", "life", "shed.md"))).toBe(false);
@@ -244,7 +244,7 @@ releaseTest("[X32] a turn that changed only raw records gets its line and Undo; 
   await turn(h, [{ wait: gate }]);
   await wrote;
   const [records] = await lines(h);
-  expect(records!.shows).toBe("Saved: the vault's raw records or files, and no note. New problems: no note names the raw record letter");
+  expect(records!.shows).toBe("Saved: the vault's raw records or files, and no note. New problems: no note references the raw record letter");
   expect(records!.buttons.map((b) => b.label)).toEqual(["Undo", "Show changes", "❌ Withdraw"]);
   // Sixty notes, each with a fact: more than one message holds.
   const many = Array.from({ length: 60 }, (_, i) => ({ text: note(`A rather long title of a household note, number ${i}`, `For [[household/people/mara-lind]].\n\n- Reading: ${1000 + i} units`), area: "life", where: "own" }));
@@ -428,7 +428,7 @@ test("[X32] findings without commits still get their complete report once, inclu
   expect((await h.sql`select after_check from turn_records where id = ${p.record}`)[0].after_check.commits).toEqual([]);
   const receipt = readFileSync(join(h.t.home.root, WAITING, `${p.chat}-r${p.record}.jsonl`));
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
-  expect((await posts(h)).join("\n")).toContain(`the file ${file} changed since it was kept`);
+  expect((await posts(h)).join("\n")).toContain(`file ${file} has changed since it was saved`);
   const before = await posts(h);
   writeFileSync(join(h.t.home.root, WAITING, `${p.chat}-retry-copy.jsonl`), receipt);
   await tellReceipts({ ...p.d, settingsFile: h.t.home.settings });
@@ -439,7 +439,7 @@ test("[X32] findings without commits still get their complete report once, inclu
     { kind: "shape", key: "b", names: ["Bill", "Every bill/receipt needs an amount."], details: { missing: ["amount", "currency"] } },
     { kind: "model-memory", key: "c", names: ["memory"], details: { engine: "Codex", count: 3 } },
     { kind: "setting-below", key: "d", names: ["settings.json", "vaultBriefChars"], details: { name: "vaultBriefChars", was: 500, least: 600 } },
-  ])).toEqual(["the frontmatter of Broken does not read: invalid key/value", "Bill is not of the shape the vault's rules ask for: Every bill/receipt needs an amount.; missing: amount, currency", "Codex keeps 3 memories of its own outside the vault", "a setting of the vault is below the least Core takes now, so Core uses the least"]);
+  ])).toEqual(["could not read the header of Broken: invalid key/value", "Bill does not match the vault's required note format (Every bill/receipt needs an amount.); missing: amount, currency", "Codex is keeping 3 memories outside the vault", "a vault setting is below Core's minimum, so the minimum is being used instead"]);
   await endJob(h.sql, p.job, h.t.clock.now());
 }, SLOW);
 
@@ -674,5 +674,5 @@ test("[X32] Show changes says a value Save added already replaced is an earlier 
     { note: "Aspirin", fact: "Pills", was: null, now: "1", older: true },
     { note: "Aspirin", fact: null, was: null, now: "Kept dry.", older: true },
     { note: "Aspirin", fact: "Box", was: null, now: "30" },
-  ])).toBe("Aspirin: Pills: 1 (added as an earlier value, replaced since)\nAspirin: Kept dry. (added as an earlier value, replaced since)\nAspirin: Box: 30 (new)");
+  ])).toBe("Aspirin: Pills: 1 (added as a past value)\nAspirin: Kept dry. (added as a past value)\nAspirin: Box: 30 (new)");
 });

@@ -3,8 +3,8 @@
   "page": {
     "type": "provider",
     "path": "/providers/key-openrouter",
-    "zoneLine": "Times are Europe/Berlin",
-    "usageTitle": "Usage by day",
+    "zoneLine": "Times in Europe/Berlin",
+    "usageTitle": "Daily usage",
     "title": "OpenRouter key",
     "complete": true,
     "id": "key-openrouter",

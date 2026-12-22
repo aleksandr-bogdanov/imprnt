@@ -75,7 +75,7 @@ flowchart TD
 ## What does the target do with it?
 
 - The target reads it as its **next turn**. A header names the sending chat and its person, calls the sender **the agent of that chat**, and says these are not its person's words. ✅ `AM07`
-- A message is **never the person's own words**. It cannot approve, start a council, change a chat or be cited as the person's request. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with an agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. The pass belongs to the one turn making the call: another turn running in the same chat at the same time lends it nothing. ⚠️ `AM08`
+- A message is **never the person's own words**. It cannot approve, start a council, change a chat or be cited as the person's request. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. The pass belongs to the one turn making the call: another turn running in the same chat at the same time lends it nothing. ⚠️ `AM08`
 - A Hub line pasted into a message is **marked as pasted text**. ✅ `AM09`
 - **When** the target takes the message, its chat **shows the message and who sent it**: the sending chat and its person. Hub code posts it ([`X14`](000-everywhere.md)), before the agent's answer. The agent's answer then **appears in the same chat**, so its person sees both. ✅ `AM10`
 - **If** the target's turn writes nothing in its own chat, the message **still shows there** (`AM10`), so its person always sees it. ✅ `AM27`
@@ -122,9 +122,9 @@ An errand's wait line and its reasons are [`MS15`](201-message.md)'s.
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Messages in a row ⚠️ | How many messages in a row a chain may hold before the Hub cuts it (`AM12`). | 8 | Board |
-| Chain size limit ⚠️ | How many messages and workers one chain may hold in all (`AM25`). | 32 | Board |
-| Longest message ⚠️ | The longest message the Hub takes (`AM26`). | 20,000 characters | Board |
+| Max consecutive messages ⚠️ | How many messages in a row a chain may hold before the Hub cuts it (`AM12`). | 8 | Board |
+| Max total chain activity ⚠️ | How many messages and workers one chain may hold in all (`AM25`). | 32 | Board |
+| Max message length ⚠️ | The longest message the Hub takes (`AM26`). | 20,000 characters | Board |
 
 ## Acceptance tests
 

@@ -228,7 +228,7 @@ for (const foreignPart of ["repair", "chats"] as const) test(`[IH04][X42] Linux 
   await expect(uninstallHub(target, { home: foreignPart === "repair" ? other : t.home, programs: t.programs, clock: t.clock, platform: "linux" })).rejects.toThrow("Uninstall stopped: a service, container or network with the Hub's name belongs to another Hub home");
   expect(fake.state()).toEqual(before);
   expect(fake.calls().slice(calls).some((c) => c.includes("stop") || c.includes("disable"))).toBe(false);
-  await expect(target.stop(foreignPart)).rejects.toThrow("another Hub home owns this service");
+  await expect(target.stop(foreignPart)).rejects.toThrow("another Hub installation owns this item");
   expect(fake.state()).toEqual(before);
 }, 60_000);
 
@@ -257,5 +257,5 @@ for (const answer of [null, { code: 17, out: "", err: "" }, { code: 3, out: "", 
   expect(isGap(e.said.key)).toBe(false);
   expect(e.message).not.toContain("administrator");
   expect(e.message).not.toContain("Board cannot");
-  expect(e.message).toContain(answer === null ? "did not answer" : answer.err || "exit code 17");
+  expect(e.message).toContain(answer === null ? "did not respond" : answer.err || "exit code 17");
 });

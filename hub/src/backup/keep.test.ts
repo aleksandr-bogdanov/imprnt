@@ -199,7 +199,7 @@ releaseTest("[BK32][BK21] a removed copy still at the destination is a failed re
   expect(await removeOld(r.deps)).toBe("failed");
   expect(readdirSync(dir).length).toBe(2);
   const w = (await warnings(r.h.sql)).find((x) => x.kind === "backup-failed")!;
-  expect(said(w.what)).toBe("Old copies could not be removed: a removed copy is still at the destination. Failing since 2 Dec 2026 at 09:00; the Hub tries again at 2 Dec 2026 at 09:15.");
+  expect(said(w.what)).toBe("Could not remove old backups: a deleted backup is still at the location. Failing since 2 Dec 2026 at 09:00; the Hub tries again at 2 Dec 2026 at 09:15.");
   undo();
   // Its retry comes after the first retry wait.
   r.h.t.clock.advance(16 * 60_000);

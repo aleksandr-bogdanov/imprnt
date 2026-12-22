@@ -262,7 +262,7 @@ test("[IH15] after the install the Hub tests the bot's rights: with one missing 
   discord.application.flags = 0;
   const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", "n"]);
   expect(r.code).toBe(0);
-  expect(r.said).toContain("check: The bot lacks the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub does not work there. Give the bot those rights in Discord, for Discord.");
+  expect(r.said).toContain("check: The bot is missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub cannot work there. Grant the bot these permissions in Discord for Discord.");
   const sql = connect(t.home, machineLogin(t.machine), undefined, 2);
   onDone(() => sql.close());
   expect((await sql`select count(*)::int as n from warnings where kind = 'bot-rights'`)[0].n).toBe(1);

@@ -375,7 +375,7 @@ test("[WK11][X43] a worker carries the asker of the turn that started it: the pe
   await ownTurn(h, recipes.id, mara.id);
   await h.sql`insert into turn_records (owner, message, chat, machine, started_at, preset, preset_id, model)
               select 'message', id, chat, 'elsewhere', received_at, ${{ engine: "claude-code" }}, 'test', 'test' from messages where chat = ${recipes.id} and answer is null`;
-  expect(await proxy(Number(sams.id)).call()).toEqual({ text: "tasks acts only for the person whose chat this is, and this turn was started by someone else, so it is not used here.", error: true });
+  expect(await proxy(Number(sams.id)).call()).toEqual({ text: "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.", error: true });
 }, SLOW);
 
 test("[WK20] the Hub's ordinary stop cuts off the workers running on it and waits for them: each ends as failed, its engine gone and its job ended", async () => {
@@ -761,7 +761,7 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   for (const { text } of reports) {
     expect(text).toContain(`its engine does not take the effort high for model ${high.model}`);
     expect(text).toContain("Change the preset's effort, under Settings, Agent presets.");
-    expect(text).not.toContain("Your message is kept");
+    expect(text).not.toContain("Your message was saved");
   }
   expect((await h.sql`select text from messages`).map((m: { text: string }) => m.text).join("\n")).not.toContain("interrupted");
   // OpenCode started once, for the refused run, and never got a prompt.
@@ -770,7 +770,7 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   const b = await testBoard(h.t);
   const status = (await b.get("/")).text;
   expect(status).toContain(String(line("effortDefault")));
-  expect(status).not.toContain("Your message is kept");
+  expect(status).not.toContain("Your message was saved");
   // The person does what it says, with no message of any chat: the setup's effort changes on the Board, and the mark goes.
   setting(h, { presets: [OPUS, OPENCODE] });
   await h.run(2);

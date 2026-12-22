@@ -3,15 +3,15 @@
   "page": {
     "type": "provider",
     "path": "/providers/claude-code",
-    "zoneLine": "Times are Europe/Berlin",
-    "usageTitle": "Usage by day",
-    "title": "Claude plan",
+    "zoneLine": "Times in Europe/Berlin",
+    "usageTitle": "Daily usage",
+    "title": "Claude subscription",
     "complete": true,
     "id": "claude-code",
     "provider": "claude-code",
     "engine": "claude-code",
     "key": null,
-    "name": "Claude plan",
+    "name": "Claude subscription",
     "refresh": 3,
     "usage": {
       "kind": "plan",
@@ -36,7 +36,7 @@
         "machine": "mac",
         "login": "household",
         "state": "on",
-        "line": "Sign-in starting",
+        "line": "Starting sign-in",
         "pending": {
           "id": 1,
           "state": "asked",
@@ -165,7 +165,7 @@
     ],
     "notice": {
       "code": "done",
-      "said": "Done. The machine picks it up within a few seconds.",
+      "said": "Code sent. The machine will pick it up in a few seconds.",
       "stays": false
     }
   }

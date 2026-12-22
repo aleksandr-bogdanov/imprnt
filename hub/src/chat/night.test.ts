@@ -112,7 +112,7 @@ test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and t
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('codex', 'household', 'five_hour', 100, ${new Date(h.t.clock.now().getTime() + 3600000)}, ${h.t.clock.now()})`;
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fallback)}, engine = 'codex' where id = ${chat.id}`;
   const board = await testBoard(h.t);
-  expect((await board.get(`/chats/${chat.id}`)).text).toContain("Model gpt-5.4 Model of the last answer");
+  expect((await board.get(`/chats/${chat.id}`)).text).toContain("Model gpt-5.4 Last reply");
   await h.stop();
   const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(harder) }, at: h.t.clock.now() });
   const { compactions } = await import("./compact.ts");
@@ -198,7 +198,7 @@ test("[EN15][BD54] Board and chat-tool changes resolve against the active fallba
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fb)} where id = ${chat.id}`;
   const board = await testBoard(h.t);
   // The fallback it runs on is what the page's choice is weighed against: picking it changes nothing.
-  expect((await board.post(`/chats/${chat.id}/setup`, { preset: presetId(fb) })).text).toContain("Recipes did not change: it already runs on that.");
+  expect((await board.post(`/chats/${chat.id}/setup`, { preset: presetId(fb) })).text).toContain(line("lineSetupChangeRefused", { chat: "Recipes", reason: line("reasonNoChange") }));
   expect(await h.sql`select 1 from requests where kind = 'change'`).toEqual([]);
   const ctx = await openOwnTurn(h, chat.id, mara.id, "Use haiku");
   expect((await tool(ctx, "chat_change", { model: "haiku" })).refused).toBe(false);

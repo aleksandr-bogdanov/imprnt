@@ -74,7 +74,7 @@ test("[VN04] with IMPRNT_HUB_FAKES=1 Deepgram is reached only through a fake on 
   writeFileSync(join(t.home.root, FAKE_PLATFORMS), JSON.stringify({}));
   const r = recognizerFor(t.home, t.programs, { ...readSettings(t.home.settings).settings, recognizer: "deepgram" }, t.work) as Deepgram;
   expect(r.api).toBeNull();
-  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: "this test names no fake Deepgram on this machine, so nothing was sent" });
+  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: "no test Deepgram server is configured on this machine, so nothing was sent" });
 });
 
 test("[VN04] the installer sets up Deepgram with its key, kept in the Hub's keys for this account only; with no answer it sets nothing up", async () => {
@@ -106,7 +106,7 @@ test("[IH24][VN04] a recognizer the install could not save leaves voice not set 
     },
   }, "voice");
   expect(code).toBe(2);
-  expect(said.some((l) => l.startsWith("install: Voice notes to text was not changed:"))).toBe(true);
+  expect(said.some((l) => l.startsWith("install: Voice messages was not changed:"))).toBe(true);
   expect(said.join("\n")).not.toContain("nothing changed");
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
 }, SLOW);

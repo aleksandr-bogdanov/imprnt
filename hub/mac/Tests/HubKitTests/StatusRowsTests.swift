@@ -18,12 +18,12 @@ import Testing
     #expect(v.needs.count == summary.waiting)
     #expect(v.needs.map(\.kind).filter { $0 == .warning }.count == v.warnings?.act.count)
     let stranger = try #require(v.needs.first { $0.id == "pi/stranger:telegram:8123" })
-    #expect(stranger.title == "Jordan on Telegram" && stranger.value == "not one of the household" && stranger.step == "Find out who it was")
-    #expect(stranger.copy.hasPrefix("Jordan on Telegram: not one of the household\nFind out who it was\n"))
+    #expect(stranger.title == "Jordan on Telegram" && stranger.value == "not in household" && stranger.step == "Check who sent the message")
+    #expect(stranger.copy.hasPrefix("Jordan on Telegram: not in household\nCheck who sent the message\n"))
     // A press that does the step leaves no step line.
     #expect(v.needs.first { $0.id == "mac/slots-above" }?.step == nil)
     let cut = try #require(v.needs.first { $0.kind == .cutOff })
-    #expect(cut.title == "Garden plans" && cut.value == "reply stopped halfway")
+    #expect(cut.title == "Garden plans" && cut.value == "reply stopped partway through")
     #expect(v.forInformation.map(\.kind) == [.info])
   }
 
@@ -56,7 +56,7 @@ import Testing
     #expect(grid.rows.map(\.id) == ["state", "memory", "disk", "load", "chats", "temperature", "report"])
     let row = { (id: String) in grid.rows.first { $0.id == id }!.cells }
     #expect(row("state").map(\.text) == [Lines.statusOffline, Lines.macOnline])
-    #expect(row("memory").map(\.text) == ["14.6 of 16 GB", "5.1 of 8 GB"])
+    #expect(row("memory").map(\.text) == ["14.6 GB of 16 GB", "5.1 GB of 8 GB"])
     #expect(row("memory").map(\.pill) == [Lines.statusNearlyFull, nil])
     #expect(row("load").map(\.text) == ["5.8", "1.3"])
     #expect(row("temperature").map(\.text) == ["71 C", "54 C"])
@@ -97,8 +97,8 @@ import Testing
     let mac = try #require(health["machine:mac"])
     #expect(mac.state.text == Lines.statusOffline)
     let memory = try #require(mac["memory"])
-    #expect(memory.text == "14.6 of 16 GB")
-    #expect(memory.shown == "14.6 of 16 GB nearly full")
+    #expect(memory.text == "14.6 GB of 16 GB")
+    #expect(memory.shown == "14.6 GB of 16 GB nearly full")
     #expect(mac["temperature"]?.text == "71 C")
     #expect(mac["runner"] == nil)
     #expect(mac.facts.map(\.id) == ["memory", "disk", "load", "chats", "temperature", "report"])

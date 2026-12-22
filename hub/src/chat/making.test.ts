@@ -198,7 +198,7 @@ test("[CH34][CH61] an agent that does not start fails its step, which says which
   await press(h, "new-chat", "✅ Approve");
   expect(await until(h, async () => (await h.sql`select 1 from questions where kind = 'retry' and platform_id is not null`).length > 0)).toBe(true);
   const retry = (await h.sql`select * from questions where kind = 'retry'`)[0];
-  expect(retry.shows).toBe(`Creating Recipes stopped while starting its agent on ${h.t.machine}: the model provider had an error: “the engine could not start”.`);
+  expect(retry.shows).toBe(`Creating Recipes stopped while starting its agent on ${h.t.machine}: the model provider returned an error: "the engine could not start".`);
   expect(questionButtons(h, retry.platform_id)).toEqual(["🔁 Retry", "❌ Withdraw"]);
   const chat = (await chatNamed(h, "Recipes"))!;
   expect(chat.state).toBe("making");

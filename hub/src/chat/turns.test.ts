@@ -40,7 +40,7 @@ test("[EN20] a chat whose engine is missing on its machine waits, and the Board 
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect(h.t.engines.calls()).toEqual([]);
   const [w] = await h.sql`select * from warnings where kind = 'engine-missing'`;
-  expect<string>(said(w.what)).toBe(`Claude Code is not installed on ${h.t.machine}, so its chats cannot start.`);
+  expect<string>(said(w.what)).toBe(`Claude Code is not installed on ${h.t.machine}, so chats using it cannot start.`);
   expect((await h.said("discord", dc!.place))).toEqual([]);
   writeFileSync(claude, saved);
   chmodSync(claude, 0o755);
@@ -106,12 +106,12 @@ test("[IH15] at every check the Hub tests every right the bot needs; with one mi
   const r = await check();
   const rights: string[] = r.findings.filter((f) => f.kind === "bot-rights").map((f) => said(f.what)).sort();
   expect(r.findings.filter((f) => f.kind === "bot-feature-rights").map((f): string => said(f.what))).toEqual([
-    "The bot lacks Manage Roles in Lind household · Archive, so it cannot change who sees or writes in that category itself. Each chat's channel keeps its own settings, so chats there still work.",
+    "The bot is missing Manage Roles in Lind household · Archive, so it cannot change permissions for that category. Existing chats keep their channel settings and still work.",
   ]);
   expect(rights).toEqual([
-    "The bot lacks Send Messages in Lind household · General, so the Hub does not work there.",
-    "The bot lacks reading every group message, Send Messages and Send Documents in family group, so the Hub does not work there.",
-    "The bot lacks the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub does not work there.",
+    "The bot is missing Send Messages in Lind household · General, so the Hub cannot work there.",
+    "The bot is missing reading every group message, Send Messages and Send Documents in family group, so the Hub cannot work there.",
+    "The bot is missing the Message Content intent, switched on for the bot in Discord's developer portal in Discord, so the Hub cannot work there.",
   ]);
   // Nothing is read on Discord while a right is missing, nothing answered in the family group, and nothing posted
   // there, a line already stored included; the admins' group and Mara's own chat answer.

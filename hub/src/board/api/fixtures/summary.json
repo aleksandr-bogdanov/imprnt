@@ -14,13 +14,13 @@
       "kind": "stranger",
       "raisedAt": "2026-12-12T11:40:00.000Z",
       "checkedAt": "2026-12-12T11:40:00.000Z",
-      "what": "Someone who is not one of the household's people wrote to the bot on Telegram: Jordan.",
-      "todo": "Find out who it was, then mark it Seen.",
-      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 12:40",
+      "what": "An unknown person (Jordan) messaged the bot on Telegram.",
+      "todo": "Check who sent the message, then mark as Seen.",
+      "asOf": "Last checked on pi at 12 Dec 2026 at 12:40",
       "facts": [],
       "title": "Jordan on Telegram",
-      "value": "not one of the household",
-      "step": "Find out who it was",
+      "value": "not in household",
+      "step": "Check who sent the message",
       "group": 0,
       "controls": [
         {
@@ -44,12 +44,12 @@
       "kind": "slots-above",
       "raisedAt": "2026-12-09T18:40:00.000Z",
       "checkedAt": "2026-12-09T18:40:00.000Z",
-      "what": "mac is set to 4 chats; 2 fit by this week's measurements",
-      "todo": "Use sets it to that number.",
-      "asOf": "Checked: as of mac's last check, 9 Dec 2026 at 19:40",
+      "what": "mac is set to 4 chats, above the 2 recommended from this week's usage",
+      "todo": "Click Use to apply the recommended limit.",
+      "asOf": "Last checked on mac at 9 Dec 2026 at 19:40",
       "facts": [],
       "title": "Chats on mac",
-      "value": "set to 4, 2 fit",
+      "value": "set to 4, fits 2",
       "group": 0,
       "controls": [
         {
@@ -82,12 +82,12 @@
       "kind": "slots-above",
       "raisedAt": "2026-12-09T18:40:00.000Z",
       "checkedAt": "2026-12-09T18:40:00.000Z",
-      "what": "pi is set to 6 chats; 4 fit by this week's measurements",
-      "todo": "Use sets it to that number.",
-      "asOf": "Checked: as of pi's last check, 9 Dec 2026 at 19:40",
+      "what": "pi is set to 6 chats, above the 4 recommended from this week's usage",
+      "todo": "Click Use to apply the recommended limit.",
+      "asOf": "Last checked on pi at 9 Dec 2026 at 19:40",
       "facts": [],
       "title": "Chats on pi",
-      "value": "set to 6, 4 fit",
+      "value": "set to 6, fits 4",
       "group": 0,
       "controls": [
         {
@@ -120,9 +120,9 @@
       "kind": "engine-missing",
       "raisedAt": "2026-12-10T18:40:00.000Z",
       "checkedAt": "2026-12-10T18:40:00.000Z",
-      "what": "OpenCode is not installed on mac, so its chats cannot start.",
-      "todo": "Install OpenCode on mac from its preset, under Settings, Agent presets.",
-      "asOf": "Checked: as of mac's last check, 10 Dec 2026 at 19:40",
+      "what": "OpenCode is not installed on mac, so chats using it cannot start.",
+      "todo": "Go to Settings > Agent presets and install OpenCode on mac.",
+      "asOf": "Last checked on mac at 10 Dec 2026 at 19:40",
       "facts": [],
       "title": "OpenCode on mac",
       "value": "not installed",
@@ -144,12 +144,12 @@
       "kind": "message-twice",
       "raisedAt": "2026-12-11T12:40:00.000Z",
       "checkedAt": "2026-12-11T12:40:00.000Z",
-      "what": "A message came twice from Discord, in Recipes. It was stored and answered once.",
-      "todo": "Nothing to do. Mark it Seen.",
-      "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 13:40",
+      "what": "Discord sent a duplicate message in Recipes. It was saved and answered once.",
+      "todo": "No action needed. Mark as Seen.",
+      "asOf": "Last checked on pi at 11 Dec 2026 at 13:40",
       "facts": [],
       "title": "Message in Recipes",
-      "value": "came twice, answered once",
+      "value": "received twice, answered once",
       "group": 0,
       "controls": [
         {
@@ -173,9 +173,9 @@
       "kind": "vault-broken",
       "raisedAt": "2026-12-11T16:40:00.000Z",
       "checkedAt": "2026-12-11T16:40:00.000Z",
-      "what": "Vault Check found 12 problems in Robin's vault that need judgement",
+      "what": "Vault Check found 12 problems in Robin's vault that need your attention",
       "todo": "",
-      "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 17:40",
+      "asOf": "Last checked on pi at 11 Dec 2026 at 17:40",
       "facts": [],
       "title": "Robin's vault",
       "value": "12 problems",
@@ -184,7 +184,7 @@
         {
           "id": "fix",
           "type": "press",
-          "label": "Fix with an agent",
+          "label": "Fix with agent",
           "path": "/fix",
           "fields": {
             "key": [
@@ -202,9 +202,9 @@
       "kind": "login-broken",
       "raisedAt": "2026-12-12T13:40:00.000Z",
       "checkedAt": "2026-12-12T13:40:00.000Z",
-      "what": "Claude on mac has no working login: the sign-in expired.",
-      "todo": "Press Sign in to sign in again on mac.",
-      "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 14:40",
+      "what": "Claude on mac is signed out: the sign-in expired.",
+      "todo": "Press Sign in to sign back in on mac.",
+      "asOf": "Last checked on mac at 12 Dec 2026 at 14:40",
       "facts": [],
       "title": "Claude login on mac",
       "value": "the sign-in expired",
@@ -234,12 +234,12 @@
       "kind": "backup-failed",
       "raisedAt": "2026-12-12T15:40:00.000Z",
       "checkedAt": "2026-12-12T18:00:00.000Z",
-      "what": "mac · daily copy: the destination could not be reached (failed 2 times, last 12 Dec 2026 at 19:00)",
-      "todo": "Press Retry, or wait for the next copy, which tries again by itself.",
-      "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 19:00",
+      "what": "mac · daily backup: the backup location could not be reached (failed 2 times, last at 12 Dec 2026 at 19:00)",
+      "todo": "Press Retry, or wait for the next scheduled backup.",
+      "asOf": "Last checked on mac at 12 Dec 2026 at 19:00",
       "facts": [],
       "title": "Daily copy on mac",
-      "value": "the destination could not be reached, failed 2 times",
+      "value": "the backup location could not be reached, failed 2 times",
       "group": 0,
       "controls": [
         {
@@ -270,9 +270,9 @@
       "kind": "harvest-behind",
       "raisedAt": "2026-12-12T16:40:00.000Z",
       "checkedAt": "2026-12-12T16:40:00.000Z",
-      "what": "reading-list: not harvested for 4 days",
+      "what": "reading-list: unharvested for 4 days",
       "todo": "Open reading-list on the Board.",
-      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 17:40",
+      "asOf": "Last checked on pi at 12 Dec 2026 at 17:40",
       "facts": [],
       "title": "reading-list harvest",
       "value": "not harvested for 4 days",
@@ -294,15 +294,15 @@
       "kind": "lost-message",
       "raisedAt": "2026-12-12T16:40:00.000Z",
       "checkedAt": "2026-12-12T16:40:00.000Z",
-      "what": "A lost message: the voice note from Sam in General Sam never reached the agent: it was not transcribed.",
-      "todo": "Ask the person to send it again. The warning stays until the media is fetched or you press Seen.",
-      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 17:40",
+      "what": "Missed message: the voice note from Sam in General Sam never reached the agent because it was not transcribed.",
+      "todo": "Ask them to send the message again. This warning clears once the attachment downloads or you select Seen.",
+      "asOf": "Last checked on pi at 12 Dec 2026 at 17:40",
       "facts": [
         "Last try: the platform answered 404 for the file"
       ],
       "title": "The voice note from Sam in General Sam",
       "value": "not transcribed",
-      "step": "Ask the person to send it again",
+      "step": "Ask them to send the message again",
       "group": 0,
       "controls": [
         {
@@ -327,17 +327,17 @@
       "raisedAt": "2026-12-12T17:50:00.000Z",
       "checkedAt": "2026-12-12T17:50:00.000Z",
       "what": "Sam's vault failed to sync on mac.",
-      "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
-      "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
+      "todo": "Reason: the main machine did not answer in time. Syncing retries automatically, and this warning clears once it succeeds.",
+      "asOf": "Last checked on mac at 12 Dec 2026 at 18:50",
       "facts": [],
-      "title": "Sync of Sam's vault on mac",
-      "value": "did not sync",
+      "title": "Sam's vault sync on mac",
+      "value": "failed to sync",
       "group": 0,
       "controls": [
         {
           "id": "fix",
           "type": "press",
-          "label": "Fix with an agent",
+          "label": "Fix with agent",
           "path": "/fix",
           "fields": {
             "key": [
@@ -355,12 +355,12 @@
       "kind": "late-message",
       "raisedAt": "2026-12-12T18:05:00.000Z",
       "checkedAt": "2026-12-12T18:05:00.000Z",
-      "what": "A late message: a message in Garden plans has waited longer than its person's limit for its delivery.",
-      "todo": "Nothing to do here: the warning goes once that step lands. The status card in the chat says why it waits.",
-      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:05",
+      "what": "Slow reply: a message in Garden plans has waited longer than allowed for delivery.",
+      "todo": "No action needed. This alert clears once the step finishes, and the status card in chat shows why it is waiting.",
+      "asOf": "Last checked on pi at 12 Dec 2026 at 19:05",
       "facts": [],
       "title": "Message in Garden plans",
-      "value": "late for its delivery",
+      "value": "delayed by delivery",
       "group": 2,
       "controls": []
     },
@@ -371,9 +371,9 @@
       "kind": "harvest-failed",
       "raisedAt": "2026-12-12T18:40:00.000Z",
       "checkedAt": "2026-12-12T18:40:00.000Z",
-      "what": "A harvest of Recipes failed: Vault Check could not finish.",
-      "todo": "It is not tried again until you press Try again.",
-      "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:40",
+      "what": "Harvest failed for Recipes: Vault Check could not finish.",
+      "todo": "Press Try again when you are ready to retry.",
+      "asOf": "Last checked on pi at 12 Dec 2026 at 19:40",
       "facts": [],
       "title": "Recipes harvest",
       "value": "Vault Check could not finish",
@@ -407,7 +407,7 @@
         {
           "id": "yes",
           "type": "press",
-          "label": "Let it join",
+          "label": "Approve",
           "path": "/machines/yes",
           "fields": {
             "machine": [
@@ -425,7 +425,7 @@
         {
           "id": "refuse",
           "type": "press",
-          "label": "Refuse",
+          "label": "Decline",
           "path": "/machines/remove-pending",
           "fields": {
             "machine": [
@@ -436,7 +436,7 @@
             ]
           },
           "style": "danger",
-          "confirm": "Refuse studio? Its name becomes free again"
+          "confirm": "Decline studio? Its name will be available again"
         }
       ]
     }
@@ -444,9 +444,9 @@
   "cutOff": [
     {
       "id": "cutoff:6",
-      "title": "Garden plans: a reply stopped halfway. Its person decides in the chat whether it carries on.",
+      "title": "Garden plans: a reply stopped partway through and is waiting for a decision in chat.",
       "name": "Garden plans",
-      "value": "reply stopped halfway",
+      "value": "reply stopped partway through",
       "controls": [
         {
           "id": "open",
@@ -459,5 +459,5 @@
     }
   ],
   "waiting": 14,
-  "zoneLine": "Times are Europe/Berlin"
+  "zoneLine": "Times in Europe/Berlin"
 }

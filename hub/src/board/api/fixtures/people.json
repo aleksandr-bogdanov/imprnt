@@ -4,8 +4,8 @@
     "type": "people",
     "path": "/settings/people",
     "title": "People",
-    "zoneLine": "Times are Europe/Berlin",
-    "addLabel": "Add a person",
+    "zoneLine": "Times in Europe/Berlin",
+    "addLabel": "Add person",
     "complete": true,
     "people": [
       {
@@ -15,7 +15,7 @@
         "app": "discord",
         "appLine": "Discord, Home",
         "runsOn": "New chats: Claude Code opus on pi",
-        "pill": "Follows the household default",
+        "pill": "Uses household default",
         "own": false,
         "none": false,
         "setup": "Claude Code opus",

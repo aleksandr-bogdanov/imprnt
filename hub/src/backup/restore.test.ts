@@ -64,10 +64,10 @@ releaseTest("[BK15] a file restored from a copy comes back under its own name wh
   const copy = await copyOf(r, "daily");
   expect(await filesIn(r.deps, copy)).toContain(note);
   rmSync(note);
-  expect(String(await restoreFile(r.deps, copy, note))).toBe("Restored under its original name. This does not reopen a chat.");
+  expect(String(await restoreFile(r.deps, copy, note))).toBe("Restored with its original name. This does not reopen a chat.");
   expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n");
   writeFileSync(note, "# Mara Lind\n\nChanged since.\n");
-  expect(String(await restoreFile(r.deps, copy, note))).toBe("The original still exists, so the restored file gets a date beside it. This does not reopen a chat.");
+  expect(String(await restoreFile(r.deps, copy, note))).toBe("The original file is still there, so the restored file was saved with a date added. This does not reopen a chat.");
   expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n\nChanged since.\n");
   const dated = readdirSync(join(v, "wiki/people")).filter((f) => f.startsWith("mara-lind.restored-"));
   expect(dated).toEqual(["mara-lind.restored-2026-11-30-0900.md"]);
@@ -77,7 +77,7 @@ releaseTest("[BK15] a file restored from a copy comes back under its own name wh
   mkdirSync(outside);
   rmSync(join(v, "wiki/people"), { recursive: true });
   symlinkSync(outside, join(v, "wiki/people"));
-  expect(String(await restoreFile(r.deps, copy, note))).toBe("The file was not restored: its place is not one the Hub writes into.");
+  expect(String(await restoreFile(r.deps, copy, note))).toBe("Could not restore the file because its folder is outside the Hub.");
   expect(readdirSync(outside)).toEqual([]);
 }, SLOW);
 
@@ -107,25 +107,25 @@ releaseTest("[BK15] on the Backup page a person picks a daily or a full copy of 
   const full = await copyOf(r, "full");
   expect(linksOf(page.html)).toContain(full);
   rmSync(note);
-  expect(await pick(full, note)).toContain("Restored under its original name. This does not reopen a chat.");
+  expect(await pick(full, note)).toContain("Restored with its original name. This does not reopen a chat.");
   expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n");
   // A shared note lives in the zone's reference, and comes back into the zone.
   const daily = await copyOf(r, "daily");
   expect(linksOf(page.html)).toContain(daily);
   const boiler = join(v, ZONE, "house", "boiler.md");
   rmSync(boiler);
-  expect(await pick(daily, "zone:house/boiler.md")).toContain("Restored under its original name. This does not reopen a chat.");
+  expect(await pick(daily, "zone:house/boiler.md")).toContain("Restored with its original name. This does not reopen a chat.");
   expect(readFileSync(boiler, "utf8")).toBe("# Boiler\n\nServiced in 2025.\n");
   // The attic's copy: the Board's machine asks, and the attic writes it at its next tick.
   const atticCopy = await copyOf(r, "daily", "chats", "attic");
   expect(linksOf(page.html)).toContain(atticCopy);
   const file = join(attic.t.home.files, "9", "note.ogg");
   rmSync(file);
-  expect(await pick(atticCopy, file)).toContain("Attic restores the file at its next minute.");
+  expect(await pick(atticCopy, file)).toContain("Attic will restore the file within a minute.");
   expect(existsSync(file)).toBe(false);
   await backupTick(attic.deps, { lastProbe: 0 });
   expect(readFileSync(file, "utf8")).toBe("voice note on the attic");
-  expect((await r.board.get("/backup", CLOSE)).text).toContain("Restored under its original name. This does not reopen a chat.");
+  expect((await r.board.get("/backup", CLOSE)).text).toContain("Restored with its original name. This does not reopen a chat.");
 }, SLOW);
 
 test("[BK34][BK26] a restore checks the free space for what it writes and refuses in one line without it; a full copy that is not what was sent writes nothing and is not good until a check reads it whole again", async () => {
@@ -137,10 +137,10 @@ test("[BK34][BK26] a restore checks the free space for what it writes and refuse
   rmSync(note);
   let free = -1;
   const refused = await restoreFile({ ...r.deps, freeSpace: () => 5 }, full, note);
-  expect(String(refused)).toBe("Not enough free space to restore this full copy: it needs 1 megabytes, and 0 megabytes are free.");
+  expect(String(refused)).toBe("Not enough free space to restore this full backup: 1 MB needed, 0 MB available.");
   expect(existsSync(note)).toBe(false);
   // After room for the sealed scratch file, extraction asks for the selected file's bytes.
-  expect(String(await restoreFile({ ...r.deps, freeSpace: (dir) => { if (dir !== r.h.t.home.root) return Number.MAX_SAFE_INTEGER; free = 1; return 12; } }, full, note))).toBe("Restored under its original name. This does not reopen a chat.");
+  expect(String(await restoreFile({ ...r.deps, freeSpace: (dir) => { if (dir !== r.h.t.home.root) return Number.MAX_SAFE_INTEGER; free = 1; return 12; } }, full, note))).toBe("Restored with its original name. This does not reopen a chat.");
   expect(free).toBe(1);
   expect(readFileSync(note, "utf8")).toBe("# Mara Lind\n");
   // The sealed file changed at the destination, at its own size: nothing is written, and the copy is not good.
@@ -149,7 +149,7 @@ test("[BK34][BK26] a restore checks the free space for what it writes and refuse
   const was = readFileSync(sealed);
   flip(sealed);
   rmSync(note);
-  expect(String(await restoreFile(r.deps, full, note))).toBe("The file could not be restored: a full copy at the destination is not the file that was sent");
+  expect(String(await restoreFile(r.deps, full, note))).toBe("Could not restore the file: a full backup at the location did not match what was sent");
   expect(existsSync(note)).toBe(false);
   expect((await r.h.sql`select bad from backup_copies where id = ${full}`)[0].bad).toBe(true);
   // Read whole again by a check, it is good again.
@@ -160,7 +160,7 @@ test("[BK34][BK26] a restore checks the free space for what it writes and refuse
   // a read for many minutes, so a read that fails is stood in for here.
   const daily = await copyOf(r, "daily");
   failingOn(r.h.t, "restic", "dump").fail();
-  expect(String(await restoreFile(r.deps, daily, note))).toBe("The file could not be restored: the backup program could not store the copy");
+  expect(String(await restoreFile(r.deps, daily, note))).toBe("Could not restore the file: the backup could not be saved");
   expect((await r.h.sql`select bad from backup_copies where id = ${daily}`)[0].bad).toBe(true);
 }, SLOW);
 
@@ -202,8 +202,8 @@ test("[X42] a key file that is a link is never handed to restic or openssl, what
   writeFileSync(outside, readFileSync(key));
   rmSync(key);
   symlinkSync(outside, key);
-  expect(String(await restoreFile(r.deps, await copyOf(r, "daily"), note))).toBe("The file could not be restored: the backup program could not store the copy");
-  expect(String(await restoreFile(r.deps, await copyOf(r, "full"), note))).toBe("The file could not be restored: the backup program could not store the copy");
+  expect(String(await restoreFile(r.deps, await copyOf(r, "daily"), note))).toBe("Could not restore the file: the backup could not be saved");
+  expect(String(await restoreFile(r.deps, await copyOf(r, "full"), note))).toBe("Could not restore the file: the backup could not be saved");
   expect(await checkArchives(r.deps, true)).toBe(false);
   expect(existsSync(note)).toBe(false);
 }, SLOW);

@@ -150,7 +150,7 @@ for (const platform of ["darwin", "linux"] as const) for (const refused of [fals
   expect(version).toBe("1.2.0");
   expect(packages).toHaveLength(1);
   expect(fake.writes).toHaveLength(0);
-  expect(said.filter(l => l.includes("Charts need Docker"))).toHaveLength(1);
+  expect(said.filter(l => l.includes("Charts require Docker"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
   expect(asked.some(q => q.includes("Install it?"))).toBe(false);
@@ -199,7 +199,7 @@ for (const platform of ["darwin", "linux"] as const) test(`[IH29][IH34][GF23] Up
   expect(packages).toHaveLength(1);
   expect(fake.writes).toHaveLength(0);
   expect(docker.state().running).toBe(false);
-  expect(said.filter(l => l.includes(platform === "darwin" ? "Charts will return after someone signs in" : "Start Docker"))).toHaveLength(1);
+  expect(said.filter(l => l.includes(platform === "darwin" ? "Charts will return once someone signs in" : "Start Docker"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
   const { grafanaObserver } = await import("../grafana/observe.ts");
@@ -256,7 +256,7 @@ test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the U
   const code = await install({ ...t, platform: "darwin", hub: { bun: process.execPath, cli: CLI }, say: (...s) => said.push(...s), ask: async () => null }, "grafana", false, true);
   expect(code).toBe(0);
   expect(fake.writes).toHaveLength(1);
-  expect(said.join(" ")).toContain("Charts will return after someone signs in");
+  expect(said.join(" ")).toContain("Charts will return once someone signs in");
 }, 60_000);
 
 // Every Grafana or Docker state short of an interruption leaves an Update successful, with one line for its cause and
@@ -394,7 +394,7 @@ test("[IH34][IH37][X35] a Linux Update whose Docker answers once and then stops 
   expect(readFileSync(refused, "utf8").trim().split("\n").length).toBeGreaterThanOrEqual(1);
   expect(t.runner.ran.filter(c => c[0] === "sudo")).toEqual([]);
   expect(said.join(" ")).not.toContain("could not install Docker");
-  expect(said.filter(l => l.includes("Docker is not running"))).toHaveLength(1);
+  expect(said.filter(l => l.includes("Docker is stopped"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
 }, 120_000);

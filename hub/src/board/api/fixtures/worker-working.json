@@ -4,7 +4,7 @@
     "type": "worker",
     "path": "/workers/1",
     "title": "Compare supermarket prices for next week's meal plan",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "refresh": 20,
     "row": {

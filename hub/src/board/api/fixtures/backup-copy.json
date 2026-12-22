@@ -4,14 +4,14 @@
     "type": "backup",
     "path": "/backup",
     "title": "Backup",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "failures": [
       {
         "id": "mac:daily",
         "machine": "mac",
         "work": "daily",
-        "line": "mac · daily copy: the destination could not be reached (failed 2 times, last 12 Dec 2026 at 19:00)",
+        "line": "mac · daily backup: the backup location could not be reached (failed 2 times, last at 12 Dec 2026 at 19:00)",
         "control": {
           "id": "retry",
           "type": "press",
@@ -35,9 +35,9 @@
     ],
     "destination": {
       "name": "Home NAS",
-      "line": "Destination: Home NAS",
-      "keeps": "Keeps the newest 365 daily copies and 12 full copies.",
-      "kept": "Copies kept: 3 daily and 2 full.",
+      "line": "Backup location: Home NAS",
+      "keeps": "Keeps the latest 365 daily backups and 12 full backups.",
+      "kept": "Keeping 3 daily and 2 full backups.",
       "controls": [
         {
           "id": "now",
@@ -50,7 +50,7 @@
         {
           "id": "recovery",
           "type": "press",
-          "label": "Show recovery file",
+          "label": "Show recovery key",
           "path": "/backup/recovery",
           "fields": {},
           "style": "quiet"
@@ -67,7 +67,7 @@
         "kind": "daily",
         "kept": 2,
         "state": "bad",
-        "line": "mac: no good notes copy since 10 Dec 2026 at 04:40, longer than 48 hours.",
+        "line": "mac: no notes backup since 10 Dec 2026 at 04:40 (over 48 hours ago).",
         "controls": [
           {
             "id": "retry",
@@ -99,7 +99,7 @@
         "kind": "daily",
         "kept": 2,
         "state": "bad",
-        "line": "mac: no good chats copy since 10 Dec 2026 at 04:40, longer than 48 hours.",
+        "line": "mac: no chats backup since 10 Dec 2026 at 04:40 (over 48 hours ago).",
         "controls": [
           {
             "id": "retry",
@@ -146,9 +146,9 @@
       }
     ],
     "pick": {
-      "title": "Pick the destination",
-      "about": "Pick where the copies go: a storage place this machine already knows, or Yandex Disk.",
-      "empty": "No other destination is ready. Connect Yandex Disk to add one.",
+      "title": "Backup location",
+      "about": "Choose where backups are stored, such as an existing storage location on this machine or Yandex Disk.",
+      "empty": "No other destination available. Connect Yandex Disk to add one.",
       "yandex": {
         "id": "yandex",
         "type": "press",
@@ -160,7 +160,7 @@
     },
     "ticks": {
       "id": "ticks",
-      "title": "What each machine copies",
+      "title": "Included in backups",
       "apply": true,
       "inputs": [
         {
@@ -184,7 +184,7 @@
           "name": "mac:settings",
           "kind": "switch",
           "value": [],
-          "label": "this machine's own settings files"
+          "label": "this machine's settings"
         },
         {
           "id": "pi:notes",
@@ -211,13 +211,13 @@
           "value": [
             "on"
           ],
-          "label": "this machine's own settings files"
+          "label": "this machine's settings"
         }
       ],
       "submit": {
         "id": "save",
         "type": "press",
-        "label": "Save what each machine copies",
+        "label": "Save backup items",
         "path": "/backup/ticks",
         "fields": {},
         "style": "default"
@@ -242,8 +242,8 @@
         {
           "id": "backupTime",
           "name": "backupTime",
-          "label": "Daily time",
-          "help": "When the nightly copies start.",
+          "label": "Backup time",
+          "help": "When daily backups start.",
           "kind": "text",
           "value": [
             "03:00"
@@ -252,8 +252,8 @@
         {
           "id": "backupZone",
           "name": "backupZone",
-          "label": "Timezone",
-          "help": "The zone of the daily time.",
+          "label": "Time zone",
+          "help": "Time zone used for the daily backup schedule.",
           "kind": "text",
           "value": [
             "Europe/Berlin"
@@ -262,8 +262,8 @@
         {
           "id": "backupDaily",
           "name": "backupDaily",
-          "label": "Daily copy",
-          "help": "On: a copy is made every night.",
+          "label": "Daily backup",
+          "help": "Back up changes every night.",
           "kind": "switch",
           "value": [
             "on"
@@ -272,8 +272,8 @@
         {
           "id": "backupFull",
           "name": "backupFull",
-          "label": "Full copy",
-          "help": "On: a full copy is made too, once every full copy period.",
+          "label": "Full backup",
+          "help": "Also create a complete standalone backup on a regular schedule.",
           "kind": "switch",
           "value": [
             "on"
@@ -282,8 +282,8 @@
         {
           "id": "backupFullPeriod",
           "name": "backupFullPeriod",
-          "label": "Full copy period",
-          "help": "How long after a machine's last full copy it makes the next.",
+          "label": "Full backup frequency",
+          "help": "How often each machine creates a full backup.",
           "kind": "text",
           "value": [
             "1 month"
@@ -306,32 +306,32 @@
         {
           "id": "backupDailyKeep",
           "name": "backupDailyKeep",
-          "label": "Daily copies to keep",
-          "help": "How many daily copies each archive keeps.",
+          "label": "Daily backups to keep",
+          "help": "Number of daily backups to keep for each archive.",
           "kind": "number",
           "value": [
             "365"
           ],
-          "unit": "copies",
+          "unit": "backups",
           "min": 1
         },
         {
           "id": "backupFullKeep",
           "name": "backupFullKeep",
-          "label": "Full copies to keep",
-          "help": "How many full copies each archive keeps.",
+          "label": "Full backups to keep",
+          "help": "Number of full backups to keep for each archive.",
           "kind": "number",
           "value": [
             "12"
           ],
-          "unit": "copies",
+          "unit": "backups",
           "min": 1
         },
         {
           "id": "backupFirstRetry",
           "name": "backupFirstRetry",
-          "label": "First retry wait",
-          "help": "How long, in minutes, after a failed copy the first retry runs. Each later wait doubles.",
+          "label": "First retry delay",
+          "help": "Minutes to wait before retrying a failed backup. Each later wait doubles.",
           "kind": "number",
           "value": [
             "15"
@@ -342,8 +342,8 @@
         {
           "id": "backupLongestRetry",
           "name": "backupLongestRetry",
-          "label": "Longest retry wait",
-          "help": "The wait between retries, in minutes, stops growing here.",
+          "label": "Maximum retry delay",
+          "help": "Longest time in minutes to wait between backup retries.",
           "kind": "number",
           "value": [
             "240"
@@ -354,8 +354,8 @@
         {
           "id": "backupCheckPeriod",
           "name": "backupCheckPeriod",
-          "label": "Archive check period",
-          "help": "How often, in days, the Hub reads the copies back at the destination to check they are whole.",
+          "label": "Verify backups every",
+          "help": "How often, in days, the Hub checks that stored backups can be read cleanly.",
           "kind": "number",
           "value": [
             "7"
@@ -366,8 +366,8 @@
         {
           "id": "backupWarningTime",
           "name": "backupWarningTime",
-          "label": "Warning time",
-          "help": "How many hours notes or chats may go without a good copy before the Hub warns you in your General chat.",
+          "label": "Alert after",
+          "help": "Hours without a backup before the Hub warns you in your General chat.",
           "kind": "number",
           "value": [
             "48"
@@ -378,8 +378,8 @@
         {
           "id": "backupSecrets",
           "name": "backupSecrets",
-          "label": "Back up keys and logins",
-          "help": "Whether the Hub's secrets go into the notes archive: on or off.",
+          "label": "Include keys and logins",
+          "help": "Save the Hub's keys and logins in the notes backup: on or off.",
           "kind": "switch",
           "value": []
         }
@@ -387,7 +387,7 @@
       "submit": {
         "id": "save",
         "type": "press",
-        "label": "Save the backup settings",
+        "label": "Save settings",
         "path": "/backup/settings",
         "fields": {
           "version": [
@@ -399,7 +399,7 @@
     },
     "restore": {
       "title": "Restore a file",
-      "about": "Pick a copy, then a file in it.",
+      "about": "Choose a backup, then choose a file to restore.",
       "lines": [],
       "copies": [
         {
@@ -511,14 +511,14 @@
         "read": {
           "id": "history",
           "type": "link",
-          "label": "Read chat history",
+          "label": "View chat history",
           "path": "/backup?copy=4&history=1",
           "browser": false
         },
         "recovery": {
           "id": "recovery",
           "type": "press",
-          "label": "Show recovery file for this copy",
+          "label": "Show recovery key for this backup",
           "path": "/backup/recovery",
           "fields": {
             "copy": [

@@ -23,7 +23,7 @@ flowchart TD
   CT17 -- no --> CT23{"`Was the turn's machine **retired as gone**?`"}
   CT23 -- yes --> CT23b["`The turn **counts as over**. One line says so, and the chat is **archived with its history**`"] --> CT06
   CT23 -- no --> CT17b["`**Nothing else** of the chat starts. The chat says why`"] --> CT17
-  CT17 -- yes --> CT06{"`Was the turn **stopped on request**, or is the chat being **archived**?`"}
+  CT17 -- yes --> CT06{"`Was the turn **stopped by user**, or is the chat being **archived**?`"}
   CT06 -- yes --> CT09
   CT06 -- no --> CT04{"`Does a **complete record** show only **reads, searches or plans**?`"}
   CT04 -- yes --> CT05{"`Did it **already carry on by itself** once in a row?`"}
@@ -94,7 +94,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 <details><summary>What broke: the words for {broke}</summary>
 
-the Hub restarted · the Hub or the machine stopped while it worked · the chat was restarted · the Hub lost its connection to its database · it ran out of memory · the engine's login was refused · the plan's usage limit was reached · the engine refused the turn · it was stopped on request · the engine stopped unexpectedly
+the Hub restarted · the Hub or the machine stopped while it worked · the chat was restarted · the Hub lost its connection to its database · it ran out of memory · the engine's login was refused · the plan's usage limit was reached · the engine refused the turn · it was stopped on request · the agent stopped unexpectedly
 
 </details>
 
@@ -102,8 +102,8 @@ the Hub restarted · the Hub or the machine stopped while it worked · the chat 
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Send again after | How long the Hub waits before it sends a message again that the engine never received (`CT02`). | 30 s | each machine, Board |
-| Automatic carry-ons ⚠️ | How many times in a row a cut-off turn carries on by itself before the chat asks (`CT05`). | 1 | Board |
+| Retry after | How long the Hub waits before it sends a message again that the engine never received (`CT02`). | 30 s | each machine, Board |
+| Auto-continue limit ⚠️ | How many times in a row a cut-off turn carries on by itself before the chat asks (`CT05`). | 1 | Board |
 | Look again every ⚠️ | How often the Hub looks again at a turn whose end is not known (`CT17`). | 5 s | Board |
 
 ## Acceptance tests

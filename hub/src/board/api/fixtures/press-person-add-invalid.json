@@ -3,13 +3,13 @@
   "page": {
     "type": "person-add",
     "path": "/settings/people/new",
-    "title": "Add a person",
-    "zoneLine": "Times are Europe/Berlin",
+    "title": "Add person",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "about": "Each person uses one chat app. They get their own General chat and their own vault",
+    "about": "Each person uses one chat app and gets their own General chat and vault",
     "form": {
       "id": "person-add",
-      "title": "Add a person",
+      "title": "Add person",
       "inputs": [
         {
           "id": "app",
@@ -38,7 +38,7 @@
           "value": [
             "not-a-number"
           ],
-          "help": "The person's own ID in the app, a long number"
+          "help": "The person's numeric user ID in the app"
         },
         {
           "id": "server",
@@ -48,7 +48,7 @@
           "value": [
             ""
           ],
-          "help": "The server the Hub's bot is in. Only for Discord"
+          "help": "The Discord server with the Hub's bot"
         },
         {
           "id": "name",
@@ -58,17 +58,17 @@
           "value": [
             ""
           ],
-          "help": "The name to use for them. Left empty, it is the name their chat app shows."
+          "help": "Leave blank to use their name from Discord or Telegram."
         },
         {
           "id": "vault",
           "name": "vault",
-          "label": "Vault they already have",
+          "label": "Existing vault",
           "kind": "text",
           "value": [
             ""
           ],
-          "help": "The folder of a vault this person already keeps on the main machine, used where it is. Leave it empty for a new vault."
+          "help": "Use an existing vault folder on the main machine. Leave blank to create a new vault."
         }
       ],
       "submit": {
@@ -82,7 +82,7 @@
     },
     "notice": {
       "code": "invalid",
-      "said": "Not added: telegram not-a-number is not an ID. Discord and Telegram IDs are long numbers",
+      "said": "Could not add person: telegram not-a-number is not a valid ID. Discord and Telegram IDs are long numbers",
       "stays": true
     }
   }

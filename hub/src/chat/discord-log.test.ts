@@ -35,11 +35,11 @@ for (const upkeep of ["General moved into Archive", "a duplicate channel name"] 
   const during = logged(h);
   expect(during).toMatch(/ info A step of the chats waits \d+ s for Discord's rate limit to reset\./);
   expect(during).toMatch(/ debug A step of the chats waits \d+ s for Discord's rate limit to reset\./);
-  expect(during).not.toContain("A step of the chats failed");
+  expect(during).not.toContain("Chat processing step failed");
   h.t.clock.advance(reset - h.t.clock.now().getTime());
   h.discord.failingChannelEdits = 1;
   expect(await until(h, () => h.discord.failingChannelEdits === 0)).toBe(true);
-  expect(logged(h)).toContain("warning A step of the chats failed: Service Unavailable");
+  expect(logged(h)).toContain("warning Chat processing step failed: Service Unavailable");
   expect(repaired()).toBe(false);
   expect(await until(h, repaired)).toBe(true);
   if (!chat.general) expect((await h.sql`select name from chats where id = ${chat.id}`)[0].name).toBe(ch.name);
@@ -62,7 +62,7 @@ test("[X29][MS29] reads held for Discord's rate limit are logged as waits, and a
   h.t.clock.advance(reset - h.t.clock.now().getTime());
   h.discord.failingLists = 1;
   for (let i = 0; i < 6; i++) { h.t.clock.advance(1000); await bounded(h.chats!.idle()); }
-  expect(logged(h)).toContain("warning Reading discord failed: Service Unavailable");
+  expect(logged(h)).toContain("warning Could not read from discord: Service Unavailable");
 }, SLOW);
 
 test("[X29][MS20] a post Discord answers with a 429 is logged as a wait, and a post that fails as a failure", async () => {
@@ -79,12 +79,12 @@ test("[X29][MS20] a post Discord answers with a 429 is logged as a wait, and a p
   const path = `/channels/${chat.place}/messages`;
   h.discord.limits.push({ method: "POST", path, until: h.t.clock.now().getTime() + 5000, remaining: 0, bucket: "posts" });
   await bounded(postChat(deps, chat.id));
-  expect(logged(h)).toContain("info A post in Recipes waits 5 s for the platform's rate limit to reset.");
-  expect(logged(h)).not.toContain("A post in Recipes failed");
+  expect(logged(h)).toContain("info Message in Recipes delayed 5 seconds due to rate limit.");
+  expect(logged(h)).not.toContain("Failed to send message in Recipes");
   h.t.clock.advance(5000);
   h.discord.failing = { status: 503, times: 1, channel: chat.place };
   await postChat(deps, chat.id);
-  expect(logged(h)).toContain("warning A post in Recipes failed after 2 tries: 503 Service Unavailable");
+  expect(logged(h)).toContain("warning Failed to send message in Recipes after 2 tries: 503 Service Unavailable");
 }, SLOW);
 
 test("[X29][PC02] a status card deleted in Discord is logged as settled, never as a failed post", async () => {
@@ -100,6 +100,6 @@ test("[X29][PC02] a status card deleted in Discord is logged as settled, never a
   await runUntil(h, message.id, (r) => !!r.delivered_at);
   await h.run(11, ["turn"]);
   expect((await h.sql`select k.settled from cards k join messages m on m.id = k.message where m.platform_id = ${message.id}`)[0].settled).toBe(true);
-  expect(logged(h)).toMatch(/ info A message of the Hub's in .+ was deleted in the chat, so it is no longer updated\./);
-  expect(logged(h)).not.toMatch(/A post in .+ failed/);
+  expect(logged(h)).toMatch(/ info Stopped updating a Hub message in .+ because it was deleted\./);
+  expect(logged(h)).not.toMatch(/Failed to send message in .+ after/);
 }, SLOW);

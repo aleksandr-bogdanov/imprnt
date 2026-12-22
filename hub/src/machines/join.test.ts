@@ -39,7 +39,7 @@ test("[IH22][IH14] an added machine asks for the main machine's address and send
   }]);
   expect(r.said).toContain("install: the main machine's Tailscale address, with a colon and its Board's port after it when that is not the usual one:");
   expect(r.said).toContain(`install: attic asked to join. Press Yes for it on the Board at 127.0.0.1:${x.board.port}, then press Enter here:`);
-  expect(asked).toContain("attic wants to join Name Let it join");
+  expect(asked).toContain("attic wants to join Name Approve");
   expect(r.code).toBe(0);
   expect(r.said).toContain(`install: attic joined the household at 127.0.0.1:${x.board.port}. It has the settings and 1 vault copies, and runs its own chats.`);
   // Its own login and password file, and its key's hash in the store, never the key itself.
@@ -273,10 +273,10 @@ test("[IH22] a lost pending key expires on its own and Remove on the Board frees
   expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: firstCard })).status).toBe(404);
   const card = await x.board.settings();
   const secondCard = card.html.match(/name="request" value="([^"]+)"/)![1]!;
-  expect(card.text).toContain("Refuse");
+  expect(card.text).toContain("Decline");
   expect(card.html).toContain(`name="request" value="${secondCard}"`);
   expect((await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: firstCard })).status).toBe(404);
-  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is free again");
+  expect((await x.board.post("/machines/remove-pending", { machine: "lost", request: secondCard })).text).toContain("Its name is available again");
   expect(await ask(first)).toEqual({ state: "asking" });
   const thirdCard = (await x.board.settings()).html.match(/name="request" value="([^"]+)"/)![1]!;
   await x.board.post("/machines/yes", { machine: "lost", name: "Lost", request: thirdCard });

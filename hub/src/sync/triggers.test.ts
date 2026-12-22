@@ -36,7 +36,7 @@ releaseTest("[SY19] the Vault sync permission is on by default, a setting on the
   await syncTick(attic.deps, { lastFull: null });
   expect(existsSync(log)).toBe(false);
   expect(read(r.vault(mara), "wiki/life/garden.md")).toBeNull();
-  expect((await warnings(r.h.sql)).map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual(["Vaults are not synced on Attic. The Keeping vaults in sync setting is off. Switch it on in Settings to sync them."]);
+  expect((await warnings(r.h.sql)).map((w) => `${said(w.what)} ${said(w.todo)}`)).toEqual(["Vaults are not syncing on Attic. Sync vaults automatically is turned off. Turn it on in Settings to sync them."]);
   expect((await r.h.sql`select result from sync_requests`)[0].result).toEqual({ off: true, sent: 0, taken: 0, failed: [], unsynced: null });
   settings(attic.t.home.settings, { vaultSync: "on" });
   await syncTick(attic.deps, { lastFull: null });

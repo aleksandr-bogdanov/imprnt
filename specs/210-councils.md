@@ -41,7 +41,7 @@ flowchart TD
   CO16 -- yes --> CO16b["`The chat says **whether another round is worth it**, and **waits for the person's OK**`"] --> CO14
   CO13 -- no --> CO29q{"`Did the chat write **the one answer**?`"}
   CO29q -- yes --> CO29["`**The one answer** is the chat's reply`"]
-  CO29q -- no --> CO39["`**Council stuck closing**. **Finish from saved answers** writes it. No seat runs again`"] --> CO29
+  CO29q -- no --> CO39["`**Council stuck closing**. **Finish with saved replies** writes it. No seat runs again`"] --> CO29
   CO29 --> CO31q{"`A **follow-up** comes. Are the **seats still kept**?`"}
   CO31q -- yes --> CO31["`It goes to **the same seats**`"]
   CO31q -- no --> CO40["`The chat says the **seats expired** and offers a **fresh council** from the saved question and answers`"]
@@ -100,7 +100,7 @@ flowchart TD
 ## While it runs
 
 - **One status message**, posted at the start and **edited in place**, shows the council's progress (see [`PC`](202-progress.md)). ✅ `CO23`
-- The status message shows the council's **cost so far**: the cost of its seats' turns ([`LG19`](208-logins-and-usage.md)), marked **at API prices** on a plan. With no price known it says **"no price recorded"**, never 0. The cost is **shown only** and limits nothing. ✅ `CO43`
+- The status message shows the council's **cost so far**: the cost of its seats' turns ([`LG19`](208-logins-and-usage.md)), marked **at API prices** on a plan. With no price known it says **"no cost recorded"**, never 0. The cost is **shown only** and limits nothing. ✅ `CO43`
 - While a council runs, the chat's machine **keeps 1 slot free** for the chat, so it still answers ([`SL`](205-slots.md)). ✅ `CO27`
 - The person **keeps talking** with the chat. A question or another topic changes nothing about the council. ⚠️ `CO25`
 - Council news reaches the chat **one turn at a time**, in order with the person's messages. A later message cannot jump ahead. ✅ `CO28`
@@ -113,11 +113,11 @@ flowchart TD
 ## What comes out?
 
 - The council's answer is **the chat's one reply** in its own chat. A reply that does not close the council completes nothing, and the status message says so. ✅ `CO29`
-- **When** every seat has answered but the chat wrote no answer, the council is **stuck closing**. The line in the chat and the Board warning offer a **Finish from saved answers** button. It writes the council's one answer from the answers already in, and **no seat runs again**. ✅ `CO39`
+- **When** every seat has answered but the chat wrote no answer, the council is **stuck closing**. The line in the chat and the Board warning offer a **Finish with saved replies** button. It writes the council's one answer from the answers already in, and **no seat runs again**. ✅ `CO39`
 - Seat answers stay **out of the chat's history and its harvest**. The council's answer goes in both. ✅ `CO30`
 - **When** the person asks a follow-up **while the seats are kept** (`CO32`), it goes to **the same seats**, in their same conversations, and a new checkpoint period starts. ✅ `CO31`
 - **When** a follow-up comes after the seats were removed (`CO32`), the chat says the **seats expired** and offers a **fresh council** that starts from the saved question and answers. The person's yes starts it ([`X10`](000-everywhere.md)). ✅ `CO40`
-- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Removing finished workers' folders** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
+- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Delete finished worker folders** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
 - The person **never starts, stops or removes a seat**. Seats never show among chats or warnings on the Board. Where they show on the Workers page is [`WK15`](209-workers.md). ⚠️ `CO36`
 
 ## What do people see?
@@ -137,8 +137,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | 30 minutes on one attempt | Council "{label}": {name} has been on its current attempt for {minutes} min. It is still running and nothing was stopped or rerun. Say stop if you want the council ended. | `CO17` |
 | Checkpoint passed | Council "{label}": the {minutes}-minute checkpoint has passed. The round in progress may finish, but another round waits for your OK. Say how far to go: another interval, or a number of further rounds. | `CO16` |
 | Plan window ⚠️ | Waiting for your choice. The seat starts by itself once its plan window allows it, and nothing is rerun. Buttons: Wait, Use the answers in, Stop the council. | `CO26` |
-| No answer written ⚠️ [`X03`](000-everywhere.md) | The master's turn has ended and the council's result was not recorded. Nothing will be sent again. Button **Finish from saved answers** ⚠️ | `CO29` `CO39` |
-| Board warning ⚠️ [`X03`](000-everywhere.md) | {chat}: council stuck closing. Button **Finish from saved answers** ⚠️ | `CO39` [`X03`](000-everywhere.md) |
+| No answer written ⚠️ [`X03`](000-everywhere.md) | The master's turn has ended and the council's result was not recorded. Nothing will be sent again. Button **Finish with saved replies** ⚠️ | `CO29` `CO39` |
+| Board warning ⚠️ [`X03`](000-everywhere.md) | {chat}: council could not finish closing. Button **Finish with saved replies** ⚠️ | `CO39` [`X03`](000-everywhere.md) |
 | Stopped on the Board ✅ | Council "{label}" was stopped on the Board. Nothing new starts, and the answers already in are kept. | `CO38` |
 | Follow-up after the seats expired ✅ | Council "{label}": its seats were removed {hours} hours after it completed, so they cannot be asked more. A fresh council can start from its saved question and answers. | `CO40` |
 
@@ -154,11 +154,11 @@ its attempt was interrupted after it started · it is not shown that its process
 |---|---|---|---|
 | Default council | The seats a council gets when the chat names none: one row per seat, with its setup, machine and angle. | none: 3 seats of the person's own default agent setup | each person, Board Settings |
 | Named councils | Saved seat lists a person asks for by name. | none | each person, Board Settings |
-| Council round check | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
-| Silent worker notice | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
-| Long attempt notice | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
-| Seat keep time | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
-| Most seats per council ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
+| Check in after | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
+| Quiet worker alert | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
+| Long attempt alert | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
+| Keep council seats for | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
+| Maximum seats ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
 | Default seats ⚠️ | How many seats of the person's own default agent setup sit when they have no default council (`CO07`). | 3 | each person, Board |
 
 ## Acceptance tests
@@ -171,7 +171,7 @@ The build turns each of these into an automated test.
 - Ask for a debate, then keep chatting: the chat answers you while the status message changes.
 - Start a council, then archive its chat. The seats stop, and the Workers page shows them stopped.
 - Start a council, put the chat's machine to sleep, and press **Stop** on the council on the Board. The seats stop, and the chat has a line that says the council was stopped on the Board.
-- Let every seat answer, then end the chat's turn without an answer. Press **Finish from saved answers**: the one answer appears in the chat, and no seat ran again.
+- Let every seat answer, then end the chat's turn without an answer. Press **Finish with saved replies**: the one answer appears in the chat, and no seat ran again.
 - Ask a follow-up 25 hours after a council completed. The chat says the seats expired and offers a fresh council. Say yes: it starts with the saved question and answers.
 - Correct the question while the chat is in a turn: the chat acts on it at its next turn.
 - Ask for a council in a Telegram chat: a status message appears, and one answer comes at the end.

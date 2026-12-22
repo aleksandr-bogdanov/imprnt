@@ -1,5 +1,5 @@
 {
   "type": "error",
   "code": "unavailable",
-  "said": "Cannot show this now: the Hub's database is not answering"
+  "said": "Unavailable: Hub database is not responding"
 }

@@ -404,24 +404,24 @@ test("[IH04][SR04][X35] helper refusals name the cause and next step in one cata
   hub.bun = join(t.root, "gone/bun");
   const runtime = join(t.bin, "bun");
   rmSync(runtime);
-  await expectRefusal("Bun command", "Install Bun again");
+  await expectRefusal("runtime needed for Hub services", "Reinstall it, then set up the Hub services again");
   symlinkSync(bun, runtime);
   hub.bun = bun;
   const cli = hub.cli;
   hub.cli = join(t.root, "../outside/cli.ts");
-  await expectRefusal("outside this Hub's install", "uninstall the Hub and install it again with an administrator");
+  await expectRefusal("outside this Hub's folder", "ask an administrator to reinstall the Hub");
   hub.cli = cli;
   chmodSync(helper, 0o777);
-  await expectRefusal("unsafe ownership or permissions", "restore safe ownership and permissions, then retry");
+  await expectRefusal("unsafe ownership or permissions", "Ask an administrator to fix them, then try again");
   chmodSync(helper, 0o755);
   const target = join(fake.daemons, `${labelOf("chats")}.plist`);
   const good = readFileSync(target, "utf8");
   writeFileSync(target, good.replace("</dict>\n</plist>", "<key>GroupName</key><string>wheel</string></dict>\n</plist>"));
-  await expectRefusal("permitted settings", "uninstall the Hub, then install it again with an administrator");
+  await expectRefusal("allowed settings", "uninstall and reinstall the Hub as an administrator");
   writeFileSync(target, good);
   fake.set({ ...fake.state(), failures: { enable: { code: 1, err: "Access denied" } } });
-  await expectRefusal("service manager refused", "with an administrator, then retry");
-  await expect(services.removeProgram("imprnt.hub.foreign")).rejects.toThrow("outside the Mac helper's permitted Hub services. Ask an administrator to remove it.");
+  await expectRefusal("service manager refused", "Ask an administrator to reinstall the Hub's services, then try again");
+  await expect(services.removeProgram("imprnt.hub.foreign")).rejects.toThrow("this service is not managed by the Hub. Ask an administrator to remove it.");
 }, 60_000);
 
 test("[IH34] a registered Mac service boots through its stable Bun link after Homebrew cleanup", async () => {
@@ -454,7 +454,7 @@ test("[IH04][X35] a missing helper during stop names the service change, not uni
   try { await services.stop("chats"); } catch (e) { error = e; }
   expect(error).toBeInstanceOf(HubError);
   expect((error as HubError).code).toBe("SERVICE_HELPER_MISSING");
-  expect((error as HubError).message).toContain("Run the Hub's services install with an administrator, then retry the service change");
+  expect((error as HubError).message).toContain("Ask an administrator to reinstall the Hub's services, then try again");
   expect((error as HubError).message.toLowerCase()).not.toContain("uninstall");
   expect(fake.state()).toEqual(before);
 }, 60_000);
@@ -466,14 +466,14 @@ test("[IH04][X35] a moved npm install names uninstall then install and that reco
   mkdirSync(moved);
   hub.cli = join(moved, "cli.ts");
   writeFileSync(hub.cli, "setInterval(() => {}, 1000);");
-  await expect(services.register!("chats")).rejects.toThrow("uninstall the Hub and install it again with an administrator");
+  await expect(services.register!("chats")).rejects.toThrow("ask an administrator to reinstall the Hub");
   // In production the package's launcher moves too, producing SERVICE_DEFINITION rather than SERVICE_PATH.
   const definitionFailure = managerServices({ platform: "darwin", home: t.home, hub, programs: t.programs, clock: t.clock,
     daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers });
   const target = join(fake.daemons, `${labelOf("chats")}.plist`);
   const old = readFileSync(target, "utf8");
   writeFileSync(target, old.replace(join(import.meta.dir, "service-run.ts"), join(moved, "service-run.ts")));
-  await expect(definitionFailure.register!("chats")).rejects.toThrow("uninstall the Hub, then install it again with an administrator");
+  await expect(definitionFailure.register!("chats")).rejects.toThrow("uninstall and reinstall the Hub as an administrator");
   writeFileSync(target, old);
   await uninstallHub(services, { home: t.home, programs: t.programs, clock: t.clock, platform: "darwin" });
   expect(existsSync(helper)).toBe(false);
@@ -493,7 +493,7 @@ test("[IH04][SR11][X35] a Mac sudo refusal names the administrator install, and 
     const e = error as ServiceError;
     expect(e.said.key).toBe("repairCauseHelperRefused");
     expect(isGap(e.said.key)).toBe(true);
-    expect(e.message).toContain("Run the Hub's services install with an administrator, then retry.");
+    expect(e.message).toContain("Ask an administrator to reinstall the Hub's services, then try again.");
     expect(e.message).not.toContain("sudo");
   };
   await refused(services.stop("chats"));
@@ -553,7 +553,7 @@ test("[IH04][X35] a sudo refusal puts back only the rule, keeping the helper and
   // The administrator's services install runs from a shell whose npm put the Hub in another folder.
   const moved = managerServices({ platform: "darwin", home: t.home, hub: { ...hub, cli: movedInstall(hub) }, programs: t.programs, clock: t.clock,
     daemonDirectory: fake.daemons, sudoersDirectory: fake.sudoers });
-  await expect(moved.register!("chats")).rejects.toThrow("uninstall the Hub and install it again with an administrator");
+  await expect(moved.register!("chats")).rejects.toThrow("ask an administrator to reinstall the Hub");
   expect(readFileSync(helper, "utf8")).toBe(pinned);
   expect(readdirSync(fake.sudoers)).toEqual([macHelperName(t.home, process.getuid!())]);
   // The step that line names works: uninstall without a password, then install from the new folder.
@@ -671,7 +671,7 @@ for (const moved of ["install folder", "launcher"] as const) test(`[IH04][X35] a
   }
   fake.set({ ...fake.state(), noTerminal: true });
   // Replacing an old definition still needs the whole of it, so install says to uninstall first.
-  await expect(fresh.register!("chats")).rejects.toThrow(moved === "launcher" ? "uninstall the Hub, then install it again" : "uninstall the Hub and install it again");
+  await expect(fresh.register!("chats")).rejects.toThrow(moved === "launcher" ? "uninstall and reinstall the Hub as an administrator" : "ask an administrator to reinstall the Hub");
   for (const s of [fresh, services]) await s.stop("chats");
   expect(await services.running("chats")).toBe(false);
   await uninstallHub(fresh, { home: t.home, programs: t.programs, clock: t.clock, platform: "darwin" });
