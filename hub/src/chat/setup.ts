@@ -3,7 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
-import { effortNamed, ENGINE_NAMES, findPreset, modelFor, presetFor, presetId, presetName, type Agents, type Engine, type Preset } from "../engines/presets.ts";
+import { ENGINE_NAMES, findPreset, modelFor, presetFor, presetId, presetName, type Agents, type Engine, type Preset } from "../engines/presets.ts";
 import type { Home } from "../home.ts";
 import { line, type Line } from "../text/catalog.ts";
 
@@ -11,7 +11,7 @@ import { line, type Line } from "../text/catalog.ts";
 // no model, effort or compaction of its own (EN03). The engine it was approved on is kept with the chat, and a setup
 // that names another engine since waits.
 
-/** The preset a chat runs and its ID, which the turn records (EN04 EN05); `base` is the same preset, as callers that ran a chat's own effort on it once named it. */
+/** The preset a chat runs and its ID, which the turn records (EN04 EN05); for a chat `base` and `preset` are the same preset. */
 export interface Setup { id: string; base: Preset; preset: Preset; model: string }
 
 const whole = (p: Preset): Setup => ({ id: presetId(p), base: p, preset: p, model: p.model });
@@ -32,14 +32,13 @@ export function setupOf(a: Agents, chat: { person: number; preset: string | null
 
 /**
  * The setup a worker or a council seat runs: its preset with the model it picked from those the preset offers (EN26),
- * and the effort a worker kept from its chat when chats had one of their own; null once either is gone (EN12).
+ * at the preset's own effort; null once either is gone (EN12).
  */
-export function helperSetup(a: Agents, w: { person: number; preset: string | null; model: string | null; effort?: string | null }): Setup | null {
+export function helperSetup(a: Agents, w: { person: number; preset: string | null; model: string | null }): Setup | null {
   const own = setupOf(a, w);
   const model = own ? modelFor(own.base, w.model ?? undefined) : null;
   if (!own || model === null) return null;
-  const preset = w.effort && effortNamed(own.base.engine, w.effort) ? { ...own.base, effort: w.effort } : own.base;
-  return { id: presetId(preset), base: own.base, preset, model };
+  return { ...own, model };
 }
 
 /** The active fallback is the setup offered and changed at every request entry point (EN15 EN32). */

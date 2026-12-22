@@ -109,7 +109,8 @@ export const UNUSED_DAYS = 30;
 export async function unusedPresets(sql: SQL, a: Agents, now: Date): Promise<Finding[]> {
   const since = new Date(now.getTime() - UNUSED_DAYS * 86_400_000);
   const used = new Set((await sql`select distinct preset_id from turns where chat is not null and at > ${since}` as { preset_id: string }[]).map((r) => r.preset_id));
-  return a.presets.filter((p) => !used.has(presetId(p)) && !(p.madeAt !== undefined && new Date(p.madeAt) > since))
+  // A preset with no time it was made is not judged: the Hub stamps one on every preset as it starts (EN36).
+  return a.presets.filter((p) => !used.has(presetId(p)) && p.madeAt !== undefined && new Date(p.madeAt) <= since)
     .map((p) => ({ kind: "preset-unused", subject: presetId(p), what: { key: "presetUnusedWhat", slots: { preset: presetName(p), days: UNUSED_DAYS } }, todo: { key: "presetUnusedTodo" }, facts: [] }));
 }
 

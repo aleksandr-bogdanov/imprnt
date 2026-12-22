@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "advanced",
-    "version": "5d6c4cd7a373f824",
+    "version": "7ab2108153119e4b",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:advanced:checks",
         "title": "Health checks and logs",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "checkEvery",
@@ -90,7 +90,7 @@
               "checks"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -98,9 +98,9 @@
       },
       {
         "id": "settings:advanced:card",
-        "title": "Status card",
+        "title": "Progress display",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "editPace",
@@ -146,7 +146,7 @@
               "card"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -156,7 +156,7 @@
         "id": "settings:advanced:history",
         "title": "Chat history",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "historyHours",
@@ -247,7 +247,7 @@
               "history"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -257,7 +257,7 @@
         "id": "settings:advanced:voice",
         "title": "Voice messages",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "recognizerModel",
@@ -331,7 +331,7 @@
               "voice"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -341,7 +341,7 @@
         "id": "settings:advanced:reading",
         "title": "Reading messages",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "fileWait",
@@ -477,7 +477,7 @@
               "reading"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -487,7 +487,7 @@
         "id": "settings:advanced:cutoff",
         "title": "Incomplete replies",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -533,7 +533,7 @@
               "cutoff"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -543,7 +543,7 @@
         "id": "settings:advanced:providers",
         "title": "Providers",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "providerRetry",
@@ -634,7 +634,7 @@
               "providers"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -644,7 +644,7 @@
         "id": "settings:advanced:workers",
         "title": "Workers and councils",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -750,7 +750,7 @@
               "workers"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -760,7 +760,7 @@
         "id": "settings:advanced:between",
         "title": "Messages between chats",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "hopLimit",
@@ -821,7 +821,7 @@
               "between"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -831,7 +831,7 @@
         "id": "settings:advanced:sync",
         "title": "Vault sync",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "syncInterval",
@@ -907,7 +907,7 @@
               "sync"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -917,7 +917,7 @@
         "id": "settings:advanced:joining",
         "title": "Machines",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -978,7 +978,7 @@
               "joining"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -988,7 +988,7 @@
         "id": "settings:advanced:repair",
         "title": "Auto-repair",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "repairTries",
@@ -1092,7 +1092,7 @@
               "repair"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"
@@ -1102,7 +1102,7 @@
         "id": "settings:advanced:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "5d6c4cd7a373f824",
+        "version": "7ab2108153119e4b",
         "inputs": [
           {
             "id": "dashboards",
@@ -1189,7 +1189,7 @@
               "dashboards"
             ],
             "version": [
-              "5d6c4cd7a373f824"
+              "7ab2108153119e4b"
             ]
           },
           "style": "default"

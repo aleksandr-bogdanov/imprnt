@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { compactionText, copyOf, effortNamed, findPreset, parseCompaction, presetId, type Agents, type Preset } from "../engines/presets.ts";
+import { compactionText, copyOf, DEFAULT_AGENTS, effortNamed, findPreset, parseCompaction, presetId, type Agents, type Preset } from "../engines/presets.ts";
 import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
 import { line } from "../text/catalog.ts";
 import { request } from "./lifecycle.ts";
@@ -91,7 +91,9 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
       const { model, ...own } = s;
       return [person, { ...own, preset: whole(base, { model }) }];
     }));
-    a = { ...a, people, presets: a.presets.map((p) => (p.madeAt === undefined ? { ...p, madeAt: made } : p)) };
+    // The shipped default presets stay out of the settings file, which holds only what a person set.
+    const shipped = JSON.stringify(a.presets) === JSON.stringify(DEFAULT_AGENTS().presets);
+    a = { ...a, people, presets: shipped ? a.presets : a.presets.map((p) => (p.madeAt === undefined ? { ...p, madeAt: made } : p)) };
     if (JSON.stringify(a) !== JSON.stringify(read.agents) && !saveAgents(settingsFile, read.version, () => ({ agents: a, said: line("settingsSaved") })).ok) return;
     for (const m of moves) {
       await tx`update chats set preset = ${m.to}, model = null, effort = null, compaction = null,

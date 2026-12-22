@@ -4,6 +4,7 @@ import { doneAll } from "../../test-home.ts";
 import { presetId } from "../../engines/presets.ts";
 import { readSettings } from "../../settings/settings.ts";
 import { testBoard } from "../test-board.ts";
+import { line } from "../../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
@@ -60,8 +61,9 @@ test("[EN04][EN27] a setup's Edit changes its name and context size and keeps it
   const page = await b.get("/settings/agents");
   expect(page.html).toContain(`id="setup-${id}"`);
   const row = page.html.slice(page.html.indexOf(`id="setup-${id}"`));
-  expect(row.slice(0, row.indexOf("</li>"))).not.toContain(`action="/presets/remove"`);
-  expect(row.slice(0, row.indexOf("</li>"))).toContain("Make another preset the household default before removing this one");
+  // Remove is on its card too; pressed, it says what comes first (EN27).
+  expect(row.slice(0, row.indexOf("</li>"))).toContain(`action="/presets/remove"`);
+  expect((await b.post("/presets/remove", { version: before.version, preset: id })).text).toContain(line("removeDefault"));
   const edited = await b.post("/presets/edit", { version: before.version, preset: id, description: "Everyday", room: "64,000" });
   expect(edited.text).toContain("Saved");
   const after = readSettings(h.t.home.settings);
@@ -120,7 +122,9 @@ test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the w
   const count = Number((await h.sql`select count(*)::int as n from chats where person = ${mara.id} and state = 'open'`)[0].n);
   const page = await b.get("/settings/agents");
   const card = page.html.slice(page.html.indexOf(`id="setup-${id}"`)).split("</li>")[0]!;
-  expect(card).not.toContain("<datalist");
+  // The model is picked from the list, never typed: the card's one typed list is its compaction's.
+  expect(card.match(/<datalist/g)).toHaveLength(1);
+  expect(card).toMatch(/<datalist id="[^"]*compactions/);
   expect(card.indexOf(`<optgroup label="Acme">`)).toBeLessThan(card.indexOf(`<optgroup label="Vendor">`));
   expect(card).toContain(`<option value="vendor/flash" data-words="Flash 1" data-efforts="default low max" data-price="$0.05 in · $0.48 out per 1M tokens" selected>Flash 1</option>`);
   expect(card).toMatch(/<select id="effort-\d" name="effort"[^>]*><option value="default">Engine default<\/option><option value="low" selected>low<\/option><option value="max">max<\/option><\/select>/);

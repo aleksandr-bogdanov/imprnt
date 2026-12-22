@@ -519,7 +519,7 @@ test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question th
   let q: any;
   expect(await until(h, async () => !!(q = (await h.sql`select * from questions where kind = 'setup-change' and platform_id is not null`)[0]))).toBe(true);
   // No preset runs sonnet: one Approve makes the copy and switches to it (EN34).
-  expect(questionPost(h, q.platform_id)).toMatchObject({ text: "Make the agent setup Claude Code opus (sonnet) and switch Budget to it?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
+  expect(questionPost(h, q.platform_id)).toMatchObject({ text: "Create preset Claude Code opus (sonnet) and switch Budget to it?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
   // Unanswered, it holds nothing: no change is asked, and the next message is answered on opus.
   expect(await h.sql`select 1 from requests where kind = 'change'`).toEqual([]);
   expect((await chatNamed(h, "Budget"))!.changing).toBe(false);
@@ -529,7 +529,7 @@ test("[EN15][EN34][AP13][AP14][AP16] a change asked in the chat is a question th
   expect(h.t.engines.calls().at(-1)!.args.join(" ")).toContain("--model opus");
   // A newer choice in the chat replaces the open question: the same message, edited.
   expect((await tool(ctx, "chat_change", { effort: "max" })).refused).toBe(false);
-  expect(await until(h, () => questionPost(h, q.platform_id).text === "Make the agent setup Claude Code opus (max effort) and switch Budget to it?")).toBe(true);
+  expect(await until(h, () => questionPost(h, q.platform_id).text === "Create preset Claude Code opus (max effort) and switch Budget to it?")).toBe(true);
   expect((await h.sql`select id, version from questions where kind = 'setup-change'`).map((r: any) => [Number(r.id), r.version])).toEqual([[Number(q.id), 2]]);
   // Withdraw: nothing changes.
   await press(h, "setup-change", "❌ Withdraw");

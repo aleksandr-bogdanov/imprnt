@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "77dca4659cc649df",
+    "version": "94b0296ace39ee1b",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:between",
         "title": "Agent activity",
         "apply": true,
-        "version": "77dca4659cc649df",
+        "version": "94b0296ace39ee1b",
         "inputs": [
           {
             "id": "keptRunning",
@@ -52,7 +52,7 @@
               "between"
             ],
             "version": [
-              "77dca4659cc649df"
+              "94b0296ace39ee1b"
             ]
           },
           "style": "default"
@@ -60,9 +60,9 @@
       },
       {
         "id": "settings:chats:card",
-        "title": "Status card",
+        "title": "Progress display",
         "apply": true,
-        "version": "77dca4659cc649df",
+        "version": "94b0296ace39ee1b",
         "inputs": [
           {
             "id": "whileWorking",
@@ -160,7 +160,7 @@
               "card"
             ],
             "version": [
-              "77dca4659cc649df"
+              "94b0296ace39ee1b"
             ]
           },
           "style": "default"
@@ -170,7 +170,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "77dca4659cc649df",
+        "version": "94b0296ace39ee1b",
         "inputs": [
           {
             "id": "compaction",
@@ -223,7 +223,7 @@
               "history"
             ],
             "version": [
-              "77dca4659cc649df"
+              "94b0296ace39ee1b"
             ]
           },
           "style": "default"
@@ -233,7 +233,7 @@
         "id": "settings:chats:voice",
         "title": "Voice messages and photos",
         "apply": true,
-        "version": "77dca4659cc649df",
+        "version": "94b0296ace39ee1b",
         "inputs": [
           {
             "id": "recognizer",
@@ -316,7 +316,7 @@
               "voice"
             ],
             "version": [
-              "77dca4659cc649df"
+              "94b0296ace39ee1b"
             ]
           },
           "style": "default"
@@ -326,7 +326,7 @@
         "id": "settings:chats:harvest",
         "title": "Harvest",
         "apply": true,
-        "version": "77dca4659cc649df",
+        "version": "94b0296ace39ee1b",
         "inputs": [
           {
             "id": "harvestTime",
@@ -399,7 +399,7 @@
               "harvest"
             ],
             "version": [
-              "77dca4659cc649df"
+              "94b0296ace39ee1b"
             ]
           },
           "style": "default"

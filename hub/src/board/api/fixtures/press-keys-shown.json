@@ -256,9 +256,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-21T04:48:29.924Z",
+        "setAt": "2026-12-22T19:02:30.666Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:48 by setup",
+        "setLine": "Set 22 Dec 2026 at 20:02 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -289,9 +289,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-21T04:48:30.910Z",
+        "setAt": "2026-12-22T19:02:32.852Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:48 by setup",
+        "setLine": "Set 22 Dec 2026 at 20:02 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -317,7 +317,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "Claude subscription account",
+        "title": "Claude plan account",
         "where": "Everyone · on mac",
         "owner": "Everyone",
         "holder": "mac",
@@ -343,7 +343,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "Claude subscription account",
+        "title": "Claude plan account",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
@@ -369,7 +369,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "ChatGPT subscription account",
+        "title": "ChatGPT plan account",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
@@ -390,7 +390,7 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "ChatGPT subscription account",
+        "title": "ChatGPT plan account",
         "where": "Robin · on mac",
         "owner": "Robin",
         "holder": "mac",
@@ -482,7 +482,7 @@
           "person": "everyone",
           "machines": [],
           "provider": "claude-code",
-          "line": "Claude Code: everyone, on every machine",
+          "line": "Claude Code: everyone on all machines",
           "remove": {
             "id": "remove",
             "type": "press",
@@ -490,7 +490,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "7ab2108153119e4b"
               ],
               "person-label-1": [
                 "Sam"
@@ -525,7 +525,7 @@
             "mac"
           ],
           "provider": "codex",
-          "line": "Codex: Robin, on mac",
+          "line": "Codex: Robin on mac",
           "remove": {
             "id": "remove",
             "type": "press",
@@ -533,7 +533,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "d910f8fe450b116f"
+                "7ab2108153119e4b"
               ],
               "person-label-1": [
                 "Sam"
@@ -631,7 +631,7 @@
           "path": "/presets/login",
           "fields": {
             "version": [
-              "d910f8fe450b116f"
+              "7ab2108153119e4b"
             ],
             "person-label-1": [
               "Sam"

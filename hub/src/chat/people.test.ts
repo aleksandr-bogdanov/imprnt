@@ -213,7 +213,7 @@ test("[EN12][CH58] each General's setup is approved as it is made, like any chat
   const sql = connect(t.home, machineLogin(t.machine), undefined, 1);
   onDone(() => sql.close());
   const general = (await sql`select * from chats where general`)[0];
-  expect({ preset: general.preset, model: general.model, engine: general.engine }).toEqual({ preset: presetId(OPUS), model: "opus", engine: "claude-code" });
+  expect({ preset: general.preset, engine: general.engine }).toEqual({ preset: presetId(OPUS), engine: "claude-code" });
   const agents = { presets: [OPUS, sonnet], household: presetId(sonnet), people: {} } as never;
   expect(setupOf(agents, general)!.model).toBe("opus");
 }, SLOW);

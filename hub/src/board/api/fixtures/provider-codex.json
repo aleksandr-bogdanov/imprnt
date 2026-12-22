@@ -5,13 +5,13 @@
     "path": "/providers/codex",
     "zoneLine": "Times in Europe/Berlin",
     "usageTitle": "Daily usage",
-    "title": "ChatGPT subscription",
+    "title": "ChatGPT plan",
     "complete": true,
     "id": "codex",
     "provider": "codex",
     "engine": "codex",
     "key": null,
-    "name": "ChatGPT subscription",
+    "name": "ChatGPT plan",
     "usage": {
       "kind": "plan",
       "windows": [
@@ -71,7 +71,7 @@
         "machine": "pi",
         "login": "household",
         "state": "ok",
-        "line": "Signed in, checked 12 Dec 2026 at 19:28 · Account unknown",
+        "line": "Signed in, checked 12 Dec 2026 at 19:28 · Unknown account",
         "controls": [
           {
             "id": "login",
@@ -124,7 +124,7 @@
         "tokens": 22600,
         "cost": 0.0335,
         "plan": true,
-        "line": "2026-12-11: 1 turns, 22,600 tokens, 0.03 dollars at API prices"
+        "line": "2026-12-11: 1 turns, 22,600 tokens, 0.03 dollars at standard API rates"
       },
       {
         "day": "2026-12-10",
@@ -132,7 +132,7 @@
         "tokens": 11211,
         "cost": 0.01879125,
         "plan": true,
-        "line": "2026-12-10: 1 turns, 11,211 tokens, 0.02 dollars at API prices"
+        "line": "2026-12-10: 1 turns, 11,211 tokens, 0.02 dollars at standard API rates"
       },
       {
         "day": "2026-12-09",
@@ -140,7 +140,7 @@
         "tokens": 11067,
         "cost": 0.01799875,
         "plan": true,
-        "line": "2026-12-09: 1 turns, 11,067 tokens, 0.02 dollars at API prices"
+        "line": "2026-12-09: 1 turns, 11,067 tokens, 0.02 dollars at standard API rates"
       },
       {
         "day": "2026-10-03",
@@ -148,7 +148,7 @@
         "tokens": 10950,
         "cost": 0.0184475,
         "plan": true,
-        "line": "2026-10-03: 1 turns, 10,950 tokens, 0.02 dollars at API prices"
+        "line": "2026-10-03: 1 turns, 10,950 tokens, 0.02 dollars at standard API rates"
       }
     ]
   }

@@ -176,7 +176,7 @@
       "id": "settings",
       "title": "Backup settings",
       "apply": true,
-      "version": "5d6c4cd7a373f824",
+      "version": "7ab2108153119e4b",
       "inputs": [
         {
           "id": "backupTime",
@@ -330,7 +330,7 @@
         "path": "/backup/settings",
         "fields": {
           "version": [
-            "5d6c4cd7a373f824"
+            "7ab2108153119e4b"
           ]
         },
         "style": "default"
@@ -343,7 +343,7 @@
       "copies": [
         {
           "id": 4,
-          "line": "pi: chats, daily copy of 11 Dec 2026 at 04:40",
+          "line": "pi: chats, daily backup from 11 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "chats",
@@ -353,7 +353,7 @@
         },
         {
           "id": 3,
-          "line": "pi: notes, daily copy of 11 Dec 2026 at 04:40",
+          "line": "pi: notes, daily backup from 11 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "notes",
@@ -363,7 +363,7 @@
         },
         {
           "id": 8,
-          "line": "mac: chats, daily copy of 10 Dec 2026 at 04:40",
+          "line": "mac: chats, daily backup from 10 Dec 2026 at 04:40",
           "machine": "mac",
           "machineName": "mac",
           "archive": "chats",
@@ -373,7 +373,7 @@
         },
         {
           "id": 7,
-          "line": "mac: notes, daily copy of 10 Dec 2026 at 04:40",
+          "line": "mac: notes, daily backup from 10 Dec 2026 at 04:40",
           "machine": "mac",
           "machineName": "mac",
           "archive": "notes",
@@ -383,7 +383,7 @@
         },
         {
           "id": 2,
-          "line": "pi: chats, daily copy of 10 Dec 2026 at 04:40",
+          "line": "pi: chats, daily backup from 10 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "chats",
@@ -393,7 +393,7 @@
         },
         {
           "id": 1,
-          "line": "pi: notes, daily copy of 10 Dec 2026 at 04:40",
+          "line": "pi: notes, daily backup from 10 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "notes",
@@ -403,7 +403,7 @@
         },
         {
           "id": 10,
-          "line": "mac: chats, full copy of 6 Dec 2026 at 04:40",
+          "line": "mac: chats, full backup from 6 Dec 2026 at 04:40",
           "machine": "mac",
           "machineName": "mac",
           "archive": "chats",
@@ -413,7 +413,7 @@
         },
         {
           "id": 9,
-          "line": "mac: notes, full copy of 6 Dec 2026 at 04:40",
+          "line": "mac: notes, full backup from 6 Dec 2026 at 04:40",
           "machine": "mac",
           "machineName": "mac",
           "archive": "notes",
@@ -423,7 +423,7 @@
         },
         {
           "id": 6,
-          "line": "pi: chats, full copy of 6 Dec 2026 at 04:40",
+          "line": "pi: chats, full backup from 6 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "chats",
@@ -433,7 +433,7 @@
         },
         {
           "id": 5,
-          "line": "pi: notes, full copy of 6 Dec 2026 at 04:40",
+          "line": "pi: notes, full backup from 6 Dec 2026 at 04:40",
           "machine": "pi",
           "machineName": "pi",
           "archive": "notes",

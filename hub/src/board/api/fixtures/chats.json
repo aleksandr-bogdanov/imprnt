@@ -160,7 +160,7 @@
       },
       {
         "id": "open",
-        "title": "Open",
+        "title": "Active",
         "rows": [
           {
             "id": "chat:1",

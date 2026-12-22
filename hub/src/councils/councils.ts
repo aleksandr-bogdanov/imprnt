@@ -712,7 +712,7 @@ export async function councilsTick(d: CouncilDeps): Promise<void> {
       // A seat that waits for its plan window has not failed; the person may still choose (CO26).
       const held: WorkerRow[] = [];
       for (const w of fresh.filter((x) => x.state === "waiting" && x.asked === null)) {
-        const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
+        const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model });
         if (!own) continue;
         const person = String(w.asker ?? chat.person);
         const mine = withLogin(a, own, own, person);

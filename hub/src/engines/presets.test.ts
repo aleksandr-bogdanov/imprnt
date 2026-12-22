@@ -356,7 +356,7 @@ test("[EN25][EN21] effort lists are kept per engine version: a machine on a newe
   const b = await testBoard(h.t);
   const ultra: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "ultra", pays: "plan" };
   const ask = async () => b.post("/presets/add", { engine: "claude-code", model: "opus", provider: "anthropic", effort: "ultra", pays: "plan", version: readSettings(h.t.home.settings).version });
-  const refused = "Not added: its engine does not take the effort ultra for model opus. It takes low, medium, high, xhigh, max";
+  const refused = String(line("presetNotAdded", { reason: "its engine does not take the effort ultra for model opus. It takes low, medium, high, xhigh, max" }));
   expect((await ask()).text).toContain(refused);
   // A check that reads the same version keeps reading its list.
   await check("2026-12-06T10:05:00Z");
@@ -740,7 +740,7 @@ test("[EN35] a preset no chat has run a turn on for 30 days is named on Status f
   expect(raised).toHaveLength(1);
   expect(raised[0]).toContain(presetId(spare));
   const status = (await (await testBoard(h.t)).get("/")).html;
-  const info = status.slice(status.indexOf("for your information"));
+  const info = status.slice(status.indexOf("st-info"));
   expect(info).toContain(`Spare: <span class="st-value">unused for 30 days</span>`);
   expect(info).toContain(line("presetUnusedTodo"));
   expect(status).not.toContain("Young: ");

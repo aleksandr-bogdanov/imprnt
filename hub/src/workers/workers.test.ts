@@ -717,22 +717,22 @@ test("[WK13] a fresh conversation's history keeps each worker's report as its wo
   expect(of("Booked the table.")).toContain(warning);
 }, SLOW);
 
-test("[EN25][WK26] a worker on its chat's own effort that Claude Code ignores ends with what Claude Code takes and sends the person to the chat's own effort", async () => {
+test("[EN25][WK26] a worker on its chat's preset, whose effort Claude Code ignores, ends with what Claude Code takes and sends the person to the preset's effort", async () => {
   const { chooseSetup } = await import("./workers.ts");
   const { h, mara } = await household();
-  setting(h, { presets: [OPUS] });
+  const turbo = { ...OPUS, effort: "turbo" };
+  setting(h, { presets: [OPUS, turbo] });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  // The chat's own effort, chosen on its page; the worker names no preset, so it runs on the chat's.
-  await h.sql`update chats set preset = ${presetId(OPUS)}, model = ${OPUS.model}, effort = 'turbo' where id = ${recipes.id}`;
+  // The worker names no preset, so it runs on the chat's.
+  await h.sql`update chats set preset = ${presetId(turbo)} where id = ${recipes.id}`;
   const chat = (await h.sql`select * from chats where id = ${recipes.id}`)[0];
   const chosen = await chooseSetup(h.sql, readSettings(h.t.home.settings).agents, chat, {}, h.t.machine, h.t.clock.now());
-  expect(chosen).toMatchObject({ effort: "turbo" });
+  expect(chosen).toMatchObject({ preset: presetId(turbo) });
   h.script({ steps: [{ text: "Done on the default effort." }] });
   await h.sql.begin((tx) => addWorker(tx, chat, "Check", chosen as never, mara.id, h.t.clock.now(), { chain: null, hop: 0 }, { hopLimit: 5, chainLimit: 5 }));
   expect(await until(h, async () => (await workers(h)).every(w => w.state === "failed" && w.reported), 30)).toBe(true);
   const [{ text }] = await h.sql`select text from messages where kind = 'worker' and chat = ${recipes.id}`;
-  expect(text).toContain(`its engine does not take the effort turbo for model ${OPUS.model}. It takes low, medium, high, xhigh, max. Change how hard this chat thinks on its Board page`);
-  expect(text).not.toContain("Change the setup's effort");
+  expect(text).toContain(String(line("workerEffortRepair", { cause: `its engine does not take the effort turbo for model ${OPUS.model}. It takes low, medium, high, xhigh, max` })));
   expect(text).not.toContain("Done on the default effort.");
 }, SLOW);
 

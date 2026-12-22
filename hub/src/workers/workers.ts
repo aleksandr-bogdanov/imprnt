@@ -347,7 +347,7 @@ async function start(d: WorkerDeps, w: WorkerRow): Promise<void> {
   if (!chat) return;
   const ends: EndDeps = { ...d, work: d.turn.work, signal: d.ending };
   // The setup it was started on, never another by itself: one gone from the settings fails it (WK26 EN12).
-  const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
+  const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model });
   if (!own) return void await end(ends, w, { state: "failed", report: failedReport(w.name, line("workerWhyEngine")), reason: line("workerWhyEngine") }, null);
   // A seat runs on the logins and the fallback of the person who asked for its council, in whoever's chat (CO07 X43).
   const person = String(w.council !== null && w.asker !== null ? w.asker : chat.person);
@@ -463,12 +463,11 @@ async function run(d: WorkerDeps, w: WorkerRow, chat: ChatRow, runOn: Admitted, 
 
 /**
  * Keep the engine's exact cause for council readers, and tell the requesting chat what the engine takes and where the
- * refused effort was chosen: the chat's own effort, which a worker with no setup named runs on, or the setup's (WK26).
+ * refused effort was chosen: the effort of the preset it ran on (WK26).
  */
 async function effortEnding(sql: SQL, machine: string, w: Pick<WorkerRow, "name">, runOn: Admitted): Promise<Ending> {
   const cause = line("turnEffort", { effort: runOn.preset.effort, model: runOn.model });
-  const where = runOn.preset.effort === runOn.base.effort ? "workerEffortRepair" : "workerEffortChatRepair";
-  return { state: "failed", reason: cause, report: failedReport(w.name, line(where, { cause: await effortCause(sql, runOn.preset, runOn.model, machine) })) };
+  return { state: "failed", reason: cause, report: failedReport(w.name, line("workerEffortRepair", { cause: await effortCause(sql, runOn.preset, runOn.model, machine) })) };
 }
 
 /** What a worker's run comes to: its result, back to waiting on a refusal that held it, or why it has no result (WK12 WK20). */
