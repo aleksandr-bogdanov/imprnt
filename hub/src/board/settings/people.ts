@@ -1,6 +1,6 @@
 import { GENERAL_LINES, LINE_TYPES, listed, QUIET } from "../../chat/posts.ts";
 import { councilsForm } from "../../councils/board.ts";
-import { ENGINE_NAMES, modelsOf, presetId, presetName, type Preset } from "../../engines/presets.ts";
+import { ENGINE_NAMES, presetId, presetName, type Preset } from "../../engines/presets.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { esc, t, type Page } from "../html.ts";
 import { toolSettings } from "../../tools/board.ts";
@@ -41,7 +41,7 @@ export function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: s
   const where = machine ? { machine } : {};
   if (s.preset !== undefined && !own) return { text: t(page, "personSetupGone", { person: p.name }), pill: "", own: true, none: true };
   if (own) {
-    const words = s.model ? t(page, "personSetForModel", { person: p.name, model: s.model }) : t(page, "personSetFor", { person: p.name });
+    const words = t(page, "personSetFor", { person: p.name });
     return { text: on(own), pill: `<span class="pill own">${words}</span>`, pillWords: words, own: true, none: false, setup: presetName(own), ...where };
   }
   const h = household(v);
@@ -53,7 +53,7 @@ export function runsOnLine(page: Page, v: SettingsView, p: PersonRow): { text: s
 /** Back to the household default in one press, from the list, keeping the person's machine and fallback; null when the person follows it. */
 export function backToHousehold(v: SettingsView, p: PersonRow): { fields: Record<string, string> } | null {
   const s = v.agents.people[String(p.id)] ?? {};
-  return ownSetup(v, p.id) || s.preset !== undefined ? { fields: { person: String(p.id), from: "list", preset: "", model: "", machine: s.machine ?? "", fallback: s.fallback ?? "" } } : null;
+  return ownSetup(v, p.id) || s.preset !== undefined ? { fields: { person: String(p.id), from: "list", preset: "", machine: s.machine ?? "", fallback: s.fallback ?? "" } } : null;
 }
 
 /** The fields every People form posts beside its own: the settings version, and each person's and setup's name. */
@@ -117,13 +117,11 @@ const group = (id: string, heading: string, inner: string) => `<section class="s
 export interface Pick { value: string; label: string; selected: boolean }
 
 /**
- * Runs on as its form decides it (EN07 EN32 CH06): the setups, the models of the setup in force when it has more than
- * one, the machines when there is a choice, the fallback when something of the person's pays with a plan, each else a
+ * Runs on as its form decides it (EN07 EN32 CH06): the setups, each a whole agent, the machines when there is a choice, the fallback when something of the person's pays with a plan, each else a
  * value kept as it is; and the line that says the chats already running keep their own setup.
  */
 export interface RunsOnData {
   setups: Pick[];
-  model: { picks: Pick[] } | { kept: string };
   machine: { picks: Pick[] } | { kept: string; only: string };
   fallback: { label: string; picks: Pick[] } | { kept: string };
   note?: string;
@@ -138,11 +136,6 @@ export function runsOnData(page: Page, v: SettingsView, p: PersonRow): RunsOnDat
     ...a.presets.map((x) => ({ value: presetId(x), label: esc(presetName(x)), selected: presetId(x) === s.preset })),
     ...(s.preset !== undefined && !own ? [{ value: s.preset, label: t(page, "settingsPreviousSetup"), selected: true }] : [])];
   const current = own ?? h;
-  const models = current ? modelsOf(current) : [];
-  // A select with one possible value is not drawn; its value is a line of text.
-  const model: RunsOnData["model"] = models.length > 1
-    ? { picks: [{ value: "", label: t(page, "personModelSetup", { model: current!.model }), selected: false }, ...models.filter((m) => m !== current!.model).map((m) => ({ value: m, label: esc(m), selected: m === s.model }))] }
-    : { kept: s.model ?? "" };
   const machines = v.machines ?? [];
   const known = machines.some((m) => m.machine === s.machine);
   // Empty follows the household's default machine, which the choice names, so what an unset person gets is plain.
@@ -162,24 +155,22 @@ export function runsOnData(page: Page, v: SettingsView, p: PersonRow): RunsOnDat
   const chats = (p.chats ?? []).length;
   const other = current ? (p.chats ?? []).filter((c) => c.preset !== presetId(current)).length : 0;
   const note = chats ? other ? t(page, other === 1 ? "personChatsOtherOne" : "personChatsOther", { person: p.name, n: other }) : t(page, chats === 1 ? "personChatsKeepOne" : "personChatsKeep", { person: p.name, n: chats }) : undefined;
-  return { setups, model, machine, fallback, ...(note ? { note } : {}) };
+  return { setups, machine, fallback, ...(note ? { note } : {}) };
 }
 
 const options = (picks: Pick[]) => picks.map((x) => `<option value="${esc(x.value)}"${x.selected ? " selected" : ""}>${x.label}</option>`).join("");
 
-/** Runs on: the setup, model, machine and fallback of a person's new chats, saved together (EN07 EN32). */
+/** Runs on: the setup, machine and fallback of a person's new chats, saved together (EN07 EN32). */
 function runsOn(page: Page, v: SettingsView, p: PersonRow): string {
   const id = String(p.id);
   const d = runsOnData(page, v, p);
-  const model = "picks" in d.model ? field(`model-${id}`, t(page, "personModel"), `<select id="model-${id}" name="model">${options(d.model.picks)}</select>`)
-    : `<input type="hidden" name="model" value="${esc(d.model.kept)}">`;
   const machine = "picks" in d.machine ? field(`machine-${id}`, t(page, "personMachine"), `<select id="machine-${id}" name="machine">${options(d.machine.picks)}</select>`)
     : `<input type="hidden" name="machine" value="${esc(d.machine.kept)}"><p class="hint">${d.machine.only}</p>`;
   const fallback = "picks" in d.fallback ? field(`fallback-${id}`, d.fallback.label, `<select id="fallback-${id}" name="fallback">${options(d.fallback.picks)}</select>`)
     : `<input type="hidden" name="fallback" value="${esc(d.fallback.kept)}">`;
   const note = d.note ? `<p class="hint">${d.note}</p>` : "";
   return `<form method="post" action="/presets/person" class="form" data-group>${hiddenOf(v)}<input type="hidden" name="person" value="${esc(id)}">` +
-    field(`preset-${id}`, t(page, "personDefault"), `<select id="preset-${id}" name="preset">${options(d.setups)}</select>`) + model + machine + fallback + note +
+    field(`preset-${id}`, t(page, "personDefault"), `<select id="preset-${id}" name="preset">${options(d.setups)}</select>`) + machine + fallback + note +
     `<div class="actions group-save"><button type="submit" formaction="/presets/person#runs-on" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 

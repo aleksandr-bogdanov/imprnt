@@ -17,7 +17,7 @@ export const WARNING_NAMES = {
   councilStuckBoard: ["councilTitle", "councilStuckValue"], councilNotErasedBoard: ["councilNamedTitle", "councilNotErasedValue"],
   creditWhat: ["keyTitle", "creditValue"], keyRefusedWhat: ["keyTitle", "keyRefusedValue"],
   failingWhat: ["providerTitle", "failingValue"], failingWhatOne: ["providerTitle", "failingOneValue"], planNoticeWhat: ["planTitle", "planNoticeValue"],
-  effortWarning: ["effortTitle", "effortValue"],
+  effortWarning: ["effortTitle", "effortValue"], presetUnusedWhat: ["presetUnusedTitle", "presetUnusedValue"],
   engineOldWhat: ["engineMissingTitle", "engineOldValue"], engineUnreadWhat: ["engineMissingTitle", "engineUnreadValue"],
   programMissingWhat: ["programTitle", "programMissingValue"], programUnreadWhat: ["programTitle", "programUnreadValue"], programOldWhat: ["programTitle", "programOldValue"],
   grafanaNoDocker: ["chartsTitle", "chartsNoDockerValue"], grafanaDockerDenied: ["chartsTitle", "chartsDockerDeniedValue"],

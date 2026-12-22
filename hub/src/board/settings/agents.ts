@@ -1,7 +1,7 @@
 import { listed } from "../../chat/posts.ts";
-import { DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, effortsOf, PAYS, PLAN_LINES, PLAN_PROVIDER, presetId, presetName, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
+import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, effortsOf, PAYS, PLAN_LINES, PLAN_PROVIDER, presetId, presetName, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
-import { confirm, esc, t, type Page } from "../html.ts";
+import { confirm, esc, t, time, type Page } from "../html.ts";
 import type { SettingKey } from "../../settings/settings.ts";
 import { machineOptions, numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
@@ -51,13 +51,22 @@ export function usedByOf(v: SettingsView, p: Preset): { defaults: { id: number; 
   return { defaults, fallback, chats: chatsOn(v, id) };
 }
 
-/** Who a preset is the default or the fallback of, each on a row of its own, and how many chats run it. */
+/** Who a preset is the default or the fallback of, each on a row of its own, how many chats run it, and who made it and when (EN27 EN34). */
 function usedBy(page: Page, v: SettingsView, p: Preset): string {
   const u = usedByOf(v, p);
+  const by = madeByOf(v, p);
   return (u.defaults.length ? row(t(page, "presetDefaultFor"), esc(listed(u.defaults.map((x) => x.name)))) : "") +
     (u.fallback.length ? row(t(page, "presetFallbackFor"), esc(listed(u.fallback.map((x) => x.name)))) : "") +
-    row(t(page, "presetChats"), String(u.chats));
+    row(t(page, "presetChats"), String(u.chats)) +
+    (by ? row(t(page, "presetMadeBy"), esc(by)) : "") + (p.madeAt ? row(t(page, "presetMade"), time(page, new Date(p.madeAt))) : "");
 }
+
+/** The name of the person who asked a chat for this preset, by their ID; their ID when the household no longer has them (EN34). */
+export const madeByOf = (v: SettingsView, p: Preset): string | null =>
+  p.madeBy === undefined ? null : (v.people ?? []).find((x) => String(x.id) === p.madeBy)?.name ?? p.madeBy;
+
+/** The usual compactions, offered by what they do; any other may be typed (CH49). */
+export const COMPACTIONS: [string, LineKey][] = [["off", "chatCompactionNever"], ["share 80", "chatCompactionShare"], ["quiet 60", "chatCompactionQuiet"]];
 
 export const chatsOn = (v: SettingsView, id: string) => (v.people ?? []).reduce((n, x) => n + (x.chats ?? []).filter((c) => c.preset === id).length, 0);
 
@@ -157,28 +166,28 @@ function editForm(page: Page, v: SettingsView, p: Preset, i: number): string {
     `<details class="more" data-opens="setup-${esc(id)}"><summary>${t(page, "detailsOpen")}</summary><div class="more-body">` +
     field(own("description"), t(page, "presetDescription"), `<input id="${own("description")}" name="description" value="${esc(p.description ?? "")}" placeholder="${esc(generatedName(p))}">`, t(page, "nameHint")) +
     keys + models +
+    field(own("compaction"), t(page, "settingCompaction"), `<input id="${own("compaction")}" name="compaction" value="${esc(p.compaction ?? "")}" placeholder="${esc(compactionText(v.settings.compaction))}" list="${own("compactions")}" autocomplete="off" spellcheck="false">` +
+      `<datalist id="${own("compactions")}">${COMPACTIONS.map(([c, k]) => `<option value="${esc(c)}" label="${t(page, k)}"></option>`).join("")}</datalist>`,
+      t(page, "presetCompactionAbout", { value: compactionText(v.settings.compaction) })) +
     field(own("room"), t(page, "presetRoom"), numberInput(page, own("room"), "room", roomOf(p), "unitTokens", { min: 1 }), t(page, "presetRoomAboutBoard", { tokens: DEFAULT_ROOM.toLocaleString("en-US") })) +
     lines + `</div></details><div class="actions group-save"><button type="submit" formaction="/presets/edit#setup-${esc(id)}" formnovalidate>${t(page, "settingsSave")}</button></div></form>`;
 }
 
 /**
  * Remove, at every card's foot (EN27): nothing a preset is used by is left without one, so its chats and the people set
- * to it move to the household default in the same press, and the household default itself says to choose another first.
+ * to it move to the household default in the same press; the household default's own press is refused with what comes first.
  */
-/** What Remove says first, naming the chats that move; null for the household default, which says to choose another first. */
-export function removeWords(v: SettingsView, p: Preset): string | null {
+/** What Remove says first, naming the chats that move. */
+export function removeWords(v: SettingsView, p: Preset): string {
   const id = presetId(p);
-  if (v.agents.household === id) return null;
   const to = v.agents.presets.find((q) => presetId(q) === v.agents.household);
   const n = chatsOn(v, id);
-  return n && to ? line(n === 1 ? "confirmRemoveMovesOne" : "confirmRemoveMoves", { setup: presetName(p), n, to: presetName(to) }) : line("confirmRemoveSetup", { setup: presetName(p) });
+  return n && to && presetId(to) !== id ? line(n === 1 ? "confirmRemoveMovesOne" : "confirmRemoveMoves", { setup: presetName(p), n, to: presetName(to) }) : line("confirmRemoveSetup", { setup: presetName(p) });
 }
 
 function removePart(page: Page, v: SettingsView, p: Preset): string {
   const id = presetId(p);
-  const words = removeWords(v, p);
-  if (words === null) return `<p class="hint">${t(page, "removeDefault")}</p>`;
-  const what = esc(words);
+  const what = esc(removeWords(v, p));
   return `<div class="actions">${confirm(t(page, "presetRemove"), what,
     `<form method="post" action="/presets/remove">${hiddenOf(v)}<input type="hidden" name="preset" value="${esc(id)}"><button type="submit" formaction="/presets/remove#agents-top">${t(page, "presetRemove")}</button></form>`)}</div>`;
 }

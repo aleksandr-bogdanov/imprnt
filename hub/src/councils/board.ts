@@ -3,7 +3,7 @@ import { esc, t, type Page } from "../board/html.ts";
 import { agentsFromFile, findPreset, modelFor, presetName, presetNamedBy, type Agents, type Changed, type PersonSetup, type Preset, type SeatSetting } from "../engines/presets.ts";
 import { line, type LineKey } from "../text/catalog.ts";
 import { DEFAULT_SEATS, LIVE, seatState, STAGES, type CouncilRow } from "./councils.ts";
-import { setupOf } from "../chat/setup.ts";
+import { helperSetup } from "../chat/setup.ts";
 import type { WorkerRow } from "../workers/workers.ts";
 
 // The Board's part of page 210: each person's Default council, Named councils and Default seats on the Settings page
@@ -120,7 +120,7 @@ export async function councilsData(sql: SQL): Promise<CouncilItem[]> {
 
 /** A seat as the Workers page names it: by its number in its council and its setup, never the name the Hub made for it. */
 const seatLabel = (a: Agents, w: WorkerRow) => {
-  const p = setupOf(a, { person: 0, preset: w.preset, model: w.model });
+  const p = helperSetup(a, { person: 0, preset: w.preset, model: w.model });
   return line("councilSeatNumbered", { position: Number(w.seat), setup: p ? presetName(p.base) : line("workerSetupGone") });
 };
 

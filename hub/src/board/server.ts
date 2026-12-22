@@ -604,7 +604,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   };
 
   /** A chat's page, from the store; not found for a chat that is not there. */
-  const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null, typed?: { compaction?: string }) => {
+  const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null) => {
     const r = readSettings(home.settings);
     const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.while_working, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
       .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }))
@@ -614,7 +614,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     // The chat's downloads still being tried (VN35).
     const downloads = await read((q) => downloadsOf(q, id));
     const page = pageOf();
-    const d = { ...rows.data, ...(typed?.compaction !== undefined ? { compactionTyped: typed.compaction } : {}) };
+    const d = rows.data;
     // The state of the chat's tools that sign in or take a key, beside its MCP list (LG38).
     const tools = await read((q) => chatToolsSection(q, page, r, home, Number(d.chat.person))) ?? "";
     if (api.apiCall.getStore()) return json({ type: "page", page: api.chatView({ page, home, programs: deps.programs, agents: r.agents, settings: r.settings, data: d, notice, downloads, tools: tools !== "" }) }, page);
@@ -1200,14 +1200,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (!result) return missing();
       return await chatView(Number(result.chat), line(result.stopped ? "jobStopSent" : "jobStopNotSent"));
     }
-    const act = path.match(/^\/chats\/(\d+)\/(reopen|rename|compact|reconnect|pause|resume|restart|compaction|setup|kept|harvest|harvest-limit|harvest-again)$/);
+    const act = path.match(/^\/chats\/(\d+)\/(reopen|rename|compact|reconnect|pause|resume|restart|setup|kept|harvest|harvest-limit|harvest-again)$/);
     if (act) {
       const said = await read((q) => chatAction(q, home, Number(act[1]), act[2]!, form, clock.now()));
       if (said === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(Number(act[1]), line("storeUnreadable"));
       if (said === null) return missing();
       log.write("info", "logSettingsSaved", { settings: said });
-      // A compaction typed is shown again, so a refused one can be corrected rather than typed anew.
-      return await chatView(Number(act[1]), said, null, act[2] === "compaction" ? { compaction: String(form.get("compaction") ?? "") } : undefined);
+      return await chatView(Number(act[1]), said, null);
     }
     const chatPress = path.match(/^\/chats\/(\d+)\/(progress|stop)$/);
     if (chatPress) {
@@ -1250,14 +1249,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const editUnlisted = edited && presetId(edited) !== presetId(old) ? await read((q) => effortUnlisted(q, edited, [edited.model])) : null;
       const unlisted = adding && !presetProblem(adding) ? await read((q) => effortUnlisted(q, adding as Preset, modelsOf(adding as Preset))) : null;
       const changes: Record<string, (a: Agents) => Changed> = {
-        "/presets/add": (a) => unlisted ? { refused: line("presetNotAdded", { reason: unlisted }) } : addPreset(a, adding),
+        "/presets/add": (a) => unlisted ? { refused: line("presetNotAdded", { reason: unlisted }) } : addPreset(a, adding, clock.now()),
         "/presets/room": (a) => setRoom(a, text("preset"), text("room")),
-        "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, description: text("description"), key: text("key"), images: editImages, room: text("room"),
+        "/presets/edit": (a) => editUnlisted ? { refused: line("defaultNotSaved", { reason: editUnlisted }) } : editPreset(a, text("preset"), { model: edited?.model, effort: edited?.effort, ...(form.has("compaction") ? { compaction: text("compaction") } : {}), description: text("description"), key: text("key"), images: editImages, room: text("room"),
           background: text("background"), notice: text("notice"), hold: text("hold"), ...(form.has("models") ? { models: form.getAll("models").map(String) } : {}) }),
         "/presets/remove": (a) => stuck ? { refused: line("presetChatsStay", { preset: presetName(gone!), n: stuck }) } : removePreset(withoutPreset(a, text("preset")), text("preset"), names),
         "/presets/household": (a) => setHousehold(a, text("preset") || null),
         "/presets/machine": (a) => setHouseholdMachine(a, text("machine")),
-        "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), model: text("model"), machine: text("machine"), fallback: text("fallback") }),
+        "/presets/person": (a) => setPerson(a, text("person"), { preset: text("preset"), machine: text("machine"), fallback: text("fallback") }),
         // The model a person's chats are harvested with, and whether the daily harvest's line alerts them (HV31 X32).
         "/presets/harvest": (a) => setHarvest(a, text("person"), { model: text("harvest-model"), alert: text("harvest-alert") }),
         // A person's default council, named councils and default seats (CO07 CO09).

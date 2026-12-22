@@ -123,7 +123,7 @@ const DONE_NOTICES = new Set<string>([line("settingsSaved"), line("repairFixAske
 const subjectOf = (w: Warning) => { const at = w.key.indexOf(`/${w.kind}:`); return at < 0 ? "" : w.key.slice(at + w.kind.length + 2); };
 
 /** Todos whose kind already carries itself out, or only says so: their warnings are for a person's information. */
-const INFO_TODOS = new Set<LineKey>(["repairNoTodo", "lateTodo", "planNoticeTodo", "syncFailedTodo", "syncFilesTodo"]);
+const INFO_TODOS = new Set<LineKey>(["repairNoTodo", "lateTodo", "planNoticeTodo", "syncFailedTodo", "syncFilesTodo", "presetUnusedTodo"]);
 
 /** A backup failure's line as a warning: a first failure says once, not 1 times (BK21's line is the Backup page's). */
 function warningWhat(w: Said): Said {

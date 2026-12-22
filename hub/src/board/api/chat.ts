@@ -179,12 +179,10 @@ function overviewOf(setup: ChatView["setup"], agent: Fact[], lists: ReturnType<t
   return { facts: [...agent, ...OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id))], permissions: lists.rules, servers: lists.servers, ...(tools ? { tools } : {}), personId };
 }
 
-/** A change of setup, model or effort, applied from the chat's next reply; its models and efforts offered, any typed (BD54 EN15 EN25 EN26). */
+/** The chat's preset, its only agent choice, applied from the chat's next reply (BD54 EN03 EN15). */
 function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   const c = d.chat;
   const setup = effectiveSetup(a, c);
-  const listed = setup ? d.listed?.[`${setup.preset.engine}/${setup.preset.provider}/${setup.model}`] ?? [] : [];
-  const efforts = setup ? effortsOf(setup.preset.engine, listed, setup.preset.effort) : [];
   const asked = d.pending ? resolveChange(a, c, d.pending) : null;
   const pending = asked && !("refused" in asked) ? [ln(page, "chatChangePending", { parts: asked.parts })] : [];
   // A setup no longer on the list selects the first preset, as the page's select does with none marked.
@@ -193,13 +191,11 @@ function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   // A preset of another engine first saves the talk and writes a handover, so a program asks before it applies one (EN15).
   const other = (engine: string) => setup && engine !== setup.preset.engine ? { confirm: ln(page, "chatEngineSwitchConfirm") } : {};
   return {
-    id: "change", title: ln(page, "chatChangeHeading"), lines: [...pending, ln(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })],
+    id: "change", title: ln(page, "chatChangeHeading"), ...(pending.length ? { lines: pending } : {}),
     apply: true, submit: save(page, `/chats/${c.id}/setup`),
     inputs: [
       { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: chosen === undefined ? [] : [chosen], tip: ln(page, "chatPresetTip"),
         choices: a.presets.map((p) => ({ value: presetId(p), label: presetName(p), ...other(p.engine) })) },
-      { id: "model", name: "model", label: ln(page, "chatModel"), kind: "text", value: [setup?.model ?? ""], suggestions: (setup ? modelsOf(setup.preset) : []).map((value) => ({ value })) },
-      { id: "effort", name: "effort", label: ln(page, "chatEffort"), kind: "text", value: [setup?.preset.effort ?? ""], suggestions: efforts.map((value) => ({ value })) },
     ],
   };
 }
@@ -210,23 +206,6 @@ function renameOf(page: Page, d: ChatPageData): Form | undefined {
   if (renameBarred(c)) return undefined;
   return { id: "name", title: ln(page, "chatNameLabel"), inputs: [{ id: "name", name: "name", label: ln(page, "chatNameLabel"), kind: "text", value: [c.name] }],
     submit: press("rename", ln(page, "buttonRename"), `/chats/${c.id}/rename`) };
-}
-
-/** Its own compaction, or the household's when empty; its usual values offered by what they do, a refused one kept as typed (CH49). */
-function compactionOf(page: Page, s: Settings, d: ChatPageData): Form {
-  const c = d.chat;
-  const household = compactionText(s.compaction);
-  const typed = d.compactionTyped;
-  const refusal = typed !== undefined && typed.trim() ? parseCompaction(typed) : null;
-  const why = refusal && "reason" in refusal ? ln(page, "settingsBad", { setting: ln(page, "settingCompaction"), reason: refusal.reason }) : null;
-  const offered: [string, LineKey | null][] = [["off", "chatCompactionNever"], ["share 80", "chatCompactionShare"], ["quiet 60", "chatCompactionQuiet"]];
-  if (!offered.some(([v]) => v === household)) offered.push([household, null]);
-  return {
-    id: "compaction", title: ln(page, "settingCompaction"), ...(why ? { lines: [why] } : {}), apply: true, submit: save(page, `/chats/${c.id}/compaction`),
-    inputs: [{ id: "compaction", name: "compaction", label: ln(page, "chatViewCompactionPick"), kind: "text", value: [why ? typed! : c.compaction ?? ""], placeholder: household,
-      suggestions: offered.map(([value, key]) => ({ value, ...(key ? { label: ln(page, key) } : {}) })), help: ln(page, "chatCompactionAbout", { value: household }),
-      tip: ln(page, "chatCompactionTip"), resolved: household }],
-  };
 }
 
 const HARVEST_TIPS = { nightly: "chatHarvestNightlyTip", compact: "chatHarvestCompactTip", never: "chatHarvestNeverTip" } as const satisfies Record<string, LineKey>;
@@ -304,7 +283,7 @@ export function chatView(i: ChatInput): ChatView {
   const rename = renameOf(page, d);
   return {
     type: "chat", path: `/chats/${c.id}`, title: c.name, zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
-    ...(i.notice !== undefined ? { notice: noticeOf(i.notice, stays, d.compactionTyped !== undefined ? "compaction" : undefined) } : {}),
+    ...(i.notice !== undefined ? { notice: noticeOf(i.notice, stays) } : {}),
     chat: Number(c.id), name: c.name, crumb: link("chats", ln(page, "navChats"), "/chats", false),
     state: stateOf(page, d), ...headOf(page, d), needs: needsOf(page, d),
     ...(agent ? { agent } : {}),
@@ -313,7 +292,6 @@ export function chatView(i: ChatInput): ChatView {
     setup, toolbar: toolbarOf(page, d), overview: overviewOf(setup, agentFact(page, d), lists, tools, Number(c.person)),
     ...(asked && !("refused" in asked) ? { pending: ln(page, "chatChangePending", { parts: asked.parts }) } : {}),
     change: changeOf(page, i.agents, d),
-    compaction: compactionOf(page, i.settings, d),
     harvest: harvestOf(page, i.settings, d),
     ...(tools ? { tools } : {}),
     ...(i.downloads?.length ? { downloads: i.downloads.map((x, n) => ({ id: `download:${n}`, title: ln(page, "stillDownloading", {

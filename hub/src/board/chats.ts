@@ -4,7 +4,7 @@ import { runnerHealth } from "../machine.ts";
 import { chooseSetup, renameBarred, renameRefusal, request } from "../chat/lifecycle.ts";
 import { ENGINE_JOBS, stopFromBoard } from "../chat/jobs.ts";
 import { compactionText, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
-import { engineName, resolveChange, setupEffortUnlisted, setupOf, type Asked } from "../chat/setup.ts";
+import { engineName, resolveChange, setupOf, type Asked } from "../chat/setup.ts";
 import { hubProgram, startOf, type PermissionRule } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { effortsOf, findPreset, modelsOf, presetId, presetName, type Agents } from "../engines/presets.ts";
@@ -59,7 +59,6 @@ function runsOnNow(page: Page, a: Agents, c: ChatListRow): string {
   const model = c.ran_on ?? s.model;
   const parts = [
     ...(model !== s.base.model ? [t(page, "chatsRunsOnModel", { model })] : []),
-    ...(s.preset.effort !== s.base.effort ? [t(page, "chatsRunsOnEffort", { effort: s.preset.effort === "default" ? line("chatEffortEngine") : s.preset.effort })] : []),
     ...(c.machine_kind === "added" ? [t(page, "chatsRunsOnMachine", { machine: c.machine_name ?? c.machine })] : []),
   ];
   return `${esc(presetName(s.base))}${parts.length ? `<small class="sub">${parts.join(", ")}</small>` : ""}`;
@@ -261,8 +260,6 @@ export interface ChatPageData {
   pending?: Asked | null;
   /** The message this page of history reads back from, when it is not the newest page (BD40). */
   before?: number | null;
-  /** The compaction a refused save typed, shown again with why (CH49). */
-  compactionTyped?: string;
   /** The attachments of the messages its history shows (BD73). */
   attachments?: Attachment[];
 }
@@ -487,36 +484,15 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     field(`name-${c.id}`, t(page, "chatNameLabel"), `<div class="row"><input id="name-${c.id}" class="short" name="name" value="${esc(c.name)}" autocomplete="off" spellcheck="false"><button type="submit">${t(page, "buttonRename")}</button></div>`) +
     `</form>`, "chat-name", "name");
   const facts = card(`<h2>${t(page, "chatSetupHeading")}</h2>` + kv(rows) + (perms || servers ? `<div class="chat-lists">${perms}${servers}</div>` : ""), "chat-facts", "setup");
-  // A change of setup, model or effort, which applies from the chat's next reply (BD54 EN15). The effort it runs on
-  // stays as it is when an unchanged form is saved (EN15); the efforts its engine listed for the model are suggestions,
-  // and so are the setup's models: either may be typed for the engine to judge (EN25 EN26). The efforts' list comes
-  // first: it is the list the form's own checks read. The form shows the setup it runs now, so a change asked and not
-  // yet applied is said above it.
+  // The chat's preset, its only agent choice, which applies from the chat's next reply (BD54 EN03 EN15): another model,
+  // effort or compaction is another preset. The form shows the preset it runs now, so a change asked and not yet
+  // applied is said above it.
   const presetOptions = a.presets.map((p) => `<option value="${esc(presetId(p))}"${setup && presetId(setup.base) === presetId(p) ? " selected" : ""}>${esc(presetName(p))}</option>`).join("");
-  const listed = setup ? d.listed?.[`${setup.preset.engine}/${setup.preset.provider}/${setup.model}`] ?? [] : [];
-  const efforts = setup ? effortsOf(setup.preset.engine, listed, setup.preset.effort) : [];
-  const options = (values: string[]) => values.map((e) => `<option value="${esc(e)}">${esc(e)}</option>`).join("");
   const asked = d.pending ? resolveChange(a, c, d.pending) : null;
   const pending = asked && !("refused" in asked) ? `<p class="note">${t(page, "chatChangePending", { parts: asked.parts })}</p>` : "";
-  const change = card(`<h2>${t(page, "chatChangeHeading")}</h2>${pending}<form method="post" action="/chats/${c.id}/setup#change"><datalist id="efforts-${c.id}">${options(efforts)}</datalist>` +
+  const change = card(`<h2>${t(page, "chatChangeHeading")}</h2>${pending}<form method="post" action="/chats/${c.id}/setup#change">` +
     `<label class="field"><span class="k">${t(page, "chatEngine")}</span><select name="preset">${presetOptions}</select></label>` +
-    `<label class="field"><span class="k">${t(page, "chatModel")}</span><input name="model" value="${esc(setup?.model ?? "")}" list="models-${c.id}" autocomplete="off" spellcheck="false"></label><datalist id="models-${c.id}">${options(setup ? modelsOf(setup.preset) : [])}</datalist>` +
-    `<label class="field"><span class="k">${t(page, "chatEffort")}</span><input name="effort" value="${esc(setup?.preset.effort ?? "")}" list="efforts-${c.id}" autocomplete="off" spellcheck="false"></label>` +
-    `<p class="hint">${t(page, "chatModelsOffered", { models: setup ? modelsOf(setup.preset).join(", ") : "" })}</p>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-change", "change");
-  // The chat's own compaction, or the household's when empty (CH49). Its usual values are offered by what they do, and
-  // any value may still be typed; a refused one stays in the field with why.
-  const household = compactionText(s.compaction);
-  const typed = d.compactionTyped;
-  const refusal = typed !== undefined && typed.trim() ? parseCompaction(typed) : null;
-  const why = refusal && "reason" in refusal ? `<p class="note strong">${t(page, "settingsBad", { setting: line("settingCompaction"), reason: refusal.reason })}</p>` : "";
-  const offered: [string, LineKey | null][] = [["off", "chatCompactionNever"], ["share 80", "chatCompactionShare"], ["quiet 60", "chatCompactionQuiet"]];
-  if (!offered.some(([v]) => v === household)) offered.push([household, null]);
-  const compaction = card(`<h2>${t(page, "settingCompaction")}</h2>${why}<form method="post" action="/chats/${c.id}/compaction#compaction">` +
-    `<div class="field"><label for="compaction-${c.id}">${t(page, "chatViewCompactionPick")}</label><input id="compaction-${c.id}" name="compaction" value="${esc(why ? typed! : c.compaction ?? "")}" placeholder="${esc(household)}" list="compactions-${c.id}" autocomplete="off" spellcheck="false">` +
-    `<datalist id="compactions-${c.id}">${offered.map(([v, k]) => `<option value="${esc(v)}"${k ? ` label="${t(page, k)}"` : ""}></option>`).join("")}</datalist>` +
-    `<p class="hint">${t(page, "chatCompactionAbout", { value: household })}</p></div>` +
-    `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-compaction", "compaction");
   // When the chat is harvested, which is set here only, the current choice pressed, and its own longer time limit (HV05 HV15).
   const mode = c.harvest_mode ?? "nightly";
   const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
@@ -526,7 +502,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
-  return needs + CHAT_NEEDS + rename + facts + CHAT_SLOT + change + compaction + harvest + CHAT_TOOLS;
+  return needs + CHAT_NEEDS + rename + facts + CHAT_SLOT + change + harvest + CHAT_TOOLS;
 }
 
 /**
@@ -668,15 +644,6 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       // The running turn's engine ends, as a stall restart ends it; the next message starts the engine again, and the
       // cut-off turn does not carry on by itself (BD59 CT06).
       return line((await stopTurns(sql, chat.id, true)) ? "chatRestarted" : "chatNoTurn");
-    case "compaction": {
-      const typed = text("compaction");
-      if (typed) {
-        const c = parseCompaction(typed);
-        if ("reason" in c) return line("settingsBad", { setting: line("settingCompaction"), reason: c.reason });
-        await sql`update chats set compaction = ${compactionText(c.value)} where id = ${chat.id}`;
-      } else await sql`update chats set compaction = null where id = ${chat.id}`;
-      return line("chatCompactionSaved", { chat: chat.name });
-    }
     case "harvest": {
       // When a chat is harvested is set here alone, never from a chat (HV05).
       const mode = HARVEST_MODES.find(([value]) => value === text("mode"))?.[0];
@@ -715,15 +682,11 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       const now0 = effectiveSetup(a, chat);
       const preset = findPreset(a, text("preset"));
       if (!preset) return line("lineSetupChangeRefused", { chat: chat.name, reason: line("presetGone") });
-      // The form shows the whole setup: what differs from it is what the person asked, and only that is kept (EN15).
-      const asked: Asked = {};
-      if (presetId(preset) !== (now0 && presetId(now0.base))) asked.preset = presetId(preset);
-      if (text("model") && text("model") !== now0?.model) asked.model = text("model");
-      if (text("effort") && text("effort") !== now0?.preset.effort) asked.effort = text("effort");
+      // A preset is the chat's only agent choice: the press names one (EN03 BD54).
+      if (presetId(preset) === (now0 && presetId(now0.base))) return line("lineSetupChangeRefused", { chat: chat.name, reason: line("reasonNoChange") });
+      const asked: Asked = { preset: presetId(preset) };
       const c = resolveChange(a, chat, asked);
       if ("refused" in c) return line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused });
-      const unlisted = asked.effort ? await setupEffortUnlisted(sql, a, c, chat.machine) : null;
-      if (unlisted) return line("lineSetupChangeRefused", { chat: chat.name, reason: unlisted });
       // The press here is the yes: the change is asked at once, and replaces a question about it in the chat (EN15 BD54).
       await chooseSetup(sql, { chat: chat.id, person: chat.person, args: { ...asked }, at: now });
       return line("boardSetupAsked", { chat: chat.name, parts: c.parts });

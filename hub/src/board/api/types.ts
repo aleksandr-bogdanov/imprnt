@@ -239,7 +239,6 @@ export interface ChatView extends ViewBase {
   progress: Form;
   setup: { title: string; facts: Fact[]; permissions?: { label: string; list: string[] }; servers?: { label: string; list: string[] } };
   change: Form;
-  compaction: Form;
   /** When it is harvested, the current choice pressed and what it does, and its own longer time limit (HV05 HV15). */
   harvest: { form: Form; now: string; limit: Form };
   /** The person's tools, on their page in Settings, which the API has. */
@@ -339,6 +338,8 @@ export interface EngineOffer { id: string; machine: string; name: string; line: 
  */
 export interface PresetRow {
   id: string; name: string; engine: string; engineLine: string; pays: "plan" | "key"; paysLine: string; provider: string; model: string; effort: string;
+  /** Its own compaction as typed; none follows the household's (CH49). Who asked a chat for it, by the person's id, and when it was made (EN34). */
+  compaction?: string; madeBy?: number; madeAt?: ISO;
   form: Form; more: string[];
   efforts: { model: string; choices: { value: string; label: string }[] }[];
   usedBy: { people: { id: number; name: string; role: "default" | "fallback" }[]; chats: number; lines: Fact[] };

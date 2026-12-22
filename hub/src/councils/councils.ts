@@ -8,7 +8,7 @@ import { onClosing } from "../chat/jobs.ts";
 import { eraseSession } from "../chat/lifecycle.ts";
 import { blocked, listed, send, storeLine, toGeneral, type ChatRow, type PostDeps } from "../chat/posts.ts";
 import { ask, claim, QuestionRefused, registerKind, type Choice, type KindDeps, type QuestionRow } from "../chat/questions.ts";
-import { setupOf } from "../chat/setup.ts";
+import { helperSetup } from "../chat/setup.ts";
 import { onAnswered } from "../chat/turns.ts";
 import type { Clock } from "../clock.ts";
 import { ENGINE_NAMES, presetFor, presetName, type Agents, type Engine, type SeatSetting } from "../engines/presets.ts";
@@ -158,7 +158,7 @@ export async function addCouncil(tx: SQL, chat: ChatRow, plan: Plan, asker: numb
 
 /** A seat as the chat and the person read it: its worker's name and its setup. */
 const seatName = (a: Agents, w: Pick<WorkerRow, "name" | "preset" | "model">) => {
-  const p = setupOf(a, { person: 0, preset: w.preset, model: w.model });
+  const p = helperSetup(a, { person: 0, preset: w.preset, model: w.model });
   return line("councilStatusSeatName", { name: w.name, setup: p ? presetName(p.base) : line("workerSetupGone") });
 };
 
@@ -712,7 +712,7 @@ export async function councilsTick(d: CouncilDeps): Promise<void> {
       // A seat that waits for its plan window has not failed; the person may still choose (CO26).
       const held: WorkerRow[] = [];
       for (const w of fresh.filter((x) => x.state === "waiting" && x.asked === null)) {
-        const own = setupOf(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
+        const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
         if (!own) continue;
         const person = String(w.asker ?? chat.person);
         const mine = withLogin(a, own, own, person);
@@ -787,7 +787,7 @@ async function seatLines(d: CouncilDeps, k: CouncilRow, chat: ChatRow, seats: Wo
   if (!fell.length) return;
   const person = String(k.asker ?? chat.person);
   const fb = fallbackOf(a, person);
-  const own = setupOf(a, { person: Number(person), preset: fell[0]!.preset, model: fell[0]!.model });
+  const own = helperSetup(a, { person: Number(person), preset: fell[0]!.preset, model: fell[0]!.model });
   await d.sql.begin(async (tx) => {
     if (!(await tx`update councils set fallback_said = true where id = ${k.id} and not fallback_said returning id`).length) return;
     await storeLine(tx, d.apps[chat.platform], chat, "councilFallback", { label: k.label, names: listed(fell.map((w) => w.name)), fallback: fb ? presetName(fb.base) : "",

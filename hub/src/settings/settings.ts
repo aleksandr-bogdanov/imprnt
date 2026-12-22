@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { homeAt, linkFree, writeInHome } from "../home.ts";
 import { dirname } from "node:path";
-import { agentsFromFile, DEFAULT_AGENTS, type Agents } from "../engines/presets.ts";
+import { agentsFromFile, compactionText, DEFAULT_AGENTS, parseCompaction, type Agents, type Compaction } from "../engines/presets.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 
 // The Hub's settings: every one has its default here, in code, and the settings file holds only what a person changed
@@ -151,21 +151,8 @@ export type KeptRunning = (typeof KEPT_RUNNING)[number];
 export const RECOGNIZERS = ["none", "parakeet", "deepgram"] as const;
 export type Recognizers = (typeof RECOGNIZERS)[number];
 /** When the Hub compacts a chat by itself (CH49): never, at a share of the model's room, at a size in tokens, or after a quiet time in minutes. */
-export type Compaction = { mode: "off" } | { mode: "share"; percent: number } | { mode: "size"; tokens: number } | { mode: "quiet"; minutes: number };
-
-/** A compaction as typed: off, share 80, size 200000 or quiet 120. */
-export function parseCompaction(text: string): { value: Compaction } | { reason: Line } {
-  const t = text.trim().toLowerCase();
-  if (t === "off") return { value: { mode: "off" } };
-  const m = t.match(/^(share|size|quiet)\s+(\d+)$/);
-  const n = m ? Number(m[2]) : NaN;
-  if (m?.[1] === "share" && n >= 1 && n <= 100) return { value: { mode: "share", percent: n } };
-  if (m?.[1] === "size" && n >= 1000) return { value: { mode: "size", tokens: n } };
-  if (m?.[1] === "quiet" && n >= 1 && n <= 100_000) return { value: { mode: "quiet", minutes: n } };
-  return { reason: line("badCompaction") };
-}
-
-export const compactionText = (c: Compaction): string => c.mode === "off" ? "off" : c.mode === "share" ? `share ${c.percent}` : c.mode === "size" ? `size ${c.tokens}` : `quiet ${c.minutes}`;
+// The compaction setting is the household's, and each preset may hold its own (CH49 EN03), so its words live with the presets.
+export { compactionText, parseCompaction, type Compaction };
 
 export const WHILE_WORKING = ["card", "reaction"] as const;
 export type WhileWorking = (typeof WHILE_WORKING)[number];

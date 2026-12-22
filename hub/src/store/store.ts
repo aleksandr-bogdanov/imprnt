@@ -312,7 +312,8 @@ export const SCHEMA = [
   `alter table chats add column if not exists state text not null default 'open'`,
   `alter table chats add column if not exists gone_at timestamptz`,
   `alter table chats add column if not exists gone_asked boolean not null default false`,
-  // The setup approved for the chat (EN09 EN12): its preset by ID and its model, and the engine it was approved on.
+  // The setup approved for the chat (EN09 EN12): its preset by ID and the engine it was approved on. Its model and effort
+  // are what an older Hub kept as the chat's own, which its upgrade moves into a preset (EN36), so they stay null.
   `alter table chats add column if not exists preset text`,
   `alter table chats add column if not exists model text`,
   `alter table chats add column if not exists engine text`,
@@ -322,7 +323,8 @@ export const SCHEMA = [
   `alter table chats add column if not exists results_told boolean not null default false`,
   // Paused on the Board: the chat answers nothing until Resume (BD38 MS15).
   `alter table chats add column if not exists paused boolean not null default false`,
-  // Compaction (CH41 to CH51): the chat's own setting, null following the household's; the size of its conversation as
+  // Compaction (CH41 to CH51): what an older Hub kept as the chat's own setting, which its upgrade moves into a preset
+  // (EN36), so it stays null; the size of its conversation as
   // its last turn reported it; when it was last compacted; the handover its fresh conversation starts from.
   `alter table chats add column if not exists compaction text`,
   `alter table chats add column if not exists size bigint`,
@@ -332,6 +334,8 @@ export const SCHEMA = [
   // When older history moved to the backups (BD57), written by the backup.
   `alter table chats add column if not exists history_moved_at timestamptz`,
   `alter table turns add column if not exists chat bigint`,
+  // The check reads which presets ran a turn lately (EN35).
+  `create index if not exists turns_at on turns (at)`,
   // A turn's price, where its provider names one (LG19 BD58); null is no price recorded.
   `alter table turns add column if not exists cost numeric`,
   `alter table turns add column if not exists pays text`,

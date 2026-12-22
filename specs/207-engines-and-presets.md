@@ -136,9 +136,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|
 | A change asked in the chat | Change {chat} to {parts}? Buttons **✅ Approve** **❌ Withdraw** | `EN15` [`AP13`](212-approve.md) |
 | A copy asked in the chat | Make the agent setup {preset} and switch {chat} to it? Buttons **✅ Approve** **❌ Withdraw** | `EN34` [`AP13`](212-approve.md) |
-| A copy's name | {preset} ({difference}), the difference as {model} · {effort} effort · compacts at {compaction} | `EN34` |
+| A copy's name | {preset} ({difference}), the difference as {model} · {effort} effort · compaction {compaction} | `EN34` |
 | To the chat's agent, the presets that fit | Presets that fit: {presets}. Offer them to the person, then ask for the one they pick by its name. | `EN34` |
-| Board, a preset unused, for information | Agent setup unused · {preset}: no chat has used it for 30 days. Remove it on its card under Agent presets when nobody needs it. | `EN35` |
+| Board, a preset unused, for information | {preset}: no chat has used it for 30 days. Nothing to do here. Remove it on its card under Agent presets when nobody needs it. Named on Status as {preset} · unused for 30 days | `EN35` |
 | Board, a preset's card | Made by {person} · Made {date} | `EN34` |
 | A change applied | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `EN15` |
 | Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation | `EN22` |

@@ -6,7 +6,7 @@ import { lstatSync, readdirSync, rmSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { ChatApp, Platform } from "../chat/app.ts";
 import { adopt, asJob, onClosing, release } from "../chat/jobs.ts";
-import { machines, cannotRun, setupOf } from "../chat/setup.ts";
+import { machines, cannotRun, helperSetup, setupOf } from "../chat/setup.ts";
 import { storeLine, type ChatRow } from "../chat/posts.ts";
 import { inTouch } from "../chat/cards.ts";
 import { thisMachine } from "../machines/joined.ts";
@@ -92,7 +92,6 @@ export const words = (v: unknown): string | undefined => (typeof v === "string" 
  */
 export async function chooseSetup(sql: SQL, a: Agents, chat: ChatRow, asked: Asked, here: string, now: Date, seatOf: number | null = null): Promise<Chosen | { refused: Line }> {
   let base;
-  let effort: string | null = null;
   let model: string;
   // A council seat with no setup named sits on the own default of the person who asked for the council, in whoever's
   // chat, never another's (CO07).
@@ -114,7 +113,6 @@ export async function chooseSetup(sql: SQL, a: Agents, chat: ChatRow, asked: Ask
     const own = setupOf(a, chat);
     if (!own) return { refused: chat.preset ? line("lineSetupGone", { name: chat.name }) : line("lineNoPreset") };
     base = own.base;
-    effort = own.preset.effort === own.base.effort ? null : own.preset.effort;
     model = own.model;
   }
   if (asked.model) {
@@ -132,10 +130,10 @@ export async function chooseSetup(sql: SQL, a: Agents, chat: ChatRow, asked: Ask
   const there = runs.find((m) => m.machine === machine);
   const can = runs.map((m) => m.machine).join(", ") || line("presetNoneRuns");
   if (!there) return { refused: line(known.some((m) => m.machine === machine) ? "mcpWorkerMachineAway" : "mcpWorkerNoMachine", { machine, machines: can }) };
-  const preset = effort ? { ...base, effort } : base;
-  const why = cannotRun(a, preset, machine, there.logins, person);
+  const why = cannotRun(a, base, machine, there.logins, person);
   if (why) return { refused: why };
-  return { preset: presetId(base), effort, model, machine, setup: presetName(base) };
+  // A chat runs its preset whole, so a worker on it has no effort of its own (EN03 WK18).
+  return { preset: presetId(base), effort: null, model, machine, setup: presetName(base) };
 }
 
 /**
@@ -349,7 +347,7 @@ async function start(d: WorkerDeps, w: WorkerRow): Promise<void> {
   if (!chat) return;
   const ends: EndDeps = { ...d, work: d.turn.work, signal: d.ending };
   // The setup it was started on, never another by itself: one gone from the settings fails it (WK26 EN12).
-  const own = setupOf(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
+  const own = helperSetup(a, { person: chat.person, preset: w.preset, model: w.model, effort: w.effort });
   if (!own) return void await end(ends, w, { state: "failed", report: failedReport(w.name, line("workerWhyEngine")), reason: line("workerWhyEngine") }, null);
   // A seat runs on the logins and the fallback of the person who asked for its council, in whoever's chat (CO07 X43).
   const person = String(w.council !== null && w.asker !== null ? w.asker : chat.person);

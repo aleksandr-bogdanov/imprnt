@@ -2,6 +2,8 @@ import { DEFAULT_MODEL, findPreset, presetName, setHouseholdMachine } from "./en
 import { offerEngines } from "./engines/install.ts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { upgradeNames } from "./chat/names.ts";
+import { upgradePresets } from "./chat/switch-chats.ts";
+import { systemClock } from "./clock.ts";
 import type { SQL } from "bun";
 import { randomBytes } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
@@ -410,6 +412,7 @@ export async function ensureDatabase(deps: Pick<InstallDeps, "home" | "services"
     if (TABLES.some((t) => !before.some((b) => b.table_name === t))) changed = true;
     for (const statement of SCHEMA) await hub.unsafe(statement);
     await upgradeNames(hub);
+    await upgradePresets(hub, deps.home.settings, deps.clock.now());
     if (await ensureLogin(deps.home, hub, login)) { changed = true; newLogins.push(login); }
     await grantLogin(hub, login);
     // Every machine's login kept as its verifier, as the database holds it now: a household from before keeps every
@@ -448,6 +451,7 @@ export async function upgradeStore(home: Home, machine: string): Promise<void> {
     await upgradeNames(hub);
     for (const m of await hub`select login from machines where login is not null and state <> 'retired'` as { login: string }[]) await grantLogin(hub, m.login);
     await underSettingsLock(hub, () => saveSettings(home.settings, {}, readSettings(home.settings).version));
+    await upgradePresets(hub, home.settings, systemClock.now());
     await listHeld(hub, home, machine);
     await moveToolTokens(hub, home, machine);
   } finally { await hub.close(); }
@@ -496,6 +500,7 @@ export async function migrate(home: Home): Promise<void> {
     await quiet(admin);
     for (const statement of SCHEMA) await admin.unsafe(statement);
     await upgradeNames(admin);
+    await upgradePresets(admin, home.settings, systemClock.now());
     for (const m of await admin`select login from machines where login is not null and state = 'joined'` as { login: string }[]) await keepVerifier(admin, m.login);
   } finally { await admin.close({ timeout: 0 }).catch(() => {}); }
 }

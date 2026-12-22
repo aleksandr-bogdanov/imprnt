@@ -1,12 +1,12 @@
 import { personServer } from "./servers.ts";
 import { machineName } from "../home.ts";
-import { findPreset, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy } from "../engines/presets.ts";
-import { readSettings } from "../settings/settings.ts";
+import { addPreset, findPreset, presetFor, presetId, presetName, presetNamedBy, type Preset } from "../engines/presets.ts";
+import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { chatOf, chooseSetup, request, STEPS } from "./lifecycle.ts";
 import { AGENT_ID, freeName, nameKey, taken } from "./names.ts";
 import { claim, QuestionRefused, registerKind, type KindDeps } from "./questions.ts";
-import { cannotRun, machines, resolveChange, setupEffortUnlisted, type Asked } from "./setup.ts";
+import { cannotRun, copyEffortUnlisted, machines, resolveChange, type Asked } from "./setup.ts";
 
 // The chat actions that need a person's Approve (CH03 CH04 CH21 CH60 EN15): a new chat, a delete and a setup change
 // asked in a chat, each a question of its own kind. The kind builds the preview from one reading, reads its subject
@@ -37,17 +37,12 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const own = presetFor(agents, String(person));
   const words = typeof p.setup === "string" ? p.setup.trim() : "";
   let preset = own?.preset;
-  let model = own?.model;
   if (words) {
     const named = presetNamedBy(agents, words);
     if ("refused" in named) refuse(named.refused);
-    else { preset = named.preset; model = named.preset.model; }
+    else preset = named.preset;
   }
   if (!preset) return refuse(line("lineNoPreset"));
-  if (typeof p.model === "string" && p.model.trim()) {
-    if (modelFor(preset, p.model.trim()) === null) refuse(line("reasonModelNotOffered", { model: p.model.trim(), models: modelsOf(preset).join(", ") }));
-    model = p.model.trim();
-  }
   const known = await machines(deps.sql);
   // The main machine as the store names it, also when the ask comes from a chat on an added machine (IH10).
   const main = (await deps.sql`select machine from machines where kind = 'main'` as { machine: string }[])[0]?.machine ?? machineName();
@@ -64,7 +59,7 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const existing = (await deps.sql`select name from chats where name_key = ${nameKey(wanted)}` as { name: string }[])[0]?.name;
   const name = existing === undefined ? wanted : await freeName(deps.sql, existing);
   const brief = (typeof p.brief === "string" && p.brief.trim()) || line("lineBriefOnlyName", { chat: name });
-  const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), model: model ?? preset.model, engine: preset.engine, brief };
+  const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), model: preset.model, engine: preset.engine, brief };
   // The brief stands apart as a quote; the empty line closes it, so what follows is not read as part of it.
   const quoted = (text: string) => `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n`;
   const shows = [
@@ -99,7 +94,7 @@ registerKind("new-chat", {
     const server = await personServer(deps.sql, n.person);
     await deps.sql.begin(async (tx) => {
       const made = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, model, engine, state, added_at)
-                            values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, ${n.model}, ${n.engine}, 'making', ${at})
+                            values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, null, ${n.engine}, 'making', ${at})
                             on conflict (name_key) where not general do nothing returning id` as { id: number }[];
       if (!made[0]) { await tx`update questions set state = 'stale' where id = ${mine.id}`; return; }
       const chat = Number(made[0].id);
@@ -139,13 +134,28 @@ registerKind("delete", {
 type SetupChange = { what: string; chat: number; asked: Asked };
 
 /** What a setup question keeps of its chat: the setup it runs on now, its fallback included (AP19). */
-const setupNow = (c: { preset: string | null; model: string | null; effort: string | null; engine: string | null; fallback: string | null }): string =>
-  JSON.stringify([c.preset, c.model, c.effort, c.engine, c.fallback]);
+const setupNow = (c: { preset: string | null; engine: string | null; fallback: string | null }): string =>
+  JSON.stringify([c.preset, c.engine, c.fallback]);
 
 /**
- * A setup change asked in a chat (EN15 AP13): the change worked out against the chat's setup as it is now, refused as
- * the tool would refuse it, and asked with Approve. Until a press the chat runs on its setup as before; Approve asks the
- * chats for the change, which the Board page asks at once.
+ * A copy asked for, made under the settings' one lock as Approve runs (EN34): the preset with that setup when one was
+ * added meanwhile, else the copy, recording who asked and when. Its ID, or null when the settings refused the save.
+ */
+async function madeCopy(deps: KindDeps, copy: Preset, person: number): Promise<string | null> {
+  const id = presetId(copy);
+  return await underSettingsLock(deps.sql, () => {
+    const read = readSettings(deps.settingsFile);
+    if (findPreset(read.agents, id)) return id;
+    const saved = saveAgents(deps.settingsFile, read.version, (a) => addPreset(a, { ...copy, madeBy: String(person) }, deps.clock.now()));
+    return saved.ok ? id : null;
+  });
+}
+
+/**
+ * A setup change asked in a chat (EN15 EN34 AP13): another preset, or a copy of the chat's preset with another model or
+ * effort, worked out against the chat's setup as it is now, refused as the tool would refuse it, and asked with Approve.
+ * Until a press the chat runs on its setup as before; Approve makes a copy asked for and asks the chats for the change,
+ * which the Board page asks at once.
  */
 registerKind("setup-change", {
   ownTool: true,
@@ -156,16 +166,20 @@ registerKind("setup-change", {
     const asked = p.asked as Asked;
     const c = resolveChange(agents, chat, asked);
     if ("refused" in c) throw new QuestionRefused(line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused }));
-    const unlisted = asked.effort ? await setupEffortUnlisted(deps.sql, agents, c, chat.machine) : null;
+    const unlisted = asked.copy ? await copyEffortUnlisted(deps.sql, asked.copy, chat.machine) : null;
     if (unlisted) throw new QuestionRefused(line("lineSetupChangeRefused", { chat: chat.name, reason: unlisted }));
     const subject: SetupChange = { what: line("questionSetupOf", { chat: chat.name }), chat: chat.id, asked };
-    return { shows: line("questionSetupChange", { chat: chat.name, parts: c.parts }), subject, snapshot: setupNow(chat) };
+    const shows = asked.copy ? line("questionSetupCopy", { chat: chat.name, preset: presetName(asked.copy) }) : line("questionSetupChange", { chat: chat.name, parts: c.parts });
+    return { shows, subject, snapshot: setupNow(chat) };
   },
   current: async (deps, s) => { const chat = await chatOf(deps.sql, Number(s.chat)); return chat ? setupNow(chat) : "gone"; },
   async run(deps, row) {
     const mine = await claim(deps.sql, row.id, "setup-change", deps.clock.now());
     if (!mine) return;
     const s = mine.subject as unknown as SetupChange;
-    await chooseSetup(deps.sql, { chat: Number(s.chat), person: Number(mine.person), from: Number(mine.chat), args: { ...s.asked }, at: deps.clock.now() });
+    const preset = s.asked.copy ? await madeCopy(deps, s.asked.copy, Number(mine.person)) : s.asked.preset;
+    // A copy the settings refused to save changes nothing; the question is spent, as a stale yes is (AP19).
+    if (!preset) { await deps.sql`update questions set state = 'stale' where id = ${mine.id}`; return; }
+    await chooseSetup(deps.sql, { chat: Number(s.chat), person: Number(mine.person), from: Number(mine.chat), args: { preset }, at: deps.clock.now() });
   },
 });

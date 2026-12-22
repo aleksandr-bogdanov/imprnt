@@ -16,17 +16,16 @@ function runsOn(page: Page, a: Agents, c: ChatListRow): Pick<ChatRow, "runsOn" |
   const machine = c.machine_name ?? c.machine;
   const s = setupOf(a, c);
   if (!s) return { runsOn: ln(page, "chatRunsOnNothing"), runsOnMore: [], ...switching, engine: "", model: "", preset: "", machine };
+  // A chat runs its preset whole; only the model its last answer named may differ, such as a newer version (EN03 EN28).
   const model = c.ran_on ?? s.model;
-  const effort = s.preset.effort !== s.base.effort ? (s.preset.effort === "default" ? ln(page, "chatEffortEngine") : s.preset.effort) : undefined;
   return {
     runsOn: presetName(s.base),
     runsOnMore: [
       ...(model !== s.base.model ? [ln(page, "chatsRunsOnModel", { model })] : []),
-      ...(effort !== undefined ? [ln(page, "chatsRunsOnEffort", { effort })] : []),
       ...(c.machine_kind === "added" ? [ln(page, "chatsRunsOnMachine", { machine })] : []),
     ],
     ...switching,
-    engine: engineName(s.preset.engine), model, preset: presetName(s.base), ...(effort !== undefined ? { effort } : {}), machine,
+    engine: engineName(s.preset.engine), model, preset: presetName(s.base), machine,
   };
 }
 

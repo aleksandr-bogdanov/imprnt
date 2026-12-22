@@ -479,7 +479,7 @@ async function madeByHand(d: LifeDeps, discord: Discord, server: string, ch: Dis
   const at = d.clock.now();
   await d.sql`insert into chats (person, platform, place, server, name, name_key, machine, preset, model, engine, cursor, channel_name, added_at)
               values (${person}, 'discord', ${ch.id}, ${server}, ${name}, ${nameKey(name)}, ${chosen?.machine ?? agents.householdMachine ?? d.machine}, ${chosen?.id ?? null},
-                      ${chosen?.model ?? null}, ${chosen?.preset.engine ?? null}, ${ch.id}, ${shown}, ${at})`;
+                      null, ${chosen?.preset.engine ?? null}, ${ch.id}, ${shown}, ${at})`;
   if (other !== null) await sayGeneral(d, person, "lineMadeByHandRenamed", { old: ch.name, other, new: name });
 }
 

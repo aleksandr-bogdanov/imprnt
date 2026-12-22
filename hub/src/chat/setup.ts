@@ -3,31 +3,43 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
-import { effortNamed, ENGINE_NAMES, findPreset, modelFor, modelsOf, presetFor, presetId, presetName, type Agents, type Engine, type Preset } from "../engines/presets.ts";
+import { effortNamed, ENGINE_NAMES, findPreset, modelFor, presetFor, presetId, presetName, type Agents, type Engine, type Preset } from "../engines/presets.ts";
 import type { Home } from "../home.ts";
 import { line, type Line } from "../text/catalog.ts";
 
-// A chat's agent setup (EN09 EN12 EN15 EN17): the preset approved for it, with its model and effort, else its person's
-// default. The engine it was approved on is kept with the chat, and a setup that names another engine since waits.
+// A chat's agent setup (EN09 EN12 EN15 EN17): the preset approved for it, whole, else its person's default. A chat has
+// no model, effort or compaction of its own (EN03). The engine it was approved on is kept with the chat, and a setup
+// that names another engine since waits.
 
-/** `base` is the household's preset as the settings hold it; `preset` is it with the chat's own effort, whose ID the turn records (EN04 EN05). */
+/** The preset a chat runs and its ID, which the turn records (EN04 EN05); `base` is the same preset, as callers that ran a chat's own effort on it once named it. */
 export interface Setup { id: string; base: Preset; preset: Preset; model: string }
 
+const whole = (p: Preset): Setup => ({ id: presetId(p), base: p, preset: p, model: p.model });
+
 /**
- * The setup a chat runs: its own preset, model and effort, else, for a chat with none approved, its person's default;
- * null with none (EN09). An approved setup that is gone from the settings, its preset or its model, is null too: the
- * chat never falls back to another by itself (EN12).
+ * The setup a chat runs: its own preset, else, for a chat with none approved, its person's default; null with none
+ * (EN09). An approved preset that is gone from the settings is null too: the chat never falls back to another by
+ * itself (EN12).
  */
-export function setupOf(a: Agents, chat: { person: number; preset: string | null; model: string | null; effort?: string | null }): Setup | null {
+export function setupOf(a: Agents, chat: { person: number; preset: string | null }): Setup | null {
   if (!chat.preset) {
     const c = presetFor(a, String(chat.person));
-    return c ? { id: presetId(c.preset), base: c.preset, preset: c.preset, model: c.model } : null;
+    return c ? whole(c.preset) : null;
   }
   const own = findPreset(a, chat.preset);
-  const model = own ? modelFor(own, chat.model ?? undefined) : null;
+  return own ? whole(own) : null;
+}
+
+/**
+ * The setup a worker or a council seat runs: its preset with the model it picked from those the preset offers (EN26),
+ * and the effort a worker kept from its chat when chats had one of their own; null once either is gone (EN12).
+ */
+export function helperSetup(a: Agents, w: { person: number; preset: string | null; model: string | null; effort?: string | null }): Setup | null {
+  const own = setupOf(a, w);
+  const model = own ? modelFor(own.base, w.model ?? undefined) : null;
   if (!own || model === null) return null;
-  const preset = chat.effort && effortNamed(own.engine, chat.effort) ? { ...own, effort: chat.effort } : own;
-  return { id: presetId(preset), base: own, preset, model };
+  const preset = w.effort && effortNamed(own.base.engine, w.effort) ? { ...own.base, effort: w.effort } : own.base;
+  return { id: presetId(preset), base: own.base, preset, model };
 }
 
 /** The active fallback is the setup offered and changed at every request entry point (EN15 EN32). */
@@ -35,10 +47,10 @@ export function activeSetup(a: Agents, chat: Parameters<typeof setupOf>[1] & { f
   const own = setupOf(a, chat);
   if (!own || !chat.fallback) return own;
   const p = findPreset(a, chat.fallback);
-  return p ? { id: presetId(p), base: p, preset: p, model: p.model } : null;
+  return p ? whole(p) : null;
 }
 
-/** Whether the setup approved for a chat is gone from the settings, its preset or its model (EN12). */
+/** Whether the preset approved for a chat is gone from the settings (EN12). */
 export const setupGone = (a: Agents, chat: Parameters<typeof setupOf>[1]): boolean => !!chat.preset && setupOf(a, chat) === null;
 
 /** The login a person's chats run on for a plan: their own where the settings give them one, else the household's (LG02). */
@@ -103,49 +115,38 @@ export function cannotRun(a: Agents, p: Preset, machine: string, logins: string[
 /** The engine a setup names, as a person reads it. */
 export const engineName = (e: string): Line => line(ENGINE_NAMES[e as Engine] ?? "engineClaude");
 
-/** What a change asks: another preset, another model, another effort, as a chat's Board page or the chat's agent asks it. */
-export interface Change { preset?: Preset; model?: string; effort?: string }
-
-export type Changed = { refused: Line } | { base: Preset; preset: Preset; model: string; parts: Line[]; engine: boolean };
+export type Changed = { refused: Line } | { preset: Preset; parts: Line[]; engine: boolean };
 
 /**
- * A change of a chat's setup (EN15): a model its preset offers, an effort its engine takes, or another preset. The
- * effort makes the preset another one with that effort, whose ID follows from it (EN04). An engine change is said, so
- * its caller runs the steps of a handover first (EN22).
+ * A change of a chat's setup to another preset (EN15): what changes as a person reads it, and whether the engine does,
+ * so its caller runs the steps of a handover first (EN22). A chat whose approved preset is gone takes any preset (BD54).
  */
-export function changeOf(now: Setup | null, c: Change, approvedEngine: string | null = null): Changed {
-  // A chat whose approved setup is gone changes to a whole new one, named on its Board page (BD54).
-  const base = c.preset ?? now?.base;
-  if (!base) return { refused: line("presetGone") };
-  let preset = c.preset ?? now!.preset;
-  let model = c.model ?? (c.preset ? c.preset.model : now!.model);
+export function changeOf(now: Setup | null, to: Preset, approvedEngine: string | null = null): Changed {
   const parts: Line[] = [];
-  if (c.effort !== undefined && c.effort !== preset.effort) {
-    if (!effortNamed(preset.engine, c.effort)) return { refused: line("whyEffortName") };
-    preset = { ...preset, effort: c.effort };
-  }
-  if (modelFor(preset, model) === null) return { refused: line("reasonModelNotOffered", { model, models: modelsOf(preset).join(", ") }) };
-  const engine = preset.engine !== (now?.preset.engine ?? approvedEngine ?? preset.engine);
-  if (engine) parts.push(line("partEngine", { engine: engineName(preset.engine), model, effort: preset.effort }));
+  const engine = to.engine !== (now?.preset.engine ?? approvedEngine ?? to.engine);
+  if (engine) parts.push(line("partEngine", { engine: engineName(to.engine), model: to.model, effort: to.effort }));
   else {
-    if (model !== now?.model) parts.push(line("partModel", { model }));
-    if (preset.effort !== now?.preset.effort) parts.push(line("partEffort", { effort: preset.effort }));
-    if (presetId(preset) !== now?.id && !parts.length) parts.push(line("partModel", { model }));
+    if (to.model !== now?.model) parts.push(line("partModel", { model: to.model }));
+    if (to.effort !== now?.preset.effort) parts.push(line("partEffort", { effort: to.effort }));
+    // Another preset with the same model and effort, such as one with its own compaction, is named by its name.
+    if (presetId(to) !== now?.id && !parts.length) parts.push(line("partSetup", { preset: presetName(to) }));
   }
   if (!parts.length) return { refused: line("reasonNoChange") };
-  return { base, preset, model, parts, engine };
+  return { preset: to, parts, engine };
 }
 
-/** What a person asked to change of a chat's setup, and only that: a preset by its ID, a model, an effort (EN15). */
-export interface Asked { preset?: string; model?: string; effort?: string }
+/**
+ * What a person asked to change of a chat's setup: a preset by its ID, or a copy of the chat's preset with another
+ * model or effort, made by Approve (EN15 EN34).
+ */
+export interface Asked { preset?: string; copy?: Preset }
 
-/** A change worked out: the setup the chat goes to, what changes as a person reads it, and whether its engine changes. */
-export interface Resolved { to: { preset: string; id: string; model: string; effort: string | null; engine: string }; parts: string; engine: boolean }
+/** A change worked out: the preset the chat goes to, what changes as a person reads it, and whether its engine changes. */
+export interface Resolved { to: { preset: string; id: string; model: string; engine: string }; parts: string; engine: boolean }
 
-/** An effort a chat's change names that the latest list for the model of the engine version its machine runs lacks, refused as the change is asked (EN25). */
-export async function setupEffortUnlisted(sql: SQL, a: Agents, c: Resolved, machine: string): Promise<Line | null> {
-  const base = findPreset(a, c.to.preset);
-  return base ? await effortUnlisted(sql, { ...base, effort: c.to.effort ?? base.effort }, [c.to.model], machine) : null;
+/** An effort a copy names that the latest list for the model of the engine version the chat's machine runs lacks, refused as it is asked (EN25 EN34). */
+export async function copyEffortUnlisted(sql: SQL, copy: Preset, machine: string): Promise<Line | null> {
+  return await effortUnlisted(sql, copy, [copy.model], machine);
 }
 
 /**
@@ -153,14 +154,13 @@ export async function setupEffortUnlisted(sql: SQL, a: Agents, c: Resolved, mach
  * when the change runs, after any change asked before it, so whether the engine changes and where the chat goes are
  * never taken from an older setup (EN15 EN22).
  */
-export function resolveChange(a: Agents, chat: { person: number; preset: string | null; model: string | null; effort?: string | null; engine: string | null; fallback?: string | null }, asked: Asked): Resolved | { refused: Line } {
-  let preset: Preset | undefined;
-  if (asked.preset) {
-    preset = findPreset(a, asked.preset) ?? undefined;
-    if (!preset) return { refused: line("presetGone") };
-  }
-  const c = changeOf(activeSetup(a, chat), { ...(preset ? { preset } : {}), ...(asked.model ? { model: asked.model } : {}), ...(asked.effort ? { effort: asked.effort } : {}) }, chat.engine);
+export function resolveChange(a: Agents, chat: { person: number; preset: string | null; engine: string | null; fallback?: string | null }, asked: Asked): Resolved | { refused: Line } {
+  // A copy asked for is the preset it would be, whether Approve makes it or finds it made meanwhile (EN34).
+  const preset = asked.copy ?? (asked.preset ? findPreset(a, asked.preset) : undefined);
+  if (!preset) return { refused: line("presetGone") };
+  const c = changeOf(activeSetup(a, chat), preset, chat.engine);
   if ("refused" in c) return c;
-  return { to: { preset: presetId(c.base), id: presetId(c.preset), model: c.model, effort: c.preset.effort === c.base.effort ? null : c.preset.effort, engine: c.preset.engine }, parts: c.parts.join(" · "), engine: c.engine };
+  const id = presetId(c.preset);
+  return { to: { preset: id, id, model: c.preset.model, engine: c.preset.engine }, parts: c.parts.join(" · "), engine: c.engine };
 }
 

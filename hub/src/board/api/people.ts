@@ -50,8 +50,6 @@ function runsOnOf(page: Page, v: SettingsView, p: PersonRow): PersonView["runsOn
   const d = runsOnData(page, v, p);
   const kept: Record<string, string> = {};
   const inputs: Input[] = [{ id: "preset", name: "preset", label: ln(page, "personDefault"), kind: "choice", value: picked(d.setups), choices: choices(d.setups) }];
-  if ("picks" in d.model) inputs.push({ id: "model", name: "model", label: ln(page, "personModel"), kind: "choice", value: picked(d.model.picks), choices: choices(d.model.picks) });
-  else kept.model = d.model.kept;
   if ("picks" in d.machine) inputs.push({ id: "machine", name: "machine", label: ln(page, "personMachine"), kind: "choice", value: picked(d.machine.picks), choices: choices(d.machine.picks) });
   else kept.machine = d.machine.kept;
   if ("picks" in d.fallback) inputs.push({ id: "fallback", name: "fallback", label: plain(d.fallback.label), kind: "choice", value: picked(d.fallback.picks), choices: choices(d.fallback.picks) });

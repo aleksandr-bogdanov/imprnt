@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { runTurn } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { effortCause, refusedEffort } from "../engines/efforts.ts";
-import { presetId, roomOf, type Agents } from "../engines/presets.ts";
+import { compactionOfPreset, presetId, roomOf, type Agents, type Preset } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
-import { compactionText, parseCompaction, readSettings, type Compaction } from "../settings/settings.ts";
+import { compactionText, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, harvestModelOf, type Talk } from "./harvest.ts";
 import { asJob, betweenTurns, type NewJob } from "./jobs.ts";
@@ -37,10 +37,9 @@ export async function compactions(d: LifeDeps, once: Once): Promise<void> {
   await suggest(d);
 }
 
-/** The compaction a chat follows: its own, else the household's (CH49). */
-export function compactionOf(chat: { compaction: string | null }, household: Compaction): Compaction {
-  if (chat.compaction) { const c = parseCompaction(chat.compaction); if ("value" in c) return c.value; }
-  return household;
+/** The compaction a chat follows: its preset's, else the household's (CH49 EN03); a chat has none of its own. */
+export function compactionOf(preset: Pick<Preset, "compaction"> | null | undefined, household: Compaction): Compaction {
+  return (preset && compactionOfPreset(preset)) ?? household;
 }
 
 /** The size a compaction by setting starts at, in tokens: a share of the room, or the size, or the room less a tenth when the room is not larger (CH49). */
@@ -57,10 +56,10 @@ async function bySetting(d: LifeDeps): Promise<void> {
   const chats = await d.sql`select * from chats c where machine = ${d.machine} and state = 'open' and gone_at is null
                             and not exists (select 1 from requests r where r.chat = c.id and r.state = 'open' and r.kind in ('compact', 'change', 'fresh'))` as ChatRow[];
   for (const chat of chats) {
-    const c = compactionOf(chat, read.settings.compaction);
-    if (c.mode === "off") continue;
     const setup = setupOf(read.agents, chat);
     if (!setup) continue;
+    const c = compactionOf(setup.preset, read.settings.compaction);
+    if (c.mode === "off") continue;
     // One that failed is not tried again until a message comes or the setting changes; a person's ask always runs (CH49).
     if (chat.compact_failed_at && chat.compact_failed_on === compactionText(c)
       && !(await d.sql`select 1 from messages where chat = ${chat.id} and (kind = 'person' or kind = any(${d.sql.array(REPORTS, "text")})) and received_at > ${chat.compact_failed_at} and outcome is distinct from 'withdrawn' and reached(kind, id) limit 1`).length) continue;
@@ -118,7 +117,7 @@ async function compactStep(d: LifeDeps, r: RequestRow, once: Once): Promise<void
     const to = change.to;
     const applied = await betweenTurns(d.sql, chat.id, async (tx) => {
       // The conversation goes on under the approved setup, replacing any fallback; only an engine change starts a fresh one (EN12 EN15).
-      await tx`update chats set preset = ${to.preset}, model = ${to.model}, effort = ${to.effort}, engine = ${to.engine},
+      await tx`update chats set preset = ${to.preset}, model = null, effort = null, engine = ${to.engine},
                fallback = null, session_login = case when session is null then null else ${chat.session_login ?? active?.login ?? HOUSEHOLD_LOGIN} end,
                session_preset = case when session is null then session_preset else ${to.id} end where id = ${chat.id}`;
       await done(tx, r, at);
@@ -263,7 +262,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     if (move) await stepTo(sql, r, "failed", { until: own ? (await holdOf(sql, withLogin(a, own, own, String(chat.person)), clock.now())).until?.toISOString() ?? null : null });
     await done(sql, r, clock.now());
     if (r.args.by === "setting") {
-      await sql`update chats set compact_failed_at = ${clock.now()}, compact_failed_on = ${compactionText(compactionOf(chat, read.settings.compaction))} where id = ${chat.id}`;
+      await sql`update chats set compact_failed_at = ${clock.now()}, compact_failed_on = ${compactionText(compactionOf(own?.preset, read.settings.compaction))} where id = ${chat.id}`;
     }
     // A move that failed says why as any engine change does, once until a move of the chat completes (EN22 EN32).
     if (move && !(await moveFailSaid(sql, chat.id, chat.person, move.way, clock.now()))) return;
@@ -275,7 +274,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   // An engine change whose old setup cannot run now, by the same check a turn makes before its start and by the gate,
   // writes its handover on the new one, so a used-up plan, a refused login, a key with no credit, a failing
   // provider or a missing program never blocks it (EN22 EN32).
-  const next = move ? move.to : change ? setupOf(a, { person: chat.person, preset: change.to.preset, model: change.to.model, effort: change.to.effort }) : null;
+  const next = move ? move.to : change ? setupOf(a, { person: chat.person, preset: change.to.preset }) : null;
   const gate = { sql, clock, machine: d.machine, home: d.home };
   const free = !!old && !(await cannotStart(d, a, old, d.machine, chat.person)) && (await admit(gate, old, kind, false));
   const runOn: Admitted | null = next && !free ? withLogin(a, next, own ?? next, String(chat.person)) : old;
@@ -377,7 +376,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
     if (handover) await tx`update chats set handover = ${handover}, compacted_at = ${at}, compacted_to = ${upTo} where id = ${chat.id}`;
     await tx`update chats set session = null, session_login = null, session_preset = null, size = null, compact_failed_at = null, compact_failed_on = null where id = ${chat.id}`;
     if (move) await moved(tx, chat.id, move.to, move.way);
-    else if (change) await tx`update chats set preset = ${change.to.preset}, model = ${change.to.model}, effort = ${change.to.effort}, engine = ${change.to.engine}, fallback = null where id = ${chat.id}`;
+    else if (change) await tx`update chats set preset = ${change.to.preset}, model = null, effort = null, engine = ${change.to.engine}, fallback = null where id = ${chat.id}`;
     await done(tx, r, at);
     if (r.kind === "change" && chat.harvest_mode !== "never" && await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", person: r.person, at });
   });

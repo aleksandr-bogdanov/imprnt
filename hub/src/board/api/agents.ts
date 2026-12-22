@@ -1,11 +1,11 @@
 import { listed } from "../../chat/posts.ts";
-import { DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, PLAN_LINES, PLAN_PROVIDER, presetId, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
+import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, PLAN_LINES, PLAN_PROVIDER, presetId, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
 import { oldestTried } from "../../engines/programs.ts";
 import { line } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
-import type { Page } from "../html.ts";
+import { time, type Page } from "../html.ts";
 import {
-  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, otherChats,
+  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, COMPACTIONS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, otherChats,
   PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, START_EFFORT, TILES, usedByOf,
 } from "../settings/agents.ts";
 import type { SettingsView } from "../settings/view.ts";
@@ -58,6 +58,9 @@ function editForm(page: Page, v: SettingsView, p: Preset): { form: Form; more: s
     { id: "description", name: "description", label: ln(page, "presetDescription"), kind: "text", value: [p.description ?? ""], placeholder: generatedName(p), help: ln(page, "nameHint") },
     ...(p.pays === "key" ? [{ id: "key", name: "key", label: ln(page, "presetKey"), kind: "choice" as const, value: [p.key ?? ""], choices: keyChoices(v, p.provider, p.key).map((k) => ({ value: k, label: k })) }] : []),
     ...(p.engine === "claude-code" ? [modelsInput(page, modelsOf(p))] : []),
+    { id: "compaction", name: "compaction", label: ln(page, "settingCompaction"), kind: "text", value: [p.compaction ?? ""], placeholder: compactionText(v.settings.compaction),
+      suggestions: COMPACTIONS.map(([value, key]) => ({ value, label: ln(page, key) })), help: ln(page, "presetCompactionAbout", { value: compactionText(v.settings.compaction) }),
+      tip: ln(page, "chatCompactionTip"), resolved: compactionText(v.settings.compaction) },
     roomInput(page, roomOf(p)),
     ...(p.pays === "plan" ? planLines(page, linesOf(p)) : []),
   ];
@@ -90,13 +93,15 @@ function presetOf(page: Page, v: SettingsView, p: Preset, offers: Offer[]): Pres
     : { is: false, line: ln(page, "setupMakeHousehold"), ask: householdAsk(v, p),
       controls: n ? [at("all", ln(page, "chatsSwitchToo"), "primary"), at("new", ln(page, "chatsNewOnly"), "default")] : [at("new", ln(page, "setupMakeHousehold"), "primary")] };
   const words = removeWords(v, p);
+  const by = madeByOf(v, p);
   const unset = p.pays === "key" && keySet(v, p.key) === false;
   const shown = offers.map((o) => offerOf(page, o));
   const { form, more } = editForm(page, v, p);
   return {
     id, name: p.description ?? generatedName(p), engine: p.engine, engineLine: ln(page, ENGINE_NAMES[p.engine]), pays: p.pays,
     paysLine: p.pays === "plan" ? ln(page, PLAN_NAMES[p.engine] ?? "payPlan") : ln(page, "keyOfProvider", { provider: providerWords(p.provider) }),
-    provider: p.provider, model: p.model, effort: p.effort, form, more,
+    provider: p.provider, model: p.model, effort: p.effort, ...(p.compaction !== undefined ? { compaction: p.compaction } : {}),
+    ...(p.madeBy !== undefined ? { madeBy: Number(p.madeBy) } : {}), ...(p.madeAt !== undefined ? { madeAt: p.madeAt } : {}), form, more,
     efforts: [...new Set([...modelChoices(v, p.engine, p.pays), p.model])].map((m) => ({ model: m, choices: efforts(effortsFor(v, { ...p, model: m }, m === p.model ? p.effort : undefined)) })),
     usedBy: {
       people: [...u.defaults.map((x) => ({ id: Number(x.id), name: x.name, role: "default" as const })), ...u.fallback.map((x) => ({ id: Number(x.id), name: x.name, role: "fallback" as const }))],
@@ -105,10 +110,12 @@ function presetOf(page: Page, v: SettingsView, p: Preset, offers: Offer[]): Pres
         ...(u.defaults.length ? [{ id: "default", label: ln(page, "presetDefaultFor"), value: listed(u.defaults.map((x) => x.name)) }] : []),
         ...(u.fallback.length ? [{ id: "fallback", label: ln(page, "presetFallbackFor"), value: listed(u.fallback.map((x) => x.name)) }] : []),
         { id: "chats", label: ln(page, "presetChats"), value: String(u.chats), number: u.chats },
+        ...(by ? [{ id: "made-by", label: ln(page, "presetMadeBy"), value: by }] : []),
+        ...(p.madeAt ? [{ id: "made", label: ln(page, "presetMade"), value: time(page, new Date(p.madeAt)), at: p.madeAt }] : []),
       ],
     },
     household,
-    remove: words === null ? { line: ln(page, "removeDefault") } : { line: words, control: press("remove", ln(page, "presetRemove"), "/presets/remove", fields, "danger", { confirm: words }) },
+    remove: { line: words, control: press("remove", ln(page, "presetRemove"), "/presets/remove", fields, "danger", { confirm: words }) },
     problems: [...shown.filter((o) => o.state === "missing").map((o) => o.line), ...(unset ? [ln(page, "readyKeyNotSet")] : [])],
     offers: shown,
     links: [

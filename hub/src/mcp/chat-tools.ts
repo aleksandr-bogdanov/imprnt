@@ -9,7 +9,7 @@ import type { ChatRow } from "../chat/posts.ts";
 import { activeSetup, type Asked } from "../chat/setup.ts";
 import "../chat/asks.ts";
 import { systemClock } from "../clock.ts";
-import { modelsOf, presetId, presetName, presetNamedBy } from "../engines/presets.ts";
+import { copyOf, effortNamed, presetId, presetName, presetNamedBy, presetsFitting } from "../engines/presets.ts";
 import { cachedEfforts } from "../engines/efforts.ts";
 import { machineLogin } from "../home.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -29,7 +29,7 @@ export const CHAT_TOOLS: HubTool[] = [
   { name: "chat_new", description: line("mcpNewAbout"), inputSchema: { type: "object", properties: {
     name: { type: "string", description: line("mcpNameArg") }, brief: { type: "string", description: line("mcpBriefArg") },
     machine: { type: "string", description: line("mcpMachineArg") }, setup: { type: "string", description: line("mcpSetupArg") },
-    model: { type: "string", description: line("mcpModelArg") }, question: { type: "integer", description: line("mcpQuestionArg") },
+    question: { type: "integer", description: line("mcpQuestionArg") },
   }, required: ["name"], additionalProperties: false } },
   { name: "chat_archive", description: line("mcpArchiveAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_reopen", description: line("mcpReopenAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
@@ -43,7 +43,7 @@ export const CHAT_TOOLS: HubTool[] = [
   { name: "chat_reconnect", description: line("mcpReconnectAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_delete", description: line("mcpDeleteAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
   { name: "chat_retry", description: line("mcpRetryAbout"), inputSchema: { type: "object", properties: { chat: chatArg }, additionalProperties: false } },
-  { name: "chat_change", description: line("mcpChangeAbout"), inputSchema: { type: "object", properties: {
+  { name: "chat_change", description: line("mcpChangeWholeAbout"), inputSchema: { type: "object", properties: {
     chat: chatArg, setup: { type: "string", description: line("mcpSetupArg") }, model: { type: "string", description: line("mcpModelArg") }, effort: { type: "string", description: line("mcpEffortArg") },
   }, additionalProperties: false } },
 ];
@@ -81,7 +81,7 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
     const at = clock.now();
     if (name === "chat_new") {
       try {
-        const proposal = { person, from: ctx.chat, name: args.name, brief: args.brief, machine: args.machine, setup: args.setup, model: args.model };
+        const proposal = { person, from: ctx.chat, name: args.name, brief: args.brief, machine: args.machine, setup: args.setup };
         if (args.question !== undefined) {
           const q = (await sql`select * from questions where id = ${Number(args.question)}` as QuestionRow[])[0];
           if (!q || q.kind !== "new-chat" || Number(q.chat) !== Number(ctx.chat) || Number(q.person) !== Number(person) || q.state !== "open") return text(line("questionUnknownKind", { kind: "new-chat" }), true);
@@ -136,9 +136,10 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
 }
 
 /**
- * A change of a chat's setup, model or effort (EN15): with nothing named, what its setup offers; else a question with
- * Approve, whose yes asks the chats for the change, which they apply from the next reply, an engine change after a
- * handover (EN22).
+ * A change of a chat's preset (EN15 EN34): with nothing named, what it runs on and which presets there are. A preset
+ * named is a question with Approve, whose yes asks the chats for the change, which they apply from the next reply, an
+ * engine change after a handover (EN22). A model or an effort names the presets that fit, for the agent to offer; with
+ * none, the question asks to make a copy of the chat's preset with the change and switch to it, one yes for both.
  */
 async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: number, args: Record<string, unknown>, at: Date): Promise<Record<string, unknown>> {
   const sql = deps.sql;
@@ -150,17 +151,22 @@ async function change(deps: KindDeps, ctx: McpContext, chat: ChatRow, person: nu
   if (now && !words("setup") && !words("model") && !words("effort")) {
     // Only the efforts its engine listed for the model: the Hub keeps no list of its own (EN25).
     const listed = await cachedEfforts(sql, now.preset, now.model, chat.machine);
-    return text(line("mcpSetupOffers", { chat: chat.name, setup: presetName(now.base), model: now.model, effort: now.preset.effort,
-      models: modelsOf(now.preset).join(", "), efforts: listed?.length ? listed.join(", ") : line("mcpEffortsUnlisted"), presets: agents.presets.map(presetName).join(", ") }));
+    return text(line("mcpSetupOffersWhole", { chat: chat.name, setup: presetName(now.preset), model: now.model, effort: now.preset.effort,
+      efforts: listed?.length ? listed.join(", ") : line("mcpEffortsUnlisted"), presets: agents.presets.map(presetName).join(", ") }));
   }
-  const asked: Asked = {};
+  let asked: Asked;
   if (words("setup")) {
     const named = presetNamedBy(agents, words("setup")!);
     if ("refused" in named) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: named.refused }), true);
-    asked.preset = presetId(named.preset);
+    asked = { preset: presetId(named.preset) };
+  } else {
+    // Another model or effort is another preset: one that fits is offered first, else a copy is asked for (EN34).
+    const want = { model: words("model") ?? now!.preset.model, effort: words("effort") ?? now!.preset.effort };
+    if (!effortNamed(now!.preset.engine, want.effort)) return text(line("lineSetupChangeRefused", { chat: chat.name, reason: line("whyEffortName") }), true);
+    const fits = presetsFitting(agents, now!.preset, want);
+    if (fits.length) return text(line("mcpChangeFits", { presets: fits.map(presetName).join(", ") }));
+    asked = { copy: copyOf(now!.preset, want) };
   }
-  if (words("model")) asked.model = words("model");
-  if (words("effort")) asked.effort = words("effort");
   // A question with Approve, never the change itself; a newer choice of the same chat edits the question still open (EN15 AP13 AP14).
   const proposal = { chat: chat.id, asked: { ...asked } };
   try {

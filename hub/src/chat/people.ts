@@ -371,7 +371,7 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     // Each person's General is kept running as it is made, its switch on; a person can turn it off (SL02).
     for (const r of rows) {
       await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, model, engine, channel_name, added_at, kept, chats_in, cursor)
-               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, ${chosen?.model ?? null}, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, true, ${r.chatsIn}, ${r.cursor ?? null})`;
+               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, null, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, true, ${r.chatsIn}, ${r.cursor ?? null})`;
       generals.push(`${r.name} (${line(PLATFORM_NAMES[r.platform])})`);
     }
   });

@@ -21,6 +21,7 @@ import type { Tailscale } from "./tailscale.ts";
 import { line, type Line } from "./text/catalog.ts";
 import { slotCount } from "./slots/slots.ts";
 import { SECRET_KINDS, secretFindings } from "./secrets/check.ts";
+import { presetId, presetName, type Agents } from "./engines/presets.ts";
 
 // The Hub's check: one function, which the CLI runs, the Board's Check again runs, and the Board runs by itself every
 // Check every minutes (BD16 BD17 BD18 BD44). It finds what is wrong now and records it: a warning stays until a check
@@ -28,7 +29,7 @@ import { SECRET_KINDS, secretFindings } from "./secrets/check.ts";
 // the database listen only on the Tailscale address and the machine itself (IH20 IH25); the bot's rights too (IH15).
 
 /** The kinds of warning this check owns: it inspects each on every run, and it removes only these (X06). */
-export const CHECK_KINDS = ["program-version", "settings-unreadable", "tailscale-down", "listens-wide", "database-silent", "engine-missing", "engine-old", "engine-unread", "bot-rights", "bot-feature-rights", "slots-below-minimum", "annex-missing", ...SECRET_KINDS] as const;
+export const CHECK_KINDS = ["preset-unused", "program-version", "settings-unreadable", "tailscale-down", "listens-wide", "database-silent", "engine-missing", "engine-old", "engine-unread", "bot-rights", "bot-feature-rights", "slots-below-minimum", "annex-missing", ...SECRET_KINDS] as const;
 
 export interface CheckDeps {
   signal?: AbortSignal;
@@ -97,6 +98,21 @@ function readOutage(home: Home): Outage | null {
  * What the check sees now, in the order a person reads it: the settings, Tailscale, the database, where each part
  * listens, then each engine program a preset uses (IH16 EN21).
  */
+/** How long a preset may go with no chat turn on it before the Board says so (EN35). */
+export const UNUSED_DAYS = 30;
+
+/**
+ * Each preset on which no chat has run a turn for 30 days, counted from when it was made when it is younger: one
+ * warning each, for a person's information, which goes once a turn runs on it or it is removed (EN35). Remove is on
+ * the preset's card, so the warning offers no press.
+ */
+export async function unusedPresets(sql: SQL, a: Agents, now: Date): Promise<Finding[]> {
+  const since = new Date(now.getTime() - UNUSED_DAYS * 86_400_000);
+  const used = new Set((await sql`select distinct preset_id from turns where chat is not null and at > ${since}` as { preset_id: string }[]).map((r) => r.preset_id));
+  return a.presets.filter((p) => !used.has(presetId(p)) && !(p.madeAt !== undefined && new Date(p.madeAt) > since))
+    .map((p) => ({ kind: "preset-unused", subject: presetId(p), what: { key: "presetUnusedWhat", slots: { preset: presetName(p), days: UNUSED_DAYS } }, todo: { key: "presetUnusedTodo" }, facts: [] }));
+}
+
 async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null): Promise<{ findings: Finding[]; engines: EngineLook; keep: string[]; rightsPassed: boolean }> {
   const findings: Finding[] = [];
   const read = readSettings(deps.home.settings);
@@ -129,6 +145,8 @@ async function observe(deps: CheckDeps, sql: SQL | null, silent: Finding | null)
     const name = (await sql`select name from machines where machine = ${deps.machine}` as { name: string }[])[0]?.name ?? deps.machine;
     if (count.set < count.minimum) findings.push({ kind: "slots-below-minimum", subject: "", what: { key: "slotsBelowWhat", slots: { machine: name, set: count.set, least: count.minimum } }, todo: { key: "slotsBelowTodo" }, facts: [] });
   }
+  // A preset no chat has used for a while, for information; the main machine's check alone looks, as it holds the settings (EN35).
+  if (sql && !added) findings.push(...await unusedPresets(sql, read.agents, deps.clock.now()));
   // A secret a part needs that is not set, and one this machine holds and cannot read (SE19).
   if (sql) findings.push(...await secretFindings(deps.home, sql, read, deps.machine, !added));
   // The vaults' files sync with git-annex, which the install offers; a machine without it is warned of (SY21).

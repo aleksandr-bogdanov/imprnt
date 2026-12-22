@@ -1,12 +1,14 @@
 import type { SQL } from "bun";
-import { findPreset, modelsOf, presetId, type Agents } from "../engines/presets.ts";
+import { compactionText, copyOf, effortNamed, findPreset, parseCompaction, presetId, type Agents, type Preset } from "../engines/presets.ts";
+import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
+import { line } from "../text/catalog.ts";
 import { request } from "./lifecycle.ts";
-import { cannotRun, machines, resolveChange, type Asked } from "./setup.ts";
+import { cannotRun, machines, resolveChange } from "./setup.ts";
 
 // Many chats moved to a preset by one press on the Board, each by the same change its own page asks (EN15 EN22): it
 // waits for a running turn, and another engine goes on from a handover.
 
-type Row = { id: number; person: number; machine: string; preset: string | null; model: string | null; effort: string | null; engine: string | null; fallback: string | null };
+type Row = { id: number; person: number; machine: string; preset: string | null; engine: string | null; fallback: string | null };
 
 /** Asks every open chat not on this preset to change to it. `cannot` counts those whose machine has no login for it. */
 export async function switchChats(sql: SQL, a: Agents, to: string, at: Date): Promise<{ asked: number; cannot: number }> {
@@ -15,7 +17,7 @@ export async function switchChats(sql: SQL, a: Agents, to: string, at: Date): Pr
   const logins = new Map((await machines(sql)).map((m) => [m.machine, m.logins]));
   let asked = 0;
   let cannot = 0;
-  for (const c of await sql`select id, person, machine, preset, model, effort, engine, fallback from chats where state = 'open' and gone_at is null order by id` as Row[]) {
+  for (const c of await sql`select id, person, machine, preset, engine, fallback from chats where state = 'open' and gone_at is null order by id` as Row[]) {
     if ("refused" in resolveChange(a, c, { preset: to })) continue;
     if (cannotRun(a, preset, c.machine, logins.get(c.machine) ?? [], String(c.person))) { cannot++; continue; }
     await request(sql, { chat: c.id, kind: "change", person: c.person, args: { preset: to }, at });
@@ -24,14 +26,63 @@ export async function switchChats(sql: SQL, a: Agents, to: string, at: Date): Pr
   return { asked, cannot };
 }
 
-/** The chats of a preset whose model or effort changed follow it to its new ID, each keeping a model or effort of its own. */
+/** The chats of a preset whose model, effort or compaction changed follow it to its new ID (EN04). */
 export async function followPreset(sql: SQL, a: Agents, from: string, to: string, at: Date): Promise<void> {
   const preset = findPreset(a, to);
   if (!preset || presetId(preset) === from) return;
-  for (const c of await sql`select id, person, model, effort from chats where preset = ${from} and state in ('open', 'archived', 'archiving') order by id` as Pick<Row, "id" | "person" | "model" | "effort">[]) {
-    const args: Asked = { preset: to, ...(c.model && c.model !== preset.model && preset.models?.includes(c.model) && modelsOf(preset).includes(c.model) ? { model: c.model } : {}), ...(c.effort ? { effort: c.effort } : {}) };
-    await request(sql, { chat: c.id, kind: "change", person: c.person, args: { ...args }, at });
+  for (const c of await sql`select id, person from chats where preset = ${from} and state in ('open', 'archived', 'archiving') order by id` as Pick<Row, "id" | "person">[]) {
+    await request(sql, { chat: c.id, kind: "change", person: c.person, args: { preset: to }, at });
   }
+}
+
+type Own = { id: number; preset: string; model: string | null; effort: string | null; compaction: string | null };
+
+/**
+ * An older Hub's chats with a model, effort or compaction of their own, each moved to the preset that runs it whole
+ * (EN36 EN03): the one with its preset's engine, provider, payer and key and that model, effort and compaction, else a
+ * copy made with them. A person's default with a model of its own moves the same way, and a preset with no time it was
+ * made is stamped now, where the 30 days of an unused one start (EN35). The presets are saved first, under the
+ * settings' one lock, and the chats move only once they are: a refused save moves nothing. The conversation and its
+ * session stay, under the ID they now run on, and nothing is said. It runs at each start, so a restored older store
+ * moves too, and with nothing left to move it changes nothing.
+ */
+export async function upgradePresets(sql: SQL, settingsFile: string, now: Date): Promise<void> {
+  await underSettingsLock(sql, async (tx) => {
+    const read = readSettings(settingsFile);
+    if (read.problem || read.copy) return;
+    let a = read.agents;
+    const made = now.toISOString();
+    const whole = (base: Preset, change: Parameters<typeof copyOf>[1]): string => {
+      const copy = copyOf(base, change);
+      const id = presetId(copy);
+      if (!findPreset(a, id)) a = { ...a, presets: [...a.presets, copy] };
+      return id;
+    };
+    const moves: { chat: number; to: string; was: string }[] = [];
+    for (const c of await tx`select id, preset, model, effort, compaction from chats
+                             where preset is not null and (model is not null or effort is not null or compaction is not null) order by id` as Own[]) {
+      const base = findPreset(a, c.preset);
+      // A chat whose preset is gone has nothing to move with: it waits as it did (EN12).
+      if (!base) continue;
+      const effort = c.effort && effortNamed(base.engine, c.effort) ? c.effort : undefined;
+      const compaction = c.compaction ? parseCompaction(c.compaction) : null;
+      const to = whole(base, { ...(c.model ? { model: c.model } : {}), ...(effort ? { effort } : {}), ...(compaction && "value" in compaction ? { compaction: compactionText(compaction.value) } : {}) });
+      // The ID its session was recorded under, as the older Hub ran it: the preset with the chat's own effort.
+      moves.push({ chat: Number(c.id), to, was: presetId(effort ? { ...base, effort } : base) });
+    }
+    const people = Object.fromEntries(Object.entries(a.people).map(([person, s]) => {
+      const base = s.preset === undefined || s.model === undefined ? undefined : findPreset(a, s.preset);
+      if (!base) return [person, s];
+      const { model, ...own } = s;
+      return [person, { ...own, preset: whole(base, { model }) }];
+    }));
+    a = { ...a, people, presets: a.presets.map((p) => (p.madeAt === undefined ? { ...p, madeAt: made } : p)) };
+    if (JSON.stringify(a) !== JSON.stringify(read.agents) && !saveAgents(settingsFile, read.version, () => ({ agents: a, said: line("settingsSaved") })).ok) return;
+    for (const m of moves) {
+      await tx`update chats set preset = ${m.to}, model = null, effort = null, compaction = null,
+               session_preset = case when session_preset = ${m.was} then ${m.to} else session_preset end where id = ${m.chat}`;
+    }
+  });
 }
 
 type Left = Pick<Row, "id" | "person" | "machine">;

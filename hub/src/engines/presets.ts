@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { pluginsProblem, type Plugin } from "../plugins/plugins.ts";
 
-// Agent setups (presets): which engine runs a chat, on which model, provider and effort, and who pays (EN03). They live
+// Agent setups (presets): the whole agent of a chat, which engine runs it, on which model, provider and effort, who pays,
+// and when its chats compact (EN03). A chat picks one and nothing else of its agent. They live
 // in the Hub's settings beside each person's default and the household's default (EN07 EN08), and are saved by the
 // settings' one writer. A preset is named by its ID everywhere in code, and by its description, or its engine and model,
 // wherever a person reads it: nobody types an ID (EN04).
@@ -66,6 +67,12 @@ export interface Preset {
   models?: string[];
   /** How many tokens its model reads at once; a chat's history counts from it (MS11). Not part of the ID. */
   room?: number;
+  /** When the Hub compacts the chats on it by itself, as typed ("size 200000"); none follows the household's (CH49). Part of the ID when set. */
+  compaction?: string;
+  /** The person, by ID, who asked a chat for this preset as a copy (EN34); none for one added on the Board or by an update. */
+  madeBy?: string;
+  /** When it was made, as an ISO time: where the 30 days of an unused preset start (EN34 EN35). Not part of the ID. */
+  madeAt?: string;
   /** A plan preset's three lines, in percent of a plan window used (LG14 LG15 LG16 LG23). Not part of the ID. */
   background?: number;
   notice?: number;
@@ -90,7 +97,30 @@ export const roomOf = (p: Preset): number => p.room ?? DEFAULT_ROOM;
 
 /** The five settings the ID is made of (EN03). The rest names, describes or offers, and changes no ID. */
 export const PRESET_SETTINGS = ["engine", "model", "provider", "effort", "pays"] as const;
-const PRESET_PARTS = [...PRESET_SETTINGS, "key", "description", "models", "room", "background", "notice", "hold", "images"];
+const PRESET_PARTS = [...PRESET_SETTINGS, "compaction", "key", "description", "models", "room", "background", "notice", "hold", "images", "madeBy", "madeAt"];
+
+export type Compaction = { mode: "off" } | { mode: "share"; percent: number } | { mode: "size"; tokens: number } | { mode: "quiet"; minutes: number };
+
+/** A compaction as typed: off, share 80, size 200000 or quiet 120. */
+export function parseCompaction(text: string): { value: Compaction } | { reason: Line } {
+  const t = text.trim().toLowerCase();
+  if (t === "off") return { value: { mode: "off" } };
+  const m = t.match(/^(share|size|quiet)\s+(\d+)$/);
+  const n = m ? Number(m[2]) : NaN;
+  if (m?.[1] === "share" && n >= 1 && n <= 100) return { value: { mode: "share", percent: n } };
+  if (m?.[1] === "size" && n >= 1000) return { value: { mode: "size", tokens: n } };
+  if (m?.[1] === "quiet" && n >= 1 && n <= 100_000) return { value: { mode: "quiet", minutes: n } };
+  return { reason: line("badCompaction") };
+}
+
+export const compactionText = (c: Compaction): string => c.mode === "off" ? "off" : c.mode === "share" ? `share ${c.percent}` : c.mode === "size" ? `size ${c.tokens}` : `quiet ${c.minutes}`;
+
+/** The compaction a preset holds, as its words, or none: it follows the household's (CH49). */
+export function compactionOfPreset(p: Pick<Preset, "compaction">): Compaction | null {
+  if (p.compaction === undefined) return null;
+  const c = parseCompaction(p.compaction);
+  return "value" in c ? c.value : null;
+}
 
 /** Switches some engines read to turn on their own helpers; a setup that holds one is refused (EN10). */
 const HELPER_SWITCHES = /^(agents?|subagents?|sub_agents?|tasks?|multi_?agents?|helpers?|councils?|teams?|workflows?)$/i;
@@ -113,10 +143,11 @@ export const DEFAULT_PRICE: Price = { model: DEFAULT_MODEL, input: 0.05, output:
 
 /**
  * The ID: sha256 over the five settings as JSON with their keys in alphabetical order, its first sixteen hex characters,
- * so the same settings always give the same ID and any change gives another (EN04).
+ * so the same settings always give the same ID and any change gives another (EN04). A compaction of its own counts too,
+ * so two presets that differ only in it are two; one that follows the household's keeps the ID the five give.
  */
-export function presetId(p: Pick<Preset, (typeof PRESET_SETTINGS)[number]>): string {
-  const canonical = JSON.stringify({ effort: p.effort, engine: p.engine, model: p.model, pays: p.pays, provider: p.provider });
+export function presetId(p: Pick<Preset, (typeof PRESET_SETTINGS)[number]> & Pick<Preset, "compaction">): string {
+  const canonical = JSON.stringify({ ...(p.compaction !== undefined ? { compaction: p.compaction } : {}), effort: p.effort, engine: p.engine, model: p.model, pays: p.pays, provider: p.provider });
   return createHash("sha256").update(canonical).digest("hex").slice(0, 16);
 }
 
@@ -174,6 +205,10 @@ export function presetProblem(raw: unknown): Line | null {
     if (v !== undefined && (p.pays !== "plan" || typeof v !== "number" || !Number.isInteger(v) || v < 1 || v > 100)) return line("whyPlanLine");
   }
   if (p.images !== undefined && typeof p.images !== "boolean") return line("whyNotPreset");
+  // Kept as its normal words, so the same compaction always gives the same ID (EN04).
+  if (p.compaction !== undefined && (typeof p.compaction !== "string" || !("value" in parseCompaction(p.compaction)) || compactionText((parseCompaction(p.compaction) as { value: Compaction }).value) !== p.compaction)) return line("badCompaction");
+  if (p.madeBy !== undefined && (typeof p.madeBy !== "string" || !PERSON.test(p.madeBy))) return line("whyNotPreset");
+  if (p.madeAt !== undefined && (typeof p.madeAt !== "string" || Number.isNaN(Date.parse(p.madeAt)))) return line("whyNotPreset");
   if (p.models !== undefined) {
     if (engine !== "claude-code") return line("whyModelsNotClaude");
     if (!Array.isArray(p.models) || p.models.some((m) => typeof m !== "string" || !MODEL.test(m))) return line("whyModel");
@@ -410,8 +445,8 @@ export function presetFor(a: Agents, person: string): Chosen | null {
   if (id === null || id === undefined) return null;
   const preset = findPreset(a, id);
   if (!preset) return null;
-  const model = own?.preset !== undefined && own.model !== undefined ? modelFor(preset, own.model) ?? preset.model : preset.model;
-  return { id, preset, model, machine: own?.machine ?? null };
+  // A preset is the whole agent: a new chat runs its own model (EN07 EN03).
+  return { id, preset, model: preset.model, machine: own?.machine ?? null };
 }
 
 /**
@@ -434,13 +469,13 @@ export function usesOf(a: Agents, id: string, names: Record<string, string> = {}
 
 export type Changed = { agents: Agents; said: Line } | { refused: Line };
 
-/** Adds a preset the household made on the Board. */
-export function addPreset(a: Agents, raw: unknown): Changed {
+/** Adds a preset the household made on the Board or a chat asked for, stamped with when it was made (EN34). */
+export function addPreset(a: Agents, raw: unknown, at?: Date): Changed {
   // A setup added with no model at all is told the one thing it lacks.
   if (typeof raw === "object" && raw !== null && !Array.isArray(raw) && (raw as Record<string, unknown>).model === undefined) return { refused: line("presetNotAdded", { reason: line("presetModelMissing") }) };
   const why = presetProblem(raw);
   if (why) return { refused: line("presetNotAdded", { reason: why }) };
-  const p = raw as Preset;
+  const p: Preset = { ...(raw as Preset), ...(at && (raw as Preset).madeAt === undefined ? { madeAt: at.toISOString() } : {}) };
   if (findPreset(a, presetId(p))) return { refused: line("presetThere", { preset: presetName(p) }) };
   return { agents: { ...a, presets: [...a.presets, p] }, said: line("presetAdded", { preset: presetName(p) }) };
 }
@@ -460,6 +495,8 @@ export function setRoom(a: Agents, id: string, value: string): Changed {
 export function removePreset(a: Agents, id: string, names: Record<string, string> = {}): Changed {
   const p = findPreset(a, id);
   if (!p) return { refused: line("presetGone") };
+  // Remove is on every card; the household default's says what comes first (EN27).
+  if (a.household === id) return { refused: line("removeDefault") };
   const uses = usesOf(a, id, names);
   if (uses.length) return { refused: line("presetInUse", { preset: presetName(p), uses: uses.join(", ") }) };
   return { agents: { ...a, presets: a.presets.filter((x) => presetId(x) !== id) }, said: line("presetRemoved", { preset: presetName(p) }) };
@@ -498,14 +535,15 @@ export function setHarvest(a: Agents, person: string, s: { model: string; alert:
   return { agents: { ...a, people: { ...a.people, [person]: own } }, said: line("settingsSaved") };
 }
 
-/** Sets one person's own default setup, model and machine; an empty part goes back to the household's (EN07). */
-export function setPerson(a: Agents, person: string, s: { preset?: string; model?: string; machine?: string; fallback?: string }): Changed {
+/** Sets one person's own default setup and machine, and their fallback; an empty part goes back to the household's (EN07). */
+export function setPerson(a: Agents, person: string, s: { preset?: string; machine?: string; fallback?: string }): Changed {
   const own: PersonSetup = { ...(a.people[person] ?? {}) };
-  for (const k of ["preset", "model", "machine", "fallback"] as const) {
+  for (const k of ["preset", "machine", "fallback"] as const) {
     const v = s[k]?.trim();
     if (v) own[k] = v; else delete own[k];
   }
-  if (own.preset === undefined) delete own.model;
+  // The default is a preset whole: a model of its own is what an older Hub kept, which its upgrade moves (EN07 EN36).
+  delete own.model;
   const next = { ...a, people: { ...a.people, [person]: own } };
   const why = agentsProblem(next);
   return why ? { refused: line("defaultNotSaved", { reason: why }) } : { agents: next, said: line("settingsSaved") };
@@ -553,7 +591,7 @@ function renamed(a: Agents, from: string, to: Preset): Agents {
  * on a plan, its three lines. An empty name, room or line goes back to its default. Another model or effort gives it
  * another ID, so everything in the settings that named it names the new one; its chats are moved by the caller.
  */
-export function editPreset(a: Agents, id: string, typed: { model?: string; effort?: string; description: string; key?: string; models?: string[]; images?: boolean; room: string; background?: string; notice?: string; hold?: string }): Changed {
+export function editPreset(a: Agents, id: string, typed: { model?: string; effort?: string; compaction?: string; description: string; key?: string; models?: string[]; images?: boolean; room: string; background?: string; notice?: string; hold?: string }): Changed {
   const p = findPreset(a, id);
   if (!p) return { refused: line("presetGone") };
   const next: Preset = { ...p };
@@ -568,6 +606,11 @@ export function editPreset(a: Agents, id: string, typed: { model?: string; effor
     if (others.length) next.models = [next.model, ...others]; else delete next.models;
   }
   if (typed.images) next.images = true; else if (typed.images === false) delete next.images;
+  if (typed.compaction !== undefined) {
+    // Kept in its normal words; empty follows the household's (CH49). A value that does not parse is refused below.
+    const c = typed.compaction.trim() ? parseCompaction(typed.compaction) : null;
+    if (c === null) delete next.compaction; else next.compaction = "value" in c ? compactionText(c.value) : typed.compaction;
+  }
   const room = typed.room.replace(/[\s,_]/g, "");
   if (room) next.room = /^\d+$/.test(room) ? Number(room) : NaN; else delete next.room;
   for (const k of ["background", "notice", "hold"] as const) {
@@ -607,6 +650,39 @@ export function setTool(a: Agents, t: { person: string; name: string; url: strin
   }
   if (Object.keys(mcp).length) own.mcp = mcp; else delete own.mcp;
   return checked({ ...a, people: { ...a.people, [t.person]: own } });
+}
+
+/**
+ * A copy of a preset with another model, effort or compaction (EN34 EN36): everything else of it stays, and it is named
+ * after the preset and the difference, such as "Claude Code opus (high effort)". Who made it and when are the caller's.
+ */
+export function copyOf(base: Preset, change: { model?: string; effort?: string; compaction?: string | null }): Preset {
+  const { madeBy: _by, madeAt: _at, description: _name, ...rest } = base;
+  const next: Preset = { ...rest };
+  const parts: Line[] = [];
+  if (change.model !== undefined && change.model !== base.model) {
+    next.model = change.model;
+    // Whether a model sees images is read from its own listing; another model has not been read yet (VN20).
+    delete next.images;
+    parts.push(line("copyPartModel", { model: change.model }));
+  }
+  if (change.effort !== undefined && change.effort !== base.effort) { next.effort = change.effort; parts.push(line("copyPartEffort", { effort: change.effort })); }
+  if (change.compaction !== undefined && (change.compaction ?? undefined) !== base.compaction) {
+    if (change.compaction === null) delete next.compaction; else next.compaction = change.compaction;
+    parts.push(line("copyPartCompaction", { compaction: change.compaction ?? line("copyCompactionHousehold") }));
+  }
+  return parts.length ? { ...next, description: line("presetCopyName", { preset: presetName(base), difference: parts.join(", ") }) } : base;
+}
+
+/**
+ * The presets a chat on `base` may move to for another model or effort (EN34): the same engine, provider, payer and key,
+ * with that model and effort; those that also keep its compaction and room first.
+ */
+export function presetsFitting(a: Agents, base: Preset, want: { model: string; effort: string }): Preset[] {
+  const fits = a.presets.filter((p) => p.engine === base.engine && p.provider === base.provider && p.pays === base.pays && p.key === base.key
+    && p.model === want.model && p.effort === want.effort && presetId(p) !== presetId(base));
+  const same = (p: Preset) => (p.compaction === base.compaction ? 0 : 1) + (roomOf(p) === roomOf(base) ? 0 : 1);
+  return fits.sort((x, y) => same(x) - same(y));
 }
 
 /**
