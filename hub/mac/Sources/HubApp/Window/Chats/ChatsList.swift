@@ -136,7 +136,7 @@ struct ChatsList: View {
   private func matches(_ r: ChatRow) -> Bool {
     let q = query.trimmingCharacters(in: .whitespaces)
     if q.isEmpty { return true }
-    return [r.name, r.person, r.platform, r.status?.line ?? "", r.engine, r.model, r.machine].contains { $0.localizedCaseInsensitiveContains(q) }
+    return [r.name, r.person, r.platform, r.status?.line ?? "", r.engine, r.model, r.machine].contains { FoundWords.found(q, in: $0) }
   }
 
   private func empty(_ sections: [PersonSection]) -> TableEmpty? {

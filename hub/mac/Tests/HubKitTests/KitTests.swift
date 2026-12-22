@@ -31,6 +31,18 @@ import Testing
     #expect(f.day("2025-12-12") == "Fri, 12 Dec 2025")
   }
 
+  /// The Board's own rule (BD71): any case, ё as е and е as ё, and no other letters for one another.
+  @Test func foundWordsMatchAsTheBoardDoes() {
+    for words in ["отчёт", "ОТЧЁТ", "отчет", "ОТЧЕТ"] {
+      for text in ["😀 Мой Отчёт готов", "😀 Мой ОТЧЕТ готов"] {
+        let at = FoundWords.range(of: words, in: text)
+        #expect(at.map { (text as NSString).substring(with: $0).count } == 5 && at?.location == 7)
+      }
+    }
+    #expect(FoundWords.found("отчёт готов", in: "Отчет\nготов"))
+    #expect(!FoundWords.found("май", in: "маи") && !FoundWords.found("50%", in: "50 percent") && !FoundWords.found(" ", in: "a b"))
+  }
+
   @Test func durationsAndAmounts() {
     #expect(Formats.duration(240) == "4 min")
     #expect(Formats.duration(25) == Lines.macUnderMinute)

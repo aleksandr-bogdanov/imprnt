@@ -5,6 +5,12 @@ import Observation
 // One Board page in the window: its last answer, read again while it is shown (MA12), its drafts, and its presses with
 // the progress and the line each shows beside the control that sent it (MA28).
 
+/// A message to bring into view, by its id, and the words a search found in it.
+struct Reveal: Equatable {
+  let message: String
+  let words: String
+}
+
 @MainActor @Observable final class PageModel {
   /// The page's Board path, with its query (an older part of a chat's history is the same page).
   private(set) var path: String
@@ -24,8 +30,8 @@ import Observation
   private(set) var fetchingOlder = false
   /// Where the reader was in a chat's conversation when they last left it, kept while the app runs (MA26).
   var place: ConversationPlace?
-  /// A message to bring into view in the conversation, by its id, as Show in Conversation asks.
-  var reveal: String?
+  /// A search's match to bring into view in the conversation.
+  var reveal: Reveal?
   /// A press waiting for its yes (MA14).
   var asking: Asking?
   /// Whether a person opened the page: only then is its first read an opening, which may start work on the Hub, as a
@@ -108,16 +114,16 @@ import Observation
     }
   }
 
-  /// Brings one of a chat's messages into view, as a search's match asks: the older pages fetched down to it, then
-  /// marked as a found word is. A message no page holds any longer, as one moved to the backups, is left unmarked.
-  func bring(message: Int) async {
+  /// Brings a search's match into view: the older pages fetched down to its message, then the words marked as a found
+  /// word is. A message no page holds any longer, as one moved to the backups, is left unmarked.
+  func bring(message: Int, words: String) async {
     let id = "msg:\(message)"
     if view == nil { await read() }
     while transcript.kept[id] == nil, let before = older {
       await fetchOlder()
       if older == before { break }
     }
-    if transcript.kept[id] != nil { reveal = id }
+    if transcript.kept[id] != nil { reveal = Reveal(message: id, words: words) }
   }
 
   /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28). With

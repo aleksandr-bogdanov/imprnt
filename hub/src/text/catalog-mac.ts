@@ -115,6 +115,8 @@ export const MAC_LINES = {
   macSaveAgain: board("Save Again"),
   macClose: board("Close"),
   macMinutes: board("{n} min"),
+  // The unit beside a number typed in minutes, as a duration above words it.
+  macUnitMinutes: board("min"),
   macUnderMinute: board("under 1 min"),
   macWaiting: board("Waiting"),
   macHours: board("{h} h"),
@@ -131,7 +133,6 @@ export const MAC_LINES = {
   macInspector: board("Inspector"),
   macInspectorHelp: board("Show or hide the inspector"),
   macOverview: board("Overview"),
-  macTiming: board("Timing"),
   macMore: board("More"),
   macChatMenu: board("Chat"),
   // A chat in a window of its own, beside the main window (MA24).
@@ -141,7 +142,6 @@ export const MAC_LINES = {
   macFileNotFetched: board("Could not open {name}: the Board did not send it."),
   macCopyConversation: board("Copy Conversation"),
   macShowOlder: board("Show older messages"),
-  macShowInConversation: board("Show in Conversation"),
   macNoMessages: board("No messages yet"),
   macLastAnswer: board("Last reply"),
   macLastAnswerHelp: board("Model used for the last reply"),
@@ -160,15 +160,8 @@ export const MAC_LINES = {
   macSectionVault: board("Vault"),
   macSectionStatusInChat: board("Progress in chat"),
   macTook: board("Duration"),
-  macMessage: board("Message"),
   macDay: board("Date"),
-  macCame: board("Received"),
-  macPickedUp: board("Accepted"),
   macStarted: board("Started"),
-  macAnswered: board("Replied"),
-  macSent: board("Sent"),
-  macMeanwhile: board("Meanwhile"),
-  macNothingSaid: board("No messages yet"),
 
   // Status (MA24): its sections, and its machines and usage as the app formats them.
   macUsageHeading: board("Usage"),

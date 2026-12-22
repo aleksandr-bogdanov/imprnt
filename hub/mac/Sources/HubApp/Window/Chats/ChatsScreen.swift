@@ -23,7 +23,9 @@ struct ChatsScreen<Sidebar: View>: View {
     NavigationSplitView {
       sidebar
     } content: {
-      Group {
+      // One container that stays while what it holds changes: on a Group the search above would belong to each of them,
+      // and be made anew, without the keyboard, at every change between the list, the wait and the results.
+      ZStack {
         if messages { MessageSearch(query: app.chatsQuery, handle: handle) }
         else if list.view == nil { PageContent(model: list) }
         else { ChatsList(model: list, query: app.chatsQuery, handle: handle) }

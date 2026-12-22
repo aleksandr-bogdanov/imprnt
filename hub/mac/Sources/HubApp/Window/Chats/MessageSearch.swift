@@ -84,6 +84,6 @@ struct MessageSearch: View {
     let chat = app.page("/chats/\(hit.chatId)")
     chat.opened = true
     app.chat = hit.chatId
-    Task { await chat.bring(message: hit.messageId) }
+    Task { await chat.bring(message: hit.messageId, words: v.query) }
   }
 }

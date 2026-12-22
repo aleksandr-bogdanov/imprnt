@@ -96,6 +96,7 @@ public enum Lines {
   public static let macSaveAgain = "Save Again"
   public static let macClose = "Close"
   public static func macMinutes(n: String) -> String { "\(n) min" }
+  public static let macUnitMinutes = "min"
   public static let macUnderMinute = "under 1 min"
   public static let macWaiting = "Waiting"
   public static func macHours(h: String) -> String { "\(h) h" }
@@ -108,7 +109,6 @@ public enum Lines {
   public static let macInspector = "Inspector"
   public static let macInspectorHelp = "Show or hide the inspector"
   public static let macOverview = "Overview"
-  public static let macTiming = "Timing"
   public static let macMore = "More"
   public static let macChatMenu = "Chat"
   public static let macOpenInNewWindow = "Open in New Window"
@@ -116,7 +116,6 @@ public enum Lines {
   public static func macFileNotFetched(name: String) -> String { "Could not open \(name): the Board did not send it." }
   public static let macCopyConversation = "Copy Conversation"
   public static let macShowOlder = "Show older messages"
-  public static let macShowInConversation = "Show in Conversation"
   public static let macNoMessages = "No messages yet"
   public static let macLastAnswer = "Last reply"
   public static let macLastAnswerHelp = "Model used for the last reply"
@@ -134,15 +133,8 @@ public enum Lines {
   public static let macSectionVault = "Vault"
   public static let macSectionStatusInChat = "Progress in chat"
   public static let macTook = "Duration"
-  public static let macMessage = "Message"
   public static let macDay = "Date"
-  public static let macCame = "Received"
-  public static let macPickedUp = "Accepted"
   public static let macStarted = "Started"
-  public static let macAnswered = "Replied"
-  public static let macSent = "Sent"
-  public static let macMeanwhile = "Meanwhile"
-  public static let macNothingSaid = "No messages yet"
   public static let macUsageHeading = "Usage"
   public static func macWindowFiveHours(percent: String) -> String { "5 hours: \(percent) percent" }
   public static func macWindowWeek(percent: String) -> String { "Weekly limit: \(percent)%" }
@@ -295,4 +287,5 @@ public enum Lines {
   public static func statusQuotaWho(person: String) -> String { "\(person)'s account" }
   public static let secretBackupKeyNotesName = "Notes backup key"
   public static let secretBackupKeyChatsName = "Chats backup key"
+  public static let unitMinutes = "minutes"
 }

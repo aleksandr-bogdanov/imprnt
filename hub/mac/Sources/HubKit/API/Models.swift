@@ -643,32 +643,6 @@ public struct ChatView: Decodable, Sendable, Hashable {
       newest = c.value("newest", true); moved = c.optional("moved")
     }
   }
-  public struct Slowest: Decodable, Sendable, Hashable {
-    public struct Answer: Decodable, Sendable, Hashable, Identifiable {
-      public struct Stamps: Decodable, Sendable, Hashable {
-        public var came: String?; public var pickedUp: String?; public var started: String?; public var answered: String?; public var sent: String?
-        public init(from decoder: Decoder) throws {
-          let c = try decoder.container(keyedBy: AnyKey.self)
-          came = c.optional("came"); pickedUp = c.optional("pickedUp"); started = c.optional("started"); answered = c.optional("answered"); sent = c.optional("sent")
-        }
-      }
-      public struct Said: Decodable, Sendable, Hashable { public var at: String; public var text: String }
-      public var id: String; public var took: String; public var text: String; public var times: String; public var said: [String]; public var nothing: String?
-      /// The values behind the words: the message, when it came, how long it took, each step's time, and what the Hub
-      /// said meanwhile at its time.
-      public var message: Int?; public var at: String?; public var tookSeconds: Double?; public var stamps: Stamps?; public var meanwhile: [Said]
-      public init(from decoder: Decoder) throws {
-        let c = try decoder.container(keyedBy: AnyKey.self)
-        id = c.string("id"); took = c.string("took"); text = c.string("text"); times = c.string("times"); said = c.list("said"); nothing = c.optional("nothing")
-        message = c.optional("message"); at = c.optional("at"); tookSeconds = c.optional("tookSeconds"); stamps = c.optional("stamps"); meanwhile = c.list("meanwhile")
-      }
-    }
-    public var title: String; public var empty: String?; public var items: [Answer]
-    public init(from decoder: Decoder) throws {
-      let c = try decoder.container(keyedBy: AnyKey.self)
-      title = c.string("title"); empty = c.optional("empty"); items = c.list("items")
-    }
-  }
   public var base: Base
   public var chat: Int
   public var name: String
@@ -688,7 +662,6 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var tools: BoardLink?
   public var downloads: [Item]
   public var history: History?
-  public var slowest: Slowest?
   /// The presses the chat's state allows, in order, for a toolbar.
   public var toolbar: [Control]
   public var overview: Overview?
@@ -723,7 +696,7 @@ public struct ChatView: Decodable, Sendable, Hashable {
     head = c.list("head"); headAbout = c.optional("headAbout"); needs = c.list("needs")
     agent = c.optional("agent"); rename = c.optional("rename"); progress = c.optional("progress"); setup = c.optional("setup")
     change = c.optional("change"); harvest = c.optional("harvest"); tools = c.optional("tools")
-    downloads = c.list("downloads"); history = c.optional("history"); slowest = c.optional("slowest")
+    downloads = c.list("downloads"); history = c.optional("history")
   }
   /// The chat's forms, in the order the inspector shows them.
   public var forms: [BoardForm] { [rename, agent?.form, change, harvest?.form, harvest?.limit, progress].compactMap { $0 } }
