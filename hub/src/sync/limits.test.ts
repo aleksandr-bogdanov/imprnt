@@ -200,7 +200,7 @@ test("[IH30] Retire machine waits for a machine's fresh count no longer than its
     for (let s = 0; s < 10; s++) { r.h.t.clock.advance(1000); await Bun.sleep(30); }
     await Promise.race([pressed, Bun.sleep(3000)]);
     expect(done).toMatchObject({ ok: false });
-    expect(String(done!.line)).toContain("Not retired: Attic still has 1 vault copy not synced");
+    expect(String(done!.line)).toContain("Could not remove Attic: it still has 1 vault copy not synced");
     expect((await r.h.sql`select closed, state from machines where machine = 'attic'`)[0]).toEqual({ closed: false, state: "joined" });
   }
 }, SLOW);

@@ -153,7 +153,7 @@ test("[IH29][BD50] Retry completes a failed update even when failed rollback lef
   x.atticServices.start = start;
   x.ran.attic = [];
   const pressed = await x.board.post("/machines/update", { machine: "attic" });
-  expect(pressed.text).toContain("Attic is asked to update again");
+  expect(pressed.text).toContain("Retrying update on Attic");
   await x.run(4);
   expect(x.ran.attic).toEqual([
     ["npm", "i", "-g", "imprnt@1.2.0", "imprnt-hub@1.2.0"],
@@ -220,7 +220,7 @@ test("[IH29][BD50] Update while an added machine is off: the press is never Not 
   await x.run(5);
   expect(x.installed[x.h.t.machine]!.version).toBe("1.2.0");
   // The attic's card says what waits on it, and its one request is for the newest pressed version.
-  expect((await x.board.settings()).text).toContain("Attic: updating, waiting for the machine to start it");
+  expect((await x.board.settings()).text).toContain("Attic: updating, waiting workers to start");
   expect(await x.h.sql`select target_version from updates where machine = 'attic'`).toEqual([{ target_version: "1.2.0" }]);
   // A press that asks nothing new is answered on the page too.
   const again = await x.board.post("/machines/update", { version: "1.2.0" });

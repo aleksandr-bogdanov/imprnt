@@ -35,7 +35,7 @@ test("[SR01][SR04][SR02] a stopped part is started in the same pass that found i
   r.parts.up.delete("chats");
   await r.pass();
   expect(r.parts.calls).toEqual(["start chats"]);
-  expect(await repaired(r)).toEqual([`2026-11-30 09:00: The chats on ${r.t.machine} is stopped, repaired: start the chats.`]);
+  expect(await repaired(r)).toEqual([`2026-11-30 09:00: The chats on ${r.t.machine} is stopped, repaired by choosing to start the chats.`]);
   expect(await repairWarnings(r)).toEqual([]);
   // No model ran: a repair is code and the machine's own programs (SR02).
   expect(r.t.engines.calls()).toEqual([]);
@@ -63,7 +63,7 @@ test("[X08] with a permission off the Hub leaves the problem and warns instead; 
   r.parts.up.delete("chats");
   await r.pass();
   expect(r.parts.calls).toEqual([]);
-  expect(await repairWarnings(r)).toEqual([{ kind: "repair-off", text: `The chats on ${r.t.machine} is stopped. The Hub may not start the chats by itself, so it left it.`, facts: [] }]);
+  expect(await repairWarnings(r)).toEqual([{ kind: "repair-off", text: `The chats on ${r.t.machine} is stopped. The Hub is not allowed to start the chats on its own, so it left it.`, facts: [] }]);
   r.minutes(1);
   await r.pass();
   expect(r.parts.calls).toEqual([]);
@@ -99,8 +99,8 @@ test("[SR30][SR11][SR12] three tries, at once, after 5 and after 30 minutes; the
   expect(starts()).toBe(3);
   const w = await repairWarnings(r);
   expect(w.length).toBe(1);
-  expect(w[0]!.text).toBe(`The Board on ${r.t.machine} is stopped. The Hub tried to start the Board 3 times. Last cause: it stopped again right after its start.`);
-  expect(w[0]!.facts).toEqual(["Tried: start the Board at 2026-11-30 09:00, 2026-11-30 09:05, 2026-11-30 09:35. Next try: at the next check."]);
+  expect(w[0]!.text).toBe(`Board on ${r.t.machine} is stopped. The Hub tried to start the Board 3 times. Last error: it stopped again right after starting.`);
+  expect(w[0]!.facts).toEqual(["Tried to start the Board at 2026-11-30 09:00, 2026-11-30 09:05, 2026-11-30 09:35. Next retry: at the next check."]);
   // No try between check runs now; the next check run tries once more (SR12).
   r.minutes(10);
   await r.pass();
@@ -123,8 +123,8 @@ test("[SR13] a part that stops after each start: the warning quotes its last err
   r.parts.up.delete("database");
   for (const m of [0, 5, 30]) { r.minutes(m); await r.pass(); }
   const w = await repairWarnings(r);
-  expect(w.map((x) => x.text)).toEqual(["The database stops after each start. Its last error: FATAL: could not bind to its socket."]);
-  expect(w[0]!.facts[0]).toBe(`The database on ${r.t.machine} is stopped. The Hub tried to start the database 3 times. Last cause: it stopped again right after its start.`);
+  expect(w.map((x) => x.text)).toEqual(["The database stops right after starting. Last error: FATAL: could not bind to its socket."]);
+  expect(w[0]!.facts[0]).toBe(`The database on ${r.t.machine} is stopped. The Hub tried to start the database 3 times. Last error: it stopped again right after starting.`);
 }, SLOW);
 
 test("[SR11] the database's tries while the store did not answer reach it with their times and last cause, also when the database came back without self-repair", async () => {
@@ -155,9 +155,9 @@ test("[SR11] the database's tries while the store did not answer reach it with t
   // Started by something else: the next pass finds it running, and the three tries go into the store before they are forgotten.
   const at = await outage(() => r.parts.up.add("database"));
   expect(r.parts.calls.filter((c) => c === "start database").length).toBe(3);
-  const warned = { text: "The database stops after each start. Its last error: FATAL: could not bind to its socket.", facts: [
-    `The database on ${r.t.machine} is stopped. The Hub tried to start the database 3 times. Last cause: it stopped again right after its start.`,
-    `Tried: start the database at ${at.join(", ")}. Next try: at the next check.`] };
+  const warned = { text: "The database stops right after starting. Last error: FATAL: could not bind to its socket.", facts: [
+    `The database on ${r.t.machine} is stopped. The Hub tried to start the database 3 times. Last error: it stopped again right after starting.`,
+    `Tried to start the database at ${at.join(", ")}. Next retry: at the next check.`] };
   expect(seen.some((w) => JSON.stringify(w) === JSON.stringify([{ kind: "repair-failed", ...warned }]))).toBe(true);
   expect(await repairWarnings(r)).toEqual([]);
   expect((await r.history()).filter((h) => h.startsWith("Gone: "))).toEqual([`Gone: ${warned.text}`]);
@@ -198,7 +198,7 @@ test("[SR04][SR11] a stop that fails while the manager's state cannot be read is
   r.deps.services = linux;
   await r.pass();
   const rows = await r.sql`select cause from repairs where kind = 'program-stray'` as { cause: Said }[];
-  expect(rows.map((x) => String(said(x.cause)))).toEqual(["the service manager said: Failed to stop voice: Access denied"]);
+  expect(rows.map((x) => String(said(x.cause)))).toEqual(["the service manager reported: Failed to stop voice: Access denied"]);
 }, SLOW);
 
 test("[SR16][IH16] self-repair on a Mac whose service helper is missing, with no terminal for the password, says to run the install again at that machine's terminal", async () => {
@@ -215,12 +215,12 @@ test("[SR16][IH16] self-repair on a Mac whose service helper is missing, with no
   const failed = (await warnings(r.sql)).filter((w) => w.kind === "repair-failed");
   expect(failed.length).toBeGreaterThan(0);
   for (const w of failed) {
-    expect(said(w.what)).toContain("Last cause: no administrator password was accepted.");
-    expect(String(said(w.todo))).toBe("Run the Hub's install again at that machine's own terminal, which asks for the administrator password there: the Board has no button for it.");
+    expect(said(w.what)).toContain("Last cause: the administrator password was not accepted.");
+    expect(String(said(w.todo))).toBe("Run the Hub installer again in a terminal on that machine and enter the administrator password. Board has no button for this.");
   }
 }, SLOW);
 
-test("[SR30] the tries and their waits are settings", async () => {
+test("[SR30] the attempts and their waits are settings", async () => {
   const r = await repairRig();
   set(r, { repairTries: "2", repairWaits: "1" });
   r.parts.failing.set("board", "");
@@ -352,7 +352,7 @@ test("[SR25][IH17] a new version's self-repair applies its tables and keeps ever
   await admin`delete from login_verifiers`;
   await r.pass();
   expect((await admin`select to_regclass('health_samples') as t`)[0].t).not.toBeNull();
-  expect((await admin`select login from login_verifiers`).map((x: { login: string }) => x.login)).toContain(machineLogin(r.t.machine));
+  expect((await admin`select account from login_verifiers`).map((x: { login: string }) => x.login)).toContain(machineLogin(r.t.machine));
 }, SLOW);
 
 test("[SR03][IH30] self-repair's slow work is a job of the machine its supervisor holds: the chats leave it, a retirement's stop ends its work before the job counts as stopped, and a closed machine starts none", async () => {

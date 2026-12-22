@@ -38,13 +38,13 @@ flowchart TD
 
 - **The Hub on each machine** starts and ends its chats' agents and counts its slots. The **main machine** keeps the settings. The engine plays no part, so every engine gets the same rules ([`X12`](000-everywhere.md)).
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
-- **The Board, Settings:** the household default, **Keep running** or **Start per message**, and one card per machine with **Chats at once**, its **recommended number** and a **Use {n}** button.
+- **The Board, Settings:** the household default, **Stay active** or **Stop after each reply**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
 - No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after **Approve** ([`AP13`](212-approve.md)), see [`EN15`](207-engines-and-presets.md).
 
 ## Which chats stay running?
 
-- Each chat is **Keep running** or **Start per message**. The switch is on the chat's own Board page. ✅ `SL01`
+- Each chat is **Stay active** or **Stop after each reply**. The switch is on the chat's own Board page. ✅ `SL01`
 - Each person's **General** is **kept running by default**. Its switch can be turned off like any chat's. ✅ `SL02`
 - Every other chat follows the **household default**, Per message unless Settings changes it. Each chat's own switch overrides it. ✅ `SL03`
 - A kept-running chat's agent **starts before its first message**. When something that kept it from starting ends, it starts with no message. ✅ `SL04`
@@ -66,7 +66,7 @@ flowchart TD
 - A chat that uses more than its **own memory limit** is stopped. A kept-running chat starts again immediately, a per-message chat with its next message. ✅ `SL26`
 - A short helper process a chat's engine starts, such as a session export, **never takes the place of the chat's own process** in the memory count. 🔲 `SL26`
 - **If** the kept-running chats alone use more memory than the machine has left after everything else at its highest point, the Board shows a warning. ✅ `SL24`
-- Stopping a chat over its memory limit is a **Hub permission**, **Stopping chats over memory**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
+- Stopping a chat over its memory limit is a **Hub permission**, **Stop chats when memory is full**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
 - Per-message chats, workers, council seats and harvests **share the slots** that kept-running chats do not hold. See [`WK`](209-workers.md), [`CO`](210-councils.md), [`HV`](104-harvest.md). **When** a person's message needs a slot and a running harvest holds the only slot left, the harvest **stops and runs again later** ([`HV39`](104-harvest.md)). The harvest before a compact by setting **never stops**: its chat is full, so a message waits for it ([`HV32`](104-harvest.md) [`CH49`](204-chats.md)). ✅ `SL17`
 
 ## What if every slot is taken?
@@ -89,27 +89,27 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | General, kept-running chats fill the slots ⚠️ | A machine is short of memory, so some chats are waiting for memory. | `SL21` |
 | Board, chat state | Running · Answering · Starting · Paused | `SL01` `SL18` |
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
-| Board, kept-running chat over its own limit | Restarting: over its memory limit | `SL26` |
-| Board, per-message chat over its own limit | Stopped: over its memory limit | `SL26` |
-| Board, chat page, Keep running ✅ | Keep running: its agent stays running between messages, with a slot of its own on its machine, and answers a few seconds sooner. Holds memory there all the time | `SL01` |
-| Board, chat page, Start per message ✅ | Start per message: its agent starts for each message and ends after the answer, holding no memory in between | `SL06` |
+| Board, kept-running chat over its own limit | Restarting: memory limit reached | `SL26` |
+| Board, per-message chat over its own limit | Stopped: memory limit reached | `SL26` |
+| Board, chat page, Keep running ✅ | Stay active: keeps the agent ready between replies for faster responses, using memory continuously | `SL01` |
+| Board, chat page, Start per message ✅ | Stop after each reply: starts the agent for each message and frees memory afterwards | `SL06` |
 | Board, machine card ✅ | Recommended: {n}. About {size} MB per chat on {engine}, {free} free at the busiest, measured over {days} days · button **Use {n}** | `SL28` |
 | Board, machine card, first days ✅ | Recommended: {n}, a first estimate from {days} days · button **Use {n}** | `SL28` |
 | Board, holds for memory ✅ | Held answers for memory {k} times this week | `SL15` |
 | Board, too many set | Above the recommended {n} · button **Save anyway** | `SL12` |
 | Board, Status warning ✅ | {machine} is set to {N} chats; {n} fit by this week's measurements · button **Use {n}** | `SL12` |
-| Hub's check, below minimum | {machine} is set to {N} working chat, below the minimum of 2, so it runs at least 2; set Chats at once on the machine, under Settings, Machines | `SL11` |
+| Hub's check, below minimum | {machine} is set to {N} working chat, below the minimum of 2, so it runs at least 2; update Concurrent chats in Settings > Machines | `SL11` |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Between messages ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Start per message | Board Settings |
+| Agent activity ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Stop after each reply | Board Settings |
 | Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household default. Each person's General: kept running | each chat, Board |
-| Chats at once | How many agents one machine runs at the same time. At least 1 per kept-running chat plus the spare places, and never below the fewest. | 5 | each machine, Board Settings |
-| Memory left free ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
-| Spare places ⚠️ | Places a machine keeps free beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |
-| Fewest chats at once ⚠️ | The fewest chats a machine runs at once (`SL09` `SL11`). | 2 | each machine, Board Settings |
+| Concurrent chats | How many agents one machine runs at the same time. Must be at least 1 chat per active chat plus spare slots, and never below the minimum. | 5 | each machine, Board Settings |
+| Reserved free memory ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
+| Spare slots ⚠️ | Places a machine keeps free beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |
+| Minimum concurrent chats ⚠️ | The fewest chats a machine runs at once (`SL09` `SL11`). | 2 | each machine, Board Settings |
 | Memory limit per chat | A chat that uses more memory than this is stopped. | none: no limit | each machine, Board |
 
 ## Acceptance tests

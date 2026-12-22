@@ -4,7 +4,7 @@
     "type": "chat",
     "path": "/chats/5",
     "title": "Recipes",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "chat": 5,
     "name": "Recipes",
@@ -16,7 +16,7 @@
       "browser": false
     },
     "state": {
-      "line": "Answering",
+      "line": "Replying",
       "state": "on",
       "kind": "answering"
     },
@@ -38,14 +38,14 @@
         "style": "quiet"
       }
     ],
-    "headAbout": "Restart ends its engine now; work in progress stops and does not carry on by itself.",
+    "headAbout": "Restart stops the engine immediately and cancels any reply in progress.",
     "needs": [
       {
         "id": "harvest-failed",
         "title": "Harvest failed:",
         "lines": [
           "Vault Check could not finish.",
-          "It is not tried again until you press Try again."
+          "Press Try again when you are ready to retry."
         ],
         "name": "Harvest failed",
         "value": "Vault Check could not finish",
@@ -64,7 +64,7 @@
     "agent": {
       "form": {
         "id": "kept",
-        "title": "Between messages",
+        "title": "Agent activity",
         "pick": true,
         "submit": {
           "id": "save",
@@ -78,7 +78,7 @@
           {
             "id": "kept",
             "name": "kept",
-            "label": "Between messages",
+            "label": "Agent activity",
             "kind": "segmented",
             "value": [
               "default"
@@ -86,18 +86,18 @@
             "choices": [
               {
                 "value": "kept",
-                "label": "Keep running"
+                "label": "Stay active"
               },
               {
                 "value": "per-message",
-                "label": "Start per message"
+                "label": "Stop after each reply"
               },
               {
                 "value": "default",
-                "label": "Use the household default"
+                "label": "Use household default"
               }
             ],
-            "tip": "Keep running answers sooner and holds memory all the time",
+            "tip": "Stay active replies faster by keeping the agent in memory",
             "resolved": "per-message"
           }
         ]
@@ -121,12 +121,12 @@
           "style": "quiet"
         }
       ],
-      "about": "Pause holds new messages until Resume. Compact shortens the chat's memory now, keeping a summary."
+      "about": "Pause holds new messages until you resume. Compact summarises the chat history to save memory."
     },
     "progress": {
       "id": "progress",
-      "title": "While it works and after the answer",
-      "about": "This chat's own choices. Follow the default keeps the choice on the Settings page.",
+      "title": "Progress in chat",
+      "about": "Settings for this chat. Choose Default to use the Hub's main settings.",
       "apply": true,
       "submit": {
         "id": "save",
@@ -140,18 +140,18 @@
         {
           "id": "whileWorking",
           "name": "whileWorking",
-          "label": "While it works",
+          "label": "Progress in chat",
           "kind": "choice",
           "value": [
             ""
           ],
-          "help": "What the chat shows while it works: a status card that updates, or only a reaction on your message.",
-          "tip": "Status card that updates, or only a reaction on the message",
+          "help": "Choose whether to show a live progress display or just a message reaction while working.",
+          "tip": "Show a live progress display or only a message reaction",
           "resolved": "card",
           "choices": [
             {
               "value": "",
-              "label": "Follow the default: Status card"
+              "label": "Default (Status card)"
             },
             {
               "value": "card",
@@ -159,55 +159,55 @@
             },
             {
               "value": "reaction",
-              "label": "Reaction only"
+              "label": "Emoji reaction"
             }
           ]
         },
         {
           "id": "afterAnswer",
           "name": "afterAnswer",
-          "label": "After the answer",
+          "label": "Status card after reply",
           "kind": "choice",
           "value": [
             ""
           ],
-          "help": "What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes.",
-          "tip": "What the status card becomes once the answer is in",
+          "help": "Choose whether the progress display stays in full, collapses to one line, or disappears after replying.",
+          "tip": "What happens to the status card after replying",
           "resolved": "keep",
           "choices": [
             {
               "value": "",
-              "label": "Follow the default: Keep the card"
+              "label": "Default (Keep card)"
             },
             {
               "value": "keep",
-              "label": "Keep the card"
+              "label": "Keep card"
             },
             {
               "value": "line",
-              "label": "Shrink to one line"
+              "label": "Collapse to one line"
             },
             {
               "value": "remove",
-              "label": "Remove it"
+              "label": "Remove card"
             }
           ]
         },
         {
           "id": "detail",
           "name": "detail",
-          "label": "Card detail",
+          "label": "Status card detail",
           "kind": "choice",
           "value": [
             ""
           ],
-          "help": "How much of each step the status card shows, from nothing to everything.",
-          "tip": "How much of each step the status card shows",
+          "help": "Choose how much step-by-step detail appears in the progress display.",
+          "tip": "How much detail the status card shows",
           "resolved": "actions",
           "choices": [
             {
               "value": "",
-              "label": "Follow the default: Latest step"
+              "label": "Default (Current step)"
             },
             {
               "value": "off",
@@ -215,11 +215,11 @@
             },
             {
               "value": "actions",
-              "label": "Latest step"
+              "label": "Current step"
             },
             {
               "value": "full",
-              "label": "Latest step in full"
+              "label": "Current step in full"
             },
             {
               "value": "trail",
@@ -257,7 +257,7 @@
       }
     },
     "setup": {
-      "title": "Preset, as the chat really runs it",
+      "title": "Current setup",
       "facts": [
         {
           "id": "machine",
@@ -281,7 +281,7 @@
         },
         {
           "id": "ranOn",
-          "label": "Model of the last answer",
+          "label": "Last reply",
           "value": "claude-opus-4-7"
         },
         {
@@ -301,14 +301,14 @@
         },
         {
           "id": "cost",
-          "label": "Cost, 7 days",
+          "label": "Cost (7 days)",
           "value": "1.80 dollars at API prices",
           "amount": 1.79738,
           "plan": true
         }
       ],
       "permissions": {
-        "label": "Permissions its engine starts with, 12 rules",
+        "label": "Agent permissions, 12 rules",
         "list": [
           "allowed: Bash",
           "allowed: Read",
@@ -325,7 +325,7 @@
         ]
       },
       "servers": {
-        "label": "Tool servers its engine starts with",
+        "label": "Connected tools",
         "list": [
           "hub",
           "imprnt",
@@ -365,7 +365,7 @@
         "path": "/chats/5/restart",
         "fields": {},
         "style": "quiet",
-        "confirm": "Restart now? The answer in progress stops and does not carry on."
+        "confirm": "Restart now? Any reply in progress will stop."
       }
     ],
     "overview": {
@@ -399,12 +399,12 @@
         },
         {
           "id": "ranOn",
-          "label": "Model of the last answer",
+          "label": "Last reply",
           "value": "claude-opus-4-7"
         },
         {
           "id": "cost",
-          "label": "Cost, 7 days",
+          "label": "Cost (7 days)",
           "value": "1.80 dollars at API prices",
           "amount": 1.79738,
           "plan": true
@@ -468,7 +468,7 @@
       "tools": {
         "id": "tools",
         "type": "link",
-        "label": "Tool logins",
+        "label": "Tool accounts",
         "path": "/settings/people/1#tools",
         "browser": false
       },
@@ -476,9 +476,9 @@
     },
     "change": {
       "id": "change",
-      "title": "Change its preset",
+      "title": "Change preset",
       "lines": [
-        "Models its preset offers: opus, sonnet. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."
+        "Available models: opus, sonnet. Takes effect on the next reply. Changing engines saves the chat and writes a handover first."
       ],
       "apply": true,
       "submit": {
@@ -498,7 +498,7 @@
           "value": [
             "78f1924ecb68ef62"
           ],
-          "tip": "Applies from the next reply",
+          "tip": "Takes effect on the next reply",
           "choices": [
             {
               "value": "78f1924ecb68ef62",
@@ -507,12 +507,12 @@
             {
               "value": "8815241206f91da3",
               "label": "Everyday helper (OpenRouter, pay as you go)",
-              "confirm": "Switch engine? The talk is saved and a handover written first."
+              "confirm": "Switch engine? Current history will be saved with a handover note."
             },
             {
               "value": "2a1518ef00dd4897",
               "label": "Codex gpt-5.5",
-              "confirm": "Switch engine? The talk is saved and a handover written first."
+              "confirm": "Switch engine? Current history will be saved with a handover note."
             }
           ]
         },
@@ -563,7 +563,7 @@
     },
     "compaction": {
       "id": "compaction",
-      "title": "Compacting",
+      "title": "Auto-compact",
       "apply": true,
       "submit": {
         "id": "save",
@@ -577,7 +577,7 @@
         {
           "id": "compaction",
           "name": "compaction",
-          "label": "Pick or type a value",
+          "label": "Choose or enter a value",
           "kind": "text",
           "value": [
             ""
@@ -590,17 +590,17 @@
             },
             {
               "value": "share 80",
-              "label": "At 80 percent of the context"
+              "label": "At 80 percent of context"
             },
             {
               "value": "quiet 60",
-              "label": "After an hour idle"
+              "label": "After 1 hour idle"
             },
             {
               "value": "size 200000"
             }
           ],
-          "help": "When the Hub shortens this chat's memory by itself. Empty uses the household's choice (size 200000). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages.",
+          "help": "When the Hub shortens this chat's memory on its own. Leave empty to use the household default (size 200000). Type off to never shorten, share and a percentage of context used, size and a token limit, or quiet and idle minutes.",
           "tip": "off, share N, size N or quiet N",
           "resolved": "size 200000"
         }
@@ -635,21 +635,21 @@
               },
               {
                 "value": "compact",
-                "label": "Only before a compact"
+                "label": "Before compacting"
               },
               {
                 "value": "never",
                 "label": "Never"
               }
             ],
-            "tip": "Saved every day at 03:00, before a compact and on request"
+            "tip": "Saves to the vault daily at 03:00, before compacting, and on request"
           }
         ]
       },
-      "now": "Saved to the vault every day at 03:00, before a compact, after an engine change and whenever someone asks in the chat.",
+      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
       "limit": {
         "id": "harvest-limit",
-        "title": "Harvest time limit, in minutes",
+        "title": "Max harvest duration, in minutes",
         "apply": true,
         "submit": {
           "id": "save",
@@ -663,7 +663,7 @@
           {
             "id": "limit",
             "name": "limit",
-            "label": "Harvest time limit, in minutes",
+            "label": "Max harvest duration, in minutes",
             "kind": "number",
             "min": 1,
             "max": 10080,
@@ -671,8 +671,8 @@
               ""
             ],
             "placeholder": "60",
-            "help": "Empty follows the household's limit of 60 min. Only a longer limit counts.",
-            "tip": "Longer limit for this chat; empty uses the household's 60 min"
+            "help": "Leave blank to use the household limit of 60 minutes. Only longer limits apply.",
+            "tip": "Time limit for this chat, or leave empty for the 60 min household default"
           }
         ]
       }
@@ -680,12 +680,12 @@
     "tools": {
       "id": "tools",
       "type": "link",
-      "label": "Tool logins",
+      "label": "Tool accounts",
       "path": "/settings/people/1#tools",
       "browser": false
     },
     "history": {
-      "title": "History, newest first",
+      "title": "Recent activity",
       "messages": [
         {
           "id": "msg:9",
@@ -826,15 +826,15 @@
       "newest": false
     },
     "slowest": {
-      "title": "Slowest answers",
+      "title": "Slowest replies",
       "items": [
         {
           "id": "slow:0",
           "took": "6 min",
           "text": "What do I need for pancakes?",
-          "times": "11 Dec 2026: came 06:40, picked up 06:40, started work 06:40, answered 06:46, sent 06:46",
+          "times": "11 Dec 2026: received 06:40, queued 06:40, started 06:40, finished 06:46, sent 06:46",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile.",
+          "nothing": "No status updates were sent while waiting.",
           "message": 18,
           "at": "2026-12-11T05:40:00.000Z",
           "tookSeconds": 377,
@@ -851,9 +851,9 @@
           "id": "slow:1",
           "took": "6 min",
           "text": "What do I need for pesto from the basil glut?",
-          "times": "9 Dec 2026: came 05:40, picked up 05:40, started work 05:40, answered 05:46, sent 05:46",
+          "times": "9 Dec 2026: received 05:40, queued 05:40, started 05:40, finished 05:46, sent 05:46",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile.",
+          "nothing": "No status updates were sent while waiting.",
           "message": 11,
           "at": "2026-12-09T04:40:00.000Z",
           "tookSeconds": 370,
@@ -870,9 +870,9 @@
           "id": "slow:2",
           "took": "6 min",
           "text": "What do I need for risotto with squash?",
-          "times": "7 Dec 2026: came 04:40, picked up 04:40, started work 04:40, answered 04:46, sent 04:46",
+          "times": "7 Dec 2026: received 04:40, queued 04:40, started 04:40, finished 04:46, sent 04:46",
           "said": [],
-          "nothing": "The Hub said nothing meanwhile.",
+          "nothing": "No status updates were sent while waiting.",
           "message": 4,
           "at": "2026-12-07T03:40:00.000Z",
           "tookSeconds": 363,

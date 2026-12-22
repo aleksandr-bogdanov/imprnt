@@ -4,7 +4,7 @@
     "type": "settings",
     "path": "/settings/household",
     "title": "Household",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
     "version": "d910f8fe450b116f",
@@ -25,7 +25,7 @@
               "Europe/Berlin"
             ],
             "default": "Europe/Berlin",
-            "help": "Every page shows its times in this zone",
+            "help": "Used for all times across Board",
             "kind": "choice",
             "choices": [
               {
@@ -1814,12 +1814,12 @@
             "id": "spendPeriod",
             "name": "spendPeriod",
             "key": "spendPeriod",
-            "label": "Days of spend shown",
+            "label": "Spend history",
             "value": [
               "7"
             ],
             "default": "7",
-            "help": "Days of spend and cost that Status and a chat's page show",
+            "help": "Timeframe for spending totals on Status and chat pages",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -1847,7 +1847,7 @@
       },
       {
         "id": "settings:household:permissions",
-        "title": "What the Hub may do by itself",
+        "title": "Auto-repair",
         "apply": true,
         "version": "d910f8fe450b116f",
         "inputs": [
@@ -1855,60 +1855,60 @@
             "id": "ownPrograms",
             "name": "ownPrograms",
             "key": "ownPrograms",
-            "label": "Fixing the Hub's programs",
+            "label": "Manage Hub apps",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Start, stop or remove them when they are in the wrong state",
+            "help": "Automatically start, stop, or clean up background parts when needed",
             "kind": "switch"
           },
           {
             "id": "stuckWork",
             "name": "stuckWork",
             "key": "stuckWork",
-            "label": "Restarting stuck work",
+            "label": "Restart stuck tasks",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "A stuck chat, reply or voice note. A message is never sent twice",
+            "help": "Retry stuck chats, replies, or voice messages without sending duplicates",
             "kind": "switch"
           },
           {
             "id": "installSteps",
             "name": "installSteps",
             "key": "installSteps",
-            "label": "Redoing install steps",
+            "label": "Restore missing setup",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Grafana, a vault or shared notes copy, the database. Never replaces one",
+            "help": "Sets up Grafana, vault, shared notes, and database without overwriting",
             "kind": "switch"
           },
           {
             "id": "voiceNotes",
             "name": "voiceNotes",
             "key": "voiceNotes",
-            "label": "Retrying voice notes",
+            "label": "Retry voice messages",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "When the first download failed",
+            "help": "Retry voice messages when the first download fails",
             "kind": "switch"
           },
           {
             "id": "backups",
             "name": "backups",
             "key": "backups",
-            "label": "Retrying failed backups",
+            "label": "Retry failed backups",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Run a failed backup again.",
+            "help": "Automatically retry failed backups.",
             "kind": "switch"
           }
         ],
@@ -1941,48 +1941,48 @@
             "id": "ownMessages",
             "name": "ownMessages",
             "key": "ownMessages",
-            "label": "Tidying status lines",
+            "label": "Tidy status messages",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Edit or remove its own status lines and reactions to keep them current",
+            "help": "Update or clean up status cards and reactions automatically",
             "kind": "switch"
           },
           {
             "id": "finishedHelpers",
             "name": "finishedHelpers",
             "key": "finishedHelpers",
-            "label": "Removing finished workers' folders",
+            "label": "Delete finished worker folders",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Removes a worker's folder as it ends; a failed one's is kept a few days",
+            "help": "Deletes a worker's folder when done; failed ones stay for a few days",
             "kind": "switch"
           },
           {
             "id": "overMemoryChats",
             "name": "overMemoryChats",
             "key": "overMemoryChats",
-            "label": "Stopping chats over memory",
+            "label": "Stop chats when memory is full",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "Off: the Hub warns and leaves them running",
+            "help": "When off, the Hub warns you instead of stopping them",
             "kind": "switch"
           },
           {
             "id": "vaultSync",
             "name": "vaultSync",
             "key": "vaultSync",
-            "label": "Keeping vaults in sync",
+            "label": "Sync vaults automatically",
             "value": [
               "on"
             ],
             "default": "on",
-            "help": "The same vaults on every machine",
+            "help": "Keep vaults synced across all machines",
             "kind": "switch"
           }
         ],
@@ -2015,12 +2015,12 @@
             "id": "grafanaAddress",
             "name": "grafanaAddress",
             "key": "grafanaAddress",
-            "label": "Grafana address for people",
+            "label": "Grafana address",
             "value": [
               ""
             ],
             "default": "",
-            "help": "Where people open Grafana. Empty: the main machine's Tailscale address",
+            "help": "Address to open Grafana, or leave blank for Tailscale",
             "kind": "text"
           }
         ],
@@ -2046,41 +2046,41 @@
     ],
     "install": {
       "title": "About this Hub",
-      "about": "Set when the Hub was installed. The Board does not change these",
+      "about": "Set during installation. Board cannot change these",
       "facts": [
         {
           "id": "address",
           "label": "Board address",
-          "value": "the main machine's Tailscale address",
-          "hint": "The Tailscale address the Board answers on."
+          "value": "main machine's Tailscale address",
+          "hint": "Tailscale address used to reach Board."
         },
         {
           "id": "port",
           "label": "Board port",
           "value": "53406",
-          "hint": "The port the Board answers on."
+          "hint": "Network port used to reach Board."
         },
         {
           "id": "otherNames",
-          "label": "Other Board names",
+          "label": "Additional Board names",
           "value": "not set",
-          "hint": "More names the Board answers to, such as the machine's short name. Separate them with commas"
+          "hint": "Extra hostnames Board responds to, separated by commas"
         },
         {
           "id": "zoneFolder",
           "label": "Shared notes folder",
           "value": "wiki/household",
-          "hint": "The folder shared notes use in every person's vault"
+          "hint": "Folder name used for shared notes inside each person's vault"
         }
       ]
     },
     "sharedNotes": {
       "title": "Shared notes",
-      "line": "Every person's vault shares one folder, with the rules its notes follow.",
+      "line": "Every person's vault shares a common folder and follows these rules.",
       "link": {
         "id": "rules",
         "type": "link",
-        "label": "Rules for shared notes",
+        "label": "Shared notes rules",
         "path": "/settings/household/shared-notes",
         "browser": true
       }

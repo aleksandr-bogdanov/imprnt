@@ -83,7 +83,7 @@ test("[LG29][SE10] an added machine whose settings copy names the tool's old add
     return s;
   };
   await turn();
-  expect(await proxy().call()).toEqual({ text: "tasks has no working login right now, so it cannot be used. The person gets a link to sign in again.", error: true });
+  expect(await proxy().call()).toEqual({ text: "tasks is signed out and cannot be used right now. A sign-in link has been sent to the user.", error: true });
   // Nothing reached the old address with a token, and the login is as it was: neither broken nor retired.
   expect(old.calls.filter((r) => r.token !== null).length).toBe(0);
   expect(await login()).toEqual(before);

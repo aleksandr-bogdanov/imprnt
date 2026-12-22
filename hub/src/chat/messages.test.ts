@@ -837,7 +837,7 @@ test("[MS04][CT09] an engine that exits without a completion stamps neither acke
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect((await h.said("discord", dc!.place))).toEqual(["Claude Code stopped part way: the engine stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on."]);
+  expect((await h.said("discord", dc!.place))).toEqual(["Claude Code stopped part way: the agent stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on."]);
   const row = await h.message(m.id);
   expect(stampsOf(row).map((x) => x !== null)).toEqual([true, false, false, false, false]);
   expect(h.t.engines.calls().length).toBe(1);
@@ -1026,7 +1026,7 @@ test("[X26] quiet hours and important line types are set per person on the Board
   expect(page).toContain("Sam Okafor");
   expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved");
   expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain("Saved");
-  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours need a start and an end time");
+  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours need a start and end time");
   h.script({ steps: [{ text: "Yes, at ten." }] });
   await h.start();
   // Each person asks in their own chat; Mara also has a stranger alarm and background work.

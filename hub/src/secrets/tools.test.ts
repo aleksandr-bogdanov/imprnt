@@ -159,7 +159,7 @@ test("[SE15] a tool login removed on the Board while its renewal is on its way s
   // Removed while the tool's token server holds the renewal's request, before it answers.
   for (let i = 0; i < 100 && x.auth.tokenForms.length === asked; i++) await Bun.sleep(20);
   expect([x.auth.tokenForms.length, x.auth.refreshes.length]).toEqual([asked + 1, 0]);
-  expect((await x.b.post("/secrets/remove", { name: `tool-logins/${x.mara}/tasks`, yes: "yes" })).text).toContain("Removed the tasks login");
+  expect((await x.b.post("/secrets/remove", { name: `tool-logins/${x.mara}/tasks`, yes: "yes" })).text).toContain("Removed the tasks account");
   await renewal;
   expect(x.auth.refreshes.length).toBe(1);
   expect(readTokens(x.h.t.home, x.mara, "tasks") === null).toBe(true);
@@ -212,11 +212,11 @@ test("[SE13] a tool sign-in in progress has Show like any listed value, which gi
   const open = `signins/${x.mara}/tasks/${(await signInsHeld(x)).files[0]}`;
   const verifier = (JSON.parse(readFileSync(join(x.h.t.home.secrets, ...open.split("/")), "utf8")) as { verifier: string }).verifier;
   const none = await x.b.post("/secrets/show", { name: open });
-  expect(none.text).toContain("the tasks sign-in in progress has no value the Hub can show.");
+  expect(none.text).toContain("the pending tasks sign-in has no value to show.");
   expect(none.html.includes(verifier)).toBe(false);
 }, SLOW);
 
-test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on the main machine, so the callback there finds its verifier and client secret, and the login works", async () => {
+test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on the main machine, so the callback there finds its verifier and client secret, and the account works", async () => {
   const x = await twoMachines();
   await x.joined();
   const auth = new FakeAuth();
@@ -229,8 +229,8 @@ test("[SE07][LG30] a sign-in an added machine's turn asks a link for is made on 
   await x.h.sql`update chats set machine = 'attic' where id = ${c.id}`;
   x.a.engines.script({ steps: [{ call: { server: "tasks", tool: "list_tasks" } }] });
   const asked = x.h.discord.say(c.place, "111", "what are my tasks?");
-  expect(await x.until(async () => (await x.h.said("discord", c.place)).some((l) => l.includes("needs a new login")))).toBe(true);
-  const said = (await x.h.said("discord", c.place)).find((l) => l.includes("needs a new login"))!;
+  expect(await x.until(async () => (await x.h.said("discord", c.place)).some((l) => l.includes("needs a new account")))).toBe(true);
+  const said = (await x.h.said("discord", c.place)).find((l) => l.includes("needs a new account"))!;
   const link = said.match(/Open (\S+) and sign in/)![1]!;
   expect(link.startsWith(auth.url)).toBe(true);
   expect(asked.id).toBeDefined();

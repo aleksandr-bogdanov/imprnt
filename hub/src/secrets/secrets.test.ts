@@ -160,7 +160,7 @@ test("[SE10] bot tokens and database passwords stay with the Hub's own programs:
   expect([...new Set(h.t.engines.calls().flatMap((c) => Object.keys(c.credentials)))]).toEqual(["HUB_OPENCODE_API_KEY"]);
 }, SLOW);
 
-test("[SE13] Show on the Board reveals the value on the page that press returns, and nowhere else; a plan login has no Show", async () => {
+test("[SE13] Show on the Board reveals the value on the page that press returns, and nowhere else; a plan account has no Show", async () => {
   const { h, b } = await keyHome();
   const key = madeUp("sk-or-v1-");
   await b.post("/secrets/set", { name: "keys/openrouter", value: key });
@@ -171,11 +171,11 @@ test("[SE13] Show on the Board reveals the value on the page that press returns,
   expect(shownPage.text.includes(`OpenRouter key: ${key}`)).toBe(true);
   expect((await b.get("/secrets")).html.includes(key)).toBe(false);
   // A plan login is listed, by the account its sign-in used, with no Show: the Hub never reads it (SE03).
-  const plan = list.html.split("<li>").find((r) => r.includes("Claude plan login"))!;
+  const plan = list.html.split("<li>").find((r) => r.includes("Claude subscription account"))!;
   expect(textOf(plan)).toContain(`Claude plan login · Everyone · on ${h.t.machine} · Set`);
   expect(textOf(plan)).toContain("by mara@example.test");
   expect(plan).not.toContain("/secrets/show");
-  expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code plan login has no value the Hub can show.");
+  expect((await b.post("/secrets/show", { name: "plan/claude-code/household" })).text).toContain("the Claude Code plan account has no value to show.");
 }, SLOW);
 
 test("[SE13][SE08][SE09] asked in a chat, a value gets a Show button and no refusal or warning; a press shows it there; a reply to that line on Discord and on Telegram brings its value to no agent", async () => {
@@ -320,7 +320,7 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   await b.post("/secrets/set", { name: "keys/openrouter", value: key });
   const desk = await h.chat(mara, "discord", "desk");
   const asked = await b.post("/secrets/remove", { name: "keys/openrouter" });
-  expect(asked.text).toContain(`the openrouter key is still used by General · Mara Lind, General · Sam Okafor and ${desk.name}. They stop working until it is set again. Keep it Remove`);
+  expect(asked.text).toContain(`the openrouter key is still used by General · Mara Lind, General · Sam Okafor and ${desk.name}. They will stop working until you set it again. Keep it Remove`);
   // Nothing is removed until Remove is pressed on that line.
   expect(holds(join(h.t.home.keys, "openrouter"), key)).toBe(true);
   const done = await b.post("/secrets/remove", { name: "keys/openrouter", yes: "yes" });
@@ -333,7 +333,7 @@ test("[SE15] Remove first names every chat that uses the key; after it, their ne
   const row = await ask(h, general, "111", "hello");
   expect(row.outcome).toBe("failed");
   await h.run(3);
-  expect(await h.said("discord", general.place)).toContainEqual(expect.stringContaining("its key openrouter is not set up"));
+  expect(await h.said("discord", general.place)).toContainEqual(expect.stringContaining("the API key openrouter is missing"));
   // No engine started for it: nothing fell back to another model (X09).
   expect(h.t.engines.calls().length).toBe(before);
 }, SLOW);
@@ -375,14 +375,14 @@ test("[SE19] the check warns of a part that needs a secret not set and of a list
   expect(r.finished).toBe(true);
   const said = r.findings.filter((f) => f.kind.startsWith("secret-")).map((f) => `${said_(f.what)} ${said_(f.todo)}`).sort();
   expect(said).toEqual([
-    "General · Mara Lind needs the tasks key, which is not set. Set it under Settings, Keys and logins.",
-    "Telegram needs the Telegram bot token, which is not set. Set it under Settings, Keys and logins.",
-    `the Discord bot token on ${h.t.machine} cannot be read: its file cannot be read. Set it again under Settings, Keys and logins.`,
-    `the openrouter key on ${h.t.machine} cannot be read: its file is not there. Set it again under Settings, Keys and logins.`,
-    "voice notes needs the deepgram key, which is not set. Set it under Settings, Keys and logins.",
+    "General · Mara Lind needs the tasks key, which is not set. Set it in Settings > Keys and accounts.",
+    "Telegram needs the Telegram bot token, which is not set. Set it in Settings > Keys and accounts.",
+    `Cannot read the Discord bot token on ${h.t.machine}: its file cannot be read. Set it again in Settings > Keys and accounts.`,
+    `Cannot read the openrouter key on ${h.t.machine}: its file is not there. Set it again in Settings > Keys and accounts.`,
+    "voice notes needs the deepgram key, which is not set. Set it in Settings > Keys and accounts.",
   ]);
   const page = (await b.get("/")).text;
-  expect(page).toContain("Telegram: the Telegram bot token not set Set it under Settings, Keys and logins.");
+  expect(page).toContain("Telegram: the Telegram bot token not set Set it in Settings > Keys and accounts.");
   expect(page).toContain("Telegram needs the Telegram bot token, which is not set.");
   // The apps open without the unreadable one, and the Secrets page still lists every secret.
   expect(Object.keys(await openApps(h.t.home, h.sql))).toEqual([]);
@@ -407,7 +407,7 @@ test("[SE12][SE15][SE19] what uses a key counts every consumer by its own setup:
   await h.sql`insert into workers (chat, name, task, preset, model, machine, asker, state, asked_at, council, seat) values (${general.id}, 'Seat one', 'answer', ${keyed.preset}, ${keyed.model}, ${h.t.machine}, ${mara}, 'done', ${at}, ${council.id}, 1)`;
   // One that ended uses nothing.
   await h.sql`insert into workers (chat, name, task, preset, model, machine, asker, state, asked_at) values (${general.id}, 'Old helper', 'done long ago', ${keyed.preset}, ${keyed.model}, ${h.t.machine}, ${mara}, 'done', ${at})`;
-  const users = "the worker Menu fetcher and seat 1 of the council Dinner";
+  const users = "worker Menu fetcher and seat 1 of the council Dinner";
   // Not set: the check names them as needing it.
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "secret-not-set").map((f) => String(said_(f.what)));
@@ -415,7 +415,7 @@ test("[SE12][SE15][SE19] what uses a key counts every consumer by its own setup:
   // Set: the Board says what uses it, and Remove names them first.
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
   expect((await b.get("/secrets")).text).toContain(`Used by ${users}`);
-  expect((await b.post("/secrets/remove", { name: "keys/openrouter" })).text).toContain(`the openrouter key is still used by ${users}. They stop working until it is set again.`);
+  expect((await b.post("/secrets/remove", { name: "keys/openrouter" })).text).toContain(`the openrouter key is still used by ${users}. They will stop working until you set it again.`);
 }, SLOW);
 
 test("[SE12][SE15][SE19] what uses a key is what runs on it now: a chat and a worker on their fallback count for the fallback's key, and a worker uses its chat's person's tools only when that person asked for it", async () => {
@@ -436,10 +436,10 @@ test("[SE12][SE15][SE19] what uses a key is what runs on it now: a chat and a wo
   await b.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
   for (const p of [mara, sam]) await b.post("/secrets/set", { name: `tool-keys/${p}/tasks`, value: madeUp("tk-") });
   const row = async (starts: string) => textOf((await b.get("/secrets")).html.split("<li>").find((r) => textOf(r).startsWith(starts))!);
-  expect(await row("OpenRouter key")).toContain(`Used by General · Mara Lind and the worker Fallback runner`);
+  expect(await row("OpenRouter key")).toContain(`Used by General · Mara Lind and worker Fallback runner`);
   // A worker's proxy acts for its chat's person: Sam's worker in Mara's chat uses neither's key, Sam's own in his chat his.
-  expect(await row("tasks key · Mara Lind")).toContain(`Used by General · Mara Lind and the worker Asked by Mara`);
-  expect(await row("tasks key · Sam Okafor")).toContain("Used by General · Sam Okafor and the worker Fallback runner");
+  expect(await row("tasks key · Mara Lind")).toContain(`Used by General · Mara Lind and worker Asked by Mara`);
+  expect(await row("tasks key · Sam Okafor")).toContain("Used by General · Sam Okafor and worker Fallback runner");
 }, SLOW);
 
 test("[SE12][SE19] a tool's fixed key counts as set only while the tool's own reader takes it: once the tool's address changes, the Board shows it not set and the check warns", async () => {
@@ -478,7 +478,7 @@ test("[SE01][SE02][SE03] the list names every secret the Hub uses, each with wha
   expect((await h.sql`select count(*)::int as n from secrets where name like 'plan/%'`)[0].n).toBe(0);
 }, SLOW);
 
-test("[SE02] an existing home's values move into the store once: bot tokens, keys and tool keys leave where they were, and the install lists them", async () => {
+test("[SE02] an existing home's values move into the store once: bot tokens, keys and tool keys leave where they were, and setup lists them", async () => {
   const t = testHome();
   const token = madeUp("424242:");
   const key = madeUp("sk-or-v1-");

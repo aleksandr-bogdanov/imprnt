@@ -10,7 +10,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - Each kind of repair is a **permission** the household switches on or off on the Board. **When** one is off, the Hub leaves the problem and warns instead. [`X08`](000-everywhere.md)
 - A repair that works writes **one line to the Board's history**, with no warning. The same repair on the same part **more than 5 times a day** gives **one warning**. `SR14` [`BD25`](218-the-board.md)
 - After the last failed try, **one plain warning** says what the Hub tried and the last cause. `SR11`
-- What code cannot repair **for certain** offers a **"Fix with an agent"** button. In **one person's own notes**, only **that person's yes** starts it. `SR20` `SR21`
+- What code cannot repair **for certain** offers a **"Fix with agent"** button. In **one person's own notes**, only **that person's yes** starts it. `SR20` `SR21`
 
 Words on this page:
 - **Part**: a program the Hub keeps running, such as a chat connection, a runner, the sync or the transcriber.
@@ -24,7 +24,7 @@ flowchart TD
   SR03["`The **check** finds a problem, every **60 minutes**`"] --> SR16{"`Does it need a **person**, such as a login or a full disk?`"}
   SR16 -- yes --> SR16b["`**Warning** in plain words that says what to do. Only a gap line names a command to run by hand`"]
   SR16 -- no --> SR20{"`Can code repair it **for certain**?`"}
-  SR20 -- no --> SR20b["`Warning with a **Fix with an agent** button`"] --> SR21q{"`Is the problem in **one person's own notes**?`"}
+  SR20 -- no --> SR20b["`Warning with a **Fix with agent** button`"] --> SR21q{"`Is the problem in **one person's own notes**?`"}
   SR21q -- yes --> SR21p["`The question goes to **that person's General**. Only **their yes** counts`"] --> SR21
   SR21q -- no --> SR21["`The agent proposes a fix and **changes nothing** before a **yes on a button**`"]
   SR20 -- yes --> X08{"`Is the hub's **permission** for this repair on?`"}
@@ -50,7 +50,7 @@ flowchart TD
 
 - **Each machine's Hub** finds its own problems, runs the repairs and counts the tries. No agent and no chat runs a repair.
 - **imprnt Core**'s Vault Check finds vault problems and changes no note ([`VC03`](103-vault-check.md)). Fixes are Vault Maintenance's ([`VU`](109-vault-maintenance.md)).
-- **The Board** shows the warnings, the history list, the permissions and the **Fix with an agent** button.
+- **The Board** shows the warnings, the history list, the permissions and the **Fix with agent** button.
 
 ## When does it repair?
 
@@ -82,16 +82,16 @@ Each repair names its permission in the list of [`X08`](000-everywhere.md).
 - **When** the last try fails, the Board shows **one warning**: the problem, the tries, the last cause. Its fold lists each try with its time, and the next try. A service-manager failure keeps its reported cause, or its exit code when it gives no words; a generic failure alone neither asks for administrator access nor counts as a Board gap. sudo refusing the Mac service helper is not generic: it is a gap asking for the services install with an administrator ([`IH04`](200-install-hub.md)). ✅ `SR11`
 - After the warning, the Hub tries **once per check run**. ✅ `SR12`
 - **If** a part stops after each start, the warning **quotes its last error** from that part’s log. On macOS, the program opens this log as the Hub account; launchd opens no log path. Early database startup errors reach the same log. ⚠️ `SR13`
-- **If** a try works, the Board's **history list gets one line**, with no warning. **When** the same repair on the same part works **more times in one day** than the **Repairs a day** setting (5 by default), the Board shows **one warning** that says how many times today. The warning goes the first day the same repair runs fewer times than the setting ([`X06`](000-everywhere.md)). ✅ `SR14`
+- **If** a try works, the Board's **history list gets one line**, with no warning. **When** the same repair on the same part works **more times in one day** than the **Daily repair limit** setting (5 by default), the Board shows **one warning** that says how many times today. The warning goes the first day the same repair runs fewer times than the setting ([`X06`](000-everywhere.md)). ✅ `SR14`
 
 ## What needs a person?
 
-- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Disk space needed** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
+- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Minimum free disk space** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
 
 ## What if code is not certain?
 
 - **If** code cannot repair a problem for certain, the warning **stays loud**. Examples: a broken vault file, a failed merge. ⚠️ `SR20`
-- That warning offers **"Fix with an agent"**: a turn on the household's own engine. It changes nothing before a **yes on its button** ([`X10`](000-everywhere.md)), small fixes included. ✅ `SR21`
+- That warning offers **"Fix with agent"**: a turn on the household's own engine. It changes nothing before a **yes on its button** ([`X10`](000-everywhere.md)), small fixes included. ✅ `SR21`
 - **When** the problem is inside **one person's own notes**, the question goes to **that person's General**, and **only their yes** starts the fix ([`X36`](000-everywhere.md)). A problem in the **shared zone** or the **Hub's own parts** stays open to anyone. ✅ `SR21`
 
 ## What happens after a restore?
@@ -108,34 +108,34 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| A repair worked, history ✅ | {time}: {problem}, repaired: {repair}. | `SR14` |
-| Last try failed ✅ | {Problem}. The Hub tried to {repair} {n} times. Last cause: {cause}. | `SR11` |
-| Record ✅ | Tried: {repair} at {times}. Next try: {time}. | `SR11` |
-| A part stops after each start ✅ | {Part} stops after each start. Its last error: {line}. | `SR13` |
-| A permission is off ✅ | {Problem}. The Hub may not {repair} by itself, so it left it. | [`X08`](000-everywhere.md) |
+| A repair worked, history ✅ | {time}: {problem}, repaired by choosing to {repair}. | `SR14` |
+| Last try failed ✅ | {Problem}. The Hub tried to {repair} {n} times. Last error: {cause}. | `SR11` |
+| Record ✅ | Tried to {repair} at {times}. Next retry: {time}. | `SR11` |
+| A part stops after each start ✅ | {Part} stops right after starting. Last error: {line}. | `SR13` |
+| A permission is off ✅ | {Problem}. The Hub is not allowed to {repair} on its own, so it left it. | [`X08`](000-everywhere.md) |
 | Engine login ✅ | The {engine} login on {machine} has expired. Press **Sign in**. | `SR16` |
 | Mac keychain ✅ | The keychain on {machine} is locked. Unlock that Mac. | `SR16` |
-| Admin install ✅ | {Machine} needs {program}, which needs the admin password. | `SR16` |
-| Code not certain ✅ | {Problem}. Button: **Fix with an agent** | `SR20` |
+| Admin install ✅ | {Machine} needs {program}, which requires an administrator password. | `SR16` |
+| Code not certain ✅ | {Problem}. Button: **Fix with agent** | `SR20` |
 | Chat, after that press ✅ | I can fix {problem}: {plan}. Button: **Yes** | `SR21` |
-| General, a problem in your own notes ✅ | Someone pressed Fix with an agent on {problem} in your notes. I can fix it: {plan}. Button: **Yes** | `SR21` |
+| General, a problem in your own notes ✅ | Someone pressed Fix with agent on {problem} in your notes. I can fix it: {plan}. Button: **Yes** | `SR21` |
 | Repaired too often ✅ | {Part} on {machine} needed the same repair {n} times today: {repair}. | `SR14` |
-| Repaired too often, gone, history ✅ | {time}: {part} on {machine} needed {repair} fewer than {limit} times yesterday. | `SR14` |
+| Repaired too often, gone, history ✅ | {time}: {part} on {machine} needed to {repair} fewer than {limit} times yesterday. | `SR14` |
 | A diverged copy merged ✅ | {Vault} on {machine} was repaired: its changes and the other copies' changes are merged. Button **Undo** | `SR35` |
 | CLI, restore end ✅ | Restore done. Every machine connects as before. | `SR25` |
 | CLI, a restored machine ✅ | Restore done. {machine} has a new database login and connects. | `SR33` |
-| A chat connection repaired, history ✅ | {time}: the {platform} connection on {machine} was silent for {minutes} minutes, restarted. | `SR34` |
+| A chat connection repaired, history ✅ | {time}: the {platform} connection on {machine} did not respond for {minutes} minutes and was restarted. | `SR34` |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Repair tries ✅ | How many times the Hub tries a repair before it warns (`SR30`). | 3 | Board |
-| Repair waits ✅ | The wait before the second and the third try (`SR30`). | 5 minutes, 30 minutes | Board |
-| Stall limit ✅ | How long a part, or a chat's silent model, may show no sign of life before the Hub restarts it (`SR05`). | 30 minutes | Board |
-| Tool command limit ✅ | How long one tool command of a chat may run before the Hub restarts the chat (`SR05`). | 2 hours | Board |
-| Repairs a day ✅ | How many times one repair on one part may work in a day before the Board warns (`SR14`). | 5 | Board |
-| Connection repair wait ✅ | How long a chat connection may be down or silent before the Hub repairs it (`SR34`). | 5 minutes | Board |
+| Repair attempts ✅ | How many times the Hub tries a repair before it warns (`SR30`). | 3 | Board |
+| Delay between attempts ✅ | The wait before the second and the third try (`SR30`). | 5 minutes, 30 minutes | Board |
+| Unresponsive timeout ✅ | How long a part, or a chat's silent model, may show no sign of life before the Hub restarts it (`SR05`). | 30 minutes | Board |
+| Tool timeout ✅ | How long one tool command of a chat may run before the Hub restarts the chat (`SR05`). | 2 hours | Board |
+| Daily repair limit ✅ | How many times one repair on one part may work in a day before the Board warns (`SR14`). | 5 | Board |
+| Reconnect delay ✅ | How long a chat connection may be down or silent before the Hub repairs it (`SR34`). | 5 minutes | Board |
 
 ## Acceptance tests
 
@@ -149,7 +149,7 @@ The build turns each of these into an automated test.
 - **Block a chat connection's network** without stopping its program. Within 5 minutes the Hub restarts it, and the history list shows one line.
 - **Let a chat run one command** that prints nothing for 40 minutes: the Hub does not restart it, and the status card says what runs and for how long. Let a chat's model stay silent with no tool running past the stall time: the Hub restarts it.
 - **Give a vault copy a commit the others lack**, and leave a git operation unfinished on it: the Hub keeps the commit, merges the other side, and posts one line with Undo. Nothing of either side is lost.
-- **Break a note in one person's own notes**, and let another person press **Fix with an agent**: the question goes to the first person's General, and only their **Yes** starts the fix.
+- **Break a note in one person's own notes**, and let another person press **Fix with agent**: the question goes to the first person's General, and only their **Yes** starts the fix.
 - **Make the same repair on one part work 6 times in one day**: the Board shows one warning that says 6 times today.
 
 <details><summary>Retired rules</summary>

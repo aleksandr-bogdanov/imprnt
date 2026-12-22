@@ -20,18 +20,18 @@ Words on this page:
 
 ```mermaid
 flowchart TD
-  PC01["`The turn starts: the chat shows **typing**`"] --> PC10{"`Is **Reaction only** chosen for this chat?`"}
+  PC01["`The turn starts: the chat shows **typing**`"] --> PC10{"`Is **Emoji reaction** chosen for this chat?`"}
   PC10 -- no --> PC03["`A **status card** appears under the message`"]
   PC10 -- yes --> PC11["`**⏳** on the message, or a ⏳ message of its own on Telegram`"]
   PC11 --> PC27{"`Is there a **wait with a reason**, a **stopped turn** or a **lost session**?`"}
   PC27 -- yes --> PC03
-  PC27 -- "no, the answer landed" --> PC12r["`**Shrink to one line**, or nothing with **Remove it**`"]
+  PC27 -- "no, the answer landed" --> PC12r["`**Collapse to one line**, or nothing with **Remove card**`"]
   PC03 --> PC04["`Each **real step** edits the card`"]
   PC04 --> PC16{"`Did the turn **stop**, or is the answer **not delivered**?`"}
   PC16 -- yes --> PC16b["`The **whole card** stays, with a **bold lead**`"]
-  PC16 -- "no, the answer landed" --> PC12{"`Is **Keep the card** chosen?`"}
+  PC16 -- "no, the answer landed" --> PC12{"`Is **Keep card** chosen?`"}
   PC12 -- yes --> PC12b["`The card stays, headed **done**`"]
-  PC12 -- no --> PC12c{"`Is **Shrink to one line** chosen?`"}
+  PC12 -- no --> PC12c{"`Is **Collapse to one line** chosen?`"}
   PC12c -- yes --> PC13["`**done · time · tool calls**`"]
   PC12c -- "no, Remove it" --> PC12d["`The card is **deleted** once its done line has landed`"]
 ```
@@ -56,7 +56,7 @@ flowchart TD
 - **If** no step comes for the **idle time** (2 minutes by default), the card adds "idle {ago}". ⚠️ `PC07`
 - The card is a **small grey line** on Discord and an **italic line** on Telegram, which has no grey. A stopped turn or an undelivered answer gets a **bold lead** on both. ⚠️ `PC26`
 - **During** the person's quiet hours ([`X26`](000-everywhere.md)), the status card of a message the person just sent comes through with it, as part of the answer. So does the ⏳ of Reaction only, and the whole card of a stopped turn or an undelivered answer (`PC16`). Quiet hours hold only what the person did not ask for. ✅ `PC29`
-- Every status card has a **Stop** button while its turn runs. A press **stops the running turn from outside**: every process in its **process group** or carrying its launch marker, because the Hub starts each engine run in a group of its own. A program that leaves both, such as a daemon that clears its environment, is outside it. Stop and the startup deadline are armed as soon as the process starts, before recording its PID or waiting for a handshake or lookup; a slow store never disables them. The engine is held behind a private launch gate until its process-group record commits; if the Hub dies before that commit, the gate exits without running the engine. The gate runs from a Hub-owned folder with Bun configuration and environment-file loading disabled. The engine starts in its working folder with the normal SIGPIPE disposition; the Bun servers it starts there read no Bun configuration or environment file from it ([`EN29`](207-engines-and-presets.md)). A positive spawn acknowledgment confirms startup. A gate exit before the spawn attempt, or an explicit spawn failure, means the engine did not start. If the gate dies during the attempt before acknowledging its result, the Hub keeps the input possibly handed over, so it cannot resend a message the engine may have received. Any launch refusal uses a path-free Hub line. Stop sends **TERM** to the whole group, allows **500 ms** for cleanup, then sends **KILL** to anything left and waits for it to end. The same cleanup runs on a per-message turn's end, an engine exit, a timeout and a Hub shutdown. The Hub also sweeps the inherited launch marker for children that leave the group, and saves that marker so startup recovery performs the same sweep. A committed Stop, on the card or on the chat's Board page, survives a Hub restart: it stops a recovered turn, including one using a kept session, and a turn whose end was never written counts as stopped on request. Each conversation lookup has its own marker, so its cleanup does not end the session it inspects. The turn is then a turn **stopped on request** ([`CT06`](206-cut-off-turn.md)): it **never carries on by itself**. With **Reaction only** there is no card, so Stop is on the chat's Board page ([`BD59`](218-the-board.md)). ✅ `PC30`
+- Every status card has a **Stop** button while its turn runs. A press **stops the running turn from outside**: every process in its **process group** or carrying its launch marker, because the Hub starts each engine run in a group of its own. A program that leaves both, such as a daemon that clears its environment, is outside it. Stop and the startup deadline are armed as soon as the process starts, before recording its PID or waiting for a handshake or lookup; a slow store never disables them. The engine is held behind a private launch gate until its process-group record commits; if the Hub dies before that commit, the gate exits without running the engine. The gate runs from a Hub-owned folder with Bun configuration and environment-file loading disabled. The engine starts in its working folder with the normal SIGPIPE disposition; the Bun servers it starts there read no Bun configuration or environment file from it ([`EN29`](207-engines-and-presets.md)). A positive spawn acknowledgment confirms startup. A gate exit before the spawn attempt, or an explicit spawn failure, means the engine did not start. If the gate dies during the attempt before acknowledging its result, the Hub keeps the input possibly handed over, so it cannot resend a message the engine may have received. Any launch refusal uses a path-free Hub line. Stop sends **TERM** to the whole group, allows **500 ms** for cleanup, then sends **KILL** to anything left and waits for it to end. The same cleanup runs on a per-message turn's end, an engine exit, a timeout and a Hub shutdown. The Hub also sweeps the inherited launch marker for children that leave the group, and saves that marker so startup recovery performs the same sweep. A committed Stop, on the card or on the chat's Board page, survives a Hub restart: it stops a recovered turn, including one using a kept session, and a turn whose end was never written counts as stopped on request. Each conversation lookup has its own marker, so its cleanup does not end the session it inspects. The turn is then a turn **stopped by user** ([`CT06`](206-cut-off-turn.md)): it **never carries on by itself**. With **Emoji reaction** there is no card, so Stop is on the chat's Board page ([`BD59`](218-the-board.md)). ✅ `PC30`
 - What the card says while a message waits: the page [`MS`](201-message.md). While a voice note is fetched or transcribed: the page [`VN`](203-voice-photos.md).
 
 ## What happens when the answer lands?
@@ -67,12 +67,12 @@ flowchart TD
 
 ## What can a person choose?
 
-- **While it works**: **Status card** (the default) or **Reaction only**. ✅ `PC10`
-- **Reaction only** puts **⏳** on the person's message on Discord. On Telegram it posts a message that is just ⏳, and deletes it after the answer. ✅ `PC11`
-- **After the answer**: **Keep the card** (the default), **Shrink to one line** or **Remove it**, which deletes the card once its done line has landed. Reaction only with Keep the card gives the **one line**, because there is no card to keep. ✅ `PC12`
+- **Progress in chat**: **Status card** (the default) or **Emoji reaction**. ✅ `PC10`
+- **Emoji reaction** puts **⏳** on the person's message on Discord. On Telegram it posts a message that is just ⏳, and deletes it after the answer. ✅ `PC11`
+- **Status card after reply**: **Keep card** (the default), **Collapse to one line** or **Remove card**, which deletes the card once its done line has landed. Reaction only with Keep the card gives the **one line**, because there is no card to keep. ✅ `PC12`
 - A **stopped turn** and an **undelivered answer** always show the whole card, whatever the choice. ✅ `PC16`
-- **Card detail**: **Time only**, **Latest step** (the default), **Latest step in full**, **Every step** or **Everything**, as in the table below. **Everything** shows every event the engine reports, one line each, with nothing merged or shortened. ⚠️ `PC17`
-- **Latest step in full** shows the real command, search or file. Links and anything shaped like a token are removed first. ✅ `PC18`
+- **Status card detail**: **Time only**, **Current step** (the default), **Current step in full**, **Every step** or **Everything**, as in the table below. **Everything** shows every event the engine reports, one line each, with nothing merged or shortened. ⚠️ `PC17`
+- **Current step in full** shows the real command, search or file. Links and anything shaped like a token are removed first. ✅ `PC18`
 - **Every step** keeps **every step** as its own line. **When** Every step or Everything holds more than fits in 1 message, the card keeps the **newest** steps, with "… {count} earlier steps" above them. The heading is shortened too when needed, including a long note name or wait reason. The card never spills into a second message. ✅ `PC19`
 - The Board's **Settings** page sets the **global default**. A chat's page can set **its own** choice, or follow the default. ✅ `PC20`
 - A new choice works **from the card's next update**, also for an answer already running, with no restart. A detail level changed during a turn shows on the next edit, and an After the answer choice changed during a turn decides what is left when the answer lands. ✅ `PC21`
@@ -101,24 +101,24 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Turn over, outcome unknown ([`CT`](206-cut-off-turn.md)) | **No longer active.** The outcome is not confirmed here · {time} | `PC16` |
 | Session gone ([`CT`](206-cut-off-turn.md)) | **not running right now** · waiting to be picked up again · {time} | `PC16` |
 | Carrying on ([`CT`](206-cut-off-turn.md)) | continuation authorized · starts when it can | `PC02` |
-| Answer not delivered | **Answer not delivered yet.** Still trying · {time} | [`MS21`](201-message.md) |
+| Reply not delivered | **Answer not delivered yet.** Still trying · {time} | [`MS21`](201-message.md) |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| While it works | Whether a working chat shows the status card or only a ⏳. | Status card | Board: Settings for all chats, a chat's page for one |
-| After the answer | Whether the card stays whole, shrinks to one line, or goes. | Keep the card | Board: Settings for all chats, a chat's page for one |
-| Card detail | How much of each step the card shows. | Latest step | Board: Settings for all chats, a chat's page for one |
-| Card update gap | The least time between two routine edits of a card. | 10 s | Board |
-| Idle notice after ⚠️ | How long without a step before the card says when the last step came (`PC07`). | 2 minutes | Board |
+| Progress in chat | Whether a working chat shows the status card or only a ⏳. | Status card | Board: Settings for all chats, a chat's page for one |
+| Status card after reply | Whether the card stays whole, shrinks to one line, or goes. | Keep card | Board: Settings for all chats, a chat's page for one |
+| Status card detail | How much detail to show for each step on the status card. | Current step | Board: Settings for all chats, a chat's page for one |
+| Status card update delay | The least time between two routine edits of a card. | 10 s | Board |
+| Show idle time after ⚠️ | How long without a step before the card says when the last step came (`PC07`). | 2 minutes | Board |
 
 ## Acceptance tests
 
 The build turns each of these into an automated test.
 
 - Ask a chat for **something slow**, such as a web search: the card shows each step, then **done** with the time.
-- Set **Reaction only** for one chat on the Board: the next message gets ⏳ and no card, then one line after the answer.
+- Set **Emoji reaction** for one chat on the Board: the next message gets ⏳ and no card, then one line after the answer.
 - Set **Every step** and ask for 3 searches: the card lists each one on its own line.
 - Ask a chat for something slow, and switch Card detail from Latest step to Latest step in full on the Board while it works: the card's next update shows the real command.
 - Set quiet hours that start now and ask a chat for something slow: the card shows each step and the answer comes, with no wait for quiet hours to end. Make the answer fail to post: the card with the bold lead shows too.

@@ -655,7 +655,7 @@ test("[WK27][CH23][CH28] a delete erases a worker's conversation its record alon
   // Two workers cut off with their Hub: one ran here, one on the loft; no turn of either was written, only its record.
   const cut = async (name: string, machine: string, session: string) => {
     const [w] = await h.sql`insert into workers (chat, name, task, preset, model, machine, asker, state, asked_at, started_at, ended_at, reported)
-                            values (${recipes.id}, ${name}, 'Cut off', ${presetId(OPUS)}, 'opus', ${machine}, ${mara.id}, 'failed', ${at}, ${at}, ${at}, true) returning id`;
+                            values (${recipes.id}, ${name}, 'Disconnected', ${presetId(OPUS)}, 'opus', ${machine}, ${mara.id}, 'failed', ${at}, ${at}, ${at}, true) returning id`;
     const [job] = await h.sql`insert into jobs (chat, kind, label, machine, started_at, stopped_at) values (${recipes.id}, 'worker', ${`the worker ${name}`}, ${machine}, ${at}, ${at}) returning id`;
     const record = await openRecord(h.sql, { owner: "worker", message: null, chat: recipes.id, job: Number(job.id), machine, at, preset: OPUS, presetId: presetId(OPUS), model: "opus" });
     recordLeft(record);

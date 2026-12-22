@@ -58,8 +58,8 @@ test("[LG14][LG16][MS25] a used-up plan window is handled like a broken login: a
   expect((await h.message(m.id)).held).toBe("plan");
   expect((await h.card(m.id))!.text).toContain("the plan is used up until 30 Nov 2026 at 12:00");
   const hold = "Claude plan is used up, so messages wait. I check every 300 s. To go on now, switch the chat to another preset.";
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([hold]);
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toEqual([hold]);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude subscription is used up"))).toEqual([hold]);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude subscription is used up"))).toEqual([hold]);
   // Nothing tries before the reset.
   const starts = h.t.engines.calls().length;
   h.script({});
@@ -98,7 +98,7 @@ test("[LG14][LG23] the three lines are each chat's own preset's: two presets in 
   await answered(sd!.place, "222");
   await h.run(3);
   expect((await h.message(held.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
+  expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude subscription is used up"))).toHaveLength(1);
   expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan:"))).toEqual(["Claude plan: 96% used. Background work is paused."]);
 }, SLOW);
 
@@ -171,8 +171,8 @@ test("[LG23] at the notice line each person who uses the plan gets one line and 
   await h.run(2);
   expect((await lines(h, md!.place)).filter((l) => l.includes("Claude plan:"))).toEqual([notice]);
   const [w] = await h.sql`select * from warnings where kind = 'plan-notice'`;
-  expect<string>(said(w.what)).toBe("Claude: the plan window is 94% used.");
-  expect((await b.get("/")).text).toContain("Claude: the plan window is 94% used.");
+  expect<string>(said(w.what)).toBe("Claude: 94% of the subscription limit is used.");
+  expect((await b.get("/")).text).toContain("Claude: 94% of the subscription limit is used.");
 }, SLOW);
 
 test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, between replies, from what Codex wrote in the login's own home, and never by a call; the Status page shows each provider's windows, used, or its spend, its chats and tokens, and its page the usage by day", async () => {
@@ -195,13 +195,13 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   // Not read yet: the reading comes every ChatGPT reading, and no call is made for it.
   expect(await h.sql`select * from windows`).toEqual([]);
   expect(h.t.engines.calls().length).toBe(2);
-  expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet");
+  expect((await b.get("/")).text).toContain("ChatGPT subscription no reading yet");
   await jump(h, 60 * 60);
   expect((await h.sql`select name, used from windows order by name`).map((r: any) => [r.name, Number(r.used)])).toEqual([["five_hour", 40], ["seven_day", 12.4]]);
   expect(h.t.engines.calls().length).toBe(2);
   const status = (await b.get("/")).text;
   expect(status).toContain("ChatGPT plan 5 hours: 40 percent used, resets 30 Nov 2026 at 12:00 · Week: 12 percent used");
-  expect(status).toContain(`OpenRouter key Spent, 7 days: 0.00 dollars`);
+  expect(status).toContain(`OpenRouter key Spent over 7 days: 0.00 dollars`);
   expect(status).toContain("General · Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
   const page = (await b.get("/providers/key-openrouter")).text;
@@ -270,7 +270,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   expect((await lines(h, md!.place)).filter((l) => l.includes("Until then these chats use"))).toEqual(["Claude plan is used up until 30 Nov 2026 at 12:00. Until then these chats use OpenCode qwen/qwen3-coder: General and recipes."]);
   expect((await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is used up, so"))).toEqual([]);
   expect((await h.message(s.id)).acked_at).toBeNull();
-  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude plan is used up"))).toHaveLength(1);
+  expect((await lines(h, sd!.place)).filter((l) => l.startsWith("Claude subscription is used up"))).toHaveLength(1);
   // After the reset each chat moves back: a handover on the fallback, which can run, then its own again, which harvests.
   const before = harvester.runs.length;
   await jump(h, 3 * 60 * 60);
@@ -479,7 +479,7 @@ test("[EN32][EN12] a chat whose fallback is gone from the settings waits and say
   await h.run(8);
   expect((await h.message(m.id)).acked_at).toBeNull();
   expect((await lines(h, md!.place)).filter((l) => l.includes("is stopped:"))).toEqual([
-    "General is stopped: its preset was removed. Pick another on its Board page.",
+    "General is stopped: preset removed. Pick another on its Board page.",
   ]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe("claude-code/sonnet/plan/gone");
   expect(harvester.runs).toEqual([]);
@@ -514,7 +514,7 @@ test("[EN32][X35] the move back is told once per person per hold: one chat back 
   await h.start({ harvester });
   await h.run(8);
   expect((await h.sql`select fallback from chats where id = ${recipes.id}`)[0].fallback).toBe(presetId(KEYED));
-  const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Claude plan is back"));
+  const back = async () => (await lines(h, md!.place)).filter((l) => l.startsWith("Claude subscription is back"));
   expect(await back()).toEqual(["Claude plan is back. These chats use their own preset again: General."]);
   h.script({});
   await jump(h, 6 * 60);
@@ -582,6 +582,6 @@ test("[LG16][LG08] a harvest is accounted as every engine run, on the login it r
   await request(h.sql, { chat: md!.id, kind: "compact", args: { by: "setting" }, at: h.t.clock.now() });
   await h.run(6);
   expect(harvester.runs).toHaveLength(2);
-  expect((await h.sql`select state from logins where login = ${`person-${mara}`}`)[0].state).toBe("broken");
+  expect((await h.sql`select state from logins where account = ${`person-${mara}`}`)[0].state).toBe("broken");
   expect(h.t.engines.calls().length).toBe(starts);
 }, SLOW);

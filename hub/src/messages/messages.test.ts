@@ -99,7 +99,7 @@ test("[AM02] a target is named by its chat name in any case, or by its agent's n
   // A new chat is never named as an agent's number reads, so "#7" names one thing only.
   await h.sql`insert into in_touch (machine, at, logins) values (${h.t.machine}, ${h.t.clock.now()}, ${h.sql.array(["claude-code"], "text")})`;
   for (const name of [`#${garden.id}`, `#${garden.id} 🌹`]) {
-    expect(await tool(ctx, "chat_new", { name })).toEqual({ text: `The chat is not made: ${name} is how a message names an agent by its number, so no chat can be called that; pick another name.`, refused: true });
+    expect(await tool(ctx, "chat_new", { name })).toEqual({ text: `The chat is not made: ${name} looks like an agent number, so a chat cannot use it. Choose another name.`, refused: true });
   }
   expect((await h.sql`select count(*)::int as n from questions where kind = 'new-chat'`)[0].n).toBe(0);
 }, SLOW);
@@ -487,7 +487,7 @@ test("[AM14][AM15][AM16][AM17] at the background work threshold an errand runs i
   expect(read(h, recipes.place).filter((x) => x === heldLine).length).toBe(1);
   // The Board lists it with its chat and reset (AM17).
   const board = await testBoard(h.t);
-  expect((await board.get("/chats")).text).toContain('Held messages From "Recipes" to "Garden": held until the Claude allowance resets at 30 Nov 2026 at 11:00. It has not been read yet.');
+  expect((await board.get("/chats")).text).toContain('Held messages From "Recipes" to "Garden": held until the Claude allowance resets at 30 Nov 2026 at 11:00. Unread.');
   // A moved reset says so once more; a sending chat that is gone has the line in its person's General.
   await h.sql`update windows set resets_at = ${new Date(at + 3 * 3_600_000)}`;
   await h.run(3);
@@ -501,7 +501,7 @@ test("[AM14][AM15][AM16][AM17] at the background work threshold an errand runs i
   // Below the threshold it runs, and leaves the Board.
   await h.sql`update windows set used = 10`;
   expect(await until(h, async () => (await toGarden())[0]?.answer === "Done for Recipes.", 60)).toBe(true);
-  expect((await board.get("/chats")).text).not.toContain("Held messages");
+  expect((await board.get("/chats")).text).not.toContain("Queued messages");
 }, SLOW);
 
 test("[AM21] messages queued before a Hub upgrade run after it", async () => {
@@ -555,7 +555,7 @@ releaseTest("[AM32] during the receiving person's quiet hours the receiving chat
   expect((await agentRows(h)).find((m) => Number(m.chat) === Number(garden.id))?.answer).toBe("Told Mara's chat ten works.");
   expect(read(h, garden.place)).toEqual([]);
   expect(await until(h, async () => read(h, garden.place).includes("Told Mara's chat ten works."), 900)).toBe(true);
-  expect(read(h, garden.place)).toEqual(["**From Recipes (Mara Lind):** What time suits Ben?", "Told Mara's chat ten works."]);
+  expect(read(h, garden.place)).toEqual(["**From Recipes (Mara Lind):** Details time suits Ben?", "Told Mara's chat ten works."]);
 }, SLOW);
 
 test("[AM15] a background message waits behind a later message of the person", async () => {
@@ -758,7 +758,7 @@ test("[AM17] a message held after its turn's refused try shows on the Board unti
   h.script({ steps: [{ text: "Noted." }] });
   await h.sql`update windows set used = 10, resets_at = null`;
   expect(await until(h, async () => (await note())?.answer === "Noted.", 60)).toBe(true);
-  expect((await board.get("/chats")).text).not.toContain("Held messages");
+  expect((await board.get("/chats")).text).not.toContain("Queued messages");
 }, SLOW);
 
 test("[AM17] a message held by a plan whose reset is not known shows on the Board all the same, saying the plan has not said when", async () => {
@@ -787,7 +787,7 @@ test("[AM17][AM14] an errand the plan holds at its hold line shows on the Board 
   expect(await until(h, async () => (await agentRows(h))[0].held !== null, 60)).toBe(true);
   await h.run(5);
   expect(await (await import("./messages.ts")).heldMessages(h.sql)).toEqual([]);
-  expect((await board.get("/chats")).text).not.toContain("Held messages");
+  expect((await board.get("/chats")).text).not.toContain("Queued messages");
 }, SLOW);
 
 test("[AM30] a harvest reads only talk that reached the agent: its input holds the ordinary talk beside a withdrawn message, never that message, nor does what it hands on", async () => {

@@ -35,7 +35,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   // The global default: Full, set on the Settings page.
   expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain("Saved");
   // General follows the default; the garden chat has its own choice, Off.
-  expect((await b.get(garden)).text).toContain("Follow the default: Latest step in full");
+  expect((await b.get(garden)).text).toContain("Default (Current step in full)");
   expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain("Saved");
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
@@ -75,7 +75,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   await h.run(2);
   expect((await h.card(g.id))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   // Back to the default for the garden chat.
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Follow the default: Latest step");
+  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Default (Current step)");
   expect((await h.sql`select while_working, after_answer, detail from chats where name = 'garden'`)[0]).toEqual({ while_working: null, after_answer: null, detail: null });
 }, SLOW);
 
@@ -110,7 +110,7 @@ test("[PC27] with Reaction only, the card still shows for a wait with a reason a
   await h.start();
   const w = h.discord.say(attic.place, "111", "Anyone there?");
   await h.run(2);
-  expect((await h.card(w.id))!.text).toStartWith("-# waiting · ");
+  expect((await h.card(w.id))!.text).toStartWith("-# waiting workers · ");
   expect((await h.card(w.id))!.text).toContain("attic is off or offline");
   // A stopped turn shows its whole card.
   driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
@@ -195,7 +195,7 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   const third = Number(await waitFile(pid));
   await h.run(1, ["turn"]);
   expect(await h.card(r.id)).toBeNull();
-  expect((await b.post(`/chats/${dc!.id}/stop`, {})).text).toContain("Stop was sent to the running turn.");
+  expect((await b.post(`/chats/${dc!.id}/stop`, {})).text).toContain("Stopping the current reply.");
   await runUntil(h, r.id, (x) => x.outcome === "stopped");
   for (let i = 0; i < 200 && alive(third); i++) await Bun.sleep(10);
   expect(alive(third)).toBe(false);

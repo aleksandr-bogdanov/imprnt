@@ -146,7 +146,7 @@ test("[X03][X18] provider error with an endpoint URL is catalog text in chat (ni
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(10);
   const row = (await h.sql`select reason from turns order by id limit 1`)[0];
-  expect(row.reason).toBe("the model provider had an error: “No endpoints found that support tool use”");
+  expect(row.reason).toBe("the model provider returned an error: “No endpoints found that support tool use”");
   expect((await h.card(m.id))!.text).not.toContain("openrouter.ai");
 }, SLOW);
 
@@ -184,7 +184,7 @@ test("[LG19][LG22] every turn records its cost: Claude Code's as it reports it, 
   const since = new Date("2026-11-01T00:00:00Z");
   expect(costWords(page, await costOf(h.sql, dc!.id, since))).toBe("0.43 dollars at API prices");
   expect(costWords(page, await costOf(h.sql, keyed.id, since))).toBe("0.00 dollars");
-  expect(costWords(page, await costOf(h.sql, codex.id, since))).toBe("no price recorded");
+  expect(costWords(page, await costOf(h.sql, codex.id, since))).toBe("no cost recorded");
 }, SLOW);
 
 test("[LG19][LG22][LG17] a resumed Codex turn's tokens and cost are what its running total grew by since the session's last turn, at its model's price, and the Board counts them once", async () => {
@@ -208,7 +208,7 @@ test("[LG19][LG22][LG17] a resumed Codex turn's tokens and cost are what its run
   expect((await (await testBoard(h.t)).get("/providers/codex")).text).toContain("2026-11-30: 2 turns, 4,500 tokens");
 }, SLOW);
 
-test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real reply: each person who uses it gets one line per machine, the message waits and its card says why; once a real reply works, each person told gets one line and the waiting message is answered", async () => {
+test("[LG08][LG09][LG11][LG13][MS25] a refused login is noticed from the real reply: each person who uses it gets one line per machine, the message waits and its card says why; once a real reply works, each person told gets one line and the waiting workers message is answered", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   const { discord: sd } = await h.person("Sam Okafor", { discord: "222" });
@@ -352,7 +352,7 @@ releaseTest("[MS15][LG28] a provider that fails is told only on its second failu
   expect(h.t.engines.calls().length).toBe(2);
   await h.run(3);
   const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-  expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: the model provider had an error: “Free usage limit reached”.");
+  expect<string>(said(w.what)).toBe("openrouter: 2 failed attempts in a row. Last error: the model provider returned an error: “Free usage limit reached”.");
   expect((await h.card(m.id))!.text).toMatch(/the model provider had an error: “Free usage limit reached”\. Trying again in \d+ s/);
   h.script({});
   await h.run(5 * 60);
@@ -462,7 +462,7 @@ test("[LG09] a login reads logged in only once a real reply proved it: a first r
   expect((await b.get("/providers/codex")).text).toContain(`${h.t.machine}: Signed in, checked 30 Nov 2026 at 09:0`);
 }, SLOW);
 
-test("[LG02] a person's own login counts where a setup is checked: a person with only their own login can run the plan on a machine and nobody else can, and the machine's published logins follow a login that finishes", async () => {
+test("[LG02] a person's own login counts where a setup is checked: a person with only their own login can run the plan on a machine and nobody else can, and the machine's published logins follow a account that finishes", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara } = await h.person("Mara Lind", { discord: "111" });
   const { id: sam } = await h.person("Sam Okafor", { discord: "222" });
@@ -509,7 +509,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   const handover = h.t.engines.calls().at(-1)!;
   expect(handover.env.CLAUDE_CONFIG_DIR).toBe(engineHome(h.t.home, "claude-code", `person-${mara}`));
   // Its login refused: the login's state says so, as a turn's would, and the compact, which cannot run now, says why.
-  expect((await h.sql`select state from logins where login = ${`person-${mara}`}`)[0].state).toBe("broken");
+  expect((await h.sql`select state from logins where account = ${`person-${mara}`}`)[0].state).toBe("broken");
   expect((await lines(h, md!.place)).some((l) => l.includes("signed out. Sign in again on the Board"))).toBe(true);
   // A message meanwhile waits on the refused login, and is answered once the login works again.
   const w = h.discord.say(md!.place, "111", "still there?");
@@ -518,7 +518,7 @@ test("[LG02][MS25] a compact's harvest and handover pass the gate every run pass
   fakeLogin(engineHome(h.t.home, "claude-code", `person-${mara}`), "claude-code");
   await h.run(5 * 60);
   expect((await runUntil(h, w.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
-  expect((await h.sql`select state from logins where login = ${`person-${mara}`}`)[0].state).toBe("works");
+  expect((await h.sql`select state from logins where account = ${`person-${mara}`}`)[0].state).toBe("works");
 }, SLOW);
 
 test("[X26] the lines of logins and plans are types a person marks important: during quiet hours a login line of a type marked important comes through, and the Board offers each type", async () => {
@@ -533,11 +533,11 @@ test("[X26] the lines of logins and plans are types a person marks important: du
   h.discord.say(md!.place, "111", "hello");
   await h.run(6);
   const missing = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:1337 and press Sign in.`;
-  expect((await lines(h, md!.place)).filter((l) => l.includes("has no login"))).toEqual([missing]);
-  expect((await lines(h, sd!.place)).filter((l) => l.includes("has no login"))).toEqual([]);
+  expect((await lines(h, md!.place)).filter((l) => l.includes("has no account"))).toEqual([missing]);
+  expect((await lines(h, sd!.place)).filter((l) => l.includes("has no account"))).toEqual([]);
   const b = await testBoard(h.t);
   const [first] = await h.sql`select id from people order by id limit 1`;
-  expect((await b.get(`/settings/people/${first.id}`)).text).toContain("A machine has no login yet");
+  expect((await b.get(`/settings/people/${first.id}`)).text).toContain("A machine has no account yet");
 }, SLOW);
 
 test("[LG04] a login's person is one plain word: a setting that names a path is refused where settings are read and shown on the Board, and no login home outside the Hub's is ever made", async () => {
@@ -545,12 +545,12 @@ test("[LG04] a login's person is one plain word: a setting that names a path is 
   const b = await testBoard(h.t);
   setting(h, { logins: [{ engine: "codex", person: "../../../../outside" }] });
   const read = readSettings(h.t.home.settings);
-  expect(String(read.problem)).toContain("the plan logins are not set up the way the Hub reads them");
+  expect(String(read.problem)).toContain("subscription accounts are not formatted properly");
   expect(read.agents.logins).toEqual([]);
   for (const bad of ["person-../../x", "..", "", "a/b", "."]) expect(() => engineHome(h.t.home, "codex", bad)).toThrow("[login-name]");
   await b.post("/check", {});
   await b.settle();
-  expect((await b.get("/")).text).toContain("Why: the settings file cannot be read: the plan logins are not set up the way the Hub reads them");
+  expect((await b.get("/")).text).toContain("Reason: the settings could not be read: subscription accounts are not formatted properly");
 }, SLOW);
 
 test("[LG14][LG10] page 208's settings are on the Board: a plan preset's three lines, and a plan's login with its person and machines, each saved through the settings and refused when out of range", async () => {
@@ -559,7 +559,7 @@ test("[LG14][LG10] page 208's settings are on the Board: a plan preset's three l
   const b = await testBoard(h.t);
   const version = async () => (await b.settings()).html.match(/name="version" value="([^"]+)"/)![1]!;
   const page = (await b.get("/settings/agents")).text + (await b.get("/settings/keys")).text;
-  for (const words of ["Pause background work at", "Whose plan login runs where"]) expect(page).toContain(words);
+  for (const words of ["Pause background work at", "Subscription accounts by machine"]) expect(page).toContain(words);
   await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "90" });
   expect(readSettings(h.t.home.settings).agents.presets[0]).toEqual({ ...OPUS, background: 70, notice: 80, hold: 90 });
   const refused = await b.post("/presets/lines", { version: await version(), preset: presetId(OPUS), background: "70", notice: "80", hold: "101" });
@@ -653,9 +653,9 @@ releaseTest("[LG28] OpenCode invalid provider output is held and told on its sec
     expect((await runUntil(h, m.id, (r) => r.held !== null)).held).toBe("provider");
     expect((await h.message(m.id)).outcome).toBeNull();
     await h.run(5 * 60);
-    expect(await cardUntil(h, m.id, (t) => t.includes("Trying again in"))).toContain("the model provider had an error: “The provider's answer could not be read”.");
+    expect(await cardUntil(h, m.id, (t) => t.includes("Trying again in"))).toContain("the model provider returned an error: “The provider's answer could not be read”.");
     const [w] = await h.sql`select * from warnings where kind = 'provider-failing'`;
-    expect<string>(said(w.what)).toBe("openrouter: 2 failed tries in a row. Last cause: the model provider had an error: “The provider's answer could not be read”.");
+    expect<string>(said(w.what)).toBe("openrouter: 2 failed attempts in a row. Last error: the model provider returned an error: “The provider's answer could not be read”.");
     h.script({});
     await h.run(5 * 60);
     expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
@@ -714,7 +714,7 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   expect(await cardUntil(h, m.id, (text) => text.includes("writing a reply"), 20)).toContain("writing a reply");
   expect((await h.message(m.id)).held).toBeNull();
   await h.run(3, ["turn"]);
-  expect((await h.card(m.id))!.text).toContain("the model provider had an error: “Rate limited upstream”");
+  expect((await h.card(m.id))!.text).toContain("the model provider returned an error: “Rate limited upstream”");
   writeFileSync(release, JSON.stringify([{ text: "Recovered." }]));
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   await h.run(2);

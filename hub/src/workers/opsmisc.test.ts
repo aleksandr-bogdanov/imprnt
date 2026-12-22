@@ -37,7 +37,7 @@ test("[WK22][WK33][BD52] a late job Stop reaches a worker back in Waiting and a 
   expect((await h.sql`select stopped_at from jobs where id = ${other!}`)[0].stopped_at).toBeNull();
   // Restart with no turn to end says so, never that the chat is idle while the file job runs.
   const restarted = (await b.post(`/chats/${chat.id}/restart`, {})).text;
-  expect(restarted).toContain("No turn is running now.");
+  expect(restarted).toContain("Nothing is running right now.");
   expect(restarted).not.toContain("Nothing runs in this chat now");
   await endJob(h.sql, other!, h.t.clock.now());
   expect((await h.sql`select text from messages where platform_id = ${`worker-${running.id}`}`)[0].text).toContain("stopped on the Board");

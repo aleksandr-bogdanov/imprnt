@@ -4,7 +4,7 @@
     "type": "status",
     "path": "/",
     "title": "Status",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "refresh": 8,
     "complete": true,
     "checked": {
@@ -13,7 +13,7 @@
     },
     "checkedLine": "Checked 12 Dec 2026 at 19:40",
     "running": true,
-    "pressedLine": "Checking. It takes about half a minute.",
+    "pressedLine": "Checking. This takes about 30 seconds.",
     "controls": [
       {
         "id": "check",

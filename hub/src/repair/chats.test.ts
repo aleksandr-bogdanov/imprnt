@@ -67,7 +67,7 @@ test("[SR05] a running tool command is no hang: a command silent for 40 minutes 
     const m = await h.message(first);
     expect(m.outcome).toBe("stopped");
     expect((await h.sql`select stop_cause from cards where message = ${m.id}`)[0].stop_cause).toBe("brokeStall");
-    expect((await r.history()).some((x) => x.includes("A command in General has run for 121 minutes, repaired: restart General."))).toBe(true);
+    expect((await r.history()).some((x) => x.includes("A task in General has been running for 121 minutes. Repaired: restart General."))).toBe(true);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -167,7 +167,7 @@ test("[SR05] the stall time and the command limit are settings, and with Stuck w
     minutes(h, 11);
     await r.pass();
     expect(await stopAsked(h, first)).toBe(false);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["The model of General has been silent for 11 minutes. The Hub may not restart General by itself, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["The model in General has not responded for 11 minutes. The Hub is not allowed to restart General on its own, so it left it."]);
   } finally { await h.stop({ endTurns: true }); }
 }, SLOW);
 
@@ -194,7 +194,7 @@ test("[SR07][X08] a ⏳ left after the answer: with Its own messages off neither
     await r.pass();
     await h.run(3);
     expect(sent.reactions).toEqual([line("cardHourglass")]);
-    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["A ⏳ stays in General after the answer. The Hub may not remove the ⏳ by itself, so it left it."]);
+    expect((await r.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual(["A ⏳ remained in General after the reply. The Hub is not allowed to clear the ⏳ on its own, so it left it."]);
     // Switched on, the running loop's next tick takes an unsettled card's ⏳ off by itself and self-repair then finds
     // it gone; with the chats stopped, self-repair's pass through the same keeper is what removes it.
     await h.stop();
@@ -219,7 +219,7 @@ test("[X08] card upkeep Its own messages holds back is warned of, a running card
     const posted = (await card()).platform_id!;
     expect(posted).not.toBeNull();
     const shown = () => h.discord.messages.find((x) => x.id === posted)?.content ?? null;
-    const off = "1 status cards are not up to date. The Hub may not update them by itself, so it left it.";
+    const off = "1 status cards are out of date. The Hub is not allowed to update them on its own, so it left it.";
     const warned = async () => (await r.warnings()).filter((w) => w.kind.startsWith("repair-")).map((w) => w.text);
     set(h, { ownMessages: "off" });
     // A new step while the turn runs: the card should show it, and the switch holds the edit back.
@@ -286,7 +286,7 @@ test("[SR34][SR30][SR11] a silent connection is reconnected by its adapter alone
   await discordAlive();
   await telegramRead();
   await r.pass();
-  expect((await r.history()).filter((x) => x.includes("connection"))).toEqual([`2026-11-30 09:05: the Telegram connection on ${h.t.machine} was silent for 5 minutes, restarted.`]);
+  expect((await r.history()).filter((x) => x.includes("connection"))).toEqual([`2026-11-30 09:05: the Telegram connection on ${h.t.machine} did not respond for 5 minutes and was restarted.`]);
   // Silent again, with the wait a setting: each try counts, and the process hosting them restarting loses none.
   set(h, { connectionWait: "2" });
   minutes(h, 2);
@@ -298,7 +298,7 @@ test("[SR34][SR30][SR11] a silent connection is reconnected by its adapter alone
   expect(r.reconnected).toEqual(["telegram", "telegram"]);
   expect((await h.sql`select cardinality(tries) as n from repairs where kind = 'connection'`)[0].n).toBe(3);
   const w = (await r.warnings()).filter((x) => x.kind === "repair-failed");
-  expect(w.map((x) => x.text)).toEqual([`The Telegram connection on ${h.t.machine} is silent. The Hub tried to restart the Telegram connection 3 times. Last cause: it is still silent.`]);
+  expect(w.map((x) => x.text)).toEqual([`The Telegram connection on ${h.t.machine} is not responding. The Hub tried to restart the Telegram connection 3 times. Last error: it is still not responding.`]);
   // A read at last: the warning goes, and the repair is its one line.
   minutes(h, 1);
   await discordAlive();

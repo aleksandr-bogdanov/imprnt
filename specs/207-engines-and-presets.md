@@ -65,7 +65,7 @@ flowchart TD
 - The Hub **never runs a model loop of its own**. Each engine keeps its own, and its own memory outside the vault ([`VC23`](103-vault-check.md)). 📐 `EN31`
 - **Claude Code** runs Claude models on a Claude plan. **Codex** runs on a ChatGPT plan, or on a per-token key from any provider when its preset names that key. **OpenCode** runs per-token models on a key. Nothing switches to a key by itself. ⚠️ `EN02`
 - OpenCode gets its key **as one setting at start**, and the key is written nowhere else. ✅ `EN18`
-- A **kept-running** chat ([`SL01`](205-slots.md)) has **one engine process of its own** that takes each message without starting again, on every engine. **If** it ends, it starts again at once and resumes the conversation. A requested Stop, including while startup registration waits, never counts as a crash or delays the next start. A per-message chat's engine starts for each message and ends after the answer. Startup has a deadline until the model begins work; setup replies and session-option or command notifications do not count as work. Model reasoning does count, even when it produces no answer text. A kept-running engine serves many turns: each call it makes belongs to **the turn of the engine making the call**, the one it runs now, never to another turn running in the same chat at the same time, such as a **Fix with an agent** ([`X43`](000-everywhere.md)). ✅ `EN33`
+- A **kept-running** chat ([`SL01`](205-slots.md)) has **one engine process of its own** that takes each message without starting again, on every engine. **If** it ends, it starts again at once and resumes the conversation. A requested Stop, including while startup registration waits, never counts as a crash or delays the next start. A per-message chat's engine starts for each message and ends after the answer. Startup has a deadline until the model begins work; setup replies and session-option or command notifications do not count as work. Model reasoning does count, even when it produces no answer text. A kept-running engine serves many turns: each call it makes belongs to **the turn of the engine making the call**, the one it runs now, never to another turn running in the same chat at the same time, such as a **Fix with agent** ([`X43`](000-everywhere.md)). ✅ `EN33`
 
 ## What is a preset?
 
@@ -90,7 +90,7 @@ flowchart TD
 
 - Each person has **their own default** agent setup, model and machine, set on the Board's **Settings** page. ✅ `EN07`
 - **If** a person has no default, the household's default for them applies. **Never** another person's setup, and never a random preset. ✅ `EN08`
-- Making a preset the household's default asks **what happens to the open chats**: new chats only, or every open chat switches too. The default's own card offers **Switch all chats to this** at any later time. Each chat changes as its own page would change it; one whose machine has no login for the preset stays, and the answer counts it. ✅ `EN08`
+- Making a preset the household's default asks **what happens to the open chats**: new chats only, or every open chat switches too. The default's own card offers **Switch all chats to this preset** at any later time. Each chat changes as its own page would change it; one whose machine has no login for the preset stays, and the answer counts it. ✅ `EN08`
 - A **new chat** runs the preset its request names, else the person's default, else the household's. With none, it is refused in plain words (see [`CH`](204-chats.md)). ✅ `EN09`
 - **When** the request names a preset its machine cannot run, it is refused in plain words, naming what can run. ✅ `EN17`
 - A worker runs its chat's preset unless the chat names another (see [`WK`](209-workers.md)). A council's seats are in [`CO`](210-councils.md).
@@ -130,21 +130,21 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | An engine change waiting on a refusal | The change to {chat} is waiting: {reason} | `EN22` `EN32` |
 | An engine change, the handover | the "Compacted from a handover" line of [`CH46`](204-chats.md) | `EN22` |
 | Removing a preset refused ✅ | {preset} is not removed: {uses} still use it. Change them first. | `EN27` |
-| A change refused | {chat} did not change: {reason}. | `EN15` |
-| An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | its engine does not take the effort {effort} for model {model}. It takes {efforts} | `EN25` |
+| A change refused | Could not update {chat}: {reason}. | `EN15` |
+| An effort its engine did not list, as a setup or a change is saved ({reason} of "Not added" or of a change refused) | reasoning effort {effort} is not supported by {model}. Supported levels: {efforts} | `EN25` |
 | Efforts the chat offers, none listed yet | none listed by its engine yet, which judges an effort asked for on the next reply | `EN15` `EN25` |
 | New chat, no default | no setup is set for new chats | `EN09` |
 | New chat, wrong machine | the agent preset {preset} cannot run on {machine}, because its ChatGPT login is not set up there | `EN17` |
 | Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
 | Fallback on ✅ | {provider} plan is used up until {reset}. Until then {chats} run on {fallback}. | `EN32` |
 | Fallback off ✅ | Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again. | `EN32` |
-| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the preset's effort, under Settings, Agent presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
+| Board, an effort its engine refused | {preset}: reasoning effort {effort} is not supported by {model}. {fix} Your message is kept. Under it: Change the preset's effort in Settings > Agent presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
 | Board, new model version ✅ | Chats on {preset} now run on {model} {version}. They keep running on it. | `EN28` |
 | Board, new version | Chats on {machine} now run on {engine} {version}. The Hub has not been tried on this version yet; the chats keep running on it. | `EN21` |
 
 <details><summary>Why a chat's engine does not start (part of the fixed list)</summary>
 
-Claude Code is not installed on its machine · Codex is not signed in on its machine · its settings turn on the engine's own helper agents, which the Hub keeps off · its setup changed since it was approved · its engine does not take the effort {effort} for model {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools did not start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the engine did not start in time · engine closed unexpectedly
+Claude Code is not installed on its machine · Codex is not signed in on its machine · turns on built-in helper agents, which the Hub does not allow · its setup changed since it was approved · reasoning effort {effort} is not supported by {model} · its model provider refused the key; set the key again on the Board · the vault and Hub tools failed to start, so the message never reached the model · the engine runs another model than its setup names · its model or provider is set up in a way its engine does not accept · its permissions cannot be given to its engine · the agent took too long to start · engine closed unexpectedly
 
 </details>
 

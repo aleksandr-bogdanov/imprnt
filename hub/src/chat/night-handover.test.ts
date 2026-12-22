@@ -9,7 +9,7 @@ import { CLI, doneAll } from '../test-home.ts';
 
 afterEach(doneAll, 60_000);
 
-for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fallback ${stage} refusal explains its own setup's hold once in the waiting chat`, async () => {
+for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fallback ${stage} refusal explains its own setup's hold once in the waiting workers chat`, async () => {
   const { h, mara } = await household({ start: false });
   const chat = await h.chat(mara.id, 'discord', 'Recipes');
   const fallback = { engine: 'codex', provider: 'openai', model: 'gpt-5.5', effort: 'medium', pays: 'plan' } as const;
@@ -20,7 +20,7 @@ for (const stage of ['handover', 'admission']) test(`[X04][EN22][EN32][X35] a fa
   const id = await request(h.sql, { chat: chat.id, kind: 'change', args: { fallback: 'on', preset: presetId(fallback), harvest: true }, at: h.t.clock.now() });
   await h.sql`update requests set step = 'harvesting' where id = ${id}`;
   const harvester = new FakeHarvester();
-  if (stage === 'handover') h.script({ steps: [{ refuse: { codex: 'unexpected status 401 Unauthorized: no login' } }] });
+  if (stage === 'handover') h.script({ steps: [{ refuse: { codex: 'unexpected status 401 Unauthorized: no account' } }] });
   if (stage === 'admission') await h.sql`insert into logins (provider, login, machine, state, retry_at) values ('codex', 'household', ${h.t.machine}, 'broken', ${new Date(h.t.clock.now().getTime() + 600000)})`;
   const d: LifeDeps = { ...h.t, sql: h.sql, apps: await openApps(h.t.home, h.sql), harvester, ending: new AbortController().signal,
     turn: { ...h.t, sql: h.sql, hub: { bun: process.execPath, cli: CLI } } };
@@ -97,7 +97,7 @@ test('[EN15][EN25] a change whose effort the engine refused ends with that cause
   await h.sql`insert into turns (at, preset_id, engine, model, ended, reason) values (${h.t.clock.now()}, ${presetId(codex)}, 'codex', 'gpt-5.5', 'failed', 'its engine does not take the effort xhigh for model gpt-5.5')`;
   await pass();
   expect((await h.sql`select state from requests where id = ${id}`)[0].state).toBe('done');
-  expect(await lines('lineSetupChangeRefused')).toEqual(['Recipes did not change: its engine does not take the effort xhigh for model gpt-5.5.']);
+  expect(await lines('lineSetupChangeRefused')).toEqual(['Could not update Recipes: reasoning effort xhigh is not supported by gpt-5.5.']);
   expect(await lines('lineSetupChangeHeld')).toEqual([]);
   // It never moved to Codex, and its chat takes turns again.
   expect((await h.sql`select engine, changing from chats where id = ${chat.id}`)[0]).toEqual({ engine: null, changing: false });

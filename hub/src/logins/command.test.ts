@@ -75,11 +75,11 @@ test("[LG10][LG03][LG04] a provider's page lists every machine that can hold its
   expect((await b.post("/providers/codex/login", { machine: "cellar", login: "household" })).status).toBe(404);
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
   const pressed = await b.post("/providers/codex/login", { machine: h.t.machine, login: "household" });
-  expect(pressed.text).toContain(`${h.t.machine}: Sign-in starting`);
+  expect(pressed.text).toContain(`${h.t.machine}: Starting sign-in`);
   const line = `ChatGPT on ${h.t.machine} needs a new sign-in. Open https://auth.openai.com/codex/device and enter the code WXYZ-QRSTU. The code works for 15 minutes.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const shown = (await b.get("/providers/codex")).text;
-  expect(shown).toContain("Waiting for your sign-in");
+  expect(shown).toContain("Waiting for sign-in");
   expect(shown).toContain("https://auth.openai.com/codex/device");
   expect(shown).toContain("Code: WXYZ-QRSTU");
   // The engine's own login, on this machine, its home the login's own engine home there.
@@ -98,16 +98,16 @@ test("[LG05][LG09] a Claude login finishes when the browser sign-in does: the co
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   const [row] = await loginRows(h);
   const waits = await b.get("/providers/claude-code");
-  expect(waits.text).toContain("The code the approval page shows");
+  expect(waits.text).toContain("Approval code");
   // With a code to paste, the page's script watches the sign-in instead, so nothing typed is lost.
   const watch = `data-watch="${row.id}:waiting"`;
   expect(waits.html).toContain(watch);
   expect(waits.html).not.toContain("http-equiv=\"refresh\"");
   const code = madeUp("pasted-");
   const sent = await b.post("/providers/claude-code/code", { id: String(row.id), code });
-  expect(sent.text).toContain("Checking the code");
+  expect(sent.text).toContain("Checking code");
   expect(sent.html).toContain(watch);
-  expect(sent.text).not.toContain("The code the approval page shows");
+  expect(sent.text).not.toContain("Approval code");
   expect(await until(h, async () => (await loginRows(h))[0].state === "done")).toBe(true);
   // The login got a code; which one, the test of the hand-over shows, as no record of the fake's holds it.
   expect(readFileSync(join(h.t.engines.dir, "pasted"), "utf8")).toBe("received");
@@ -136,7 +136,7 @@ test("[LG41] a plan login shows the account its engine's status names, with Chan
   expect(status?.env.CLAUDE_CONFIG_DIR).toBe(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN));
   // Change starts a new login, for another account.
   h.script({ login: { link: "https://claude.ai/oauth/authorize?code=true&state=def", then: "finish" }, account: "mara.work@example.test" });
-  expect((await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" })).text).toContain("Sign-in starting");
+  expect((await b.post("/providers/claude-code/login", { machine: h.t.machine, login: "household" })).text).toContain("Starting sign-in");
   expect(await until(h, async () => (await loginRows(h))[1]?.state === "done")).toBe(true);
   expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not checked yet · Signed in as mara.work@example.test Change`);
 }, SLOW);
@@ -239,11 +239,11 @@ test("[LG26] a login link is shown only when it points to the provider's own sit
   h.script({ login: { link: "https://auth.openai.example.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
   await b.post("/providers/codex/login", { machine: h.t.machine, login: "household" });
   expect(await until(h, async () => (await loginRows(h))[0]?.state === "failed")).toBe(true);
-  expect((await loginRows(h))[0].why).toBe("the login pointed to auth.openai.example.com, which is not ChatGPT's own site, so it was not shown");
+  expect((await loginRows(h))[0].why).toBe("the sign-in link pointed to auth.openai.example.com instead of ChatGPT, so it was blocked");
   await h.run(3);
   expect((await lines(h, general)).filter((l) => l.includes("login"))).toEqual([]);
   const failedPage = await b.get("/providers/codex");
-  expect(failedPage.text).toContain("Sign-in failed: the login pointed to auth.openai.example.com");
+  expect(failedPage.text).toContain("Sign-in failed: the account pointed to auth.openai.example.com");
   expect(failedPage.html).not.toContain('href="https://auth.openai.example.com');
 }, SLOW);
 
@@ -253,8 +253,8 @@ test("[LG08][LG13] a missing login is noticed by itself at a start: the engine r
   const line = `Claude on ${h.t.machine} has no login. Open the Board http://${h.t.machine}:${b.port} and press Sign in.`;
   expect(await until(h, async () => (await lines(h, general)).includes(line))).toBe(true);
   expect((await h.message(m.id)).held).toBe("login");
-  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Not working since 30 Nov 2026 at 09:00: Claude Code is not signed in on its machine Sign in Chats`);
-  expect((await b.get("/")).text).toContain(`Claude on ${h.t.machine} has no working login: Claude Code is not signed in on its machine.`);
+  expect((await b.get("/providers/claude-code")).text).toContain(`${h.t.machine}: Stopped working 30 Nov 2026 at 09:00: Claude Code is not signed in on its machine Sign in Chats`);
+  expect((await b.get("/")).text).toContain(`Claude on ${h.t.machine} is signed out: Claude Code is not signed in on its machine.`);
   // The first login: once a real reply on it works, those told hear it is logged in and works (LG13).
   fakeLogin(engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN), "claude-code");
   h.t.clock.advance(5 * 60_000);
@@ -334,7 +334,7 @@ test("[LG06] a Cancel accepted before the login ended wins: a command that finis
   expect(await h.sql`select * from logins where machine = 'attic'`).toEqual([]);
 }, SLOW);
 
-test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's store, listed and never in the database; one pasted again before it is handed on is the one the login gets; it goes once taken, and with a login cancelled or expired", async () => {
+test("[LG05][SE04][SE02] a code pasted on the Board waits in the main machine's store, listed and never in the database; one pasted again before it is handed on is the one the login gets; it goes once taken, and with a account cancelled or expired", async () => {
   const { h, b } = await setUp(OPUS);
   await h.stop();
   const d = { sql: h.sql, clock: h.t.clock, machine: h.t.machine, home: h.t.home, programs: h.t.programs };
@@ -472,10 +472,10 @@ test("[X42][LG06] Cancel refuses a linked login home without signing out an exte
   expect(h.t.engines.calls().filter((c) => c.args.includes("logout"))).toEqual([]);
   expect((await loginRows(h))[0].why).not.toBeNull();
   expect((await loginRows(h))[0].state).toBe("failed");
-  expect((await b.get("/providers/claude-code")).text).toContain("The sign-in could not be cancelled: the Claude Code sign-out did not finish. It may still be signed in");
+  expect((await b.get("/providers/claude-code")).text).toContain("Could not cancel sign-in: the Claude Code sign-out did not finish. You may still be signed in");
 }, SLOW);
 
-test("[LG06] a login with no executable ends and Cancel cannot block the next login", async () => {
+test("[LG06] a login with no executable ends and Cancel cannot block the next account", async () => {
   const { h, b } = await setUp(OPUS);
   await h.stop();
   const at = engineHome(h.t.home, "claude-code", HOUSEHOLD_LOGIN);
@@ -496,7 +496,7 @@ test("[LG06] a login with no executable ends and Cancel cannot block the next lo
 }, SLOW);
 
 
-test("[LG06][X05] failed sign-out ends Cancel with a visible reason and permits a subsequent login", async () => {
+test("[LG06][X05] failed sign-out ends Cancel with a visible reason and permits a subsequent account", async () => {
   const { h, b } = await setUp(CODEX);
   h.script({ login: { link: "https://auth.openai.com/codex/device", code: "WXYZ-QRSTU", then: "wait" } });
   onDone(async () => { endLogins(h.t.home); await gone(h.t.engines.dir); });
@@ -517,11 +517,11 @@ test("[LG06][X05] failed sign-out ends Cancel with a visible reason and permits 
   expect([failed.link, failed.code]).toEqual([null, null]);
   expect(await gone(h.t.engines.dir)).toEqual([]);
   expect(existsSync(join(at, "auth.json"))).toBe(true);
-  const reason = "The sign-in could not be cancelled: the Codex sign-out did not finish. It may still be signed in";
+  const reason = "Could not cancel sign-in: the Codex sign-out did not finish. You may still be signed in";
   for (const url of ["/providers/codex", "/"]) {
     const page = (await b.get(url)).text;
     expect(page).toContain(reason);
-    expect(page).not.toContain("Waiting for your sign-in");
+    expect(page).not.toContain("Waiting for sign-in");
     expect(page).not.toContain("WXYZ-QRSTU");
   }
   writeFileSync(executable, original);

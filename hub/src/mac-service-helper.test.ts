@@ -544,7 +544,7 @@ function movedInstall(hub: { cli: string }) {
   return cli;
 }
 
-test("[IH04][X35] a sudo refusal puts back only the rule, keeping the helper and the install folder it pins", async () => {
+test("[IH04][X35] a sudo refusal puts back only the rule, keeping the helper and setup folder it pins", async () => {
   const { t, hub, fake, services, helper } = rig();
   await services.start("repair");
   await services.start("chats");

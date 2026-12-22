@@ -124,7 +124,7 @@ test("[CH23] a delete erases every session the chat ever had, a replaced one's a
   const first = (await chatNamed(h, "Recipes"))!.session!;
   // A compact left the chat with no session; its next turn starts a fresh one and fails.
   await h.sql`update chats set session = null, session_preset = null where id = ${recipes.id}`;
-  h.script({ steps: [{ fail: "the model refused the request" }] });
+  h.script({ steps: [{ fail: "the model rejected the request" }] });
   h.discord.say(recipes.place, "111", "and tomorrow?");
   expect(await until(h, async () => (await h.sql`select 1 from turns where chat = ${recipes.id} and ended = 'failed'`).length > 0)).toBe(true);
   const second = (await h.sql`select session from turns where chat = ${recipes.id} and ended = 'failed'`)[0].session as string;
@@ -163,7 +163,7 @@ test("[CH23][CH25] a delete erases a Codex chat's rollout files, a reverted and 
   for (const f of mine) expect(existsSync(f)).toBe(false);
   for (const f of theirs) expect(existsSync(f)).toBe(true);
   expect(readFileSync(join(home, "session_index.jsonl"), "utf8")).toBe(JSON.stringify(other) + "\n");
-  expect(await until(h, () => read(h, mara.discord!.place).includes(`Recipes is deleted, except: what Codex keeps of its conversation in its own database at ${join(home, "state_5.sqlite")}, which the Hub does not open.`))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(`Recipes is deleted, except: its Codex conversation history at ${join(home, "state_5.sqlite")}, which the Hub does not touch.`))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a Codex delete writes no new session index through a link at its name: the file it leads to and the index stay, and the delete says it is not complete", async () => {
@@ -395,7 +395,7 @@ test("[CH25][CH23] an OpenCode conversation whose deletion command is unavailabl
   await h.sql`update chats set engine = 'opencode', session = 'ses_1', preset = null where id = ${recipes.id}`;
   await request(h.sql, { chat: recipes.id, kind: "delete", person: mara.id, at: h.t.clock.now() });
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted, except: its OpenCode conversation, which OpenCode keeps in its own database."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted, except: its OpenCode conversation, stored in OpenCode's own database."))).toBe(true);
 }, SLOW);
 
 test("[CH35][CH36] a delete rewrites no earlier backup copy, and messages the deleted chat sent to other chats stay with the chat that got them", async () => {

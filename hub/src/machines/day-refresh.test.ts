@@ -267,7 +267,7 @@ const grafanaStates = {
   "taken on macOS": { platform: "darwin", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
   address: { platform: "linux", said: "is not this machine's Tailscale address, so Grafana was not started", kind: "grafana-address" },
   "login item": { platform: "darwin", said: "Docker Desktop login item the Hub did not make", kind: null },
-  "not answering": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
+  "not responding": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
   "failed run": { platform: "linux", said: "Docker could not start Grafana's containers", kind: "repairGrafanaGone" },
   "API error": { platform: "linux", said: WAITS, kind: "repairGrafanaDashboards" },
   "no API connection": { platform: "linux", said: WAITS, kind: "repairGrafanaGone" },
@@ -284,7 +284,7 @@ for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37
     mkdirSync(agents, { recursive: true });
     writeFileSync(join(agents, "imprnt.hub.docker-desktop.plist"), "<plist>an earlier release's agent</plist>\n");
   }
-  if (state === "not answering") fake.up = false;
+  if (state === "not responding") fake.up = false;
   // A release with a new Grafana program replaces the container, which then cannot be pulled or stops at once.
   if (state === "failed run" || state === "no API connection") docker.change(s => {
     s.containers.find(x => x.name === "imprnt.hub.grafana")!.image = "grafana/grafana-oss:old";
@@ -394,7 +394,7 @@ test("[IH34][IH37][X35] a Linux Update whose Docker answers once and then stops 
   expect(readFileSync(refused, "utf8").trim().split("\n").length).toBeGreaterThanOrEqual(1);
   expect(t.runner.ran.filter(c => c[0] === "sudo")).toEqual([]);
   expect(said.join(" ")).not.toContain("could not install Docker");
-  expect(said.filter(l => l.includes("Docker is not running"))).toHaveLength(1);
+  expect(said.filter(l => l.includes("Docker is stopped"))).toHaveLength(1);
   expect(said.join(" ")).not.toContain(WAITS);
   expect(said.at(-1)).toBe(DONE);
 }, 120_000);

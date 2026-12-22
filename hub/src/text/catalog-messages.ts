@@ -11,7 +11,7 @@ export const MESSAGE_LINES = {
   mcpMessageText: board("the message, in your own words"),
   mcpMessageKey: board("optional: the same key sends the same message once, however often it is sent"),
   // A new chat's name a message would read as an agent's number (AM02).
-  chatNameIsAgentId: board("{chat} is how a message names an agent by its number, so no chat can be called that; pick another name"),
+  chatNameIsAgentId: board("{chat} looks like an agent number, so a chat cannot use it. Choose another name"),
   // What the sending agent is told, never a person (AM03 AM05 AM06 AM12 AM23 AM25 AM26).
   mcpMessageQueued: board("Queued for {chat}, not delivered: it has not read the message yet. It reads it when its chat next takes a turn, and a reply reaches you as a turn here."),
   mcpMessageMachineAway: board("{chat} runs on {machine}, which is off or asleep now: it reads the message only once {machine} is back."),
@@ -48,15 +48,15 @@ export const MESSAGE_LINES = {
   lineMessageDeleted: board("{chat} was deleted, so it will not read your message."),
   lineMessageArchived: board("{chat} is archived. Your message waits until someone reopens it."),
   // The Board's held messages, until they run (AM17).
-  boardMessagesHeld: board("Held messages"),
-  boardMessageHeld: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets at {time}. It has not been read yet."),
-  boardMessageHeldUnknown: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets; the plan has not said when. It has not been read yet."),
+  boardMessagesHeld: board("Queued messages"),
+  boardMessageHeld: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets at {time}. Unread."),
+  boardMessageHeldUnknown: board("From \"{from}\" to \"{chat}\": held until the {plan} allowance resets (reset time unknown). Unread."),
   // Settings (AM12 AM25 AM26).
-  settingHopLimit: board("Messages in a row"),
-  settingHopLimitAbout: board("How many messages in a row a chain of messages between chats may hold before the Hub cuts it."),
-  settingChainLimit: board("Chain size limit"),
-  settingChainLimitAbout: board("How many messages and workers one chain may hold in all, however wide it spreads."),
-  settingMessageLength: board("Longest message"),
-  settingMessageLengthAbout: board("The most characters one message between chats may hold."),
-  badCharacters: board("needs a whole number, from {min} to {max} characters"),
+  settingHopLimit: board("Max consecutive messages"),
+  settingHopLimitAbout: board("Maximum messages chats can pass back and forth in a row before the Hub stops them."),
+  settingChainLimit: board("Max total chain activity"),
+  settingChainLimitAbout: board("Maximum total messages and workers allowed in a single chain across all chats."),
+  settingMessageLength: board("Max message length"),
+  settingMessageLengthAbout: board("Maximum characters allowed in a single message between chats."),
+  badCharacters: board("must be a whole number from {min} characters to {max} characters"),
 };

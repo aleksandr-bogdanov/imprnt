@@ -172,7 +172,7 @@ test("[WK05] a setup, model or machine that cannot run now is refused in plain w
   expect(await workers(h)).toEqual([]);
 }, SLOW);
 
-test("[WK06] the chat may name any agent setup, model and machine the Hub has, and the worker runs there on it", async () => {
+test("[WK06] the chat may name any agent setup, model and machine the Hub has, and worker runs there on it", async () => {
   const { h, mara } = await household();
   setting(h, { presets: [{ ...OPUS, models: ["sonnet"] }, CODEX] });
   const attic = await otherMachine(h, "attic");
@@ -375,7 +375,7 @@ test("[WK11][X43] a worker carries the asker of the turn that started it: the pe
   await ownTurn(h, recipes.id, mara.id);
   await h.sql`insert into turn_records (owner, message, chat, machine, started_at, preset, preset_id, model)
               select 'message', id, chat, 'elsewhere', received_at, ${{ engine: "claude-code" }}, 'test', 'test' from messages where chat = ${recipes.id} and answer is null`;
-  expect(await proxy(Number(sams.id)).call()).toEqual({ text: "tasks acts only for the person whose chat this is, and this turn was started by someone else, so it is not used here.", error: true });
+  expect(await proxy(Number(sams.id)).call()).toEqual({ text: "tasks only works for the owner of this chat. Because someone else sent this message, it cannot be used right now.", error: true });
 }, SLOW);
 
 test("[WK20] the Hub's ordinary stop cuts off the workers running on it and waits for them: each ends as failed, its engine gone and its job ended", async () => {
@@ -427,7 +427,7 @@ test("[WK30][CH17] archiving a chat stops its workers still waiting to start as 
   expect((await workers(h))[0].state).toBe("stopped");
 }, SLOW);
 
-test("[WK22][WK33] a Stop that came while a worker's engine was being refused is settled first: the worker ends stopped, never back to waiting", async () => {
+test("[WK22][WK33] a Stop that came while a worker's engine was being refused is settled first: the worker ends stopped, never back to waiting workers", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const go = join(h.t.root, "refuse-now");
@@ -469,7 +469,7 @@ test("[WK20] a worker whose run throws after its record opened is not stranded: 
   expect(await until(h, async () => (await h.sql`select 1 from messages where platform_id = ${`worker-${w.id}`}`).length === 1, 10)).toBe(true);
 }, SLOW);
 
-test("[WK07] Approve's yes is used and the worker added in one transaction: when adding the worker fails, the yes is not spent", async () => {
+test("[WK07] Approve's yes is used and worker added in one transaction: when adding the worker fails, the yes is not spent", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   await asOwner(h, `create function no_worker() returns trigger language plpgsql as $$ begin raise exception 'no worker'; end $$`);
@@ -551,7 +551,7 @@ test("[WK12] each attempt of a worker gets its own silence lines: one back to wa
   expect(await until(h, () => read(h, recipes.place).some((l) => l.startsWith(`Worker ${w.name} has been on its current attempt for 30 min.`)), 10)).toBe(true);
 }, SLOW);
 
-test("[WK34][WK12] a worker waiting on any of its questions is not silent: with two open, answering one leaves it waiting", async () => {
+test("[WK34][WK12] a worker waiting on any of its questions is not silent: with two open, answering one leaves it waiting workers", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   h.script({ cases: [{ when: WORKER, steps: [{ start: "Bash", input: { command: "sleep 6000" } }] }], steps: [{ text: "ok" }] });
@@ -600,7 +600,7 @@ test("[CH43] a worker's report counts as talk the vault does not hold yet, as a 
 /** A refusal the fake engine gives once the test writes it, as a provider refuses a login. */
 const REFUSAL = JSON.stringify([{ refuse: { claude: "authentication_failed" } }]);
 
-test("[WK22][WK33] a Stop the Board wrote to a worker's job alone, while its engine was being refused and before its machine took it, is settled first: the worker ends stopped, never back to waiting", async () => {
+test("[WK22][WK33] a Stop the Board wrote to a worker's job alone, while its engine was being refused and before its machine took it, is settled first: the worker ends stopped, never back to waiting workers", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const go = join(h.t.root, "refuse-now");
@@ -617,7 +617,7 @@ test("[WK22][WK33] a Stop the Board wrote to a worker's job alone, while its eng
   expect((await h.sql`select text from messages where platform_id = ${`worker-${w.id}`}`)[0].text).toStartWith(`Worker ${w.name} was stopped on the Board before it finished`);
 }, SLOW);
 
-test("[WK22][WK33] a Stop of a worker's job that commits after its run looked at the job, as the refusal is settled, still wins: the worker ends stopped, never back to waiting", async () => {
+test("[WK22][WK33] a Stop of a worker's job that commits after its run looked at the job, as the refusal is settled, still wins: the worker ends stopped, never back to waiting workers", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const go = join(h.t.root, "refuse-now");
@@ -656,7 +656,7 @@ test("[WK22][WK33] a Stop of a worker's job that commits after its run looked at
   expect((await h.sql`select text from messages where platform_id = ${`worker-${w.id}`}`)[0].text).toStartWith(`Worker ${w.name} was stopped on the Board before it finished`);
 }, SLOW);
 
-test("[WK20] the Hub's stop that comes while a worker's engine is being refused cuts the worker off: it ends as failed, never back to waiting", async () => {
+test("[WK20] the Hub's stop that comes while a worker's engine is being refused cuts the worker off: it ends as failed, never back to waiting workers", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const go = join(h.t.root, "refuse-now");
@@ -731,7 +731,7 @@ test("[EN25][WK26] a worker on its chat's own effort that Claude Code ignores en
   await h.sql.begin((tx) => addWorker(tx, chat, "Check", chosen as never, mara.id, h.t.clock.now(), { chain: null, hop: 0 }, { hopLimit: 5, chainLimit: 5 }));
   expect(await until(h, async () => (await workers(h)).every(w => w.state === "failed" && w.reported), 30)).toBe(true);
   const [{ text }] = await h.sql`select text from messages where kind = 'worker' and chat = ${recipes.id}`;
-  expect(text).toContain(`its engine does not take the effort turbo for model ${OPUS.model}. It takes low, medium, high, xhigh, max. Change how hard this chat thinks on its Board page`);
+  expect(text).toContain(`reasoning effort turbo is not supported by ${OPUS.model}. Supported levels: low, medium, high, xhigh, max. Change how hard this chat thinks on its Board page`);
   expect(text).not.toContain("Change the setup's effort");
   expect(text).not.toContain("Done on the default effort.");
 }, SLOW);
@@ -759,8 +759,8 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   const reports = await h.sql`select text from messages where kind = 'worker' and chat = ${recipes.id}`;
   expect(reports).toHaveLength(3);
   for (const { text } of reports) {
-    expect(text).toContain(`its engine does not take the effort high for model ${high.model}`);
-    expect(text).toContain("Change the preset's effort, under Settings, Agent presets.");
+    expect(text).toContain(`reasoning effort high is not supported by ${high.model}`);
+    expect(text).toContain("Change the preset's effort in Settings > Agent presets.");
     expect(text).not.toContain("Your message is kept");
   }
   expect((await h.sql`select text from messages`).map((m: { text: string }) => m.text).join("\n")).not.toContain("interrupted");

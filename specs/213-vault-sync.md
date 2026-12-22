@@ -82,7 +82,7 @@ flowchart TD
 - **If** a vault has no copy on a machine yet, the sync skips it **with no failure**. The install puts it there, and self-repair ([`SR08`](215-self-repair.md)) repairs it. ✅ `SY06`
 - **If** the folder at a vault's place holds another repository, the sync **never changes or sends it**. ✅ `SY07`
 - The **shared zone** syncs like a vault, in every person's vault. Its syncs on one machine run as **one round**, so a change reaches every copy in 1 round. **When** 2 people change the same lines of a shared note, it is merged or stops as for a note (`SY24`). ✅ `SY18`
-- Keeping the vaults the same on every machine is the Hub's **Keeping vaults in sync** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
+- Keeping the vaults the same on every machine is the Hub's **Sync vaults automatically** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
 
 ## What does a run do?
 
@@ -115,20 +115,20 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | General, 30 minutes of failures ⚠️ | Syncing {vault} on {machine} has failed for {minutes} minutes: {reason} New notes stay on that machine until it works. | `SY15` |
-| Board, a failed copy ⚠️ | {vault} failed to sync on {machine}. Under it: Reason: {reason} The sync tries again by itself, and this warning goes once a sync works. | `SY08` |
+| Board, a failed copy ⚠️ | {vault} failed to sync on {machine}. Under it: Reason: {reason} Syncing retries automatically, and this warning clears once it succeeds. | `SY08` |
 | A clash merged ✅ | Merged two versions of {note}, changed on {machine} and {machine}. Button **Undo** | `SY24` |
 | Its Undo pressed, while it runs | **Undoing...** by {person}, {time}. ([`AP15`](212-approve.md)) | `SY24` |
 | Its Undo done, edited over that line | **Undone** by {person}, {time}. ([`AP15`](212-approve.md)) | `SY24` |
 | Its Undo could not revert | **Undo failed:** the change could not be taken back as it is now. Nothing was changed. ([`AP15`](212-approve.md)) | `SY24` |
 | Board, two versions of a note the agent could not merge | {Vault}: two versions of {notes} | `SY12` |
 | Board, under it | Ask an agent on {machine} to merge the two versions of {notes} in {vault}. The next sync sends it. | `SY13` |
-| Board, no sync on a machine ⚠️ | Vaults are not synced on {machine}. Under it: The Keeping vaults in sync setting is off. Turn it on under Settings, Household to sync them. | `SY02` |
+| Board, no sync on a machine ⚠️ | Vaults are not syncing on {machine}. Under it: The Keeping vaults in sync setting is off. Turn it on under Settings, Household to sync them. | `SY02` |
 | A chat's answer that uses shared notes, while they are out of date ✅ | The shared notes on {machine} last synced {time}, so they may be out of date. | `SY20` |
 | Board, no copy yet ✅ | Self-repair's lines for {vault} is missing on {machine}: a history line once repaired, a warning while it is not ([`SR08`](215-self-repair.md) [`SR11`](215-self-repair.md) [`SR14`](215-self-repair.md)) | `SY06` |
 
 <details><summary>The reasons</summary>
 
-the main machine's copy could not be reached. · the changes could not be sent to the main machine. · the notes agents wrote could not be saved. · the main machine's copy holds changes it has not saved yet. It saves them, and this machine sends again. · other machines kept sending changes meanwhile. The next sync sends again. · the folder at this vault's place holds other notes than this vault's, and is left alone. · the vault's own settings hold one the sync does not work with, so it is left alone. · a file this machine keeps out of the vault is where the other machine's change goes, and is left alone. · a change to this copy was left half done. Ask an agent on this machine to finish it. · the folder at this vault's place is not a vault. · this copy is not on the vault's main line of changes. · the sync ran out of time on this copy and was stopped. The next sync carries on. · the vault's files could not be synced. · the sync failed.
+the main machine could not be reached. · the changes could not be sent to the main machine. · the notes agents wrote could not be saved. · the main machine's copy holds changes it has not saved yet. It saves them, and this machine sends again. · other machines kept sending changes meanwhile. The next sync sends again. · the folder for this vault contains other notes, so it was left alone. · the vault has a setting that sync does not support, so it was left alone. · a file this machine keeps out of the vault is where the other machine's change goes, and is left alone. · a change to this copy was left half done. Ask an agent on this machine to finish it. · the folder for this vault is not a vault. · this copy is not on the vault's main history. · the sync ran out of time and stopped. It will continue on the next run. · the vault's files could not be synced. · the sync failed.
 
 </details>
 
@@ -137,11 +137,11 @@ the main machine's copy could not be reached. · the changes could not be sent t
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Sync interval ⚠️ | How often each machine's sync runs (`SY10`). | 15 minutes | Board |
-| Sync failure notice ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
-| Longest sync per copy ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
-| Sync send tries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
+| Sync failure alert ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
+| Sync time limit ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
+| Sync send retries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
 | Keep older file versions 🔲 | How long the main machine's reference keeps a version of a file after it stopped being current (`SY27`). | 90 days | Board |
-| Keeping vaults in sync 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
+| Sync vaults automatically 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
 
 ## Acceptance tests
 

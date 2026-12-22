@@ -51,9 +51,9 @@ for (const kind of ["daily"] as ("daily" | "full")[]) releaseTest(`[X25][BK16][B
   expect(page.html).toContain(`href="/backup?copy=${first.id}#restore"`);
   expect(page.text).toContain("at testdest");
   const selected = await r.board.get(`/backup?copy=${first.id}`, CLOSE);
-  expect(selected.text).toContain("Show recovery file for this copy");
+  expect(selected.text).toContain("Show recovery key for this backup");
   expect((await r.board.get(`/backup?copy=${first.id}&history=1`, CLOSE)).text).toContain("The old apple recipe");
-  expect((await r.board.post("/backup/recovery", { copy: "invalid" }, CLOSE)).text).toContain("That copy or file is not there any more.");
+  expect((await r.board.post("/backup/recovery", { copy: "invalid" }, CLOSE)).text).toContain("That backup or file is no longer available.");
   const shown = await r.board.post("/backup/recovery", { copy: String(first.id) }, CLOSE);
   const encoded = shown.html.match(/<textarea[^>]*>([\s\S]*?)<\/textarea>/)?.[1];
   expect(encoded).toBeDefined();

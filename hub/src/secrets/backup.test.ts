@@ -62,13 +62,13 @@ releaseTest("[SE18] after a whole restore with Back up secrets off, the machines
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: r.h.t.machine, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what, todo from warnings where kind = 'secrets-restored'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`));
   };
-  expect(await restored()).toEqual(["3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them under Settings, Keys and logins."]);
-  expect((await r.board.get("/")).text).toContain("3 secrets are not set after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them under Settings, Keys and logins.");
+  expect(await restored()).toEqual(["3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them in Settings > Keys and accounts."]);
+  expect((await r.board.get("/")).text).toContain("3 items are missing after the restore: the Telegram bot token, the openrouter key and the tasks login. Set them in Settings > Keys and accounts.");
   // Typed on the Board, one at a time: the warning names what is left, then goes.
   await r.board.post("/secrets/set", { name: "bots/telegram", value: madeUp("424242:") });
-  expect(await restored()).toEqual(["2 secrets are not set after the restore: the openrouter key and the tasks login. Set them under Settings, Keys and logins."]);
+  expect(await restored()).toEqual(["2 items are missing after the restore: the openrouter key and the tasks login. Set them in Settings > Keys and accounts."]);
   await r.board.post("/secrets/set", { name: "keys/openrouter", value: madeUp("sk-or-v1-") });
-  expect(await restored()).toEqual(["1 secrets are not set after the restore: the tasks login. Set them under Settings, Keys and logins."]);
+  expect(await restored()).toEqual(["1 items are missing after the restore: the tasks login. Set them in Settings > Keys and accounts."]);
   // A tool login comes back by its own sign-in, never typed, which writes its tokens and lists it as set: the warning goes.
   writeValue(home, "tool-logins/1/tasks", JSON.stringify({ access: madeUp("at-"), refresh: null, clientSecret: null, version: 3 }));
   await fresh(r, (sql) => listSet(sql, "tool-logins/1/tasks", r.h.t.machine, { account: "mara@example.test" }, r.h.t.clock.now()));
@@ -86,7 +86,7 @@ test("[SE03][SE14] with Back up secrets on, a one-file restore offers no credent
   const files = await filesIn(r.deps, copy);
   expect([files.includes(home.settings), files.filter(credential).length]).toEqual([true, 0]);
   // Asked for all the same, it is refused, and no copy of it is written beside it.
-  const refused = "The file was not restored: its place is not one the Hub writes into.";
+  const refused = "Could not restore the file because its folder is outside the Hub.";
   expect(String(await restoreFile(r.deps, copy, join(home.keys, "openrouter")))).toBe(refused);
   expect(readdirSync(home.keys)).toEqual(["openrouter"]);
   // Asked through the store, as another machine's Board asks this one: refused the same.
@@ -133,7 +133,7 @@ test("[SE02][SE16][SE20] the backup's keys and its destination's login are liste
   expect((await r.board.post("/machines/retire-gone", { machine: "attic" })).text).toContain("Attic is retired");
   const gone = (await r.h.sql`select what, todo from warnings where kind = 'secrets-gone'`).map((w: any) => `${said(w.what)} ${said(w.todo)}`);
   expect(gone.length).toBe(1);
-  for (const words of ["the chats backup key", "the notes backup key", "the backup destination's login", "make new backup keys"]) expect([words, gone[0]!.includes(words)]).toEqual([words, true]);
+  for (const words of ["the chats backup key", "the notes backup key", "the backup destination account", "make new backup keys"]) expect([words, gone[0]!.includes(words)]).toEqual([words, true]);
   // The machine, asking once more, is told it is retired, and ends them with the rest.
   expect(await fetchHanded(attic.t.home, attic.t.programs, r.h.t.clock)).toBe("retired");
   const files = [join(attic.t.home.root, "backup", "keys", "notes"), join(attic.t.home.root, "backup", "keys", "chats"), join(attic.t.home.root, "backup", "rclone.conf")];
@@ -157,7 +157,7 @@ releaseTest("[SE18][SE03] a plan login that did not come back with a whole resto
     await runCheck({ home, tailscale: r.h.t.tailscale, clock: r.h.t.clock, machine: m, log: r.h.t.log, programs: r.h.t.programs });
     return await fresh(r, async (sql) => (await sql`select what from warnings where kind = 'secrets-restored'`).map((w: any) => String(said(w.what))));
   };
-  expect(await restored()).toEqual(["1 secrets are not set after the restore: the Codex plan login."]);
+  expect(await restored()).toEqual(["1 items are missing after the restore: the Codex plan account."]);
   // Its engine signs in again on this machine: held once more, and the warning goes.
   await fresh(r, async (sql) => {
     const [row] = await sql`insert into plan_logins (engine, login, machine, state, asked_at, started_at) values ('codex', 'household', ${m}, 'running', ${r.h.t.clock.now()}, ${r.h.t.clock.now()}) returning id, engine, login, machine`;

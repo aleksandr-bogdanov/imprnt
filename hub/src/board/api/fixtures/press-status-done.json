@@ -4,10 +4,10 @@
     "type": "status",
     "path": "/",
     "title": "Status",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "notice": {
       "code": "done",
-      "said": "Marked seen. It stays in the history below.",
+      "said": "Marked as seen. It remains in the history below.",
       "stays": false
     },
     "complete": true,
@@ -45,13 +45,13 @@
           "kind": "stranger",
           "raisedAt": "2026-12-12T11:40:00.000Z",
           "checkedAt": "2026-12-12T11:40:00.000Z",
-          "what": "Someone who is not one of the household's people wrote to the bot on Telegram: Jordan.",
-          "todo": "Find out who it was, then mark it Seen.",
-          "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 12:40",
+          "what": "An unknown person (Jordan) messaged the bot on Telegram.",
+          "todo": "Check who sent the message, then mark as Seen.",
+          "asOf": "Last checked on pi at 12 Dec 2026 at 12:40",
           "facts": [],
           "title": "Jordan on Telegram",
-          "value": "not one of the household",
-          "step": "Find out who it was",
+          "value": "not in household",
+          "step": "Check who sent the message",
           "group": 0,
           "controls": [
             {
@@ -75,12 +75,12 @@
           "kind": "slots-above",
           "raisedAt": "2026-12-09T18:40:00.000Z",
           "checkedAt": "2026-12-09T18:40:00.000Z",
-          "what": "mac is set to 4 chats; 2 fit by this week's measurements",
-          "todo": "Use sets it to that number.",
-          "asOf": "Checked: as of mac's last check, 9 Dec 2026 at 19:40",
+          "what": "mac is set to 4 chats, above the 2 recommended from this week's usage",
+          "todo": "Click Use to apply the recommended limit.",
+          "asOf": "Last checked on mac at 9 Dec 2026 at 19:40",
           "facts": [],
           "title": "Chats on mac",
-          "value": "set to 4, 2 fit",
+          "value": "set to 4, fits 2",
           "group": 0,
           "controls": [
             {
@@ -113,12 +113,12 @@
           "kind": "slots-above",
           "raisedAt": "2026-12-09T18:40:00.000Z",
           "checkedAt": "2026-12-09T18:40:00.000Z",
-          "what": "pi is set to 6 chats; 4 fit by this week's measurements",
-          "todo": "Use sets it to that number.",
-          "asOf": "Checked: as of pi's last check, 9 Dec 2026 at 19:40",
+          "what": "pi is set to 6 chats, above the 4 recommended from this week's usage",
+          "todo": "Click Use to apply the recommended limit.",
+          "asOf": "Last checked on pi at 9 Dec 2026 at 19:40",
           "facts": [],
           "title": "Chats on pi",
-          "value": "set to 6, 4 fit",
+          "value": "set to 6, fits 4",
           "group": 0,
           "controls": [
             {
@@ -151,9 +151,9 @@
           "kind": "engine-missing",
           "raisedAt": "2026-12-10T18:40:00.000Z",
           "checkedAt": "2026-12-10T18:40:00.000Z",
-          "what": "OpenCode is not installed on mac, so its chats cannot start.",
-          "todo": "Install OpenCode on mac from its preset, under Settings, Agent presets.",
-          "asOf": "Checked: as of mac's last check, 10 Dec 2026 at 19:40",
+          "what": "OpenCode is not installed on mac, so chats using it cannot start.",
+          "todo": "Go to Settings > Agent presets and install OpenCode on mac.",
+          "asOf": "Last checked on mac at 10 Dec 2026 at 19:40",
           "facts": [],
           "title": "OpenCode on mac",
           "value": "not installed",
@@ -175,12 +175,12 @@
           "kind": "message-twice",
           "raisedAt": "2026-12-11T12:40:00.000Z",
           "checkedAt": "2026-12-11T12:40:00.000Z",
-          "what": "A message came twice from Discord, in Recipes. It was stored and answered once.",
-          "todo": "Nothing to do. Mark it Seen.",
-          "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 13:40",
+          "what": "Discord sent a duplicate message in Recipes. It was saved and answered once.",
+          "todo": "No action needed. Mark as Seen.",
+          "asOf": "Last checked on pi at 11 Dec 2026 at 13:40",
           "facts": [],
           "title": "Message in Recipes",
-          "value": "came twice, answered once",
+          "value": "received twice, answered once",
           "group": 0,
           "controls": [
             {
@@ -204,9 +204,9 @@
           "kind": "vault-broken",
           "raisedAt": "2026-12-11T16:40:00.000Z",
           "checkedAt": "2026-12-11T16:40:00.000Z",
-          "what": "Vault Check found 12 problems in Robin's vault that need judgement",
+          "what": "Vault Check found 12 problems in Robin's vault that need your attention",
           "todo": "",
-          "asOf": "Checked: as of pi's last check, 11 Dec 2026 at 17:40",
+          "asOf": "Last checked on pi at 11 Dec 2026 at 17:40",
           "facts": [],
           "title": "Robin's vault",
           "value": "12 problems",
@@ -215,7 +215,7 @@
             {
               "id": "fix",
               "type": "press",
-              "label": "Fix with an agent",
+              "label": "Fix with agent",
               "path": "/fix",
               "fields": {
                 "key": [
@@ -233,9 +233,9 @@
           "kind": "login-broken",
           "raisedAt": "2026-12-12T13:40:00.000Z",
           "checkedAt": "2026-12-12T13:40:00.000Z",
-          "what": "Claude on mac has no working login: the sign-in expired.",
-          "todo": "Press Sign in to sign in again on mac.",
-          "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 14:40",
+          "what": "Claude on mac is signed out: the sign-in expired.",
+          "todo": "Press Sign in to sign back in on mac.",
+          "asOf": "Last checked on mac at 12 Dec 2026 at 14:40",
           "facts": [],
           "title": "Claude login on mac",
           "value": "the sign-in expired",
@@ -265,12 +265,12 @@
           "kind": "backup-failed",
           "raisedAt": "2026-12-12T15:40:00.000Z",
           "checkedAt": "2026-12-12T18:00:00.000Z",
-          "what": "mac · daily copy: the destination could not be reached (failed 2 times, last 12 Dec 2026 at 19:00)",
-          "todo": "Press Retry, or wait for the next copy, which tries again by itself.",
-          "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 19:00",
+          "what": "mac · daily backup: the backup location could not be reached (failed 2 times, last at 12 Dec 2026 at 19:00)",
+          "todo": "Press Retry, or wait for the next scheduled backup.",
+          "asOf": "Last checked on mac at 12 Dec 2026 at 19:00",
           "facts": [],
           "title": "Daily copy on mac",
-          "value": "the destination could not be reached, failed 2 times",
+          "value": "the backup location could not be reached, failed 2 times",
           "group": 0,
           "controls": [
             {
@@ -301,9 +301,9 @@
           "kind": "harvest-behind",
           "raisedAt": "2026-12-12T16:40:00.000Z",
           "checkedAt": "2026-12-12T16:40:00.000Z",
-          "what": "reading-list: not harvested for 4 days",
+          "what": "reading-list: unharvested for 4 days",
           "todo": "Open reading-list on the Board.",
-          "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 17:40",
+          "asOf": "Last checked on pi at 12 Dec 2026 at 17:40",
           "facts": [],
           "title": "reading-list harvest",
           "value": "not harvested for 4 days",
@@ -326,17 +326,17 @@
           "raisedAt": "2026-12-12T17:50:00.000Z",
           "checkedAt": "2026-12-12T17:50:00.000Z",
           "what": "Sam's vault failed to sync on mac.",
-          "todo": "Reason: the main machine did not answer in time. The sync tries again by itself, and this warning goes once a sync works.",
-          "asOf": "Checked: as of mac's last check, 12 Dec 2026 at 18:50",
+          "todo": "Reason: the main machine did not answer in time. Syncing retries automatically, and this warning clears once it succeeds.",
+          "asOf": "Last checked on mac at 12 Dec 2026 at 18:50",
           "facts": [],
-          "title": "Sync of Sam's vault on mac",
-          "value": "did not sync",
+          "title": "Sam's vault sync on mac",
+          "value": "failed to sync",
           "group": 0,
           "controls": [
             {
               "id": "fix",
               "type": "press",
-              "label": "Fix with an agent",
+              "label": "Fix with agent",
               "path": "/fix",
               "fields": {
                 "key": [
@@ -354,9 +354,9 @@
           "kind": "harvest-failed",
           "raisedAt": "2026-12-12T18:40:00.000Z",
           "checkedAt": "2026-12-12T18:40:00.000Z",
-          "what": "A harvest of Recipes failed: Vault Check could not finish.",
-          "todo": "It is not tried again until you press Try again.",
-          "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:40",
+          "what": "Harvest failed for Recipes: Vault Check could not finish.",
+          "todo": "Press Try again when you are ready to retry.",
+          "asOf": "Last checked on pi at 12 Dec 2026 at 19:40",
           "facts": [],
           "title": "Recipes harvest",
           "value": "Vault Check could not finish",
@@ -388,17 +388,17 @@
           "kind": "late-message",
           "raisedAt": "2026-12-12T18:05:00.000Z",
           "checkedAt": "2026-12-12T18:05:00.000Z",
-          "what": "A late message: a message in Garden plans has waited longer than its person's limit for its delivery.",
-          "todo": "Nothing to do here: the warning goes once that step lands. The status card in the chat says why it waits.",
-          "asOf": "Checked: as of pi's last check, 12 Dec 2026 at 19:05",
+          "what": "Slow reply: a message in Garden plans has waited longer than allowed for delivery.",
+          "todo": "No action needed. This alert clears once the step finishes, and the status card in chat shows why it is waiting.",
+          "asOf": "Last checked on pi at 12 Dec 2026 at 19:05",
           "facts": [],
           "title": "Message in Garden plans",
-          "value": "late for its delivery",
+          "value": "delayed by delivery",
           "group": 2,
           "controls": []
         }
       ],
-      "infoTitle": "1 more warning for your information, nothing to do"
+      "infoTitle": "1 more notice, no action needed"
     },
     "asks": [
       {
@@ -410,7 +410,7 @@
           {
             "id": "yes",
             "type": "press",
-            "label": "Let it join",
+            "label": "Approve",
             "path": "/machines/yes",
             "fields": {
               "machine": [
@@ -428,7 +428,7 @@
           {
             "id": "refuse",
             "type": "press",
-            "label": "Refuse",
+            "label": "Decline",
             "path": "/machines/remove-pending",
             "fields": {
               "machine": [
@@ -439,7 +439,7 @@
               ]
             },
             "style": "danger",
-            "confirm": "Refuse studio? Its name becomes free again"
+            "confirm": "Decline studio? Its name will be available again"
           }
         ]
       }
@@ -448,9 +448,9 @@
       "items": [
         {
           "id": "cutoff:6",
-          "title": "Garden plans: a reply stopped halfway. Its person decides in the chat whether it carries on.",
+          "title": "Garden plans: a reply stopped partway through and is waiting for a decision in chat.",
           "name": "Garden plans",
-          "value": "reply stopped halfway",
+          "value": "reply cut off",
           "controls": [
             {
               "id": "open",
@@ -467,12 +467,12 @@
       "items": [
         {
           "id": "provider:claude-code",
-          "title": "Claude plan",
+          "title": "Claude subscription",
           "controls": [
             {
               "id": "open",
               "type": "link",
-              "label": "Details and logins",
+              "label": "Details and accounts",
               "path": "/providers/claude-code",
               "browser": true
             }
@@ -501,7 +501,7 @@
             {
               "id": "open",
               "type": "link",
-              "label": "Details and logins",
+              "label": "Details and accounts",
               "path": "/providers/key-openrouter",
               "browser": true
             }
@@ -513,12 +513,12 @@
         },
         {
           "id": "provider:codex",
-          "title": "ChatGPT plan",
+          "title": "ChatGPT subscription",
           "controls": [
             {
               "id": "open",
               "type": "link",
-              "label": "Details and logins",
+              "label": "Details and accounts",
               "path": "/providers/codex",
               "browser": true
             }
@@ -566,7 +566,7 @@
             {
               "id": "memory",
               "label": "Memory",
-              "value": "14.6 GB used, 1.4 GB left, of 16 GB",
+              "value": "14.6 GB used, 1.4 GB free of 16 GB",
               "meter": 91,
               "pill": "nearly full",
               "used": 14.6,
@@ -574,21 +574,21 @@
             },
             {
               "id": "chats",
-              "label": "Agents running",
+              "label": "Active agents",
               "value": "3",
               "number": 3
             },
             {
               "id": "load",
               "label": "Load",
-              "value": "5.8 programs waiting, on average over the last minute",
-              "hint": "Load above the number of processor cores means programs queue.",
+              "value": "5.8 tasks waiting on average",
+              "hint": "Apps wait in a queue when load exceeds the number of processor cores.",
               "number": 5.8
             },
             {
               "id": "disk",
               "label": "Disk",
-              "value": "471 GB used, 29 GB left, of 500 GB",
+              "value": "471 GB used, 29 GB free of 500 GB",
               "meter": 94,
               "pill": "nearly full",
               "used": 471,
@@ -602,7 +602,7 @@
             },
             {
               "id": "report",
-              "label": "Last report",
+              "label": "Last seen",
               "value": "12 Dec 2026 at 19:36",
               "at": "2026-12-12T18:36:00.000Z"
             }
@@ -632,28 +632,28 @@
             {
               "id": "memory",
               "label": "Memory",
-              "value": "5.1 GB used, 2.9 GB left, of 8 GB",
+              "value": "5.1 GB used, 2.9 GB free of 8 GB",
               "meter": 64,
               "used": 5.1,
               "total": 8
             },
             {
               "id": "chats",
-              "label": "Agents running",
+              "label": "Active agents",
               "value": "2",
               "number": 2
             },
             {
               "id": "load",
               "label": "Load",
-              "value": "1.3 programs waiting, on average over the last minute",
-              "hint": "Load above the number of processor cores means programs queue.",
+              "value": "1.3 tasks waiting on average",
+              "hint": "Apps wait in a queue when load exceeds the number of processor cores.",
               "number": 1.3
             },
             {
               "id": "disk",
               "label": "Disk",
-              "value": "38.2 GB used, 19.8 GB left, of 58 GB",
+              "value": "38.2 GB used, 19.8 GB free of 58 GB",
               "meter": 66,
               "used": 38.2,
               "total": 58
@@ -666,7 +666,7 @@
             },
             {
               "id": "report",
-              "label": "Last report",
+              "label": "Last seen",
               "value": "12 Dec 2026 at 19:40",
               "at": "2026-12-12T18:40:00.000Z"
             }
@@ -684,9 +684,9 @@
       ]
     },
     "costs": {
-      "title": "Each chat's cost, 7 days",
-      "total": "0.03 dollars spent, 2.00 dollars at API prices",
-      "about": "Chats on a plan show what the same use would cost at API prices. The plan's own price does not change with use.",
+      "title": "Cost by chat (7 days)",
+      "total": "0.03 dollars spent, 2.00 dollars at API rates",
+      "about": "Plan chats show equivalent API costs; your plan's price stays fixed.",
       "period": "7 days",
       "spent": 0.02931948,
       "atApi": 1.9995399999999999,
@@ -738,7 +738,7 @@
         }
       ],
       "none": {
-        "title": "4 more chats have no price recorded",
+        "title": "4 more chats have no recorded cost",
         "items": [
           {
             "id": "cost:8",
@@ -790,7 +790,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Message in Garden plans",
-          "value": "late for its delivery"
+          "value": "delayed by delivery"
         },
         {
           "id": "history:17",
@@ -798,8 +798,8 @@
           "time": "12 Dec 2026 at 18:50",
           "event": "raised",
           "kind": "Warning:",
-          "title": "Sync of Sam's vault on mac",
-          "value": "did not sync"
+          "title": "Sam's vault sync on mac",
+          "value": "failed to sync"
         },
         {
           "id": "history:18",
@@ -826,7 +826,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Daily copy on mac",
-          "value": "the destination could not be reached, failed once"
+          "value": "the backup location could not be reached, failed once"
         },
         {
           "id": "history:11",
@@ -844,7 +844,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Jordan on Telegram",
-          "value": "not one of the household"
+          "value": "not in household"
         },
         {
           "id": "history:19",
@@ -862,7 +862,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Message in Recipes",
-          "value": "came twice, answered once"
+          "value": "received twice, answered once"
         },
         {
           "id": "history:12",
@@ -880,7 +880,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Chats on mac",
-          "value": "set to 4, 2 fit"
+          "value": "set to 4, fits 2"
         },
         {
           "id": "history:6",
@@ -889,7 +889,7 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Chats on pi",
-          "value": "set to 6, 4 fit"
+          "value": "set to 6, fits 4"
         },
         {
           "id": "history:20",
@@ -897,13 +897,13 @@
           "time": "7 Dec 2026 at 19:40",
           "event": "raised",
           "kind": "Warning:",
-          "title": "An entry from another Hub version"
+          "title": "Entry from another Hub version"
         },
         {
           "id": "history:21",
           "at": "2026-12-06T18:40:00.000Z",
           "time": "6 Dec 2026 at 19:40",
-          "title": "An entry from another Hub version"
+          "title": "Entry from another Hub version"
         },
         {
           "id": "history:5",
@@ -930,7 +930,7 @@
           "event": "cleared",
           "kind": "Cleared:",
           "title": "Chats on mac",
-          "value": "set to 3, 2 fit"
+          "value": "set to 3, fits 2"
         },
         {
           "id": "history:13",
@@ -939,11 +939,11 @@
           "event": "raised",
           "kind": "Warning:",
           "title": "Chats on mac",
-          "value": "set to 3, 2 fit"
+          "value": "set to 3, fits 2"
         }
       ]
     },
-    "foot": "Steps the Board could not do for you yet were shown 0 times.",
+    "foot": "Manual steps that Board cannot do yet were shown 0 times.",
     "gaps": 0
   }
 }

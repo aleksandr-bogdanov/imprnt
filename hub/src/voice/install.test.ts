@@ -74,7 +74,7 @@ test("[VN04] with IMPRNT_HUB_FAKES=1 Deepgram is reached only through a fake on 
   writeFileSync(join(t.home.root, FAKE_PLATFORMS), JSON.stringify({}));
   const r = recognizerFor(t.home, t.programs, { ...readSettings(t.home.settings).settings, recognizer: "deepgram" }, t.work) as Deepgram;
   expect(r.api).toBeNull();
-  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: "this test names no fake Deepgram on this machine, so nothing was sent" });
+  expect(await r.transcribe(new Uint8Array(44), new AbortController().signal)).toEqual({ ok: false, cause: "no test Deepgram server is configured on this machine, so nothing was sent" });
 });
 
 test("[VN04] the installer sets up Deepgram with its key, kept in the Hub's keys for this account only; with no answer it sets nothing up", async () => {
@@ -106,7 +106,7 @@ test("[IH24][VN04] a recognizer the install could not save leaves voice not set 
     },
   }, "voice");
   expect(code).toBe(2);
-  expect(said.some((l) => l.startsWith("install: Voice notes to text was not changed:"))).toBe(true);
+  expect(said.some((l) => l.startsWith("install: Voice messages was not changed:"))).toBe(true);
   expect(said.join("\n")).not.toContain("nothing changed");
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
 }, SLOW);
@@ -175,7 +175,7 @@ test("[VN04] Deepgram out of the box: its pre-recorded API gets each piece as a 
     h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
     await h.run(4);
     expect(heard.map((x) => ({ ...x, auth: x.auth === "Token dg-test-key-42" }))).toEqual([{ path: "/v1/listen", model: "nova-2", auth: true, type: "audio/wav", riff: "RIFF" }]);
-    expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] pick up the parcel");
+    expect(prompts(h)[0]).toContain("[voice message transcript, recognized from speech so it may contain errors] pick up the parcel");
   } finally { server.stop(true); }
 }, SLOW);
 
@@ -194,7 +194,7 @@ test("[VN04] Parakeet on the household's machine: sherpa-onnx's program runs wit
   const given = readFileSync(args, "utf8").trim().split("\n");
   expect(given.slice(0, 5)).toEqual([`--encoder=${model}/encoder.int8.onnx`, `--decoder=${model}/decoder.int8.onnx`, `--joiner=${model}/joiner.int8.onnx`, `--tokens=${model}/tokens.txt`, "--model-type=nemo_transducer"]);
   expect(given[5]).toEndWith("/piece.wav");
-  expect(prompts(h)[0]).toContain("[the voice note's words, recognized from speech, so they may hold mistakes] water the tomatoes");
+  expect(prompts(h)[0]).toContain("[voice message transcript, recognized from speech so it may contain errors] water the tomatoes");
 }, SLOW);
 
 test("[VN04][IH24] the voice part writes nothing through a link: a key file or a program folder behind one leaves voice not set up, the install exiting 2 and never saying nothing changed, and Parakeet writes no piece into a work folder that is a link", async () => {

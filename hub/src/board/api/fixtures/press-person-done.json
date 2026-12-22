@@ -4,11 +4,11 @@
     "type": "person",
     "path": "/settings/people/2",
     "title": "Robin",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "personId": 2,
     "name": "Robin",
-    "about": "Discord, Home. What Robin's new chats run on, and Robin's own settings",
+    "about": "Discord, Home. Defaults for Robin's new chats, and Robin's own settings",
     "rename": {
       "id": "name:2",
       "title": "Rename",
@@ -39,13 +39,13 @@
     "runsOn": {
       "form": {
         "id": "runs-on:2",
-        "title": "Runs on",
+        "title": "Machine",
         "version": "d910f8fe450b116f",
         "inputs": [
           {
             "id": "preset",
             "name": "preset",
-            "label": "Preset for new chats",
+            "label": "Default preset",
             "kind": "choice",
             "value": [
               "8815241206f91da3"
@@ -53,7 +53,7 @@
             "choices": [
               {
                 "value": "",
-                "label": "Household default, now Claude Code opus"
+                "label": "Household default (Claude Code opus)"
               },
               {
                 "value": "78f1924ecb68ef62",
@@ -95,7 +95,7 @@
           {
             "id": "fallback",
             "name": "fallback",
-            "label": "When Robin's plan is used up",
+            "label": "When Robin's subscription runs out",
             "kind": "choice",
             "value": [
               ""
@@ -103,7 +103,7 @@
             "choices": [
               {
                 "value": "",
-                "label": "Wait for it to reset"
+                "label": "Wait for reset"
               },
               {
                 "value": "78f1924ecb68ef62",
@@ -150,13 +150,13 @@
           "style": "primary"
         }
       },
-      "note": "Only new chats. 2 of Robin's chats run on another preset; change each on its own page",
+      "note": "Applies to new chats only. 2 existing chats for Robin use another preset and can be changed individually",
       "login": {
-        "line": "Codex, Robin's own login",
+        "line": "Codex (Robin's login)",
         "link": {
           "id": "logins",
           "type": "link",
-          "label": "Plan logins",
+          "label": "Subscription accounts",
           "path": "/settings/keys",
           "browser": false
         }
@@ -171,7 +171,7 @@
           {
             "id": "quiet-from",
             "name": "quiet-from",
-            "label": "Quiet from",
+            "label": "Quiet hours from",
             "kind": "text",
             "value": [
               "22:00"
@@ -181,7 +181,7 @@
           {
             "id": "quiet-to",
             "name": "quiet-to",
-            "label": "until",
+            "label": "to",
             "kind": "text",
             "value": [
               "07:00"
@@ -191,7 +191,7 @@
           {
             "id": "important-mode",
             "name": "important-mode",
-            "label": "What still reaches Robin",
+            "label": "Allowed during quiet hours for Robin",
             "kind": "choice",
             "value": [
               "answers"
@@ -199,22 +199,22 @@
             "choices": [
               {
                 "value": "answers",
-                "label": "Only answers to Robin's messages"
+                "label": "Direct replies to Robin only"
               },
               {
                 "value": "urgent",
-                "label": "Also urgent problems"
+                "label": "Replies and urgent alerts"
               },
               {
                 "value": "custom",
-                "label": "Choose"
+                "label": "Custom"
               }
             ]
           },
           {
             "id": "important",
             "name": "important",
-            "label": "Also arrive in quiet hours",
+            "label": "Deliver during quiet hours",
             "kind": "checks",
             "value": [],
             "choices": [
@@ -347,7 +347,7 @@
           {
             "id": "ack_limit",
             "name": "ack_limit",
-            "label": "Message not picked up",
+            "label": "Message not received",
             "kind": "number",
             "value": [
               "30"
@@ -383,7 +383,7 @@
           {
             "id": "delivery_limit",
             "name": "delivery_limit",
-            "label": "Answer not delivered",
+            "label": "Reply not delivered",
             "kind": "number",
             "value": [
               "60"
@@ -395,7 +395,7 @@
           {
             "id": "transcribe_limit",
             "name": "transcribe_limit",
-            "label": "Voice note not written out",
+            "label": "Voice message not transcribed",
             "kind": "number",
             "value": [
               "120"
@@ -421,10 +421,10 @@
           "style": "default"
         }
       },
-      "hint": "Both empty means no quiet hours",
+      "hint": "Leave both blank to turn off quiet hours",
       "limits": {
-        "title": "Late warnings",
-        "about": "How long before a chat's status card says why a reply is late",
+        "title": "Slow reply alerts",
+        "about": "How long to wait before a chat's status card explains why a reply is late",
         "names": [
           "ack_limit",
           "start_limit",
@@ -448,13 +448,13 @@
           "value": [
             ""
           ],
-          "placeholder": "each chat's own model",
-          "help": "The model that saves Robin's chats to the vault. Empty uses each chat's own model."
+          "placeholder": "chosen per chat",
+          "help": "Model used to save Robin's chats to the vault. Leave blank to use each chat's model."
         },
         {
           "id": "harvest-alert",
           "name": "harvest-alert",
-          "label": "Report alert",
+          "label": "Daily report notifications",
           "kind": "choice",
           "value": [
             "on"
@@ -462,11 +462,11 @@
           "choices": [
             {
               "value": "on",
-              "label": "The daily harvest's line comes with a notification"
+              "label": "Send a notification with the daily harvest report"
             },
             {
               "value": "off",
-              "label": "The daily harvest's line comes silently"
+              "label": "Deliver the daily harvest report silently"
             }
           ]
         }
@@ -505,10 +505,10 @@
     "councils": {
       "id": "councils:2",
       "title": "Councils",
-      "about": "Several presets answer one question together, each from its own angle",
+      "about": "Multiple presets answer a question together from different angles",
       "version": "d910f8fe450b116f",
       "lines": [
-        "Presets to name: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Machines: pi, mac."
+        "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
       "inputs": [
         {
@@ -519,7 +519,7 @@
           "value": [
             ""
           ],
-          "help": "One seat per line: preset | machine | angle. The machine and the angle may be left out."
+          "help": "Enter one seat per line as preset | machine | angle. Machine and angle are optional."
         },
         {
           "id": "councils",
@@ -529,7 +529,7 @@
           "value": [
             ""
           ],
-          "help": "One council per line: its name, a colon, then its seats as preset | machine | angle, separated by semicolons."
+          "help": "Enter one council per line: name, colon, then seats as preset | machine | angle separated by semicolons."
         },
         {
           "id": "seats",
@@ -542,8 +542,8 @@
           "unit": "seats",
           "min": 1,
           "max": 100,
-          "placeholder": "Empty: 3 seats",
-          "help": "How many seats of their own default preset sit when they have no default council."
+          "placeholder": "Default: 3 seats",
+          "help": "Number of seats using their default preset when no default council is set."
         }
       ],
       "submit": {
@@ -579,7 +579,7 @@
     },
     "tools": {
       "title": "Tools",
-      "about": "A tool gives Robin's chats an outside service, such as a calendar",
+      "about": "Connect external services, like a calendar, to Robin's chats",
       "logins": [
         {
           "id": "tool:2:recipes",
@@ -588,7 +588,7 @@
           "url": "https://recipes.example.test/mcp",
           "login": "key",
           "state": "bad",
-          "line": "No key yet",
+          "line": "No key set",
           "controls": [],
           "key": {
             "id": "key:2:recipes",
@@ -597,7 +597,7 @@
               {
                 "id": "key",
                 "name": "key",
-                "label": "Key",
+                "label": "API key",
                 "kind": "text",
                 "value": []
               }
@@ -668,7 +668,7 @@
       ],
       "add": {
         "id": "tool:2",
-        "title": "Add a tool",
+        "title": "Add tool",
         "inputs": [
           {
             "id": "name",
@@ -699,15 +699,15 @@
             "choices": [
               {
                 "value": "sign-in",
-                "label": "Signs in to an account"
+                "label": "Account sign-in"
               },
               {
                 "value": "key",
-                "label": "Takes a key"
+                "label": "API key"
               },
               {
                 "value": "",
-                "label": "Open, no sign-in"
+                "label": "None"
               }
             ]
           },
@@ -763,24 +763,24 @@
       }
     },
     "plugins": {
-      "title": "Hub plugins",
-      "about": "Change how Robin's chats behave. A chat picks up a change when it next starts fresh. The vault's own rules win over a plugin",
+      "title": "Plugins",
+      "about": "Customise how Robin's chats behave. Changes apply when a chat next starts fresh, and vault rules always take precedence",
       "items": [
         {
           "id": "plugin:2:1",
           "name": "Practice coach",
           "kind": "instructions",
           "kindLine": "standing instructions",
-          "where": "Practice coach: on for all of Robin's chats",
+          "where": "Practice coach: on in all of Robin's chats",
           "all": {
             "id": "plugin:2:1:all",
-            "title": "Every chat",
+            "title": "All chats",
             "pick": true,
             "inputs": [
               {
                 "id": "to",
                 "name": "to",
-                "label": "Every chat",
+                "label": "All chats",
                 "kind": "segmented",
                 "value": [
                   "on"
@@ -800,7 +800,7 @@
             "submit": {
               "id": "switch",
               "type": "press",
-              "label": "Every chat",
+              "label": "All chats",
               "path": "/plugins/switch",
               "fields": {
                 "version": [
@@ -847,7 +847,7 @@
                       },
                       {
                         "value": "default",
-                        "label": "Like every chat (on)"
+                        "label": "Use default (on)"
                       }
                     ]
                   }
@@ -902,7 +902,7 @@
                       },
                       {
                         "value": "default",
-                        "label": "Like every chat (on)"
+                        "label": "Use default (on)"
                       }
                     ]
                   }
@@ -957,7 +957,7 @@
                       },
                       {
                         "value": "default",
-                        "label": "Like every chat (on)"
+                        "label": "Use default (on)"
                       }
                     ]
                   }
@@ -1012,7 +1012,7 @@
                       },
                       {
                         "value": "default",
-                        "label": "Like every chat (on)"
+                        "label": "Use default (on)"
                       }
                     ]
                   }
@@ -1067,7 +1067,7 @@
                       },
                       {
                         "value": "default",
-                        "label": "Like every chat (on)"
+                        "label": "Use default (on)"
                       }
                     ]
                   }
@@ -1165,7 +1165,7 @@
       ],
       "add": {
         "id": "plugin:2:new",
-        "title": "Add a Hub plugin",
+        "title": "Add plugin",
         "inputs": [
           {
             "id": "name",

@@ -139,7 +139,7 @@ test("[SL05][EN33] a kept-running chat's agent that is killed starts again at on
   expect(await until(h, async () => !!(await warned()), 3)).toBe(true);
   expect((await warned()).slots.count).toBe(3);
   const board = await testBoard(h.t);
-  expect((await board.get("/")).text).toContain("ended by itself 3 times in a row");
+  expect((await board.get("/")).text).toContain("stopped by itself 3 times in a row");
   // The third end in a row waits 10 seconds before it starts again.
   const now = sessionsOf(h, c.id).length;
   await h.run(5);

@@ -127,11 +127,11 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_term
 // manager's own refusal, said in its words.
 const FAILED = (cause: string) => `install: the Hub's services could not be set up: ${cause}. Run the install again. [SERVICE_FAILED]`;
 const PROMPT_LINES: Record<string, string> = {
-  deadline: FAILED("nobody answered the administrator password prompt in ten minutes"),
-  "wrong password": FAILED("no administrator password was accepted"),
+  deadline: FAILED("the administrator password prompt timed out after 10 minutes"),
+  "wrong password": FAILED("the administrator password was not accepted"),
   "setup fails": FAILED("setting up the service helper failed after the administrator password was accepted"),
   // The helper reports the manager's refusal by its own cause, which names its next step itself: never a second one.
-  "manager refuses": "install: the Hub's services could not be set up: the Mac service manager refused the requested change. Run the Hub's services install with an administrator, then retry. The Board cannot do this. [SERVICE_FAILED]",
+  "manager refuses": "install: the Hub's services could not be set up: the Mac service manager refused the change. Ask an administrator to reinstall the Hub's services, then try again. Board cannot do this. [SERVICE_FAILED]",
 };
 for (const ending of ["Ctrl-C", "SIGTERM", "SIGHUP", "deadline", "wrong password", "setup fails", "manager refuses"] as const)
 test(`[IH16][IH04][X05][X07] ${ending} at the Mac service helper's administrator prompt ends the prompt and the install${PROMPT_LINES[ending] ? ", in one line with its cause and next step" : ""}`, async () => {
@@ -398,7 +398,7 @@ test(`[IH24][IH34][GF01] Docker's start needing the administrator password at th
   `);
   const { code, out } = await drive(t, driver, terminal, pids);
   expect(code, out).toBe(terminal ? 0 : 2);
-  expect(out).not.toContain("its installer stopped with an error");
+  expect(out).not.toContain("its installer failed with an error");
   const tried = ["--non-interactive", "systemctl", "enable", "--now", "docker.service"];
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([tried]);

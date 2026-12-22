@@ -42,7 +42,7 @@ for (const end of ["success", "deadline", "SIGINT", "SIGTERM"] as const) test(`[
   } };
   const work = install({ ...t, signal: stop.signal, services: x.atticServices, clock: x.h.t.clock, runner,
     version: () => version, platform: "linux", hub: { bun: process.execPath, cli: CLI }, vaultCopies: x.copies,
-    say: (...lines) => said.push(...lines), ask: async q => q.includes("main machine of a new household") ? "added" : q.startsWith("install: the main machine's Tailscale address") ? `127.0.0.1:${x.board.port}` : null,
+    say: (...lines) => said.push(...lines), ask: async q => q.includes("main machine of a new household") ? "added" : q.startsWith("install: main machine's Tailscale address") ? `127.0.0.1:${x.board.port}` : null,
   });
   onDone(async () => { stop.abort(); x.h.t.clock.advance(10 * 60_000); await work; });
   expect(await Promise.race([ready.then(() => true), work.then(() => false)])).toBe(true);

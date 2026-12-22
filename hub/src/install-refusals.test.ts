@@ -29,7 +29,7 @@ test(`[IH24][GF01] a refresh's ${stage} manual command reaches the Board and cle
   expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} by hand`);
 }, 90_000);
 
-for (const stage of ["database", "grafana"] as const) for (const how of ["by hand", "by the install"] as const)
+for (const stage of ["database", "grafana"] as const) for (const how of ["by hand", "by setup"] as const)
 test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at the terminal finds the program ${how}`, async () => {
   const t = testHome();
   await t.install();
@@ -47,7 +47,7 @@ test(`[IH24][GF01] a refresh's ${stage} manual command clears when an install at
   const runner = { run: async (c: string[]) => { ran.push(c); if (c[0] === "brew") found(); return 0; } };
   expect(await install({ ...t, runner, platform: how === "by hand" ? "linux" : "darwin", hub: { bun: process.execPath, cli: CLI }, say: () => {},
     ask: async q => q.includes("main machine") ? "main" : "yes" }, stage)).toBe(0);
-  expect(ran.some(c => c[0] === "brew")).toBe(how === "by the install");
+  expect(ran.some(c => c[0] === "brew")).toBe(how === "by setup");
   expect((await b.get("/")).text.split("History")[0]).not.toContain(`Run ${command} by hand`);
 }, 90_000);
 

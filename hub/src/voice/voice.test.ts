@@ -86,7 +86,7 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   await h.run(4);
   expect(await lines(h)).toEqual([FAILED]);
   const [w] = await warningsOf(h, "recognizer-failed");
-  expect(String(said(w.what))).toBe("Voice transcription has failed for 0s.");
+  expect(String(said(w.what))).toBe("Voice transcription has been failing for 0s.");
   expect(w.facts.map(said)).toEqual(["Last answer: connection refused"]);
   // The note went on with its words coming, and the text was answered after it, well within the window.
   expect(prompts(h).length).toBe(2);
@@ -102,9 +102,9 @@ test("[VN07][VN09][VN36][VN08][VN34] the recognizer stops: the person is told at
   rec.then = { words: "oat milk and eggs" };
   h.t.clock.advance(300_000);
   await h.run(2);
-  expect((await lines(h)).slice(1)).toEqual(["Transcription works again. Voice notes waiting: 1.", `Your voice note from ${shownTime(sentAt, "UTC")} is transcribed. It goes with your next message.`]);
+  expect((await lines(h)).slice(1)).toEqual(["Transcription works again. Voice messages waiting: 1.", `Your voice note from ${shownTime(sentAt, "UTC")} is transcribed. It goes with your next message.`]);
   expect(await warningsOf(h, "recognizer-failed")).toEqual([]);
-  expect((await historyOf(h)).some((x) => x.startsWith("Gone: Voice transcription has failed for"))).toBe(true);
+  expect((await historyOf(h)).some((x) => x.startsWith("Resolved: Voice transcription has failed for"))).toBe(true);
   expect(prompts(h).length).toBe(2);
   h.telegram.say(501, 501, "did you get it?");
   await h.run(3);
@@ -158,7 +158,7 @@ test("[VN10] a note with no words asks the person at once to type it, with no re
   h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2, [[0, 2]]) });
   await h.run(3);
   expect(await lines(h)).toEqual(["I heard no words in that voice note. Please type it."]);
-  expect(prompts(h)[0]).toContain("[the voice note holds no words that could be made out]");
+  expect(prompts(h)[0]).toContain("[voice message with no recognizable speech]");
   h.t.clock.advance(3_600_000);
   await h.run(2);
   expect(rec.pieces.length).toBe(1);
@@ -178,8 +178,8 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
   const window = "Your voice note is still not transcribed after 24 h. Type it if it is urgent.";
   expect(await lines(h)).toEqual([FAILED, window]);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("A lost message: the voice note from Mara Lind in General Mara Lind never reached the agent: it was not transcribed.");
-  expect(String(said(lost.todo))).toBe("Ask the person to send it again. The warning stays until the media is fetched or you press Seen.");
+  expect(String(said(lost.what))).toBe("Missed message: the voice note from Mara Lind in General Mara Lind never reached the agent because it was not transcribed.");
+  expect(String(said(lost.todo))).toBe("Ask them to send the message again. This warning clears once the attachment downloads or you select Seen.");
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
   // Time alone brings nothing back; the next failed try does.
@@ -196,7 +196,7 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
   h.t.clock.advance(300_000);
   await h.run(2);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
-  expect((await historyOf(h)).filter((x) => x.startsWith("Gone: A lost message")).length).toBe(1);
+  expect((await historyOf(h)).filter((x) => x.startsWith("Resolved: A lost message")).length).toBe(1);
   expect((await lines(h)).filter((x) => x.includes("is transcribed. It goes")).length).toBe(1);
   h.telegram.say(501, 501, "so?");
   await h.run(3);
@@ -211,7 +211,7 @@ test("[VN23] with no recognizer set a voice note gets a line asking the person t
   await h.run(3);
   expect(await lines(h)).toEqual(["Voice notes are not set up yet. Please type it."]);
   const [f] = await h.sql`select path from files`;
-  expect(prompts(h)[0]).toContain(`[voice note voice-${m.message_id}.ogg: ${f.path}]\n[voice notes are not transcribed in this household, so it has no words]`);
+  expect(prompts(h)[0]).toContain(`[voice note voice-${m.message_id}.ogg: ${f.path}]\n[voice messages are not transcribed in this household]`);
   expect(rec.pieces).toEqual([]);
 }, SLOW);
 
@@ -295,7 +295,7 @@ test("[VN11][VN36] words missing in the middle: the words so far go on, a piece 
   await start();
   h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(30, [[19.8, 20.2]]) });
   await h.run(4);
-  expect(prompts(h)[0]).toContain("[voice note, words not ready yet. They come with a later message.] first part [... 10 s not transcribed]");
+  expect(prompts(h)[0]).toContain("[voice message; transcript will follow in a later message.] first part [... 10 s not transcribed]");
 }, SLOW);
 
 test("a voice note's transcription and a file's download are jobs of their chat: closing the chat stops them and waits for them, and a closed chat admits neither again", async () => {
@@ -335,7 +335,7 @@ test("[VN07] a recognizer that does not answer: once the piece's deadline passes
   await h.run(3);
   expect(rec.stopped).toBe(1);
   expect(rec.hanging).toBe(0);
-  expect((await h.sql`select state, cause from voices`)[0]).toEqual({ state: "failed", cause: "no answer within 10 s" });
+  expect((await h.sql`select state, cause from voices`)[0]).toEqual({ state: "failed", cause: "timed out after 10 seconds" });
   expect(await lines(h)).toEqual([FAILED]);
   expect(prompts(h)[0]).toContain("[voice note, words not ready yet. They come with a later message.]");
   expect(prompts(h)[1]).toContain("and then?");
@@ -371,9 +371,9 @@ test("[VN05] a stop asked before ffmpeg or the recognizer starts is kept: neithe
     writeFileSync(join(t.bin, name), `#!/bin/sh\ntouch ${marker}\n`);
     chmodSync(join(t.bin, name), 0o755);
   }
-  await expect(decode(join(t.bin, "ffmpeg"), join(t.root, "note.ogg"), t.programs, AbortSignal.abort())).rejects.toThrow("stopped before it started");
+  await expect(decode(join(t.bin, "ffmpeg"), join(t.root, "note.ogg"), t.programs, AbortSignal.abort())).rejects.toThrow("stopped before starting");
   const heard = await new Parakeet(join(t.bin, "sherpa-onnx-offline"), join(t.root, "model"), join(t.root, "tmp"), t.programs.path).transcribe(new Uint8Array(44), AbortSignal.abort());
-  expect(heard).toEqual({ ok: false, cause: "stopped before it started" });
+  expect(heard).toEqual({ ok: false, cause: "stopped before starting" });
   expect(existsSync(marker)).toBe(false);
 });
 
@@ -395,7 +395,7 @@ test("[VN08] when the recognizer works again one line alone tells it, with the c
   expect(rec.pieces.length).toBe(4);
   open();
   await h.run(3);
-  expect((await lines(h)).filter((x) => x.startsWith("Transcription works again"))).toEqual(["Transcription works again. Voice notes waiting: 2."]);
+  expect((await lines(h)).filter((x) => x.startsWith("Transcription works again"))).toEqual(["Transcription works again. Voice messages waiting: 2."]);
   expect((await h.sql`select state from voices order by file`).map((v: any) => v.state)).toEqual(["done", "done"]);
 }, SLOW);
 

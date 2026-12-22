@@ -82,17 +82,17 @@ Words on this page:
 
 | Permission | What the Hub does | Default |
 |---|---|---|
-| Fixing the Hub's programs | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
-| Restarting stuck work | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
-| Tidying status lines | Edit or remove its own status lines and reactions, to keep them current | on |
-| Retrying voice notes | Fetch a voice note again when the first fetch failed | on |
-| Redoing install steps | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
-| Retrying failed backups | Run a failed backup again | on |
-| Stopping chats over memory | Stop a chat that is over its memory limit | on |
-| Removing finished workers' folders | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
+| Manage Hub apps | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
+| Restart stuck tasks | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
+| Tidy status messages | Edit or remove its own status lines and reactions, to keep them current | on |
+| Retry voice messages | Fetch a voice note again when the first fetch failed | on |
+| Restore missing setup | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
+| Retry failed backups | Run a failed backup again | on |
+| Stop chats when memory is full | Stop a chat that is over its memory limit | on |
+| Delete finished worker folders | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
 | Moved chats 🔲 | Remove a moved chat's engine files from the old machine after its first answer on the new one ([`MV36`](220-move-a-chat.md)) | on |
-| Moving old history | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
-| Keeping vaults in sync | Keep the vault the same on every machine | on |
+| Archive old activity | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
+| Sync vaults automatically | Keep the vault the same on every machine | on |
 | Compaction | Compact a chat when its compaction setting says so ([`CH49`](204-chats.md)) | on |
 
 - **These need a person's yes on a button, every time:** sending anything to someone outside the household, deleting a person's message, note or chat, changing a setting or a chat's setup, and spending money. With that yes, the Hub may do any of them. ⚠️ `X08`
@@ -125,7 +125,7 @@ Words on this page:
 - **The line with Undo always stays in the chat**, for a turn, a harvest, Vault Maintenance or any other write to the vault. A report or notification setting on any page **only silences the alert**: the line is posted without a notification, never left out. ✅ `X32`
 - The check finds a note of the wrong shape, not a wrong fact. A wrong fact shows only in that line, to the person who reads it. `X32`
 - **No tool ever edits another person's own notes**: no person's chat, agent, harvest, Vault Maintenance or sync. Reading stays open to everyone (`X15`). A person shares a note by putting it in the shared zone ([`SZ`](221-shared-zone.md)). ✅ `X36`
-- **A person's own logins and keys act only on that person's own request.** Whatever a person's own tool login or key can do, such as sending mail as them, reading their calendar, or any other tool now or later, happens **only in that person's own turns**. A turn that continues their own request, such as the reply to their errand landing back in their chat ([`AM11`](211-agent-messages.md)), and work they set up for themselves, such as their own harvest or their own watcher, count as theirs. Only a turn **another person** started, through a message from another person's chat or, on a platform that permits shared chats, in their chat ([`AM`](211-agent-messages.md)), runs without the person's own logins and keys. This is about **acting as a person**, never about who pays: the plan or key a chat's model runs on is its agent setup ([`EN`](207-engines-and-presets.md)). There is no list of who may use what. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with an agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. Every call belongs to **the turn of the engine making the call**: a person's own logins and keys, a worker it starts, a council it starts or stops, a message it sends and this pass all follow that turn's asker. Another turn running in the same chat at the same time, such as a **Fix with an agent** beside a person's message, lends it nothing and borrows nothing from it. A call whose engine has no open turn acts for no one. ⚠️ `X43`
+- **A person's own logins and keys act only on that person's own request.** Whatever a person's own tool login or key can do, such as sending mail as them, reading their calendar, or any other tool now or later, happens **only in that person's own turns**. A turn that continues their own request, such as the reply to their errand landing back in their chat ([`AM11`](211-agent-messages.md)), and work they set up for themselves, such as their own harvest or their own watcher, count as theirs. Only a turn **another person** started, through a message from another person's chat or, on a platform that permits shared chats, in their chat ([`AM`](211-agent-messages.md)), runs without the person's own logins and keys. This is about **acting as a person**, never about who pays: the plan or key a chat's model runs on is its agent setup ([`EN`](207-engines-and-presets.md)). There is no list of who may use what. A destructive Core call's yes passes without asking only in the open turn that answers **the chat's own person's own message**, or a carry-on of that message after a cut-off. Every other context asks the chat's person first: another household person's message in the chat, another chat's agent's message, an errand or its reply, a worker report, council news, a starting brief, background work, a **Fix with agent** run (the yes on its plan covers no removal), a handover, a turn whose engine outlived a Hub restart, a kept session between turns, and no open turn. Every call belongs to **the turn of the engine making the call**: a person's own logins and keys, a worker it starts, a council it starts or stops, a message it sends and this pass all follow that turn's asker. Another turn running in the same chat at the same time, such as a **Fix with agent** beside a person's message, lends it nothing and borrows nothing from it. A call whose engine has no open turn acts for no one. ⚠️ `X43`
 - **A model reaches the vault only through Core's MCP tools.** A chat's model has no imprnt command on its path, so it cannot reach for it. A person uses the CLI to set up imprnt, and scripts use it too. ⚠️ `X33`
 - **One cause, one line.** When one problem touches many chats, such as Discord being unreachable, each person is told **once**, in a line that names every chat it touches. ⚠️ `X35`
 - For a vault job, the Hub **starts Core's own machinery**, never a copy of it. A harvest, for example, runs Core's own Harvest and Vault Check, never a Hub version of them. Hub and Core never share a feature. The Hub also **never runs its own model loop**: each engine keeps its own loop of model and tool calls ([`EN`](207-engines-and-presets.md)). ⚠️ `X20`
@@ -135,7 +135,7 @@ Words on this page:
 
 - These never grow without a limit, and each one's page sets it: ⚠️ `X25`
   - a chat's conversation ([`CH`](204-chats.md), compaction)
-  - the chat history the Hub keeps in its database: **Live history** ([`CH`](204-chats.md)) is **90 days** by default when **Moving old history** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
+  - the chat history the Hub keeps in its database: **Keep recent activity for** ([`CH`](204-chats.md)) is **90 days** by default when **Archive old activity** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
   - the logs on every machine
   - backup copies ([`BK12`](214-backup.md))
   - the instructions every chat reads when it starts
@@ -153,7 +153,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 | Default machine ✅ | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
 | Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
-| Log detail | How much the logs and the Board's history record (`X29`). | info | Board |
+| Log level | How much the logs and the Board's history record (`X29`). | info | Board |
 | Quiet hours ✅ | When the Hub holds messages that are not answers and not important (`X26`). | none | each person, Board |
 
 ## Acceptance tests

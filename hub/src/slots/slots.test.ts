@@ -221,7 +221,7 @@ test("[SL11] a number set below the minimum runs as the minimum, and the Hub's c
   expect(await admitted(h, rent!)).not.toBeNull();
   expect(await admitted(h, taxes!)).toBeNull();
   const said = `${line("slotsBelowWhat", { machine: h.t.machine, set: 1, least: 3 })} ${line("slotsBelowTodo")}`;
-  expect(said).toBe(`${h.t.machine} is set to 1 working chat, below the minimum of 3, so it runs at least 3; set Chats at once on the machine, under Settings, Machines`);
+  expect(said).toBe(`${h.t.machine} is set to 1 working chat, below the minimum of 3, so it runs at least 3; update Concurrent chats in Settings > Machines`);
   const checked = await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   expect(checked.findings.filter((f) => f.kind === "slots-below-minimum").map((f) => [f.what, f.todo])).toEqual([[{ key: "slotsBelowWhat", slots: { machine: h.t.machine, set: 1, least: 3 } }, { key: "slotsBelowTodo" }]]);
   const board = await testBoard(h.t);
@@ -355,7 +355,7 @@ test("[SL13] the gate every engine job passes takes a failing provider's retry o
   const due = h.t.clock.now();
   await h.sql`insert into logins (provider, login, machine, state, since, retry_at, failures) values (${key.provider}, ${key.login}, ${key.machine}, 'failing', ${due}, ${due}, 1)`;
   const gate = { sql: h.sql, clock: h.t.clock, machine: h.t.machine, home: h.t.home };
-  const retry = async () => new Date((await h.sql`select retry_at from logins where provider = ${key.provider} and login = ${key.login}`)[0].retry_at).getTime();
+  const retry = async () => new Date((await h.sql`select retry_at from logins where provider = ${key.provider} and account = ${key.login}`)[0].retry_at).getTime();
   const ran = (t: string) => ({ ended: t === "answered" ? "answered" as const : "failed" as const, refused: null, windows: [], reason: null });
   // The job found no slot, so it never asked to pass: the retry is still due.
   expect(await gated(gate, setup, "person", async () => undefined, ran)).toEqual({ done: undefined, refused: null });

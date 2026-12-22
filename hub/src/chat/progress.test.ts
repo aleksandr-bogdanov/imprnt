@@ -253,7 +253,7 @@ test("[PC11] Reaction only's ⏳ needs Add Reactions on Discord: the check names
   general.permission_overwrites.push({ id: role, type: 0, allow: "0", deny: String(1 << 6) });
   const check = async () => (await runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs }))
     .findings.filter((f) => f.kind === "bot-feature-rights").map((f): string => said(f.what));
-  expect(await check()).toEqual(["The bot lacks Add Reactions in Lind household · General, so Reaction only cannot show its hourglass there. Messages and status cards still work."]);
+  expect(await check()).toEqual(["The bot is missing Add Reactions in Lind household · General, so Emoji reaction cannot show an hourglass there. Messages and status cards still work."]);
   const m = h.discord.say(dc!.place, "111", "Hello");
   const app = (await openApps(h.t.home, h.sql)).discord!;
   expect(await app.react(dc!.place, m.id, "⏳", true)).toBe("refused");
@@ -309,9 +309,9 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   await runUntil(h, String(t.message_id), (r) => r.answer !== null);
   for (let i = 0; i < 5; i++) { h.t.clock.advance(15 * 60_000); await h.run(2); }
   h.telegram.onPost = null;
-  const card = h.telegram.sent.find((x) => x.text.startsWith("Answer not delivered yet."))!;
+  const card = h.telegram.sent.find((x) => x.text.startsWith("Reply not delivered yet."))!;
   expect(card.text).toMatch(/^Answer not delivered yet\. Still trying · \d+h \d+m\nlast: reading a file$/);
-  expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: "Answer not delivered yet.".length }]);
+  expect(card.entities).toEqual([{ type: "italic", offset: 0, length: card.text.length }, { type: "bold", offset: 0, length: "Reply not delivered yet.".length }]);
   expect(tg).toBeDefined();
 }, SLOW);
 
@@ -411,7 +411,7 @@ test("[PC18] Full shows the real command, search or file under the step, with li
   // ends no quoted password early.
   setting(h, { detail: "everything" });
   const all = driven(h, [{ tool: "Bash", input: { command: 'login --password="correct \\"horse\\" battery staple"', password: "correct horse battery staple", apiKey: "plain words here", note: "kept as it is" } }]);
-  const e = h.discord.say(dc!.place, "111", "Log in");
+  const e = h.discord.say(dc!.place, "111", "Sign In");
   const events = await cardUntil(h, e.id, (t) => t.includes("tool_use"));
   expect(events.includes('"input":{"command":"login --password=\\"\\"","password":"","apiKey":"","note":"kept as it is"}')).toBe(true);
   expect(/horse|battery|staple|plain words/.test(events)).toBe(false);
@@ -464,7 +464,7 @@ test("[PC17][PC18] repeated progress cleaning preserves benign arguments followi
   setting(h, { detail: "full" });
   const go = driven(h, [{ tool: "Bash", input: { command: 'login --password "invented private phrase" --region eu' } }]);
   await h.start();
-  const m = h.discord.say(dc!.place, "111", "Log in");
+  const m = h.discord.say(dc!.place, "111", "Sign In");
   const full = await cardUntil(h, m.id, (t) => t.includes("--region"));
   expect(full).toContain('--password "" --region eu');
   expect(full).not.toContain("private");

@@ -94,7 +94,7 @@ for (const platform of ["darwin", "linux"] as const) {
     expect(existsSync(t.home.settings)).toBe(true);
   }, 60_000);
 
-  test(`[IH04][IH34] ${platform}: an added machine registers only chats and repair and returns without a login`, async () => {
+  test(`[IH04][IH34] ${platform}: an added machine registers only chats and repair and returns without a account`, async () => {
     const x = await twoMachines({ start: new Date().toISOString() });
     await x.board.post("/settings", { version: readSettings(x.h.t.home.settings).version, ownPrograms: "off", installSteps: "off" });
     await x.joined();

@@ -43,7 +43,7 @@ test("[PL08][PL01] a new household's plugin list has nothing on; a person makes 
   await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
   const page = await pluginPages(b, h);
-  expect(page.text).toContain("No Hub plugins yet");
+  expect(page.text).toContain("No plugins yet");
   const [mara] = await h.sql`select id from people where name = 'Mara Lind'`;
   // People leads to the person's page, where their plugins are.
   expect((await b.get("/settings/people")).html).toContain(`href="/settings/people/${mara.id}"`);
@@ -77,7 +77,7 @@ test("[PL06][PL09][PL24] a persona on for all of a person's chats reaches each o
   const b = await testBoard(h.t);
   await press(b, h, "/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren, sharp and short." });
   expect((await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on" })).text).toContain("Wren is on.");
-  expect((await pluginPages(b, h)).text).toContain("Wren: on for all of Mara Lind's chats");
+  expect((await pluginPages(b, h)).text).toContain("Wren: on in all of Mara Lind's chats");
   const first = await say(h, general!.place, "hello");
   expect(first).toContain(HEADING);
   expect(first).toContain("[persona: Wren]\nYou are Wren, sharp and short.");
@@ -102,7 +102,7 @@ test("[PL06][PL09][PL24] a persona on for all of a person's chats reaches each o
   await press(b, h, "/plugins/switch", { person: String(sam), name: "Pip", chat: String(sams!.id), to: "on" });
   expect((await pluginPages(b, h)).text).toContain(`Pip: on in ${sams!.name}`);
   await press(b, h, "/plugins/switch", { person: String(sam), name: "Pip", chat: "", to: "on" });
-  expect((await pluginPages(b, h)).text).toContain("Pip: on for all of Sam Okafor's chats");
+  expect((await pluginPages(b, h)).text).toContain("Pip: on in all of Sam Okafor's chats");
   await h.stop();
 }, SLOW);
 
@@ -138,11 +138,11 @@ test("[PL22][X18] switching a plugin off while a chat runs names that chat as st
   expect(await say(h, general!.place, "hello")).toContain("You are Wren.");
   expect((await pluginPages(b, h)).text).not.toContain("with the old instructions");
   const off = await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "off" });
-  expect(off.text).toContain(`Wren is off. ${general!.name} picks it up when it next starts fresh`);
-  expect((await pluginPages(b, h)).text).toContain(`${general!.name} picks up the change when it next starts fresh`);
+  expect(off.text).toContain(`Wren is off. ${general!.name} will pick up the change when it next starts fresh`);
+  expect((await pluginPages(b, h)).text).toContain(`${general!.name} will pick up the change when it next starts fresh`);
   // The chat goes on in its conversation: still named.
   await say(h, general!.place, "more");
-  expect((await pluginPages(b, h)).text).toContain(`${general!.name} picks up the change when it next starts fresh`);
+  expect((await pluginPages(b, h)).text).toContain(`${general!.name} will pick up the change when it next starts fresh`);
   // A compact leaves the chat to start a fresh session at its next message: it reads no plugin, and is no longer named.
   await h.sql`update chats set session = null, session_preset = null where id = ${general!.id}`;
   const fresh = await say(h, general!.place, "after the compact");
@@ -152,14 +152,14 @@ test("[PL22][X18] switching a plugin off while a chat runs names that chat as st
   const garden = await h.chat(mara, "discord", "garden");
   await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: "", to: "on" });
   const listed = (await pluginPages(b, h)).text;
-  expect(listed).toContain(`${general!.name} picks up the change when it next starts fresh`);
+  expect(listed).toContain(`${general!.name} will pick up the change when it next starts fresh`);
   expect(listed).not.toContain("garden still run");
   // Two chats on old instructions are named together, with a plural verb.
   await say(h, garden.place, "hello garden");
   await press(b, h, "/plugins/save", { person: String(mara), name: "Wren", kind: "persona", text: "You are Wren, briefly." });
-  expect((await pluginPages(b, h)).text).toContain(`${general!.name} and garden pick up the change when each next starts fresh`);
+  expect((await pluginPages(b, h)).text).toContain(`${general!.name} and garden will pick up the change when they next start fresh`);
   const both = await press(b, h, "/plugins/switch", { person: String(mara), name: "Wren", chat: String(garden.id), to: "off" });
-  expect(both.text).toContain(`Wren is off. ${general!.name} and garden pick it up when each next starts fresh`);
+  expect(both.text).toContain(`Wren is off. ${general!.name} and garden will pick up the change when they next start fresh`);
   await h.stop();
 }, SLOW);
 

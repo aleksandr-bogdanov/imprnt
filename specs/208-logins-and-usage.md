@@ -18,7 +18,7 @@ Words on this page:
 - **Key**: a per-token API key. It has no login, no plan window, and a price per token.
 - **Plan window**: a plan's usage limit over **5 hours** and over **a week**, in percent used.
 - **Background work threshold, notice line, hold line**: 3 percentages on each plan preset. At each one, the Hub does more to save the plan.
-- **Background work**: work no person waits for: harvests, a watcher's triage, messages no person started. A watcher's checks and price alerts use no model and never wait ([`WA41`](216-watchers.md)).
+- **Background tasks**: work no person waits for: harvests, a watcher's triage, messages no person started. A watcher's checks and price alerts use no model and never wait ([`WA41`](216-watchers.md)).
 - **General**: each person's main chat. **Board**: the Hub's web page.
 - **Tool**: an outside service a chat uses through MCP, such as a task app or a calendar.
 - **Tool login**: one person's sign-in to one tool. It is not a plan login and has no plan window.
@@ -80,14 +80,14 @@ flowchart TD
   LG30 --> LG30r["`The browser returns over **HTTPS** to the main machine's **Tailscale ts.net name**, inside Tailscale`"]
   LG30r --> LG07{"`Did the person sign in within **15 minutes**?`"}
   LG07 -- no --> LG07b["`The link **expires**. Ask a chat to use the tool, or press **Sign in**`"]
-  LG07 -- yes --> LG32["`**Every chat** of the person has the tool, no restart`"]
+  LG07 -- yes --> LG32["`**All chats** of the person has the tool, no restart`"]
   LG32 --> LG31["`The hub **renews it** before it runs out, **once**`"]
   LG31 --> LG31q{"`Was the **renewal refused**?`"}
   LG31q -- yes --> LG34b
   LG31q -- no --> LG32
 ```
 
-- A tool login is **one person's sign-in to one tool**. Every chat of that person, on **every machine and every engine**, uses the same one. The **Hub keeps it**, and a chat never sees it. It acts **only in that person's own turns**: a turn another person started, in that chat or through a message from another person's chat, runs without it ([`X43`](000-everywhere.md)). Each call's turn is **the turn of the engine making the call**, never another turn running in the same chat at the same time, such as a **Fix with an agent**. ✅ `LG29`
+- A tool login is **one person's sign-in to one tool**. Every chat of that person, on **every machine and every engine**, uses the same one. The **Hub keeps it**, and a chat never sees it. It acts **only in that person's own turns**: a turn another person started, in that chat or through a message from another person's chat, runs without it ([`X43`](000-everywhere.md)). Each call's turn is **the turn of the engine making the call**, never another turn running in the same chat at the same time, such as a **Fix with agent**. ✅ `LG29`
 - A person signs a tool in **from the phone**: tap the link in General, or press **Sign in** on the Board, then sign in on the tool's own site. The sign-in **comes back to the main machine by HTTPS**, at its **Tailscale ts.net name**, using **Tailscale's certificate** ([`IH25`](200-install-hub.md)). The return address is reachable **only inside Tailscale**; the phone must be connected to it. Once setup is complete, sign-in needs no code to paste or command to run. Setup grants the Hub account Tailscale operator access. The HTTPS listener has its own reserved port, separate from the Board’s configurable port. When the tailnet has not enabled HTTPS Certificates, the Board says how to enable it and starts no sign-in. When certificate access is refused, it instead names the exact `sudo tailscale set --operator=<account>` repair command for the main machine and starts no sign-in. ✅ `LG30`
 - **One renewer.** The Hub renews a tool login **before it runs out**, once for the person, never once per chat. ✅ `LG31`
 - A new or renewed login reaches **every chat of the person immediately**, with no restart. A chat in the middle of an answer keeps going. ✅ `LG32`
@@ -136,8 +136,8 @@ flowchart TD
 - A provider's page shows its **usage over time** (see [`GF`](217-grafana.md)) and **which chats and workers use it**. ⚠️ `LG20`
 - Each person's page in Settings lists their **tool logins**, each with **the account** it is signed in to, with **Sign in**, **Change account** and **Cancel**. A Change account press starts a new login, so a person can sign in to another account. Status lists each **plan login**'s account on its provider where its engine tells it, and a tool login that needs a person shows on Status as a warning with **Sign in**. A chat's MCP list ([`BD37`](218-the-board.md)) shows the state of its tools. ✅ `LG38` `LG41`
 - Every turn records its **tokens**, and its **price** on a key. ✅ `LG19`
-- Every turn also records its **cost**, on a plan too. A Claude Code turn records the cost Claude Code reports, which is at API prices also on a plan. A turn on any other engine costs its tokens times the provider's recorded price (`LG22`). A cost on a plan is marked **at API prices**. With no price known, it says **"no price recorded"**, never 0. ✅ `LG19`
-- A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. Without a price, the Board says **"no price recorded"**, never 0. ⚠️ `LG22`
+- Every turn also records its **cost**, on a plan too. A Claude Code turn records the cost Claude Code reports, which is at API prices also on a plan. A turn on any other engine costs its tokens times the provider's recorded price (`LG22`). A cost on a plan is marked **at API prices**. With no price known, it says **"no cost recorded"**, never 0. ✅ `LG19`
+- A key's spend comes from **the provider's real prices**. The default OpenRouter setup ([`X13`](000-everywhere.md)) **ships with its model's price**, input, cached input and output, so a fresh household's turns record a real cost. Without a price, the Board says **"no cost recorded"**, never 0. ⚠️ `LG22`
 - For a model on OpenRouter's list, every turn is priced from **that list**, at the hour it ran, and the preset's card shows the price in dollars per million tokens. **Nobody types a price.** The price in the settings counts only while the list cannot be read or lacks the model. ✅ `LG22`
 
 ## What do people see?
@@ -146,7 +146,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Login broken | {provider} on {machine} needs a new sign-in. Open the Board {address} and press {button}. | `LG11` |
+| Sign-in expired | {provider} on {machine} needs a new sign-in. Open the Board {address} and press {button}. | `LG11` |
 | No login yet | {provider} on {machine} has no login. Open the Board {address} and press {button}. | `LG11` |
 | After the press, ChatGPT | {provider} on {machine} needs a new sign-in. Open {link} and enter the code {code}. The code works for 15 minutes. | `LG04` |
 | After the press, Claude ⚠️ | {provider} on {machine} needs a new sign-in. Open {link}, approve it, and paste the code it shows on the Board {address}. The link works for 15 minutes. | `LG05` |
@@ -156,18 +156,18 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Hold line ⚠️ | {provider}: the plan's usage window is used up. Messages are waiting and nothing is lost. I try again every {n} s and will say when it works. To go on now, change the chat's agent setup on its Board page, or set a fallback setup ([`EN32`](207-engines-and-presets.md)). | `LG16` |
 | Out of credit ✅ | {provider}: the key's account is out of credit, so messages in {chats} wait. Nothing is lost. Add credit on {provider}'s site, or change the chat's agent setup on its Board page. I try again every {n} min. | `LG40` |
 | Credit back ✅ | {provider} has credit again. Answering now. | `LG40` |
-| Board, out of credit ✅ | out of credit since {time} · add credit on the provider's site | `LG40` |
+| Board, out of credit ✅ | out of credit since {time} · add credit on the provider's website | `LG40` |
 | Key refused | {provider} refused the key, so messages in {chats} wait. Set it again on the Board. | `LG11` |
 | Key works again | {provider} key works again. Answering now. | `LG13` |
-| Board, key refused | {provider}: the key was refused. Under it: Set the key again under Settings, Keys and logins. | `LG11` |
-| Board, a provider failing | {provider}: {count} failed tries in a row. Last cause: {cause}. · after 1: {provider}: 1 failed try. Last cause: {cause}. Under it: The Hub tries again every {minutes} min. | `LG28` |
-| Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Not working since {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |
+| Board, key refused | {provider}: API key rejected. Under it: Update the key in Settings under Keys and accounts. | `LG11` |
+| Board, a provider failing | {provider}: {count} failed attempts in a row. Last error: {cause}. · after 1: {provider}: 1 failed attempt. Last error: {cause}. Under it: Retrying every {minutes} minutes. | `LG28` |
+| Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Stopped working {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |
 | Tool login broken ✅ | {tool} needs a new login, so your chats work without it for now. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
 | No tool login yet ✅ | {tool} has no login yet. Open {link} and sign in. The link works for 15 minutes. | `LG34` |
 | Tool works again ✅ | {tool} is signed in again. Every chat has it. | `LG36` |
 | A chat asked to use a broken tool ✅ | {tool} needs a new login. Open {link} and sign in. The link works for 15 minutes. | `LG42` |
-| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access. On the main machine, run sudo tailscale set --operator={account}. The Board has no button for it | `LG30` |
-| Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. The Board has no button for it | `LG30` |
+| Board, Tailscale certificate access refused ✅ | Tool sign-in needs certificate access. Grant Tailscale operator access to {account} on the main machine. Board has no button for this | `LG30` |
+| Board, Tailscale HTTPS disabled ✅ | Tool sign-in needs Tailscale HTTPS. Turn on HTTPS Certificates on the DNS page of the Tailscale admin console. Board has no button for this | `LG30` |
 | Board, tool login rows ✅ | Signed in, renewed {time} · Needs a sign-in since {time} · Waiting for your sign-in · Sign in · Cancel | `LG38` |
 | Board, login account ✅ | Signed in as {account} · Account unknown · button **Change account** on a tool, **Change** on a plan login | `LG41` |
 | Board, quota | 5 hours: {n} percent used, resets {when} · Week: {n} percent used · no reading yet · Spent, 7 days · no price recorded | `LG17` |
@@ -184,14 +184,14 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Background work threshold | At this plan percentage, background work waits. | 85% | each plan preset, Board |
 | Notice line | At this plan percentage, each person gets one line. | 95% | each plan preset, Board |
 | Hold line | At this plan percentage, everything waits for the reset. | 100% | each plan preset, Board |
-| Prices | What a model costs per million tokens (`LG22`). | OpenRouter's list. Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no price recorded". | none |
+| Prices | What a model costs per million tokens (`LG22`). | OpenRouter's list. Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no cost recorded". | none |
 | Tool | One MCP tool a person's chats use, and whether it signs in or takes a key. | the tools in the person's own MCP file | Board |
-| Provider retry wait | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
-| Failures before telling ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
-| Sign-in link life ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
-| ChatGPT plan check ✅ | How often the Hub reads the ChatGPT plan windows (`LG27`). | 1 hour | Board |
-| Out-of-credit retry ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
-| Days of spend shown ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
+| Retry interval | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
+| Alert after failures ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
+| Sign-in link expiry ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
+| ChatGPT subscription check ✅ | How often the Hub reads the ChatGPT plan windows (`LG27`). | 1 hour | Board |
+| Credit recheck interval ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
+| Spend history ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
 
 ## Acceptance tests
 
@@ -205,7 +205,7 @@ The build turns each of these into an automated test.
 - Sign a tool in with a test account: the Board shows that account beside the tool. Press **Change**, sign in with a second account: the Board shows the second. 🔲
 - Set quiet hours that start now, sign a tool out on its own site, then ask a chat to use it: the answer carries a fresh login link, and the General notice comes when quiet hours end. 🔲
 - Let a plan reach its hold line, then change the chat's agent setup to a key on its Board page: the waiting message is answered on the key before the reset. 🔲
-- Write in a Claude Code chat on a plan and in an OpenCode chat on a key: the Status page and each chat's page show a cost for each, the plan's marked at API prices. Remove the key's model price: that chat says "no price recorded", never 0. 🔲
+- Write in a Claude Code chat on a plan and in an OpenCode chat on a key: the Status page and each chat's page show a cost for each, the plan's marked at API prices. Remove the key's model price: that chat says "no cost recorded", never 0. 🔲
 - Sign a tool in for one person, then let another person write in that person's chat and ask for the tool: the turn runs without it. The first person asks the same: the tool answers. 🔲
 
 <details><summary>Retired rules</summary>

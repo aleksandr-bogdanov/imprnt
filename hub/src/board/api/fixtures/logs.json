@@ -4,7 +4,7 @@
     "type": "logs",
     "path": "/logs?log=hub",
     "title": "Logs",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "logs": [
       {
@@ -53,18 +53,18 @@
       },
       {
         "id": "repair",
-        "label": "Self-repair",
+        "label": "Auto-repair",
         "link": {
           "id": "repair",
           "type": "link",
-          "label": "Self-repair",
+          "label": "Auto-repair",
           "path": "/logs?log=repair",
           "browser": false
         }
       }
     ],
     "log": "hub",
-    "heading": "The newest 3 lines of Hub, as of 12 Dec 2026 at 19:40.",
+    "heading": "Newest 3 lines of Hub at 12 Dec 2026 at 19:40.",
     "entries": [
       "2026-12-12T18:40:00.000Z info The check ended with 0 warnings.",
       "2026-12-12T18:40:00.000Z info The install ran: every stage.",

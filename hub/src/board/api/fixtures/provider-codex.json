@@ -3,15 +3,15 @@
   "page": {
     "type": "provider",
     "path": "/providers/codex",
-    "zoneLine": "Times are Europe/Berlin",
-    "usageTitle": "Usage by day",
-    "title": "ChatGPT plan",
+    "zoneLine": "Times in Europe/Berlin",
+    "usageTitle": "Daily usage",
+    "title": "ChatGPT subscription",
     "complete": true,
     "id": "codex",
     "provider": "codex",
     "engine": "codex",
     "key": null,
-    "name": "ChatGPT plan",
+    "name": "ChatGPT subscription",
     "usage": {
       "kind": "plan",
       "windows": [
@@ -37,7 +37,7 @@
     "notes": [
       {
         "login": "household",
-        "line": "96% used: proactive work is paused, and people's messages still go first."
+        "line": "96% used: background tasks are paused so chat replies come first."
       }
     ],
     "machinesTitle": "Machines",

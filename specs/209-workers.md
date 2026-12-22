@@ -91,7 +91,7 @@ flowchart TD
 - A worker works in **its own folder** on the machine it runs on, never in its chat's folder. What it changes elsewhere, such as a vault note through Core's tool, stays when it ends. ⚠️ `WK31`
 - **Before** a worker's files are removed, every **output file** its report names is **copied to its chat's own folder**, on the chat's machine, also when the worker ran on another machine. Transfers stream to disk without a Hub size ceiling. The report names **where each file is now**, so the chat can hand it on. Between machines, the receiver asks for the next bounded piece only after writing the previous piece; the sender reads no further until then. Both ends allow 60 seconds without progress, and no total file-size ceiling applies. ✅ `WK32`
 - Each output file keeps **the run that made it**, so a new run of a worker or a council seat never takes over an earlier run's files that still wait to be handed over. 🔲 `WK32`
-- **When** a worker ends, the Hub **removes its files**, as the **Removing finished workers' folders** permission of [`X08`](000-everywhere.md) says. Its report, its commands, its cost and its chat's history stay. A failed or stopped worker's own folder goes after the Failed helper files kept time (`WK35`). ⚠️ `WK14`
+- **When** a worker ends, the Hub **removes its files**, as the **Delete finished worker folders** permission of [`X08`](000-everywhere.md) says. Its report, its commands, its cost and its chat's history stay. A failed or stopped worker's own folder goes after the Failed helper files kept time (`WK35`). ⚠️ `WK14`
 - **If** a worker's engine, setup or machine fails, the Hub **never swaps** it for another. The report says why, so the chat can ask the person. An effort refusal ends the worker with the engine's refusal, the efforts the engine takes when it listed them, and the setting to change where the effort was chosen: the chat's own effort for a worker that names no setup and runs on its chat's, else the setup's; the worker never waits for a setup change. The one exception is the fallback setup on a used-up plan (`WK36`). ✅ `WK26`
 - **While** the plan a worker runs on is used up ([`LG14`](208-logins-and-usage.md)), the worker runs on **its chat's person's fallback setup** ([`EN32`](207-engines-and-presets.md)), if they set one, and the chat gets **one line** that says so. Without a fallback, it waits for the plan ([`LG16`](208-logins-and-usage.md)). ✅ `WK36`
 - **When** its chat is deleted, the worker ends, and its records go with the chat (see [`CH`](204-chats.md)). ✅ `WK27`
@@ -112,7 +112,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Workers page, states | Waiting to start · Working · Done · Failed · Stopped | `WK15` |
-| Database cannot be read | Workers could not be read from the Hub's database right now. | `WK15` |
+| Database cannot be read | Could not load workers from the Hub database right now. | `WK15` |
 | The chat proposes a worker ✅ | A worker is proposed: {task}, on {setup}, on {machine}. Buttons **✅ Approve** **❌ Withdraw** | `WK07` |
 | Worker stopped (result) | Worker {name} was stopped before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed. | `WK12` |
 | Worker stopped on the Board (result) ✅ | Worker {name} was stopped on the Board before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed. | `WK33` |
@@ -126,7 +126,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 <details><summary>Why a worker failed (the fixed list)</summary>
 
-the job was refused before it started · its engine does not take the effort {effort} for model {model}[. It takes {efforts}]. Change how hard the setup thinks, under Settings, Agents / Change how hard this chat thinks on its Board page · its session was interrupted and there is nobody to ask whether it should go on · its engine could not be started with this configuration on its machine · the chat that started it was deleted
+the job was refused before it started · reasoning effort {effort} is not supported by {model}[. It takes {efforts}]. Change how hard the setup thinks, under Settings, Agents / Change how hard this chat thinks on its Board page · its session was interrupted and there is nobody to ask whether it should go on · its engine could not be started with this configuration on its machine · the chat that started it was deleted
 
 A stop is no failure: a worker the chat or the Board stopped gets its own result line, "Worker stopped" or "Worker stopped on the Board".
 
@@ -138,10 +138,10 @@ A stop is no failure: a worker the chat or the Board stopped gets its own result
 |---|---|---|---|
 | Agent setup | Which engine, model and effort the worker runs on, and who pays. | the chat's own setup | the chat names it when it starts the worker |
 | Machine | Where the worker runs. | the chat's own machine | the chat names it when it starts the worker |
-| Removing finished workers' folders | Whether the Hub removes a worker's files when it ends ([`X08`](000-everywhere.md)). | on | setup and Board |
-| Failed worker files kept ✅ | How long a failed or stopped worker's own folder is kept before it is removed (`WK35`). | 7 days | Board |
-| Silent worker notice ✅ | A worker with no output this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 5 minutes | Board |
-| Long attempt notice ✅ | A worker on one attempt this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 30 minutes | Board |
+| Delete finished worker folders | Whether the Hub removes a worker's files when it ends ([`X08`](000-everywhere.md)). | on | setup and Board |
+| Keep failed worker logs for ✅ | How long a failed or stopped worker's own folder is kept before it is removed (`WK35`). | 7 days | Board |
+| Quiet worker alert ✅ | A worker with no output this long gets one line in its chat. Nothing stops (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 5 minutes | Board |
+| Long attempt alert ✅ | Posts a status note in chat if one attempt takes this long (`WK12`). The same setting as a council seat's ([`CO17`](210-councils.md)). | 30 minutes | Board |
 
 ## Acceptance tests
 

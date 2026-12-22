@@ -4,7 +4,7 @@
     "type": "worker",
     "path": "/workers/3",
     "title": "Sort the 2026 receipts into the five claim categories",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "row": {
       "id": "worker:3",

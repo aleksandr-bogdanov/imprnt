@@ -3,15 +3,15 @@
   "page": {
     "type": "provider",
     "path": "/providers/claude-code",
-    "zoneLine": "Times are Europe/Berlin",
-    "usageTitle": "Usage by day",
-    "title": "Claude plan",
+    "zoneLine": "Times in Europe/Berlin",
+    "usageTitle": "Daily usage",
+    "title": "Claude subscription",
     "complete": true,
     "id": "claude-code",
     "provider": "claude-code",
     "engine": "claude-code",
     "key": null,
-    "name": "Claude plan",
+    "name": "Claude subscription",
     "usage": {
       "kind": "plan",
       "windows": [
@@ -35,7 +35,7 @@
         "machine": "mac",
         "login": "household",
         "state": "bad",
-        "line": "Not working since 12 Dec 2026 at 14:40: the sign-in expired",
+        "line": "Stopped working 12 Dec 2026 at 14:40: the sign-in expired",
         "controls": [
           {
             "id": "login",

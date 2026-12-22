@@ -3,13 +3,13 @@
   "page": {
     "type": "keys",
     "path": "/settings/keys",
-    "title": "Keys and logins",
-    "zoneLine": "Times are Europe/Berlin",
+    "title": "Keys and accounts",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "groups": [
       {
         "id": "keys",
-        "title": "Keys"
+        "title": "API keys"
       },
       {
         "id": "apps",
@@ -17,15 +17,15 @@
       },
       {
         "id": "plans",
-        "title": "Plan logins"
+        "title": "Subscription accounts"
       },
       {
         "id": "tools",
-        "title": "Tool logins"
+        "title": "Tool accounts"
       },
       {
         "id": "internal",
-        "title": "The Hub's own passwords"
+        "title": "Hub passwords"
       }
     ],
     "secrets": [
@@ -42,7 +42,7 @@
         "holderName": "pi",
         "setAt": "2026-10-13T18:40:00.000Z",
         "setBy": "install",
-        "setLine": "Set 13 Oct 2026 at 20:40 by the install",
+        "setLine": "Set 13 Oct 2026 at 20:40 by setup",
         "usedBy": [
           "the Discord chats"
         ],
@@ -113,7 +113,7 @@
         "holderName": "pi",
         "setAt": "2026-10-13T18:40:00.000Z",
         "setBy": "install",
-        "setLine": "Set 13 Oct 2026 at 20:40 by the install",
+        "setLine": "Set 13 Oct 2026 at 20:40 by setup",
         "usedBy": [
           "the Telegram chats"
         ],
@@ -189,7 +189,7 @@
           "General Robin",
           "Tax return 2026",
           "Piano practice",
-          "the worker piano-allegro",
+          "worker piano-allegro",
           "seat 3 of the council Mortgage renewal"
         ],
         "usedLine": "Used in 6 places",
@@ -258,7 +258,7 @@
         "holderName": "pi",
         "setAt": "2026-12-21T04:48:29.924Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:48 by the install",
+        "setLine": "Set 21 Dec 2026 at 05:48 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -291,7 +291,7 @@
         "holderName": "pi",
         "setAt": "2026-12-21T04:48:30.910Z",
         "setBy": "install",
-        "setLine": "Set 21 Dec 2026 at 05:48 by the install",
+        "setLine": "Set 21 Dec 2026 at 05:48 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -317,21 +317,21 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "Claude plan login",
+        "title": "Claude subscription account",
         "where": "Everyone · on mac",
         "owner": "Everyone",
         "holder": "mac",
         "holderName": "mac",
         "setAt": "2026-12-12T13:40:00.000Z",
         "setBy": null,
-        "setLine": "Set 12 Dec 2026 at 14:40 by the install",
+        "setLine": "Set 12 Dec 2026 at 14:40 by setup",
         "usedBy": [
           "General · Sam",
           "General Sam",
           "Recipes",
           "Lisbon trip",
           "Birthday ideas",
-          "the worker recipes-saffron",
+          "worker recipes-saffron",
           "seat 1 of the council Mortgage renewal"
         ],
         "usedLine": "Used in 7 places",
@@ -343,21 +343,21 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "Claude plan login",
+        "title": "Claude subscription account",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
         "holderName": "pi",
         "setAt": "2026-11-22T18:40:00.000Z",
         "setBy": null,
-        "setLine": "Set 22 Nov 2026 at 19:40 by the install",
+        "setLine": "Set 22 Nov 2026 at 19:40 by setup",
         "usedBy": [
           "General · Sam",
           "General Sam",
           "Recipes",
           "Lisbon trip",
           "Birthday ideas",
-          "the worker recipes-saffron",
+          "worker recipes-saffron",
           "seat 1 of the council Mortgage renewal"
         ],
         "usedLine": "Used in 7 places",
@@ -369,14 +369,14 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "ChatGPT plan login",
+        "title": "ChatGPT subscription account",
         "where": "Everyone · on pi",
         "owner": "Everyone",
         "holder": "pi",
         "holderName": "pi",
         "setAt": "2026-11-27T18:40:00.000Z",
         "setBy": null,
-        "setLine": "Set 27 Nov 2026 at 19:40 by the install",
+        "setLine": "Set 27 Nov 2026 at 19:40 by setup",
         "usedBy": [
           "Garden plans",
           "seat 2 of the council Mortgage renewal"
@@ -390,14 +390,14 @@
         "kind": "plan-login",
         "group": "plans",
         "section": "plans",
-        "title": "ChatGPT plan login",
+        "title": "ChatGPT subscription account",
         "where": "Robin · on mac",
         "owner": "Robin",
         "holder": "mac",
         "holderName": "mac",
         "setAt": "2026-12-03T18:40:00.000Z",
         "setBy": null,
-        "setLine": "Set 3 Dec 2026 at 19:40 by the install",
+        "setLine": "Set 3 Dec 2026 at 19:40 by setup",
         "usedBy": [
           "reading-list"
         ],
@@ -425,7 +425,7 @@
           "Piano practice",
           "reading-list",
           "Birthday ideas",
-          "the worker piano-allegro"
+          "worker piano-allegro"
         ],
         "usedLine": "Used in 6 places",
         "controls": [],
@@ -441,7 +441,7 @@
         "kind": "tool-login",
         "group": "tools",
         "section": "tools",
-        "title": "calendar login",
+        "title": "calendar account",
         "where": "Sam · on pi",
         "owner": "Sam",
         "personId": 1,
@@ -457,7 +457,7 @@
           "Garden plans",
           "Tax return 2026",
           "Lisbon trip",
-          "the worker recipes-saffron",
+          "worker recipes-saffron",
           "seat 1 of the council Mortgage renewal",
           "seat 2 of the council Mortgage renewal",
           "seat 3 of the council Mortgage renewal"
@@ -472,8 +472,8 @@
       }
     ],
     "planLogins": {
-      "title": "Whose plan login runs where",
-      "about": "A Claude or ChatGPT plan login, for everyone or for one person, kept on the machines that run it",
+      "title": "Subscription accounts by machine",
+      "about": "Claude or ChatGPT subscription accounts, shared or personal, stored on the machines that use them",
       "items": [
         {
           "id": "login:claude-code:",
@@ -512,7 +512,7 @@
               ]
             },
             "style": "danger",
-            "confirm": "Remove this plan login?"
+            "confirm": "Remove this subscription login?"
           }
         },
         {
@@ -555,13 +555,13 @@
               ]
             },
             "style": "danger",
-            "confirm": "Remove this plan login?"
+            "confirm": "Remove this subscription login?"
           }
         }
       ],
       "add": {
         "id": "plan-login",
-        "title": "Add a plan login",
+        "title": "Add subscription account",
         "inputs": [
           {
             "id": "engine",
@@ -585,7 +585,7 @@
           {
             "id": "person",
             "name": "person",
-            "label": "Whose login",
+            "label": "Used by",
             "kind": "choice",
             "value": [
               ""
@@ -621,7 +621,7 @@
                 "label": "mac"
               }
             ],
-            "help": "None ticked means every machine the household's chats run on"
+            "help": "Leave all unticked to allow every machine used by the household"
           }
         ],
         "submit": {
@@ -654,10 +654,10 @@
         "General Robin",
         "Tax return 2026",
         "Piano practice",
-        "the worker piano-allegro",
+        "worker piano-allegro",
         "seat 3 of the council Mortgage renewal"
       ],
-      "line": "the openrouter key is still used by General · Robin, General Robin, Tax return 2026, Piano practice, the worker piano-allegro and seat 3 of the council Mortgage renewal. They stop working until it is set again.",
+      "line": "the openrouter key is still used by General · Robin, General Robin, Tax return 2026, Piano practice, the worker piano-allegro and seat 3 of the council Mortgage renewal. They will stop working until you set it again.",
       "control": {
         "id": "remove",
         "type": "press",

@@ -95,15 +95,15 @@ flowchart TD
 ## What do Chats and a chat's page show?
 
 - **Chats** lists every chat with its **state** and **what it runs on**. Archived chats show **only under Archived**, with **Reopen**. A deleted chat and a council seat never show. ⚠️ `BD31` ⚠️ `BD26`
-- A chat's state has **one set of words**, the same on the Chats list, a chat's page and in the Mac app: **Cut off**, **Not responding**, **Channel deleted**, **Held until {time}** (or **Held**), **Answering**, **Switching**, **Being reopened**, **Being reconnected**, **Paused**, **Being made**, **Being archived**, **Being deleted**, and for the normal ones **Open** and **Archived**. When several hold, the first in that order shows. A chat whose channel was deleted, open or archived, is in a normal state, never one that needs a person, and never Not responding, since its machine answers nothing for it until it is reconnected; an open one the Board can reconnect still offers **Reconnect**. ✅ `BD70`
+- A chat's state has **one set of words**, the same on the Chats list, a chat's page and in the Mac app: **Disconnected**, **Not responding**, **Channel deleted**, **Paused until {time}** (or **Held**), **Answering**, **Switching**, **Reopening**, **Reconnecting**, **Paused**, **Creating**, **Archiving**, **Deleting**, and for the normal ones **Open** and **Archived**. When several hold, the first in that order shows. A chat whose channel was deleted, open or archived, is in a normal state, never one that needs a person, and never Not responding, since its machine answers nothing for it until it is reconnected; an open one the Board can reconnect still offers **Reconnect**. ✅ `BD70`
 - The Chats table and a chat's page show **the chat's own name**. Names are unique in the household ([`CH54`](204-chats.md)) except the Discord Generals, which are all called **General** ([`CH58`](204-chats.md)); each row shows its person beside the name, so no 2 rows look the same. ✅ `BD33`
 - The **model** shown is the model the chat **really ran on**. ⚠️ `BD29`
 - A chat's page shows its **setup as the chat really runs it**: machine, engine, model, effort, platform, mode, provider, and the **real lists** of permissions and MCP servers its engine starts with. ⚠️ `BD35` ⚠️ `BD36` ⚠️ `BD37`
 - The chat's **mode, pause and status in chat** change on its page. ✅ `BD38`
 - The page shows the chat's **history**, newest first. ✅ `BD40`
-- **When** older messages have moved to the backups ([`X25`](000-everywhere.md)), **Older** shows what is still in the database and ends with one line that says when older history moved to the backups. **Read chat history** links to Backup, where a selected chats copy opens its transcript on request. The picker includes retained copies at earlier destinations and names their destinations. **Show recovery file for this copy** selects the copy for whole restore ([`BK16`](214-backup.md)). Older itself reads only live history. ✅ `BD57`
+- **When** older messages have moved to the backups ([`X25`](000-everywhere.md)), **Older** shows what is still in the database and ends with one line that says when older history moved to the backups. **View chat history** links to Backup, where a selected chats copy opens its transcript on request. The picker includes retained copies at earlier destinations and names their destinations. **Show recovery key for this backup** selects the copy for whole restore ([`BK16`](214-backup.md)). Older itself reads only live history. ✅ `BD57`
 - The page shows the chat's **slowest answers**, each with how long it took, its times and what the Hub said meanwhile, each at its time. ✅ `BD41`
-- A chat's page and **Status** show **each chat's cost** over the spend period, for example this week, from the cost its turns record ([`LG19`](208-logins-and-usage.md)). On a plan it is marked **at API prices**. With no price known it says **"no price recorded"**, never 0. The cost is **shown only** and limits nothing ([`LG17`](208-logins-and-usage.md)). ✅ `BD58`
+- A chat's page and **Status** show **each chat's cost** over the spend period, for example this week, from the cost its turns record ([`LG19`](208-logins-and-usage.md)). On a plan it is marked **at API prices**. With no price known it says **"no cost recorded"**, never 0. The cost is **shown only** and limits nothing ([`LG17`](208-logins-and-usage.md)). ✅ `BD58`
 - **Search messages**, linked from Chats, finds the messages a word or a phrase appears in, in what a person wrote or the chat answered, across every chat: each match with its chat, its person, its time and the words around the match, the newest first, at most 50, saying so when there are more. A match opens its chat's page at that message. It searches what the chats' pages show, so history moved to the backups is not searched, and a search starts nothing ([`BD65`](218-the-board.md)). The API has it as a read at `/api/v1/chats/search?q=` ([`MA24`](223-mac-app.md)). ✅ `BD71`
 
 ## What does the API give a program?
@@ -133,12 +133,12 @@ The API is how the Mac app ([`MA`](223-mac-app.md)) reads and presses. It is add
 
 ## What does Settings show?
 
-- An **Add a person** page asks for the person's **one chat app**, **Discord or Telegram**, then its account ID in a field of its own, and for Discord the server ID in another, each saying how to find it. It then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A **vault** field takes the folder of a vault the person already has on the main machine, used where it is; left empty, the person gets a new vault ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and offers two choices: **use** it as the person's General, or **rename** it general-old and make a new General ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
+- An **Add person** page asks for the person's **one chat app**, **Discord or Telegram**, then its account ID in a field of its own, and for Discord the server ID in another, each saying how to find it. It then sets up their **General** and their **vault** ([`IH26`](200-install-hub.md)). A **vault** field takes the folder of a vault the person already has on the main machine, used where it is; left empty, the person gets a new vault ([`IH26`](200-install-hub.md)). A Discord server another person has is refused. When the server already has a channel named general, Add stops and offers two choices: **use** it as the person's General, or **rename** it general-old and make a new General ([`IH26`](200-install-hub.md)). The person can write to the bot as soon as the step ends. ✅ `BD49`
 - Add a person also has a **name** field, the name to use for the person. Left empty, it is the name their chat app shows, as at the install ([`IH26`](200-install-hub.md)); a name that is not one, as for Rename (`BD60`), is refused before anything is made. When Add stops part way and the app's name is known, the form comes back with its name field filled with that name, or with the name typed. ✅ `BD49`
 - Wherever the Board shows the Discord bot or a person's Discord account, it shows the person's server name in a small line. Add a person accepts the Discord account and its server, and shows the bot's invite link when it has not joined yet ([`IH26`](200-install-hub.md)). ✅ `BD49`
 - An **Update all machines** button updates the Hub on every machine to the **new version** the daily check found, which the Board shows beside it ([`IH35`](200-install-hub.md)). New releases install only after the press; joining installs the household's version as part of the approved join ([`IH36`](200-install-hub.md)). Each machine shows its **progress**, then the **new version** or why it failed, with **Retry** ([`IH29`](200-install-hub.md)). ✅ `BD50`
 - Each person's page in Settings has their **name** with a **Rename** button. Rename changes the name everywhere the Hub wrote it, in one press: the people list the Board and the lines read, the list of people in the shared notes' rules ([`SZ04`](221-shared-zone.md)), the person's card in the shared notes and their vault's person, the card keeping its file and the old name joining its other names ([`SU15`](100-set-up-a-vault.md)), and their Telegram General while it still has the name the Hub gave it ([`CH58`](204-chats.md)). A chat renamed by hand keeps its name. A Discord General keeps the name its channel gives it ([`CH52`](204-chats.md)), General, and the lists that show it with its person show the new name. The person's id, folder, vault, accounts and chats stay the same, and lines already said and messages already sent keep the name they had. The rename of the vault runs as a job of the person's General, as other work on a vault outside a turn does ([`CH17`](204-chats.md)). The line after it names what changed. A part that could not be changed is named with why and what to do: pressing Rename again finishes the vault and the list of people; a card imprnt Core left with the old name is renamed by hand. A name that is empty, more than one line, longer than 100 characters or starting with a dash is refused, and nothing changes. ✅ `BD60`
-- Each **added machine** has a **Retire machine** button ([`IH30`](200-install-hub.md)). An added machine that has not been seen for a while shows **Retire as lost** ([`IH33`](200-install-hub.md)). The main machine has none. ✅ `BD51`
+- Each **added machine** has a **Remove machine** button ([`IH30`](200-install-hub.md)). An added machine that has not been seen for a while shows **Remove lost machine** ([`IH33`](200-install-hub.md)). The main machine has none. ✅ `BD51`
 
 ## What works without the chat's agent?
 
@@ -173,23 +173,23 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Top of Status | Checked {time} · button **Check again** | `BD16` |
-| Check again pressed | Checking. It takes about half a minute. | `BD17` |
+| Check again pressed | Checking. This takes about 30 seconds. | `BD17` |
 | While the check runs | Checking now | `BD17` |
-| The check did not end | The check did not finish. Try again. | `BD17` |
-| Every page | Times are {zone} | `BD10` |
+| The check did not end | Check did not finish. Try again. | `BD17` |
+| Every page | Times in {zone} | `BD10` |
 | A lost message | button **Seen** | `BD23` |
 | A value nothing records | not recorded | `BD35` |
 | A warning's name | {title}: {state}, for example "Chats on mac: set to 4, 2 fit" | `BD21` |
 | A chat's state | Cut off · Not responding · Channel deleted · Held until {time} · Held · Answering · Switching · Being reopened · Being reconnected · Paused · Being made · Being archived · Being deleted · Open · Archived | `BD70` |
-| Search messages | Search messages · Words to find · button **Search** · No message holds {query}. · The newest {n} matches; more words find older ones. | `BD71` |
+| Search messages | Search messages · Words to find · button **Search** · No message holds {query}. · Showing the {n} newest matches. Add more words to narrow your search. | `BD71` |
 | A slow answer took | {n} s · {n} min | `BD41` |
-| Restart while an answer runs, asked first in the app | Restart now? The answer in progress stops and does not carry on. | `BD59` |
-| A setup change to another engine, asked first in the app | Switch engine? The talk is saved and a handover written first. | `BD54` |
-| An added machine's warning | Checked: as of {machine}'s last check, {time} | `BD45` |
-| A page opened before a change | Not saved: someone changed these settings after you opened the page | `BD46` |
+| Restart while an answer runs, asked first in the app | Restart now? Any reply in progress will stop. | `BD59` |
+| A setup change to another engine, asked first in the app | Switch engine? Current history will be saved with a handover note. | `BD54` |
+| An added machine's warning | Last checked on {machine} at {time} | `BD45` |
+| A page opened before a change | Not saved: someone else changed these settings while this page was open | `BD46` |
 | A page opened before a change ✅ | button **Show current values** | `BD56` |
-| Show current values pressed ✅ | Someone saved these settings after you opened the page. What you typed is shown beside each one: copy what you still want, then save | `BD56` |
-| A Board with a copy only | Not saved: settings are changed on the main machine's Board | `BD47` |
+| Show current values pressed ✅ | Someone else updated these settings. Your changes are shown beside each field so you can copy them and save again | `BD56` |
+| A Board with a copy only | Not saved: change settings on the main machine's Board | `BD47` |
 | A person added ✅ | Added {person}. General chat: {chat}. Vault: {path} | `BD49` |
 | A named vault refused ✅ | {path} was not used as the person's vault: {reason}. Nothing was added. | `BD49` [`IH26`](200-install-hub.md) |
 | A person renamed ✅ | {Old} is now called {new}. Changed: {what changed}. | `BD60` |
@@ -205,29 +205,29 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A council ✅ | button **Stop** | `BD53` |
 | A setup changed on the Board ✅ | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `BD54` [`EN15`](207-engines-and-presets.md) |
 | A chat's page, where a rename can apply ✅ | Name · button **Rename** | `BD72` |
-| Rename pressed ✅ | Asked: {chat} does it now, and says so in the chat. | `BD72` |
-| Rename refused ✅ | the refusal lines of [`CH63`](204-chats.md), such as "A chat needs a name with a letter or a number, so {chat} is not renamed." | `BD72` [`CH63`](204-chats.md) |
+| Rename pressed ✅ | Requested. {chat} is working on it and will post an update in chat. | `BD72` |
+| Rename refused ✅ | the refusal lines of [`CH63`](204-chats.md), such as "Chat names must include a letter or number, so {chat} was not renamed." | `BD72` [`CH63`](204-chats.md) |
 | A move ⚠️ | button **Cancel**, while the move can be cancelled | `BD55` |
 | A move cancelled on the Board ⚠️ | the line of a cancelled move ([`MV32`](220-move-a-chat.md)) | `BD55` |
-| Older reaches the end of the database | Older history moved to the backups on {date}. | `BD57` |
+| Older reaches the end of the database | Older activity was archived to backups on {date}. | `BD57` |
 | A chat's cost ✅ | the "Board, a chat's cost" line of [`LG17`](208-logins-and-usage.md) | `BD58` |
 | A chat's page ✅ | buttons **Stop** **Restart** | `BD59` |
-| The Logs page, and the link on the main machine's card | Logs · The newest {n} lines of {log}, as of {time}. | `BD66` |
+| The Logs page, and the link on the main machine's card | Logs · Newest {n} lines of {log} at {time}. | `BD66` |
 | An empty log | This log has no lines yet. | `BD66` |
 | An API press that is not JSON, or an unknown API route ✅ | Not found | `BD63` `BD64` |
-| An API press larger than the Board takes ✅ | Not sent: the press is larger than the Board takes, 1 MiB at most. | `BD64` |
+| An API press larger than the Board takes ✅ | Request too large. The maximum size is 1 MB. | `BD64` |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Board address ⚠️ | The Tailscale address the Board answers on ([`IH20`](200-install-hub.md)). | the main machine's Tailscale address | Hub settings file |
+| Board address ⚠️ | The Tailscale address the Board answers on ([`IH20`](200-install-hub.md)). | main machine's Tailscale address | Hub settings file |
 | Board port ✅ | The port the Board answers on; 8443 is reserved for HTTPS tool sign-ins. | 1337 | Hub settings file |
-| Other Board names | More names the Board answers to, such as the machine's short name. | none: only the address works | Hub settings file |
+| Additional Board names | More names the Board answers to, such as the machine's short name. | none: only the address works | Hub settings file |
 | Time zone | The zone every page shows its times in. One setting for the whole household, see Everywhere. | the main machine's time zone | Board |
-| Time between checks | How often the check runs by itself and refreshes the warnings. | 60 minutes | Board |
-| Check age limit ✅ | How old the last check may be before opening Status starts a new one (`BD44`). | 10 minutes | Board |
-| Dashboards page link | Another Grafana address for the Dashboards page, instead of the Hub's own. | none: the Hub's own Grafana on the main machine | Board |
+| Check interval | How often the check runs by itself and refreshes the warnings. | 60 minutes | Board |
+| Recheck on Status open ✅ | How old the last check may be before opening Status starts a new one (`BD44`). | 10 minutes | Board |
+| Grafana address | Another Grafana address for the Dashboards page, instead of the Hub's own. | none: the Hub's own Grafana on the main machine | Board |
 
 ## Acceptance tests
 
@@ -259,7 +259,7 @@ The build turns each of these into an automated test.
 - "lair" alone in the header → "imprnt lair" (5 Oct)
 - "imprnt lair" → "imprnt Hub", `BD07` (5 Nov)
 - 1 address of the private network → only the Tailscale address and the machine itself, `BD01` [`IH20`](200-install-hub.md) (5 Nov)
-- "Needs you", "Working now", "Quiet" and "Also noted" on Status → warnings only (5 Oct)
+- "Needs attention", "Working now", "Quiet" and "Also noted" on Status → warnings only (5 Oct)
 - Machines gone from Status → a Machines section with health (6 Oct)
 - "Household default" → "Settings (global default)" (5 Oct)
 - "Connections" → "Providers" (6 Oct)

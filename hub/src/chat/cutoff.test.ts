@@ -429,7 +429,7 @@ test("[CT02][CT03] an engine that read the message and ended saying nothing may 
   h.script({ steps: [{ silent: true }] });
   const m = h.discord.say(recipes.place, "111", "Hello?");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the engine stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the agent stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on.");
   h.script({ steps: [{ text: "Hi." }] });
   for (let i = 0; i < 40; i++) await h.run(1);
   expect(prompts(h).length).toBe(1);
@@ -457,7 +457,7 @@ test("[CT18][CT13] an engine that no longer has its conversation is never handed
   expect(await until(h, async () => (await cutQuestions(h)).length === 2 && (await cutQuestions(h))[1].platform_id != null)).toBe(true);
   const q = (await cutQuestions(h))[1];
   const shown = questionPost(h, q.platform_id);
-  expect(shown.text).toBe("Claude Code cannot pick this conversation up yet: its engine does not find the conversation it had. Until it can, neither a new message nor the cut-off work starts. It is tried again every 30 s. Or press Start fresh: Claude Code drops its memory of this conversation, and the cut-off work is not continued.");
+  expect(shown.text).toBe("Claude Code cannot pick this conversation up yet: its conversation could not be found. Until it can, neither a new message nor the cut-off work starts. It is tried again every 30 s. Or press Start fresh: Code drops its memory of this conversation, and the cut-off work is not continued.");
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it", "Start fresh"]);
   // Nothing was handed to the engine, and the message waits; it is looked up again after 30 s, and said once.
   for (let i = 0; i < 35; i++) await h.run(1);
@@ -679,25 +679,25 @@ test("[CT20][CT02] the Board's Status page lists each chat with a cut-off questi
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   const b = await testBoard(h.t);
-  expect((await b.get("/")).text).toContain("Replies that stopped halfway No reply that stopped halfway waits for its person.");
+  expect((await b.get("/")).text).toContain("Interrupted replies No interrupted replies waiting.");
   driven(h, [{ tool: "Edit", input: { file_path: "plan.md" } }]);
   const m = h.discord.say(recipes.place, "111", "Edit the plan");
   expect(await until(h, async () => (await actionsOf(h, m.id)).length === 1)).toBe(true);
   await restart(h);
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
   const page = await b.get("/");
-  expect(page.text).toContain("Replies that stopped halfway Recipes: a reply stopped halfway. Its person decides in the chat whether it carries on. Open");
+  expect(page.text).toContain("Interrupted replies Recipes: a reply stopped partway through and is waiting for a decision in chat. Open");
   expect(page.html).toContain(`<a href="/chats/${recipes.id}">Open</a>`);
   expect((await b.get(`/chats/${recipes.id}`)).status).toBe(200);
   await press(h, "cut-off", "Leave it");
-  expect((await b.get("/")).text).toContain("No reply that stopped halfway waits for its person.");
+  expect((await b.get("/")).text).toContain("No interrupted replies waiting.");
   // Send again after, per machine (CT02): 30 s until changed, whole seconds only.
   await h.sql`insert into machine_reports (machine, at, health) values (${h.t.machine}, ${h.t.clock.now()}, ${{ runner: null, memoryUsedGb: 1, memoryFreeGb: 1, memoryTotalGb: 2, chatsLoaded: null, load: 0, diskUsedGb: 1, diskFreeGb: 1, diskTotalGb: 2, temperature: null }}) on conflict do nothing`;
   const machines = await b.get("/settings/machines");
   expect(machines.html).toMatch(/name="sendAgain"[^>]*value="30"/);
   const version = machines.html.match(/action="\/machines\/slots"[\s\S]*?name="version" value="([^"]+)"/)![1]!;
   const slots = { machine: h.t.machine, version, maxWorking: "5", spare: "1", fewest: "2", margin: "1024", ownLimit: "" };
-  expect((await b.post("/machines/slots", { ...slots, sendAgain: "soon" })).text).toContain("Send again after");
+  expect((await b.post("/machines/slots", { ...slots, sendAgain: "soon" })).text).toContain("Retry after");
   expect((await h.sql`select send_again_after from in_touch where machine = ${h.t.machine}`)[0].send_again_after).toBe(30);
   const saved = await b.post("/machines/slots", { ...slots, sendAgain: "12" });
   expect(saved.html).toMatch(/name="sendAgain"[^>]*value="12"/);
@@ -747,14 +747,14 @@ test("[CT09] one table judges every engine's tool calls the same: each engine's 
 test("[CT09] an engine that ends with its own error after a tool action is a cut-off turn and asks; one that fails before any is a message with no answer; one that dies with no end after only reads asks too", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  h.script({ steps: [{ fail: "the model refused the request" }] });
+  h.script({ steps: [{ fail: "the model rejected the request" }] });
   const refused = h.discord.say(recipes.place, "111", "Hello");
   expect(await until(h, async () => (await h.message(refused.id))?.outcome === "failed")).toBe(true);
-  expect(await until(h, async () => (await said(h, recipes.place)).includes("No answer: the model provider had an error: “the model refused the request”"))).toBe(true);
+  expect(await until(h, async () => (await said(h, recipes.place)).includes("No answer: the model provider returned an error: “the model refused the request”"))).toBe(true);
   h.script({ steps: [{ tool: "Write", input: { file_path: "plan.md" } }, { fail: "overloaded" }] });
   const worked = h.discord.say(recipes.place, "111", "Write the plan");
   expect(await until(h, async () => (await cutQuestions(h))[0]?.platform_id != null)).toBe(true);
-  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the engine stopped unexpectedly. 1 tool action was started before it stopped: a step that may change something: plan.md. Whether it finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.");
+  expect(questionPost(h, (await cutQuestions(h))[0].platform_id).text).toBe("Claude Code stopped part way: the agent stopped unexpectedly. 1 tool action was started before it stopped: a step that may change something: plan.md. Whether it finished is unknown, and none of it was undone. It may have changed files or sent something, so it asks before it carries on.");
   expect((await h.message(worked.id)).outcome).toBe("cut");
   // An engine that dies on its own, its output drained, after only reads: no end, so no complete record.
   h.script({ steps: [{ tool: "Read", input: { file_path: "a.md" } }, { die: true }] });
@@ -984,7 +984,7 @@ test("[CT23][MS11] a compact that passes a carry-on while it waits keeps its ans
 test("[CT01][CT04] an end that is no cut, written before its Hub died, settles after a restart as it would have: a message with no answer, nothing asked, nothing carried on", async () => {
   const { h, mara } = await household({ start: false });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  const t = await turnOf(h, recipes.id, mara.id, "Hello", { boot: "boot-B", pid: null, events: [{ kind: "end", ok: false, error: "the model refused the request" }] });
+  const t = await turnOf(h, recipes.id, mara.id, "Hello", { boot: "boot-B", pid: null, events: [{ kind: "end", ok: false, error: "the model rejected the request" }] });
   await h.sql`update turn_records set ended = 'failed', complete = true where id = ${t.record}`;
   await orphans(cutDeps(h, "boot-B"));
   expect((await h.message((await h.sql`select platform_id from messages where id = ${t.message}`)[0].platform_id)).outcome).toBe("failed");

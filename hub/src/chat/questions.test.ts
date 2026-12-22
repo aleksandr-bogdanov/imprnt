@@ -86,7 +86,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   let q = await shown(h, id);
-  expect(q.text).toBe("Change First post retry from 30 to 60?");
+  expect(q.text).toBe("Change Initial retry delay from 30 to 60?");
   expect(q.buttons).toEqual([{ label: "✅ Approve", id: `q:${id}:1:0` }, { label: "❌ Withdraw", id: `q:${id}:1:1` }]);
   expect(q.raw.components[0].components.map((b: any) => b.style)).toEqual([3, 4]);
   // Nothing runs on the question alone, and no code takes a yes from an open one.
@@ -208,7 +208,7 @@ test("[AP14][AP07] a corrected request edits the same message, never a second on
   expect(retryStart(h)).toBe(30);
   const now = await shown(h, id);
   expect(now.id).toBe(old.id);
-  expect(now.text).toBe("Change First post retry from 30 to 90?");
+  expect(now.text).toBe("Change Initial retry delay from 30 to 90?");
   expect((await h.sql`select snapshot from questions where id = ${id}`)[0].snapshot).toBe("30");
   expect(now.buttons.map((b) => b.id)).toEqual([`q:${id}:2:0`, `q:${id}:2:1`]);
   expect(h.discord.messages.filter((x) => x.author.id === h.discord.bot.id).length).toBe(1);
@@ -271,7 +271,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
-  expect(await shown(h, again)).toMatchObject({ text: "Change First post retry from 45 to 60?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
+  expect(await shown(h, again)).toMatchObject({ text: "Change Initial retry delay from 45 to 60?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
   expect((await h.sql`select snapshot from questions where id = ${again}`)[0].snapshot).toBe("45");
   // Any flow's kind: a note's last commit, as a later flow keeps it. The Hub holds it against the snapshot at the press.
   let commit = "c1";
@@ -321,7 +321,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");
-  expect((await shown(h, second)).text).toStartWith("Not done: Longest post retry changed in the meantime.");
+  expect((await shown(h, second)).text).toStartWith("Not done: Maximum retry delay changed in the meantime.");
   // Nothing is asked in its place by the Hub: the one who asked asks again with what is there now.
   expect(await h.sql`select shows from questions where id > ${second}`).toEqual([]);
 }, SLOW);
@@ -420,7 +420,7 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   const change = h.telegram.say(place, 501, "Retry sooner, please");
   let yes: any;
   for (let i = 0; i < 1500 && !(yes = (await h.sql`select * from questions where id <> ${q.id}`)[0]); i++) { await h.run(1, ["turn"]); await Bun.sleep(10); }
-  expect(yes).toMatchObject({ kind: "setting", shows: "Change First post retry from 30 to 60?", snapshot: "30" });
+  expect(yes).toMatchObject({ kind: "setting", shows: "Change Initial retry delay from 30 to 60?", snapshot: "30" });
   await h.run(1, ["turn"]);
   expect(readSettings(h.t.home.settings).settings.retryStart).toBe(30);
   const asked = await shown(h, Number(yes.id));

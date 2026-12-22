@@ -99,7 +99,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General never reached the agent: it was not downloaded.");
+  expect(String(said(lost.what))).toBe("Missed message: the photo from Mara Lind in General never reached the agent because it was not downloaded.");
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   await h.run(1);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
@@ -351,13 +351,13 @@ test("[VN20][GF18] a photo that came late and a photo a reply answers go through
 
 test("[VN20] an image reader that fails or says nothing fails the turn with a line: the photo never goes bare to a model that cannot see it", async () => {
   const h = await readerHome();
-  h.script({ steps: [{ fail: "the model refused the request" }] });
+  h.script({ steps: [{ fail: "the model rejected the request" }] });
   await h.start();
   const one = h.telegram.say(501, 501, "what is it?", { photo: true });
   await h.run(4);
   expect(engines(h)).toEqual(["codex"]);
   expect((await h.message(String(one.message_id))).outcome).toBe("failed");
-  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider had an error: “the model refused the request”"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider returned an error: “the model refused the request”"]);
   h.script({ steps: [] });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
@@ -374,7 +374,7 @@ test("[VN20] an image reader named that is no setup, or one whose model does not
   expect(engines(h)).toEqual([]);
   expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader nope is not one of the presets"]);
   const b = await testBoard(h.t);
-  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the presets. Until this is fixed, photos in chats whose model cannot see images get no answer");
+  expect((await b.settings()).text).toContain("Invalid: the image reader nope is not one of the presets. Until fixed, chats using text-only models will not reply to photos");
   const id = presetId(blind as never);
   setting(h, { imageReader: id });
   h.telegram.say(501, 501, "and this?", { photo: true });
@@ -519,7 +519,7 @@ test("[VN16][VN18] the download's retry window is watched on the clock: when it 
   await h.run(2);
 }, SLOW);
 
-test("[AM08][X43][LG02][LG16][MS25][VN20] the bare image reader uses the person's login and keeps a held message for retry", async () => {
+test("[AM08][X43][LG02][LG16][MS25][VN20] the bare image reader uses the person's account and keeps a held message for retry", async () => {
   const h = await readerHome();
   const person = (await h.sql`select id from people`)[0].id;
   const login = `person-${person}`;
@@ -535,8 +535,8 @@ test("[AM08][X43][LG02][LG16][MS25][VN20] the bare image reader uses the person'
   await h.run(4);
   expect(engines(h)).toEqual([]);
   expect((await h.message(String(photo.message_id))).outcome).toBeNull();
-  expect((await hubLines(h, "telegram", 501)).join("\n")).toContain("The image reader is waiting");
-  await h.sql`delete from windows where engine = 'codex' and login = ${login}`;
+  expect((await hubLines(h, "telegram", 501)).join("\n")).toContain("The image reader is waiting workers");
+  await h.sql`delete from windows where engine = 'codex' and account = ${login}`;
   await h.run(4);
   expect((h.t.engines.calls()[0]?.config as any).mcp_servers ?? {}).toEqual({});
   expect(h.t.engines.calls()[0]?.env.CODEX_HOME).toBe(engineHome(h.t.home, "codex", login));
@@ -544,7 +544,7 @@ test("[AM08][X43][LG02][LG16][MS25][VN20] the bare image reader uses the person'
   expect((await h.sql`select count(*)::int as n from turns where engine = 'codex'`)[0].n).toBe(1);
 }, SLOW);
 
-test("[SL08][SL17][VN20] a kept chat image reader waits for a shared slot and records its own login", async () => {
+test("[SL08][SL17][VN20] a kept chat image reader waits for a shared slot and records its own account", async () => {
   const { startJob, endJob } = await import("../chat/jobs.ts");
   const h = await readerHome();
   const person = (await h.sql`select id from people`)[0].id;
@@ -607,13 +607,13 @@ test("[LG28][LG40][MS25] a shared-key image reader claims the due retry before t
   const starts = h.t.engines.calls().length;
   expect(starts).toBe(1);
   h.script({ cases: [{ when: "Describe what this photo shows", steps: [{ text: "a fern" }] }], steps: [{ text: "Seen." }] });
-  const [state] = await h.sql`select retry_at from logins where provider = 'key:openai' and login = 'key'`;
+  const [state] = await h.sql`select retry_at from logins where provider = 'key:openai' and account = 'key'`;
   expect(state?.retry_at).toBeTruthy();
   h.t.clock.advance(new Date(state.retry_at).getTime() - h.t.clock.now().getTime() + 1000);
   await h.run(5);
   expect((await h.message(String(photo.message_id))).answer).toBe("Seen.");
   expect(h.t.engines.calls().length).toBe(starts + 2);
-  expect((await h.sql`select state from logins where provider = 'key:openai' and login = 'key'`)[0].state).toBe("works");
+  expect((await h.sql`select state from logins where provider = 'key:openai' and account = 'key'`)[0].state).toBe("works");
 }, SLOW);
 
 test("[VN20] default readers rank available plans as free, weighted prices next, and unpriced models last", async () => {
@@ -660,14 +660,14 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
     const m = await h.message(String(photo.message_id));
     expect({ held: m.held, outcome: m.outcome }).toEqual({ held: "setup", outcome: null });
     const card = await h.card(String(photo.message_id));
-    expect(card?.text).toContain("its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board.");
+    expect(card?.text).toContain("reasoning effort high is not supported by qwen/qwen3-vl. Choose Default (none) on the Board.");
     expect(card?.buttons.some((b) => b.label === "Stop")).toBe(false);
   }
-  for (const place of [501, other.place]) expect((await hubLines(h, "telegram", place)).join("\n")).not.toContain("The image reader is waiting");
+  for (const place of [501, other.place]) expect((await hubLines(h, "telegram", place)).join("\n")).not.toContain("The image reader is waiting workers");
   const warned = await warningsOf(h, "effort-refused");
   // The Board marks the reader's setup with its fix for each chat it holds, as it does a chat's own setup.
-  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board. Your message is kept."));
-  expect((await (await testBoard(h.t)).get("/")).text).toContain("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board.");
+  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board. Your message was saved."));
+  expect((await (await testBoard(h.t)).get("/")).text).toContain("OpenCode qwen/qwen3-vl: reasoning effort high is not supported by qwen/qwen3-vl. Choose Default (none) on the Board.");
   const s = JSON.parse(readFileSync(h.t.home.settings, "utf8"));
   setting(h, { presets: s.presets.map((p: { images?: boolean }) => (p.images ? { ...reader, effort: "default" } : p)) });
   await h.run(10);

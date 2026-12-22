@@ -3,7 +3,7 @@
   "hub": "0.2.0-beta.8",
   "machine": "pi",
   "zone": "Europe/Berlin",
-  "zoneLine": "Times are Europe/Berlin",
+  "zoneLine": "Times in Europe/Berlin",
   "nav": [
     {
       "id": "status",
@@ -70,7 +70,7 @@
     {
       "id": "keys",
       "path": "/settings/keys",
-      "label": "Keys and logins",
+      "label": "Keys and accounts",
       "native": true
     },
     {

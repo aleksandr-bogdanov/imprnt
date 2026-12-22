@@ -170,7 +170,7 @@ for (const cancel of ["value", "registration", "token"] as const) test(`[IH16] c
     services: { ...t.services, register: async part => { registered.push(part); if (cancel === "registration") stop.abort(); } },
     say: (...lines) => said.push(...lines), ask: async q => {
       if (q.includes("main machine of a new household")) return "main";
-      if (cancel === "value" && q.includes("type a setting")) return "Grafana address for people";
+      if (cancel === "value" && q.includes("type a setting")) return "Grafana address";
       if (cancel === "value" && q.includes("new value")) { stop.abort(); return null; }
       if (cancel === "token" && q.includes("which chat apps")) return "discord";
       if (cancel === "token" && q.includes("token")) { stop.abort(); return null; }

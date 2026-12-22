@@ -159,8 +159,8 @@ test("[MS17][MS07] a wait no fact explains says so on the card, and the Board wa
   expect((await warningsOf(h, "unknown-wait")).map((w) => w.what)).toEqual([{ key: "unknownWaitWhat", slots: { chat: "General" } }]);
   expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "General", stamp: { key: "stampAcked" } } }]);
   const status = (await b.get("/")).text;
-  expect(status).toContain("A wait with no known reason: a message in General is waiting and the Hub found no known reason for it.");
-  expect(status).toContain("A late message: a message in General has waited longer than its person's limit for the session to take it.");
+  expect(status).toContain("Stuck message: a message in General is waiting for an unknown reason.");
+  expect(status).toContain("Slow reply: a message in General has waited longer than allowed for the session to take it.");
   // The session takes it, past its limit for started too: the same warning now names that stamp.
   await h.stop();
   const go = join(h.t.root, "go.json");

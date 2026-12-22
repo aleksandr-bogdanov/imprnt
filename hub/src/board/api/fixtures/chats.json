@@ -4,13 +4,13 @@
     "type": "chats",
     "path": "/chats",
     "title": "Chats",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "columns": {
       "chat": "Chat",
       "person": "Person",
-      "state": "State",
-      "runsOn": "Runs on",
+      "state": "Status",
+      "runsOn": "Machine",
       "last": "Last message"
     },
     "people": [
@@ -30,7 +30,7 @@
         "id": "gone:3",
         "title": "Channel deleted:",
         "lines": [
-          "The channel of General was deleted in Discord. Nothing was erased."
+          "The Discord channel for General was deleted. All chat data is safe."
         ],
         "controls": [
           {
@@ -47,7 +47,7 @@
         "id": "gone:10",
         "title": "Channel deleted:",
         "lines": [
-          "The channel of Piano practice was deleted in Discord. Nothing was erased."
+          "The Discord channel for Piano practice was deleted. All chat data is safe."
         ],
         "controls": [
           {
@@ -64,7 +64,7 @@
     "groups": [
       {
         "id": "needs",
-        "title": "Needs a person",
+        "title": "Needs attention",
         "rows": [
           {
             "id": "chat:6",
@@ -74,7 +74,7 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "Cut off",
+              "line": "Disconnected",
               "state": "bad"
             },
             "runsOn": "Codex gpt-5.5",
@@ -94,7 +94,7 @@
             "archived": false,
             "status": {
               "kind": "cutOff",
-              "line": "Cut off",
+              "line": "Disconnected",
               "state": "bad"
             },
             "cost": {
@@ -106,7 +106,7 @@
       },
       {
         "id": "working",
-        "title": "Answering now",
+        "title": "Replying now",
         "rows": [
           {
             "id": "chat:5",
@@ -116,7 +116,7 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "Answering",
+              "line": "Replying",
               "state": "on"
             },
             "runsOn": "Claude Code opus",
@@ -147,7 +147,7 @@
             "archived": false,
             "status": {
               "kind": "answering",
-              "line": "Answering",
+              "line": "Replying",
               "state": "on",
               "since": "2026-12-12T18:38:34.000Z"
             },
@@ -456,7 +456,7 @@
       },
       {
         "id": "changing",
-        "title": "Changing now",
+        "title": "Updating",
         "rows": [
           {
             "id": "chat:13",
@@ -466,7 +466,7 @@
             "platform": "Discord, Home",
             "server": "Home",
             "state": {
-              "line": "Being made",
+              "line": "Creating",
               "state": "idle"
             },
             "runsOn": "Claude Code opus",
@@ -483,7 +483,7 @@
             "archived": false,
             "status": {
               "kind": "making",
-              "line": "Being made",
+              "line": "Creating",
               "state": "idle"
             },
             "cost": {
@@ -655,7 +655,7 @@
         "platform": "Discord, Home",
         "server": "Home",
         "state": {
-          "line": "Answering",
+          "line": "Replying",
           "state": "on"
         },
         "runsOn": "Claude Code opus",
@@ -686,7 +686,7 @@
         "archived": false,
         "status": {
           "kind": "answering",
-          "line": "Answering",
+          "line": "Replying",
           "state": "on",
           "since": "2026-12-12T18:38:34.000Z"
         },
@@ -703,7 +703,7 @@
         "platform": "Discord, Home",
         "server": "Home",
         "state": {
-          "line": "Cut off",
+          "line": "Disconnected",
           "state": "bad"
         },
         "runsOn": "Codex gpt-5.5",
@@ -723,7 +723,7 @@
         "archived": false,
         "status": {
           "kind": "cutOff",
-          "line": "Cut off",
+          "line": "Disconnected",
           "state": "bad"
         },
         "cost": {
@@ -1040,7 +1040,7 @@
         "platform": "Discord, Home",
         "server": "Home",
         "state": {
-          "line": "Being made",
+          "line": "Creating",
           "state": "idle"
         },
         "runsOn": "Claude Code opus",
@@ -1057,7 +1057,7 @@
         "archived": false,
         "status": {
           "kind": "making",
-          "line": "Being made",
+          "line": "Creating",
           "state": "idle"
         },
         "cost": {
