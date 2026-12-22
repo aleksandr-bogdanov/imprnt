@@ -223,7 +223,7 @@ for (const enabled of [true, false]) test(`[IH19][IH37] a healthy Linux refresh 
   expect(code).toBe(0);
   expect(privileged).toEqual([]);
   expect(docker.state().bootEnabled).toBe(enabled);
-  expect(fake.writes).toHaveLength(4);
+  expect(fake.writes).toHaveLength(dashboardFiles().length);
 }, 120_000);
 
 for (const phase of ["readiness", "dashboard", "saved"] as const) test(`[IH16][IH37] interruption during Grafana ${phase} stops further dashboard writes`, async () => {

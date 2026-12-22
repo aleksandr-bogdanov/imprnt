@@ -238,7 +238,7 @@ test("[IH07] every setting has a default, which the install shows and a person m
   const r = t.cli(["install"], "main\nCheck interval\n15\nLog level\nloud\n\n");
   expect(r.code).toBe(0);
   expect(r.out).toContain(line("installSettingsHeader"));
-  for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, "  Check interval: 60. ", `  ${line("settingFreshCheckAfter")}: 10. `, "  Log level: info. ", "  Grafana address: not set. ", `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
+  for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, "  Check interval: 60. ", `  ${line("settingFreshCheckAfter")}: 10. `, "  Log level: info. ", `  ${line("settingDashboards")}: not set. `, `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
     expect(r.out).toContain(row);
   }
   expect(r.out).toContain("install: Check interval is now 15.");

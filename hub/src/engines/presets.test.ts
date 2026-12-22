@@ -554,7 +554,7 @@ for (const engine of ["opencode", "codex"] as const) {
     const form = page.html.match(new RegExp(`<form method="post" action="/chats/${c.id}/setup#change">([\\s\\S]*?)</form>`))![1]!;
     // Submit what a browser selects: the selected option, or the first option when none is selected.
     const fields: Record<string, string> = {};
-    for (const select of form.matchAll(/<select name="([^"]+)">([\s\S]*?)<\/select>/g)) {
+    for (const select of form.matchAll(/<select [^>]*\bname="([^"]+)"[^>]*>([\s\S]*?)<\/select>/g)) {
       const options = [...select[2]!.matchAll(/<option value="([^"]*)"([^>]*)>/g)];
       fields[select[1]!] = textOf((options.find((o) => /\bselected\b/.test(o[2]!)) ?? options[0])![1]!);
     }

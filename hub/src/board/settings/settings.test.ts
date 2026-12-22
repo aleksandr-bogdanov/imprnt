@@ -42,7 +42,12 @@ test("[BD74] Chats and Household hold every setting by subject, each section its
       const rows = g.keys.map((k) => ({ k, adv: ADVANCED_SETTINGS.has(k) }));
       // Basic first, so the advanced ones close each section.
       expect(rows.map((r) => r.adv)).toEqual([...rows.map((r) => r.adv)].sort((a, c) => Number(a) - Number(c)));
-      for (const r of rows) expect(page.html).toContain(`<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`);
+      for (const r of rows) {
+        const row = `<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`;
+        // Every preset here sees images, so nothing asks which one describes a photo.
+        if (r.k === "imageReader") expect(page.html).not.toContain(row);
+        else expect(page.html).toContain(row);
+      }
       expect(page.html).toContain(`<section class="sgrp${rows.every((r) => r.adv) ? " adv-only" : ""}" id="${g.id}">`);
       drawn.push(...g.keys);
     }
