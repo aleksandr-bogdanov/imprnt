@@ -245,7 +245,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "0.00 dollars",
+          "value": "$0.00",
+          "amount": 0.0015365,
+          "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.00",
           "amount": 0.0015365,
           "plan": false
         }
@@ -325,7 +332,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "0.00 dollars",
+          "value": "$0.00",
+          "amount": 0.0015365,
+          "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.00",
           "amount": 0.0015365,
           "plan": false
         }
@@ -409,13 +423,19 @@
         "imprnt",
         "recipes"
       ],
-      "tools": {
-        "id": "tools",
-        "type": "link",
-        "label": "Tool accounts",
-        "path": "/settings/people/2#tools",
-        "browser": false
-      },
+      "serverTools": [
+        {
+          "server": "recipes",
+          "link": {
+            "id": "tool:recipes",
+            "type": "link",
+            "label": "recipes",
+            "path": "/settings/people/2#tool-recipes",
+            "browser": false
+          },
+          "mark": "No key set"
+        }
+      ],
       "personId": 2
     },
     "change": {

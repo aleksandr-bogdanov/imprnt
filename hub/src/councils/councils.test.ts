@@ -848,7 +848,7 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
     return status(h, recipes.place)[n]!.content.split("\n").at(-1);
   };
   await asked(h, recipes.id, mara.id, { seats: [{}, {}] });
-  expect(await costOf(0)).toBe(catalogLine("costAtApi", { amount: catalogLine("councilStatusCost", { cost: "0.50" }) }));
+  expect(await costOf(0)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costAtApi", { amount: "0.50" }) }));
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
   expect(await costOf(1)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costNone") }));
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, output: 1000, from: "2026-01-01" }] });
@@ -857,7 +857,7 @@ test("[CO43] the status message shows the cost so far: at API prices on a plan, 
   expect(await costOf(2)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costNone") }));
   setting(h, { prices: [{ model: "qwen/qwen3-coder", input: 1000, cached: 500, output: 1000, from: "2026-01-01" }] });
   await asked(h, recipes.id, mara.id, { seats: [{ setup: "qwen" }] });
-  expect(await costOf(3)).toBe("Cost so far: 0.02 dollars");
+  expect(await costOf(3)).toBe(catalogLine("councilStatusCost", { cost: catalogLine("costWeek", { amount: "0.02" }) }));
   const [priced] = await h.sql`select cost::float8 as cost from turns where worker is not null order by id desc limit 1`;
   expect(priced.cost).toBe(0.016);
 }, SLOW);

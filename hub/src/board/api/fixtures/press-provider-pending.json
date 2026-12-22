@@ -88,7 +88,7 @@
         "tokens": 83007,
         "cost": 0.494515,
         "plan": true,
-        "line": "2026-12-12: 4 turns, 83,007 tokens, 0.49 dollars at standard API rates"
+        "line": "2026-12-12: 4 turns, 83,007 tokens, $0.49 at standard API rates"
       },
       {
         "day": "2026-12-11",
@@ -96,7 +96,7 @@
         "tokens": 43904,
         "cost": 0.27104,
         "plan": true,
-        "line": "2026-12-11: 4 turns, 43,904 tokens, 0.27 dollars at standard API rates"
+        "line": "2026-12-11: 4 turns, 43,904 tokens, $0.27 at standard API rates"
       },
       {
         "day": "2026-12-10",
@@ -104,7 +104,7 @@
         "tokens": 43307,
         "cost": 0.270175,
         "plan": true,
-        "line": "2026-12-10: 4 turns, 43,307 tokens, 0.27 dollars at standard API rates"
+        "line": "2026-12-10: 4 turns, 43,307 tokens, $0.27 at standard API rates"
       },
       {
         "day": "2026-12-09",
@@ -112,7 +112,7 @@
         "tokens": 33426,
         "cost": 0.20833,
         "plan": true,
-        "line": "2026-12-09: 3 turns, 33,426 tokens, 0.21 dollars at standard API rates"
+        "line": "2026-12-09: 3 turns, 33,426 tokens, $0.21 at standard API rates"
       },
       {
         "day": "2026-12-08",
@@ -120,7 +120,7 @@
         "tokens": 44243,
         "cost": 0.275815,
         "plan": true,
-        "line": "2026-12-08: 4 turns, 44,243 tokens, 0.28 dollars at standard API rates"
+        "line": "2026-12-08: 4 turns, 44,243 tokens, $0.28 at standard API rates"
       },
       {
         "day": "2026-12-07",
@@ -128,7 +128,7 @@
         "tokens": 32958,
         "cost": 0.20551,
         "plan": true,
-        "line": "2026-12-07: 3 turns, 32,958 tokens, 0.21 dollars at standard API rates"
+        "line": "2026-12-07: 3 turns, 32,958 tokens, $0.21 at standard API rates"
       },
       {
         "day": "2026-12-06",
@@ -136,7 +136,7 @@
         "tokens": 32685,
         "cost": 0.203865,
         "plan": true,
-        "line": "2026-12-06: 3 turns, 32,685 tokens, 0.20 dollars at standard API rates"
+        "line": "2026-12-06: 3 turns, 32,685 tokens, $0.20 at standard API rates"
       },
       {
         "day": "2026-12-04",
@@ -144,7 +144,7 @@
         "tokens": 11226,
         "cost": 0.06661,
         "plan": true,
-        "line": "2026-12-04: 1 turns, 11,226 tokens, 0.07 dollars at standard API rates"
+        "line": "2026-12-04: 1 turns, 11,226 tokens, $0.07 at standard API rates"
       },
       {
         "day": "2026-12-03",
@@ -152,7 +152,7 @@
         "tokens": 10808,
         "cost": 0.06356,
         "plan": true,
-        "line": "2026-12-03: 1 turns, 10,808 tokens, 0.06 dollars at standard API rates"
+        "line": "2026-12-03: 1 turns, 10,808 tokens, $0.06 at standard API rates"
       },
       {
         "day": "2026-09-18",
@@ -160,7 +160,7 @@
         "tokens": 10987,
         "cost": 0.065815,
         "plan": true,
-        "line": "2026-09-18: 1 turns, 10,987 tokens, 0.07 dollars at standard API rates"
+        "line": "2026-09-18: 1 turns, 10,987 tokens, $0.07 at standard API rates"
       }
     ],
     "notice": {

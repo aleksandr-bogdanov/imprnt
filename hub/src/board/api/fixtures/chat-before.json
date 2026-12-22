@@ -302,7 +302,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "1.80 dollars at standard API rates",
+          "value": "$1.80 at standard API rates",
+          "amount": 1.79738,
+          "plan": true
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$1.80 at standard API rates",
           "amount": 1.79738,
           "plan": true
         }
@@ -405,7 +412,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "1.80 dollars at standard API rates",
+          "value": "$1.80 at standard API rates",
+          "amount": 1.79738,
+          "plan": true
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$1.80 at standard API rates",
           "amount": 1.79738,
           "plan": true
         }
@@ -465,13 +479,19 @@
         "imprnt",
         "calendar"
       ],
-      "tools": {
-        "id": "tools",
-        "type": "link",
-        "label": "Tool accounts",
-        "path": "/settings/people/1#tools",
-        "browser": false
-      },
+      "serverTools": [
+        {
+          "server": "calendar",
+          "link": {
+            "id": "tool:calendar",
+            "type": "link",
+            "label": "calendar",
+            "path": "/settings/people/1#tool-calendar",
+            "browser": false
+          },
+          "mark": "Signed out"
+        }
+      ],
       "personId": 1
     },
     "change": {

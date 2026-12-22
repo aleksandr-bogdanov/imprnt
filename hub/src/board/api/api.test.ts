@@ -326,7 +326,11 @@ test("[BD69][BD70] beside its lines, the API carries the values behind them, for
   const recipes = (await d.get(`/chats/${row("Recipes").chat}`)).json.page as ChatView;
   expect(recipes.toolbar.map((c) => c.id)).toEqual(["stop", "pause", "compact", "restart"]);
   expect(recipes.toolbar.find((c) => c.id === "restart")).toMatchObject({ confirm: line("chatRestartConfirm") });
-  expect(recipes.overview.facts.map((f) => f.id)).toEqual(["agent", "machine", "platform", "engine", "provider", "ranOn", "cost"]);
+  expect(recipes.overview.facts.map((f) => f.id)).toEqual(["agent", "machine", "platform", "engine", "provider", "ranOn", "cost", "costTotal"]);
+  // Its tool servers that are its person's tools with a login link to that tool; the Hub's and Core's do not (LG38).
+  expect(recipes.overview.servers).toEqual(["hub", "imprnt", "calendar"]);
+  expect(recipes.overview.serverTools).toEqual([{ server: "calendar", link: { id: "tool:calendar", type: "link", label: "calendar", path: `/settings/people/${row("Recipes").personId}#tool-calendar`, browser: false },
+    mark: line("toolRowNotSignedIn") }]);
   expect(recipes.overview.facts[0]).toMatchObject({ label: line("chatKeptLabel"), value: line("stateAnswering"), state: "on" });
   expect(recipes.overview.facts.find((f) => f.id === "cost")).toMatchObject({ plan: true });
   expect(recipes.overview.permissions.length).toBeGreaterThan(0);

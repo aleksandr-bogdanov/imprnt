@@ -250,8 +250,13 @@ export interface ChatView extends ViewBase {
     message: number; at: ISO; tookSeconds: number; stamps: SlowStamps; meanwhile: { at: ISO; text: string }[] }[] };
   /** Its presses in one list: Stop, Resume, Reopen or Reconnect first (style default), then Pause, Compact and Restart (style quiet). */
   toolbar: Control[];
-  /** The facts that are no choice of Settings: its agent's state while it has one (its hint when it was read), machine, platform, engine, provider, the last answer's model where it differs, cost (amount, plan). */
-  overview: { facts: Fact[]; permissions: { tool: string | null; rule: string }[]; servers: string[]; tools?: Link; personId: number };
+  /**
+   * The facts that are no choice of Settings: its agent's state while it has one (its hint when it was read), machine, platform, engine, provider,
+   * the last answer's model where it differs, cost over the Spend period and over its whole life (amount, plan; a link to Grafana's spending
+   * narrowed to the chat while Grafana answers). `serverTools`: the tool servers that are its person's tools with a sign-in or a key, each linking
+   * to that tool's login, with the Board's words for its state when it does not work now ("Signed out", "No key set").
+   */
+  overview: { facts: Fact[]; permissions: { tool: string | null; rule: string }[]; servers: string[]; serverTools: { server: string; link: Link; mark?: string }[]; personId: number };
   /** The setup change asked and not yet applied, as the change form says it. */
   pending?: string;
 }

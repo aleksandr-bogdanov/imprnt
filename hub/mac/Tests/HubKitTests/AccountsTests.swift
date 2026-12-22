@@ -53,6 +53,10 @@ import Testing
     let tools = rows.filter { $0.named(by: "tools:2") }
     #expect(!tools.isEmpty && tools.allSatisfy { $0.section == .tools && $0.personId == 2 })
     #expect(rows.first { $0.section == .tools && $0.state.isEmpty == false } != nil)
+    // One tool of a person's, named by a chat's tool server, signed in or not.
+    let calendar = rows.filter { $0.named(by: AccountEntry.toolSelector(person: 1, tool: "calendar")) }
+    #expect(calendar.count == 1 && calendar[0].section == .tools && calendar[0].personId == 1)
+    #expect(rows.filter { $0.named(by: AccountEntry.toolSelector(person: 2, tool: "calendar")) }.isEmpty)
   }
 
   @Test func provider() throws {

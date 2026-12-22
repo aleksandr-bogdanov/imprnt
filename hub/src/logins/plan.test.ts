@@ -203,11 +203,11 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   expect(h.t.engines.calls().length).toBe(2);
   const status = (await b.get("/")).text;
   expect(status).toContain(`ChatGPT plan ${line("quotaFiveHours", { percent: "40", when: "30 Nov 2026 at 12:00" })} · ${line("quotaWeek", { percent: "12" })}`);
-  expect(status).toContain(`OpenRouter key ${line("quotaSpent", { days: "7", cost: "0.00 dollars" })}`);
+  expect(status).toContain(`OpenRouter key ${line("quotaSpent", { days: "7", cost: "$0.00" })}`);
   expect(status).toContain("General · Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
   const page = (await b.get("/providers/key-openrouter")).text;
-  expect(page).toContain("2026-11-30: 1 turns, 1,500 tokens, 0.00 dollars");
+  expect(page).toContain("2026-11-30: 1 turns, 1,500 tokens, $0.00");
   // Between replies only: while a Codex turn runs, the hour's reading waits for it to end.
   const go = join(h.t.root, "go.json");
   h.script({ codexAt: "2026-11-30T10:00:00.000Z", codexLimits: { primary: { used_percent: 55, window_minutes: 300, resets_at: NOON }, secondary: { used_percent: 20, window_minutes: 10080, resets_at: NOON + 86_400 } }, steps: [{ text: "working" }, { wait: go }] });

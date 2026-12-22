@@ -213,6 +213,13 @@
           "value": "no cost recorded",
           "amount": null,
           "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.02 at standard API rates",
+          "amount": 0.0184475,
+          "plan": true
         }
       ],
       "permissions": {
@@ -270,6 +277,13 @@
           "value": "no cost recorded",
           "amount": null,
           "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.02 at standard API rates",
+          "amount": 0.0184475,
+          "plan": true
         }
       ],
       "permissions": [
@@ -291,13 +305,19 @@
         "imprnt",
         "calendar"
       ],
-      "tools": {
-        "id": "tools",
-        "type": "link",
-        "label": "Tool accounts",
-        "path": "/settings/people/1#tools",
-        "browser": false
-      },
+      "serverTools": [
+        {
+          "server": "calendar",
+          "link": {
+            "id": "tool:calendar",
+            "type": "link",
+            "label": "calendar",
+            "path": "/settings/people/1#tool-calendar",
+            "browser": false
+          },
+          "mark": "Signed out"
+        }
+      ],
       "personId": 1
     },
     "change": {

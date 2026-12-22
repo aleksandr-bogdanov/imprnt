@@ -39,66 +39,121 @@ private struct ChatOverview: View {
       if let rename = view.rename, let input = rename.inputs.first {
         Section { ApplyRow(model: model, form: rename, input: input) }
       }
-      FactsSection(facts: (overview?.facts ?? []).map(fact))
-      if let overview, !overview.permissions.isEmpty || !overview.servers.isEmpty || overview.tools != nil {
+      FactsSection(facts: facts(overview?.facts ?? []))
+      if let overview, !overview.permissions.isEmpty || !overview.servers.isEmpty {
         Section {
           if !overview.permissions.isEmpty { permissions(overview.permissions) }
-          if !overview.servers.isEmpty {
-            LabeledContent {
-              Text(verbatim: overview.servers.joined(separator: ", ")).textSelection(.enabled)
-            } label: {
-              Text(verbatim: Lines.macToolServers)
-            }
-            .contextMenu { CopyButton(text: overview.servers.joined(separator: ", ")) }
-          }
-          if let tools = overview.tools {
-            LabeledContent {
-              // The person's tool logins, selected on Accounts.
-              Button { app.open(tools.path, browser: tools.browser) } label: { Image(systemName: "arrow.forward.circle") }
-                .buttonStyle(.borderless)
-                .help(tools.label)
-            } label: {
-              Text(verbatim: Lines.macToolLogins)
-            }
-          }
+          if !overview.servers.isEmpty { servers(overview) }
         }
       }
     }
     .formStyle(.grouped)
   }
 
-  /// The app words what it has as a value: the cost as an amount, the last answer's model with a tooltip.
+  /// The Overview's facts, with the model its preset runs, which the Board shows only among the setup's, after the
+  /// provider, and when its last message came, after the last reply's model.
+  private func facts(_ list: [Fact]) -> [LabeledFact] {
+    var list = list
+    if let model = view.setup?.facts.first(where: { $0.id == "model" }), let i = list.firstIndex(where: { $0.id == "provider" }) { list.insert(model, at: i + 1) }
+    var out = list.map(fact)
+    let chats: ChatsView? = if case .chats(let v)? = app.page(Place.chats.path!).view { v } else { nil }
+    // In a chat's own window the list may be unread: its newest message loaded says the same.
+    let newest = view.history?.newest == true ? view.history?.messages.map(\.at).max() : nil
+    if let at = chats?.rows.first(where: { $0.chat == view.chat })?.last?.at ?? newest {
+      let after = (list.lastIndex { $0.id == "ranOn" || $0.id == "model" }).map { $0 + 1 } ?? out.count
+      out.insert(LabeledFact(label: Lines.chatsColLast, value: app.formats.time(at), help: app.formats.full(at)), at: after)
+    }
+    return out
+  }
+
+  /// The app words what it has as a value: a cost as an amount, a link to its spending in Grafana where the Board
+  /// gives one; the last answer's model with a tooltip.
   private func fact(_ f: Fact) -> LabeledFact {
     switch f.id {
     case "ranOn": return LabeledFact(label: Lines.macLastAnswer, value: f.value, help: Lines.macLastAnswerHelp)
-    case "cost": return LabeledFact(label: f.label, value: f.amount.map { app.formats.amount($0) } ?? Lines.macNoPrice, help: f.plan == true ? Lines.macCostAtApi : nil)
+    case "cost", "costTotal":
+      let url = f.link.flatMap { $0.browser ? URL(string: $0.path) : nil }
+      return LabeledFact(label: f.label, value: f.amount.map { app.formats.amount($0) } ?? Lines.macNoPrice, help: f.plan == true ? Lines.macCostAtApi : nil,
+                         link: url.map { ($0, f.link?.label ?? "") })
     default: return LabeledFact(label: f.label, value: f.value, help: f.hint)
     }
   }
 
-  /// Its count, which opens the rules in a popover, a row each. Claude's allowed tools are one row; Codex and
-  /// OpenCode name each tool's rule.
+  /// The tool servers as one line; each that is the person's tool with a login is a link to it on Accounts, its state
+  /// beside it while it does not work.
+  private func servers(_ overview: ChatView.Overview) -> some View {
+    var line = AttributedString()
+    for (i, server) in overview.servers.enumerated() {
+      if i > 0 { line += AttributedString(", ") }
+      if let tool = overview.serverTools.first(where: { $0.server == server }) {
+        var name = AttributedString(server)
+        name.link = URL(string: tool.link.path)
+        line += name
+        if let mark = tool.mark { line += AttributedString(" (" + mark + ")") }
+      } else {
+        line += AttributedString(server)
+      }
+    }
+    let plain = String(line.characters)
+    return LabeledContent {
+      Text(line).multilineTextAlignment(.trailing)
+    } label: {
+      Text(verbatim: Lines.macToolServers)
+    }
+    // A tool's link is a Board path, opened in the window: its tool selected on Accounts.
+    .environment(\.openURL, OpenURLAction { url in app.open(url.relativeString); return .handled })
+    .contextMenu { CopyButton(text: plain) }
+  }
+
+  /// Its count, which opens the rules in a popover, a row each.
   private func permissions(_ list: [ChatView.Overview.Permission]) -> some View {
-    let allowed = list.filter { $0.tool == nil }.map(\.rule)
-    let rows = (allowed.isEmpty ? [] : [LabeledFact(label: Lines.macAllowed, value: allowed.joined(separator: ", "))])
-      + list.compactMap { p in p.tool.map { LabeledFact(label: $0, value: p.rule) } }
+    let rules = PermissionRules(list: list)
     return LabeledContent {
       Button { rulesOpen = true } label: { Text(verbatim: Lines.macRulesCount(n: String(list.count))) }
         .buttonStyle(.link)
-        .popover(isPresented: $rulesOpen, arrowEdge: .leading) {
-          // A tool may have more than one rule, so the rows go by their place.
-          Form {
-            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-              LabeledContent { Text(verbatim: row.value).textSelection(.enabled) } label: { Text(verbatim: row.label) }
-            }
-          }
-            .formStyle(.grouped)
-            .frame(width: 420, height: min(480, CGFloat(rows.count) * 44 + 40))
-        }
+        .popover(isPresented: $rulesOpen, arrowEdge: .leading) { rules }
     } label: {
       Text(verbatim: Lines.macPermissions)
     }
-    .contextMenu { CopyButton(text: CopyText.facts(rows.map { ($0.label, $0.value) })) }
+    .contextMenu { CopyButton(text: CopyText.facts(rules.rows.map { ($0.label, $0.value) })) }
+  }
+}
+
+/// A chat's permission rules, a row each: the tools it may use as they are, under Allowed; then each tool's own rule,
+/// as Codex and OpenCode name them. Tall enough for about twenty rows without scrolling, never taller than the screen.
+struct PermissionRules: View {
+  let list: [ChatView.Overview.Permission]
+
+  private var allowed: [String] { list.filter { $0.tool == nil }.map(\.rule) }
+  private var named: [LabeledFact] { list.compactMap { p in p.tool.map { LabeledFact(label: $0, value: p.rule) } } }
+  /// As copied: each rule with what it is.
+  var rows: [LabeledFact] { allowed.map { LabeledFact(label: Lines.macAllowed, value: $0) } + named }
+
+  /// A grouped form's row, a section's header and the form's own margins, as macOS draws them.
+  private static let row: CGFloat = 37, header: CGFloat = 36, margins: CGFloat = 30
+
+  var body: some View {
+    let sections = (allowed.isEmpty ? 0 : 1) + (named.isEmpty ? 0 : 1)
+    let tallest = (NSScreen.main?.visibleFrame.height ?? 800) - 80
+    Form {
+      if !allowed.isEmpty {
+        Section {
+          // A tool may be allowed by more than one rule, so the rows go by their place.
+          ForEach(Array(allowed.enumerated()), id: \.offset) { _, rule in Text(verbatim: rule).textSelection(.enabled) }
+        } header: {
+          Text(verbatim: Lines.macAllowed)
+        }
+      }
+      if !named.isEmpty {
+        Section {
+          ForEach(Array(named.enumerated()), id: \.offset) { _, row in
+            LabeledContent { Text(verbatim: row.value).textSelection(.enabled) } label: { Text(verbatim: row.label) }
+          }
+        }
+      }
+    }
+    .formStyle(.grouped)
+    .frame(width: 420, height: min(tallest, CGFloat(list.count) * Self.row + CGFloat(sections) * Self.header + Self.margins))
   }
 }
 

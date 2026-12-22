@@ -234,7 +234,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "0.03 dollars",
+          "value": "$0.03",
+          "amount": 0.02633024,
+          "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.03",
           "amount": 0.02633024,
           "plan": false
         }
@@ -321,7 +328,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "0.03 dollars",
+          "value": "$0.03",
+          "amount": 0.02633024,
+          "plan": false
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$0.03",
           "amount": 0.02633024,
           "plan": false
         }
@@ -405,13 +419,19 @@
         "imprnt",
         "calendar"
       ],
-      "tools": {
-        "id": "tools",
-        "type": "link",
-        "label": "Tool accounts",
-        "path": "/settings/people/1#tools",
-        "browser": false
-      },
+      "serverTools": [
+        {
+          "server": "calendar",
+          "link": {
+            "id": "tool:calendar",
+            "type": "link",
+            "label": "calendar",
+            "path": "/settings/people/1#tool-calendar",
+            "browser": false
+          },
+          "mark": "Signed out"
+        }
+      ],
       "personId": 1
     },
     "change": {

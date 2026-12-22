@@ -695,11 +695,23 @@ public struct ChatView: Decodable, Sendable, Hashable {
   /// A change asked and not yet carried out, in words.
   public var pending: String?
   public struct Overview: Decodable, Sendable, Hashable {
-    public struct Permission: Decodable, Sendable, Hashable { public var tool: String?; public var rule: String }
-    public var facts: [Fact]; public var permissions: [Permission]; public var servers: [String]; public var tools: BoardLink?; public var personId: Int
+    public struct Permission: Decodable, Sendable, Hashable {
+      public var tool: String?; public var rule: String
+      public init(tool: String?, rule: String) { self.tool = tool; self.rule = rule }
+    }
+    /// A tool server that is the person's tool with a sign-in or a key: its link to that tool's login, and the Board's
+    /// words for its state while it does not work.
+    public struct ServerTool: Decodable, Sendable, Hashable {
+      public var server: String; public var link: BoardLink; public var mark: String?
+      public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        server = c.string("server"); link = try c.decode(BoardLink.self, forKey: AnyKey("link")); mark = c.optional("mark")
+      }
+    }
+    public var facts: [Fact]; public var permissions: [Permission]; public var servers: [String]; public var serverTools: [ServerTool]; public var personId: Int
     public init(from decoder: Decoder) throws {
       let c = try decoder.container(keyedBy: AnyKey.self)
-      facts = c.list("facts"); permissions = c.list("permissions"); servers = c.list("servers"); tools = c.optional("tools"); personId = c.value("personId", 0)
+      facts = c.list("facts"); permissions = c.list("permissions"); servers = c.list("servers"); serverTools = c.list("serverTools"); personId = c.value("personId", 0)
     }
   }
   public init(from decoder: Decoder) throws {

@@ -616,8 +616,12 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const page = pageOf();
     const d = rows.data;
     // The state of the chat's tools that sign in or take a key, beside its MCP list (LG38).
+    if (api.apiCall.getStore()) {
+      const specs = toolsOf(r.agents).filter((s) => s.person === Number(d.chat.person));
+      const toolRows = await read((q) => Promise.all(specs.map((s) => toolRowOf(q, page, home, s)))) ?? [];
+      return json({ type: "page", page: api.chatView({ page, home, programs: deps.programs, agents: r.agents, settings: r.settings, data: d, notice, downloads, tools: toolRows, grafana: up }) }, page);
+    }
     const tools = await read((q) => chatToolsSection(q, page, r, home, Number(d.chat.person))) ?? "";
-    if (api.apiCall.getStore()) return json({ type: "page", page: api.chatView({ page, home, programs: deps.programs, agents: r.agents, settings: r.settings, data: d, notice, downloads, tools: tools !== "" }) }, page);
     // Stop is offered for the same running turns it stops (BD59).
     const view: ChatView = { ...rows.view[0], running: d.running, ...(notice ? { notice } : {}), before: chatSetupSection(page, home, deps.programs, r.agents, r.settings, d) + tools + chatButtons(page, d), after: chatHistory(page, d), head: chatHeadPresses(page, d), ...(downloads ? { downloads } : {}) };
     const at = up;

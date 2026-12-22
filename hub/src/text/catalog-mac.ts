@@ -268,6 +268,11 @@ export const MAC_LINES = {
 
   // The Chats filter's scope (MA24 BD71): the chats themselves, or every chat's messages.
   macScopeMessages: board("Messages"),
+  // The filter's prompt says what the scope picked looks through.
+  macSearchChatsPrompt: board("Search chats"),
+  macSearchMessagesPrompt: board("Search messages in all chats"),
+  // The chat's More menu: the conversation's find bar, as Edit > Find opens it.
+  macFindInChat: board("Find..."),
 
   // Open Quickly (MA14): a chat or a page by a few letters of its name.
   macOpenQuicklyPrompt: board("Jump to a chat, page, or setting"),

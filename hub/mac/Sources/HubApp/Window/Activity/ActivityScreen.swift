@@ -81,8 +81,6 @@ struct ActivityScreen: View {
       .help(Lines.macShowKinds)
       stopButton(selected)
       olderButtons(status: status)
-      Button { app.openInBrowser(Place.activity.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-        .help(Lines.macOpenInBrowser)
     }
   }
 

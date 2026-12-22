@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "a619e037ea32f7aa",
+    "version": "95c294789b0ed0a4",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "timeZone",
@@ -1839,7 +1839,7 @@
               "time"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -1849,7 +1849,7 @@
         "id": "settings:household:permissions",
         "title": "Auto-repair",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -2019,7 +2019,7 @@
               "permissions"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2029,7 +2029,7 @@
         "id": "settings:household:housekeeping",
         "title": "Housekeeping",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "ownMessages",
@@ -2093,7 +2093,7 @@
               "housekeeping"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2103,7 +2103,7 @@
         "id": "settings:household:sync",
         "title": "Vault sync",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "syncInterval",
@@ -2183,7 +2183,7 @@
               "sync"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2193,7 +2193,7 @@
         "id": "settings:household:providers",
         "title": "Providers",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "providerRetry",
@@ -2289,7 +2289,7 @@
               "providers"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2299,7 +2299,7 @@
         "id": "settings:household:checks",
         "title": "Health checks and logs",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "checkEvery",
@@ -2378,7 +2378,7 @@
               "checks"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2388,7 +2388,7 @@
         "id": "settings:household:joining",
         "title": "Machines",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -2452,7 +2452,7 @@
               "joining"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2462,7 +2462,7 @@
         "id": "settings:household:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "a619e037ea32f7aa",
+        "version": "95c294789b0ed0a4",
         "inputs": [
           {
             "id": "grafanaAddress",
@@ -2567,7 +2567,7 @@
               "dashboards"
             ],
             "version": [
-              "a619e037ea32f7aa"
+              "95c294789b0ed0a4"
             ]
           },
           "style": "default"
@@ -2587,7 +2587,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "54414",
+          "value": "57520",
           "hint": "Network port used to reach Board."
         },
         {

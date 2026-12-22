@@ -96,7 +96,7 @@
                   "2"
                 ],
                 "version": [
-                  "a619e037ea32f7aa"
+                  "95c294789b0ed0a4"
                 ],
                 "from": [
                   "status"
@@ -134,7 +134,7 @@
                   "4"
                 ],
                 "version": [
-                  "a619e037ea32f7aa"
+                  "95c294789b0ed0a4"
                 ],
                 "from": [
                   "status"
@@ -286,7 +286,7 @@
                   "daily"
                 ],
                 "attempt": [
-                  "15e5cb15-29bd-4efa-abd3-796f552b7f1d"
+                  "ba9b12cb-0d8f-4498-869b-6550beae7352"
                 ]
               },
               "style": "default",
@@ -402,7 +402,7 @@
     },
     "asks": [
       {
-        "id": "join:b9d00c01-c47c-4922-8c14-c7e4fa08afcf",
+        "id": "join:ba21e99d-29b4-400d-a27b-b9af166ddfbf",
         "title": "studio wants to join",
         "name": "studio",
         "value": "wants to join",
@@ -420,7 +420,7 @@
                 "studio"
               ],
               "request": [
-                "b9d00c01-c47c-4922-8c14-c7e4fa08afcf"
+                "ba21e99d-29b4-400d-a27b-b9af166ddfbf"
               ]
             },
             "style": "primary"
@@ -435,7 +435,7 @@
                 "studio"
               ],
               "request": [
-                "b9d00c01-c47c-4922-8c14-c7e4fa08afcf"
+                "ba21e99d-29b4-400d-a27b-b9af166ddfbf"
               ]
             },
             "style": "danger",
@@ -685,7 +685,7 @@
     },
     "costs": {
       "title": "Cost by chat (7 days)",
-      "total": "0.03 dollars spent, 2.00 dollars at API rates",
+      "total": "$0.03 spent, $2.00 at API rates",
       "about": "Plan chats show equivalent API costs; your plan's price stays fixed.",
       "period": "7 days",
       "spent": 0.02931948,
@@ -693,47 +693,47 @@
       "priced": [
         {
           "id": "cost:5",
-          "title": "Recipes: 1.80 dollars at standard API rates",
+          "title": "Recipes: $1.80 at standard API rates",
           "controls": []
         },
         {
           "id": "cost:1",
-          "title": "General: 0.07 dollars at standard API rates",
+          "title": "General: $0.07 at standard API rates",
           "controls": []
         },
         {
           "id": "cost:2",
-          "title": "General Sam: 0.07 dollars at standard API rates",
+          "title": "General Sam: $0.07 at standard API rates",
           "controls": []
         },
         {
           "id": "cost:6",
-          "title": "Garden plans: 0.05 dollars at standard API rates",
+          "title": "Garden plans: $0.05 at standard API rates",
           "controls": []
         },
         {
           "id": "cost:7",
-          "title": "Tax return 2026: 0.03 dollars",
+          "title": "Tax return 2026: $0.03",
           "controls": []
         },
         {
           "id": "cost:12",
-          "title": "reading-list: 0.02 dollars at standard API rates",
+          "title": "reading-list: $0.02 at standard API rates",
           "controls": []
         },
         {
           "id": "cost:10",
-          "title": "Piano practice: under 0.01 dollars",
+          "title": "Piano practice: under 1 cent",
           "controls": []
         },
         {
           "id": "cost:3",
-          "title": "General: under 0.01 dollars",
+          "title": "General: under 1 cent",
           "controls": []
         },
         {
           "id": "cost:4",
-          "title": "General Robin: under 0.01 dollars",
+          "title": "General Robin: under 1 cent",
           "controls": []
         }
       ],

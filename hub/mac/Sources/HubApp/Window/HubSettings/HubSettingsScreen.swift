@@ -37,12 +37,6 @@ struct HubSettingsScreen: View {
     .searchable(text: $query)
     .navigationTitle(Place.hubSettings.title)
     .navigationSubtitle(readOnly ?? "")
-    .toolbar {
-      ToolbarItemGroup(placement: .primaryAction) {
-        Button { app.openInBrowser(Place.hubSettings.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
-      }
-    }
     // A setting picked in Open Quickly: an advanced one turns the toggle on, once the tabs are read.
     .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
       guard let key = app.setting else { return }

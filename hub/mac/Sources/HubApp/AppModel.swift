@@ -325,8 +325,11 @@ struct Waiting: Identifiable {
     if bare.hasPrefix("/providers/") { account = "provider:" + bare.dropFirst("/providers/".count) }
     if bare.hasPrefix("/settings/people/") {
       let n = Int(bare.dropFirst("/settings/people/".count))
-      // A person's tools are their tool logins on Accounts.
-      if path.hasSuffix("#tools"), let n { place = .accounts; account = "tools:\(n)" } else { person = n }
+      // A person's tools are their tool logins on Accounts, all of them or the one named.
+      if path.hasSuffix("#tools"), let n { place = .accounts; account = "tools:\(n)" }
+      else if let n, let tool = path.range(of: "#tool-").map({ String(path[$0.upperBound...]).removingPercentEncoding ?? "" }) {
+        place = .accounts; account = AccountEntry.toolSelector(person: n, tool: tool)
+      } else { person = n }
     }
     self.place = place
     if let n = Self.chatNumber(bare) { chat = n }

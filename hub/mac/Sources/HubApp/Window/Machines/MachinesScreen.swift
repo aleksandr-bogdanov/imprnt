@@ -58,8 +58,6 @@ struct MachinesScreen: View {
       ToolbarItemGroup(placement: .primaryAction) {
         if let update = view?.update?.control { ToolbarPress(action: update, model: model, source: "update") }
         if let sync = app.statusPresses.first(where: { $0.path != "/check" }) { ToolbarPress(action: sync, model: status, source: "status/" + sync.id) }
-        Button { app.openInBrowser(Place.machines.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .onChange(of: app.machine, initial: true) { follow(machines) }
