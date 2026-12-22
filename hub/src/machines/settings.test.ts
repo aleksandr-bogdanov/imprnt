@@ -9,7 +9,7 @@ afterEach(doneAll);
 
 const SLOW = 180_000;
 
-const older = "Attic has an older copy of the settings";
+const older = "Attic has outdated settings";
 
 test("[IH12] change a setting on the Board: it reaches the added machine by itself, and within a minute no machine shows an older copy", async () => {
   const x = await twoMachines();

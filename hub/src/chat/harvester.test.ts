@@ -375,7 +375,7 @@ test("[HV15][HV22][HV36] the silence stop and the time limit are settings, a cha
   expect(await until(h, () => read(h, chat.place).some((l) => l.startsWith(`The harvest has failed because ${why}. Nothing was saved. The next harvest tries again at `)), 250)).toBe(true);
   expect((await chatNamed(h, "Budget"))!.harvest_failed).toMatchObject({ key: "harvestWhyUnsaved", again: true });
   expect(String(said((await h.sql`select what from warnings where kind = 'harvest-failed'`)[0].what.slots.reason))).toBe(why);
-  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).toContain("The harvest of Budget failed: a save failed and was not redone: Dentist (The note has no tags, or no title: it has no tags)");
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8")).toContain("Harvest failed for Budget: a save failed and was not redone: Dentist (The note has no tags, or no title: it has no tags)");
   // A harvester silent past the silence stop is stopped, and the next harvest tries again.
   setting(h, { harvestSilence: 2 });
   h.script({ cases: [{ when: "Harvest conversation", steps: [start, { hang: true }] }] });

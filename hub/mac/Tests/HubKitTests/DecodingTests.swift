@@ -53,7 +53,7 @@ import Testing
     let all = v.warnings!.act + v.warnings!.info
     #expect(all.allSatisfy { !$0.title.isEmpty })
     let twice = all.first { $0.kind == "message-twice" }!
-    #expect(twice.title.hasPrefix("Message in") && twice.value == "came twice, answered once")
+    #expect(twice.title.hasPrefix("Message in") && twice.value == "received twice, answered once")
     #expect(all.first { $0.kind == "stranger" }?.step != nil)
     #expect(v.asks?.contains { $0.id.hasPrefix("join:") } == true)
     #expect(v.cutOff?.items.first?.name != nil && v.cutOff?.items.first?.value != nil)

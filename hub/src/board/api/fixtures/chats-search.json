@@ -4,7 +4,7 @@
     "type": "chats-search",
     "path": "/chats/search?q=store-cupboard",
     "title": "Search messages",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "query": "store-cupboard",
     "hits": [

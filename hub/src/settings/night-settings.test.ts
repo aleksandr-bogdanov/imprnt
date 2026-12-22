@@ -75,7 +75,7 @@ test("[BD46] installer waits for the Board settings lock and refuses its stale e
   } finally { release(); await boardSave; await installing; }
   expect(readSettings(t.home.settings).settings.freshCheckAfter).toBe(20);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(60);
-  expect(words.join("\n")).toContain("someone changed these settings after you opened the page");
+  expect(words.join("\n")).toContain("someone else changed these settings while this page was open");
 }, 60_000);
 
 
@@ -112,7 +112,7 @@ test("[BD46] voice and Backup saves wait for the settings lock and refuse stale 
       expect(finished).toBe(false);
       expect((await observer`select 1 from pg_stat_activity where wait_event = 'advisory' and query like '%imprnt-hub-settings%'`).length).toBeGreaterThan(0);
     } finally { release(); await held; await saving; }
-    expect(words.join("\n")).toContain("someone changed these settings after you opened the page");
+    expect(words.join("\n")).toContain("someone else changed these settings while this page was open");
     expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
     expect(readSettings(t.home.settings).settings.backupDailyKeep).not.toBe(17);
   }

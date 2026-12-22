@@ -77,7 +77,7 @@ releaseTest("[X25][BK03][BK16][BD57][GF18] old history leaves the live database 
   expect(page.text).toContain("Older history moved to the backups");
   expect(page.html).toContain('href="/backup"');
   const copy = await copyOf(r);
-  expect((await r.board.get(`/backup?copy=${copy}`)).text).toContain("Read chat history");
+  expect((await r.board.get(`/backup?copy=${copy}`)).text).toContain("View chat history");
   const read = await r.board.get(`/backup?copy=${copy}&history=1`);
   expect(read.text).toContain("old <recipe>");
   expect(read.text).toContain("asked to reveal this");

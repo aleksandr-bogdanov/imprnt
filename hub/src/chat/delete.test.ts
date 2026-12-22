@@ -163,7 +163,7 @@ test("[CH23][CH25] a delete erases a Codex chat's rollout files, a reverted and 
   for (const f of mine) expect(existsSync(f)).toBe(false);
   for (const f of theirs) expect(existsSync(f)).toBe(true);
   expect(readFileSync(join(home, "session_index.jsonl"), "utf8")).toBe(JSON.stringify(other) + "\n");
-  expect(await until(h, () => read(h, mara.discord!.place).includes(`Recipes is deleted, except: what Codex keeps of its conversation in its own database at ${join(home, "state_5.sqlite")}, which the Hub does not open.`))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes(`Recipes is deleted, except: its Codex conversation history at ${join(home, "state_5.sqlite")}, which the Hub does not touch.`))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a Codex delete writes no new session index through a link at its name: the file it leads to and the index stay, and the delete says it is not complete", async () => {
@@ -183,7 +183,7 @@ test("[CH23][CH25] a Codex delete writes no new session index through a link at 
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
   expect(readFileSync(outside, "utf8")).toBe("keep\n");
   expect(readFileSync(index, "utf8")).toBe(lines);
-  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.includes(`what its agent saved at ${realpathSync(index)}, which is behind a link`)))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.includes(`files saved by its agent at ${realpathSync(index)}, which is a link`)))).toBe(true);
 }, SLOW);
 
 test("[CH23][CH25] a delete never erases through a link: a session file that is a link and a linked folder are left, and the delete says it is not complete", async () => {
@@ -204,7 +204,7 @@ test("[CH23][CH25] a delete never erases through a link: a session file that is 
   expect(readFileSync(join(outside, "target.jsonl"), "utf8")).toBe("keep\n");
   expect(readFileSync(join(outside, "linked", "soup-session.jsonl"), "utf8")).toBe("keep\n");
   expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("Recipes is deleted, except: ")
-    && l.includes(`what its agent saved at ${join(home, "projects", "-turn", "soup-session.jsonl")}, which is behind a link`) && l.includes(join(home, "projects", "-linked"))
+    && l.includes(`files saved by its agent at ${join(home, "projects", "-turn", "soup-session.jsonl")}, which is a link`) && l.includes(join(home, "projects", "-linked"))
     && l.endsWith(".")))).toBe(true);
 }, SLOW);
 
@@ -237,7 +237,7 @@ test("[CH23][CH25] a delete erases only inside the Hub's home: an engine's folde
   expect(readFileSync(join(outside, "files", "menu.txt"), "utf8")).toBe("keep\n");
   expect(readFileSync(turn, "utf8")).toBe("keep\n");
   expect(await until(h, () => read(h, mara.discord!.place).some((l) => l.startsWith("Recipes is deleted, except: ")
-    && l.includes(`what its agent saved at ${engines}, which is behind a link`) && l.includes(`what it holds at ${files}, which is behind a link`)
+    && l.includes(`files saved by its agent at ${engines}, which is a link`) && l.includes(`what it holds at ${files}, which is behind a link`)
     && l.includes(`what it holds at ${h.t.work}, which is behind a link`)
     && l.endsWith(".")))).toBe(true);
 }, SLOW);
@@ -395,7 +395,7 @@ test("[CH25][CH23] an OpenCode conversation whose deletion command is unavailabl
   await h.sql`update chats set engine = 'opencode', session = 'ses_1', preset = null where id = ${recipes.id}`;
   await request(h.sql, { chat: recipes.id, kind: "delete", person: mara.id, at: h.t.clock.now() });
   expect(await until(h, async () => !(await chatNamed(h, "Recipes")))).toBe(true);
-  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted, except: its OpenCode conversation, which OpenCode keeps in its own database."))).toBe(true);
+  expect(await until(h, () => read(h, mara.discord!.place).includes("Recipes is deleted, except: its OpenCode conversation, stored in OpenCode's own database."))).toBe(true);
 }, SLOW);
 
 test("[CH35][CH36] a delete rewrites no earlier backup copy, and messages the deleted chat sent to other chats stay with the chat that got them", async () => {

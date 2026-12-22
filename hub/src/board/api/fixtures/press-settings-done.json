@@ -4,7 +4,7 @@
     "type": "settings",
     "path": "/settings/chats",
     "title": "Chats",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
     "version": "0124b4c721a1ae49",
@@ -12,7 +12,7 @@
     "groups": [
       {
         "id": "settings:chats:between",
-        "title": "Between messages",
+        "title": "Agent activity",
         "apply": true,
         "version": "0124b4c721a1ae49",
         "inputs": [
@@ -20,21 +20,21 @@
             "id": "keptRunning",
             "name": "keptRunning",
             "key": "keptRunning",
-            "label": "Between messages",
+            "label": "Agent activity",
             "value": [
               "per-message"
             ],
             "default": "per-message",
-            "help": "Faster answers, but each holds memory. General chats always keep running",
+            "help": "Replies faster, using more memory. General chats always stay running",
             "kind": "choice",
             "choices": [
               {
                 "value": "per-message",
-                "label": "Start per message"
+                "label": "Stop after each reply"
               },
               {
                 "value": "kept",
-                "label": "Keep running"
+                "label": "Stay active"
               }
             ]
           }
@@ -68,12 +68,12 @@
             "id": "whileWorking",
             "name": "whileWorking",
             "key": "whileWorking",
-            "label": "While it works",
+            "label": "Progress in chat",
             "value": [
               "card"
             ],
             "default": "card",
-            "help": "Whether a working chat shows the status card or only a reaction.",
+            "help": "Show a full status card or just a reaction while an agent is working.",
             "kind": "choice",
             "choices": [
               {
@@ -82,7 +82,7 @@
               },
               {
                 "value": "reaction",
-                "label": "Reaction only"
+                "label": "Emoji reaction"
               }
             ]
           },
@@ -90,25 +90,25 @@
             "id": "afterAnswer",
             "name": "afterAnswer",
             "key": "afterAnswer",
-            "label": "After the answer",
+            "label": "Status card after reply",
             "value": [
               "keep"
             ],
             "default": "keep",
-            "help": "Whether the card stays whole, shrinks to one line, or goes after the answer",
+            "help": "Keep, shrink, or remove the status card once the reply is sent",
             "kind": "choice",
             "choices": [
               {
                 "value": "keep",
-                "label": "Keep the card"
+                "label": "Keep card"
               },
               {
                 "value": "line",
-                "label": "Shrink to one line"
+                "label": "Collapse to one line"
               },
               {
                 "value": "remove",
-                "label": "Remove it"
+                "label": "Remove card"
               }
             ]
           },
@@ -116,12 +116,12 @@
             "id": "detail",
             "name": "detail",
             "key": "detail",
-            "label": "Card detail",
+            "label": "Status card detail",
             "value": [
               "actions"
             ],
             "default": "actions",
-            "help": "How much of each step the card shows.",
+            "help": "How much detail to show for each step on the status card.",
             "kind": "choice",
             "choices": [
               {
@@ -130,11 +130,11 @@
               },
               {
                 "value": "actions",
-                "label": "Latest step"
+                "label": "Current step"
               },
               {
                 "value": "full",
-                "label": "Latest step in full"
+                "label": "Current step in full"
               },
               {
                 "value": "trail",
@@ -176,34 +176,34 @@
             "id": "compaction",
             "name": "compaction",
             "key": "compaction",
-            "label": "Compacting",
+            "label": "Auto-compact",
             "value": [
               "size 200000"
             ],
             "default": "size 200000",
-            "help": "Shortens a chat's history so it stays quick. Percent is of the context size",
+            "help": "Summarises older messages to keep chats fast, based on context size",
             "kind": "text"
           },
           {
             "id": "oldHistory",
             "name": "oldHistory",
             "key": "oldHistory",
-            "label": "Moving old history",
+            "label": "Archive old activity",
             "value": [],
             "default": "off",
-            "help": "Moves finished history to the backups, keeping the live database small",
+            "help": "Archive finished history to backups to keep the live database small",
             "kind": "switch"
           },
           {
             "id": "chatHistoryDays",
             "name": "chatHistoryDays",
             "key": "chatHistoryDays",
-            "label": "Live history",
+            "label": "Keep recent activity for",
             "value": [
               "90"
             ],
             "default": "90",
-            "help": "Older finished history moves to the backups, while Moving old history is on",
+            "help": "Days before finished chats move to backups when Archive old activity is on",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -231,7 +231,7 @@
       },
       {
         "id": "settings:chats:voice",
-        "title": "Voice notes and photos",
+        "title": "Voice messages and photos",
         "apply": true,
         "version": "0124b4c721a1ae49",
         "inputs": [
@@ -239,12 +239,12 @@
             "id": "recognizer",
             "name": "recognizer",
             "key": "recognizer",
-            "label": "Voice notes to text",
+            "label": "Voice messages",
             "value": [
               "none"
             ],
             "default": "none",
-            "help": "Parakeet is free and stays on the main machine. Deepgram is a paid service",
+            "help": "Parakeet runs free on your main machine. Deepgram is a paid cloud service",
             "kind": "choice",
             "choices": [
               {
@@ -253,11 +253,11 @@
               },
               {
                 "value": "parakeet",
-                "label": "Parakeet, on the main machine"
+                "label": "Parakeet (on main machine)"
               },
               {
                 "value": "deepgram",
-                "label": "Deepgram, paid per use"
+                "label": "Deepgram (paid per use)"
               }
             ]
           },
@@ -265,17 +265,17 @@
             "id": "imageReader",
             "name": "imageReader",
             "key": "imageReader",
-            "label": "Photo reader",
+            "label": "Image reader",
             "value": [
               ""
             ],
             "default": "",
-            "help": "When a chat's own model cannot see images, this preset reads its photos",
+            "help": "Describes photos for chats whose own model cannot see images",
             "kind": "choice",
             "choices": [
               {
                 "value": "",
-                "label": "The cheapest preset that sees images, now Claude Code opus"
+                "label": "Lowest-cost preset with vision (Claude Code opus)"
               },
               {
                 "value": "Claude Code opus",
@@ -291,12 +291,12 @@
             "id": "deleteAfter",
             "name": "deleteAfter",
             "key": "deleteAfter",
-            "label": "Stored files",
+            "label": "Keep media for",
             "value": [
               "0"
             ],
             "default": "0",
-            "help": "Voice notes, their text and received files, from when the chat read them",
+            "help": "Voice messages, transcripts, and received files after the chat reads them",
             "kind": "number",
             "unit": "days",
             "min": 0,
@@ -332,24 +332,24 @@
             "id": "harvestTime",
             "name": "harvestTime",
             "key": "harvestTime",
-            "label": "Harvest time",
+            "label": "Daily harvest time",
             "value": [
               "03:00"
             ],
             "default": "03:00",
-            "help": "When the nightly harvest saves chats' new messages, in the household's zone",
+            "help": "When the nightly harvest saves new messages, in the household's time zone",
             "kind": "text"
           },
           {
             "id": "harvestSilence",
             "name": "harvestSilence",
             "key": "harvestSilence",
-            "label": "Harvest silence stop",
+            "label": "Harvest idle timeout",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Minutes a harvester may stay silent before the Hub stops it as failed",
+            "help": "Stop a harvest if it makes no progress for this long",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -359,12 +359,12 @@
             "id": "harvestLimit",
             "name": "harvestLimit",
             "key": "harvestLimit",
-            "label": "Harvest time limit",
+            "label": "Max harvest duration",
             "value": [
               "45"
             ],
             "default": "60",
-            "help": "Minutes a harvest may run before it is stopped. A chat may set a longer one",
+            "help": "Maximum time a harvest can run unless a chat sets its own limit",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -374,12 +374,12 @@
             "id": "harvestBehind",
             "name": "harvestBehind",
             "key": "harvestBehind",
-            "label": "Harvest behind warning",
+            "label": "Overdue harvest warning",
             "value": [
               "2"
             ],
             "default": "2",
-            "help": "Days a chat's oldest unharvested message may wait before the Board warns.",
+            "help": "Warn on the Board when unharvested messages are older than this.",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -408,7 +408,7 @@
     ],
     "notice": {
       "code": "done",
-      "said": "Saved: Harvest time limit",
+      "said": "Saved: Max harvest duration",
       "stays": false
     }
   }

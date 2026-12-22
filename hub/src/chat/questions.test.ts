@@ -86,7 +86,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   const id = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
   let q = await shown(h, id);
-  expect(q.text).toBe("Change First post retry from 30 to 60?");
+  expect(q.text).toBe("Change Initial retry delay from 30 to 60?");
   expect(q.buttons).toEqual([{ label: "✅ Approve", id: `q:${id}:1:0` }, { label: "❌ Withdraw", id: `q:${id}:1:1` }]);
   expect(q.raw.components[0].components.map((b: any) => b.style)).toEqual([3, 4]);
   // Nothing runs on the question alone, and no code takes a yes from an open one.
@@ -97,7 +97,7 @@ test("[AP01][AP12][AP15][AP13] on Discord a question shows exactly what will be 
   expect(await h.discord.press(q.id, "111", q.buttons[0]!.id)).toMatchObject({ answered: true, response: { type: 7 } });
   await h.run(1);
   q = await shown(h, id);
-  expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 60?");
+  expect(q.text).toBe("**Approved** by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 60?");
   expect(q.buttons).toEqual([]);
   // Only that setting changed.
   expect(readSettings(h.t.home.settings).settings).toEqual({ ...before, retryStart: 60 });
@@ -120,9 +120,9 @@ test("[AP01][AP16] on Telegram, in a private chat and in a group, the same two b
   h.telegram.press(501, Number(a.id), 501, a.buttons[0]!.id);
   h.telegram.press(group.place, Number(b.id), 501, b.buttons[1]!.id);
   await h.run(2);
-  expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange First post retry from 30 to 45?");
+  expect((await shown(h, yes)).text).toBe("Approved by Mara Lind, 2026-11-30 09:00.\nChange Initial retry delay from 30 to 45?");
   expect((await shown(h, yes)).raw.entities).toEqual([{ type: "bold", offset: 0, length: "Approved".length }]);
-  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, no)).text).toBe("Withdrawn by Mara Lind, 2026-11-30 09:00.\nChange Maximum retry delay from 15 to 20?");
   expect((await shown(h, no)).buttons).toEqual([]);
   expect(retryStart(h)).toBe(45);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
@@ -173,7 +173,7 @@ test("[AP05][AP18] a question waits with no time limit unless its flow gives one
   await h.start();
   await h.run(2);
   expect(await stateOf(h, preview)).toBe("expired");
-  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Longest post retry from 15 to 20?");
+  expect((await shown(h, preview)).text).toBe("Expired, so nothing was done.\nChange Maximum retry delay from 15 to 20?");
   expect((await shown(h, preview)).buttons).toEqual([]);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(15);
   // One that expires by itself, with no press, says so too; a late Approve does nothing either.
@@ -208,7 +208,7 @@ test("[AP14][AP07] a corrected request edits the same message, never a second on
   expect(retryStart(h)).toBe(30);
   const now = await shown(h, id);
   expect(now.id).toBe(old.id);
-  expect(now.text).toBe("Change First post retry from 30 to 90?");
+  expect(now.text).toBe("Change Initial retry delay from 30 to 90?");
   expect((await h.sql`select snapshot from questions where id = ${id}`)[0].snapshot).toBe("30");
   expect(now.buttons.map((b) => b.id)).toEqual([`q:${id}:2:0`, `q:${id}:2:1`]);
   expect(h.discord.messages.filter((x) => x.author.id === h.discord.bot.id).length).toBe(1);
@@ -266,12 +266,12 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(q.id, "111", q.buttons[0]!.id);
   await h.run(2);
   expect(retryStart(h)).toBe(45);
-  expect(await shown(h, id)).toMatchObject({ text: "Not done: First post retry changed in the meantime.\nChange First post retry from 30 to 60?", buttons: [] });
+  expect(await shown(h, id)).toMatchObject({ text: "Not done: Initial retry delay changed in the meantime.\nChange Initial retry delay from 30 to 60?", buttons: [] });
   // The one who asked asks again: the new question shows the setting as it is now, and keeps that same value.
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
   await h.run(1);
-  expect(await shown(h, again)).toMatchObject({ text: "Change First post retry from 45 to 60?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
+  expect(await shown(h, again)).toMatchObject({ text: "Change Initial retry delay from 45 to 60?", buttons: [{ label: "✅ Approve" }, { label: "❌ Withdraw" }] });
   expect((await h.sql`select snapshot from questions where id = ${again}`)[0].snapshot).toBe("45");
   // Any flow's kind: a note's last commit, as a later flow keeps it. The Hub holds it against the snapshot at the press.
   let commit = "c1";
@@ -321,7 +321,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");
-  expect((await shown(h, second)).text).toStartWith("Not done: Longest post retry changed in the meantime.");
+  expect((await shown(h, second)).text).toStartWith("Not done: Maximum retry delay changed in the meantime.");
   // Nothing is asked in its place by the Hub: the one who asked asks again with what is there now.
   expect(await h.sql`select shows from questions where id > ${second}`).toEqual([]);
 }, SLOW);
@@ -420,7 +420,7 @@ test("[AP21][AP04] any agent asks with the Hub's Ask tool for the person whose m
   const change = h.telegram.say(place, 501, "Retry sooner, please");
   let yes: any;
   for (let i = 0; i < 1500 && !(yes = (await h.sql`select * from questions where id <> ${q.id}`)[0]); i++) { await h.run(1, ["turn"]); await Bun.sleep(10); }
-  expect(yes).toMatchObject({ kind: "setting", shows: "Change First post retry from 30 to 60?", snapshot: "30" });
+  expect(yes).toMatchObject({ kind: "setting", shows: "Change Initial retry delay from 30 to 60?", snapshot: "30" });
   await h.run(1, ["turn"]);
   expect(readSettings(h.t.home.settings).settings.retryStart).toBe(30);
   const asked = await shown(h, Number(yes.id));

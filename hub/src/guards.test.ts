@@ -158,7 +158,7 @@ test("[X18] every line comes from the Hub's text catalog: its lines keep its rul
     { name: "board/pages.ts", text: 'const c = t(page, "checked", { time: "a while ago" });' },
     { name: "check.ts", text: 'const d = line("badSettingsFile", { reason: `${name}: ${why}` });' },
     { name: "cli.ts", text: 'const e = "words" as Line;' },
-    { name: "install.ts", text: 'log.write("info", "logInstalled", { what: stage ?? "every stage" });' },
+    { name: "install.ts", text: 'log.write("info", "logInstalled", { what: stage ?? "all stages" });' },
     { name: "check.ts", text: 'const f: Said = { key: "factReason", slots: { reason: "it went away" } };' },
     { name: "board/pages.ts", text: 'const g = "<p>Uncatalogued sentence</p>";' },
   ];

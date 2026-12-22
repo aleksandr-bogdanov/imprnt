@@ -44,7 +44,7 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   const key = await failedMerge(h, `vault:${mara.id}`);
   const b = await testBoard(h.t);
   const status = await b.get("/");
-  expect(status.text).toContain("Fix with an agent");
+  expect(status.text).toContain("Fix with agent");
   // Someone presses it on the Board, which has no sign-in.
   await b.post("/fix", { key });
   // The planning agent tries to change something before any yes: a file write and a shell write, both refused.
@@ -60,7 +60,7 @@ test("[SR20][SR21] Fix with an agent: the plan's turn has no tool and changes no
   expect(plan[0]!.stdin).toContain("the car note");
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id)]);
-  expect(qs[0].shows).toContain("Someone pressed Fix with an agent on");
+  expect(qs[0].shows).toContain("Someone pressed Fix with agent on");
   expect(qs[0].shows).toContain("in your notes. I can fix it:");
   expect(qs[0].buttons.map((x: { label: string }) => x.label)).toContain("Yes");
   // Another press while it is asked makes no second fix.
@@ -109,7 +109,7 @@ test("[SR21] a problem in the Hub's own parts goes to everyone, and the first ye
   await planFixes(fixDeps(h));
   const qs = await h.sql`select * from questions where kind = 'fix-agent' order by id`;
   expect(qs.map((q: { person: number }) => Number(q.person))).toEqual([Number(mara.id), Number(sam.id)]);
-  expect(qs[0].shows).toBe("I can fix Today: 2 charts fail after the update to 1.0.0: Point the chart at the new view.");
+  expect(qs[0].shows).toBe("I can fix Today: 2 charts failed after updating to 1.0.0: Point the chart at the new view.");
   for (const [q, p] of [[qs[1], sam], [qs[0], mara]] as const) {
     const o = await decide(ask(h), Number(q.id), 1, 0, Number(p.id), h.t.clock.now());
     if (o.decided) await follow(ask(h), o.row);
@@ -143,7 +143,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   writeFileSync(join(h.t.bin, "sudo"), `#!/bin/sh\nprintf started > '${marker}'\necho "sudo: a password is required" >&2\nexit 1\n`, { mode: 0o755 });
   const b = await testBoard(h.t, { runner: realRunner, platform: "linux" });
   const asked = await b.post("/grafana/docker", {});
-  expect(asked.text).toContain("Run sudo apt-get install --yes docker.io by hand on this machine, then retry.");
+  expect(asked.text).toContain("Run sudo apt-get install --yes docker.io in Terminal on this machine, then try again.");
   expect(existsSync(marker)).toBe(true);
   expect((await h.sql`select 1 from warnings where kind = 'needs-admin'`).length).toBe(1);
   rmSync(join(h.t.bin, "sudo"));
@@ -154,9 +154,9 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   const shown = (await rig.warnings()).filter((w) => w.kind.startsWith("needs-")).map((w) => w.text).sort();
   expect(shown.join(" ")).not.toMatch(/sudo|apt-get|docker.io/);
   expect(shown).toEqual([
-    `${h.t.machine} needs the Docker program, which needs the admin password.`,
-    `The Claude login on ${h.t.machine} has expired. Press Sign in.`,
-    `The disk of ${h.t.machine} is full: 2 GB free, and the Hub needs 5 GB. Free some space on ${h.t.machine}.`,
+    `${h.t.machine} needs the Docker app, which requires an administrator password.`,
+    `The Claude sign-in on ${h.t.machine} has expired. Select Sign in.`,
+    `The disk on ${h.t.machine} is full: 2 GB free, and the Hub needs 5 GB. Free up space on ${h.t.machine}.`,
     `The keychain on ${h.t.machine} is locked. Unlock that Mac.`,
   ]);
   await h.sql`update logins set state = 'works', locked = false`;
@@ -182,7 +182,7 @@ test("[SR16] what only a person can fix says what to do there: Log in for an exp
   const tight = rigOf(r.t, r.sql, { health: freeOf(1.1) });
   r.minutes(61);
   await tight.pass();
-  expect((await tight.warnings()).filter((w) => w.kind === "needs-person").map((w) => w.text)).toEqual([`The disk of ${h.t.machine} is full: 0.9 GB free, and the Hub needs 1 GB. 0.2 GB of it holds vaults the Hub is sending to your other machines, which it removes itself within about 30 minutes. Free some space on ${h.t.machine}.`]);
+  expect((await tight.warnings()).filter((w) => w.kind === "needs-person").map((w) => w.text)).toEqual([`The disk on ${h.t.machine} is full: 0.9 GB free, and the Hub needs 1 GB. 0.2 GB is held by vaults syncing to other machines and will clear in about 30 minutes. Free up space on ${h.t.machine}.`]);
   rmSync(answer);
   // Docker is there now, not running yet.
   symlinkSync("/usr/bin/false", join(h.t.bin, "docker"));

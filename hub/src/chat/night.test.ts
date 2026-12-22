@@ -111,7 +111,7 @@ test("[EN15][EN32][BD35][BD37] a setup change replaces the active fallback and t
   await h.sql`insert into windows (engine, login, name, used, resets_at, read_at) values ('codex', 'household', 'five_hour', 100, ${new Date(h.t.clock.now().getTime() + 3600000)}, ${h.t.clock.now()})`;
   await h.sql`update chats set preset = ${presetId(own)}, fallback = ${presetId(fallback)}, engine = 'codex' where id = ${chat.id}`;
   const board = await testBoard(h.t);
-  expect((await board.get(`/chats/${chat.id}`)).text).toContain("Model gpt-5.4 Model of the last answer");
+  expect((await board.get(`/chats/${chat.id}`)).text).toContain("Model gpt-5.4 Last reply");
   await h.stop();
   const id = await request(h.sql, { chat: chat.id, kind: "change", args: { preset: presetId(fallback), effort: "high" }, at: h.t.clock.now() });
   const { compactions } = await import("./compact.ts");

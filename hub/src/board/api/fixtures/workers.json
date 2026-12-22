@@ -4,7 +4,7 @@
     "type": "workers",
     "path": "/workers",
     "title": "Workers",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "refresh": 20,
     "running": [

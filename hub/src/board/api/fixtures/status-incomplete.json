@@ -4,7 +4,7 @@
     "type": "status",
     "path": "/",
     "title": "Status",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "refresh": 8,
     "complete": false,
     "checked": null,
@@ -31,33 +31,33 @@
       }
     ],
     "warnings": {
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "unread": "Unavailable: Hub database is not responding",
       "act": [],
       "info": []
     },
     "asks": [],
     "cutOff": {
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "unread": "Unavailable: Hub database is not responding",
       "items": []
     },
     "providers": {
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "unread": "Unavailable: Hub database is not responding",
       "items": []
     },
     "machines": {
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "unread": "Unavailable: Hub database is not responding",
       "items": []
     },
     "costs": {
-      "title": "Each chat's cost, 7 days",
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "title": "Cost by chat (7 days)",
+      "unread": "Unavailable: Hub database is not responding",
       "priced": []
     },
     "history": {
-      "unread": "Cannot show this now: the Hub's database is not answering",
+      "unread": "Unavailable: Hub database is not responding",
       "rows": []
     },
-    "foot": "How often steps the Board could not do for you were shown cannot be read now.",
+    "foot": "Could not read the count of manual steps.",
     "gaps": null
   }
 }

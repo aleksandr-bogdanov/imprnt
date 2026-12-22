@@ -171,8 +171,8 @@ test("[LG23] at the notice line each person who uses the plan gets one line and 
   await h.run(2);
   expect((await lines(h, md!.place)).filter((l) => l.includes("Claude plan:"))).toEqual([notice]);
   const [w] = await h.sql`select * from warnings where kind = 'plan-notice'`;
-  expect<string>(said(w.what)).toBe("Claude: the plan window is 94% used.");
-  expect((await b.get("/")).text).toContain("Claude: the plan window is 94% used.");
+  expect<string>(said(w.what)).toBe("Claude: 94% of the subscription limit is used.");
+  expect((await b.get("/")).text).toContain("Claude: 94% of the subscription limit is used.");
 }, SLOW);
 
 test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, between replies, from what Codex wrote in the login's own home, and never by a call; the Status page shows each provider's windows, used, or its spend, its chats and tokens, and its page the usage by day", async () => {
@@ -195,13 +195,13 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   // Not read yet: the reading comes every ChatGPT reading, and no call is made for it.
   expect(await h.sql`select * from windows`).toEqual([]);
   expect(h.t.engines.calls().length).toBe(2);
-  expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet");
+  expect((await b.get("/")).text).toContain("ChatGPT plan no usage data yet");
   await jump(h, 60 * 60);
   expect((await h.sql`select name, used from windows order by name`).map((r: any) => [r.name, Number(r.used)])).toEqual([["five_hour", 40], ["seven_day", 12.4]]);
   expect(h.t.engines.calls().length).toBe(2);
   const status = (await b.get("/")).text;
-  expect(status).toContain("ChatGPT plan 5 hours: 40 percent used, resets 30 Nov 2026 at 12:00 · Week: 12 percent used");
-  expect(status).toContain(`OpenRouter key Spent, 7 days: 0.00 dollars`);
+  expect(status).toContain("ChatGPT plan 5 hours: 40 percent used, resets 30 Nov 2026 at 12:00 · Weekly: 12% used");
+  expect(status).toContain(`OpenRouter key Spent over 7 days: 0.00 dollars`);
   expect(status).toContain("General · Mara Lind: 1,500 tokens");
   expect(status).toContain("keyed: 1,500 tokens");
   const page = (await b.get("/providers/key-openrouter")).text;
@@ -236,10 +236,10 @@ test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, bet
   await jump(h, 60 * 60);
   expect(await five()).toEqual([null]);
   await endJob(h.sql, other!, h.t.clock.now());
-  expect((await b.get("/")).text).toContain("ChatGPT plan no limit over 5 hours · Week: 20 percent used");
+  expect((await b.get("/")).text).toContain("ChatGPT plan no limit over 5 hours · Weekly: 20% used");
   // A reading whose window has reset is no reading, never "no limit".
   await h.sql`update windows set used = 30, absent = false, resets_at = ${new Date(h.t.clock.now().getTime() - 1000)} where name = 'five_hour'`;
-  expect((await b.get("/")).text).toContain("ChatGPT plan no reading yet · Week: 20 percent used");
+  expect((await b.get("/")).text).toContain("ChatGPT plan no usage data yet · Weekly: 20% used");
 }, SLOW);
 
 test("[EN32] a person's fallback setup on another engine: while their plan is used up each of their chats moves to it by an engine change with a handover they see, its talk harvested after, with one line naming the chats; after the reset they move back the same way, with one line; a person with none waits", async () => {
@@ -356,7 +356,7 @@ test("[EN32] each person sets one fallback setup on the Board's Settings page, o
   const { id } = await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
   const page = await b.get(`/settings/people/${id}`);
-  expect(page.text).toContain("When Mara Lind's plan is used up Wait for it to reset");
+  expect(page.text).toContain("When Mara Lind's subscription runs out Wait for reset");
   const version = page.html.match(/name="version" value="([^"]+)"/)![1]!;
   await b.post("/presets/person", { version, person: String(id), preset: "", model: "", machine: "", fallback: presetId(KEYED) });
   expect(readSettings(h.t.home.settings).agents.people[String(id)]).toEqual({ fallback: presetId(KEYED) });
@@ -390,7 +390,7 @@ test("[EN32][EN22] a move back whose handover fails leaves the engine as it was 
   expect((await runUntil(h, m.id, (r) => r.delivered_at !== null)).delivered_at).not.toBeNull();
   expect([...new Set(h.t.engines.calls().map((c) => c.engine))]).toEqual(["opencode"]);
   // The failed move says why, as any engine change does, once: tried again every Retry, it says nothing more (EN22).
-  const refused = "General did not change: the agent wrote no summary: ";
+  const refused = "Could not update General: the agent wrote no summary: ";
   expect((await lines(h, md!.place)).filter((l) => l.startsWith(refused))).toHaveLength(1);
   await jump(h, 6 * 60);
   await h.run(3);
@@ -478,8 +478,8 @@ test("[EN32][EN12] a chat whose fallback is gone from the settings waits and say
   const m = h.discord.say(md!.place, "111", "hello");
   await h.run(8);
   expect((await h.message(m.id)).acked_at).toBeNull();
-  expect((await lines(h, md!.place)).filter((l) => l.includes("is stopped:"))).toEqual([
-    "General is stopped: its preset was removed. Pick another on its Board page.",
+  expect((await lines(h, md!.place)).filter((l) => l.includes("is stopped because"))).toEqual([
+    "General is stopped because its preset was removed. Choose a new preset on the Board.",
   ]);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe("claude-code/sonnet/plan/gone");
   expect(harvester.runs).toEqual([]);

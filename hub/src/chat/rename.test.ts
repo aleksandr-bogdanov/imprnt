@@ -75,7 +75,7 @@ releaseTest("[BD60][CH58][SZ04][SZ20][SU15] Rename writes the new name everywher
   const link = join(h.t.bin, "imprnt");
   rmSync(link);
   writeFileSync(accountCore(h.t.programs), "process.exit(1);\n");
-  expect(await rename(h, sam, "Sam Moss")).toBe("Sam Okafor is now called Sam Moss. Changed: the people list and the shared notes' list of people. Not changed yet: their vault's person and their card (imprnt Core did not change them; press Rename again).");
+  expect(await rename(h, sam, "Sam Moss")).toBe("Renamed Sam Okafor to Sam Moss. Updated: the people list and the shared notes' list of people. Still to update: their vault's person and their card (imprnt Core did not change them; press Rename again).");
   symlinkSync(join(REPO, "src", "cli", "main.ts"), link);
   expect(await rename(h, sam, "Sam Moss")).toBe("Sam Okafor is now called Sam Moss. Changed: their vault's person and their card in the shared notes.");
   expect(JSON.parse(readFileSync(join(vault, ".imprnt/settings.json"), "utf8")).person).toBe("Sam Moss");
@@ -97,8 +97,8 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   // Too long a name: refused in the person's card, what was typed still in the field, and nothing changed.
   const long = "S".repeat(101);
   const refused = await b.post("/people/name", { person: String(sam), name: long });
-  expect((await b.post("/people/name", { person: String(sam), name: "-h" })).text).toContain("Not renamed: a name is one line of at most 100 characters, and does not start with a dash.");
-  expect(refused.text).toContain("Not renamed: a name is one line of at most 100 characters, and does not start with a dash.");
+  expect((await b.post("/people/name", { person: String(sam), name: "-h" })).text).toContain("Could not rename: must be a single line of up to 100 characters, and cannot start with a hyphen.");
+  expect(refused.text).toContain("Could not rename: must be a single line of up to 100 characters, and cannot start with a hyphen.");
   expect(refused.html).toContain(`value="${long}"`);
   expect((await h.sql`select id, name from people order by id`)).toEqual([{ id: mara, name: "Mara Lind" }, { id: sam, name: "Sam Vale" }]);
   expect((await b.post("/people/name", { person: "9999", name: "Kit Moss" })).status).toBe(404);
@@ -106,7 +106,7 @@ test("[BD60] a person's card on Settings renames them; a name that is not one is
   mkdirSync(join(vaultPath(h.t.home, mara), ".git"), { recursive: true });
   writeFileSync(accountCore(h.t.programs), "process.exit(1);\n");
   const part = await b.post("/people/name", { person: String(mara), name: "Mara Vale" });
-  expect(part.text).toContain("Mara Lind is now called Mara Vale. Changed: the people list. Not changed yet: their vault's person and their card (imprnt Core did not change them; press Rename again).");
+  expect(part.text).toContain("Renamed Mara Lind to Mara Vale. Updated: the people list. Still to update: their vault's person and their card (imprnt Core did not change them; press Rename again).");
   // The line stays beside Rename on the person's page.
   expect(part.html).toMatch(/data-land="name"[^>]*><div class="note set-note" role="status">/);
 });

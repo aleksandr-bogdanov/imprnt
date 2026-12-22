@@ -18,7 +18,7 @@ releaseTest("[BD49] Add a person on Settings: their account, their General and t
   // Core from this repo makes the person's vault, as at the install.
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
-  expect((await board.get("/settings/people/new")).text).toContain("Add a person Each person uses one chat app. They get their own General chat and their own vault");
+  expect((await board.get("/settings/people/new")).text).toContain("Add a person Each person uses one chat app and gets their own General chat and vault");
   // Sam has a server of his own, as each Discord person does (IH26).
   const server = h.discord.addServer("Okafor home");
   h.discord.person("222", "Sam Okafor", [], server);

@@ -149,7 +149,7 @@ test("[MS02][X15] a stranger writing to the bot gets no answer and reaches no ch
   const board = (await (await testBoard(h.t)).get("/")).text;
   const alarm = board.indexOf("Night Visitor");
   expect(alarm).toBeGreaterThan(-1);
-  expect(alarm).toBeLessThan(board.indexOf("came twice"));
+  expect(alarm).toBeLessThan(board.indexOf("received twice"));
   // Every person is told, whoever added whom: no admin among them (X15).
   expect((await h.said("discord", mara!.place))).toEqual(["-# **Alarm:** Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
   expect((await h.said("telegram", 502))).toEqual(["Alarm: Someone outside the household wrote to the bot on Discord: Night Visitor. They got no answer."]);
@@ -837,7 +837,7 @@ test("[MS04][CT09] an engine that exits without a completion stamps neither acke
   await h.start();
   const m = h.discord.say(dc!.place, "111", "anything?");
   await h.run(4);
-  expect((await h.said("discord", dc!.place))).toEqual(["Claude Code stopped part way: the engine stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on."]);
+  expect((await h.said("discord", dc!.place))).toEqual(["Claude Code stopped part way: the agent stopped unexpectedly. No tool action was observed before it stopped. That does not prove it changed nothing. It may have changed files or sent something, so it asks before it carries on."]);
   const row = await h.message(m.id);
   expect(stampsOf(row).map((x) => x !== null)).toEqual([true, false, false, false, false]);
   expect(h.t.engines.calls().length).toBe(1);
@@ -968,7 +968,7 @@ test("[MS20][MS22][MS33] a post the platform refuses for its own form is tried n
   expect(await h.said("discord", dc!.place)).toEqual(["compacted", "-# A Hub message could not be posted here."]);
   expect((await h.sql`select tries, refused_at from posts where kind = 'linePostRefused' order by id` as any[]).map((p) => [p.tries, p.refused_at !== null])).toEqual([[0, false], [1, true]]);
   expect(await h.sql`select 1 from posts where delivered_at is null and refused_at is null`).toHaveLength(0);
-  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was refused for its form, so it is not tried again/g)).toHaveLength(2);
+  expect(readFileSync(join(h.t.home.logs, "hub.log"), "utf8").match(/was rejected as invalid and will not be retried/g)).toHaveLength(2);
 }, SLOW);
 
 test("[MS23] the Hub's own lines are small grey lines on Discord, with a bold lead when they matter; on Telegram plain short lines", async () => {
@@ -1026,7 +1026,7 @@ test("[X26] quiet hours and important line types are set per person on the Board
   expect(page).toContain("Sam Okafor");
   expect((await b.post("/people/quiet", { person: String(maraId), quiet: "08:00-09:05" })).text).toContain("Saved");
   expect((await b.post("/people/quiet", { person: String(samId), quiet: "08:00-09:05", important: "lineStranger" })).text).toContain("Saved");
-  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours need a start and an end time");
+  expect((await b.post("/people/quiet", { person: String(samId), quiet: "late" })).text).toContain("quiet hours need a start and end time");
   h.script({ steps: [{ text: "Yes, at ten." }] });
   await h.start();
   // Each person asks in their own chat; Mara also has a stranger alarm and background work.

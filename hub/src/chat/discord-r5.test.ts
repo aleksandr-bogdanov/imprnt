@@ -67,25 +67,25 @@ test("[IH15][X35][X19] a right the server lacks is one warning for the server, n
   const roles = [...h.discord.roles.values()].map(r => [r, r.permissions] as const);
   const take = (bits: bigint) => { for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~bits); };
   take(MANAGE_ROLES);
-  expect(await warnings(h)).toEqual(["The bot lacks Manage Roles in Lind household, so the Hub does not work there."]);
+  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles in Lind household, so the Hub cannot work there."]);
   take(MANAGE_CHANNELS);
-  expect(await warnings(h)).toEqual(["The bot lacks Manage Channels and Manage Roles in Lind household, so the Hub does not work there."]);
+  expect(await warnings(h)).toEqual(["The bot is missing Manage Channels and Manage Roles in Lind household, so the Hub cannot work there."]);
   // Manage Channels alone stops nothing: one warning for the server, which is true there.
   for (const [role, permissions] of roles) role.permissions = String(BigInt(permissions) & ~MANAGE_CHANNELS);
-  expect(await warnings(h)).toEqual(["The bot lacks Manage Channels in Lind household, so it cannot create, move or delete channels there. Existing chats still work."]);
+  expect(await warnings(h)).toEqual(["The bot is missing Manage Channels in Lind household, so it cannot create, move or delete channels there. Existing chats still work."]);
 }, SLOW);
 
 test("[IH15][CH15] an Archive hidden from the bot is warned of as hidden, by View Channel alone", async () => {
   const { h } = await household();
   denyBot(h, h.folders!.archive, VIEW);
-  expect(await warnings(h)).toEqual(["The bot lacks View Channels in Lind household · Archive, so it cannot see that category or make or move channels in it. Existing chats still work."]);
+  expect(await warnings(h)).toEqual(["The bot is missing View Channels in Lind household · Archive, so it cannot see that category or manage channels in it. Existing chats still work."]);
 }, SLOW);
 
 test("[IH15][CH11][CH20][CH53] Manage Roles taken from the bot on Archive alone warns only of that category's own settings; archive, reopen and Reconnect work", async () => {
   const { h, mara } = await household();
   const chat = await h.chat(mara.id, "discord", "Recipes");
   denyBot(h, h.folders!.archive, MANAGE_ROLES);
-  expect(await warnings(h)).toEqual(["The bot lacks Manage Roles in Lind household · Archive, so it cannot change who sees or writes in that category itself. Each chat's channel keeps its own settings, so chats there still work."]);
+  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles in Lind household · Archive, so it cannot change permissions for that category. Existing chats keep their channel settings and still work."]);
   const state = async () => (await chatNamed(h, "Recipes"))?.state;
   await request(h.sql, { chat: chat.id, kind: "archive", at: h.t.clock.now() });
   expect(await until(h, async () => await state() === "archived")).toBe(true);
@@ -240,7 +240,7 @@ test("[CH09][IH15] a server stopped by missing Manage Roles and View Audit Log r
   const { h } = await household();
   setting(h, { channelRead: 5 });
   for (const role of h.discord.roles.values()) role.permissions = String(BigInt(role.permissions) & ~(MANAGE_ROLES | (1n << 7n)));
-  expect(await warnings(h)).toEqual(["The bot lacks Manage Roles and View Audit Log in Lind household, so the Hub does not work there."]);
+  expect(await warnings(h)).toEqual(["The bot is missing Manage Roles and View Audit Log in Lind household, so the Hub cannot work there."]);
   h.discord.channel("Garden", 0, h.folders!.chats, "111");
   await h.run(15);
   expect(h.discord.requests.filter(r => r.path.endsWith("/audit-logs"))).toHaveLength(0);

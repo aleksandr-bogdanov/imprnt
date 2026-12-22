@@ -67,7 +67,7 @@ for (const platform of ["darwin", "linux"] as const) {
     const said: string[] = [];
     expect(await install({ home: t.home, platform, hub, programs: t.programs, machine: t.machine, tailscale: t.tailscale, terminal: () => false,
       services, clock: t.clock, log: t.log, runner: t.runner, say: (...l) => said.push(...l), ask: async () => queue.shift() ?? null })).toBe(platform === "linux" ? 2 : 0);
-    if (platform === "linux") expect(said.join(" ")).toContain("Run sudo apt-get install --yes docker.io by hand");
+    if (platform === "linux") expect(said.join(" ")).toContain("Run sudo apt-get install --yes docker.io in Terminal");
 
     for (const part of PARTS) expect(await services.registered!(part)).toBe(true);
     await services.start("board");

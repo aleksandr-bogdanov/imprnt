@@ -94,7 +94,7 @@ test("[MA10] the app's words are the catalog's: Lines.swift is current, and no S
   expect(files.length).toBeGreaterThan(5);
   expect(files.flatMap((f) => swiftWords(f.slice(MAC.length + 1), readFileSync(f, "utf8")))).toEqual([]);
   // The guard bites on each way words get past the catalog.
-  for (const bad of ['Text("Not saved yet")', 'Button("Quit") {}', '.help("Opens it")', 'let a = "two words"']) expect(swiftWords("x.swift", bad).length).toBeGreaterThan(0);
+  for (const bad of ['Text("Unsaved changes")', 'Button("Quit") {}', '.help("Opens it")', 'let a = "two words"']) expect(swiftWords("x.swift", bad).length).toBeGreaterThan(0);
   for (const good of ["Text(verbatim: Lines.macQuit)", 'Image(systemName: "circle.hexagongrid")', 'Text(verbatim: "\\(a) \\(b)")']) expect(swiftWords("x.swift", good)).toEqual([]);
 });
 

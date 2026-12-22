@@ -36,7 +36,7 @@ test("[IH26][BD49] a Discord server another person has is refused with one line,
   const add = board(h);
   h.discord.person("222", "Sam Okafor");
   const posts = channelPosts(h, h.discord.guild.id);
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: That Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: That Discord server is Mara Lind's already. Each person has their own server, so this account was not added.");
   expect(await generalOf(h, "222")).toBeUndefined();
   expect((await h.sql`select 1 from people where name = 'Sam Okafor'`).length).toBe(0);
   expect(channelPosts(h, h.discord.guild.id)).toBe(posts);
@@ -65,7 +65,7 @@ test("[IH26][CH58][BD49] a channel named general already in the server stops Add
   const old = h.discord.channel("general", 0, topics.id, undefined, server);
   const earlier = [h.discord.say(old.id, "222", "Earlier talk"), h.discord.say(old.id, "999", "Earlier visitor")];
   const posts = channelPosts(h, server);
-  expect(await add(`discord 222 ${server}`)).toBe("Not added: That Discord server already has a channel named general, so nothing was added. Choose below: use it as Sam Okafor's General, or rename it general-old and make a new General");
+  expect(await add(`discord 222 ${server}`)).toBe("Could not add person: That Discord server already has a channel named general, so nothing was added. Choose below: use it as Sam Okafor's General, or rename it general-old and make a new General");
   expect((await h.sql`select 1 from people where name = 'Sam Okafor'`).length).toBe(0);
   expect(await add(`discord 222 ${server} use`)).toStartWith("Added Sam Okafor. General chat: General (Discord). Vault: ");
   const general = (await generalOf(h, "222"))!;
@@ -95,11 +95,11 @@ test("[BD49][IH26] Add a person takes the name typed, else the app's own; a stop
   };
   // Stopped by the channel named general: the form comes back with the name the app shows.
   const stopped = await press(`discord 222 ${server}`, "");
-  expect(stopped.said).toStartWith("Not added: That Discord server already has a channel named general");
+  expect(stopped.said).toStartWith("Could not add person: That Discord server already has a channel named general");
   expect(stopped.name).toBe("Sam Okafor");
   const long = "S".repeat(101);
   const refused = await press(`discord 222 ${server} use`, long);
-  expect([String(refused.said), refused.name]).toEqual(["Not added: a name is one line of at most 100 characters, and does not start with a dash.", long]);
+  expect([String(refused.said), refused.name]).toEqual(["Could not add person: must be a single line of up to 100 characters, and cannot start with a hyphen.", long]);
   expect(await h.sql`select 1 from people where id <> (select min(id) from people)`).toHaveLength(0);
   expect((await press(`discord 222 ${server} use`, " Sam O. ")).said).toStartWith("Added Sam O.. General chat: General (Discord). Vault: ");
   expect((await h.sql`select p.name from people p join accounts a on a.person = p.id where a.account = '222'`)[0].name).toBe("Sam O.");

@@ -181,7 +181,7 @@ The Hub decides **when** a scheduled run starts, shows the lines and the buttons
 - Each proposal follows [`AP20`](212-approve.md), with its **Yes** and **No**. 🔲 `VU24`
 - The small fixes of one run share **one line**, with **Undo** for each and **Undo all**. Each change a person approved gets its own line with **Undo** ([`X32`](000-everywhere.md)). The Undo of a share follows [`SZ17`](221-shared-zone.md). 🔲 `VU28`
 - A run tidies the person's **own notes**, and the **zone** with only one run on it at a time, with the **same three checks**: duplicates, notes too long and summaries too long. A change to a shared note shows to **every person**, with Undo. Notes with the same title in the zone and in the person's own notes are a duplicate too (`VU12`). 🔲 `VU31`
-- A vault warning's **Fix with an agent** is the agent turn of [`SR21`](215-self-repair.md), never a Vault Maintenance run. ✅ `VU32`
+- A vault warning's **Fix with agent** is the agent turn of [`SR21`](215-self-repair.md), never a Vault Maintenance run. ✅ `VU32`
 - The **Vault Maintenance model** is set for each person, and starts as the person's harvest model ([`HV`](104-harvest.md)). Vault Maintenance works on the household's default model ([`X13`](000-everywhere.md)), because code checks every change a model proposes. 🔲 `VU33`
 
 Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-everywhere.md)).

@@ -4,7 +4,7 @@
     "type": "settings",
     "path": "/settings/advanced",
     "title": "Advanced",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "advanced",
     "version": "d910f8fe450b116f",
@@ -12,7 +12,7 @@
     "groups": [
       {
         "id": "settings:advanced:checks",
-        "title": "Health check and logs",
+        "title": "Health checks and logs",
         "apply": true,
         "version": "d910f8fe450b116f",
         "inputs": [
@@ -20,12 +20,12 @@
             "id": "checkEvery",
             "name": "checkEvery",
             "key": "checkEvery",
-            "label": "Time between checks",
+            "label": "Check interval",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "The check refreshes the warnings on Status",
+            "help": "How often to refresh warnings on the Status page",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -35,12 +35,12 @@
             "id": "freshCheckAfter",
             "name": "freshCheckAfter",
             "key": "freshCheckAfter",
-            "label": "Check age limit",
+            "label": "Recheck on Status open",
             "value": [
               "10"
             ],
             "default": "10",
-            "help": "Opening Status runs a new check when the last is older",
+            "help": "Run a new check when opening Status if the last one is older than this",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -50,12 +50,12 @@
             "id": "logLevel",
             "name": "logLevel",
             "key": "logLevel",
-            "label": "Log detail",
+            "label": "Log level",
             "value": [
               "info"
             ],
             "default": "info",
-            "help": "How much the logs and the Board's history keep",
+            "help": "How much detail to keep in logs and Board history",
             "kind": "choice",
             "choices": [
               {
@@ -106,12 +106,12 @@
             "id": "editPace",
             "name": "editPace",
             "key": "editPace",
-            "label": "Card update gap",
+            "label": "Status card update delay",
             "value": [
               "10"
             ],
             "default": "10",
-            "help": "The least time between two routine updates of a status card",
+            "help": "Minimum time between routine status card updates",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -121,12 +121,12 @@
             "id": "idleTime",
             "name": "idleTime",
             "key": "idleTime",
-            "label": "Idle notice after",
+            "label": "Show idle time after",
             "value": [
               "2"
             ],
             "default": "2",
-            "help": "With no new step this long, the card says when the last one came",
+            "help": "Show when the last step finished if no new step starts within this time",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -162,12 +162,12 @@
             "id": "historyHours",
             "name": "historyHours",
             "key": "historyHours",
-            "label": "Fresh start hours",
+            "label": "Fresh start history",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "Hours of history a chat reads when it starts fresh",
+            "help": "Hours of recent messages loaded when a chat starts fresh",
             "kind": "number",
             "unit": "hours",
             "min": 0,
@@ -177,12 +177,12 @@
             "id": "historyMessages",
             "name": "historyMessages",
             "key": "historyMessages",
-            "label": "Fresh start messages",
+            "label": "Minimum fresh start messages",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "The fewest messages it reads, however old",
+            "help": "Minimum number of recent messages loaded, regardless of age",
             "kind": "number",
             "unit": "messages",
             "min": 0,
@@ -192,12 +192,12 @@
             "id": "historySize",
             "name": "historySize",
             "key": "historySize",
-            "label": "Fresh start size",
+            "label": "Fresh start context limit",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "The most it reads, in percent of the context size, newest first",
+            "help": "Maximum context percentage used for recent messages, newest first",
             "kind": "number",
             "unit": "percent",
             "min": 1,
@@ -207,12 +207,12 @@
             "id": "suggestShare",
             "name": "suggestShare",
             "key": "suggestShare",
-            "label": "Compact suggestion",
+            "label": "Suggest compacting at",
             "value": [
               "50"
             ],
             "default": "50",
-            "help": "Percent of the context a chat fills before it suggests compacting, once",
+            "help": "Context percentage used before a chat offers to summarise history",
             "kind": "number",
             "unit": "percent",
             "min": 1,
@@ -222,12 +222,12 @@
             "id": "deletePreviewTime",
             "name": "deletePreviewTime",
             "key": "deletePreviewTime",
-            "label": "Delete preview life",
+            "label": "Delete preview expiry",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "How long a delete preview works before it expires and erases nothing.",
+            "help": "How long a delete preview stays valid before expiring without deleting.",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -255,7 +255,7 @@
       },
       {
         "id": "settings:advanced:voice",
-        "title": "Voice notes",
+        "title": "Voice messages",
         "apply": true,
         "version": "d910f8fe450b116f",
         "inputs": [
@@ -263,25 +263,25 @@
             "id": "recognizerModel",
             "name": "recognizerModel",
             "key": "recognizerModel",
-            "label": "Voice model",
+            "label": "Transcription model",
             "value": [
               ""
             ],
             "default": "",
-            "help": "Leave empty for the service's own default",
+            "help": "Leave blank to use the service default",
             "kind": "text",
-            "placeholder": "Its own default"
+            "placeholder": "Default"
           },
           {
             "id": "pieceLength",
             "name": "pieceLength",
             "key": "pieceLength",
-            "label": "Voice note piece length",
+            "label": "Transcription chunk length",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "Long notes are written out in pieces this long. 0 sends the whole note",
+            "help": "Splits long replies into parts of this size, or sends whole if zero",
             "kind": "number",
             "unit": "seconds",
             "min": 0,
@@ -291,12 +291,12 @@
             "id": "retryWait",
             "name": "retryWait",
             "key": "retryWait",
-            "label": "Voice note retry wait",
+            "label": "Media retry interval",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Wait before a failed voice note or download is tried again",
+            "help": "How long to wait before retrying a failed voice message or download",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -306,12 +306,12 @@
             "id": "retryWindow",
             "name": "retryWindow",
             "key": "retryWindow",
-            "label": "Voice note retry notice",
+            "label": "Media delay alert",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "After this, the person is told once that a note or file is still missing",
+            "help": "Wait time before alerting someone once about a missing note or file",
             "kind": "number",
             "unit": "hours",
             "min": 1,
@@ -347,12 +347,12 @@
             "id": "fileWait",
             "name": "fileWait",
             "key": "fileWait",
-            "label": "Wait for files",
+            "label": "Attachment wait time",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "A message goes on without files that take longer",
+            "help": "Messages carry on without files that take longer",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -362,12 +362,12 @@
             "id": "fastRead",
             "name": "fastRead",
             "key": "fastRead",
-            "label": "Active chat interval",
+            "label": "Active chat check",
             "value": [
               "1"
             ],
             "default": "1",
-            "help": "How often a Discord chat with a recent message is read.",
+            "help": "How often to check active Discord chats for new messages.",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -377,12 +377,12 @@
             "id": "recentFor",
             "name": "recentFor",
             "key": "recentFor",
-            "label": "Active chat window",
+            "label": "Active chat duration",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "How long after its last message a Discord chat counts as active",
+            "help": "How long a Discord chat stays active after its last message",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -392,12 +392,12 @@
             "id": "slowRead",
             "name": "slowRead",
             "key": "slowRead",
-            "label": "Quiet chat interval",
+            "label": "Quiet chat check",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "How often every other Discord chat is read.",
+            "help": "How often to check inactive Discord chats for new messages.",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -407,12 +407,12 @@
             "id": "channelRead",
             "name": "channelRead",
             "key": "channelRead",
-            "label": "Channel list interval",
+            "label": "Channel sync interval",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "How often the Hub looks for Discord channels changed by hand",
+            "help": "How often to check Discord for manually changed channels",
             "kind": "number",
             "unit": "seconds",
             "min": 5,
@@ -422,12 +422,12 @@
             "id": "retryStart",
             "name": "retryStart",
             "key": "retryStart",
-            "label": "First post retry",
+            "label": "Initial retry delay",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "Wait after a post fails the first time",
+            "help": "How long to wait before retrying a failed post",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -437,12 +437,12 @@
             "id": "retryMost",
             "name": "retryMost",
             "key": "retryMost",
-            "label": "Longest post retry",
+            "label": "Maximum retry delay",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "The longest wait between two tries of a post",
+            "help": "Maximum wait time between retries for a failed post",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -452,14 +452,14 @@
             "id": "triesBeforeTelling",
             "name": "triesBeforeTelling",
             "key": "triesBeforeTelling",
-            "label": "Tries before telling",
+            "label": "Retries before notice",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Failed tries of a post before the person is told",
+            "help": "Failed delivery attempts before alerting the person",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 1,
             "max": 100
           }
@@ -485,7 +485,7 @@
       },
       {
         "id": "settings:advanced:cutoff",
-        "title": "Cut-off answers",
+        "title": "Incomplete replies",
         "apply": true,
         "version": "d910f8fe450b116f",
         "inputs": [
@@ -493,14 +493,14 @@
             "id": "carryOnInARow",
             "name": "carryOnInARow",
             "key": "carryOnInARow",
-            "label": "Automatic carry-ons",
+            "label": "Auto-continue limit",
             "value": [
               "1"
             ],
             "default": "1",
-            "help": "Times in a row a cut-off answer carries on before the chat asks the person",
+            "help": "Times a cut-off reply continues automatically before asking",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 0,
             "max": 10
           },
@@ -508,12 +508,12 @@
             "id": "lookAgainEvery",
             "name": "lookAgainEvery",
             "key": "lookAgainEvery",
-            "label": "Unclear answer check",
+            "label": "Recheck interval",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "How often the Hub looks again at an answer whose end is not known",
+            "help": "How often the Hub checks on a reply that has not finished",
             "kind": "number",
             "unit": "seconds",
             "min": 1,
@@ -549,12 +549,12 @@
             "id": "providerRetry",
             "name": "providerRetry",
             "key": "providerRetry",
-            "label": "Provider retry wait",
+            "label": "Retry interval",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Wait before a refused login or failing provider is tried again",
+            "help": "How long to wait before retrying a rejected login or failing provider",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -564,14 +564,14 @@
             "id": "failuresBeforeTelling",
             "name": "failuresBeforeTelling",
             "key": "failuresBeforeTelling",
-            "label": "Failures before telling",
+            "label": "Alert after failures",
             "value": [
               "2"
             ],
             "default": "2",
-            "help": "Provider failures in a row before people are told",
+            "help": "Consecutive provider failures before alerting the household",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 1,
             "max": 100
           },
@@ -579,12 +579,12 @@
             "id": "loginLinkLife",
             "name": "loginLinkLife",
             "key": "loginLinkLife",
-            "label": "Sign-in link life",
+            "label": "Sign-in link expiry",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "How long a sign-in link and its code work",
+            "help": "How long a sign-in link and code remain valid",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -594,12 +594,12 @@
             "id": "chatgptReading",
             "name": "chatgptReading",
             "key": "chatgptReading",
-            "label": "ChatGPT plan check",
+            "label": "ChatGPT subscription check",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "How often the Hub reads how much of the ChatGPT plan is used",
+            "help": "How often to check ChatGPT subscription usage",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -609,12 +609,12 @@
             "id": "creditRetry",
             "name": "creditRetry",
             "key": "creditRetry",
-            "label": "Out-of-credit retry",
+            "label": "Credit recheck interval",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "How often a key with no credit left is tried again",
+            "help": "How often to retry an API key that ran out of credit",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -650,12 +650,12 @@
             "id": "failedHelperDays",
             "name": "failedHelperDays",
             "key": "failedHelperDays",
-            "label": "Failed worker files kept",
+            "label": "Keep failed worker logs for",
             "value": [
               "7"
             ],
             "default": "7",
-            "help": "Days a failed or stopped worker's folder is kept",
+            "help": "Days to keep the folder of a failed or stopped worker",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -665,12 +665,12 @@
             "id": "quietLine",
             "name": "quietLine",
             "key": "quietLine",
-            "label": "Silent worker notice",
+            "label": "Quiet worker alert",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "A worker silent this long gets one line in its chat. Nothing stops",
+            "help": "Posts a status note in chat if a worker is silent this long",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -680,12 +680,12 @@
             "id": "longAttemptLine",
             "name": "longAttemptLine",
             "key": "longAttemptLine",
-            "label": "Long attempt notice",
+            "label": "Long attempt alert",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "A worker on one attempt this long gets one line in its chat. Nothing stops",
+            "help": "Posts a status note in chat if one attempt takes this long",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -695,12 +695,12 @@
             "id": "checkpoint",
             "name": "checkpoint",
             "key": "checkpoint",
-            "label": "Council round check",
+            "label": "Check in after",
             "value": [
               "10"
             ],
             "default": "10",
-            "help": "Time into a council before the chat asks whether another round is worth it",
+            "help": "Time before a council pauses to ask about running another round",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -710,12 +710,12 @@
             "id": "seatKeep",
             "name": "seatKeep",
             "key": "seatKeep",
-            "label": "Seat keep time",
+            "label": "Keep council seats for",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "How long a finished council's seats stay, for follow-up questions",
+            "help": "How long finished council members stay ready for follow-up questions",
             "kind": "number",
             "unit": "hours",
             "min": 0,
@@ -725,12 +725,12 @@
             "id": "mostSeats",
             "name": "mostSeats",
             "key": "mostSeats",
-            "label": "Most seats per council",
+            "label": "Maximum seats",
             "value": [
               "12"
             ],
             "default": "12",
-            "help": "The most seats one council may have.",
+            "help": "The maximum number of seats in a council.",
             "kind": "number",
             "unit": "seats",
             "min": 1,
@@ -766,12 +766,12 @@
             "id": "hopLimit",
             "name": "hopLimit",
             "key": "hopLimit",
-            "label": "Messages in a row",
+            "label": "Max consecutive messages",
             "value": [
               "8"
             ],
             "default": "8",
-            "help": "Most messages in a row between chats before the Hub stops the chain",
+            "help": "Maximum consecutive messages between chats before stopping the chain",
             "kind": "number",
             "unit": "messages",
             "min": 1,
@@ -781,12 +781,12 @@
             "id": "chainLimit",
             "name": "chainLimit",
             "key": "chainLimit",
-            "label": "Chain size limit",
+            "label": "Max total chain activity",
             "value": [
               "32"
             ],
             "default": "32",
-            "help": "Most messages and workers one chain may hold in all",
+            "help": "Maximum total messages and workers allowed in a single chain",
             "kind": "number",
             "unit": "messages",
             "min": 1,
@@ -796,12 +796,12 @@
             "id": "messageLength",
             "name": "messageLength",
             "key": "messageLength",
-            "label": "Longest message",
+            "label": "Max message length",
             "value": [
               "20000"
             ],
             "default": "20000",
-            "help": "One message between chats",
+            "help": "Maximum length of a message sent between chats",
             "kind": "number",
             "unit": "characters",
             "min": 1,
@@ -842,7 +842,7 @@
               "15"
             ],
             "default": "15",
-            "help": "Time between the syncs each machine runs",
+            "help": "How often each machine syncs its vault",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -852,12 +852,12 @@
             "id": "noticeAfter",
             "name": "noticeAfter",
             "key": "noticeAfter",
-            "label": "Sync failure notice",
+            "label": "Sync failure alert",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "How long a vault copy fails to sync before the person's General is told",
+            "help": "How long vault sync can fail before alerting the person's General chat",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -867,12 +867,12 @@
             "id": "longestRun",
             "name": "longestRun",
             "key": "longestRun",
-            "label": "Longest sync per copy",
+            "label": "Sync time limit",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "Then it stops and the next sync carries on",
+            "help": "Maximum time for one sync before stopping until the next run",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -882,14 +882,14 @@
             "id": "sendTries",
             "name": "sendTries",
             "key": "sendTries",
-            "label": "Sync send tries",
+            "label": "Sync send retries",
             "value": [
               "3"
             ],
             "default": "3",
-            "help": "Times a sync takes in another machine's change and sends again",
+            "help": "Retries when merging changes from another machine during sync",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 1,
             "max": 100
           }
@@ -923,12 +923,12 @@
             "id": "joinKeyLife",
             "name": "joinKeyLife",
             "key": "joinKeyLife",
-            "label": "Join request life",
+            "label": "Join request timeout",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "How long a join request waits before it expires and its name is free again",
+            "help": "How long a join request stays valid before expiring",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -938,12 +938,12 @@
             "id": "goneAfter",
             "name": "goneAfter",
             "key": "goneAfter",
-            "label": "Lost machine after",
+            "label": "Mark machine as lost after",
             "value": [
               "7"
             ],
             "default": "7",
-            "help": "Days unseen before a machine's card offers Retire as lost",
+            "help": "Days offline before a machine can use Remove lost machine",
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -953,12 +953,12 @@
             "id": "diskNeeded",
             "name": "diskNeeded",
             "key": "diskNeeded",
-            "label": "Disk space needed",
+            "label": "Minimum free disk space",
             "value": [
               "1"
             ],
             "default": "1",
-            "help": "Below this much free space, the Hub treats a disk as full",
+            "help": "Treat a disk as full when free space drops below this amount",
             "kind": "number",
             "unit": "GB",
             "min": 1,
@@ -986,7 +986,7 @@
       },
       {
         "id": "settings:advanced:repair",
-        "title": "Self-repair",
+        "title": "Auto-repair",
         "apply": true,
         "version": "d910f8fe450b116f",
         "inputs": [
@@ -994,14 +994,14 @@
             "id": "repairTries",
             "name": "repairTries",
             "key": "repairTries",
-            "label": "Repair tries",
+            "label": "Repair attempts",
             "value": [
               "3"
             ],
             "default": "3",
-            "help": "Tries of one repair before the Hub warns",
+            "help": "Repair attempts before the Hub shows a warning",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 1,
             "max": 100
           },
@@ -1009,12 +1009,12 @@
             "id": "repairWaits",
             "name": "repairWaits",
             "key": "repairWaits",
-            "label": "Repair waits",
+            "label": "Delay between attempts",
             "value": [
               "5, 30"
             ],
             "default": "5, 30",
-            "help": "Minutes before the second and third try, separated by a comma",
+            "help": "Minutes to wait before the second and third attempts, comma-separated",
             "kind": "text",
             "unit": "minutes"
           },
@@ -1022,12 +1022,12 @@
             "id": "stallTime",
             "name": "stallTime",
             "key": "stallTime",
-            "label": "Stall limit",
+            "label": "Unresponsive timeout",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "No sign of life this long, and the part or chat is restarted",
+            "help": "Restart a chat or background part if it stops responding for this long",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -1037,12 +1037,12 @@
             "id": "commandLimit",
             "name": "commandLimit",
             "key": "commandLimit",
-            "label": "Tool command limit",
+            "label": "Tool timeout",
             "value": [
               "120"
             ],
             "default": "120",
-            "help": "One tool command running longer restarts the chat",
+            "help": "Restart the chat if a single tool action runs longer than this",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -1052,14 +1052,14 @@
             "id": "repairsADay",
             "name": "repairsADay",
             "key": "repairsADay",
-            "label": "Repairs a day",
+            "label": "Daily repair limit",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Runs of one repair in a day before the Board warns",
+            "help": "Daily runs of the same repair before the Board shows a warning",
             "kind": "number",
-            "unit": "tries",
+            "unit": "attempts",
             "min": 1,
             "max": 1000
           },
@@ -1067,12 +1067,12 @@
             "id": "connectionWait",
             "name": "connectionWait",
             "key": "connectionWait",
-            "label": "Connection repair wait",
+            "label": "Reconnect delay",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "A chat connection down or silent this long is repaired",
+            "help": "Reconnect a chat if its connection drops or stays silent for this long",
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -1108,12 +1108,12 @@
             "id": "dashboards",
             "name": "dashboards",
             "key": "dashboards",
-            "label": "Dashboards page link",
+            "label": "Grafana address",
             "value": [
               ""
             ],
             "default": "",
-            "help": "Charts of spend and chats",
+            "help": "Usage and spending charts",
             "kind": "text"
           },
           {
@@ -1125,7 +1125,7 @@
               "3000"
             ],
             "default": "3000",
-            "help": "If it is taken, the next free one is used",
+            "help": "Uses the next available port if this one is busy",
             "kind": "number",
             "min": 1,
             "max": 65535
@@ -1139,7 +1139,7 @@
               "2"
             ],
             "default": "2",
-            "help": "How long charts keep their numbers after the history moved to the backups",
+            "help": "How long charts keep data after history is archived to backups",
             "kind": "number",
             "unit": "years",
             "min": 1,
@@ -1149,12 +1149,12 @@
             "id": "grafanaMemory",
             "name": "grafanaMemory",
             "key": "grafanaMemory",
-            "label": "Grafana memory",
+            "label": "Grafana memory limit",
             "value": [
               "768"
             ],
             "default": "768",
-            "help": "The most memory Grafana may use.",
+            "help": "Maximum memory Grafana can use.",
             "kind": "number",
             "unit": "MB",
             "min": 64,
@@ -1164,12 +1164,12 @@
             "id": "grafanaFrontMemory",
             "name": "grafanaFrontMemory",
             "key": "grafanaFrontMemory",
-            "label": "Grafana web server memory",
+            "label": "Grafana web server memory limit",
             "value": [
               "64"
             ],
             "default": "64",
-            "help": "The most memory Grafana's front may use.",
+            "help": "Maximum memory Grafana's interface can use.",
             "kind": "number",
             "unit": "MB",
             "min": 16,

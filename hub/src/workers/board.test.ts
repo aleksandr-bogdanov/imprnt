@@ -42,7 +42,7 @@ test("[WK15] the Workers page is its own page: each worker with its chat's name 
   await b.post(`/workers/${later.id}/stop`, {});
   expect((await b.get("/workers")).text).toContain(`Later Recipes · ${later.name} · Claude Code opus · attic · Stopped`);
   await h.t.services.stop("database");
-  expect((await b.get("/workers")).text).toContain("Workers could not be read from the Hub's database right now.");
+  expect((await b.get("/workers")).text).toContain("Could not load workers from the Hub database right now.");
   await h.t.services.start("database");
 }, SLOW);
 
@@ -62,17 +62,17 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   const [count, broken, hang] = await workers(h);
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
-  const [live, finished] = page.text.split(" Finished workers ");
+  const [live, finished] = page.text.split(" Completed workers ");
   expect(live).toContain(hang.name);
   expect(live).not.toContain(count.name);
   expect(finished).toContain(`Count notes Recipes · ${count.name} · Codex gpt-5.5 · ${h.t.machine} · Done`);
   expect(finished).toContain("10 tokens in, 5 tokens out");
   expect(finished).toContain("shell ls notes");
   expect(finished).not.toContain(hang.name);
-  expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Finished workers</a></summary>`);
+  expect(page.html).toContain(`<details><summary><a href="/workers?finished=1#finished">Completed workers</a></summary>`);
   // Opened by its own address, the fold stays open, as nothing on that page reads itself again.
   const opened = await b.get("/workers?finished=1");
-  expect(opened.html).toContain(`<details open><summary><a href="/workers">Finished workers</a></summary>`);
+  expect(opened.html).toContain(`<details open><summary><a href="/workers">Completed workers</a></summary>`);
   expect(opened.html).not.toContain(`http-equiv="refresh"`);
   const own = await b.get(`/workers/${count.id}`);
   expect(own.text).toContain("Result Two notes.");
@@ -80,7 +80,7 @@ test("[WK16][WK17] finished workers are listed apart from live ones, folded, eac
   // The command's output, as the engine reported it.
   expect(own.text).toContain('"aggregated_output":"soups.md bread.md"');
   const failed = await b.get(`/workers/${broken.id}`);
-  expect(failed.text).toContain("Result No result. Why it ended without a result its session was interrupted and there is nobody to ask whether it should go on");
+  expect(failed.text).toContain("Result No result. Why it stopped its session was interrupted and there is nobody to ask whether it should go on");
 }, SLOW);
 
 test("[WK33] Stop on the Board ends a worker with no agent, also while its chat's machine is asleep: it shows stopped, and once the machine wakes its chat has a report that says it was stopped on the Board", async () => {
@@ -163,7 +163,7 @@ test("[WK17][X27] a worker's page shows its commands and everything its engine r
   const b = await testBoard(h.t);
   const page = await b.get(`/workers/${w.id}`);
   expect(page.text).toContain("Commands Bash");
-  expect(page.text).toContain("Everything its engine reported");
+  expect(page.text).toContain("Full log");
   // Which of them the page holds, by their places only, so a failing test never prints one.
   expect([secret, "hunter2pass", "correct-horse-battery", "api.example.com"].flatMap((kept, i) => page.html.includes(kept) ? [i] : [])).toEqual([]);
   // Its result is shown, through the same redaction.
@@ -185,7 +185,7 @@ test("[WK15][X03] the Workers page names each worker's setup in words: the one i
   const b = await testBoard(h.t);
   const page = await b.get("/workers");
   expect(page.text).toContain(`On the chat's effort Recipes · ${ran.name} · Claude Code opus · ${h.t.machine} · Done`);
-  expect(page.text).toContain("Never ran Recipes · recipes-gone · a preset no longer in the settings · attic · Waiting to start");
+  expect(page.text).toContain("Never ran Recipes · recipes-gone · removed preset · attic · Waiting to start");
   expect(page.text).not.toMatch(/[0-9a-f]{16}/);
   expect((await b.get(`/workers/${ran.id}`)).text).not.toMatch(/[0-9a-f]{16}/);
 }, SLOW);

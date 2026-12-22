@@ -49,7 +49,7 @@ for (const terminal of [true, false]) for (const stage of ["prerequisites", "doc
       if (${JSON.stringify(stage)} === "commands") {
         for (const command of ${JSON.stringify(commands)}) {
           const failure = await runInstallCommand(realRunner, command, programs);
-          ${terminal ? 'assert.equal(failure, null);' : 'assert.ok(failure?.includes("by hand on this machine")); console.log(failure);'}
+          ${terminal ? 'assert.equal(failure, null);' : 'assert.ok(failure?.includes("in Terminal on this machine")); console.log(failure);'}
         }
       } else {
         const code = await install({
@@ -66,7 +66,7 @@ for (const terminal of [true, false]) for (const stage of ["prerequisites", "doc
         // A failed Docker install is a failed part: the install ends with its line, never "nothing changed".
         assert.equal(code, 2);
         assert.ok(!said.some(l => l.includes("nothing changed")));
-        assert.ok(said.some(l => l.includes(${JSON.stringify(!terminal ? "by hand on this machine" : stage === "docker" ? "failed, so Grafana was not set up." : "failed. Nothing more was changed.")})));
+        assert.ok(said.some(l => l.includes(${JSON.stringify(!terminal ? "in Terminal on this machine" : stage === "docker" ? "failed, so Grafana was not set up." : "failed. Nothing more was changed.")})));
       }
       console.log("driver complete");
       process.exit(0);
@@ -106,8 +106,8 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_term
         expect(existsSync(calls)).toBe(false);
         if (stage === "prerequisites") {
           expect(out).toContain("  sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf");
-          expect(out).toContain("Run sudo apt-get install --yes postgresql-common && sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf && sudo apt-get install --yes postgresql-17 && sudo apt-get install --yes git-annex by hand");
-        } else expect(out).toContain(stage === "docker" ? "Run sudo apt-get install --yes docker.io by hand" : "Run sudo apt-get install --yes git-annex by hand");
+          expect(out).toContain("Run sudo apt-get install --yes postgresql-common && sudo sed -i -E 's/^#?[[:space:]]*create_main_cluster[[:space:]]*=.*/create_main_cluster = false/' /etc/postgresql-common/createcluster.conf && sudo apt-get install --yes postgresql-17 && sudo apt-get install --yes git-annex in Terminal");
+        } else expect(out).toContain(stage === "docker" ? "Run sudo apt-get install --yes docker.io in Terminal" : "Run sudo apt-get install --yes git-annex in Terminal");
       }
     } finally {
       clearTimeout(timer!);
@@ -127,11 +127,11 @@ sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:], master_read=read_term
 // manager's own refusal, said in its words.
 const FAILED = (cause: string) => `install: the Hub's services could not be set up: ${cause}. Run the install again. [SERVICE_FAILED]`;
 const PROMPT_LINES: Record<string, string> = {
-  deadline: FAILED("nobody answered the administrator password prompt in ten minutes"),
-  "wrong password": FAILED("no administrator password was accepted"),
+  deadline: FAILED("the administrator password prompt timed out after 10 minutes"),
+  "wrong password": FAILED("the administrator password was not accepted"),
   "setup fails": FAILED("setting up the service helper failed after the administrator password was accepted"),
   // The helper reports the manager's refusal by its own cause, which names its next step itself: never a second one.
-  "manager refuses": "install: the Hub's services could not be set up: the Mac service manager refused the requested change. Run the Hub's services install with an administrator, then retry. The Board cannot do this. [SERVICE_FAILED]",
+  "manager refuses": "install: the Hub's services could not be set up: the Mac service manager refused the change. Ask an administrator to reinstall the Hub's services, then try again. Board cannot do this. [SERVICE_FAILED]",
 };
 for (const ending of ["Ctrl-C", "SIGTERM", "SIGHUP", "deadline", "wrong password", "setup fails", "manager refuses"] as const)
 test(`[IH16][IH04][X05][X07] ${ending} at the Mac service helper's administrator prompt ends the prompt and the install${PROMPT_LINES[ending] ? ", in one line with its cause and next step" : ""}`, async () => {
@@ -349,7 +349,7 @@ test(`[IH24][IH16][VN04] the voice part's ffmpeg install, ${row}`, async () => {
   expect(out).not.toContain("nothing changed: everything was already in place");
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([]);
-    expect(out).toContain("Run sudo apt-get install --yes ffmpeg by hand on this machine, then retry.");
+    expect(out).toContain("Run sudo apt-get install --yes ffmpeg in Terminal on this machine, then try again.");
     return;
   }
   expect(sudoCalls(calls)).toEqual([["apt-get", "install", "--yes", "ffmpeg"]]);
@@ -398,11 +398,11 @@ test(`[IH24][IH34][GF01] Docker's start needing the administrator password at th
   `);
   const { code, out } = await drive(t, driver, terminal, pids);
   expect(code, out).toBe(terminal ? 0 : 2);
-  expect(out).not.toContain("its installer stopped with an error");
+  expect(out).not.toContain("its installer failed with an error");
   const tried = ["--non-interactive", "systemctl", "enable", "--now", "docker.service"];
   if (!terminal) {
     expect(sudoCalls(calls)).toEqual([tried]);
-    expect(out).toContain("Run sudo systemctl enable --now docker.service by hand on this machine, then retry.");
+    expect(out).toContain("Run sudo systemctl enable --now docker.service in Terminal on this machine, then try again.");
     expect(out).not.toContain("Docker's service has to start now");
     expect(docker.state().bootEnabled).toBe(false);
     return;

@@ -4,23 +4,23 @@
     "type": "agents",
     "path": "/settings/agents",
     "title": "Agent presets",
-    "zoneLine": "Times are Europe/Berlin",
+    "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "version": "d910f8fe450b116f",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
-        "name": "Claude Opus on the Claude plan",
+        "name": "Claude Opus (Claude subscription)",
         "engine": "claude-code",
         "engineLine": "Claude Code",
         "pays": "plan",
-        "paysLine": "Claude plan",
+        "paysLine": "Claude subscription",
         "provider": "anthropic",
         "model": "opus",
         "effort": "high",
         "form": {
           "id": "preset:78f1924ecb68ef62",
-          "title": "Claude Opus on the Claude plan",
+          "title": "Claude Opus (Claude subscription)",
           "inputs": [
             {
               "id": "model",
@@ -88,13 +88,13 @@
               "value": [
                 ""
               ],
-              "placeholder": "Claude Opus on the Claude plan",
-              "help": "What people and chats call it"
+              "placeholder": "Claude Opus (Claude subscription)",
+              "help": "Shown to people and in chats"
             },
             {
               "id": "models",
               "name": "models",
-              "label": "Chats may switch to",
+              "label": "Allowed models in chat",
               "kind": "checks",
               "value": [
                 "opus",
@@ -122,14 +122,14 @@
             {
               "id": "room",
               "name": "room",
-              "label": "Context size",
+              "label": "Context limit",
               "kind": "number",
               "value": [
                 "200000"
               ],
               "unit": "tokens",
               "min": 1,
-              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             },
             {
               "id": "background",
@@ -146,7 +146,7 @@
             {
               "id": "notice",
               "name": "notice",
-              "label": "Tell everyone at",
+              "label": "Notify everyone at",
               "kind": "number",
               "value": [
                 "95"
@@ -158,7 +158,7 @@
             {
               "id": "hold",
               "name": "hold",
-              "label": "Hold all messages at",
+              "label": "Pause all messages at",
               "kind": "number",
               "value": [
                 "100"
@@ -325,7 +325,7 @@
             },
             {
               "id": "chats",
-              "label": "Chats running",
+              "label": "Active chats",
               "value": "5",
               "number": 5
             }
@@ -334,7 +334,7 @@
         "household": {
           "is": true,
           "line": "Household default",
-          "ask": "6 open chats move to Claude Opus on the Claude plan. Each finishes its reply first. One that changes engine goes on in a fresh conversation with a handover",
+          "ask": "Move 6 open chats to Claude Opus (Claude subscription) after their current reply. Changing engines starts a fresh chat with a summary",
           "controls": [
             {
               "id": "all",
@@ -372,7 +372,7 @@
           ]
         },
         "remove": {
-          "line": "To remove this one, make another preset the household default first"
+          "line": "Make another preset the household default before removing this one"
         },
         "problems": [],
         "offers": [
@@ -1796,12 +1796,12 @@
                 "Everyday helper (OpenRouter, pay as you go)"
               ],
               "placeholder": "deepseek/deepseek-v4.1-flash on OpenRouter",
-              "help": "What people and chats call it"
+              "help": "Shown to people and in chats"
             },
             {
               "id": "key",
               "name": "key",
-              "label": "Key",
+              "label": "API key",
               "kind": "choice",
               "value": [
                 "openrouter"
@@ -1816,14 +1816,14 @@
             {
               "id": "room",
               "name": "room",
-              "label": "Context size",
+              "label": "Context limit",
               "kind": "number",
               "value": [
                 "200000"
               ],
               "unit": "tokens",
               "min": 1,
-              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             }
           ],
           "submit": {
@@ -1916,7 +1916,7 @@
             },
             {
               "id": "chats",
-              "label": "Chats running",
+              "label": "Active chats",
               "value": "4",
               "number": 4
             }
@@ -1925,12 +1925,12 @@
         "household": {
           "is": false,
           "line": "Make household default",
-          "ask": "New chats will run on Everyday helper (OpenRouter, pay as you go). These people keep their own preset: Robin. 7 open chats are on another preset.",
+          "ask": "New chats will run on Everyday helper (OpenRouter, pay as you go). These people keep their own preset: Robin. 7 open chats use a different preset.",
           "controls": [
             {
               "id": "all",
               "type": "press",
-              "label": "Switch them too",
+              "label": "Switch existing chats",
               "path": "/presets/household",
               "fields": {
                 "version": [
@@ -1996,7 +1996,7 @@
           ]
         },
         "remove": {
-          "line": "4 chats move to Claude Code opus, and Everyday helper (OpenRouter, pay as you go) is removed.",
+          "line": "Move 4 chats to Claude Code opus and remove Everyday helper (OpenRouter, pay as you go).",
           "control": {
             "id": "remove",
             "type": "press",
@@ -2026,7 +2026,7 @@
               ]
             },
             "style": "danger",
-            "confirm": "4 chats move to Claude Code opus, and Everyday helper (OpenRouter, pay as you go) is removed."
+            "confirm": "Move 4 chats to Claude Code opus and remove Everyday helper (OpenRouter, pay as you go)."
           }
         },
         "problems": [],
@@ -2044,17 +2044,17 @@
       },
       {
         "id": "2a1518ef00dd4897",
-        "name": "gpt-5.5 on the ChatGPT plan",
+        "name": "gpt-5.5 (ChatGPT subscription)",
         "engine": "codex",
         "engineLine": "Codex",
         "pays": "plan",
-        "paysLine": "ChatGPT plan",
+        "paysLine": "ChatGPT subscription",
         "provider": "openai",
         "model": "gpt-5.5",
         "effort": "medium",
         "form": {
           "id": "preset:2a1518ef00dd4897",
-          "title": "gpt-5.5 on the ChatGPT plan",
+          "title": "gpt-5.5 (ChatGPT subscription)",
           "inputs": [
             {
               "id": "model",
@@ -2083,7 +2083,7 @@
               "value": [
                 ""
               ],
-              "placeholder": "Model name, as Codex spells it"
+              "placeholder": "Model name used by Codex"
             },
             {
               "id": "effort",
@@ -2120,20 +2120,20 @@
               "value": [
                 ""
               ],
-              "placeholder": "gpt-5.5 on the ChatGPT plan",
-              "help": "What people and chats call it"
+              "placeholder": "gpt-5.5 (ChatGPT subscription)",
+              "help": "Shown to people and in chats"
             },
             {
               "id": "room",
               "name": "room",
-              "label": "Context size",
+              "label": "Context limit",
               "kind": "number",
               "value": [
                 "200000"
               ],
               "unit": "tokens",
               "min": 1,
-              "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+              "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             },
             {
               "id": "background",
@@ -2150,7 +2150,7 @@
             {
               "id": "notice",
               "name": "notice",
-              "label": "Tell everyone at",
+              "label": "Notify everyone at",
               "kind": "number",
               "value": [
                 "95"
@@ -2162,7 +2162,7 @@
             {
               "id": "hold",
               "name": "hold",
-              "label": "Hold all messages at",
+              "label": "Pause all messages at",
               "kind": "number",
               "value": [
                 "100"
@@ -2239,7 +2239,7 @@
           "lines": [
             {
               "id": "chats",
-              "label": "Chats running",
+              "label": "Active chats",
               "value": "2",
               "number": 2
             }
@@ -2248,12 +2248,12 @@
         "household": {
           "is": false,
           "line": "Make household default",
-          "ask": "New chats will run on Codex gpt-5.5. These people keep their own preset: Robin. 9 open chats are on another preset.",
+          "ask": "New chats will run on Codex gpt-5.5. These people keep their own preset: Robin. 9 open chats use a different preset.",
           "controls": [
             {
               "id": "all",
               "type": "press",
-              "label": "Switch them too",
+              "label": "Switch existing chats",
               "path": "/presets/household",
               "fields": {
                 "version": [
@@ -2319,7 +2319,7 @@
           ]
         },
         "remove": {
-          "line": "2 chats move to Claude Code opus, and Codex gpt-5.5 is removed.",
+          "line": "Move 2 chats to Claude Code opus and remove Codex gpt-5.5.",
           "control": {
             "id": "remove",
             "type": "press",
@@ -2349,7 +2349,7 @@
               ]
             },
             "style": "danger",
-            "confirm": "2 chats move to Claude Code opus, and Codex gpt-5.5 is removed."
+            "confirm": "Move 2 chats to Claude Code opus and remove Codex gpt-5.5."
           }
         },
         "problems": [],
@@ -2396,7 +2396,7 @@
               "label": "mac"
             }
           ],
-          "help": "Where a new chat runs when nobody names a machine. A person's own machine wins"
+          "help": "Used for new chats unless a person has their own machine set"
         }
       ],
       "submit": {
@@ -2430,19 +2430,19 @@
       "version": "d910f8fe450b116f"
     },
     "add": {
-      "title": "Add a preset",
-      "lead": "Choose the engine, the program that runs the chats, and how it is paid. The next step asks only what that choice needs",
+      "title": "Add preset",
+      "lead": "Choose the engine that runs the chats and how it is billed. The next step only asks for what you need",
       "combos": [
         {
           "id": "claude-code-plan",
           "engine": "claude-code",
           "pays": "plan",
-          "label": "Claude Code on a Claude plan",
-          "line": "Signs in with the Claude account that holds the plan. No key",
+          "label": "Claude Code with a Claude subscription",
+          "line": "Signs in with the Claude account for the subscription. No API key needed",
           "form": {
             "id": "add:claude-code-plan",
-            "title": "Claude Code on a Claude plan",
-            "about": "Second step: model and use",
+            "title": "Claude Code with a Claude subscription",
+            "about": "Second step: model and role",
             "inputs": [
               {
                 "id": "model",
@@ -2478,12 +2478,12 @@
               {
                 "id": "model-other",
                 "name": "model-other",
-                "label": "Other model name",
+                "label": "Model name",
                 "kind": "text",
                 "value": [
                   ""
                 ],
-                "placeholder": "Model name, as Claude Code spells it",
+                "placeholder": "Model name used by Claude Code",
                 "help": "Claude Code checks this name on its first run"
               },
               {
@@ -2516,7 +2516,7 @@
                     "label": "max"
                   }
                 ],
-                "help": "Higher is slower and uses more of the plan"
+                "help": "Higher effort takes longer and uses more of your subscription"
               },
               {
                 "id": "description",
@@ -2526,13 +2526,13 @@
                 "value": [
                   ""
                 ],
-                "placeholder": "Claude Opus on the Claude plan",
-                "help": "What people and chats call it. Left empty, it is the name shown"
+                "placeholder": "Claude Opus (Claude subscription)",
+                "help": "Shown to people and in chats. Leave blank to use the name above"
               },
               {
                 "id": "models",
                 "name": "models",
-                "label": "Chats may switch to",
+                "label": "Allowed models in chat",
                 "kind": "checks",
                 "value": [
                   "opus",
@@ -2562,14 +2562,14 @@
               {
                 "id": "room",
                 "name": "room",
-                "label": "Context size",
+                "label": "Context limit",
                 "kind": "number",
                 "value": [
                   "200000"
                 ],
                 "unit": "tokens",
                 "min": 1,
-                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+                "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               },
               {
                 "id": "background",
@@ -2586,7 +2586,7 @@
               {
                 "id": "notice",
                 "name": "notice",
-                "label": "Tell everyone at",
+                "label": "Notify everyone at",
                 "kind": "number",
                 "value": [
                   "95"
@@ -2598,7 +2598,7 @@
               {
                 "id": "hold",
                 "name": "hold",
-                "label": "Hold all messages at",
+                "label": "Pause all messages at",
                 "kind": "number",
                 "value": [
                   "100"
@@ -2754,12 +2754,12 @@
           "id": "codex-plan",
           "engine": "codex",
           "pays": "plan",
-          "label": "Codex on a ChatGPT plan",
-          "line": "Signs in with the ChatGPT account that holds the plan. No key",
+          "label": "Codex with a ChatGPT subscription",
+          "line": "Signs in with the ChatGPT account for the subscription. No API key needed",
           "form": {
             "id": "add:codex-plan",
-            "title": "Codex on a ChatGPT plan",
-            "about": "Second step: model and use",
+            "title": "Codex with a ChatGPT subscription",
+            "about": "Second step: model and role",
             "inputs": [
               {
                 "id": "model",
@@ -2783,12 +2783,12 @@
               {
                 "id": "model-other",
                 "name": "model-other",
-                "label": "Other model name",
+                "label": "Model name",
                 "kind": "text",
                 "value": [
                   ""
                 ],
-                "placeholder": "Model name, as Codex spells it",
+                "placeholder": "Model name used by Codex",
                 "help": "Codex checks this name on its first run"
               },
               {
@@ -2817,7 +2817,7 @@
                     "label": "xhigh"
                   }
                 ],
-                "help": "Higher is slower and uses more of the plan"
+                "help": "Higher effort takes longer and uses more of your subscription"
               },
               {
                 "id": "description",
@@ -2827,20 +2827,20 @@
                 "value": [
                   ""
                 ],
-                "placeholder": "gpt-5.5 on the ChatGPT plan",
-                "help": "What people and chats call it. Left empty, it is the name shown"
+                "placeholder": "gpt-5.5 (ChatGPT subscription)",
+                "help": "Shown to people and in chats. Leave blank to use the name above"
               },
               {
                 "id": "room",
                 "name": "room",
-                "label": "Context size",
+                "label": "Context limit",
                 "kind": "number",
                 "value": [
                   "200000"
                 ],
                 "unit": "tokens",
                 "min": 1,
-                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+                "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               },
               {
                 "id": "background",
@@ -2857,7 +2857,7 @@
               {
                 "id": "notice",
                 "name": "notice",
-                "label": "Tell everyone at",
+                "label": "Notify everyone at",
                 "kind": "number",
                 "value": [
                   "95"
@@ -2869,7 +2869,7 @@
               {
                 "id": "hold",
                 "name": "hold",
-                "label": "Hold all messages at",
+                "label": "Pause all messages at",
                 "kind": "number",
                 "value": [
                   "100"
@@ -2947,12 +2947,12 @@
           "id": "codex-key",
           "engine": "codex",
           "pays": "key",
-          "label": "Codex with a key",
-          "line": "OpenAI or OpenRouter, paid per use",
+          "label": "Codex with an API key",
+          "line": "OpenAI or OpenRouter, billed per use",
           "form": {
             "id": "add:codex-key",
-            "title": "Codex with a key",
-            "about": "Second step: model and use",
+            "title": "Codex with an API key",
+            "about": "Second step: model and role",
             "inputs": [
               {
                 "id": "provider",
@@ -2972,7 +2972,7 @@
                     "label": "OpenRouter"
                   }
                 ],
-                "help": "The company the key pays"
+                "help": "The provider that bills this key"
               },
               {
                 "id": "model",
@@ -2996,12 +2996,12 @@
               {
                 "id": "model-other",
                 "name": "model-other",
-                "label": "Other model name",
+                "label": "Model name",
                 "kind": "text",
                 "value": [
                   ""
                 ],
-                "placeholder": "Model name, as Codex spells it",
+                "placeholder": "Model name used by Codex",
                 "help": "Codex checks this name on its first run"
               },
               {
@@ -3030,12 +3030,12 @@
                     "label": "xhigh"
                   }
                 ],
-                "help": "Higher is slower and costs more"
+                "help": "Higher effort takes longer and costs more"
               },
               {
                 "id": "key",
                 "name": "key",
-                "label": "Key",
+                "label": "API key",
                 "kind": "choice",
                 "value": [
                   "openrouter"
@@ -3043,7 +3043,7 @@
                 "choices": [
                   {
                     "value": "openrouter",
-                    "label": "The openrouter key, added 2026-11-22"
+                    "label": "openrouter key, added 2026-11-22"
                   },
                   {
                     "value": "",
@@ -3054,13 +3054,13 @@
               {
                 "id": "key-value",
                 "name": "key-value",
-                "label": "The key",
+                "label": "API key",
                 "kind": "secret",
                 "value": [
                   ""
                 ],
-                "placeholder": "Paste the key here",
-                "help": "Kept with the Hub's keys and logins when you add the preset"
+                "placeholder": "Paste key here",
+                "help": "Saved with the Hub's keys and logins when you add the preset"
               },
               {
                 "id": "description",
@@ -3071,19 +3071,19 @@
                   ""
                 ],
                 "placeholder": "deepseek/deepseek-v4.1-flash on OpenAI",
-                "help": "What people and chats call it. Left empty, it is the name shown"
+                "help": "Shown to people and in chats. Leave blank to use the name above"
               },
               {
                 "id": "room",
                 "name": "room",
-                "label": "Context size",
+                "label": "Context limit",
                 "kind": "number",
                 "value": [
                   "200000"
                 ],
                 "unit": "tokens",
                 "min": 1,
-                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+                "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               }
             ],
             "submit": {
@@ -3151,12 +3151,12 @@
           "id": "opencode-key",
           "engine": "opencode",
           "pays": "key",
-          "label": "OpenCode with a key",
-          "line": "OpenRouter or another provider, paid per use",
+          "label": "OpenCode with an API key",
+          "line": "OpenRouter or another provider, billed per use",
           "form": {
             "id": "add:opencode-key",
-            "title": "OpenCode with a key",
-            "about": "Second step: model and use",
+            "title": "OpenCode with an API key",
+            "about": "Second step: model and role",
             "inputs": [
               {
                 "id": "provider",
@@ -3172,7 +3172,7 @@
                     "label": "OpenRouter"
                   }
                 ],
-                "help": "The company the key pays"
+                "help": "The provider that bills this key"
               },
               {
                 "id": "model",
@@ -4528,12 +4528,12 @@
               {
                 "id": "model-other",
                 "name": "model-other",
-                "label": "Other model name",
+                "label": "Model name",
                 "kind": "text",
                 "value": [
                   ""
                 ],
-                "placeholder": "Model name, as OpenCode spells it",
+                "placeholder": "Model name used by OpenCode",
                 "help": "OpenCode checks this name on its first run"
               },
               {
@@ -4566,12 +4566,12 @@
                     "label": "max"
                   }
                 ],
-                "help": "Engine default lets OpenCode decide. Higher is slower and costs more"
+                "help": "Default lets OpenCode choose. Higher effort takes longer and costs more"
               },
               {
                 "id": "key",
                 "name": "key",
-                "label": "Key",
+                "label": "API key",
                 "kind": "choice",
                 "value": [
                   "openrouter"
@@ -4579,7 +4579,7 @@
                 "choices": [
                   {
                     "value": "openrouter",
-                    "label": "The openrouter key, added 2026-11-22"
+                    "label": "openrouter key, added 2026-11-22"
                   },
                   {
                     "value": "",
@@ -4590,13 +4590,13 @@
               {
                 "id": "key-value",
                 "name": "key-value",
-                "label": "The key",
+                "label": "API key",
                 "kind": "secret",
                 "value": [
                   ""
                 ],
-                "placeholder": "Paste the key here",
-                "help": "Kept with the Hub's keys and logins when you add the preset"
+                "placeholder": "Paste key here",
+                "help": "Saved with the Hub's keys and logins when you add the preset"
               },
               {
                 "id": "description",
@@ -4607,19 +4607,19 @@
                   ""
                 ],
                 "placeholder": "deepseek/deepseek-v4.1-flash on OpenRouter",
-                "help": "What people and chats call it. Left empty, it is the name shown"
+                "help": "Shown to people and in chats. Leave blank to use the name above"
               },
               {
                 "id": "room",
                 "name": "room",
-                "label": "Context size",
+                "label": "Context limit",
                 "kind": "number",
                 "value": [
                   "200000"
                 ],
                 "unit": "tokens",
                 "min": 1,
-                "help": "How much one chat holds before it is compacted. More means longer chats, and each fresh start reads and costs more"
+                "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               }
             ],
             "submit": {

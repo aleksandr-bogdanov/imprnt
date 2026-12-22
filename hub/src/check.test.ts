@@ -26,13 +26,13 @@ test("[IH20] the check refuses to start the Hub when the Board or the database w
 
   // The Board on an address that is neither Tailscale's nor the machine's own.
   saveSettings(t.home.settings, { address: "100.64.0.50" }, readSettings(t.home.settings).version);
-  await expect(startBoard(deps)).rejects.toThrow("imprnt hub: refusing to start the Hub: The Board would listen on 100.64.0.50, wider than this machine's Tailscale address and the machine itself (rule IH20).");
+  await expect(startBoard(deps)).rejects.toThrow("imprnt hub: refusing to start the Hub: Board would listen on 100.64.0.50, wider than this machine's Tailscale address and the machine itself (rule IH20).");
   saveSettings(t.home.settings, { address: "" }, readSettings(t.home.settings).version);
 
   // The database set to listen on every address.
   const admin = connect(t.home, ADMIN_LOGIN);
   await admin.unsafe("alter system set listen_addresses = '*'");
-  await expect(startBoard(deps)).rejects.toThrow("imprnt hub: refusing to start the Hub: The Hub's database would listen on *, wider than this machine's Tailscale address and the machine itself (rule IH20).");
+  await expect(startBoard(deps)).rejects.toThrow("imprnt hub: refusing to start the Hub: Hub database would listen on *, wider than this machine's Tailscale address and the machine itself (rule IH20).");
   const cli = t.cli(["board"]);
   expect(cli.code).toBe(2);
   expect(cli.err).toContain("(rule IH20). [LISTENS_WIDE]");
@@ -72,7 +72,7 @@ test("[IH20] the check refuses to start the Hub when the Board or the database w
   writeFileSync(t.home.settings, JSON.stringify({ address: "0.0.0.0" }));
   const check = t.cli(["check"]);
   expect(check.code).toBe(1);
-  expect(check.out).toContain("check: The Board listens on 0.0.0.0, wider than Tailscale and the machine itself, so the Hub will not start.");
+  expect(check.out).toContain("check: Board is listening on 0.0.0.0, beyond Tailscale and this machine, so the Hub will not start.");
 }, SLOW);
 
 /** The check as one process runs it, by its own clock: the CLI's, or a Board's. */
@@ -165,8 +165,8 @@ test("[BD25][X06] after a database outage, the first check that reaches it write
   expect(rows).toEqual([["2026-11-30T09:05:00.000Z", "historyRaised"], ["2026-11-30T09:10:00.000Z", "historyGone"]]);
   await admin.close();
   const history = (await b.get("/")).text.split("History")[1]!;
-  expect(history).toContain("30 Nov 2026 at 09:10 Cleared: The Hub's database: not answering");
-  expect(history).toContain("30 Nov 2026 at 09:05 Warning: The Hub's database: not answering");
+  expect(history).toContain("30 Nov 2026 at 09:10 Cleared: Hub database: not responding");
+  expect(history).toContain("30 Nov 2026 at 09:05 Warning: Hub database: not responding");
   expect(history.indexOf("09:10 Cleared")).toBeLessThan(history.indexOf("09:05 Warning"));
 }, SLOW);
 
@@ -177,11 +177,11 @@ test("[BD21] imprnt hub check runs the same check and prints the same warnings: 
   writeFileSync(t.home.settings, "{ not json");
   const broken = t.cli(["check"]);
   expect(broken.code).toBe(1);
-  expect(broken.out).toStartWith("check: The Hub's settings cannot be read. Automatic repairs are paused. Fix the settings file on the main machine: the Board cannot open it yet.\n  Why: the settings file cannot be read: ");
+  expect(broken.out).toStartWith("check: Hub settings cannot be read. Auto-repair is paused. Fix the settings on the main machine. Board cannot open them yet.\n  Reason: the settings could not be read: ");
   writeFileSync(t.home.settings, "{}");
   await t.services.stop("database");
   const silent = t.cli(["check"]);
-  expect(silent.out).toBe("check: The Hub's database does not answer, so nothing new is recorded. Start the Hub's database on the main machine: the Board has no button for it yet.\n  Why: it is not running\n");
+  expect(silent.out).toBe("check: Hub database is not responding, so new activity is not being saved. Start Hub database on the main machine. Board has no button for this yet.\n  Reason: it is not running\n");
   await t.services.start("database");
   // A login the database refuses is repaired by a new password, not by starting the database.
   const file = join(t.home.passwords, machineLogin(t.machine));
@@ -189,14 +189,14 @@ test("[BD21] imprnt hub check runs the same check and prints the same warnings: 
   writeFileSync(file, "not-the-password\n");
   const refused = t.cli(["check"]);
   writeFileSync(file, password);
-  expect(refused.out).toBe("check: The Hub's database does not answer, so nothing new is recorded. Run the Hub's install again on the machine whose login was refused, which gives it a new password: the Board has no button for it yet.\n  Why: it refused this machine's login\n");
+  expect(refused.out).toBe("check: Hub database is not responding, so new activity is not being saved. Reinstall the Hub on the machine whose login was refused to give it a new password. Board has no button for this yet.\n  Reason: it refused this machine's login\n");
   // A setting whose value is neither a word nor a number is a settings warning, never a crash.
   writeFileSync(t.home.settings, JSON.stringify({ timeZone: { toString: 1 } }));
   const kind = t.cli(["check"]);
   expect([kind.code, kind.err]).toEqual([1, ""]);
-  expect(kind.out).toContain("  Why: the settings file cannot be read: Time zone: its value is neither a word nor a number\n");
+  expect(kind.out).toContain("  Reason: the settings could not be read: Time zone: must be text or a number\n");
   writeFileSync(t.home.settings, JSON.stringify({ otherNames: [{ toString: 1 }] }));
-  expect(t.cli(["check"]).out).toContain("  Why: the settings file cannot be read: Other Board names: its value is neither a word nor a number\n");
+  expect(t.cli(["check"]).out).toContain("  Reason: the settings could not be read: Additional Board names: must be text or a number\n");
   // The warnings the CLI printed are the ones the Board shows once the database answers again.
   writeFileSync(t.home.settings, "{ not json");
   expect(t.cli(["check"]).code).toBe(1);
@@ -212,7 +212,7 @@ test("[X27] after an install no log line, page or CLI output holds a password, n
   // Every password the install writes, gathered after each run, before a later run can replace it.
   const collect = () => { for (const n of readdirSync(t.home.passwords)) generated.add(readFileSync(join(t.home.passwords, n), "utf8").trim()); };
   const run = (args: string[], stdin = "") => { const r = t.cli(args, stdin); outputs.push(r.out, r.err); collect(); return r; };
-  expect(run(["install"], "main\nLog detail\ndebug\n\n").code).toBe(0);
+  expect(run(["install"], "main\nLog level\ndebug\n\n").code).toBe(0);
   run(["install"], "main\n\n");
   run(["install", "database"], "main\n");
   run(["check"]);
@@ -262,7 +262,7 @@ test("[X03] a gap line the CLI shows adds one to the gap count, as one the Board
   const before = await count();
   writeFileSync(t.home.settings, "{ not json");
   // One gap line: the settings warning's "what to do".
-  expect(t.cli(["check"]).out).toContain("Fix the settings file on the main machine: the Board cannot open it yet.");
+  expect(t.cli(["check"]).out).toContain("Fix the settings on the main machine. Board cannot open them yet.");
   expect(await count()).toBe(before + 1);
   expect(t.cli(["check"]).code).toBe(1);
   expect(await count()).toBe(before + 2);

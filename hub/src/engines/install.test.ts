@@ -106,7 +106,7 @@ test("[IH16] the full install offers a missing used engine, waits for yes, then 
   answer("yes");
   expect(await running).toBe(0);
   expect(runner.calls).toHaveLength(2);
-  expect(said).toContain(`OpenCode is installed on ${t.machine} and meets the Hub's required version.`);
+  expect(said).toContain(`OpenCode is installed on ${t.machine} and ready to use.`);
   expect(await engineVersion(t.programs, t.clock, "opencode", t.home)).toBe("2.1.4");
   expect((await t.install()).said.join("\n")).not.toContain("install: install OpenCode");
 }, SLOW);
@@ -123,8 +123,8 @@ for (const engine of ENGINES) test(`[IH16] Board setup offers ${engine}, waits t
   await b.settings(); await b.settle();
   expect((await b.settings()).html).toContain('action="/engine-install"');
   const preview = await b.post("/engine-install", { ...body, answer: "preview" });
-  expect(preview.text).toContain("Only the Hub uses it");
-  expect(preview.text).toContain("Yes, install");
+  expect(preview.text).toContain("Only the Hub will use it");
+  expect(preview.text).toContain("Install");
   t.clock.advance(1000); await runtime.idle();
   expect(runner.calls).toHaveLength(0);
   expect((await b.post("/engine-install", { ...body, answer: "no" })).text).toContain("is not installed on");
@@ -228,11 +228,11 @@ test("[IH16] adding a preset checks its old program, a failed install stays mark
   const saved = await b.post("/presets/add", { engine: CODEX.engine, model: CODEX.model, provider: CODEX.provider, effort: CODEX.effort, pays: CODEX.pays, version: readSettings(t.home.settings).version });
   expect(saved.status).toBe(200);
   await b.settle();
-  expect((await b.settings()).text).toContain(`Needs 0.163.0 or newer on ${t.machine}`);
+  expect((await b.settings()).text).toContain(`Needs version 0.163.0 or newer on ${t.machine}`);
   const form = { machine: t.machine, engine: "codex", answer: "yes" };
   await b.post("/engine-install", form);
   await runEngineInstalls({ ...t, sql: h.sql, runner: installer(t, "codex", true), platform: "linux" });
-  expect((await b.settings()).text).toContain(`Codex could not be installed on ${t.machine}`);
+  expect((await b.settings()).text).toContain(`Could not install or verify Codex on ${t.machine}`);
   const runner = installer(t, "codex");
   await runEngineInstalls({ ...t, sql: h.sql, runner, platform: "linux" });
   expect(runner.calls).toHaveLength(0);
@@ -257,7 +257,7 @@ test("[IH15][IH16] onboarding reports missing bot rights first and offers the en
   // makes their vault.
   symlinkSync(join(import.meta.dir, "../../../src/cli/main.ts"), join(t.bin, "imprnt"));
   const blocked = await t.install(["main", "", `discord 111 ${h.discord.guild.id}`, "", "n"]);
-  expect(blocked.said.join("\n")).toContain("The bot lacks the Message Content intent");
+  expect(blocked.said.join("\n")).toContain("The bot is missing the Message Content intent");
   expect(blocked.said.join("\n")).not.toContain("install: install Claude Code");
   expect(t.runner.ran).toHaveLength(0);
   h.discord.application.flags = flags;
@@ -287,7 +287,7 @@ setInterval(() => {}, 1000);
   for (let i = 0; i < 2; i++) {
     const page = await b.settings();
     expect(page.status).toBe(200);
-    expect(page.text).toContain("did not report its version");
+    expect(page.text).toContain("Could not check the version of");
     expect(page.html).toContain('action="/engine-install"');
   }
   expect(readFileSync(calls, "utf8")).toBe("probe\n");
@@ -527,7 +527,7 @@ setInterval(() => {}, 1000);
   for (let i = 0; i < 200 && !existsSync(calls); i++) await Bun.sleep(10);
   expect(existsSync(calls)).toBe(true);
   t.clock.advance(15_000); await b.settle();
-  expect((await b.settings()).text).toContain("did not report its version");
+  expect((await b.settings()).text).toContain("Could not check the version of");
   // The fake download preserves the official installer's command lookup and failed-version fallback
   // (https://opencode.ai/v2/install, check_version), then places a fake replacement locally.
   const replacement = join(t.root, "replacement.ts");
@@ -605,7 +605,7 @@ setInterval(() => {}, 1000);
   await Promise.all(stopping);
   t.clock.advance(1000);
   await retiring;
-  expect(answer!.text).toContain("Attic is retired");
+  expect(answer!.text).toContain("Attic has been removed");
   expect(counted).toBe(true);
   expect(ids().some(alive)).toBe(false);
   expect(await sql`select 1 from jobs where machine = 'attic' and stopped_at is null`).toHaveLength(0);
@@ -646,7 +646,7 @@ setInterval(() => {}, 1000);
   await older;
   expect(await state()).toEqual({ problem: null, installing: "done" });
   expect(await h.sql`select 1 from warnings where machine = ${t.machine} and kind = 'engine-unread'`).toHaveLength(0);
-  expect((await b.get("/")).text).not.toContain("did not report its version");
+  expect((await b.get("/")).text).not.toContain("Could not check the version of");
   expect((await b.settings()).html).not.toContain('action="/engine-install"');
   expect(await engineVersion(t.programs, t.clock, "opencode", t.home)).toBe("2.1.4");
 }, SLOW);
@@ -714,7 +714,7 @@ ${effect === "clear" ? 'console.log("2.1.4");' : 'process.exit(1);'}
   expect(await warnings()).toEqual(before);
   expect((await sql`select problem from engine_programs where machine = ${t.machine} and engine = 'opencode'`)[0].problem).toBe(effect === "raise" ? null : "engine-missing");
   const status = (await b.get("/")).text;
-  expect(status).not.toContain("did not report its version");
+  expect(status).not.toContain("Could not check the version of");
   if (effect === "clear") expect(status).toContain("OpenCode 1.0.0");
   // A fresh full check still reconciles warnings normally.
   expect((await runCheck(t)).recorded).toBe(true);

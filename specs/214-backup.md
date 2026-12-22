@@ -7,7 +7,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A **backup** keeps copies of the household's notes and chats at a **destination** the household picks, such as Yandex Disk, so a lost file or a dead machine comes back. `BK18`
 - Every night the Hub copies into **2 separate archives**: **notes** (every person's notes, the shared household notes and the Hub's settings) and **chats** (the chat history of every machine that runs chats). A machine that was **asleep or off** copies **as soon as it wakes or starts**. `BK01` `BK02` `BK03` `BK05` `BK38`
 - The **daily copy stores only what changed**. Each one still **restores the whole archive alone**, because it points to the unchanged data earlier copies stored. `BK09`
-- After each **full copy period** (1 month by default), each machine makes a **full copy**: 1 sealed file per archive that **opens without the backup program** or any other copy. `BK07` `BK10` `BK11`
+- After each **full copy period** (1 month by default), each machine makes a **full backup**: 1 sealed file per archive that **opens without the backup program** or any other copy. `BK07` `BK10` `BK11`
 - The Hub **keeps a set number of copies** and removes older ones, **never by age**. `BK12` `BK13`
 - A person **restores one file** from the Backup page, under its **original name** when that file is gone, or **a whole machine** from the 2 archives. `BK15` `BK16`
 - Setup ends by **showing the recovery file**, which opens the archives, and asks the person to keep it **outside the machines**, for example in a password manager. `BK39`
@@ -18,16 +18,16 @@ Words on this page:
 - **Main machine**: the machine that holds the Hub's database. It leads the backup.
 - **Good copy**: a copy that landed, and whose archive passed its latest check (`BK26`).
 - **Backup page**: a page of the Board, the Hub's web page.
-- **Recovery file**: the file that holds both archive keys and the destination's login. Without it no archive opens.
+- **Recovery key**: the file that holds both archive keys and the destination's login. Without it no archive opens.
 
 ```mermaid
 flowchart TD
-  BK05["`The **daily time** passes`"] --> BK06{"`Is the **daily copy** on?`"}
+  BK05["`The **daily time** passes`"] --> BK06{"`Is the **daily backup** on?`"}
   BK38["`A machine that **missed the daily time** wakes or starts`"] --> BK06
   BK06 -- yes --> BK09["`Each machine stores **what changed** since its last copy`"]
   BK06 -- no --> BK07
   BK09 --> BK07{"`Has the **full copy period** passed since the machine's last full copy?`"}
-  BK07 -- yes --> BK10["`**Full copy**: 1 sealed file per archive`"]
+  BK07 -- yes --> BK10["`**Full backup**: 1 sealed file per archive`"]
   BK07 -- no --> BK25q
   BK10 --> BK25q{"`Did every copy **land**?`"}
   BK25q -- yes --> BK01["`The Backup page shows **today's copies**`"]
@@ -61,15 +61,15 @@ flowchart TD
 
 - **2 archives** at 1 destination: **notes** and **chats**. No archive holds both. ✅ `BK01`
 - The **notes** archive holds the vaults with git history and their binaries in `files/` and the zone's `_files/`, which git leaves out ([`DC17`](106-documents.md)), on the main machine the sync's references of those files with the versions they keep, every current one and each older one for 90 days ([`SY21`](213-vault-sync.md) [`SY26`](213-vault-sync.md)), the registry, the settings files, the database without chat text, and the dashboards. ⚠️ `BK02`
-- The **chats** archive holds **every machine's** chat logs, attachments and engine sessions, and the database's chat text with a readable transcript. With **Moving old history** on, finished history older than **Live history** (90 days by default, [`CH`](204-chats.md), `X25`) leaves the live database only after both database parts land as a complete copy. New copies contain the history still live when they are made; moved text stays in the retained copies that hold it. ✅ `BK03`
+- The **chats** archive holds **every machine's** chat logs, attachments and engine sessions, and the database's chat text with a readable transcript. With **Archive old activity** on, finished history older than **Keep recent activity for** (90 days by default, [`CH`](204-chats.md), `X25`) leaves the live database only after both database parts land as a complete copy. New copies contain the history still live when they are made; moved text stays in the retained copies that hold it. ✅ `BK03`
 - Each machine copies **what the Backup page ticks for it**: notes and settings, chats, and the machine's own settings files. **Nothing else on a machine is backed up** ([`X42`](000-everywhere.md)). The main machine copies every person's notes and the shared household notes. ⚠️ `BK04`
 - The **shared zone** is copied **once**, from its origin. The copy of it inside each person's vault is left out. **Each machine's copy** also keeps that machine's **shared changes not sent yet**, for example after a clash stopped the sync ([`SY12`](213-vault-sync.md)), in the notes archive, even when the machine copies only chats. ⚠️ `BK37`
-- **Secrets** go into the notes archive only when the **Back up keys and logins** switch is on. It is off by default. Secrets are the Hub's tokens, passwords, keys and credential files, as the Hub's secret store lists them. The 2 backup keys are never in an archive: they open the archives, so they live in the recovery file. ✅ `BK24`
+- **Secrets** go into the notes archive only when the **Include keys and logins** switch is on. It is off by default. Secrets are the Hub's tokens, passwords, keys and credential files, as the Hub's secret store lists them. The 2 backup keys are never in an archive: they open the archives, so they live in the recovery file. ✅ `BK24`
 
 ## When are copies made?
 
-- **When** the daily time passes (03:00 by default), the main machine asks **every machine** for its copy. ✅ `BK05`
-- The Backup page has **2 switches**: daily copy and monthly full copy. With both off it says **"Both copies are off: nothing is backed up."** ✅ `BK06`
+- **When** the daily time passes (03:00 by default), the main machine asks **all machines** for its copy. ✅ `BK05`
+- The Backup page has **2 switches**: daily copy and monthly full copy. With both off it says **"Daily and full backups are both off, so nothing is backed up."** ✅ `BK06`
 - **When** the **full copy period** (1 month by default) has passed since a machine's last full copy, that machine makes a full copy of each archive with its next daily copy. ⚠️ `BK07`
 - **When** someone presses **Back up now**, every machine copies immediately. ⚠️ `BK08`
 - **If** a machine was **asleep or off** at the daily time, it makes its missed copy **as soon as it wakes or starts**. ⚠️ `BK38`
@@ -77,8 +77,8 @@ flowchart TD
 
 ## How is a copy made?
 
-- The **daily copy** stores only the files that changed. Each daily copy still restores the **whole archive alone**. ⚠️ `BK09`
-- A **full copy** is 1 sealed file per archive. It restores with **no daily copy** and no other file. ✅ `BK10`
+- The **daily backup** stores only the files that changed. Each daily copy still restores the **whole archive alone**. ⚠️ `BK09`
+- A **full backup** is 1 sealed file per archive. It restores with **no daily copy** and no other file. ✅ `BK10`
 - A full copy opens with **openssl and tar alone**, without the backup program. ⚠️ `BK11`
 - On the main machine, the full copies of both archives come from **1 copy of the database**. ✅ `BK28`
 
@@ -94,9 +94,9 @@ flowchart TD
 ## How do I get something back?
 
 - **When** a person picks a copy and a file on the Backup page, the Hub writes the file **under its original name** when that file is absent, and **beside the original, dated** only when the original still exists. It never overwrites. No line people read about a restore names a path: the Backup page shows a file's path only in its details ([`X03`](000-everywhere.md)). ⚠️ `BK15`
-- **Read chat history**, on a selected chats copy on the Backup page, at the active or an earlier destination, opens that copy's transcript without writing to the live database. The transcript includes quoted text beside the reply that refers to it, including originals stored only as quotations. It includes voice words, labelled as speech with the message that carried or quoted them; a recovered turn keeps its original's words and its completed answer. Deleted chats are left out. A copy removed by retention cannot be read. ✅ `X25`
+- **View chat history**, on a selected chats copy on the Backup page, at the active or an earlier destination, opens that copy's transcript without writing to the live database. The transcript includes quoted text beside the reply that refers to it, including originals stored only as quotations. It includes voice words, labelled as speech with the message that carried or quoted them; a recovered turn keeps its original's words and its completed answer. Deleted chats are left out. A copy removed by retention cannot be read. ✅ `X25`
 - The transcript shows **each message once**: a chosen answer as part of its question's decision, and a message from another chat's agent with its chat and person, marked as pasted text ([`AM09`](211-agent-messages.md) [`AM22`](211-agent-messages.md)). 🔲 `X25`
-- The **whole restore** brings a machine back from both archives and the recovery file. By default it selects the newest complete readable copy. On the Backup page, **Show recovery file for this copy** produces a recovery file selecting that exact copy and its machine, from any destination that still holds it. The restore API accepts the same selection; the CLI uses it from the supplied recovery file. An unavailable or unreadable selected copy causes a refusal, never a fallback to another copy. Each machine's chat history returns **to that machine**, including history moved out of the live database after that copy was made. A whole restore ends the open jobs of this machine's Board and self-repair once it has stopped those programs itself; it still waits for every other job. ✅ `BK16`
+- The **whole restore** brings a machine back from both archives and the recovery file. By default it selects the newest complete readable copy. On the Backup page, **Show recovery key for this backup** produces a recovery file selecting that exact copy and its machine, from any destination that still holds it. The restore API accepts the same selection; the CLI uses it from the supplied recovery file. An unavailable or unreadable selected copy causes a refusal, never a fallback to another copy. Each machine's chat history returns **to that machine**, including history moved out of the live database after that copy was made. A whole restore ends the open jobs of this machine's Board and self-repair once it has stopped those programs itself; it still waits for every other job. ✅ `BK16`
 - A whole restore from a copy made before a machine was retired **keeps that machine retired**, also when the store that recorded the retire was lost with the main machine ([`IH30`](200-install-hub.md)). 🔲 `BK16`
 - After a whole restore, **deleted chats stay deleted**: [`CH26`](204-chats.md). The deletion records apply before anything starts. ✅ `BK17`
 - **While** a restore reads an archive, removal on any machine **waits**. ✅ `BK33`
@@ -110,7 +110,7 @@ flowchart TD
 - **When** a person picks a **new destination**, the old one **keeps running** until the new one has **1 good copy of every archive from every machine**. Then the old one stops by itself, and the new one is the active destination. There is no trial period and no second press. Until then, the Backup page says the switch is **waiting for the first good copy**. Each archive at the new destination is **checked with its first copy** (`BK26`), so the switch never waits for the archive check period. ⚠️ `BK22`
 - Copies at an **earlier destination** stay there. The Hub no longer removes them. They remain in the Backup picker, named by destination, for reading and restore. Recovery files and the credentials sent to added machines retain access to earlier destinations while copies remain there. ✅ `BK35`
 - Setup **ends by showing the recovery file** and asks the person to keep it **outside the household's machines**, for example in a password manager. If every machine is lost, the archives open only with it. ⚠️ `BK39`
-- The Backup page **shows the recovery file again** on a press of **Show recovery file**. ✅ `BK40`
+- The Backup page **shows the recovery file again** on a press of **Show recovery key**. ✅ `BK40`
 
 ## What if it fails?
 
@@ -126,36 +126,36 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Backup page, top ⚠️ | Keeps the newest {daily} daily copies and {full} full copies. | `BK12` |
-| Both switches off | Both copies are off: nothing is backed up. | `BK06` |
-| An action failed | {machine} · {action}: {line} (failed {n} times, last {time}), button **Retry** | `BK21` |
-| Removal failed | {headline}: {reasons}. Failing since {time}; the Hub tries again {when}. | `BK32` |
+| Backup page, top ⚠️ | Keeps the latest {daily} daily backups and {full} full backups. | `BK12` |
+| Both switches off | Daily and full backups are both off, so nothing is backed up. | `BK06` |
+| An action failed | {machine} · {action}: {line} (failed {n} times, last at {time}), button **Retry** | `BK21` |
+| Removal failed | {headline}: {reasons}. Failing since {time}; the Hub will try again {when}. | `BK32` |
 | General, no good copy for the warning time | Backup: no good {archive} copy from {machine} for {age}. The Backup page says why. | `BK23` |
 | General, a copy landed again | Backup of {archive} on {machine} works again; a new copy has landed. | `BK23` |
-| Restore a file, the original gone ✅ | Restored under its original name. This does not reopen a chat. | `BK15` |
-| Restore a file, the original there | The original still exists, so the restored file gets a date beside it. This does not reopen a chat. | `BK15` |
-| Switching destination ✅ | Switching to {new}: waiting for the first good copy of every archive. {old} keeps running until then. | `BK22` |
-| Switch done ✅ | Switched to {new}. {old} has stopped, and its copies stay there. | `BK22` |
-| End of setup ✅ | Keep this recovery file outside your machines, for example in a password manager. Without it, the backups cannot be opened if every machine is lost. | `BK39` |
-| Backup page ✅ | button **Show recovery file** | `BK40` |
+| Restore a file, the original gone ✅ | Restored with its original name. This does not reopen a chat. | `BK15` |
+| Restore a file, the original there | The original file is still there, so the restored file was saved with a date added. This does not reopen a chat. | `BK15` |
+| Switching destination ✅ | Switching to {new}: waiting for the first complete backup of every archive. {old} stays active until then. | `BK22` |
+| Switch done ✅ | Switched to {new}. {old} is no longer used, though its existing backups remain there. | `BK22` |
+| End of setup ✅ | Save this recovery key somewhere safe outside your machines, such as a password manager. Without it, backups cannot be opened if all your machines are lost. | `BK39` |
+| Backup page ✅ | button **Show recovery key** | `BK40` |
 
 ## Settings
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Destination | Where the archives are stored. | none | Backup page |
-| Daily time | When the nightly copies start. | 03:00 | Backup page |
-| Timezone ⚠️ | The zone of the daily time. | the machine's own | Backup page |
+| Backup time | When daily backups start. | 03:00 | Backup page |
+| Timezone ⚠️ | Time zone used for the daily backup schedule. | the machine's own | Backup page |
 | Daily copy, full copy | Whether each kind of copy runs at all. | on, on | Backup page |
-| What each machine copies | The ticks of `BK04`. | notes and chats on the main machine, chats where chats run | Backup page |
-| Full copy period ⚠️ | How long after a machine's last full copy it makes the next. | 1 month | Backup page |
-| Daily copies to keep | How many daily copies each archive keeps. | 365 | Backup page |
-| Full copies to keep | How many full copies each archive keeps. | 12 | Backup page |
-| First retry wait | How long after a failed copy the first retry runs. Each later wait doubles. | 15 minutes | Backup page |
-| Longest retry wait | The wait between retries stops growing here. | 4 hours | Backup page |
-| Archive check period | How often the Hub checks each archive at the destination. | 7 days | Backup page |
-| Warning time | How long an archive goes without a good copy before General gets a line. | 2 days | Backup page |
-| Back up keys and logins ✅ | Whether the Hub's secrets go into the notes archive (`BK24`). | off | Backup page |
+| Included in backups | The ticks of `BK04`. | notes and chats on the main machine, chats where chats run | Backup page |
+| Full backup frequency ⚠️ | How often each machine creates a full backup. | 1 month | Backup page |
+| Daily backups to keep | Number of daily backups to keep for each archive. | 365 | Backup page |
+| Full backups to keep | Number of full backups to keep for each archive. | 12 | Backup page |
+| First retry delay | How long after a failed copy the first retry runs. Each later wait doubles. | 15 minutes | Backup page |
+| Maximum retry delay | The wait between retries stops growing here. | 4 hours | Backup page |
+| Verify backups every | How often the Hub checks each archive at the destination. | 7 days | Backup page |
+| Alert after | How long an archive goes without a good copy before General gets a line. | 2 days | Backup page |
+| Include keys and logins ✅ | Whether the Hub's secrets go into the notes archive (`BK24`). | off | Backup page |
 
 ## Acceptance tests
 
@@ -168,7 +168,7 @@ The build turns each of these into an automated test.
 - Put the main machine **to sleep** before the daily time and wake it after: the day's copies land within 5 minutes of the wake.
 - **Switch to a new destination**: the old one keeps copying until every archive has a good copy at the new one, then stops. Make the new one unreachable instead: the old one keeps copying, and the Backup page says the switch is waiting.
 - On a machine that copies **only chats**, change a shared note so that a clash stops the sync, then let the daily copy run: the notes archive holds that change, and the zone's origin is still copied once.
-- **Finish setup**: the recovery file is shown. Later, **Show recovery file** on the Backup page shows the same file.
+- **Finish setup**: the recovery file is shown. Later, **Show recovery key** on the Backup page shows the same file.
 
 <details><summary>Retired rules</summary>
 

@@ -112,7 +112,7 @@ test("[IH26][BD49][X19] a General whose making Discord never answered says so tr
   const undo = losing((method, path) => method === "POST" && path.endsWith(`/guilds/${h.discord.guild.id}/channels`) && lost++ === 0);
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
+  expect(said).toBe("Could not add person: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(await add(`discord 222 ${h.discord.guild.id}`)).toContain("Added Sam Okafor.");
@@ -151,7 +151,7 @@ test("[IH26][CH61][BD49][X19] a General made with its answer lost, when Discord 
   });
   let said: string;
   try { said = await add(`discord 222 ${h.discord.guild.id}`); } finally { undo(); }
-  expect(said).toBe("Not added: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
+  expect(said).toBe("Could not add person: Discord did not answer when asked to make the General for Sam Okafor, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
   expect(generals(h)).toHaveLength(1);
@@ -171,7 +171,7 @@ test("[IH26][BD49][X19] a server error while the server's categories are made re
   const people = await peopleCount(h);
   const before = personFolders(h);
   h.discord.failingLists = 1;
-  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Not added: Discord did not answer while making the Chats and Archive categories, so nothing was added. Press Add person again");
+  expect(await add(`discord 222 ${h.discord.guild.id}`)).toBe("Could not add person: Discord did not answer while making the Chats and Archive categories, so nothing was added. Press Add person again");
   expect(await peopleCount(h)).toBe(people);
   expect(personFolders(h)).toEqual(before);
 }, SLOW);

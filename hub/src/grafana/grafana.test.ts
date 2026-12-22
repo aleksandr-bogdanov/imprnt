@@ -93,7 +93,7 @@ test("[GF01] the Board's onboarding line when Docker is missing has Install, whi
   const r = rigOf(h.t, h.sql);
   h.t.clock.advance(61 * 60_000);
   await r.pass();
-  expect((await r.warnings()).filter((w) => w.kind === "grafana-no-docker").map((w) => w.text)).toEqual([`Charts need Docker, which is not on ${h.t.machine}.`]);
+  expect((await r.warnings()).filter((w) => w.kind === "grafana-no-docker").map((w) => w.text)).toEqual([`Charts require Docker, which is not installed on ${h.t.machine}.`]);
   const b = await testBoard(h.t, { runner });
   expect((await b.get("/")).text).toContain("Install");
   expect(ran).toEqual([]);
@@ -117,7 +117,7 @@ test("[GF23][X35] the Board's Install on a Mac with a Docker Desktop login item 
   writeFileSync(item, "<plist>an earlier release's agent</plist>\n");
   const b = await testBoard(h.t, { runner, platform: "darwin" });
   const pressed = await b.post("/grafana/docker", {});
-  expect(pressed.text).toContain(`${h.t.machine} has a Docker Desktop login item the Hub did not make. It was left as it is, so Docker Desktop may not start by itself after a restart there.`);
+  expect(pressed.text).toContain(`${h.t.machine} has an existing Docker Desktop login item. The Hub left it unchanged, so Docker Desktop may not open automatically after a restart.`);
   expect(pressed.text).not.toContain("could not install Docker");
   expect(readFileSync(item, "utf8")).toBe("<plist>an earlier release's agent</plist>\n");
 }, SLOW);
@@ -166,7 +166,7 @@ test("[GF16] next to a Grafana the Hub did not start, its own runs on the next f
   expect(i.ok).toBe(true);
   if (!i.ok) return;
   expect(i.at.port).toBeGreaterThan(r.port);
-  expect(i.said as string[]).toContain(`Another Grafana already runs on ${r.h.t.machine}, so the Hub's own runs next to it on port ${i.at.port}. The other one is left as it is.`);
+  expect(i.said as string[]).toContain(`Grafana is already running on ${r.h.t.machine}, so the Hub's Grafana runs alongside it on port ${i.at.port}. The existing one was left untouched.`);
   expect(r.docker.container("grafana")).toEqual(other);
   expect(r.docker.calls().filter((c) => c.includes("grafana"))).toEqual([]);
   // The Board frames the port it got.
@@ -219,7 +219,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   expect(r.fake.dashboards.get("mine")).toEqual({ uid: "mine", title: "Mine", version: 1 });
   const b = await testBoard(r.h.t, { grafana: { api: r.g.api! } });
   const status = await b.get("/");
-  expect(status.text.split("The update brings a new Today.").length).toBe(2);
+  expect(status.text.split("This update includes a new Today dashboard.").length).toBe(2);
   expect(status.text).toContain(`Keep yours as "Today (yours)" and install the new one?`);
   // A press on an older version's question approves nothing (AP07).
   expect(await answerNewVersion(r.g, api, "imprnt-hub-today", "older", true, files)).toBe(false);
@@ -229,7 +229,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.title).toBe("Today (yours)");
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.description).toBe("Our own");
   expect(r.fake.dashboards.get("imprnt-hub-today")!.description).toBe("New today");
-  expect((await b.get("/")).text).not.toContain("The update brings a new Today.");
+  expect((await b.get("/")).text).not.toContain("This update includes a new Today dashboard.");
   // Changed again and a newer version again: that copy is one of its own, and the first copy stays as it was.
   r.fake.edit("imprnt-hub-today", (d) => { d.description = "Ours again"; });
   const third = dashboardFiles().map((f) => (f.uid === "imprnt-hub-today" ? { ...f, hash: "newest", json: { ...f.json, description: "Newest today" } } : f));
@@ -248,7 +248,7 @@ test("[GF04][GF22] a dashboard somebody changed is never written over; a new ver
   await syncDashboards(r.g, api, again);
   expect(await answerNewVersion(r.g, api, "imprnt-hub-spending", "newer2", false, again)).toBe(true);
   await syncDashboards(r.g, api, again);
-  expect((await b.get("/")).text).not.toContain("The update brings a new Spending.");
+  expect((await b.get("/")).text).not.toContain("This update includes a new Spending dashboard.");
   expect(r.fake.dashboards.get("imprnt-hub-spending")!.description).toBe("Ours");
 }, SLOW);
 
@@ -263,8 +263,8 @@ async function message(h: ChatHome, chat: number, person: number, sent: string, 
 
 test("[GF06][GF08][GF10] sixteen dashboards, each saying at its top what it shows and whether it is narrowed, each panel with a description; Hub health shows memory, swap, load, CPU, temperature, free disk and running agents", async () => {
   const files = dashboardFiles();
-  expect(files.map((f) => f.title).sort()).toEqual(["Answer speed", "Approvals", "Chat log", "Delivery", "Engines compared", "Harvests and compacts", "Hub health", "Plans",
-    "Self-repair", "Setup changes", "Slots and queueing", "Spending", "Today", "Vault sync and backup", "Warnings and errors", "Workers and councils"]);
+  expect(files.map((f) => f.title).sort()).toEqual(["Approvals", "Auto-repair", "Capacity and queues", "Chat log", "Delivery", "Engine comparison", "Harvests and compaction", "Hub health",
+    "Response speed", "Settings changes", "Spending", "Subscriptions", "Today", "Vault sync and backups", "Warnings and errors", "Workers and councils"]);
   const home = testHome().home;
   for (const raw of files) {
     const f = { ...raw, json: ready(raw, home) };
@@ -294,10 +294,10 @@ test("[GF06][GF08][GF10] sixteen dashboards, each saying at its top what it show
   // The chart holds both readings, oldest first; the table holds the last one.
   const cpu = await r.h.sql.unsafe(queryOf(health, "CPU")) as Record<string, unknown>[];
   expect(cpu.filter((x) => x.metric === r.h.t.machine).map((x) => x["CPU (%)"])).toEqual([10, 42.5]);
-  const rows = await r.h.sql.unsafe(queryOf(health, "Last reading")) as Record<string, unknown>[];
+  const rows = await r.h.sql.unsafe(queryOf(health, "Latest readings")) as Record<string, unknown>[];
   expect(rows.filter((x) => x.Machine === r.h.t.machine)).toHaveLength(1);
   const row = rows.find((x) => x.Machine === r.h.t.machine)!;
-  expect([row["Memory used (GB)"], row["Swap used (GB)"], row.Load, row["CPU (%)"], row["Temperature (°C)"], row["Free disk (GB)"], row["Running agents"]]).toEqual([3.5, 0.7, 1.25, 42.5, null, 12, 2]);
+  expect([row["Memory used (GB)"], row["Swap used (GB)"], row.Load, row["CPU (%)"], row["Temperature (°C)"], row["Free disk space (GB)"], row["Active agents"]]).toEqual([3.5, 0.7, 1.25, 42.5, null, 12, 2]);
   // A temperature no one could read shows as not measured, never as a number.
   expect(JSON.stringify(health)).toContain('"noValue","value":"not measured"');
   // CPU is measured from the cores' own times between two readings, not the load.
@@ -334,24 +334,24 @@ test("[GF07][GF11][GF13] every table and drop-down shows names, never ids; answe
   // Three years old: until the household says so, every number counts (GF13).
   await message(r.h, chat, p.id, iso(-3 * 365 * 86_400_000), iso(-3 * 365 * 86_400_000 + 1000), iso(-3 * 365 * 86_400_000 + 9000), "old");
   expect((await r.h.sql`select count(*)::int as n from hub_v1_answers` as { n: number }[])[0]!.n).toBe(3);
-  const speed = ready(dashboardFiles().find((f) => f.title === "Answer speed")!, r.h.t.home);
-  const [perChat, perPerson] = [queryOf(speed, "Per chat"), queryOf(speed, "Per person")];
+  const speed = ready(dashboardFiles().find((f) => f.title === "Response speed")!, r.h.t.home);
+  const [perChat, perPerson] = [queryOf(speed, "By chat"), queryOf(speed, "By person")];
   // Two answers in range, sent 1 hour and 10 minutes ago: ack 1 s, start 2 s and delivered 3630 s and 20 s from sending.
   const c = (await r.h.sql.unsafe(perChat!) as Record<string, number>[])[0]!;
   expect(c.Chat).toBe("General · Mara Lind" as never);
   const pc = (p: number, a: number, b: number) => a + (b - a) * p;
   const rounded = (x: number) => Math.round(x * 10) / 10;
-  expect(rounded(c["Delivered, typical, in seconds"]!)).toBe(rounded(pc(0.5, 20, 3630)));
-  expect(rounded(c["Delivered, p95, in seconds"]!)).toBe(rounded(pc(0.95, 20, 3630)));
-  expect(rounded(c["Delivered, p99, in seconds"]!)).toBe(rounded(pc(0.99, 20, 3630)));
-  for (const k of ["Ack, typical, in seconds", "Ack, p95, in seconds", "Ack, p99, in seconds", "Start, typical, in seconds", "Start, p95, in seconds", "Start, p99, in seconds"]) expect([k, typeof c[k]]).toEqual([k, "number"]);
-  expect(rounded(c["To reach the Hub, typical, in seconds"]!)).toBe(rounded(pc(0.5, 1, 3600)));
+  expect(rounded(c["Typical delivered in seconds"]!)).toBe(rounded(pc(0.5, 20, 3630)));
+  expect(rounded(c["Delivery time, 95th percentile (seconds)"]!)).toBe(rounded(pc(0.95, 20, 3630)));
+  expect(rounded(c["Delivery time, 99th percentile (seconds)"]!)).toBe(rounded(pc(0.99, 20, 3630)));
+  for (const k of ["Typical acknowledgement in seconds", "Acknowledgement, 95th percentile (seconds)", "Acknowledgement, 99th percentile (seconds)", "Typical start in seconds", "Start time, 95th percentile (seconds)", "Start time, 99th percentile (seconds)"]) expect([k, typeof c[k]]).toEqual([k, "number"]);
+  expect(rounded(c["Typical delivery time in seconds"]!)).toBe(rounded(pc(0.5, 1, 3600)));
   const off = (await r.h.sql`select to_hub_s, to_delivered_s from hub_v1_answers where board_path = ${`/messages/${(await r.h.message("off")).id}`}` as { to_hub_s: number; to_delivered_s: number }[])[0]!;
   expect(Math.round(off.to_hub_s)).toBe(3600);
   expect(Math.round(off.to_delivered_s)).toBe(3630);
   const person = (await r.h.sql.unsafe(perPerson!) as Record<string, unknown>[])[0]!;
   expect(person.Person).toBe("Mara Lind");
-  expect(Object.keys(person)).toEqual(expect.arrayContaining(["Ack, typical, in seconds", "Ack, p95, in seconds", "Ack, p99, in seconds", "Start, p99, in seconds", "Delivered, p99, in seconds"]));
+  expect(Object.keys(person)).toEqual(expect.arrayContaining(["Typical acknowledgement in seconds", "Acknowledgement, 95th percentile (seconds)", "Acknowledgement, 99th percentile (seconds)", "Start time, 99th percentile (seconds)", "Delivery time, 99th percentile (seconds)"]));
   // Names, never ids: no column a dashboard shows is an id, and every drop-down lists names.
   for (const f of dashboardFiles()) {
     for (const q of queriesOf(ready(f, r.h.t.home))) {
@@ -376,7 +376,7 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   const id = await message(r.h, chat, p.id, new Date(now - 86_400_000).toISOString(), new Date(now - 86_400_000 + 1000).toISOString(), new Date(now - 86_400_000 + 600_000).toISOString(), "slow");
   // Older than the chat page's first page: many messages after it.
   for (let i = 0; i < 60; i++) await message(r.h, chat, p.id, new Date(now - 3_600_000 + i * 10_000).toISOString(), new Date(now - 3_600_000 + i * 10_000 + 500).toISOString(), new Date(now - 3_600_000 + i * 10_000 + 6000).toISOString(), `later-${i}`);
-  const speed = dashboardFiles().find((f) => f.title === "Answer speed")!;
+  const speed = dashboardFiles().find((f) => f.title === "Response speed")!;
   expect(JSON.stringify(speed.json)).toContain('"url":"__HUB_BOARD__${__data.fields.board_path}","targetBlank":true');
   const b = await testBoard(r.h.t);
   const open = await fetch(`http://127.0.0.1:${b.port}/messages/${id}`, { redirect: "manual", headers: { host: `127.0.0.1:${b.port}` } });
@@ -390,7 +390,7 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   await r.h.sql`insert into turns (at, preset_id, engine, model, input_tokens, output_tokens, chat, ended) values (${new Date(r.h.t.clock.now().getTime() - 86_400_000)}, 'x', 'claude-code', 'm', 10, 20, ${chat}, 'answered')`;
   expect((await r.h.sql`select round(to_delivered_s)::int as s from hub_v1_answers where board_path = ${`/messages/${id}`}` as { s: number }[])).toEqual([{ s: 600 }]);
   expect((await r.h.sql`select count(*)::int as n from hub_v1_turns` as { n: number }[])[0]!.n).toBe(1);
-  expect((await b.get(`/messages/${id}`)).text).toContain("This message moved to the backups on 2026-11-30 09:00.");
+  expect((await b.get(`/messages/${id}`)).text).toContain("This message moved to backups on 2026-11-30 09:00.");
   // After the Chart history setting both its answer's and its turns' numbers leave the charts, by the one boundary.
   set(r.h.t.home, { chartHistory: "1" });
   await r.h.sql`update messages set moved_at = now() - interval '2 years' where id = ${id}`;
@@ -484,11 +484,11 @@ test("[GF10][GF24][GF25][GF26][GF27][GF28][GF29][GF30][GF31][GF32][GF33][GF34][G
   // Every chart over time can show when a setup changed, the settings were saved, a warning was raised and the Hub updated.
   expect((await r.h.sql`select kind from hub_v1_annotations group by kind order by kind`).map((x: { kind: string }) => x.kind)).toEqual(["settings", "setup", "update", "warning"]);
   const log = (await r.h.sql`select line from hub_v1_chat_log`).map((x: { line: string }) => x.line);
-  expect(log).toContain("Mara Lind wrote a message of 27 characters.");
-  expect(log.some((l: string) => l.includes("Tools called: shell 1."))).toBe(true);
+  expect(log).toContain("Mara Lind sent a message (27 characters).");
+  expect(log.some((l: string) => l.includes("Tools used: shell 1."))).toBe(true);
   expect(log.filter((l: string) => l.includes("private"))).toEqual([]);
   // An unanswered message waits until now, so it counts as slow, never as missing.
-  const slow = await r.h.sql.unsafe(queryOf(ready(dashboardFiles().find((f) => f.uid === "imprnt-hub-answer-speed")!, r.h.t.home), "Slowest answers")) as Record<string, unknown>[];
+  const slow = await r.h.sql.unsafe(queryOf(ready(dashboardFiles().find((f) => f.uid === "imprnt-hub-answer-speed")!, r.h.t.home), "Slowest replies")) as Record<string, unknown>[];
   expect(slow[0]!.Status).toBe("waiting");
 }, SLOW);
 
@@ -550,13 +550,13 @@ releaseTest("[GF21] after an update each dashboard's queries run once, as Grafan
   version = "0.5.0";
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts fail after the update to 0.5.0."]);
+  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts failed after updating to 0.5.0."]);
   const b = await testBoard(r.h.t);
   expect((await b.get("/")).text).toContain("Today: 1 charts fail after the update to 0.5.0. Fix with an agent");
   // Still failing at the next check, with no other update: the warning stays.
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts fail after the update to 0.5.0."]);
+  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts failed after updating to 0.5.0."]);
   // Fixed by somebody: the next check finds it fixed and the warning goes, with no other update.
   r.fake.edit("imprnt-hub-today", (d) => { (d.panels as unknown[]).pop(); });
   r.h.t.clock.advance(61 * 60_000);
@@ -581,12 +581,12 @@ test("[GF03][IH37] a view a later release adds while Grafana's step waited becom
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect(await reads()).toBe(true);
-  expect((await repair.history()).filter((x) => x.includes("repaired: run Grafana's install step."))).toEqual([expect.stringContaining("its read-only login cannot read every table of the Hub")]);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toEqual([expect.stringContaining("its read-only account cannot read all Hub tables")]);
   // Renewing the grants makes no container again, and once renewed the next check finds nothing to repair.
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
-  expect((await repair.history()).filter((x) => x.includes("repaired: run Grafana's install step."))).toHaveLength(1);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toHaveLength(1);
 }, SLOW);
 
 test("[GF17][SR08] Grafana that differs from its settings is one repair: self-repair runs its install step, with one line in the history", async () => {
@@ -601,13 +601,13 @@ test("[GF17][SR08] Grafana that differs from its settings is one repair: self-re
   await repair.pass();
   expect(r.docker.container(OWN.grafana)!.memory).toBe(512 * 1024 * 1024);
   expect(r.docker.container(OWN.front)!.memory).toBe(64 * 1024 * 1024);
-  expect((await repair.history()).filter((x) => x.includes("repaired: run Grafana's install step."))).toEqual([expect.stringContaining(`Grafana on ${r.h.t.machine} differs from its settings: its memory limit`)]);
+  expect((await repair.history()).filter((x) => x.includes("repaired by choosing to set up Grafana again."))).toEqual([expect.stringContaining(`Grafana on ${r.h.t.machine} does not match its settings: its memory limit`)]);
   // With Install steps off it is left as it is, and the Board says so.
   set(r.h.t.home, { installSteps: "off", grafanaFrontMemory: "32" });
   r.h.t.clock.advance(61 * 60_000);
   await repair.pass();
   expect(r.docker.container(OWN.front)!.memory).toBe(64 * 1024 * 1024);
-  expect((await repair.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([`Grafana on ${r.h.t.machine} differs from its settings: its memory limit. The Hub may not run Grafana's install step by itself, so it left it.`]);
+  expect((await repair.warnings()).filter((w) => w.kind === "repair-off").map((w) => w.text)).toEqual([`Grafana on ${r.h.t.machine} does not match its settings: its memory limit. The Hub is not allowed to set up Grafana again on its own, so it left it.`]);
 }, SLOW);
 
 test("[GF23] Docker not running is one warning that the dashboards are down, with no repair tries; it goes once Docker runs again", async () => {
@@ -617,7 +617,7 @@ test("[GF23] Docker not running is one warning that the dashboards are down, wit
   r.docker.change((s) => { s.running = false; });
   const runs = r.docker.calls().filter((c) => c[0] === "run").length;
   for (let i = 0; i < 3; i++) { r.h.t.clock.advance(61 * 60_000); await repair.pass(); }
-  expect((await repair.warnings()).filter((w) => w.kind.startsWith("grafana-")).map((w) => w.text)).toEqual([`Dashboards are down because Docker is not running on ${r.h.t.machine}. Start Docker on ${r.h.t.machine}.`]);
+  expect((await repair.warnings()).filter((w) => w.kind.startsWith("grafana-")).map((w) => w.text)).toEqual([`Dashboards are unavailable because Docker is stopped on ${r.h.t.machine}. Start Docker on ${r.h.t.machine}.`]);
   expect((await repair.history()).filter((x) => x.includes("repaired"))).toEqual([]);
   expect((await repair.warnings()).filter((w) => w.kind.startsWith("repair-"))).toEqual([]);
   expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
@@ -701,7 +701,7 @@ test("[GF16][GF02] a link on the way to any of Grafana's mounts is refused befor
   set(a.h.t.home, { grafanaAddress: "192.168.1.20" });
   const i = await installGrafana(a.g);
   expect(i.ok).toBe(false);
-  expect(i.said as string[]).toEqual(["Grafana's address 192.168.1.20 is not this machine's Tailscale address, so Grafana was not started. Leave the Grafana address empty or set this machine's."]);
+  expect(i.said as string[]).toEqual(["Grafana was not started because 192.168.1.20 is not this machine's Tailscale address. Clear the Grafana address or enter this machine's Tailscale address."]);
   expect(a.docker.calls().filter((c) => c[0] === "run")).toEqual([]);
 }, SLOW);
 
@@ -826,7 +826,7 @@ releaseTest("[GF21][GF22] accepting new dashboard SQL after the update check run
   const api = (await apiOf(r.g, grafanaAt(r.h.t.home)!))!;
   expect(await answerNewVersion(r.g, api, "imprnt-hub-today", "new-sql", true)).toBe(true);
   await check();
-  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts fail after the update to 0.5.0."]);
+  expect(await queryWarnings(r) as string[]).toEqual(["Today: 1 charts failed after updating to 0.5.0."]);
   expect(r.fake.dashboards.get("imprnt-hub-today-yours")!.description).toBe("Our version");
 }, SLOW);
 
@@ -1138,7 +1138,7 @@ test("[GF04][GF22] an edit after a successful dashboard write is never claimed a
 test("[X19][LG17] shipped spending panels distinguish unavailable prices from measured zero; a turn whose engine never started is a measured zero", async () => {
   const r = await rig();
   const spending = ready(dashboardFiles().find(f => f.uid === "imprnt-hub-spending")!, r.g.home);
-  const month = queryOf(spending, "This month so far");
+  const month = queryOf(spending, "Month to date");
   expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
   await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'never', null, 'not-started')`;
   expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
@@ -1147,17 +1147,17 @@ test("[X19][LG17] shipped spending panels distinguish unavailable prices from me
   expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: null }]);
   await r.h.sql`insert into turns (at, preset_id, engine, model, cost, ended) values (date_trunc('second', now()), 'test', 'codex', 'unknown', 0, 'answered')`;
   expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: null }]);
-  for (const title of ["Cost per day, by provider and how it pays", "Cost per person per day", "Cost per preset", "Cost per model"]) {
+  for (const title of ["Daily cost by provider and billing type", "Daily cost per person", "Cost by preset", "Cost by model"]) {
     const rows = await r.h.sql.unsafe(queryOf(spending, title));
     expect([title, rows.length > 0]).toEqual([title, true]);
     for (const row of rows) expect([title, row.Cost]).toEqual([title, null]);
   }
-  expect((await r.h.sql.unsafe(queryOf(spending, "Turns with no price recorded")))[0]).toEqual({ Turns: "1" });
+  expect((await r.h.sql.unsafe(queryOf(spending, "Unpriced turns")))[0]).toEqual({ Turns: "1" });
   await r.h.sql`delete from turns where cost is null and ended = 'answered'`;
   expect(await r.h.sql.unsafe(month)).toEqual([{ Cost: 0 }]);
 }, SLOW);
 
-for (const [dashboard, title] of [["today", "Tokens today"], ["spending", "Per day"]] as const) test(`[X19] shipped ${dashboard} token totals distinguish incomplete measurements from measured zero`, async () => {
+for (const [dashboard, title] of [["today", "Token usage today"], ["spending", "Daily spend"]] as const) test(`[X19] shipped ${dashboard} token totals distinguish incomplete measurements from measured zero`, async () => {
   const r = await rig();
   const page = ready(dashboardFiles().find(f => f.uid === `imprnt-hub-${dashboard}`)!, r.g.home);
   const query = queryOf(page, title);
@@ -1193,7 +1193,7 @@ for (const platform of ["darwin", "linux"] as const) test(`[IH34][GF23] ${platfo
   if (platform === "darwin") {
     for (let i = 0; i < 2; i++) { r.h.t.clock.advance(61 * 60_000); await repair.pass(); }
     const b = await testBoard(r.h.t);
-    expect((await b.get("/")).text).toContain(`Charts will return after someone signs in on ${r.h.t.machine} and Docker Desktop starts.`);
+    expect((await b.get("/")).text).toContain(`Charts will return once someone signs in on ${r.h.t.machine} and Docker Desktop starts.`);
     expect((await repair.warnings()).filter((w) => w.kind === "grafana-docker-stopped")).toHaveLength(1);
     expect(r.docker.container(OWN.front)!.running).toBe(false);
     expect(r.docker.calls().filter((c) => c[0] === "run").length).toBe(runs);
@@ -1226,7 +1226,7 @@ test("[GF01][IH25] the Linux Board refuses Docker's password prompt and names th
   writeFileSync(join(h.t.bin, "sudo"), `#!/bin/sh\nprintf started > '${marker}'\n[ "$1" = "--non-interactive" ] || exit 9\necho "sudo: a password is required" >&2\nexit 1\n`, { mode: 0o700 });
   const b = await testBoard(h.t, { runner: realRunner, platform: "linux" });
   const result = await b.post("/grafana/docker", {});
-  expect(result.text).toContain("Run sudo apt-get install --yes docker.io by hand on this machine, then retry.");
+  expect(result.text).toContain("Run sudo apt-get install --yes docker.io in Terminal on this machine, then try again.");
   expect(existsSync(marker)).toBe(true);
   expect(existsSync(join(h.t.bin, "docker"))).toBe(false);
 }, SLOW);
@@ -1244,7 +1244,7 @@ test("[GF01][SR16] when Docker's install works on the Linux Board but its start 
   const b = await testBoard(h.t, { runner, platform: "linux" });
   const result = await b.post("/grafana/docker", {});
   expect(ran).toEqual([["sudo", "--non-interactive", "apt-get", "install", "--yes", "docker.io"], ["sudo", "--non-interactive", "systemctl", "enable", "--now", "docker.service"]]);
-  expect(result.text).toContain("Run sudo systemctl enable --now docker.service by hand on this machine, then retry.");
+  expect(result.text).toContain("Run sudo systemctl enable --now docker.service in Terminal on this machine, then try again.");
   expect(result.text).not.toContain("Run sudo apt-get install");
 }, SLOW);
 

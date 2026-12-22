@@ -99,7 +99,7 @@ releaseTest("[VN16][VN18][VN19][VN35] a failed download is tried with no end, at
   const slow = "-# I cannot download the photo yet (Discord did not hand over the file). Still trying.";
   expect((await hubLines(h, "discord", dc!.place)).filter((x) => x === slow).length).toBe(1);
   let [lost] = await warningsOf(h, "lost-message");
-  expect(String(said(lost.what))).toBe("A lost message: the photo from Mara Lind in General never reached the agent: it was not downloaded.");
+  expect(String(said(lost.what))).toBe("Missed message: the photo from Mara Lind in General never reached the agent because it was not downloaded.");
   expect(await markSeen(h.sql, lost.key, h.t.clock.now())).toBe(true);
   await h.run(1);
   expect(await warningsOf(h, "lost-message")).toEqual([]);
@@ -357,7 +357,7 @@ test("[VN20] an image reader that fails or says nothing fails the turn with a li
   await h.run(4);
   expect(engines(h)).toEqual(["codex"]);
   expect((await h.message(String(one.message_id))).outcome).toBe("failed");
-  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider had an error: “the model refused the request”"]);
+  expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader could not read the photo: the model provider returned an error: \"the model refused the request\""]);
   h.script({ steps: [] });
   h.telegram.say(501, 501, "and this?", { photo: true });
   await h.run(4);
@@ -374,7 +374,7 @@ test("[VN20] an image reader named that is no setup, or one whose model does not
   expect(engines(h)).toEqual([]);
   expect(await hubLines(h, "telegram", 501)).toEqual(["No answer: the image reader nope is not one of the presets"]);
   const b = await testBoard(h.t);
-  expect((await b.settings()).text).toContain("Not valid: the image reader nope is not one of the presets. Until this is fixed, photos in chats whose model cannot see images get no answer");
+  expect((await b.settings()).text).toContain("Invalid: the image reader nope is not one of the presets. Until fixed, chats using text-only models will not reply to photos");
   const id = presetId(blind as never);
   setting(h, { imageReader: id });
   h.telegram.say(501, 501, "and this?", { photo: true });
@@ -660,14 +660,14 @@ test("[EN25][MS25][VN20] an image reader's refused effort holds every photo with
     const m = await h.message(String(photo.message_id));
     expect({ held: m.held, outcome: m.outcome }).toEqual({ held: "setup", outcome: null });
     const card = await h.card(String(photo.message_id));
-    expect(card?.text).toContain("its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board.");
+    expect(card?.text).toContain("its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board.");
     expect(card?.buttons.some((b) => b.label === "Stop")).toBe(false);
   }
   for (const place of [501, other.place]) expect((await hubLines(h, "telegram", place)).join("\n")).not.toContain("The image reader is waiting");
   const warned = await warningsOf(h, "effort-refused");
   // The Board marks the reader's setup with its fix for each chat it holds, as it does a chat's own setup.
-  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board. Your message is kept."));
-  expect((await (await testBoard(h.t)).get("/")).text).toContain("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose default (no effort) on the Board.");
+  expect(warned.map((w) => said(w.what))).toEqual(Array(2).fill("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board. Your message was saved."));
+  expect((await (await testBoard(h.t)).get("/")).text).toContain("OpenCode qwen/qwen3-vl: its engine does not take the effort high for model qwen/qwen3-vl. Choose Default (none) on the Board.");
   const s = JSON.parse(readFileSync(h.t.home.settings, "utf8"));
   setting(h, { presets: s.presets.map((p: { images?: boolean }) => (p.images ? { ...reader, effort: "default" } : p)) });
   await h.run(10);
