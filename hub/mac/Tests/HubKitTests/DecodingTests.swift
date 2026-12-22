@@ -103,6 +103,11 @@ import Testing
     guard case .chat(let v) = try Fixtures.page("chat-open") else { Issue.record("not a chat"); return }
     #expect(v.toolbar.contains { $0.id == "restart" && $0.action?.confirm != nil })
     #expect(v.overview?.facts.contains { $0.id == "cost" && $0.amount != nil } == true)
+    #expect(v.overview?.facts.contains { $0.id == "costTotal" && $0.amount != nil } == true)
+    // The tool server that is the person's tool links to it; the Hub's and Core's are names only.
+    #expect(v.overview?.servers == ["hub", "imprnt", "calendar"])
+    #expect(v.overview?.serverTools.map(\.server) == ["calendar"])
+    #expect(v.overview?.serverTools.first?.link.path == "/settings/people/\(v.overview?.personId ?? 0)#tool-calendar" && v.overview?.serverTools.first?.mark != nil)
     #expect(v.overview?.permissions.isEmpty == false && v.overview?.personId != 0)
     #expect(v.change?.apply == true && v.change?.inputs.first { $0.name == "preset" }?.choices.contains { $0.confirm != nil } == true)
     // The agent is the preset alone: no model, effort or compaction of the chat's own (EN03).

@@ -34,14 +34,14 @@ struct ChatsScreen<Sidebar: View>: View {
       // The window's title, which a three-way split shows over the list.
       .navigationTitle(view?.name ?? Place.chats.title)
       .navigationSubtitle(view?.state.line ?? "")
-      .modifier(FilterFocus(focused: $filtering))
-      .modifier(SearchOverList())
       .searchable(text: Bindable(app).chatsQuery, placement: .toolbar,
                   prompt: Text(verbatim: app.chatsScope == .messages ? Lines.macSearchMessagesPrompt : Lines.macSearchChatsPrompt))
       .searchScopes(Bindable(app).chatsScope) {
         Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
         Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
       }
+      .modifier(SearchOverList())
+      .modifier(FilterFocus(focused: $filtering))
       // Until dragged, a name of about twenty letters and its time; never less than about fifteen and a time.
       .navigationSplitViewColumnWidth(min: 220, ideal: 300, max: 640)
     } detail: {
@@ -93,8 +93,8 @@ private struct FilterFocus: ViewModifier {
 }
 
 /// The chat's presses in the toolbar: the one its state calls for (Stop, Resume, Reopen or Reconnect) with its name,
-/// and the rest in More, with Find and Copy Conversation. A press runs with a spinner beside its button, its line in the press
-/// bar.
+/// and the rest in More, with Find and Copy Conversation. A press runs with a spinner beside its button, its line in
+/// the press bar.
 struct ChatPresses: View {
   @Environment(AppModel.self) private var app
   let model: PageModel

@@ -298,6 +298,8 @@ export const CHAT_LINES = {
   chatPermissions: board("Agent permissions"),
   chatServers: board("Connected tools"),
   chatCost: board("Cost ({period})"),
+  // The chat's cost over its whole life, beside the Spend period's (BD58).
+  chatCostTotal: board("Cost (all time)"),
   chatChangeHeading: board("Change preset"),
   chatCompactionDefault: board("Leave blank to use the household default ({value})."),
   chatActionsHeading: board("Direct actions"),

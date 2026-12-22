@@ -50,8 +50,8 @@ export const BOARD_STATUS_LINES = {
   statusCostTotal: board("${amount} spent, ${plan} at API rates"),
   statusCostTotalKeys: board("${amount} spent"),
   statusCostTotalPlans: board("${plan} at API rates"),
-  statusCostUnderCent: board("under $0.01"),
-  statusCostUnderCentApi: board("under $0.01 at API rates"),
+  statusCostUnderCent: board("under 1 cent"),
+  statusCostUnderCentApi: board("under 1 cent at API rates"),
   statusCostAbout: board("Plan chats show equivalent API costs; your plan's price stays fixed."),
   // Providers: a card's own words.
   statusQuotaWho: board("{person}'s account"),

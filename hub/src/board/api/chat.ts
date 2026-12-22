@@ -13,8 +13,12 @@ import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState,
 import { keptRunning } from "../../chat/turns.ts";
 import { renameBarred } from "../../chat/lifecycle.ts";
 import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
-import type { AttachmentView, ChatView, Control, Fact, Form, Input, Item, Message } from "./types.ts";
+import type { AttachmentView, ChatView, Control, Fact, Form, Input, Item, Link, Message } from "./types.ts";
 import { attachmentLine, attachmentPath } from "../attachments.ts";
+import { householdName } from "../../chat/names.ts";
+import { dashboardUrl, SPENDING } from "../../grafana/board.ts";
+import type { GrafanaAt } from "../../grafana/grafana.ts";
+import type { ToolRow } from "../../tools/board.ts";
 
 // A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 BD69 BD70 BD72 CH49 CH53 CT20 PC20 SL01): its state, the
 // presses that need no agent, its setup and the forms that change it, its history and slowest answers, from the data
@@ -147,7 +151,7 @@ function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
 }
 
 /** Its setup as it really runs (BD35 BD36 BD37 BD29). */
-function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeof startsWith>): ChatView["setup"] {
+function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeof startsWith>, spending: Spending): ChatView["setup"] {
   const c = d.chat;
   const setup = effectiveSetup(a, c);
   const nr = ln(page, "notRecorded");
@@ -162,7 +166,8 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
     fact("effort", ln(page, "chatEffort"), setup ? (setup.preset.effort === "default" ? ln(page, "chatEffortEngine") : setup.preset.effort) : nr),
     fact("platform", ln(page, "chatPlatform"), c.server_name ? ln(page, "discordServerName", { server: c.server_name }) : ln(page, c.platform === "discord" ? "platformDiscord" : "platformTelegram")),
     fact("provider", ln(page, "chatProvider"), setup ? setup.preset.provider : nr),
-    fact("cost", ln(page, "chatCost", { period: d.period }), plain(costWords(page, d.cost)), { amount: d.cost.sum, plan: d.cost.plan }),
+    fact("cost", ln(page, "chatCost", { period: d.period }), plain(costWords(page, d.cost)), { amount: d.cost.sum, plan: d.cost.plan, ...spending.period }),
+    fact("costTotal", ln(page, "chatCostTotal"), plain(costWords(page, d.total)), { amount: d.total.sum, plan: d.total.plan, ...spending.total }),
     ...(lists.permissions.length ? [] : [fact("permissions", ln(page, "chatPermissions"), nr)]),
     ...(lists.servers.length ? [] : [fact("servers", ln(page, "chatServers"), nr)]),
   ];
@@ -173,10 +178,33 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
   };
 }
 
+/** Each cost's link to Grafana's spending, narrowed to the chat and to the cost's own time, while Grafana answers (GF07 BD58). */
+type Spending = { period?: { link: Link }; total?: { link: Link } };
+function spendingOf(page: Page, d: ChatPageData, s: Settings, at: GrafanaAt | null | undefined): Spending {
+  if (!at) return {};
+  const c = d.chat;
+  const open = (from: string) => ({ link: link("spending", ln(page, "grafanaOpen"), dashboardUrl(at, SPENDING, { chat: householdName(c, c.person_name) }, { from, to: "now" }), true) });
+  return { period: open(`now-${s.spendPeriod}d`), total: open(String(new Date(c.added_at).getTime())) };
+}
+
+/**
+ * Each tool server that is its person's tool with a sign-in or a key, linked to that tool's login; one that does not
+ * work now marked in the words the Board's chat page says it in (LG38).
+ */
+function serverToolsOf(page: Page, servers: string[], tools: ToolRow[], person: number): ChatView["overview"]["serverTools"] {
+  return servers.flatMap((server) => {
+    const r = tools.find((t) => t.spec.name === server);
+    if (!r) return [];
+    const mark = r.state === "ok" ? undefined : r.spec.login === "key" ? r.said[0] : r.said.join(" · ") || ln(page, "toolRowNotSignedIn");
+    return [{ server, link: link(`tool:${server}`, server, `/settings/people/${person}#tool-${encodeURIComponent(server)}`, false), ...(mark ? { mark: plain(mark) } : {}) }];
+  });
+}
+
 /** The facts that are no choice of the chat's settings, with its permissions as rules and its tool servers (BD35 BD37 BD58). */
-const OVERVIEW = ["machine", "platform", "engine", "provider", "ranOn", "cost"];
-function overviewOf(setup: ChatView["setup"], agent: Fact[], lists: ReturnType<typeof startsWith>, tools: ChatView["tools"], personId: number): ChatView["overview"] {
-  return { facts: [...agent, ...OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id))], permissions: lists.rules, servers: lists.servers, ...(tools ? { tools } : {}), personId };
+const OVERVIEW = ["machine", "platform", "engine", "provider", "ranOn", "cost", "costTotal"];
+function overviewOf(page: Page, setup: ChatView["setup"], agent: Fact[], lists: ReturnType<typeof startsWith>, tools: ToolRow[], personId: number): ChatView["overview"] {
+  return { facts: [...agent, ...OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id))], permissions: lists.rules, servers: lists.servers,
+    serverTools: serverToolsOf(page, lists.servers, tools, personId), personId };
 }
 
 /** The chat's preset, its only agent choice, applied from the chat's next reply (BD54 EN03 EN15). */
@@ -268,7 +296,11 @@ function historyOf(page: Page, d: ChatPageData): Pick<ChatView, "history" | "slo
 
 export interface ChatInput {
   page: Page; home: Home; programs: Machine; agents: Agents; settings: Settings; data: ChatPageData;
-  notice?: string; downloads?: Download[]; tools: boolean;
+  notice?: string; downloads?: Download[];
+  /** The chat's person's tools with a sign-in or a key, each as its row on the Board decides it (LG38). */
+  tools: ToolRow[];
+  /** Grafana, while it answers: each cost links to its spending (GF09). */
+  grafana?: GrafanaAt | null;
 }
 
 export function chatView(i: ChatInput): ChatView {
@@ -277,8 +309,8 @@ export function chatView(i: ChatInput): ChatView {
   const stays = i.notice !== undefined && CHAT_REFUSALS.some((k) => saysLine(i.notice!, k));
   const agent = agentOf(page, d, i.settings);
   const lists = startsWith(i.home, i.programs, i.agents, c);
-  const setup = setupOf(page, i.agents, d, lists);
-  const tools = i.tools ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, false) : undefined;
+  const setup = setupOf(page, i.agents, d, lists, spendingOf(page, d, i.settings, i.grafana));
+  const tools = i.tools.length ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, false) : undefined;
   const asked = d.pending ? resolveChange(i.agents, c, d.pending) : null;
   const rename = renameOf(page, d);
   return {
@@ -289,7 +321,7 @@ export function chatView(i: ChatInput): ChatView {
     ...(agent ? { agent } : {}),
     progress: progressOf(page, d, i.settings),
     ...(rename ? { rename } : {}),
-    setup, toolbar: toolbarOf(page, d), overview: overviewOf(setup, agentFact(page, d), lists, tools, Number(c.person)),
+    setup, toolbar: toolbarOf(page, d), overview: overviewOf(page, setup, agentFact(page, d), lists, i.tools, Number(c.person)),
     ...(asked && !("refused" in asked) ? { pending: ln(page, "chatChangePending", { parts: asked.parts }) } : {}),
     change: changeOf(page, i.agents, d),
     harvest: harvestOf(page, i.settings, d),

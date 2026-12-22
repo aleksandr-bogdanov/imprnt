@@ -69,7 +69,7 @@
     "agent": {
       "form": {
         "id": "kept",
-        "title": "Agent activity",
+        "title": "Activity",
         "pick": true,
         "submit": {
           "id": "save",
@@ -83,7 +83,7 @@
           {
             "id": "kept",
             "name": "kept",
-            "label": "Agent activity",
+            "label": "Activity",
             "kind": "segmented",
             "value": [
               "default"
@@ -102,7 +102,7 @@
                 "label": "Household default"
               }
             ],
-            "tip": "General defaults to staying active; other chats use the household setting.",
+            "tip": "Staying active gives faster replies but uses memory all the time.",
             "resolved": "per-message"
           }
         ]
@@ -307,7 +307,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "1.80 dollars at standard API rates",
+          "value": "$1.80 at standard API rates",
+          "amount": 1.79738,
+          "plan": true
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$1.80 at standard API rates",
           "amount": 1.79738,
           "plan": true
         }
@@ -410,7 +417,14 @@
         {
           "id": "cost",
           "label": "Cost (7 days)",
-          "value": "1.80 dollars at standard API rates",
+          "value": "$1.80 at standard API rates",
+          "amount": 1.79738,
+          "plan": true
+        },
+        {
+          "id": "costTotal",
+          "label": "Cost (all time)",
+          "value": "$1.80 at standard API rates",
           "amount": 1.79738,
           "plan": true
         }
@@ -470,13 +484,19 @@
         "imprnt",
         "calendar"
       ],
-      "tools": {
-        "id": "tools",
-        "type": "link",
-        "label": "Tool accounts",
-        "path": "/settings/people/1#tools",
-        "browser": false
-      },
+      "serverTools": [
+        {
+          "server": "calendar",
+          "link": {
+            "id": "tool:calendar",
+            "type": "link",
+            "label": "calendar",
+            "path": "/settings/people/1#tool-calendar",
+            "browser": false
+          },
+          "mark": "Signed out"
+        }
+      ],
       "personId": 1
     },
     "change": {
