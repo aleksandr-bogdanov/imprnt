@@ -19,7 +19,7 @@ export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
 
 export const CHATS_GROUPS: SettingsGroup[] = [
-  { id: "between", label: "chatsGroupBetween", keys: ["keptRunning"] },
+  { id: "between", label: "chatsGroupBetween", keys: ["keptRunningGeneral", "keptRunning"] },
   { id: "card", label: "settingsGroupCard", keys: ["whileWorking", "afterAnswer", "detail"] },
   { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays"] },
   { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter"] },
@@ -195,7 +195,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
   loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry", vaultSync: "helpVaultSync",
   harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
-  keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
+  keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps", oldHistory: "helpOldHistory", voiceNotes: "helpVoiceNotes", backups: "helpBackups",
   diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",
   chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",

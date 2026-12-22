@@ -515,12 +515,12 @@ export function chatButtons(page: Page, d: ChatPageData): string {
   if (c.state !== "open") return CHAT_ACTIONS;
   const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
   const choice = (value: string, key: LineKey) => `<button type="submit" name="kept" value="${value}"${own === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`;
-  const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}${own === "default" ? ` ${t(page, c.general ? "chatKeptGeneralDefault" : "chatKeptDefault")}` : ""}</p>`;
+  const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}${own === "default" ? ` ${t(page, "chatKeptDefault")}` : ""}</p>`;
   const presses: string[] = [];
   if (!c.paused) presses.push(button(page, `/chats/${c.id}/pause#agent`, "buttonPause", true));
   if (!c.gone_at) presses.push(button(page, `/chats/${c.id}/compact#agent`, "buttonCompact", true));
   return CHAT_ACTIONS + card(`<h2>${t(page, "chatKeptHeading")}</h2><form method="post" action="/chats/${c.id}/kept#agent"><div class="chat-mode" role="group" aria-label="${t(page, "chatKeptHeading")}">` +
-    choice("kept", "buttonKeepRunning") + choice("per-message", "buttonPerMessage") + choice("default", c.general ? "buttonGeneralDefault" : "buttonHouseholdDefault") + `</div></form>${now}` +
+    choice("kept", "buttonKeepRunning") + choice("per-message", "buttonPerMessage") + choice("default", "buttonHouseholdDefault") + `</div></form>${now}` +
     (presses.length ? `<div class="row chat-presses">${presses.join("")}</div><p class="hint">${t(page, "chatPressesAbout")}</p>` : ""), "chat-agent", "agent");
 }
 

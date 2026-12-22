@@ -4,19 +4,18 @@ import { board, type Entry } from "./entry.ts";
 // its own (X18), in a file of their own so no catalog file grows past the size Bun caches in a person's home.
 
 export const SESSION_LINES = {
-  settingKeptRunning: board("Default for chats other than General"),
-  settingKeptRunningAbout: board("Chats use this unless Agent activity is set explicitly."),
+  settingKeptRunningGeneral: board("General chats"),
+  settingKeptRunningGeneralAbout: board("Whether each person's General stays active between messages, unless the chat sets its own."),
+  settingKeptRunning: board("Other chats"),
+  settingKeptRunningAbout: board("Whether every other chat stays active between messages, unless the chat sets its own."),
   // A chat's Board page: its switch, and what each choice does (SL01 SL06).
   chatKeptLabel: board("Agent activity"),
   chatKeptRunning: board("Stay active: keeps the agent ready between replies for faster responses, using memory continuously"),
   chatPerMessage: board("Stop after each reply: starts the agent for each message and frees memory afterwards"),
   chatKeptDefault: board("(household default)"),
-  chatKeptGeneralDefault: board("(default for General)"),
   buttonKeepRunning: board("Stay active"),
   buttonPerMessage: board("Stop after each reply"),
   buttonHouseholdDefault: board("Household default"),
-  // A General's default keeps it running whatever the household picks (SL02), so its choice names that default.
-  buttonGeneralDefault: board("Default for General"),
   chatKeptSaved: board("{chat} now {how}."),
   chatKeptHow: board("stays active"),
   chatPerMessageHow: board("stops after each reply"),

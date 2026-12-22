@@ -83,6 +83,8 @@ export interface Settings {
   sendTries: number;
   vaultSync: OnOff;
   /** Page 205's household default (SL03): whether a chat with no choice of its own is kept running. */
+  /** A General's default between messages, apart from every other chat's (SL02). */
+  keptRunningGeneral: KeptRunning;
   keptRunning: KeptRunning;
   /** Page 221's: the folder the zone has in every vault, as a vault path, set at the install (SZ20). */
   zoneFolder: string;
@@ -252,6 +254,7 @@ export const DEFAULTS = (): Settings => ({
   longestRun: 30,
   sendTries: 3,
   vaultSync: "on",
+  keptRunningGeneral: "kept",
   keptRunning: "per-message",
   zoneFolder: "wiki/household",
   overMemoryChats: "on",
@@ -410,6 +413,7 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   longestRun: { where: "board", label: "settingLongestRun", about: "settingLongestRunAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   sendTries: { where: "board", label: "settingSendTries", about: "settingSendTriesAbout", parse: whole(1, 100, "badTries"), text: String },
   vaultSync: { where: "board", label: "settingVaultSync", about: "settingVaultSyncAbout", parse: choiceOf(ON_OFF), text: String },
+  keptRunningGeneral: { where: "board", label: "settingKeptRunningGeneral", about: "settingKeptRunningGeneralAbout", parse: choiceOf(KEPT_RUNNING), text: String },
   keptRunning: { where: "board", label: "settingKeptRunning", about: "settingKeptRunningAbout", parse: choiceOf(KEPT_RUNNING), text: String },
   zoneFolder: {
     where: "file", label: "settingZoneFolder", about: "settingZoneFolderAbout",

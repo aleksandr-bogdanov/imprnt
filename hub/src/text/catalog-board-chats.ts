@@ -70,7 +70,7 @@ export const BOARD_CHATS_LINES = {
   chatEngineLabel: board("Engine"),
   chatEffortEngine: board("engine default"),
   // The Agent card: the switch, and what the presses do.
-  chatKeptHeading: board("Agent activity"),
+  chatKeptHeading: board("Activity"),
   chatPressesAbout: board("Pause holds new messages until you resume. Compact summarises the chat history to save memory."),
   chatRestartAbout: board("Restart stops the engine immediately and cancels any reply in progress."),
   // While it works and after the answer, each choice in plain words.
@@ -87,7 +87,7 @@ export const BOARD_CHATS_LINES = {
   chatRestartConfirm: board("Restart now? Any reply in progress will stop."),
   chatEngineSwitchConfirm: board("Switch engine? Current history will be saved with a handover note."),
   chatPresetTip: board("Takes effect on the next reply"),
-  chatKeptTip: board("General defaults to staying active; other chats use the household setting."),
+  chatKeptTip: board("Staying active gives faster replies but uses memory all the time."),
   chatCompactionTip: board("off, share N, size N or quiet N"),
   chatHarvestNightlyTip: board("Saves to the vault daily at {time}, before compacting, and on request"),
   chatHarvestCompactTip: board("Saves to the vault before compacting, when switching engines, and on request"),

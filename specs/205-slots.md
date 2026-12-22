@@ -38,14 +38,14 @@ flowchart TD
 
 - **The Hub on each machine** starts and ends its chats' agents and counts its slots. The **main machine** keeps the settings. The engine plays no part, so every engine gets the same rules ([`X12`](000-everywhere.md)).
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
-- **The Board, Settings:** **Default for chats other than General**, **Stay active** or **Stop after each reply**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
+- **The Board, Settings:** under **Household defaults**, **General chats** and **Other chats**, each **Stay active** or **Stop after each reply**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
 - No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after **Approve** ([`AP13`](212-approve.md)), see [`EN15`](207-engines-and-presets.md).
 
 ## Which chats stay running?
 
 - Each chat is **Stay active** or **Stop after each reply**. The switch is on the chat's own Board page. ✅ `SL01`
-- Each person's **General** is **kept running by default**: it follows the default like any chat, and the default for a General is kept running, whatever the household picks for the rest. Its own switch can be turned off like any chat's, and its choice that follows the default names where it comes from and what it gives: **Default for General (Stay active)** on a General, **Household default (Stop after each reply)** elsewhere while the household picks it. ✅ `SL02`
+- The household has **two defaults**: one for the **General chats**, Stay active unless changed, and one for **other chats** (`SL03`). A chat follows its kind's default until its own switch is set, and its choice **Household default** names what that gives it: Household default (Stay active) on a General, Household default (Stop after each reply) on any other chat while the household keeps these. ✅ `SL02`
 - Every other chat follows the **household default**, Per message unless Settings changes it. Each chat's own switch overrides it. ✅ `SL03`
 - A kept-running chat's agent **starts before its first message**. When something that kept it from starting ends, it starts with no message. ✅ `SL04`
 - A kept-running chat's agent is **never stopped** to make room, and never under memory pressure. **If** it ends, it starts again at once and resumes the conversation ([`EN33`](207-engines-and-presets.md)). ✅ `SL05`
@@ -105,7 +105,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Agent activity ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Stop after each reply | Board Settings |
-| Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household default. Each person's General: kept running | each chat, Board |
+| Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household's default for its kind: General chats Stay active, other chats Stop after each reply | each chat, Board |
 | Concurrent chats | How many agents one machine runs at the same time. Must be at least 1 chat per active chat plus spare slots, and never below the minimum. | 5 | each machine, Board Settings |
 | Reserved free memory ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
 | Spare slots ⚠️ | Places a machine keeps free beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |

@@ -59,9 +59,9 @@ export interface TurnLoopDeps {
 }
 
 /** Whether a chat is kept running: its own switch, else the household default (SL01 SL03). */
-/** Whether a chat's agent stays between messages: its own switch, else the default, which keeps a General running (SL02 SL03). */
-export const keptRunning = (chat: Pick<ChatRow, "kept" | "general">, s: Pick<ReturnType<typeof readSettings>["settings"], "keptRunning">): boolean =>
-  chat.kept ?? (chat.general || s.keptRunning === "kept");
+/** Whether a chat's agent stays between messages: its own switch, else the household's default for its kind, General or other (SL02 SL03). */
+export const keptRunning = (chat: Pick<ChatRow, "kept" | "general">, s: Pick<ReturnType<typeof readSettings>["settings"], "keptRunning" | "keptRunningGeneral">): boolean =>
+  chat.kept ?? (chat.general ? s.keptRunningGeneral : s.keptRunning) === "kept";
 
 export type Stamp = "acked" | "started" | "answered" | "delivered";
 

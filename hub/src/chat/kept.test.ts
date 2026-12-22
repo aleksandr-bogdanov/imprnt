@@ -194,8 +194,9 @@ test("[SL03] every chat with no switch of its own follows the household default,
   expect(await until(h, () => !alive(pid))).toBe(true);
 }, SLOW);
 
-test("[SL02] each person's General follows the default, which keeps a General running; on the Board its switch reads Kept running, and turned off its next answer starts its agent for that message", async () => {
+test("[SL02] each person's General follows the household's default for Generals, Stay active as shipped; on the Board its switch reads Kept running, and turned off its next answer starts its agent for that message", async () => {
   const { h } = await household();
+  setting(h, { keptRunningGeneral: "kept" });
   symlinkSync(join(REPO, "src", "cli", "main.ts"), join(h.t.bin, "imprnt"));
   const board = await testBoard(h.t);
   const server = h.discord.addServer("Okafor home");

@@ -83,7 +83,9 @@ export async function chatHome(opts: { start?: string; preset?: Preset; telegram
   writeFileSync(join(t.home.bots, "discord"), discord.token);
   writeFileSync(join(t.home.bots, "telegram"), telegram.token);
   const settings = JSON.parse(await Bun.file(t.home.settings).text());
-  writeFileSync(t.home.settings, JSON.stringify({ ...settings, timeZone: "UTC" }));
+  // A test's Generals stop after each reply unless it keeps them running, so only the chats a test means to keep hold
+  // a slot and an agent of their own; the shipped default keeps them running (SL02).
+  writeFileSync(t.home.settings, JSON.stringify({ ...settings, timeZone: "UTC", keptRunningGeneral: "per-message" }));
   fakePlatforms(t, discord, telegram);
   await sql`insert into bots (platform, me) values ('discord', ${discord.bot.id})`;
   if (opts.telegram !== false) await sql`insert into bots (platform, me) values ('telegram', ${String(telegram.bot.id)})`;
