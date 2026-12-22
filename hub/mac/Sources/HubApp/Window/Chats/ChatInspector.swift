@@ -127,12 +127,12 @@ private struct ChatSettings: View {
         }
       }
       if let kept = view.agent?.form {
-        Section { rows(kept) }
+        Section { rows(kept) } header: { Text(verbatim: kept.title) }
       }
       if let harvest = view.harvest {
         Section {
           if let mode = harvest.form { rows(mode) }
-          if let limit = harvest.limit { rows(limit, label: Lines.macHarvestLimit, unit: Lines.macMinutesUnit) }
+          if let limit = harvest.limit { rows(limit) }
         } header: {
           Text(verbatim: Lines.macSectionVault)
         }
@@ -153,7 +153,7 @@ private struct ChatSettings: View {
   private func agentRow(_ input: Input, in form: BoardForm) -> ApplyRow {
     let extra: (label: String, action: (@escaping (String) -> Void) -> Void)? =
       input.kind == .choice ? (label: Lines.macNewPreset, action: { then in newPreset(then) }) : nil
-    return ApplyRow(model: model, form: form, input: shaped(input, label: nil, unit: nil), extra: extra)
+    return ApplyRow(model: model, form: form, input: shaped(input), extra: extra)
   }
 
   /// New Preset: the Agent presets page's own Add sheet, read fresh; the preset it adds becomes this chat's.
@@ -167,24 +167,15 @@ private struct ChatSettings: View {
     }
   }
 
-  private func rows(_ form: BoardForm, label: String? = nil, unit: String? = nil) -> some View {
-    ForEach(form.inputs) { ApplyRow(model: model, form: form, input: shaped($0, label: label, unit: unit)) }
+  private func rows(_ form: BoardForm) -> some View {
+    ForEach(form.inputs) { ApplyRow(model: model, form: form, input: shaped($0)) }
   }
 
-  /// An input as the inspector draws it: segments as a menu, which fits its width; a shorter label where the Board's
-  /// is written for its page; the choice that follows the household's default naming what that default is now.
-  private func shaped(_ input: Input, label: String?, unit: String?) -> Input {
+  /// An input as the inspector draws it: segments as a menu, which fits its width. Its label and the section's name
+  /// are the ones Hub settings give the household's default (BD75).
+  private func shaped(_ input: Input) -> Input {
     var i = input
     if i.kind == .segmented { i.kind = .choice }
-    if let label { i.label = label }
-    if let unit { i.unit = unit }
-    if let resolved = i.resolved, let now = i.choices.first(where: { $0.value == resolved })?.shown {
-      i.choices = i.choices.map { c in
-        var c = c
-        if c.value.isEmpty || c.value == "default" { c.label = i.name == "kept" ? Lines.macChoiceWithValue(choice: c.label ?? "", value: now) : Lines.macHouseholdDefaultChoice(value: now) }
-        return c
-      }
-    }
     return i
   }
 }

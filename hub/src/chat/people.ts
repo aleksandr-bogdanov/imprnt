@@ -366,12 +366,12 @@ async function addPerson(deps: PersonDeps, sql: SQL, apps: Apps, accounts: Accou
     // The join to the shared notes is work to do from the moment the person is there, so a restart leaves it to do (SZ20).
     await tx`insert into people (id, name, added_at, zone_join, zone_joining) values (${id}, ${name}, ${at}, ${line("zoneJoinWaiting", { person: name })}, ${at})`;
     for (const a of accounts) await tx`insert into accounts (platform, account, person, server) values (${a.platform}, ${a.account}, ${id}, ${a.server ?? null})`;
-    // A General's setup is approved as it is made, like any chat's: a later change of the defaults never moves it (EN12).
+    // A General runs its person's default, and follows it when it changes (EN37).
     const chosen = presetFor(readSettings(deps.home.settings).agents, String(id));
     // A General follows the default, which keeps a General running; a person can turn its own switch off (SL02).
     for (const r of rows) {
-      await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, model, engine, channel_name, added_at, kept, chats_in, cursor)
-               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, null, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, null, ${r.chatsIn}, ${r.cursor ?? null})`;
+      await tx`insert into chats (person, platform, place, server, name, name_key, general, machine, preset, preset_follows, model, engine, channel_name, added_at, kept, chats_in, cursor)
+               values (${id}, ${r.platform}, ${r.place}, ${accounts.find(a => a.platform === r.platform)?.server ?? null}, ${r.name}, ${nameKey(r.name)}, true, ${deps.machine}, ${chosen ? presetId(chosen.preset) : null}, true, null, ${chosen?.preset.engine ?? null}, ${r.channel}, ${at}, null, ${r.chatsIn}, ${r.cursor ?? null})`;
       generals.push(`${r.name} (${line(PLATFORM_NAMES[r.platform])})`);
     }
   });

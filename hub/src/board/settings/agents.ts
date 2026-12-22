@@ -206,7 +206,7 @@ export function householdAsk(v: SettingsView, p: Preset): string {
 
 /**
  * The household default, in one place on every card: the card that is it says so and offers to move every other chat to
- * it; any other offers to become it, for new chats only or for every chat too, asked once in place (EN07 EN08).
+ * it; any other offers to become it, for the chats that follow it or for every chat too, asked once in place (EN07 EN08 EN37).
  */
 function household(page: Page, v: SettingsView, p: Preset): string {
   const a = v.agents;

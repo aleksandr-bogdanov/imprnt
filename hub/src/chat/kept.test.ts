@@ -187,7 +187,10 @@ test("[SL03] every chat with no switch of its own follows the household default,
   expect(await until(h, () => sessionsOf(h, plain.id).length === 1)).toBe(true);
   await h.run(2);
   expect(sessionsOf(h, own.id).length).toBe(0);
-  expect((await board.get(`/chats/${plain.id}`)).text).toContain(`${line("chatKeptRunning")} ${line("chatKeptDefault")}`);
+  // It follows the household's switch: the value it comes to pressed in grey (BD75).
+  const page = await board.get(`/chats/${plain.id}`);
+  expect(page.text).toContain(line("chatKeptRunning"));
+  expect(page.html).toContain(`value="kept" aria-pressed="true" class="inherited">`);
   // Back to Per message: the chat's agent ends.
   setting(h, { keptRunning: "per-message" });
   const pid = sessionsOf(h, plain.id)[0]!.pid;

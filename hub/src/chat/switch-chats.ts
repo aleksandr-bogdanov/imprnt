@@ -10,7 +10,10 @@ import { cannotRun, machines, resolveChange } from "./setup.ts";
 
 type Row = { id: number; person: number; machine: string; preset: string | null; engine: string | null; fallback: string | null };
 
-/** Asks every open chat not on this preset to change to it. `cannot` counts those whose machine has no login for it. */
+/**
+ * Asks every open chat not on this preset to change to it. `cannot` counts those whose machine has no login for it. A
+ * chat whose default it is follows it; any other has it as its own (EN37).
+ */
 export async function switchChats(sql: SQL, a: Agents, to: string, at: Date): Promise<{ asked: number; cannot: number }> {
   const preset = findPreset(a, to);
   if (!preset) return { asked: 0, cannot: 0 };
@@ -20,10 +23,33 @@ export async function switchChats(sql: SQL, a: Agents, to: string, at: Date): Pr
   for (const c of await sql`select id, person, machine, preset, engine, fallback from chats where state = 'open' and gone_at is null order by id` as Row[]) {
     if ("refused" in resolveChange(a, c, { preset: to })) continue;
     if (cannotRun(a, preset, c.machine, logins.get(c.machine) ?? [], String(c.person))) { cannot++; continue; }
+    const own = presetFor(a, String(c.person));
+    await sql`update chats set preset_follows = ${own !== null && presetId(own.preset) === to} where id = ${c.id}`;
     await request(sql, { chat: c.id, kind: "change", person: c.person, args: { preset: to }, at });
     asked++;
   }
   return { asked, cannot };
+}
+
+/**
+ * The chats that follow their default preset, each asked to change to it once it is another, as a picked change runs
+ * (EN37 EN15 EN22). One whose machine cannot run the new default keeps the preset it runs as its own. A change already
+ * asked to it is not asked again, so this runs after every save of the presets. A chat with no preset recorded runs its
+ * default as it is.
+ */
+export async function followDefaults(sql: SQL, a: Agents, at: Date): Promise<void> {
+  const logins = new Map((await machines(sql)).map((m) => [m.machine, m.logins]));
+  for (const c of await sql`select id, person, machine, preset from chats where preset_follows and preset is not null and state in ('open', 'archived', 'archiving') order by id` as Row[]) {
+    const own = presetFor(a, String(c.person));
+    const to = own && presetId(own.preset);
+    if (!own || !to || to === c.preset) continue;
+    if ((await sql`select 1 from requests where chat = ${c.id} and kind = 'change' and state = 'open' and args->>'preset' = ${to}`).length) continue;
+    if (cannotRun(a, own.preset, c.machine, logins.get(c.machine) ?? [], String(c.person))) {
+      await sql`update chats set preset_follows = false where id = ${c.id}`;
+      continue;
+    }
+    await request(sql, { chat: c.id, kind: "change", person: c.person, args: { preset: to }, at });
+  }
 }
 
 /** The chats of a preset whose model, effort or compaction changed follow it to its new ID (EN04). */
@@ -44,7 +70,8 @@ type Own = { id: number; person: number; preset: string | null; model: string | 
  * names a model or effort, and a preset with no time it was made is stamped now, where the 30 days of an unused one start (EN35). The presets are saved first, under the
  * settings' one lock, and the chats move only once they are: a refused save moves nothing. The conversation and its
  * session stay, under the ID they now run on, and nothing is said. It runs at each start, so a restored older store
- * moves too, and with nothing left to move it changes nothing.
+ * moves too, and with nothing left to move it changes nothing. Last, it decides whether each chat an older Hub made
+ * follows its default preset, and asks the chats that follow a default to change with it (EN37).
  */
 export async function upgradePresets(sql: SQL, settingsFile: string, now: Date): Promise<void> {
   await underSettingsLock(sql, async (tx) => {
@@ -101,6 +128,15 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
                session_preset = case when session_preset = ${m.was} then ${m.to} else session_preset end where id = ${m.chat}`;
     }
     for (const r of asks) await tx`update requests set args = ${JSON.stringify({ preset: r.preset, ...(r.fallback !== undefined ? { fallback: r.fallback } : {}) })}::text::jsonb where id = ${r.id}`;
+    // A chat an older Hub made follows its default when it runs the preset its default names, or none, which it then
+    // records (EN37).
+    for (const c of await tx`select id, person, preset from chats where preset_follows is null` as Pick<Row, "id" | "person" | "preset">[]) {
+      const own = presetFor(a, String(c.person));
+      const to = own ? presetId(own.preset) : null;
+      await tx`update chats set preset_follows = ${c.preset === null || c.preset === to}, preset = ${c.preset ?? to} where id = ${c.id}`;
+    }
+    // A default changed while the Hub was off, by hand in the settings file, moves the chats that follow it.
+    await followDefaults(tx, a, now);
   });
 }
 

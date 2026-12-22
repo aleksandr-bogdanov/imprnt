@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "5749a656ef47825b",
+    "version": "a619e037ea32f7aa",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Agent",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "preset",
@@ -24,7 +24,7 @@
             "value": [
               "78f1924ecb68ef62"
             ],
-            "help": "New chats start on it, unless their person has a default of their own.",
+            "help": "Chats follow it, unless they or their person pick another.",
             "choices": [
               {
                 "value": "78f1924ecb68ef62",
@@ -48,7 +48,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,7 +73,7 @@
         "id": "settings:chats:activity",
         "title": "Activity",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -133,7 +133,7 @@
               "activity"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -143,7 +143,7 @@
         "id": "settings:chats:harvest",
         "title": "Vault",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "harvestMode",
@@ -244,7 +244,7 @@
               "harvest"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -254,7 +254,7 @@
         "id": "settings:chats:card",
         "title": "Progress in chat",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "whileWorking",
@@ -384,7 +384,7 @@
               "card"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -394,7 +394,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "compaction",
@@ -527,7 +527,7 @@
               "history"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -537,7 +537,7 @@
         "id": "settings:chats:voice",
         "title": "Voice messages and photos",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "recognizer",
@@ -682,7 +682,7 @@
               "voice"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -692,7 +692,7 @@
         "id": "settings:chats:reading",
         "title": "Reading messages",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "fileWait",
@@ -836,7 +836,7 @@
               "reading"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -846,7 +846,7 @@
         "id": "settings:chats:cutoff",
         "title": "Incomplete replies",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -894,7 +894,7 @@
               "cutoff"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -904,7 +904,7 @@
         "id": "settings:chats:between",
         "title": "Messages between chats",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "hopLimit",
@@ -968,7 +968,7 @@
               "between"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"
@@ -978,7 +978,7 @@
         "id": "settings:chats:workers",
         "title": "Workers and councils",
         "apply": true,
-        "version": "5749a656ef47825b",
+        "version": "a619e037ea32f7aa",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -1090,7 +1090,7 @@
               "workers"
             ],
             "version": [
-              "5749a656ef47825b"
+              "a619e037ea32f7aa"
             ]
           },
           "style": "default"

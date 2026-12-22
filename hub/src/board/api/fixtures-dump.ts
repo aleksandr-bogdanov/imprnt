@@ -80,6 +80,11 @@ try {
   await keep("press-status-done", await post("/seen", { key: [lost] }));
   await keep("press-chat-done", await post(`/chats/${await chatId("Lisbon trip")}/resume`));
   await keep("press-chat-invalid", await post(`/chats/${recipes}/rename`, { name: ["🍲"] }));
+  // A chat with two settings of its own beside the household's: a preset other than its person's default, and its
+  // own harvest (BD75).
+  const tax = await chatId("Tax return 2026");
+  await post(`/chats/${tax}/harvest`, { mode: ["compact"] });
+  await keep("chat-own", await get(`/chats/${tax}`));
   await keep("press-machines-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
   await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
   const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;

@@ -15,6 +15,9 @@ import SwiftUI
 //   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
 // - A done line goes to the press bar: the control itself already shows the new value.
 // - A Hub setting that differs from its default has Reset to Default in its menu.
+// - A chat's setting with a household default (BD75): while it follows, its closed pop-up shows the value it comes to
+//   in secondary text, a value of the chat's own in the usual text; its menu ends with Use Household Default, and a
+//   value of its own has Reset to Default. A number that follows is empty, the household's value its placeholder.
 // - In a form saved as one with its own Save (a preset's card, P3's exception), `applies` is false: a change is only
 //   kept as typed, and the form's Save sends it.
 
@@ -47,7 +50,7 @@ struct ApplyRow: View {
         .disabled(formBusy || !app.confirmed)
         .help(input.tip ?? input.help ?? "")
       .contextMenu {
-        if input.differs, applies {
+        if input.differs || input.follows == false, applies {
           Button { reset() } label: { Text(verbatim: Lines.macResetToDefault) }
             .disabled(formBusy || !app.confirmed)
         }
@@ -95,6 +98,30 @@ struct ApplyRow: View {
     case .switch:
       Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) { label(busy: busy) }
         .toggleStyle(.switch)
+    case .choice where input.followValue != nil:
+      LabeledContent {
+        // The picker keeps the follow value selected while it follows, so picking the value it comes to makes it the
+        // chat's own; only the closed pop-up shows that value, in secondary text.
+        Picker(selection: picked) {
+          ForEach(input.choices.filter { $0.value != input.followValue }, id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
+          if let extra {
+            Divider()
+            Text(verbatim: extra.label).tag(Self.extraTag)
+          }
+          Divider()
+          Text(verbatim: Lines.macUseHouseholdDefault).tag(input.followValue ?? "")
+        } label: {
+          Text(verbatim: input.label)
+        } currentValueLabel: {
+          let follows = text.wrappedValue == input.followValue
+          let shown = follows ? input.resolved ?? "" : text.wrappedValue
+          let name = input.choices.first { $0.value == shown }?.shown ?? shown
+          if follows { Text(verbatim: name).foregroundStyle(.secondary) } else { Text(verbatim: name) }
+        }
+        .labelsHidden()
+      } label: {
+        label(busy: busy)
+      }
     case .choice:
       LabeledContent {
         Picker(selection: picked) {

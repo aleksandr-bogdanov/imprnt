@@ -590,6 +590,9 @@ export const SCHEMA = [
   `alter table chats add column if not exists kept boolean`,
   // A General's default is kept running (SL02), so a General an older Hub made with its switch on follows the default.
   `update chats set kept = null where general and kept`,
+  // Whether a chat follows its default preset, its person's else the household's, or runs one a person picked (EN37);
+  // null only for a chat an older Hub made, which the next start decides from its settings.
+  `alter table chats add column if not exists preset_follows boolean`,
   // The fingerprint of the plugins and skills a chat's conversation started with, and of the ones a fresh turn handed
   // its engine, which the chat takes on once that conversation is its own: the Board compares it with what the chat
   // would start with now (PL22).

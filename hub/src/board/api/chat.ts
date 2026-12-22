@@ -1,6 +1,6 @@
 import { KIND_NAMES } from "../../chat/intake.ts";
 import { engineName, resolveChange } from "../../chat/setup.ts";
-import { effortsOf, modelsOf, presetId, presetName, type Agents } from "../../engines/presets.ts";
+import { effortsOf, modelsOf, presetFor, presetId, presetName, type Agents } from "../../engines/presets.ts";
 import type { Home } from "../../home.ts";
 import { effectiveSetup } from "../../logins/state.ts";
 import type { Machine } from "../../prerequisites.ts";
@@ -127,12 +127,12 @@ function agentOf(page: Page, d: ChatPageData, s: Settings): ChatView["agent"] {
     form: { id: "kept", title: ln(page, "chatKeptHeading"), pick: true, submit: save(page, `/chats/${c.id}/kept`),
       inputs: [{ id: "kept", name: "kept", label: ln(page, "chatKeptHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })),
         tip: ln(page, "chatKeptTip"), resolved: keptRunning({ kept: null, general: c.general }, s) ? "kept" : "per-message" }] },
-    now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage") + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
+    now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage"),
     presses, ...(presses.length ? { about: ln(page, "chatPressesAbout") } : {}),
   };
 }
 
-/** Its own choices for While it works, After the answer and Detail, or the default for an empty one (PC20). */
+/** Its own choices for While it works, After the answer and Detail, or the default for an empty one, offered last (PC20 BD75). */
 const PROGRESS_TIPS: Record<"whileWorking" | "afterAnswer" | "detail", LineKey> = { whileWorking: "chatWhileWorkingTip", afterAnswer: "chatAfterAnswerTip", detail: "chatDetailTip" };
 
 function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
@@ -140,7 +140,7 @@ function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
   const input = (key: "whileWorking" | "afterAnswer" | "detail", value: string | null | undefined, choices: readonly string[]): Input => ({
     id: key, name: key, label: ln(page, SETTINGS[key].label), kind: "choice", value: [value ?? ""], help: ln(page, CHAT_CHOICE_ABOUT[key]),
     tip: ln(page, PROGRESS_TIPS[key]), resolved: String(s[key]),
-    choices: [{ value: "", label: ln(page, "chatFollowDefault", { value: ln(page, CHOICE_NAMES[String(s[key])]!) }) }, ...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) }))],
+    choices: [...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) })), { value: "", label: ln(page, "buttonHouseholdDefault") }],
   });
   return { id: "progress", title: ln(page, "chatProgressHeading"), about: ln(page, "chatProgressAbout"), apply: true, submit: save(page, `/chats/${c.id}/progress`),
     inputs: [input("whileWorking", c.while_working, WHILE_WORKING), input("afterAnswer", c.after_answer, AFTER_ANSWER), input("detail", c.detail, DETAILS)] };
@@ -179,7 +179,10 @@ function overviewOf(setup: ChatView["setup"], agent: Fact[], lists: ReturnType<t
   return { facts: [...agent, ...OVERVIEW.flatMap((id) => setup.facts.filter((f) => f.id === id))], permissions: lists.rules, servers: lists.servers, ...(tools ? { tools } : {}), personId };
 }
 
-/** The chat's preset, its only agent choice, applied from the chat's next reply (BD54 EN03 EN15). */
+/**
+ * The chat's preset, its only agent choice, applied from the chat's next reply (BD54 EN03 EN15): `default` while it
+ * follows its default preset, which `resolved` names (EN37).
+ */
 function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   const c = d.chat;
   const setup = effectiveSetup(a, c);
@@ -190,12 +193,14 @@ function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   const chosen = setup && ids.includes(presetId(setup.base)) ? presetId(setup.base) : ids[0];
   // A preset of another engine first saves the talk and writes a handover, so a program asks before it applies one (EN15).
   const other = (engine: string) => setup && engine !== setup.preset.engine ? { confirm: ln(page, "chatEngineSwitchConfirm") } : {};
+  const fallsTo = presetFor(a, String(c.person))?.preset;
   return {
     id: "change", title: ln(page, "chatChangeHeading"), ...(pending.length ? { lines: pending } : {}),
     apply: true, submit: save(page, `/chats/${c.id}/setup`),
     inputs: [
-      { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: chosen === undefined ? [] : [chosen], tip: ln(page, "chatPresetTip"),
-        choices: a.presets.map((p) => ({ value: presetId(p), label: presetName(p), ...other(p.engine) })) },
+      { id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: c.preset_follows ? ["default"] : chosen === undefined ? [] : [chosen], tip: ln(page, "chatPresetTip"),
+        choices: [...a.presets.map((p) => ({ value: presetId(p), label: presetName(p), ...other(p.engine) })), { value: "default", label: ln(page, "buttonHouseholdDefault"), ...(fallsTo ? other(fallsTo.engine) : {}) }],
+        ...(fallsTo ? { resolved: presetId(fallsTo) } : {}) },
     ],
   };
 }
@@ -221,9 +226,9 @@ function harvestOf(page: Page, s: Settings, d: ChatPageData): ChatView["harvest"
     form: { id: "harvest", title: ln(page, "chatHarvestHeading"), pick: true, submit: save(page, `/chats/${c.id}/harvest`),
       inputs: [{ id: "mode", name: "mode", label: ln(page, "chatHarvestHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })),
         tip: ln(page, HARVEST_TIPS[mode], { time: s.harvestTime }), resolved: s.harvestMode }] },
-    now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }) + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
-    limit: { id: "harvest-limit", title: ln(page, "chatHarvestLimit"), apply: true, submit: save(page, `/chats/${c.id}/harvest-limit`),
-      inputs: [{ id: "limit", name: "limit", label: ln(page, "chatHarvestLimit"), kind: "number", min: 1, max: 10_080, value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
+    now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }),
+    limit: { id: "harvest-limit", title: ln(page, SETTINGS.harvestLimit.label), apply: true, submit: save(page, `/chats/${c.id}/harvest-limit`),
+      inputs: [{ id: "limit", name: "limit", label: ln(page, SETTINGS.harvestLimit.label), unit: ln(page, "unitMinutes"), kind: "number", min: 1, max: 10_080, value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
         placeholder: String(s.harvestLimit), help: ln(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit }), tip: ln(page, "chatHarvestLimitTip", { minutes: s.harvestLimit }) }] },
   };
 }

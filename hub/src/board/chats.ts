@@ -3,11 +3,11 @@ import type { SQL } from "bun";
 import { runnerHealth } from "../machine.ts";
 import { chooseSetup, renameBarred, renameRefusal, request } from "../chat/lifecycle.ts";
 import { ENGINE_JOBS, stopFromBoard } from "../chat/jobs.ts";
-import { compactionText, harvestModeOf, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
+import { compactionText, harvestModeOf, parseCompaction, readSettings, SETTINGS, type Settings } from "../settings/settings.ts";
 import { engineName, resolveChange, setupOf, type Asked } from "../chat/setup.ts";
 import { hubProgram, startOf, type PermissionRule } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
-import { effortsOf, findPreset, modelsOf, presetId, presetName, type Agents } from "../engines/presets.ts";
+import { effortsOf, findPreset, modelsOf, presetFor, presetId, presetName, type Agents } from "../engines/presets.ts";
 import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { join } from "node:path";
@@ -166,6 +166,26 @@ export async function chatsData(sql: SQL, now = new Date(), spendDays = 7): Prom
 export const HARVEST_MODES: [HarvestMode, LineKey][] = [["nightly", "buttonHarvestNightly"], ["compact", "buttonHarvestCompact"], ["never", "buttonHarvestNever"]];
 export const HARVEST_NOW: Record<HarvestMode, LineKey> = { nightly: "chatHarvestNightlyNow", compact: "chatHarvestCompactNow", never: "chatHarvestNeverNow" };
 const HARVEST_SAVED: Record<HarvestMode, LineKey> = { nightly: "chatHarvestNightlySaved", compact: "chatHarvestCompactSaved", never: "chatHarvestNeverSaved" };
+/**
+ * A chat's choice with a household default as a row of buttons, Use household default last (BD75): the chat's own
+ * value pressed; while it follows, the value it comes to pressed in grey, which a press makes the chat's own.
+ */
+const followButtons = (page: Page, name: string, own: string, resolved: string, choices: readonly (readonly [string, LineKey])[]) =>
+  [...choices, ["default", "buttonHouseholdDefault"] as const].map(([value, key]) => {
+    const follows = own === "default";
+    const state = value === "default" ? (follows ? " disabled" : "") : value === own ? ` aria-pressed="true" disabled` : follows && value === resolved ? ` aria-pressed="true" class="inherited"` : "";
+    return `<button type="submit" name="${name}" value="${value}"${state}>${t(page, key)}</button>`;
+  }).join("");
+
+/**
+ * A chat's choice with a household default as a list (BD75): its first group, Household default, holds the value it
+ * comes to, shown in grey while picked; the chat's own values follow under This chat. Labels come as HTML.
+ */
+export const followSelect = (page: Page, id: string, name: string, own: string | null, follows: boolean, follow: string, resolved: string, choices: readonly (readonly [string, string])[]) =>
+  `<select id="${id}" name="${name}" class="follows">` +
+  `<optgroup label="${t(page, "chatGroupHousehold")}"><option value="${esc(follow)}" class="inherit"${follows ? " selected" : ""}>${resolved}</option></optgroup>` +
+  `<optgroup label="${t(page, "chatGroupOwn")}">${choices.map(([value, label]) => `<option value="${esc(value)}"${own === value ? " selected" : ""}>${label}</option>`).join("")}</optgroup></select>`;
+
 const button = (page: Page, action: string, key: LineKey, quiet = false) => `<form method="post" action="${action}"><button type="submit"${quiet ? ` class="quiet"` : ""}>${t(page, key)}</button></form>`;
 
 const platformOf = (c: ChatListRow) => c.server_name ? line("discordServerName", { server: c.server_name }) : platformName(c.platform);
@@ -487,20 +507,23 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
   // The chat's preset, its only agent choice, which applies from the chat's next reply (BD54 EN03 EN15): another model,
   // effort or compaction is another preset. The form shows the preset it runs now, so a change asked and not yet
   // applied is said above it.
-  const presetOptions = a.presets.map((p) => `<option value="${esc(presetId(p))}"${setup && presetId(setup.base) === presetId(p) ? " selected" : ""}>${esc(presetName(p))}</option>`).join("");
+  // While it follows its default preset, the list shows that one in grey (EN37 BD75).
+  const fallsTo = presetFor(a, String(c.person))?.preset;
+  const presetList = followSelect(page, `preset-${c.id}`, "preset", c.preset_follows || !setup ? null : presetId(setup.base), !!c.preset_follows, "default", fallsTo ? esc(presetName(fallsTo)) : t(page, "notRecorded"),
+    a.presets.map((p) => [presetId(p), esc(presetName(p))] as const));
   const asked = d.pending ? resolveChange(a, c, d.pending) : null;
   const pending = asked && !("refused" in asked) ? `<p class="note">${t(page, "chatChangePending", { parts: asked.parts })}</p>` : "";
   const change = card(`<h2>${t(page, "chatChangeHeading")}</h2>${pending}<form method="post" action="/chats/${c.id}/setup#change">` +
-    `<label class="field"><span class="k">${t(page, "chatEngine")}</span><select name="preset">${presetOptions}</select></label>` +
+    `<label class="field"><span class="k">${t(page, "chatEngine")}</span>${presetList}</label>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-change", "change");
   // When the chat is harvested, which is set here only, the current choice pressed, and its own longer time limit (HV05 HV15).
-  // A chat with no harvest of its own follows the household's, as Household default says (HV42).
+  // A chat with no harvest of its own follows the household's, shown in grey (HV42 BD75).
   const own = c.harvest_mode ?? "default";
   const mode = harvestModeOf(c, s);
   const harvest = card(`<h2>${t(page, "chatHarvestHeading")}</h2><form method="post" action="/chats/${c.id}/harvest#harvest"><div class="chat-mode" role="group" aria-label="${t(page, "chatHarvestHeading")}">` +
-    [...HARVEST_MODES, ["default", "buttonHouseholdDefault"] as const].map(([value, key]) => `<button type="submit" name="mode" value="${value}"${own === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`).join("") + `</div></form>` +
-    `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}${own === "default" ? ` ${t(page, "chatKeptDefault")}` : ""}</p>` +
-    `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, "chatHarvestLimit")}</label>` +
+    followButtons(page, "mode", own, s.harvestMode, HARVEST_MODES) + `</div></form>` +
+    `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}</p>` +
+    `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, SETTINGS.harvestLimit.label)}</label>` +
     `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
@@ -516,13 +539,12 @@ export function chatButtons(page: Page, d: ChatPageData): string {
   const c = d.chat;
   if (c.state !== "open") return CHAT_ACTIONS;
   const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
-  const choice = (value: string, key: LineKey) => `<button type="submit" name="kept" value="${value}"${own === value ? ` aria-pressed="true" disabled` : ""}>${t(page, key)}</button>`;
-  const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}${own === "default" ? ` ${t(page, "chatKeptDefault")}` : ""}</p>`;
+  const now = `<p class="hint">${t(page, d.kept ? "chatKeptRunning" : "chatPerMessage")}</p>`;
   const presses: string[] = [];
   if (!c.paused) presses.push(button(page, `/chats/${c.id}/pause#agent`, "buttonPause", true));
   if (!c.gone_at) presses.push(button(page, `/chats/${c.id}/compact#agent`, "buttonCompact", true));
   return CHAT_ACTIONS + card(`<h2>${t(page, "chatKeptHeading")}</h2><form method="post" action="/chats/${c.id}/kept#agent"><div class="chat-mode" role="group" aria-label="${t(page, "chatKeptHeading")}">` +
-    choice("kept", "buttonKeepRunning") + choice("per-message", "buttonPerMessage") + choice("default", "buttonHouseholdDefault") + `</div></form>${now}` +
+    followButtons(page, "kept", own, d.kept ? "kept" : "per-message", [["kept", "buttonKeepRunning"], ["per-message", "buttonPerMessage"]]) + `</div></form>${now}` +
     (presses.length ? `<div class="row chat-presses">${presses.join("")}</div><p class="hint">${t(page, "chatPressesAbout")}</p>` : ""), "chat-agent", "agent");
 }
 
@@ -659,9 +681,9 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
     case "harvest-limit": {
       // A chat's own time limit counts only where it is longer than the household's (HV15).
       const typed = text("limit");
-      if (typed && !/^\d+$/.test(typed)) return line("settingsBad", { setting: line("chatHarvestLimit"), reason: line("badMinutes") });
+      if (typed && !/^\d+$/.test(typed)) return line("settingsBad", { setting: line(SETTINGS.harvestLimit.label), reason: line("badMinutes") });
       const minutes = typed ? Number(typed) : null;
-      if (minutes !== null && (minutes < 1 || minutes > 10_080)) return line("settingsBad", { setting: line("chatHarvestLimit"), reason: line("badMinutes") });
+      if (minutes !== null && (minutes < 1 || minutes > 10_080)) return line("settingsBad", { setting: line(SETTINGS.harvestLimit.label), reason: line("badMinutes") });
       await sql`update chats set harvest_limit = ${minutes} where id = ${chat.id}`;
       return line("chatHarvestLimitSaved", { chat: chat.name });
     }
@@ -684,15 +706,24 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       const a = readSettings(home.settings).agents;
       // A chat whose approved setup is gone can still be given one that is there (BD54 EN12).
       const now0 = effectiveSetup(a, chat);
-      const preset = findPreset(a, text("preset"));
+      // Use household default makes the chat follow its default preset, its person's else the household's; any other
+      // press names the preset that becomes its own (EN37).
+      const follow = text("preset") === "default";
+      const preset = follow ? presetFor(a, String(chat.person))?.preset : findPreset(a, text("preset"));
       if (!preset) return line("lineSetupChangeRefused", { chat: chat.name, reason: line("presetGone") });
-      // A preset is the chat's only agent choice: the press names one (EN03 BD54).
-      if (presetId(preset) === (now0 && presetId(now0.base))) return line("lineSetupChangeRefused", { chat: chat.name, reason: line("reasonNoChange") });
+      // A preset is the chat's only agent choice: the press names one (EN03 BD54). The one it runs already only
+      // changes whether it follows.
+      if (presetId(preset) === (now0 && presetId(now0.base))) {
+        if (!!chat.preset_follows === follow) return line("lineSetupChangeRefused", { chat: chat.name, reason: line("reasonNoChange") });
+        await sql`update chats set preset_follows = ${follow} where id = ${chat.id}`;
+        return line(follow ? "chatPresetFollows" : "chatPresetOwn", { chat: chat.name, preset: presetName(preset) });
+      }
       const asked: Asked = { preset: presetId(preset) };
       const c = resolveChange(a, chat, asked);
       if ("refused" in c) return line("lineSetupChangeRefused", { chat: chat.name, reason: c.refused });
       // The press here is the yes: the change is asked at once, and replaces a question about it in the chat (EN15 BD54).
       await chooseSetup(sql, { chat: chat.id, person: chat.person, args: { ...asked }, at: now });
+      await sql`update chats set preset_follows = ${follow} where id = ${chat.id}`;
       return line("boardSetupAsked", { chat: chat.name, parts: c.parts });
     }
   }

@@ -57,7 +57,7 @@ export const formGroups = (tab: Tab): SettingsGroup[] => tab === "chats" ? CHATS
 
 /**
  * The household's default preset as the Chats tab offers it, under the name a chat's Settings gives its own (EN08): the
- * presets by name, and nothing chosen while none is the default. It saves with the presets, for new chats only.
+ * presets by name, and nothing chosen while none is the default. It saves with the presets, moving the chats that follow it (EN37).
  */
 export function householdPreset(a: Agents): { value: string; choices: [string, string][] } {
   const choices = a.presets.map((p): [string, string] => [presetId(p), presetName(p)]);

@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from "bun:test";
 import { household } from "../../chat/test-lifecycle.ts";
 import { doneAll } from "../../test-home.ts";
-import { presetId } from "../../engines/presets.ts";
+import { presetId, presetName } from "../../engines/presets.ts";
+import { followDefaults, upgradePresets } from "../../chat/switch-chats.ts";
 import { readSettings, SETTING_KEYS, SETTINGS } from "../../settings/settings.ts";
 import { ADVANCED_SETTINGS, formGroups } from "./fields.ts";
 import { testBoard } from "../test-board.ts";
@@ -132,6 +133,56 @@ test("[EN08][EN22] making a preset the household's default can move every open c
   const moved = await b.post("/presets/household", { version: readSettings(h.t.home.settings).version, preset: second, chats: "all" });
   expect(moved.text).toContain("open chats to Second");
   expect(await asked()).toBe(open);
+}, SLOW);
+
+test("[EN37][BD75] a chat follows its default preset until a person picks one, changes with it, and its page shows the default it follows in grey", async () => {
+  const { h, mara } = await household({ start: false });
+  const b = await testBoard(h.t);
+  const version = () => readSettings(h.t.home.settings).version;
+  const first = readSettings(h.t.home.settings).agents.presets[0]!;
+  await b.post("/presets/add", { version: version(), ...first as unknown as Record<string, string>, description: "Second", model: `${first.model}-b` });
+  const second = presetId(readSettings(h.t.home.settings).agents.presets.find((p) => p.description === "Second")!);
+  const diary = await h.chat(mara.id, "discord", "Diary");
+  const notes = await h.chat(mara.id, "discord", "Notes");
+  await h.sql`update chats set preset = ${presetId(first)}, engine = ${first.engine}, preset_follows = (name = 'Diary') where id in (${diary.id}, ${notes.id})`;
+  await h.sql`insert into in_touch (machine, at, logins) select distinct machine, ${h.t.clock.now()}::timestamptz, ${h.sql.array([first.engine], "text")} from chats on conflict (machine) do update set logins = excluded.logins`;
+  const asked = async (chat: number, preset: string) => Number((await h.sql`select count(*)::int as n from requests where chat = ${chat} and kind = 'change' and state = 'open' and args->>'preset' = ${preset}`)[0].n);
+  // A line's words up to the part the Hub fills in.
+  const lead = (key: "boardSetupAsked", slots: Record<string, string>) => line(key, { ...slots, parts: "\u0001" }).split("\u0001")[0]!;
+  const follows = async (chat: number) => (await h.sql`select preset_follows from chats where id = ${chat}`)[0].preset_follows as boolean;
+  const api = async (chat: number) => JSON.parse((await b.get(`/api/v1/chats/${chat}`)).html).page.change.inputs[0] as { value: string[]; resolved: string; choices: { value: string }[] };
+
+  // The chat that follows shows its default, the other its own preset; Use household default is the last choice.
+  expect(await api(diary.id)).toMatchObject({ value: ["default"], resolved: presetId(first) });
+  expect((await api(notes.id)).value).toEqual([presetId(first)]);
+  expect((await api(notes.id)).choices.at(-1)!.value).toBe("default");
+  const page = await b.get(`/chats/${diary.id}`);
+  expect(page.html).toContain(`<optgroup label="${line("chatGroupHousehold")}"><option value="default" class="inherit" selected>`);
+
+  // A new household default moves the chat that follows it, also with other chats keeping theirs; only it is asked.
+  await b.post("/presets/household", { version: version(), preset: second, chats: "new" });
+  expect(await asked(diary.id, second)).toBe(1);
+  expect(await asked(notes.id, second)).toBe(0);
+  expect((await api(diary.id)).resolved).toBe(second);
+  // Following again, as each save of the presets does, asks it nothing again.
+  await followDefaults(h.sql, readSettings(h.t.home.settings).agents, h.t.clock.now());
+  expect(await asked(diary.id, second)).toBe(1);
+
+  // Use household default makes the other chat follow, changing it to the default it now follows.
+  expect((await b.post(`/chats/${notes.id}/setup`, { preset: "default" })).text).toContain(lead("boardSetupAsked", { chat: "Notes" }));
+  expect(await follows(notes.id)).toBe(true);
+  expect(await asked(notes.id, second)).toBe(1);
+  // Picking the preset it runs makes it its own, and asks no change; Use household default then follows again.
+  expect((await b.post(`/chats/${diary.id}/setup`, { preset: presetId(first) })).text).toContain(line("chatPresetOwn", { chat: "Diary", preset: presetName(first) }));
+  expect(await follows(diary.id)).toBe(false);
+  expect((await api(diary.id)).value).toEqual([presetId(first)]);
+
+  // A chat an older Hub made follows when it runs its default, and keeps any other as its own.
+  await h.sql`update chats set preset_follows = null, preset = ${second} where id = ${diary.id}`;
+  await h.sql`update chats set preset_follows = null, preset = ${presetId(first)} where id = ${notes.id}`;
+  await upgradePresets(h.sql, h.t.home.settings, h.t.clock.now());
+  expect(await follows(diary.id)).toBe(true);
+  expect(await follows(notes.id)).toBe(false);
 }, SLOW);
 
 test("[EN25][EN26][LG22][EN27] a preset on OpenRouter picks its model from the whole list under its maker, each with its efforts and price; removing it moves its chats", async () => {

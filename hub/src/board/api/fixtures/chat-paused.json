@@ -64,7 +64,7 @@
               },
               {
                 "value": "default",
-                "label": "Household default"
+                "label": "Use household default"
               }
             ],
             "tip": "Staying active gives faster replies but uses memory all the time.",
@@ -72,7 +72,7 @@
           }
         ]
       },
-      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards (household default)",
+      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards",
       "presses": [
         {
           "id": "compact",
@@ -112,16 +112,16 @@
           "resolved": "card",
           "choices": [
             {
-              "value": "",
-              "label": "Default (Status card)"
-            },
-            {
               "value": "card",
               "label": "Status card"
             },
             {
               "value": "reaction",
               "label": "Emoji reaction"
+            },
+            {
+              "value": "",
+              "label": "Use household default"
             }
           ]
         },
@@ -138,10 +138,6 @@
           "resolved": "keep",
           "choices": [
             {
-              "value": "",
-              "label": "Default (Keep card)"
-            },
-            {
               "value": "keep",
               "label": "Keep card"
             },
@@ -152,6 +148,10 @@
             {
               "value": "remove",
               "label": "Remove card"
+            },
+            {
+              "value": "",
+              "label": "Use household default"
             }
           ]
         },
@@ -167,10 +167,6 @@
           "tip": "How much detail the status card shows",
           "resolved": "actions",
           "choices": [
-            {
-              "value": "",
-              "label": "Default (Current step)"
-            },
             {
               "value": "off",
               "label": "Time only"
@@ -190,6 +186,10 @@
             {
               "value": "everything",
               "label": "Everything"
+            },
+            {
+              "value": "",
+              "label": "Use household default"
             }
           ]
         }
@@ -415,7 +415,7 @@
           "label": "Preset",
           "kind": "choice",
           "value": [
-            "78f1924ecb68ef62"
+            "default"
           ],
           "tip": "Takes effect on the next reply",
           "choices": [
@@ -432,8 +432,13 @@
               "value": "b9635793dfa54d09",
               "label": "Codex gpt-5.5",
               "confirm": "Switch engine? Current history will be saved with a handover note."
+            },
+            {
+              "value": "default",
+              "label": "Use household default"
             }
-          ]
+          ],
+          "resolved": "78f1924ecb68ef62"
         }
       ]
     },
@@ -474,7 +479,7 @@
               },
               {
                 "value": "default",
-                "label": "Household default"
+                "label": "Use household default"
               }
             ],
             "tip": "Saves to the vault daily at 03:00, before compacting, and on request",
@@ -482,10 +487,10 @@
           }
         ]
       },
-      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat. (household default)",
+      "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
       "limit": {
         "id": "harvest-limit",
-        "title": "Max harvest duration, in minutes",
+        "title": "Max harvest duration",
         "apply": true,
         "submit": {
           "id": "save",
@@ -499,7 +504,8 @@
           {
             "id": "limit",
             "name": "limit",
-            "label": "Max harvest duration, in minutes",
+            "label": "Max harvest duration",
+            "unit": "minutes",
             "kind": "number",
             "min": 1,
             "max": 10080,

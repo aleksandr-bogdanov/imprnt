@@ -20,7 +20,7 @@ export function minutesWords(minutes: number): Line {
   return minutes % 60 === 0 ? line("timeHours", { count: minutes / 60 }) : line("timeMinutes", { count: minutes });
 }
 
-type NewChat = { what: string; name: string; person: number; from: number; machine: string; preset: string; model: string; engine: string; brief: string };
+type NewChat = { what: string; name: string; person: number; from: number; machine: string; preset: string; follows?: boolean; model: string; engine: string; brief: string };
 
 /**
  * A new chat's preview (CH03): its name, the next free one with a line saying why when another chat uses it (CH55), its
@@ -59,7 +59,8 @@ async function buildNew(deps: KindDeps, p: Record<string, unknown>) {
   const existing = (await deps.sql`select name from chats where name_key = ${nameKey(wanted)}` as { name: string }[])[0]?.name;
   const name = existing === undefined ? wanted : await freeName(deps.sql, existing);
   const brief = (typeof p.brief === "string" && p.brief.trim()) || line("lineBriefOnlyName", { chat: name });
-  const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), model: preset.model, engine: preset.engine, brief };
+  // A chat whose ask names no preset follows its person's default (EN37).
+  const subject: NewChat = { what: name, name, person, from: from.id, machine, preset: presetId(preset), follows: !words, model: preset.model, engine: preset.engine, brief };
   // The brief stands apart as a quote; the empty line closes it, so what follows is not read as part of it.
   const quoted = (text: string) => `${text.split("\n").map((l) => `> ${l}`).join("\n")}\n`;
   const shows = [
@@ -93,8 +94,8 @@ registerKind("new-chat", {
     const at = deps.clock.now();
     const server = await personServer(deps.sql, n.person);
     await deps.sql.begin(async (tx) => {
-      const made = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, model, engine, state, added_at)
-                            values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, null, ${n.engine}, 'making', ${at})
+      const made = await tx`insert into chats (person, platform, place, server, name, name_key, machine, preset, preset_follows, model, engine, state, added_at)
+                            values (${n.person}, 'discord', null, ${server}, ${n.name}, ${nameKey(n.name)}, ${n.machine}, ${n.preset}, ${n.follows ?? false}, null, ${n.engine}, 'making', ${at})
                             on conflict (name_key) where not general do nothing returning id` as { id: number }[];
       if (!made[0]) { await tx`update questions set state = 'stale' where id = ${mine.id}`; return; }
       const chat = Number(made[0].id);
@@ -180,6 +181,8 @@ registerKind("setup-change", {
     const preset = s.asked.copy ? await madeCopy(deps, s.asked.copy, Number(mine.person)) : s.asked.preset;
     // A copy the settings refused to save changes nothing; the question is spent, as a stale yes is (AP19).
     if (!preset) { await deps.sql`update questions set state = 'stale' where id = ${mine.id}`; return; }
+    // A preset approved in the chat is its own from now on (EN37).
+    await deps.sql`update chats set preset_follows = false where id = ${Number(s.chat)}`;
     await chooseSetup(deps.sql, { chat: Number(s.chat), person: Number(mine.person), from: Number(mine.chat), args: { preset }, at: deps.clock.now() });
   },
 });

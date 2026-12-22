@@ -20,7 +20,7 @@ import type { Machine } from "../prerequisites.ts";
 import { addPreset, editPreset, setRoom, findPreset, modelsOf, presetId, presetName, presetProblem, removePreset, withoutPreset, setHousehold, setHouseholdMachine, setLines, setLogin, setPerson, setHarvest, setTool, type Agents, type Changed, type Preset } from "../engines/presets.ts";
 import { effortUnlisted } from "../engines/efforts.ts";
 import { openRouterModels, type ListedModel } from "../engines/openrouter.ts";
-import { cannotLeave, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
+import { cannotLeave, followDefaults, followPreset, leavePreset, switchChats } from "../chat/switch-chats.ts";
 import { readSettings, saveAgents, saveSettings, SETTING_KEYS, SETTINGS, underSettingsLock, type SettingKey } from "../settings/settings.ts";
 import { answers, connect } from "../store/postgres.ts";
 import { gapCount, history, HISTORY_PAGE, lastCheck, machineReports, markSeen, raiseWarning, warnings, warningKey, type Said, type Warning, type WarningSaid } from "../store/store.ts";
@@ -426,10 +426,10 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     const people = await read(async (q) => {
       const rows = await q`select p.id, p.name, p.quiet, p.important, p.zone_join, p.ack_limit, p.start_limit, p.step_limit, p.delivery_limit, p.transcribe_limit,
         (select a.platform from accounts a where a.person = p.id order by a.platform limit 1) as app from people p order by p.id` as PersonRow[];
-      const chats = await q`select person, preset from chats where state in ('open', 'making')` as { person: number; preset: string | null }[];
+      const chats = await q`select person, preset, preset_follows from chats where state in ('open', 'making')` as { person: number; preset: string | null; preset_follows: boolean | null }[];
       for (const person of rows) {
         const own = r.agents.people[String(person.id)]?.preset;
-        person.chats = chats.filter((c) => Number(c.person) === Number(person.id)).map((c) => ({ preset: c.preset ?? own ?? r.agents.household ?? null }));
+        person.chats = chats.filter((c) => Number(c.person) === Number(person.id)).map((c) => ({ preset: c.preset ?? own ?? r.agents.household ?? null, follows: !!c.preset_follows }));
         const server = await personServer(q, person.id);
         if (server) person.server_name = (await q`select name from discord_servers where id = ${server}` as { name: string }[])[0]?.name ?? null;
       }
@@ -1290,6 +1290,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
           if (old && to) await followPreset(tx, now, presetId(old), to, clock.now());
           if (gone && now.household) await leavePreset(tx, now, text("preset"), now.household, clock.now());
           if (path === "/presets/household" && text("chats") === "all") switched = await switchChats(tx, now, text("preset"), clock.now());
+          // A chat that follows its default changes with it, whichever save changed it (EN37).
+          await followDefaults(tx, now, clock.now());
         }
         return done;
       }));

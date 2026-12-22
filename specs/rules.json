@@ -3869,6 +3869,12 @@
     "unit": "H2",
     "test": "auto"
   },
+  "EN37": {
+    "page": "207-engines-and-presets.md",
+    "heading": "Who gets which preset?",
+    "unit": "H2",
+    "test": "auto"
+  },
   "LG01": {
     "page": "208-logins-and-usage.md",
     "heading": "How does a machine log in?",
@@ -6583,6 +6589,12 @@
     "page": "218-the-board.md",
     "heading": "What does Settings show?",
     "unit": "H11",
+    "test": "auto"
+  },
+  "BD75": {
+    "page": "218-the-board.md",
+    "heading": "What do Chats and a chat's page show?",
+    "unit": "H5",
     "test": "auto"
   },
   "SE01": {

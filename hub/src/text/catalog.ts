@@ -413,7 +413,6 @@ const LINES = {
   personLimitsName: board("Slow reply alerts"),
   chatProgressHeading: board("Progress in chat"),
   chatProgressAbout: board("Settings for this chat. Choose Default to use the Hub's main settings."),
-  chatFollowDefault: board("Default ({value})"),
   choiceCard: board("Status card"),
   choiceReaction: board("Emoji reaction"),
   choiceKeep: board("Keep card"),

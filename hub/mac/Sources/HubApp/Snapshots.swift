@@ -78,7 +78,7 @@ import SwiftUI
       app.stage(address: BoardAddress("demo.invalid:1337")!, meta: try JSONDecoder().decode(Meta.self, from: data("meta")),
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
-      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
+      for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "chat-own", "workers", "worker-working", "worker-done", "machines",
                    "settings-chats", "settings-household", "press-agents-done",
                    "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add", "backup", "logs", "chats-search"] {
         let p = try page(name)
@@ -91,6 +91,8 @@ import SwiftUI
       shots.append(Shot(name: "chat-archived", place: .chats, chat: 9, tab: "overview"))
       shots.append(Shot(name: "chat-gone", place: .chats, chat: 10, tab: "settings"))
       shots.append(Shot(name: "chat-cut-off", place: .chats, chat: 6, tab: "overview"))
+      // A chat with two settings of its own, the rest followed from the household in grey (BD75).
+      if case .chat(let own) = try page("chat-own") { shots.append(Shot(name: "chat-settings-own", place: .chats, chat: own.chat, tab: "settings")) }
       // The list at the usual width and a wider one, the inspector shown and hidden.
       for width in [1180, 1440] as [CGFloat] {
         for inspector in [true, false] {

@@ -128,7 +128,8 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var changed: Bool
   /// A line for a tooltip, the app's own (BD62).
   public var tip: String?
-  /// What an empty or default value comes to, for "Default (...)".
+  /// What a value that follows a default comes to: the household's value of a chat's choice (BD75), a preset's
+  /// compaction.
   public var resolved: String?
   /// A Hub setting's key, and its default as the settings file holds it (BD69).
   public var key: String?
@@ -145,15 +146,29 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
     key = c.optional("key"); defaultValue = c.optional("default"); advanced = c.value("advanced", false)
   }
-  /// A setting whose value is not its default: its name shows in bold, with Reset to Default.
+  /// A Hub setting whose value is not its default, which has Reset to Default.
   public var differs: Bool {
     guard let d = defaultValue else { return false }
     return kind == .switch ? value != (d == "on" ? ["on"] : []) : value != [d]
   }
-  /// The default as this input sends it.
+  /// The default as this input sends it: a Hub setting's own, or the value that makes a chat's setting follow the
+  /// household's again.
   public var defaultSent: [String] {
+    if follows != nil { return [followValue ?? ""] }
     guard let d = defaultValue else { return value }
     return kind == .switch ? (d == "on" ? ["on"] : []) : [d]
+  }
+  /// The value of a chat's choice that follows the household's default, which `resolved` says the value of (BD75).
+  public var followValue: String? {
+    guard resolved != nil else { return nil }
+    return choices.first { $0.value.isEmpty || $0.value == "default" }?.value
+  }
+  /// Whether a chat's setting takes the household's value now, nil for one with no household value: a choice holding
+  /// its follow value, a number left empty under the household's value as its placeholder.
+  public var follows: Bool? {
+    if let f = followValue { return (value.first ?? f) == f }
+    if kind == .number, key == nil, placeholder != nil { return (value.first ?? "").isEmpty }
+    return nil
   }
 }
 

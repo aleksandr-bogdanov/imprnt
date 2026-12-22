@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "5749a656ef47825b",
+    "version": "a619e037ea32f7aa",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -202,7 +202,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -371,7 +371,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -408,7 +408,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -524,6 +524,10 @@
                 {
                   "value": "nex-agi/nex-ic",
                   "label": "Nex-IC"
+                },
+                {
+                  "value": "scaledown/toolcall-fast",
+                  "label": "Toolcall Fast"
                 },
                 {
                   "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -1939,7 +1943,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -2032,16 +2036,16 @@
         "household": {
           "is": false,
           "line": "Make household default",
-          "ask": "New chats will use Everyday helper (OpenRouter, pay as you go). These people will keep their own default: Robin. 7 open chats use a different preset.",
+          "ask": "New chats, and chats that follow the default, will use Everyday helper (OpenRouter, pay as you go). These people will keep their own default: Robin. 7 open chats use a different preset.",
           "controls": [
             {
               "id": "all",
               "type": "press",
-              "label": "Switch existing chats",
+              "label": "Switch every chat",
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2070,11 +2074,11 @@
             {
               "id": "new",
               "type": "press",
-              "label": "New chats only",
+              "label": "Only chats that follow it",
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2111,7 +2115,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -2316,7 +2320,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -2397,16 +2401,16 @@
         "household": {
           "is": false,
           "line": "Make household default",
-          "ask": "New chats will use Codex gpt-5.5. These people will keep their own default: Robin. 9 open chats use a different preset.",
+          "ask": "New chats, and chats that follow the default, will use Codex gpt-5.5. These people will keep their own default: Robin. 9 open chats use a different preset.",
           "controls": [
             {
               "id": "all",
               "type": "press",
-              "label": "Switch existing chats",
+              "label": "Switch every chat",
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2435,11 +2439,11 @@
             {
               "id": "new",
               "type": "press",
-              "label": "New chats only",
+              "label": "Only chats that follow it",
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2476,7 +2480,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "5749a656ef47825b"
+                "a619e037ea32f7aa"
               ],
               "person-label-1": [
                 "Sam"
@@ -2555,7 +2559,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "5749a656ef47825b"
+            "a619e037ea32f7aa"
           ],
           "person-label-1": [
             "Sam"
@@ -2576,7 +2580,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "5749a656ef47825b"
+      "version": "a619e037ea32f7aa"
     },
     "add": {
       "title": "Add preset",
@@ -2764,7 +2768,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3035,7 +3039,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3242,7 +3246,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3379,6 +3383,10 @@
                   {
                     "value": "nex-agi/nex-ic",
                     "label": "Nex-IC"
+                  },
+                  {
+                    "value": "scaledown/toolcall-fast",
+                    "label": "Toolcall Fast"
                   },
                   {
                     "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -4798,7 +4806,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "5749a656ef47825b"
+                  "a619e037ea32f7aa"
                 ],
                 "person-label-1": [
                   "Sam"

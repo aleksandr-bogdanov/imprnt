@@ -47,8 +47,8 @@ function install(page: Page, v: SettingsView): NonNullable<SettingsTabView["inst
 }
 
 /**
- * The Chats tab's Agent section: the household's default preset, applied with the presets' own press for new chats only,
- * and answered with this tab. It has no default of its own to go back to.
+ * The Chats tab's Agent section: the household's default preset, applied with the presets' own press, which moves the
+ * chats that follow it and leaves the rest (EN37), and answered with this tab. It has no default of its own to go back to.
  */
 function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][number] {
   const { value, choices } = householdPreset(v.agents);

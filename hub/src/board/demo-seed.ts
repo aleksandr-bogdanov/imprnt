@@ -9,7 +9,7 @@ import { engineHome, HOUSEHOLD_LOGIN } from "../engines/driver.ts";
 import { fakeLogin } from "../engines/test-engine.ts";
 import { fakePlatforms } from "../chat/test-chats.ts";
 import { startBoard, type Board } from "./server.ts";
-import { DEFAULT_PRICE, presetId, type Preset } from "../engines/presets.ts";
+import { DEFAULT_PRICE, presetFor, presetId, type Preset } from "../engines/presets.ts";
 import { markSeen, raiseWarning, warningKey, type Finding } from "../store/store.ts";
 import { FakeDiscord } from "../chat/test-discord.ts";
 import { FakeTelegram } from "../chat/test-telegram.ts";
@@ -127,10 +127,11 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
   // ---- Chats: Generals and named chats on both platforms, in every state ----
   const chat = async (owner: number, platform: "discord" | "telegram", name: string, p: Preset | null, o: { general?: boolean; place?: string; state?: string; paused?: boolean; machine?: string; ago?: number; folder?: string; runs?: Preset } = {}) => {
     const place = o.place ?? (platform === "discord" ? discord.channel(name, 0, o.folder ?? chatsFolder.id).id : String(-1_000_000_000 - Math.floor(Math.random() * 1e8)));
-    // A chat runs its preset whole: it has no model or effort of its own (EN03).
-    const rows = await sql`insert into chats (person, platform, place, server, name, name_key, general, machine, added_at, state, paused, preset, engine)
+    // A chat runs its preset whole: it has no model or effort of its own (EN03). One on its person's default follows it (EN37).
+    const follows = !p || presetId(p) === presetId(presetFor(read.agents, String(owner))!.preset);
+    const rows = await sql`insert into chats (person, platform, place, server, name, name_key, general, machine, added_at, state, paused, preset, preset_follows, engine)
       values (${owner}, ${platform}, ${place}, ${platform === "discord" ? discord.guild.id : null}, ${name}, ${nameKey(name)}, ${o.general ?? false}, ${o.machine ?? t.machine},
-              ${at(o.ago ?? 30 * DAY)}, ${o.state ?? "open"}, ${o.paused ?? false}, ${p ? presetId(p) : null}, ${p?.engine ?? null}) returning id, name` as { id: number; name: string }[];
+              ${at(o.ago ?? 30 * DAY)}, ${o.state ?? "open"}, ${o.paused ?? false}, ${p ? presetId(p) : null}, ${follows}, ${p?.engine ?? null}) returning id, name` as { id: number; name: string }[];
     return { id: Number(rows[0]!.id), name: rows[0]!.name, person: owner, preset: p ?? o.runs ?? CLAUDE, platform };
   };
   // A General follows its person's setup: the household's for Sam, OpenCode for Robin.

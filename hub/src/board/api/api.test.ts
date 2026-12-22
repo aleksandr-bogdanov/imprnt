@@ -492,11 +492,11 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   await sql`insert into questions (chat, person, kind, shows, details, subject, snapshot, buttons, asked_at) select chat, person, kind, shows, details, subject, snapshot, buttons, asked_at from questions where kind = 'cut-off'`;
   const cut = (await d.get("/summary")).json as Summary;
   expect(cut.cutOff.map((c) => c.id)).toEqual([`cutoff:${ids.garden}`]);
-  // A chat whose setup is gone offers the first preset, as the page's select shows it with none marked.
-  await sql`update chats set fallback = 'gone:preset' where id = ${ids.lisbon}`;
+  // A chat with its own preset whose setup is gone offers the first preset, as the page's select shows it with none marked.
+  await sql`update chats set fallback = 'gone:preset', preset_follows = false where id = ${ids.lisbon}`;
   const gone = chat(await d.get(`/chats/${ids.lisbon}`)).change.inputs[0]!;
   expect(gone.value).toEqual([gone.choices![0]!.value]);
-  const select = (await d.html(`/chats/${ids.lisbon}`)).html.match(/<select name="preset">([^]*?)<\/select>/)![1]!;
+  const select = (await d.html(`/chats/${ids.lisbon}`)).html.match(/<select [^>]*name="preset"[^>]*>([^]*?)<\/select>/)![1]!;
   expect(select).toContain(`value="${gone.choices![0]!.value}"`);
   expect(select).not.toContain("selected");
   // A chat that is not there, and a press on it, are not found (BD64).

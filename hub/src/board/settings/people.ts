@@ -151,9 +151,9 @@ export function runsOnData(page: Page, v: SettingsView, p: PersonRow): RunsOnDat
       ...a.presets.filter((x) => presetId(x) !== (current ? presetId(current) : "")).map((x) => ({ value: presetId(x), label: t(page, "fallbackSwitch", { setup: presetName(x) }), selected: presetId(x) === s.fallback })),
       ...(s.fallback && !a.presets.some((x) => presetId(x) === s.fallback) ? [{ value: s.fallback, label: t(page, "settingsPreviousSetup"), selected: true }] : [])] }
     : { kept: s.fallback ?? "" };
-  // A change applies to new chats only: the chats already running keep their own setup (CH06).
+  // A change reaches new chats and the chats that follow the default; a chat with its own preset keeps it (CH06 EN37).
   const chats = (p.chats ?? []).length;
-  const other = current ? (p.chats ?? []).filter((c) => c.preset !== presetId(current)).length : 0;
+  const other = (p.chats ?? []).filter((c) => !c.follows).length;
   const note = chats ? other ? t(page, other === 1 ? "personChatsOtherOne" : "personChatsOther", { person: p.name, n: other }) : t(page, chats === 1 ? "personChatsKeepOne" : "personChatsKeep", { person: p.name, n: chats }) : undefined;
   return { setups, machine, fallback, ...(note ? { note } : {}) };
 }

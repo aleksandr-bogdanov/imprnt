@@ -5,7 +5,7 @@ import PackageDescription
 // the notifier, drafts, discovery, this Mac's services), HubApp draws it with SwiftUI and AppKit. Apple frameworks only.
 let package = Package(
   name: "HubMac",
-  platforms: [.macOS(.v14)],
+  platforms: [.macOS(.v15)],
   products: [.executable(name: "HubApp", targets: ["HubApp"])],
   targets: [
     .target(name: "HubKit"),

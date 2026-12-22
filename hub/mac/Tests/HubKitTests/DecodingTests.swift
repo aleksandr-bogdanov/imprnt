@@ -124,6 +124,17 @@ import Testing
     #expect(v.forms.allSatisfy { $0.submit != nil })
   }
 
+  /// Every row of a chat's Settings has a household value it follows (BD75 EN37): the seeded chat follows each one,
+  /// the other has its own preset and harvest, which Reset to Default sends back to following.
+  @Test func chatFollows() throws {
+    guard case .chat(let all) = try Fixtures.page("chat-open"), case .chat(let own) = try Fixtures.page("chat-own") else { Issue.record("not a chat"); return }
+    let rows = { (c: ChatView) in [c.change, c.agent?.form, c.harvest?.form, c.harvest?.limit, c.progress].compactMap { $0?.inputs }.flatMap { $0 } }
+    #expect(rows(all).count == 7 && rows(all).allSatisfy { $0.follows == true })
+    #expect(rows(all).filter { $0.kind != .number }.allSatisfy { $0.resolved != nil && $0.choices.last?.value == $0.followValue })
+    #expect(rows(own).filter { $0.follows == false }.map(\.name) == ["preset", "mode"])
+    #expect(rows(own).first { $0.name == "mode" }?.defaultSent == ["default"])
+  }
+
   @Test func chatForms() throws {
     guard case .chat(let v) = try Fixtures.page("chat-open") else { Issue.record("not a chat"); return }
     #expect(v.change!.inputs.first { $0.name == "preset" }?.kind == .choice)

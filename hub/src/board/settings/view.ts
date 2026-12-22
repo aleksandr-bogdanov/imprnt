@@ -8,7 +8,7 @@ import type { Line, LineKey } from "../../text/catalog.ts";
 
 export interface PersonRow { server_name?: string | null; id: number; name: string; quiet: string | null; important: string[]; zone_join?: string | null; ack_limit: number; start_limit: number; step_limit: number; delivery_limit: number; transcribe_limit: number;
   /** The person's chat app, for the line under their name. */ app?: string | null;
-  /** Their open chats, by the setup each runs on, for the line that says new chats only follow a change. */ chats?: { preset: string | null }[] }
+  /** Their open chats, by the setup each runs on and whether it follows their default, for the line that says which chats a change reaches (EN37). */ chats?: { preset: string | null; follows?: boolean }[] }
 
 /** A person's late limits, by the form field and the store's column (MS13 MS07). */
 export const LIMITS: [string, LineKey][] = [["ack_limit", "personLimitAck"], ["start_limit", "personLimitStart"], ["step_limit", "personLimitStep"], ["delivery_limit", "personLimitDelivery"], ["transcribe_limit", "personLimitTranscribe"]];

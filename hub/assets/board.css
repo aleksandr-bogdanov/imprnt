@@ -684,6 +684,10 @@ ul.chat-pills > li { border: 1px solid var(--line); border-radius: var(--r-pill)
 .chat-mode { background: var(--sunk); border: 1px solid var(--line); border-radius: var(--r-seg); display: flex; flex-direction: row; flex-wrap: wrap; gap: 3px; padding: 3px; }
 .chat-mode button { background: transparent; border-color: var(--line); color: var(--ink); flex: 1 1 auto; justify-content: center; min-height: 40px; padding: 0 12px; }
 .chat-mode button[aria-pressed="true"] { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; opacity: 1; }
+/* A value a chat follows from the household: pressed, in grey; a press makes it the chat's own (BD75). */
+.chat-mode button.inherited[aria-pressed="true"] { background: none; border-color: var(--line-strong); color: var(--soft); font-weight: 500; }
+select.follows:has(option.inherit:checked) { color: var(--soft); }
+select.follows option { color: var(--ink); }
 .chat-agent form:has(.chat-mode) { display: block; }
 .chat-presses { gap: 10px; }
 

@@ -152,16 +152,13 @@ export const MAC_LINES = {
   macToolLogins: board("Tool accounts"),
   macCostAtApi: board("Estimated API cost"),
   macDefaultChoice: board("Default ({value})"),
-  // A chat's choice that follows the household, naming what the household picks: a chat may differ by its own default, as a General does.
-  macHouseholdDefaultChoice: board("Household default ({value})"),
-  // Agent activity's choice that follows the default, in the Board's words for this chat (a General's default differs, SL02), with what it gives.
-  macChoiceWithValue: board("{choice} ({value})"),
+  // The last item of a chat's choice that has a household default, which makes it follow again (BD75).
+  macUseHouseholdDefault: board("Use Household Default"),
   macCustom: board("Custom"),
   macSortBy: board("Sort By"),
   macSectionAgent: board("Agent"),
   macSectionVault: board("Vault"),
   macSectionStatusInChat: board("Progress in chat"),
-  macHarvestLimit: board("Max harvest duration"),
   macTook: board("Duration"),
   macMessage: board("Message"),
   macDay: board("Date"),
@@ -172,7 +169,6 @@ export const MAC_LINES = {
   macSent: board("Sent"),
   macMeanwhile: board("Meanwhile"),
   macNothingSaid: board("No messages yet"),
-  macMinutesUnit: board("min"),
 
   // Status (MA24): its sections, and its machines and usage as the app formats them.
   macUsageHeading: board("Usage"),

@@ -127,14 +127,12 @@ public enum Lines {
   public static let macToolLogins = "Tool accounts"
   public static let macCostAtApi = "Estimated API cost"
   public static func macDefaultChoice(value: String) -> String { "Default (\(value))" }
-  public static func macHouseholdDefaultChoice(value: String) -> String { "Household default (\(value))" }
-  public static func macChoiceWithValue(choice: String, value: String) -> String { "\(choice) (\(value))" }
+  public static let macUseHouseholdDefault = "Use Household Default"
   public static let macCustom = "Custom"
   public static let macSortBy = "Sort By"
   public static let macSectionAgent = "Agent"
   public static let macSectionVault = "Vault"
   public static let macSectionStatusInChat = "Progress in chat"
-  public static let macHarvestLimit = "Max harvest duration"
   public static let macTook = "Duration"
   public static let macMessage = "Message"
   public static let macDay = "Date"
@@ -145,7 +143,6 @@ public enum Lines {
   public static let macSent = "Sent"
   public static let macMeanwhile = "Meanwhile"
   public static let macNothingSaid = "No messages yet"
-  public static let macMinutesUnit = "min"
   public static let macUsageHeading = "Usage"
   public static func macWindowFiveHours(percent: String) -> String { "5 hours: \(percent) percent" }
   public static func macWindowWeek(percent: String) -> String { "Weekly limit: \(percent)%" }

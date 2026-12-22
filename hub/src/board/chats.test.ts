@@ -338,19 +338,24 @@ test("[CH41] Compact on a chat's Board page compacts it, offering the harvest fi
   expect(await until(h, async () => !!(await chatNamed(h, "Recipes"))!.compacted_at)).toBe(true);
 }, SLOW);
 
-test("[HV05][HV42] a chat's Board page sets when it is harvested: three choices and the household's, the current one pressed, with what it does", async () => {
+test("[HV05][HV42][BD75] a chat's Board page sets when it is harvested: three choices and the household's last, the current one pressed, in grey while it follows, with what it does", async () => {
   const { h, mara } = await household();
   const diary = await h.chat(mara.id, "discord", "Diary");
   const b = await testBoard(h.t);
   const pressed = (html: string) => [...html.matchAll(/<button type="submit" name="mode" value="(\w+)" aria-pressed="true"/g)].map((m) => m[1]);
+  const grey = (html: string) => [...html.matchAll(/<button type="submit" name="mode" value="(\w+)" aria-pressed="true" class="inherited">/g)].map((m) => m[1]);
   const names = ["buttonHarvestNightly", "buttonHarvestCompact", "buttonHarvestNever", "buttonHouseholdDefault"].map((k) => line(k as never)).join(" ");
-  // A new chat follows the household's harvest, every night until a person changes it.
+  // A new chat follows the household's harvest, every night until a person changes it: that value pressed, in grey,
+  // and no words beside it say so.
   let page = await b.get(`/chats/${diary.id}`);
-  expect(pressed(page.html)).toEqual(["default"]);
-  expect(page.text).toContain(`${names} ${line("chatHarvestNightlyNow", { time: "03:00" })} ${line("chatKeptDefault")}`);
+  expect(pressed(page.html)).toEqual(["nightly"]);
+  expect(grey(page.html)).toEqual(["nightly"]);
+  expect(page.html).toContain(`value="default" disabled>`);
+  expect(page.text).toContain(`${names} ${line("chatHarvestNightlyNow", { time: "03:00" })}`);
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "compact" });
   expect(page.text).toContain(line("chatHarvestCompactSaved", { chat: "Diary" }));
   expect(pressed(page.html)).toEqual(["compact"]);
+  expect(grey(page.html)).toEqual([]);
   expect(page.text).toContain(line("chatHarvestCompactNow", { time: "03:00" }));
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "never" });
   expect(page.text).toContain(line("chatHarvestNeverSaved", { chat: "Diary" }));
@@ -364,8 +369,8 @@ test("[HV05][HV42] a chat's Board page sets when it is harvested: three choices 
   page = await b.post(`/chats/${diary.id}/harvest`, { mode: "default" });
   expect(page.text).toContain(line("chatHarvestCompactSaved", { chat: "Diary" }));
   expect((await chatNamed(h, "Diary"))!.harvest_mode).toBeNull();
-  expect(pressed(page.html)).toEqual(["default"]);
-  expect(page.text).toContain(`${line("chatHarvestCompactNow", { time: "03:00" })} ${line("chatKeptDefault")}`);
+  expect(grey(page.html)).toEqual(["compact"]);
+  expect(page.text).toContain(line("chatHarvestCompactNow", { time: "03:00" }));
   expect((await b.post(`/chats/${diary.id}/harvest`, { mode: "sometimes" })).status).toBe(404);
 }, SLOW);
 
