@@ -2,13 +2,12 @@ import HubKit
 import SwiftUI
 
 // The selected chat's inspector (MA24): Overview, its name and the facts that are no choice; Settings, each applied as
-// it is changed (P3); Timing, the slowest answers, a section each with its steps.
+// it is changed (P3).
 
 struct ChatInspector: View {
   static let tabs = [
     InspectorTab(id: "overview", title: Lines.macOverview),
     InspectorTab(id: "settings", title: Lines.macSettings),
-    InspectorTab(id: "timing", title: Lines.macTiming),
   ]
 
   let model: PageModel
@@ -18,7 +17,6 @@ struct ChatInspector: View {
   var body: some View {
     switch tab {
     case "settings": ChatSettings(model: model, view: view)
-    case "timing": ChatTiming(model: model, slowest: view.slowest)
     default: ChatOverview(model: model, view: view)
     }
   }
@@ -232,85 +230,5 @@ private struct ChatSettings: View {
     var i = input
     if i.kind == .segmented { i.kind = .choice }
     return i
-  }
-}
-
-// MARK: - Timing
-
-/// The slowest answers, the slowest first, a section each: its message, each step's time and what the Hub said
-/// meanwhile.
-private struct ChatTiming: View {
-  @Environment(AppModel.self) private var app
-  typealias Answer = ChatView.Slowest.Answer
-  let model: PageModel
-  let slowest: ChatView.Slowest?
-
-  var body: some View {
-    let items = (slowest?.items ?? []).sorted(using: KeyPathComparator(\Answer.tookSeconds, comparator: EmptyLast<Double>(), order: .reverse))
-    if items.isEmpty {
-      ContentUnavailableView { Label(slowest?.empty ?? slowest?.title ?? Lines.macTiming, systemImage: "clock") }
-    } else {
-      Form {
-        ForEach(items) { answer($0) }
-      }
-      .formStyle(.grouped)
-    }
-  }
-
-  private func answer(_ a: Answer) -> some View {
-    Section {
-      Text(markdown: a.text).lineLimit(4).textSelection(.enabled)
-      if loaded(a) {
-        Button { reveal(a) } label: { Text(verbatim: Lines.macShowInConversation) }
-          .buttonStyle(.link)
-      }
-      ForEach(steps(a)) { fact in
-        LabeledContent { Text(verbatim: fact.value).monospacedDigit().textSelection(.enabled) } label: { Text(verbatim: fact.label) }
-      }
-      LabeledContent {
-        if a.meanwhile.isEmpty {
-          Text(verbatim: Lines.macNothingSaid)
-        } else {
-          VStack(alignment: .trailing, spacing: 4) {
-            ForEach(Array(a.meanwhile.enumerated()), id: \.offset) { _, said in
-              (Text(verbatim: app.formats.clock(said.at)).monospacedDigit() + Text(verbatim: "  ") + Text(markdown: said.text))
-                .multilineTextAlignment(.trailing)
-            }
-          }
-          .textSelection(.enabled)
-        }
-      } label: {
-        Text(verbatim: Lines.macMeanwhile)
-      }
-    } header: {
-      LabeledContent {
-        Text(verbatim: a.took).monospacedDigit()
-      } label: {
-        Text(verbatim: a.at.map { app.formats.time($0) } ?? "").help(a.at.map { app.formats.full($0) } ?? "")
-      }
-    }
-    .contextMenu { CopyButton(text: CopyText.facts([(Lines.macTook, a.took), (Lines.macMessage, a.text)] + steps(a).map { ($0.label, $0.value) })) }
-  }
-
-  /// Each step's time; the day only where a step fell on another day than the message came.
-  private func steps(_ a: Answer) -> [LabeledFact] {
-    let s = a.stamps
-    let day = s?.came.flatMap(Formats.date).map { Calendar.current.dateComponents(in: app.formats.zone, from: $0) }
-    func when(_ iso: String?) -> String {
-      guard let iso, let d = Formats.date(iso) else { return "" }
-      let c = Calendar.current.dateComponents(in: app.formats.zone, from: d)
-      return c.year == day?.year && c.month == day?.month && c.day == day?.day ? app.formats.clock(iso) : app.formats.time(iso)
-    }
-    return [(Lines.macCame, s?.came), (Lines.macPickedUp, s?.pickedUp), (Lines.macStarted, s?.started), (Lines.macAnswered, s?.answered), (Lines.macSent, s?.sent)]
-      .map { LabeledFact(label: $0.0, value: when($0.1)) }
-  }
-
-  private func loaded(_ a: Answer) -> Bool {
-    guard let n = a.message else { return false }
-    return model.messages.contains { $0.message == n }
-  }
-
-  private func reveal(_ a: Answer) {
-    model.reveal = model.messages.first { $0.message == a.message }?.id
   }
 }
