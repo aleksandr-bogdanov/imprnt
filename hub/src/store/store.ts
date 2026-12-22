@@ -589,7 +589,12 @@ export const SCHEMA = [
   // A chat's own Kept running switch: null follows the household default (SL01 SL03).
   `alter table chats add column if not exists kept boolean`,
   // A General's default is kept running (SL02), so a General an older Hub made with its switch on follows the default.
-  `update chats set kept = null where general and kept`,
+  // Only once, on a store from before chats could follow a preset: a switch set by a person since is the chat's own.
+  `do $$ begin
+     if not exists (select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'chats' and column_name = 'preset_follows') then
+       update chats set kept = null where general and kept;
+     end if;
+   end $$`,
   // Whether a chat follows its default preset, its person's else the household's, or runs one a person picked (EN37);
   // null only for a chat an older Hub made, which the next start decides from its settings.
   `alter table chats add column if not exists preset_follows boolean`,
