@@ -286,7 +286,7 @@ const LINES = {
   settingCheckEveryAbout: board("How often, in minutes, the Hub checks itself and updates warnings."),
   settingFreshCheckAfter: board("Recheck on Status open"),
   settingFreshCheckAfterAbout: board("How many minutes old the last check can be before opening Status runs a new one."),
-  settingDashboards: board("Grafana address"),
+  settingDashboards: board("Dashboards link"),
   settingDashboardsAbout: board("The Grafana web address opened by Dashboards. Leave blank to hide Dashboards"),
   settingLogLevel: board("Log level"),
   settingLogLevelAbout: board("How much detail logs and Board history record: debug, info, warning or error."),

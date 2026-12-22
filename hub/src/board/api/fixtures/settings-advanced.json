@@ -1108,7 +1108,7 @@
             "id": "dashboards",
             "name": "dashboards",
             "key": "dashboards",
-            "label": "Grafana address",
+            "label": "Dashboards link",
             "value": [
               ""
             ],
