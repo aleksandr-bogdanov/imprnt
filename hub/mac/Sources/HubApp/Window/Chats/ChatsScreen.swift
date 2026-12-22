@@ -4,9 +4,10 @@ import SwiftUI
 
 // Chats as Mail shows mail (MA24): the window's split in three, the sidebar, the list of chats and the selected chat's
 // conversation, with the chat's inspector on the window's trailing edge. The window's title is the chat's name and its
-// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. Command-F is the Edit menu's
-// Find, which opens the conversation's find bar when it has the keyboard; the Edit menu's Filter puts the keyboard in
-// the list's filter.
+// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. The toolbar's search finds chats
+// by name, or with its Messages scope the messages of every chat. Command-F is the Edit menu's Find, which opens
+// the conversation's find bar when it has the keyboard, and Find in the chat's More menu opens it from anywhere; the
+// Edit menu's Filter puts the keyboard in the list's search.
 
 struct ChatsScreen<Sidebar: View>: View {
   @Environment(AppModel.self) private var app
@@ -33,7 +34,8 @@ struct ChatsScreen<Sidebar: View>: View {
       // The window's title, which a three-way split shows over the list.
       .navigationTitle(view?.name ?? Place.chats.title)
       .navigationSubtitle(view?.state.line ?? "")
-      .searchable(text: Bindable(app).chatsQuery, placement: .toolbar)
+      .searchable(text: Bindable(app).chatsQuery, placement: .toolbar,
+                  prompt: Text(verbatim: app.chatsScope == .messages ? Lines.macSearchMessagesPrompt : Lines.macSearchChatsPrompt))
       .searchScopes(Bindable(app).chatsScope) {
         Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
         Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
@@ -52,8 +54,6 @@ struct ChatsScreen<Sidebar: View>: View {
       .toolbar {
         ToolbarItemGroup(placement: .primaryAction) {
           if let chat, let view { ChatPresses(model: chat, view: view, handle: handle) }
-          Button { app.openInBrowser(app.currentPath ?? Place.chats.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-            .help(Lines.macOpenInBrowser)
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
@@ -80,8 +80,8 @@ private struct FilterFocus: ViewModifier {
 }
 
 /// The chat's presses in the toolbar: the one its state calls for (Stop, Resume, Reopen or Reconnect) with its name,
-/// and the rest in More, with Copy Conversation. A press runs with a spinner beside its button, its line in the press
-/// bar.
+/// and the rest in More, with Find and Copy Conversation. A press runs with a spinner beside its button, its line in
+/// the press bar.
 struct ChatPresses: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
@@ -104,6 +104,7 @@ struct ChatPresses: View {
           .disabled(!commands.can(action))
       }
       if !commands.more.isEmpty { Divider() }
+      Button { handle.find() } label: { Text(verbatim: Lines.macFindInChat) }
       Button { commands.copy() } label: { Text(verbatim: Lines.macCopyConversation) }
     } label: {
       Label(Lines.macMore, systemImage: "ellipsis.circle")

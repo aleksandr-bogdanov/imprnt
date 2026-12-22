@@ -84,7 +84,8 @@ struct Sidebar: View {
         .badge(place == .status ? app.summary?.waiting ?? 0 : 0)
         .tag(place)
         .contextMenu {
-          if let path = place.path {
+          // Only a page the app does not draw opens in the browser: every other is whole in the window.
+          if let path = place.path, !place.native {
             Button { app.openInBrowser(path) } label: { Text(verbatim: Lines.macOpenInBrowser) }
               .disabled(app.address == nil)
           }
@@ -200,14 +201,6 @@ struct PageScreen: View {
       .modifier(AskFirst(model: model))
       .navigationTitle(model.view?.base.title ?? "")
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: model) }
-      .toolbar {
-        ToolbarItem(placement: .primaryAction) {
-          Button { app.openInBrowser(model.path) } label: {
-            Label(Lines.macOpenInBrowser, systemImage: "safari")
-          }
-          .help(Lines.macOpenInBrowser)
-        }
-      }
       .readsAgain(model)
   }
 }

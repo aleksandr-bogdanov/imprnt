@@ -99,6 +99,12 @@ import SwiftUI
       }
       // Messages found across the chats, one picked and shown in its chat.
       shots.append(Shot(name: "chats-messages", place: .chats, chat: 5, tab: "overview", search: "store-cupboard"))
+      // A chat's permission rules as their popover shows them: twelve, and twenty with a tool's own rules, every row in view.
+      if case .chat(let open) = try page("chat-open"), let rules = open.overview?.permissions {
+        let more = rules.prefix(8).map { ChatView.Overview.Permission(tool: $0.rule, rule: $0.rule) }
+        shots.append(Shot(name: "chat-rules", view: AnyView(PermissionRules(list: rules)), sheet: true))
+        shots.append(Shot(name: "chat-rules-20", view: AnyView(PermissionRules(list: rules + more)), sheet: true))
+      }
       // A chat in a window of its own, at its usual size.
       shots.append(Shot(name: "chat-window", view: AnyView(ChatWindow(chat: 5).environment(app)), width: 820))
       shots.append(Shot(name: "app-settings", place: .appSettings))

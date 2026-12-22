@@ -28,13 +28,22 @@ const titleOf = (page: Page, uid: string) => {
   return f ? esc(f.title) : t(page, "grafanaFrameTitle");
 };
 
+/** One dashboard's address in Grafana, in the light theme (GF05), narrowed by its variables and given a time range when one is named. */
+export function dashboardUrl(at: GrafanaAt, uid: string, vars: Record<string, string> = {}, range?: { from: string; to: string }): string {
+  const narrowed = Object.entries(vars).map(([k, v]) => `&var-${k}=${encodeURIComponent(v)}`).join("");
+  const time = range ? `&from=${encodeURIComponent(range.from)}&to=${encodeURIComponent(range.to)}` : "";
+  return `${grafanaUrl(at)}/d/${encodeURIComponent(uid)}?theme=light${narrowed}${time}`;
+}
+
+/** The dashboard a chat's cost opens, narrowed to that chat (GF07 BD58). */
+export const SPENDING = "imprnt-hub-spending";
+
 /**
  * One dashboard framed under its own title, narrowed to a chat when one is named. The link to open it in Grafana itself
  * sits beside the title, unless the page already has one for every frame (Dashboards).
  */
 export function frame(page: Page, at: GrafanaAt, uid: string, vars: Record<string, string> = {}, link = true): string {
-  const narrowed = Object.entries(vars).map(([k, v]) => `&var-${k}=${encodeURIComponent(v)}`).join("");
-  const src = `${grafanaUrl(at)}/d/${encodeURIComponent(uid)}?theme=light${narrowed}`;
+  const src = dashboardUrl(at, uid, vars);
   const kiosk = src + "&kiosk";
   const open = link ? `<span><a href="${esc(src)}">${t(page, "grafanaOpen")}</a></span>` : "";
   return `<section class="gf-frame"><h2 class="lab"><span>${titleOf(page, uid)}</span>${open}</h2>` +

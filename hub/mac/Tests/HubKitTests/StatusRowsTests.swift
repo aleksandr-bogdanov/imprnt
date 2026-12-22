@@ -34,8 +34,8 @@ import Testing
     #expect(claude.windows.map(\.line) == [Lines.macWindowFiveHours(percent: "72"), Lines.macWindowWeek(percent: "41")])
     #expect(claude.windows.allSatisfy { !$0.full } && claude.spent == nil)
     #expect(usage.first { $0.id == "provider:codex" }?.windows.map(\.full) == [false, true])
-    #expect(usage.first { $0.id == "provider:key-openrouter" }?.spent == Lines.macKeySpent(spent: "US$0.03", period: "7 days"))
-    #expect(v.costTotals(f) == Lines.macCostTotals(spent: "US$0.03", atApi: "US$2.00"))
+    #expect(usage.first { $0.id == "provider:key-openrouter" }?.spent == Lines.macKeySpent(spent: "$0.03", period: "7 days"))
+    #expect(v.costTotals(f) == Lines.macCostTotals(spent: "$0.03", atApi: "$2.00"))
     // A person's own login is a row of its own, named as theirs, and a window not read yet says so.
     let own = try #require(usage.first { $0.id == "provider:codex/2" })
     #expect(own.who == Lines.statusQuotaWho(person: "Robin") && own.windows.map(\.line) == [Lines.macWindowNotRead] && own.windows[0].used == nil)

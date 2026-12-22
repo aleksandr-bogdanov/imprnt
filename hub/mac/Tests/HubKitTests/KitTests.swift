@@ -38,15 +38,15 @@ import Testing
     #expect(Formats.duration(3 * 3600) == "3 h")
     // British English whatever this Mac's region.
     let f = Formats(zone: berlin)
-    #expect(f.amount(12.86) == "US$12.86")
+    #expect(f.amount(12.86) == "$12.86")
     #expect(f.time("2025-12-12T10:00:00.000Z") == "12 Dec 2025")
     #expect(f.amount(0.001) == Lines.macUnderCent)
-    #expect(f.amount(0) == "US$0.00")
+    #expect(f.amount(0) == "$0.00")
   }
 
   @Test func copyKeepsEachCellInItsCell() {
     #expect(CopyText.tsv([["Recipes", "Answering"], ["Two\tlines\nhere", ""]]) == "Recipes\tAnswering\nTwo lines here\t")
-    #expect(CopyText.facts([("Machine", "pi"), ("Engine", ""), ("Cost", "US$1.00")]) == "Machine: pi\nCost: US$1.00")
+    #expect(CopyText.facts([("Machine", "pi"), ("Engine", ""), ("Cost", "$1.00")]) == "Machine: pi\nCost: $1.00")
   }
 
   struct Row: Equatable { var name: String; var last: String? }

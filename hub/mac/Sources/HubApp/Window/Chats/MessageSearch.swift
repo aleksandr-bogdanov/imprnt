@@ -61,11 +61,7 @@ struct MessageSearch: View {
         }
         .listStyle(.inset)
         .collection(selection: selection, copy: { ids in hits.filter { ids.contains($0.id) }.map { [$0.chat, $0.person, app.formats.time($0.at), $0.snippet] } },
-                    primary: { _ in handle.focus() }, empty: view?.empty.map { .none($0, symbol: "magnifyingglass") }) { ids in
-          if ids.count == 1, let hit = hits.first(where: { ids.contains($0.id) }) {
-            Button { app.openInBrowser("/messages/\(hit.messageId)") } label: { Text(verbatim: Lines.macOpenInBrowser) }
-          }
-        }
+                    primary: { _ in handle.focus() }, empty: view?.empty.map { .none($0, symbol: "magnifyingglass") }) { _ in EmptyView() }
       }
     }
     .task(id: Self.words(query)) {

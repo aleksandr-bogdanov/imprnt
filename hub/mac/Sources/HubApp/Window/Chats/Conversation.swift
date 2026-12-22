@@ -20,6 +20,15 @@ import SwiftUI
     text.window?.makeFirstResponder(text)
   }
 
+  /// The conversation's find bar, as Edit > Find opens it when the conversation has the keyboard.
+  func find() {
+    guard let text else { return }
+    text.window?.makeFirstResponder(text)
+    let show = NSMenuItem()
+    show.tag = NSTextFinder.Action.showFindInterface.rawValue
+    text.performTextFinderAction(show)
+  }
+
   /// Everything loaded, as the text reads, a picture by its file name.
   var whole: String? { (text as? ConversationText)?.plain(NSRange(location: 0, length: text?.textStorage?.length ?? 0)) }
 

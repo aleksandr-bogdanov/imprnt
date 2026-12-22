@@ -1,3 +1,4 @@
+import type { ChatView } from "../board/api/types.ts";
 import { afterEach, expect, test } from "bun:test";
 import { releaseTest } from "../test-gate.ts";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -197,6 +198,11 @@ test("[GF09] the Board frames Grafana on Status, a chat's page, a provider's pag
   const at = `http://127.0.0.1:${r.port}`;
   expect((await before.get("/")).html).toContain(`${at}/d/imprnt-hub-today?theme=light&amp;kiosk`);
   expect((await before.get(`/chats/${p.discord!.id}`)).html).toContain(`${at}/d/imprnt-hub-answer-speed?theme=light&amp;var-chat=${encodeURIComponent("General · Mara Lind")}`);
+  // A chat's cost, over the Spend period and over its whole life, opens Spending narrowed to the chat and to that time (BD58).
+  const facts = (JSON.parse((await before.get(`/api/v1/chats/${p.discord!.id}`)).html).page as ChatView).overview.facts;
+  const spending = `${at}/d/imprnt-hub-spending?theme=light&var-chat=${encodeURIComponent("General · Mara Lind")}`;
+  expect(facts.find((f) => f.id === "cost")!.link).toMatchObject({ path: `${spending}&from=now-7d&to=now`, browser: true });
+  expect(facts.find((f) => f.id === "costTotal")!.link!.path).toMatch(new RegExp(`^${spending.replace(/[.?*+^$()[\]{}|\\]/g, "\\$&")}&from=\\d+&to=now$`));
   // A provider's page frames Spending narrowed to that provider, never the whole household's.
   expect((await before.get("/providers/claude-code")).html).toContain(`${at}/d/imprnt-hub-spending?theme=light&amp;var-provider=claude-code`);
   const dash = await before.get("/dashboards");

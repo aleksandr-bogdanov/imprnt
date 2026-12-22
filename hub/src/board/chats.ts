@@ -240,6 +240,8 @@ export interface ChatPageData {
   /** Its slowest answers: the message, its times, and what the Hub said meanwhile, each line at its time (BD41). */
   slowest: { id: number; text: string; received: Date; acked: Date | null; started: Date | null; answered: Date; delivered: Date | null; said: { at: Date; text: string }[] }[];
   cost: { sum: number | null; plan: boolean; any: boolean };
+  /** Its cost over its whole life, as `cost` is over the Spend period (BD58). */
+  total: ChatPageData["cost"];
   /** The Spend period, as its label names it: "7 days" (LG17). */
   period: string;
   moves: { id: number; label: string; cancellable: boolean }[];
@@ -341,7 +343,7 @@ export async function chatData(sql: SQL, id: number, before: number | null, s: S
       starting: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is null limit 1`).length > 0,
       running: (await sql`select 1 from jobs where chat = ${id} and machine = ${chat.machine} and kind = 'session' and stopped_at is null and pid is not null limit 1`).length > 0 },
     history: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE, slowest, mentions, kept: keptRunning(chat, s),
-    cost: await costOf(sql, id, spendSince(now, s.spendPeriod)), period: line("periodDays", { days: s.spendPeriod }), moves, reconnect: await boardReconnects(sql, chat),
+    cost: await costOf(sql, id, spendSince(now, s.spendPeriod)), total: await costOf(sql, id, new Date(0)), period: line("periodDays", { days: s.spendPeriod }), moves, reconnect: await boardReconnects(sql, chat),
     waits: await chatWaits(sql, id), before,
     cutOff: (await sql`select r.message, m.received_at as at, p.name as person from questions k join people p on p.id = k.person
                        left join turn_records r on r.question = k.id left join messages m on m.id = r.message
@@ -473,6 +475,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     [t(page, "chatPlatform"), esc(platformOf(c))],
     [t(page, "chatProvider"), setup ? esc(setup.preset.provider) : nr],
     [t(page, "chatCost", { period: d.period }), costWords(page, d.cost)],
+    [t(page, "chatCostTotal"), costWords(page, d.total)],
     // The real lists its engine starts with, folded: they are long, and a rule may hold a folder (BD37).
     ...(lists.permissions.length ? [] : [[t(page, "chatPermissions"), nr] as [string, string]]),
     ...(lists.servers.length ? [] : [[t(page, "chatServers"), nr] as [string, string]]),

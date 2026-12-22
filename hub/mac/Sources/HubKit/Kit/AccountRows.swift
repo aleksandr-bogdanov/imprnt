@@ -42,11 +42,16 @@ public struct AccountEntry: Identifiable, Hashable, Sendable {
   public var personId: Int?
   public var usageRow: UsageRow?
 
-  /// Whether a link from elsewhere names this row: a provider by Status's id, or a person's tool logins ("tools:<id>").
+  /// Whether a link from elsewhere names this row: a provider by Status's id, a person's tool logins ("tools:<id>"),
+  /// or one tool of theirs (`toolSelector`).
   public func named(by selector: String) -> Bool {
     if selector.hasPrefix("tools:") { return section == .tools && personId.map(String.init) == String(selector.dropFirst(6)) }
+    if selector.hasPrefix("tool:"), let tool = secrets.first?.tool { return section == .tools && selector == Self.toolSelector(person: tool.personId, tool: tool.tool) }
     return id == selector
   }
+
+  /// One tool of a person's, as a chat's tool server names it: "tool:<person id>/<tool>".
+  public static func toolSelector(person: Int, tool: String) -> String { "tool:\(person)/\(tool)" }
 }
 
 extension KeysView {

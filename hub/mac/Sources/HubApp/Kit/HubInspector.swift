@@ -108,6 +108,8 @@ struct LabeledFact: Identifiable {
   var label: String
   var value: String
   var help: String? = nil
+  /// The value as a link to a page outside the app, with its tooltip.
+  var link: (url: URL, help: String)? = nil
   var id: String { label }
 }
 
@@ -121,7 +123,11 @@ struct FactsSection: View {
     Section {
       ForEach(facts) { fact in
         LabeledContent {
-          Text(verbatim: fact.value).textSelection(.enabled)
+          if let link = fact.link {
+            Link(destination: link.url) { Text(verbatim: fact.value) }.help(link.help)
+          } else {
+            Text(verbatim: fact.value).textSelection(.enabled)
+          }
         } label: {
           Text(verbatim: fact.label)
         }

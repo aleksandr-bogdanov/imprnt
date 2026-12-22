@@ -35,8 +35,6 @@ struct ChatWindow: View {
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         if let view { ChatPresses(model: model, view: view, handle: handle) }
-        Button { app.openInBrowser(model.path) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
       }
     }
     .focusedSceneValue(\.hubChat, view.map { ChatCommands(model: model, view: $0, handle: handle, own: true) })
