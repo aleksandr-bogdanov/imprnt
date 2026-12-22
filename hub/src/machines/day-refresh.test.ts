@@ -267,7 +267,6 @@ test("[IH29][GF23] Docker stopping during dashboard synchronization leaves the U
 const grafanaStates = {
   taken: { platform: "linux", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
   "taken on macOS": { platform: "darwin", said: "the Hub did not make it, so Grafana was not started", kind: "grafana-taken" },
-  address: { platform: "linux", said: "is not this machine's Tailscale address, so Grafana was not started", kind: "grafana-address" },
   "login item": { platform: "darwin", said: "Docker Desktop login item the Hub did not make", kind: null },
   "not answering": { platform: "linux", said: WAITS, kind: "repairGrafanaHealth" },
   "failed run": { platform: "linux", said: "Docker could not start Grafana's containers", kind: "repairGrafanaGone" },
@@ -280,7 +279,6 @@ for (const [state, c] of Object.entries(grafanaStates)) releaseTest(`[IH29][IH37
   const { fake, docker } = await refreshGrafana(t);
   const own = (name: string) => docker.state().containers.find(x => x.name === name)!;
   if (state.startsWith("taken")) docker.change(s => { s.containers.find(x => x.name === "imprnt.hub.grafana")!.labels = {}; });
-  if (state === "address") expect(saveSettings(t.home.settings, { grafanaAddress: "100.64.0.99" }, readSettings(t.home.settings).version).ok).toBe(true);
   if (state === "login item") {
     const agents = join(t.programs.home, "Library", "LaunchAgents");
     mkdirSync(agents, { recursive: true });

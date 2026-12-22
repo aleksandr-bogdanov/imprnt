@@ -94,7 +94,6 @@ export const BOARD_SETTINGS_LINES = {
   helpDeletePreviewTime: board("How long a delete preview stays valid before expiring."),
   helpProviderRetry: board("How long to wait before retrying a rejected login or failing provider."),
   helpLoginLinkLife: board("How long a sign-in link and code remain valid."),
-  helpChatgptReading: board("How often to check ChatGPT subscription usage."),
   helpCreditRetry: board("How often to retry an API key that ran out of credit."),
   helpKeptRunningGeneral: board("Staying active gives faster replies but uses memory all the time."),
   helpKeptRunning: board("Staying active gives faster replies but uses memory all the time."),

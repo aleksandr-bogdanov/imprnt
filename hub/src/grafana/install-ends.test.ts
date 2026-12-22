@@ -55,11 +55,10 @@ function readerLinked(t: TestHome) {
   symlinkSync(join(t.root, "elsewhere", "pw"), file);
 }
 
-const causes: { cause: string; docker: Partial<DockerState>; settings?: Record<string, string>; setup?: (t: TestHome) => (() => void) | void; says: (machine: string, t: TestHome) => string; never?: (machine: string, t: TestHome) => string }[] = [
+const causes: { cause: string; docker: Partial<DockerState>; setup?: (t: TestHome) => (() => void) | void; says: (machine: string, t: TestHome) => string; never?: (machine: string, t: TestHome) => string }[] = [
   { cause: line("chartsDockerStoppedValue"), docker: { running: false }, says: (m) => line("grafanaDockerNotRunning", { machine: m }) },
   { cause: "this account may not use Docker", docker: { denied: true }, says: (m) => line("grafanaDockerDenied", { machine: m }) },
   { cause: "its names are another's", docker: { containers: [foreign] }, says: (m) => line("grafanaTakenCli", { machine: m }) },
-  { cause: "its address is not this machine's", docker: {}, settings: { grafanaAddress: "100.64.0.9" }, says: () => line("grafanaNotTailscale", { address: "100.64.0.9" }) },
   { cause: "docker run fails", docker: { failRun: true }, says: (m) => line("grafanaRunFailed", { machine: m }) },
   { cause: "Docker cannot list its containers", docker: {}, setup: psFails, says: (m) => line("grafanaNoList", { machine: m }), never: (m) => line("grafanaTakenCli", { machine: m }) },
   { cause: "its folder is behind a link", docker: {}, setup: (t) => { mkdirSync(join(t.root, "elsewhere"), { recursive: true }); symlinkSync(join(t.root, "elsewhere"), join(t.home.root, "grafana")); },
@@ -80,7 +79,7 @@ test(`[IH24][GF01] Grafana not set up because ${c.cause}: its stage and a whole 
   const t = testHome();
   expect((await t.install()).code).toBe(0);
   installFakeDocker(t.bin, join(t.root, "docker"), c.docker);
-  expect(saveSettings(t.home.settings, { grafanaPort: String(freePort()), ...c.settings }, readSettings(t.home.settings).version).ok).toBe(true);
+  expect(saveSettings(t.home.settings, { grafanaPort: String(freePort()) }, readSettings(t.home.settings).version).ok).toBe(true);
   const undo = c.setup?.(t);
   try {
     const says = c.says(t.machine, t);

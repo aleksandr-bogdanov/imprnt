@@ -39,10 +39,10 @@ const HOUSEHOLD: SettingsGroup[] = [
   { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups", "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
   { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
   { id: "sync", label: "settingsGroupSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
-  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry"] },
+  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry"] },
   { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
   { id: "joining", label: "settingsGroupMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
-  { id: "dashboards", label: "navDashboards", keys: ["grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
+  { id: "dashboards", label: "navDashboards", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
 ];
 
 /** The Household tab's groups: every Board setting no section names lands under Other, so none is ever missing. */
@@ -78,9 +78,9 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats",
   "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait",
   "syncInterval", "noticeAfter", "longestRun", "sendTries",
-  "providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry",
+  "providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry",
   "checkEvery", "freshCheckAfter", "logLevel", "joinKeyLife", "goneAfter", "diskNeeded",
-  "grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
+  "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
 ]);
 
 /** The word beside a whole number, from the refusal its setting names. */
@@ -186,7 +186,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
     if (options.length > 4) return { group: false, control: `<select id="${key}" name="${key}">${options.map(([v, l]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${l}</option>`).join("")}</select>` };
     return { group: true, control: `<div class="seg" role="radiogroup" aria-label="${label}">${options.map(([v, l]) => `<label><input type="radio" name="${key}" value="${esc(v)}"${v === value ? " checked" : ""}>${l}</label>`).join("")}</div>` };
   }
-  const type = key === "dashboards" ? `type="url" inputmode="url" ${typedAttrs} ` : key === "grafanaAddress" ? `inputmode="decimal" ${typedAttrs} ` : "";
+  const type = key === "dashboards" ? `type="url" inputmode="url" ${typedAttrs} ` : "";
   const empty = key === "recognizerModel" ? ` placeholder="${t(page, "settingEmptyDefault")}"` : "";
   return { group: false, control: `<input id="${key}" ${type}${empty ? `${empty.trim()} ` : ""}name="${key}" value="${esc(value)}">` };
 }
@@ -215,7 +215,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   recentFor: "helpRecentFor", slowRead: "helpSlowRead", retryStart: "helpRetryStart", retryMost: "helpRetryMost", whileWorking: "helpWhileWorking",
   afterAnswer: "helpAfterAnswer", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime", pieceLength: "helpPieceLength",
   retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
-  loginLinkLife: "helpLoginLinkLife", chatgptReading: "helpChatgptReading", creditRetry: "helpCreditRetry",
+  loginLinkLife: "helpLoginLinkLife", creditRetry: "helpCreditRetry",
   harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
   keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms",
   ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps",

@@ -190,7 +190,7 @@ export async function keepZone(sql: SQL, s: Settings): Promise<void> {
 
 export type Installed =
   | { ok: true; said: Line[]; at: GrafanaAt }
-  | { ok: false; why: "added" | "missing" | "stopped" | "denied" | "taken" | "address" | "failed"; said: Line[] };
+  | { ok: false; why: "added" | "missing" | "stopped" | "denied" | "taken" | "failed"; said: Line[] };
 
 /** The account Grafana runs as on Linux: the Hub's own, which owns its files there; Docker Desktop maps it elsewhere. */
 const userOf = (d: GrafanaDeps): string | null => ((d.platform ?? process.platform) === "linux" ? `${d.uid ?? process.getuid?.() ?? 0}:${d.gid ?? process.getgid?.() ?? 0}` : null);
@@ -286,16 +286,13 @@ export async function differences(d: GrafanaDeps, s: Settings, at: GrafanaAt): P
 }
 
 /**
- * Where Grafana is to answer: this machine's Tailscale address, which the Address setting may only name again, never
- * another, so it never answers outside Tailscale (GF02); and the port the settings ask for, or, while another program
- * holds it, the one its own front has or the next free one after it (GF16). A reason when the address is not this
- * machine's Tailscale address.
+ * Where Grafana is to answer: this machine's Tailscale address, so it never answers outside Tailscale (GF02); and the
+ * port the settings ask for, or, while another program holds it, the one its own front has or the next free one after
+ * it (GF16).
  */
-async function where(d: GrafanaDeps, s: Settings): Promise<{ at: GrafanaAt; other: boolean } | { refused: WarningSaid } | null> {
-  const own = await d.tailscale.address();
-  if (own === null) return null;
-  if (s.grafanaAddress !== null && s.grafanaAddress !== own) return { refused: { key: "grafanaNotTailscale", slots: { address: s.grafanaAddress } } };
-  const address = own;
+async function where(d: GrafanaDeps, s: Settings): Promise<{ at: GrafanaAt; other: boolean } | null> {
+  const address = await d.tailscale.address();
+  if (address === null) return null;
   const listed = await containers(d) ?? [];
   const other = listed.some(otherGrafana);
   const free = d.portFree ?? portFree;
@@ -334,7 +331,6 @@ export async function installGrafana(d: GrafanaDeps, again: ("grafana" | "front"
   const s = readSettings(d.home.settings).settings;
   const w = await where(d, s);
   if (!w) return { ok: false, why: "failed", said: [line("grafanaNoAddress", { machine })] };
-  if ("refused" in w) return { ok: false, why: "address", said: [said(w.refused)] };
   const out: Line[] = [];
   if (w.other) out.push(line("grafanaNextPort", { machine, portNumber: w.at.port }));
   await keepZone(d.sql, s);
@@ -365,13 +361,12 @@ export async function installGrafana(d: GrafanaDeps, again: ("grafana" | "front"
 }
 
 /** Where Grafana is to answer now and whether its names are its own, for the check: what `installGrafana` would aim at. */
-export async function aimed(d: GrafanaDeps): Promise<{ at: GrafanaAt } | { refused: WarningSaid } | { taken: true } | null> {
+export async function aimed(d: GrafanaDeps): Promise<{ at: GrafanaAt } | { taken: true } | null> {
   const foreign = await taken(d);
   if (foreign === null) return null;
   if (foreign) return { taken: true };
   const w = await where(d, readSettings(d.home.settings).settings);
-  if (!w) return null;
-  return "refused" in w ? w : { at: w.at };
+  return w && { at: w.at };
 }
 
 /** The API of the Grafana the Hub runs. */

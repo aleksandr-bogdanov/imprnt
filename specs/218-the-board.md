@@ -232,7 +232,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Time zone | The zone every page shows its times in. One setting for the whole household, see Everywhere. | the main machine's time zone | Board |
 | Check interval | How often the check runs by itself and refreshes the warnings. | 60 minutes | Board |
 | Recheck on Status open ✅ | How old the last check may be before opening Status starts a new one (`BD44`). | 10 minutes | Board |
-| Grafana address | Another Grafana address for the Dashboards page, instead of the Hub's own. | none: the Hub's own Grafana on the main machine | Board |
+| Dashboards link | Another Grafana for the Dashboards page, instead of the Hub's own. | automatic: the Hub's own Grafana on the main machine | Board |
 
 ## Acceptance tests
 

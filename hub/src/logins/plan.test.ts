@@ -178,7 +178,6 @@ test("[LG23] at the notice line each person who uses the plan gets one line and 
 }, SLOW);
 
 test("[LG27][LG17][LG18][LG20] the ChatGPT plan windows are read every hour, between replies, from what Codex wrote in the login's own home, and never by a call; the Status page shows each provider's windows, used, or its spend, its chats and tokens, and its page the usage by day", async () => {
-  expect(DEFAULTS().chatgptReading).toBe(60);
   expect(DEFAULTS().spendPeriod).toBe(7);
   const h = await chatHome({ preset: CODEX });
   setting(h, { presets: [CODEX, KEYED], prices: [{ model: "qwen/qwen3-coder", input: 1, output: 4, from: "2026-11-01" }] });
