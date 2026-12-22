@@ -126,8 +126,6 @@ export const BOARD_STATUS_LINES = {
   chartsDockerSignInValue: board("waiting for sign-in"),
   chartsDockerStoppedValue: board("Docker is stopped"),
   chartsTakenValue: board("name already in use"),
-  chartsAddressTitle: board("Charts at {address}"),
-  chartsAddressValue: board("not this machine's address"),
   dashboardTitle: board("{dashboard} dashboard"),
   dashboardFailsValue: board("{n} charts failing"),
   installTitle: board("Install"),

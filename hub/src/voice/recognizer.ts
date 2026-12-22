@@ -21,6 +21,14 @@ export interface Recognizer {
 
 /** Deepgram's model when the setting names none: its current general model (Deepgram's docs: models overview). */
 export const DEEPGRAM_MODEL = "nova-3";
+/**
+ * Deepgram's models for recorded audio, which is what the Hub sends (Deepgram's docs: Models & Languages Overview,
+ * developers.deepgram.com/docs/models-languages-overview). Flux is left out: it takes live audio alone.
+ */
+export const DEEPGRAM_MODELS: readonly string[] = [
+  DEEPGRAM_MODEL, "nova-3-medical", "nova-3-pharma", "nova-2", "nova-2-meeting", "nova-2-phonecall", "nova-2-voicemail", "nova-2-finance", "nova-2-conversationalai", "nova-2-video",
+  "nova-2-medical", "nova-2-drivethru", "nova-2-automotive", "nova-2-atc", "whisper-tiny", "whisper-base", "whisper-small", "whisper-medium", "whisper-large",
+];
 /** Parakeet's model when the setting names none: NVIDIA's multilingual Parakeet TDT 0.6B v3, as sherpa-onnx packs it. */
 export const PARAKEET_MODEL = "sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8";
 /** sherpa-onnx's program that transcribes a whole file at once (sherpa-onnx docs: offline transducer models). */
@@ -118,10 +126,18 @@ export function parakeetProgram(home: Home, programs: Machine): string | null {
   return null;
 }
 
-/** The household's one recognizer as the settings choose it now, or null when none is set (VN03 VN04 VN23). */
+/** What each recognizer needs, there or not: Deepgram's key, and Parakeet's program with its model. */
+export const voiceReady = (home: Home, programs: Machine): { key: boolean; parakeet: boolean } =>
+  ({ key: !!readValue(home, "keys/deepgram")?.trim(), parakeet: parakeetProgram(home, programs) !== null && existsSync(join(voiceDir(home), PARAKEET_MODEL)) });
+
+/**
+ * The household's one recognizer as the settings choose it now, or null when none is set (VN03 VN04 VN23). Deepgram
+ * with no key leaves the work to Parakeet where it is installed, so a pick made before its key stops no voice message.
+ */
 export function recognizerFor(home: Home, programs: Machine, s: Settings, tmp: string): Recognizer | null {
   if (s.recognizer === "deepgram") {
     const key = readValue(home, "keys/deepgram")?.trim() ?? "";
+    if (!key && voiceReady(home, programs).parakeet) return recognizerFor(home, programs, { ...s, recognizer: "parakeet", recognizerModel: "" }, tmp);
     return new Deepgram(deepgramApi(home), key, s.recognizerModel || DEEPGRAM_MODEL);
   }
   if (s.recognizer === "parakeet") {

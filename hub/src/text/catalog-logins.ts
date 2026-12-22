@@ -101,8 +101,6 @@ export const LOGIN_LINES = {
   settingFailuresBeforeTellingAbout: board("Consecutive provider failures before notifying people."),
   settingLoginLinkLife: board("Sign-in link expiry"),
   settingLoginLinkLifeAbout: board("Minutes before a sign-in link and code expire"),
-  settingChatgptReading: board("ChatGPT subscription check"),
-  settingChatgptReadingAbout: board("Minutes between checks of ChatGPT subscription usage"),
   settingCreditRetry: board("Credit recheck interval"),
   settingCreditRetryAbout: board("Minutes between checks on an API key that ran out of credit."),
   settingSpendPeriod: board("Spend history"),

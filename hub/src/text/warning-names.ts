@@ -22,7 +22,7 @@ export const WARNING_NAMES = {
   programMissingWhat: ["programTitle", "programMissingValue"], programUnreadWhat: ["programTitle", "programUnreadValue"], programOldWhat: ["programTitle", "programOldValue"],
   grafanaNoDocker: ["chartsTitle", "chartsNoDockerValue"], grafanaDockerDenied: ["chartsTitle", "chartsDockerDeniedValue"],
   grafanaDockerSignIn: ["chartsTitle", "chartsDockerSignInValue"], grafanaDockerStopped: ["chartsTitle", "chartsDockerStoppedValue"],
-  grafanaTaken: ["chartsTitle", "chartsTakenValue"], grafanaNotTailscale: ["chartsAddressTitle", "chartsAddressValue"],
+  grafanaTaken: ["chartsTitle", "chartsTakenValue"],
   grafanaChartsFail: ["dashboardTitle", "dashboardFailsValue"], installNeedsTerminal: ["installTitle", "installTerminalValue"],
   overMemoryWhat: ["chatOnTitle", "overMemoryValue"], sessionEndsWhat: ["chatOnTitle", "sessionEndsValue"], pressureUnreadable: ["memoryTitle", "pressureValue"],
   slotsKeptWhat: ["keptTitle", "keptValue"], slotsBelowWhat: ["slotsAboveTitle", "slotsBelowValue"],

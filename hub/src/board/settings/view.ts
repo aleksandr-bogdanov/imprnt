@@ -56,6 +56,10 @@ export interface SettingsView {
   ranModels?: { engine: string; model: string }[];
   /** The models OpenRouter lists, for a preset that pays it (EN26). */
   listedModels?: ListedModel[];
+  /** What each recognizer needs, there or not, for what its row says (VN23). */
+  voice?: { key: boolean; parakeet: boolean };
+  /** The address of the Hub's own Grafana, which Dashboards opens while no other is set. */
+  charts?: string;
   /** The line a save answered with. */
   notice?: Line;
   /** After Show current values: the current values, with what was typed next to them (BD56). */

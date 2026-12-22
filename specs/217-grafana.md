@@ -286,7 +286,6 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Address ⚠️ | The Tailscale address people open Grafana at. | empty: main machine's Tailscale address | Board |
 | Port ⚠️ | The port Grafana answers on. Taken by another program, the next free one (`GF16`). | 3000 | Board |
 | Chart history ✅ | How long the charts keep their numbers after the chat history they came from moved to the backups (`GF18`). | 2 years | Board |
 | Time zone ⚠️ | Where a "day" on a chart starts: the household's Time zone ([`X`](000-everywhere.md)). | the household's Time zone | Board |

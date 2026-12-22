@@ -64,11 +64,10 @@ export interface Settings {
   /** Page 200's: how many days an added machine goes unseen before its card offers Retire as lost (IH33). */
   goneAfter: number;
   joinKeyLife: number;
-  /** Page 208's (LG28 LG07 LG27 LG40 LG17): Retry, Failures before telling, Login link life, ChatGPT reading and Credit retry in minutes or counts, Spend period in days. */
+  /** Page 208's (LG28 LG07 LG40 LG17): Retry, Failures before telling, Login link life and Credit retry in minutes or counts, Spend period in days. */
   providerRetry: number;
   failuresBeforeTelling: number;
   loginLinkLife: number;
-  chatgptReading: number;
   creditRetry: number;
   spendPeriod: number;
   /** Page 209's (WK12 WK14 WK35): whether a worker's own folder is removed when it ends, how many days a failed or stopped one's is kept first, and its two silence lines in minutes. */
@@ -130,8 +129,7 @@ export interface Settings {
   commandLimit: number;
   repairsADay: number;
   connectionWait: number;
-  /** Page 217's (GF02 GF16 GF18 GF15): Grafana's address, null for the main machine's Tailscale address, its port, the chart history in years, and the two memory limits in MB. */
-  grafanaAddress: string | null;
+  /** Page 217's (GF16 GF18 GF15): Grafana's port, the chart history in years, and the two memory limits in MB. */
   grafanaPort: number;
   chartHistory: number;
   grafanaMemory: number;
@@ -250,7 +248,6 @@ export const DEFAULTS = (): Settings => ({
   providerRetry: 5,
   failuresBeforeTelling: 2,
   loginLinkLife: 15,
-  chatgptReading: 60,
   creditRetry: 30,
   spendPeriod: 7,
   finishedHelpers: "on",
@@ -299,7 +296,6 @@ export const DEFAULTS = (): Settings => ({
   commandLimit: 120,
   repairsADay: 5,
   connectionWait: 5,
-  grafanaAddress: null,
   grafanaPort: 3000,
   chartHistory: 2,
   grafanaMemory: 768,
@@ -410,7 +406,6 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   providerRetry: { where: "board", label: "settingProviderRetry", about: "settingProviderRetryAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   failuresBeforeTelling: { where: "board", label: "settingFailuresBeforeTelling", about: "settingFailuresBeforeTellingAbout", parse: whole(1, 100, "badTries"), text: String },
   loginLinkLife: { where: "board", label: "settingLoginLinkLife", about: "settingLoginLinkLifeAbout", parse: whole(1, 1440, "badMinutes"), text: String },
-  chatgptReading: { where: "board", label: "settingChatgptReading", about: "settingChatgptReadingAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   creditRetry: { where: "board", label: "settingCreditRetry", about: "settingCreditRetryAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   spendPeriod: { where: "board", label: "settingSpendPeriod", about: "settingSpendPeriodAbout", parse: whole(1, 366, "badDays"), text: String },
   finishedHelpers: { where: "board", label: "settingFinishedHelpers", about: "settingFinishedHelpersAbout", parse: choiceOf(ON_OFF), text: String },
@@ -479,15 +474,6 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   commandLimit: { where: "board", label: "settingCommandLimit", about: "settingCommandLimitAbout", parse: whole(1, 10_080, "badMinutes"), text: String },
   repairsADay: { where: "board", label: "settingRepairsADay", about: "settingRepairsADayAbout", parse: whole(1, 1000, "badTries"), text: String },
   connectionWait: { where: "board", label: "settingConnectionWait", about: "settingConnectionWaitAbout", parse: whole(1, 1440, "badMinutes"), text: String },
-  grafanaAddress: {
-    where: "board", label: "settingGrafanaAddress", about: "settingGrafanaAddressAbout",
-    parse: (text) => {
-      const t = text.trim();
-      if (t === "") return { value: null };
-      return IPV4.test(t) ? { value: t } : { reason: line("badAddress") };
-    },
-    text: (v) => v ?? "",
-  },
   grafanaPort: { where: "board", label: "settingGrafanaPort", about: "settingGrafanaPortAbout", parse: whole(1, 65535, "badPort"), text: String },
   chartHistory: { where: "board", label: "settingChartHistory", about: "settingChartHistoryAbout", parse: whole(1, 100, "badYears"), text: String },
   grafanaMemory: { where: "board", label: "settingGrafanaMemory", about: "settingGrafanaMemoryAbout", parse: whole(64, 768, "badMegabytes"), text: String },
@@ -622,6 +608,10 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
   // Moving a chat is not built, so its permission is no setting: the Board shows only what is true (X19). A file that
   // holds it stays readable.
   delete changed.movedChats;
+  // No choice of a household's: the Hub reads the ChatGPT windows at its own pace (LG27) and Grafana answers only on
+  // the main machine's Tailscale address (GF02). A file that holds either stays readable.
+  delete changed.chatgptReading;
+  delete changed.grafanaAddress;
   const bad = (reason: Line): Omit<Read, "text" | "machines"> => ({ settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version, copy, problem: line("badSettingsFile", { reason }) });
   // Each machine's own settings, in a section of their own (SL10).
   const machines = machinesFromFile(changed.machines);
@@ -675,6 +665,11 @@ export function saveSettings(file: string, typed: Partial<Record<SettingKey, str
     if ("reason" in parsed) return { ok: false, why: "bad", line: line("settingsBad", { setting: line(SETTINGS[key].label), reason: parsed.reason }) };
     if (JSON.stringify(parsed.value) !== JSON.stringify(now.settings[key])) changed.push(key);
     (next as unknown as Record<string, unknown>)[key] = parsed.value;
+  }
+  // A model is one recognizer's own, so another recognizer starts with its default.
+  if (changed.includes("recognizer") && next.recognizerModel && !changed.includes("recognizerModel")) {
+    next.recognizerModel = "";
+    changed.push("recognizerModel");
   }
   if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone")) return { ok: true, changed, version: now.version };
   return { ok: true, changed, version: writeOut(file, now, next, now.agents, now.machines) };

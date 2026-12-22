@@ -23,7 +23,6 @@ export const GRAFANA_LINES = {
   partGrafana: board("the dashboards on {machine}"),
   grafanaYoursAgain: board("{name} (yours, {date})"),
   grafanaYoursNth: board("{name} (yours, {date}, copy {copy})"),
-  grafanaNotTailscale: board("Grafana was not started because {address} is not this machine's Tailscale address. Clear the Grafana address or enter this machine's Tailscale address."),
   grafanaTaken: board("A Docker container or network using the Hub's Grafana name is already on {machine}, so the Hub's Grafana was not started. The existing one was left untouched."),
   grafanaTakenCli: cli("install: a container or network with the Hub's Grafana names runs on {machine}, and the Hub did not make it, so Grafana was not started. The other one is left as it is."),
 
@@ -49,8 +48,6 @@ export const GRAFANA_LINES = {
   grafanaUpdateAsked: board("Already asked. Choose on Status."),
 
   // Page 217's settings.
-  settingGrafanaAddress: board("Grafana address"),
-  settingGrafanaAddressAbout: board("Address to open Grafana, or leave blank for Tailscale."),
   settingGrafanaPort: board("Grafana port"),
   settingGrafanaPortAbout: board("The network port for Grafana, or the next free port if this one is in use."),
   settingChartHistory: board("Chart history"),

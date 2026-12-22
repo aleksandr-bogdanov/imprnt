@@ -5,11 +5,12 @@ import { line } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
 import { time, type Page } from "../html.ts";
 import {
-  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, COMPACTIONS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, otherChats,
+  CLAUDE_MODEL_NAMES, CLAUDE_MODELS, COMBOS, effortsFor, madeByOf, generatedName, hiddenFields, householdAsk, keyChoices, keySet, known, modelChoices, otherChats,
   PLAN_LINE_LABELS, PLAN_NAMES, providerWords, removeWords, START_EFFORT, TILES, usedByOf,
 } from "../settings/agents.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
+import { compactionModes } from "./settings.ts";
 import type { Action, AgentsView, EngineOffer, Form, Input, PresetRow } from "./types.ts";
 
 // Settings' Agents tab as data (EN03 EN04 EN07 EN08 EN23 EN25 EN26 EN27 IH16): the same cards with the same presses and
@@ -58,8 +59,8 @@ function editForm(page: Page, v: SettingsView, p: Preset): { form: Form; more: s
     { id: "description", name: "description", label: ln(page, "presetDescription"), kind: "text", value: [p.description ?? ""], placeholder: generatedName(p), help: ln(page, "nameHint") },
     ...(p.pays === "key" ? [{ id: "key", name: "key", label: ln(page, "presetKey"), kind: "choice" as const, value: [p.key ?? ""], choices: keyChoices(v, p.provider, p.key).map((k) => ({ value: k, label: k })) }] : []),
     ...(p.engine === "claude-code" ? [modelsInput(page, modelsOf(p))] : []),
-    { id: "compaction", name: "compaction", label: ln(page, "settingCompaction"), kind: "text", value: [p.compaction ?? ""], placeholder: compactionText(v.settings.compaction),
-      suggestions: COMPACTIONS.map(([value, key]) => ({ value, label: ln(page, key) })), help: ln(page, "presetCompactionAbout", { value: compactionText(v.settings.compaction) }),
+    { id: "compaction", name: "compaction", label: ln(page, "settingCompaction"), kind: "modes", value: [p.compaction ?? ""],
+      modes: [{ value: "", label: ln(page, "settingEmptyDefault") }, ...compactionModes(page)], help: ln(page, "presetCompactionAbout", { value: compactionText(v.settings.compaction) }),
       tip: ln(page, "chatCompactionTip"), resolved: compactionText(v.settings.compaction) },
     roomInput(page, roomOf(p)),
     ...(p.pays === "plan" ? planLines(page, linesOf(p)) : []),

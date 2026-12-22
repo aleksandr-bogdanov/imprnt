@@ -131,7 +131,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Repair attempts ✅ | How many times the Hub tries a repair before it warns (`SR30`). | 3 | Board |
-| Delay between attempts ✅ | The wait before the second and the third try (`SR30`). | 5 minutes, 30 minutes | Board |
+| Delay between attempts ✅ | The wait before the second try, and before the third and any later one, each set by itself (`SR30`). | 5 minutes, 30 minutes | Board |
 | Unresponsive timeout ✅ | How long a part, or a chat's silent model, may show no sign of life before the Hub restarts it (`SR05`). | 30 minutes | Board |
 | Tool timeout ✅ | How long one tool command of a chat may run before the Hub restarts the chat (`SR05`). | 2 hours | Board |
 | Daily repair limit ✅ | How many times one repair on one part may work in a day before the Board warns (`SR14`). | 5 | Board |

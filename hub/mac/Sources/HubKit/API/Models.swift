@@ -110,8 +110,17 @@ public struct Choice: Codable, Sendable, Hashable {
 }
 
 public struct Input: Decodable, Sendable, Hashable, Identifiable {
-  /// `checks`: any number of its choices; `secret`: typed and never shown, such as a key.
-  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, checks, secret, unsupported }
+  /// `checks`: any number of its choices; `secret`: typed and never shown, such as a key; `time`: a time of day as
+  /// HH:MM on the household's clock; `modes`: one of its ways, with that way's number after a space.
+  public enum Kind: String, Sendable { case text, choice, segmented, number, `switch`, textarea, checks, secret, time, modes, unsupported }
+  /// One of the ways of a `modes` input.
+  public struct Mode: Decodable, Sendable, Hashable { public var value: String; public var label: String; public var amount: Amount? }
+  /// The number a way takes: what a pick of it starts with, and its usual values.
+  public struct Amount: Decodable, Sendable, Hashable { public var label: String; public var unit: String; public var measure: String?; public var start: Int; public var suggestions: [Choice] }
+  /// The other input of the form, and the values of it, under which this one does something.
+  public struct When: Decodable, Sendable, Hashable { public var input: String; public var values: [String] }
+  /// Why the pick cannot work now, and the form that puts it right.
+  public struct Note: Decodable, Sendable, Hashable { public var line: String; public var set: BoardForm? }
   public var id: String
   public var name: String
   public var label: String
@@ -120,6 +129,11 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var choices: [Choice]
   public var suggestions: [Choice]
   public var unit: String?
+  /// What a number measures: "seconds" to "years", or "percent".
+  public var measure: String?
+  public var modes: [Mode]
+  public var when: When?
+  public var note: Note?
   public var min: Double?
   public var max: Double?
   public var placeholder: String?
@@ -141,6 +155,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     id = c.string("id"); name = c.string("name"); label = c.string("label")
     kind = Kind(rawValue: c.string("kind")) ?? .unsupported
     value = c.list("value"); choices = c.list("choices"); suggestions = c.list("suggestions")
+    measure = c.optional("measure"); modes = c.list("modes"); when = c.optional("when"); note = c.optional("note")
     unit = c.optional("unit"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")

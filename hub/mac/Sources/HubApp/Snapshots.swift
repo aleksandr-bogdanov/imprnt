@@ -183,7 +183,9 @@ import SwiftUI
         }
       }
       shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 1130, defaults: ["hubSettings.advanced": true]))
+      // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -240,7 +242,9 @@ import SwiftUI
     hosting.sceneBridgingOptions = [.toolbars, .title]
     // A sheet is drawn as the sheet it is, at the size it takes; a page in the window's.
     let size = shot.sheet ? hosting.fittingSize : NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+    // A titled window is never taller than the screen, so a longer page is drawn with no title bar.
+    let bare = shot.sheet || size.height > 2000
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: bare ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: appearance)

@@ -105,6 +105,9 @@ try {
     ({ ...Object.fromEntries(g.inputs.map((i) => [i.name, change[i.name] ?? i.value])), ...g.submit.fields });
   await keep("press-settings-invalid", await post("/settings", form(harvest, { harvestLimit: ["soon"] })));
   await keep("press-settings-done", await post("/settings", form(harvest, { harvestLimit: ["45"] })));
+  // Deepgram picked before its key is set, so its row says so with the form that sets the key.
+  const voice = JSON.parse(await (await get("/settings/chats")).text()).page.groups.find((g: { id: string }) => g.id === "settings:chats:voice");
+  await keep("press-settings-voice", await post("/settings", form(voice, { recognizer: ["deepgram"] })));
   const agents = JSON.parse(await (await get("/settings/agents")).text()).page;
   const first = agents.presets[0];
   await keep("press-agents-done", await post("/presets/edit", form(first.form, { description: ["Everyday Opus"] })));

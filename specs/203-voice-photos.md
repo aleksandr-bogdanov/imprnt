@@ -70,6 +70,8 @@ flowchart TD
 - A note longer than the **piece length** (60 s by default) is cut into pieces at the quietest moment. A piece length of 0 sends the whole note in one piece. ✅ `VN05`
 - While it transcribes, the status card says **"transcribing your voice note"**. While it downloads, **"downloading what you sent"**. A reply waiting on its original's media shows the same reason, including a later reply whose original media was already marked missing. Media already marked missing shows this reason only through the waiting message's own **File wait** ([`MS30`](201-message.md)); after it, the message goes on without that media, and its card names what holds it now. ✅ `VN21`
 - With no recognizer set, a voice note gets a line that asks the person to type it. ✅ `VN23`
+- **Deepgram set with no key** stops no voice note: Parakeet transcribes them where it is installed, until the key is there. Where it is not, each note waits and is tried again as after any failure (`VN07`). The setting's row says which of the two happens and leads to the key. A recognizer set without what it needs always says so on its row. ✅ `VN04`
+- A **model** belongs to one recognizer: setting another recognizer goes back to its default model. The models offered are those Deepgram lists for recorded audio, and any other may be typed. ✅ `VN04`
 - **When** a voice note's words are ready, the Hub writes a **stamp**, beside the 5 stamps of the page [`MS`](201-message.md). The dashboards work out how long it took ([`MS06`](201-message.md)). ⚠️ `VN24`
 
 ## What if the recognizer fails?
@@ -130,10 +132,11 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Voice messages | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
+| Transcription model ✅ | Which of the recognizer's models transcribes (`VN04`). | the recognizer's own default: nova-3 for Deepgram | Board |
 | Transcription chunk length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
 | Media retry interval | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
 | Media delay alert | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
-| Image reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). | the household's cheapest model that sees images | Board |
+| Image reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |
 | Keep media for ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
 | Transcribe limit | How long a person waits for a voice note's words before the status card says so. | 120 s | each person, Board |
 
