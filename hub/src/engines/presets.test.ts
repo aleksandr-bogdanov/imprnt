@@ -699,6 +699,9 @@ test("[EN36][EN35] an older Hub's chat with a model, effort or compaction of its
   const early = await chat("Compacts early", { compaction: "share 80" });
   const gone = await chat("Gone", { preset: "0000000000000000", effort: "low" });
   const asking = await chat("Asking", {});
+  // A chat that follows its person's default, with its own compaction.
+  const follows = await chat("Follows", { compaction: "quiet 60" });
+  await h.sql`update chats set preset = null where id = ${follows}`;
   const ask = await request(h.sql, { chat: asking, kind: "change", person: mara.id, args: { effort: "max" }, at: h.t.clock.now() });
   await upgradeStore(h.t.home, h.t.machine);
   const row = async (id: number) => (await h.sql`select preset, model, effort, compaction, session_preset from chats where id = ${id}`)[0];
@@ -707,13 +710,14 @@ test("[EN36][EN35] an older Hub's chat with a model, effort or compaction of its
   // The conversation goes on under the ID it now runs on.
   expect(await row(sonnetLow)).toEqual({ preset: sonnetLowId, model: null, effort: null, compaction: null, session_preset: sonnetLowId });
   expect((await row(early)).preset).toBe(presetId({ ...OPUS, compaction: "share 80" }));
+  expect((await row(follows)).preset).toBe(presetId({ ...OPUS, compaction: "quiet 60" }));
   expect(await row(gone)).toMatchObject({ preset: "0000000000000000", effort: "low" });
   expect((await h.sql`select args from requests where id = ${ask}`)[0].args).toEqual({ preset: presetId(max) });
   // The copies are named after their preset and the difference, made by nobody, and every preset is stamped now.
   const after = readSettings(h.t.home.settings).agents;
   expect(after.presets.map((p) => [presetName(p), p.madeBy])).toEqual([
     ["Opus on your Claude plan", undefined], ["Opus at max", undefined], ["Opus on your Claude plan (sonnet, low effort)", undefined],
-    ["Opus on your Claude plan (compaction share 80)", undefined], ["Opus on your Claude plan (sonnet)", undefined],
+    ["Opus on your Claude plan (compaction share 80)", undefined], ["Opus on your Claude plan (compaction quiet 60)", undefined], ["Opus on your Claude plan (sonnet)", undefined],
   ]);
   expect(after.presets.every((p) => !Number.isNaN(Date.parse(p.madeAt!)))).toBe(true);
   expect(after.people[String(mara.id)]).toEqual({ preset: presetId({ ...OPUS, model: "sonnet" }) });

@@ -1,5 +1,5 @@
 import type { SQL } from "bun";
-import { compactionText, copyOf, DEFAULT_AGENTS, effortNamed, findPreset, parseCompaction, presetId, type Agents, type Preset } from "../engines/presets.ts";
+import { compactionText, copyOf, DEFAULT_AGENTS, effortNamed, findPreset, parseCompaction, presetFor, presetId, type Agents, type Preset } from "../engines/presets.ts";
 import { readSettings, saveAgents, underSettingsLock } from "../settings/settings.ts";
 import { line } from "../text/catalog.ts";
 import { request } from "./lifecycle.ts";
@@ -35,7 +35,7 @@ export async function followPreset(sql: SQL, a: Agents, from: string, to: string
   }
 }
 
-type Own = { id: number; preset: string; model: string | null; effort: string | null; compaction: string | null };
+type Own = { id: number; person: number; preset: string | null; model: string | null; effort: string | null; compaction: string | null };
 
 /**
  * An older Hub's chats with a model, effort or compaction of their own, each moved to the preset that runs it whole
@@ -59,9 +59,10 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
       return id;
     };
     const moves: { chat: number; to: string; was: string }[] = [];
-    for (const c of await tx`select id, preset, model, effort, compaction from chats
-                             where preset is not null and (model is not null or effort is not null or compaction is not null) order by id` as Own[]) {
-      const base = findPreset(a, c.preset);
+    for (const c of await tx`select id, person, preset, model, effort, compaction from chats
+                             where model is not null or effort is not null or compaction is not null order by id` as Own[]) {
+      // A chat that follows its person's default moves from that preset, and is then approved on the one it moves to.
+      const base = c.preset ? findPreset(a, c.preset) : presetFor(a, String(c.person))?.preset;
       // A chat whose preset is gone has nothing to move with: it waits as it did (EN12).
       if (!base) continue;
       const effort = c.effort && effortNamed(base.engine, c.effort) ? c.effort : undefined;
@@ -71,12 +72,12 @@ export async function upgradePresets(sql: SQL, settingsFile: string, now: Date):
       moves.push({ chat: Number(c.id), to, was: presetId(effort ? { ...base, effort } : base) });
     }
     const asks: { id: number; preset: string; fallback?: unknown }[] = [];
-    for (const r of await tx`select r.id, r.args, c.preset, c.model, c.effort, c.compaction from requests r join chats c on c.id = r.chat
+    for (const r of await tx`select r.id, r.args, c.person, c.preset, c.model, c.effort, c.compaction from requests r join chats c on c.id = r.chat
                              where r.kind = 'change' and r.state = 'open' and (r.args->>'model' is not null or r.args->>'effort' is not null) order by r.id` as
                              (Own & { args: { preset?: string; model?: string; effort?: string; fallback?: unknown } })[]) {
       // Asked of another preset, it was that preset with the model and effort asked; else the chat's own, keeping what it had of its own.
       const of = r.args.preset ?? r.preset;
-      const base = of ? findPreset(a, of) : undefined;
+      const base = of ? findPreset(a, of) : presetFor(a, String(r.person))?.preset;
       if (!base) continue;
       const own = r.args.preset ? {} : { model: r.model, effort: r.effort, compaction: r.compaction };
       const model = r.args.model ?? own.model ?? undefined;
