@@ -314,9 +314,10 @@ export interface MachinesView extends ViewBase {
 
 /**
  * A setting on Settings' Chats, Household or Advanced tab: its key, and its value and default as the settings file holds
- * them (BD69). The household's default preset, which saves with the presets, has neither.
+ * them (BD69). The household's default preset, which saves with the presets, has neither. `advanced`: tuning, which a
+ * program shows only when asked to.
  */
-export interface SettingInput extends Input { key?: string; default?: string }
+export interface SettingInput extends Input { key?: string; default?: string; advanced?: true }
 /**
  * Settings' Chats, Household or Advanced tab (BD43 BD68 BD69): each group of the page as a form a program applies as it
  * changes, saved with its tab, its group and the settings version it was read with. `readOnly`: a copy on an added

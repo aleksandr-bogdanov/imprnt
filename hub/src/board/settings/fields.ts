@@ -61,6 +61,24 @@ export function householdPreset(a: Agents): { value: string; choices: [string, s
   return { value, choices: value ? choices : [["", line("settingsNone")], ...choices] };
 }
 
+/**
+ * Tuning a household never needs to touch but may: waits, retries, timeouts, intervals, limits, memory and the log
+ * level. Every section may hold some; they show only with Show advanced settings. The rest is what a person changes.
+ */
+export const ADVANCED_SETTINGS = new Set<SettingKey>([
+  "harvestSilence", "harvestBehind", "editPace", "idleTime",
+  "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime",
+  "recognizerModel", "pieceLength", "retryWait", "retryWindow",
+  "fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling",
+  "carryOnInARow", "lookAgainEvery", "hopLimit", "chainLimit", "messageLength",
+  "failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats",
+  "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait",
+  "syncInterval", "noticeAfter", "longestRun", "sendTries",
+  "providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry",
+  "checkEvery", "freshCheckAfter", "logLevel", "joinKeyLife", "goneAfter", "diskNeeded",
+  "grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
+]);
+
 /** The Advanced tab's groups: every Board setting no other tab draws lands under Other, so none is ever missing. */
 export function advancedGroups(): SettingsGroup[] {
   const named = new Set([...CHATS_GROUPS, ...HOUSEHOLD_GROUPS, ...ADVANCED].flatMap((g) => g.keys));

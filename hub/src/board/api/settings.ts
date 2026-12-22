@@ -2,7 +2,7 @@ import { SETTING_KEYS, SETTINGS, valueKind, type SettingKey } from "../../settin
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
 import { hiddenFields } from "../settings/agents.ts";
-import { choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, UNITS, ZONES } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, UNITS, ZONES } from "../settings/fields.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
 import type { Fact, SettingInput, SettingsTabView } from "./types.ts";
@@ -19,7 +19,8 @@ const TITLES = { chats: "settingsGroupChats", household: "tabHousehold", advance
 /** One setting as an input: its control by what its values are, its value and default as stored text, its help. */
 function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInput {
   const now = shownValue(key, v.settings);
-  const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), help: ln(page, settingHelp(key)) };
+  const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), help: ln(page, settingHelp(key)),
+    ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}) };
   if (SWITCHES.has(key)) return { ...base, kind: "switch", value: now === "on" ? ["on"] : [] };
   if (key === "imageReader") return { ...base, kind: "choice", choices: imageReaderChoices(page, v.agents, v.settings, now).map(([value, label]) => ({ value, label })) };
   if (key === "timeZone") return { ...base, kind: "choice", choices: (ZONES.includes(now) || !now ? ZONES : [now, ...ZONES]).map((z) => ({ value: z, label: z })) };

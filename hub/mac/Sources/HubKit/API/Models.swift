@@ -133,6 +133,8 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   /// A Hub setting's key, and its default as the settings file holds it (BD69).
   public var key: String?
   public var defaultValue: String?
+  /// A Hub setting that is tuning, shown only with Show advanced settings.
+  public var advanced: Bool
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); name = c.string("name"); label = c.string("label")
@@ -141,7 +143,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     unit = c.optional("unit"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
-    key = c.optional("key"); defaultValue = c.optional("default")
+    key = c.optional("key"); defaultValue = c.optional("default"); advanced = c.value("advanced", false)
   }
   /// A setting whose value is not its default: its name shows in bold, with Reset to Default.
   public var differs: Bool {
