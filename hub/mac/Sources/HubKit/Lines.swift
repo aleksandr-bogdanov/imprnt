@@ -241,6 +241,7 @@ public enum Lines {
   public static let macPaysKey = "API key"
   public static let macUsedBy = "Used by"
   public static let macAddPreset = "Add Preset"
+  public static let macNewPreset = "New Preset"
   public static let macSave = "Save"
   public static let macCommon = "General"
   public static let macResetToDefault = "Reset to Default"

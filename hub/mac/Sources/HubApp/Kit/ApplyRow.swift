@@ -24,6 +24,9 @@ struct ApplyRow: View {
   let form: BoardForm
   let input: Input
   var applies = true
+  /// An item after a choice's values, such as New Preset: picking it runs its action, which may hand back a value to
+  /// apply, and leaves the choice as it was until then.
+  var extra: (label: String, action: (@escaping (String) -> Void) -> Void)?
   /// Custom picked from a value's menu: the field to type it in is open.
   @State private var custom = false
   /// The field being typed in, so leaving it applies what was typed.
@@ -93,7 +96,20 @@ struct ApplyRow: View {
       Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) { label(busy: busy) }
         .toggleStyle(.switch)
     case .choice:
-      LabeledContent { Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }.labelsHidden() } label: { label(busy: busy) }
+      LabeledContent {
+        Picker(selection: picked) {
+          choices
+          if let extra {
+            Divider()
+            Text(verbatim: extra.label).tag(Self.extraTag)
+          }
+        } label: {
+          Text(verbatim: input.label)
+        }
+        .labelsHidden()
+      } label: {
+        label(busy: busy)
+      }
     case .text where !input.suggestions.isEmpty:
       LabeledContent {
         Picker(selection: suggested) {
@@ -150,8 +166,18 @@ struct ApplyRow: View {
 
   /// A pick: kept as typed, then sent at once.
   private var picked: Binding<String> {
-    Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; send() })
+    Binding(get: { text.wrappedValue }, set: { value in
+      if value == Self.extraTag {
+        extra?.action { landed in text.wrappedValue = landed; send() }
+        return
+      }
+      text.wrappedValue = value
+      send()
+    })
   }
+
+  /// The tag of the extra item, which no value the Board sends can equal.
+  private static let extraTag = "\u{0}extra"
 
   /// The control beside the label, for every kind `row` does not draw as a row of its own.
   @ViewBuilder private var control: some View {

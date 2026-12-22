@@ -282,6 +282,8 @@ export const MAC_LINES = {
   macPaysKey: board("API key"),
   macUsedBy: board("Used by"),
   macAddPreset: board("Add Preset"),
+  // The last item of a chat's preset menu: adds a preset and switches the chat to it.
+  macNewPreset: board("New Preset"),
   macSave: board("Save"),
 
   // Hub settings (MA24): one form of the Board's Chats, Household and Advanced settings.
