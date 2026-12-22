@@ -1,8 +1,8 @@
 import HubKit
 import SwiftUI
 
-// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, and the
-// machines side by side; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
+// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, and a
+// section per machine; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
 // sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
 
 struct StatusPage: View {
@@ -64,7 +64,7 @@ struct StatusPage: View {
     let info = view.forInformation
     if !info.isEmpty {
       Section {
-        DisclosureGroup(isExpanded: $infoOpen) {
+        Fold(isExpanded: $infoOpen) {
           NeedRows(rows: info, model: model)
         } label: {
           Heading(title: Lines.macInfoHeading, count: info.count)
@@ -90,22 +90,35 @@ struct StatusPage: View {
     }
   }
 
+  /// A section per machine, a row per fact; with none read, the Board's line under Machines.
   @ViewBuilder private var machinesSection: some View {
     if let machines = view.machines {
-      Section {
-        if let grid = view.machineGrid(app.formats) { MachinesGrid(grid: grid) } else { QuietLine(text: machines.empty ?? machines.unread) }
-      } header: {
-        Text(verbatim: Lines.machinesHeading)
-      } footer: {
-        // How often a step had no button yet, as the Board's foot says it: a measure of the Hub, not something to do.
-        if let foot = view.foot { Text(verbatim: foot).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled) }
+      if let grid = view.machineGrid(app.formats) {
+        ForEach(Array(grid.machines.enumerated()), id: \.element) { i, _ in
+          MachineSection(grid: grid, index: i)
+        }
+        // Under the machines in a section of its own: as the last machine's footer, that machine's last row was drawn as one.
+        if view.foot != nil { Section {} footer: { foot } }
+      } else {
+        Section {
+          QuietLine(text: machines.empty ?? machines.unread)
+        } header: {
+          Text(verbatim: Lines.machinesHeading)
+        } footer: {
+          foot
+        }
       }
     }
   }
+
+  /// How often a step had no button yet, as the Board's foot says it: a measure of the Hub, not something to do.
+  @ViewBuilder private var foot: some View {
+    if let foot = view.foot { Text(verbatim: foot).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled) }
+  }
 }
 
-/// Check again, in the toolbar with its words, since two circular arrows alone look alike: a spinner in place of its
-/// icon while a check runs, its line in the press bar (P4). Shift-Command-R is the Hub menu's.
+/// Check again, in the toolbar with its words, since two circular arrows alone look alike: a spinner beside it while a
+/// check runs, its line in the press bar (P4). Shift-Command-R is the Hub menu's.
 private struct CheckAgainButton: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
@@ -117,14 +130,11 @@ private struct CheckAgainButton: View {
       Button {
         Task { await model.pressToBar(check, source: "status/" + check.id) }
       } label: {
-        Label {
-          Text(verbatim: check.label)
-        } icon: {
-          if busy { ProgressView().controlSize(.small) } else { Image(systemName: "arrow.clockwise") }
-        }
+        Label(check.label, systemImage: "arrow.clockwise")
       }
       .labelStyle(.titleAndIcon)
       .disabled(busy || check.disabled || !app.confirmed || app.pressing(check))
+      .busy(busy)
     }
   }
 }
@@ -226,47 +236,51 @@ private struct UsageRows: View {
   }
 }
 
-/// The machines side by side, one row per fact; a machine's name opens it on Machines. Copy gives the grid as cells.
-private struct MachinesGrid: View {
+/// One machine: its name, which opens it on Machines, and a row per fact; a real risk with its warning sign and words.
+/// Copy gives the machine's facts as "Label: value" lines.
+private struct MachineSection: View {
   @Environment(AppModel.self) private var app
   let grid: MachineGrid
+  let index: Int
 
   var body: some View {
-    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 28, verticalSpacing: 8) {
-      GridRow {
-        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-        ForEach(grid.machines, id: \.self) { name in
-          Button { app.machine = name; app.go(.machines) } label: { Text(verbatim: name).fontWeight(.semibold) }
-            .buttonStyle(.link)
-        }
+    let name = grid.machines[index]
+    // A fact this machine did not record, which another did, leaves its row out.
+    let rows = grid.rows.filter { !$0.cells[index].text.isEmpty || $0.cells[index].pill != nil }
+    let facts = rows.map { (label: $0.label, value: $0.cells[index].shown) }
+    Section {
+      ForEach(rows) { row in
+        MachineFact(label: row.label, cell: row.cells[index], copy: CopyText.facts(facts))
       }
-      ForEach(grid.rows) { row in
-        GridRow {
-          Text(verbatim: row.label).foregroundStyle(.secondary)
-          ForEach(Array(row.cells.enumerated()), id: \.offset) { _, c in cell(c) }
-        }
-      }
-    }
-    .textSelection(.enabled)
-    .contextMenu {
-      CopyButton(text: CopyText.tsv([[""] + grid.machines] + grid.rows.map { r in [r.label] + r.cells.map { [$0.text, $0.pill].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " ") } }))
+    } header: {
+      Button { app.machine = name; app.go(.machines) } label: { Text(verbatim: name) }
+        .buttonStyle(.link)
     }
   }
+}
 
-  private func cell(_ c: MachineGrid.Cell) -> some View {
-    VStack(alignment: .leading, spacing: 3) {
+/// A machine's fact: its value with a meter where it has one, a real risk with its warning sign and words.
+private struct MachineFact: View {
+  let label: String
+  let cell: MachineGrid.Cell
+  let copy: String
+
+  var body: some View {
+    LabeledContent {
       HStack(spacing: 8) {
-        if !c.text.isEmpty { Text(verbatim: c.text).monospacedDigit().foregroundStyle(c.missing ? .secondary : .primary) }
-        if let pill = c.pill { StateMark(state: .bad, line: pill) }
+        if let meter = cell.meter {
+          ProgressView(value: min(max(meter, 0), 100), total: 100).frame(width: 100)
+        }
+        if !cell.text.isEmpty {
+          Text(verbatim: cell.text).monospacedDigit().foregroundStyle(cell.missing ? .secondary : .primary).textSelection(.enabled)
+        }
+        if let pill = cell.pill { StateMark(state: .bad, line: pill) }
       }
-      if let meter = c.meter {
-        ProgressView(value: min(max(meter, 0), 100), total: 100)
-          .tint(meter >= 90 ? .orange : nil)
-          .frame(width: 120)
-      }
+    } label: {
+      Text(verbatim: label)
     }
-    .frame(minWidth: 160, alignment: .leading)
-    .help(c.hint ?? "")
+    .help(cell.hint ?? "")
+    .contextMenu { CopyButton(text: copy) }
   }
 }
 

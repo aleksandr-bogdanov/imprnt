@@ -244,16 +244,16 @@ import SwiftUI
 }
 
 extension Snapshots {
-  /// Chats in one live window: the inspector hidden and shown again and again at the usual width and at a narrow one.
-  /// The window must keep its width throughout, the conversation must keep about 60 characters a line beside the open
-  /// inspector at the usual width, and the list must take the width kept from a drag. What went wrong, or nil.
+  /// Chats in one live window: the inspector hidden and shown again and again, and the page left for Status and back.
+  /// At the usual width the window keeps its width throughout. At its least width, showing the inspector widens it at
+  /// most once, to the least it can be with the inspector, and never again however often it comes back. What went
+  /// wrong, or nil.
   static func checkSplit() async -> String? {
     let app = AppModel.shared
     app.place = .chats; app.chat = 5
     let defaults = UserDefaults.standard
     defaults.set(true, forKey: "inspector.chats")
-    defaults.removeObject(forKey: "chats.listWidth")
-    defer { defaults.removeObject(forKey: "chats.listWidth"); defaults.set(true, forKey: "inspector.chats") }
+    defer { defaults.set(true, forKey: "inspector.chats"); app.place = .chats }
     let hosting = NSHostingView(rootView: MainWindow().environment(app))
     hosting.sceneBridgingOptions = [.toolbars, .title]
     let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -265,41 +265,26 @@ extension Snapshots {
     window.orderFrontRegardless()
     defer { window.close() }
     func settle() async { try? await Task.sleep(for: .seconds(0.8)) }
-    func scrolls(_ v: NSView) -> [NSScrollView] { ((v as? NSScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrolls) }
-    func conversation() -> NSRect? {
-      scrolls(hosting).first { $0.documentView is ConversationText }.map { $0.convert($0.bounds, to: nil) }
-    }
+    func inspector(_ shown: Bool) async { defaults.set(shown, forKey: "inspector.chats"); await settle() }
     await settle()
-    for width in [size.width, 820] {
-      window.setContentSize(NSSize(width: width, height: size.height))
-      await settle()
-      for i in 0..<6 {
-        defaults.set(i % 2 == 1, forKey: "inspector.chats")
-        await settle()
-        if window.frame.width != width { return "window=\(Int(width))->\(Int(window.frame.width)) inspector=\(i % 2 == 1 ? "shown" : "hidden")" }
-      }
-      if width == size.width, let conversation = conversation(), conversation.width < ChatsSplit.comfortable - 20 {
-        return "conversation=\(Int(conversation.width)) window=\(Int(width)) inspector=shown"
-      }
+    for i in 0..<6 {
+      await inspector(i % 2 == 1)
+      if window.frame.width != size.width { return "window=\(Int(size.width))->\(Int(window.frame.width)) inspector=\(i % 2 == 1 ? "shown" : "hidden")" }
     }
-    // The list as wide as the width kept from a drag: 180 points wider moves the conversation over by as much.
-    window.setContentSize(size)
-    defaults.set(false, forKey: "inspector.chats")
-    var edges: [CGFloat] = []
-    for kept in [300, 480] {
-      defaults.set(kept, forKey: "chats.listWidth")
+    for place in [Place.status, .chats, .activity, .chats] {
+      app.place = place
       await settle()
-      // The inspector folding away and the window's width coming back animate: measured once the edge stops moving.
-      var edge = conversation()?.minX ?? 0
-      for _ in 0..<20 {
-        try? await Task.sleep(for: .seconds(0.2))
-        let now = conversation()?.minX ?? 0
-        if now == edge { break }
-        edge = now
-      }
-      edges.append(edge)
+      if window.frame.width != size.width { return "window=\(Int(size.width))->\(Int(window.frame.width)) page=\(place.rawValue)" }
     }
-    if edges[1] - edges[0] != 180 { return "kept-list=+180 conversation-moved=\(Int(edges[1] - edges[0]))" }
+    await inspector(false)
+    window.setContentSize(NSSize(width: 400, height: size.height))
+    await settle()
+    await inspector(true)
+    let least = window.frame.width
+    for i in 0..<6 {
+      await inspector(i % 2 == 1)
+      if window.frame.width != least { return "least=\(Int(least))->\(Int(window.frame.width)) inspector=\(i % 2 == 1 ? "shown" : "hidden")" }
+    }
     return nil
   }
 }

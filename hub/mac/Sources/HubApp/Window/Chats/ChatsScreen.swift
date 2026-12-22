@@ -2,31 +2,26 @@ import AppKit
 import HubKit
 import SwiftUI
 
-// Chats as Mail shows mail (MA24): the list on the left, the selected chat's conversation beside it, its inspector on
-// the window's trailing edge. The window's title is the chat's name and its subtitle the chat's state; the chat's
-// presses are in the toolbar and in the Chat menu. Command-F finds in the conversation, Option-Command-F filters the
-// list.
+// Chats as Mail shows mail (MA24): the window's split in three, the sidebar, the list of chats and the selected chat's
+// conversation, with the chat's inspector on the window's trailing edge. The window's title is the chat's name and its
+// subtitle the chat's state; the chat's presses are in the toolbar and in the Chat menu. Command-F is the Edit menu's
+// Find, which opens the conversation's find bar when it has the keyboard; the Edit menu's Filter puts the keyboard in
+// the list's filter.
 
-struct ChatsScreen: View {
+struct ChatsScreen<Sidebar: View>: View {
   @Environment(AppModel.self) private var app
   @State private var handle = ConversationHandle()
-  /// The list's width as the person dragged it, kept across launches; 0 until then, the list's usual width.
-  @AppStorage("chats.listWidth") private var wanted: Double = 0
-  /// The page's whole width, which the list and the conversation share.
-  @State private var room: CGFloat = 0
-  /// The list's width shown when a drag of the divider began.
-  @State private var dragFrom: CGFloat?
+  @FocusState private var filtering: Bool
+  let sidebar: Sidebar
 
   var body: some View {
     let list = app.page(Place.chats.path!)
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
     let messages = app.chatsScope == .messages && !MessageSearch.words(app.chatsQuery).isEmpty
-    let listWidth = ChatsSplit.list(room: room, wanted: wanted > 0 ? wanted : ChatsSplit.idealList)
-    // The list and the conversation share the page's width by arithmetic, not by a split view: the page lies under the
-    // sidebar and the inspector, and a split view here counted their hidden widths toward its panes' least widths,
-    // forcing the window wider each time the inspector came back.
-    HStack(spacing: 0) {
+    NavigationSplitView {
+      sidebar
+    } content: {
       Group {
         if messages { MessageSearch(query: app.chatsQuery, handle: handle) }
         else if list.view == nil { PageContent(model: list) }
@@ -35,120 +30,58 @@ struct ChatsScreen: View {
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))
       .readsAgain(list)
-      .frame(width: listWidth)
-      ListDivider { by in
-        guard let by else { dragFrom = nil; return }
-        let from = dragFrom ?? listWidth
-        dragFrom = from
-        wanted = ChatsSplit.dragged(from: from, by: by)
+      // The window's title, which a three-way split shows over the list.
+      .navigationTitle(view?.name ?? Place.chats.title)
+      .navigationSubtitle(view?.state.line ?? "")
+      .searchable(text: Bindable(app).chatsQuery, placement: .toolbar)
+      .searchScopes(Bindable(app).chatsScope) {
+        Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
+        Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
       }
+      .modifier(FilterFocus(focused: $filtering))
+      // Until dragged, a name of about twenty letters and its time; never less than about fifteen and a time.
+      .navigationSplitViewColumnWidth(min: 220, ideal: 300, max: 640)
+    } detail: {
       Group {
         if let chat { ChatPane(model: chat, handle: handle).id(ObjectIdentifier(chat)) } else { NoSelection() }
       }
-      .frame(minWidth: 0, maxWidth: .infinity)
-    }
-    .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { room = $0 }
-    .hubInspector("chats", tabs: ChatInspector.tabs) { tab in
-      if let chat, let view { ChatInspector(model: chat, view: view, tab: tab) } else { NoSelection() }
-    }
-    .navigationTitle(view?.name ?? Place.chats.title)
-    .navigationSubtitle(view?.state.line ?? "")
-    .searchable(text: Bindable(app).chatsQuery, placement: .toolbar)
-    .searchScopes(Bindable(app).chatsScope) {
-      Text(verbatim: Lines.navChats).tag(ChatsScope.chats)
-      Text(verbatim: Lines.macScopeMessages).tag(ChatsScope.messages)
-    }
-    .toolbar {
-      ToolbarItemGroup(placement: .primaryAction) {
-        if let chat, let view { ChatPresses(model: chat, view: view, handle: handle) }
-        Button { app.openInBrowser(app.currentPath ?? Place.chats.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
-          .help(Lines.macOpenInBrowser)
+      .frame(minWidth: 320)
+      .hubInspector("chats", tabs: ChatInspector.tabs) { tab in
+        if let chat, let view { ChatInspector(model: chat, view: view, tab: tab) } else { NoSelection() }
       }
+      .toolbar {
+        ToolbarItemGroup(placement: .primaryAction) {
+          if let chat, let view { ChatPresses(model: chat, view: view, handle: handle) }
+          Button { app.openInBrowser(app.currentPath ?? Place.chats.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
+            .help(Lines.macOpenInBrowser)
+        }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
     }
     .focusedSceneValue(\.hubChat, chat.flatMap { model in view.map { ChatCommands(model: model, view: $0, handle: handle) } })
-    .findKeys(handle)
+    .focusedSceneValue(\.hubFilter, FilterFocus.can ? { filtering = true } : nil)
   }
 }
 
-extension View {
-  /// Command-F goes to the conversation's find bar wherever the keyboard is in this view's window, as in Mail;
-  /// Option-Command-F to the window's filter. A local monitor sees the keys before the menus and the focused view do,
-  /// and every window's monitor sees every key, so each acts only on its own window's.
-  func findKeys(_ handle: ConversationHandle) -> some View { modifier(FindKeys(handle: handle)) }
+extension FocusedValues {
+  /// Puts the keyboard in the list's filter, for the Edit menu's Filter (Option-Command-F), as Mail's Mailbox Search.
+  @Entry var hubFilter: (() -> Void)?
 }
 
-private struct FindKeys: ViewModifier {
-  let handle: ConversationHandle
-  @State private var keys: Any?
-  @State private var window = WindowBox()
+/// The list's filter as the keyboard's place: the Mac's own search focus, which macOS 15 brought.
+private struct FilterFocus: ViewModifier {
+  let focused: FocusState<Bool>.Binding
+
+  static var can: Bool { if #available(macOS 15, *) { true } else { false } }
 
   func body(content: Content) -> some View {
-    content
-      .background(WindowReader(box: window))
-      .onAppear { keys = monitor() }
-      .onDisappear { if let keys { NSEvent.removeMonitor(keys) } }
-  }
-
-  private func monitor() -> Any? {
-    NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [handle, window] event in
-      guard event.charactersIgnoringModifiers == "f", let own = window.window, event.window === own else { return event }
-      switch event.modifierFlags.intersection(.deviceIndependentFlagsMask) {
-      case [.command]:
-        return handle.find() ? nil : event
-      case [.command, .option]:
-        guard let field = own.toolbar?.items.compactMap({ ($0 as? NSSearchToolbarItem)?.searchField }).first else { return event }
-        own.makeFirstResponder(field)
-        return nil
-      default:
-        return event
-      }
-    }
-  }
-}
-
-/// The window a view is in, as AppKit has it.
-@MainActor final class WindowBox {
-  weak var window: NSWindow?
-}
-
-private struct WindowReader: NSViewRepresentable {
-  let box: WindowBox
-  func makeNSView(context: Context) -> NSView { Reader(box: box) }
-  func updateNSView(_ view: NSView, context: Context) {}
-
-  final class Reader: NSView {
-    let box: WindowBox
-    init(box: WindowBox) { self.box = box; super.init(frame: .zero) }
-    required init?(coder: NSCoder) { nil }
-    override func viewDidMoveToWindow() { box.window = window }
-  }
-}
-
-/// The line between the list and the conversation, dragged to set the list's width (MA24). Its grip reaches a few
-/// points either side of the line, as a split view's divider does.
-private struct ListDivider: View {
-  /// The drag's distance from where it began, then nil when it ends.
-  let moved: (CGFloat?) -> Void
-
-  var body: some View {
-    Divider()
-      .overlay {
-        Color.clear
-          .frame(width: 8)
-          .contentShape(Rectangle())
-          .onHover { over in if over { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
-          // Measured on the screen: the divider moves under the pointer as it is dragged.
-          .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
-            .onChanged { moved($0.translation.width) }
-            .onEnded { _ in moved(nil) })
-      }
-      .zIndex(1)
+    if #available(macOS 15, *) { content.searchFocused(focused) } else { content }
   }
 }
 
 /// The chat's presses in the toolbar: the one its state calls for (Stop, Resume, Reopen or Reconnect) with its name,
-/// and the rest in More, with Copy Conversation. A press shows its progress in its button, its line in the press bar.
+/// and the rest in More, with Copy Conversation. A press runs with a spinner beside its button, its line in the press
+/// bar.
 struct ChatPresses: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
@@ -159,14 +92,11 @@ struct ChatPresses: View {
     let commands = ChatCommands(model: model, view: view, handle: handle)
     if let state = commands.state {
       Button { commands.press(state) } label: {
-        if commands.busy(state) {
-          ProgressView().controlSize(.small)
-        } else {
-          Label(state.label, systemImage: ChatCommands.symbol(state.id)).labelStyle(.titleAndIcon)
-        }
+        Label(state.label, systemImage: ChatCommands.symbol(state.id)).labelStyle(.titleAndIcon)
       }
       .disabled(!commands.can(state))
       .help(state.label)
+      .busy(commands.busy(state))
     }
     Menu {
       ForEach(commands.more, id: \.id) { action in
@@ -176,13 +106,10 @@ struct ChatPresses: View {
       if !commands.more.isEmpty { Divider() }
       Button { commands.copy() } label: { Text(verbatim: Lines.macCopyConversation) }
     } label: {
-      if commands.more.contains(where: commands.busy) {
-        ProgressView().controlSize(.small)
-      } else {
-        Label(Lines.macMore, systemImage: "ellipsis.circle")
-      }
+      Label(Lines.macMore, systemImage: "ellipsis.circle")
     }
     .help(Lines.macMore)
+    .busy(commands.more.contains(where: commands.busy))
   }
 }
 

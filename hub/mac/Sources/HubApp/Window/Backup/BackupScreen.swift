@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // Backup (MA24 MA15, page 214): one grouped form. Destination with Change, the actions that failed with Retry, the
-// Copies table of each machine's archives with Retry in its rows, what each machine copies as a grid of boxes, and
+// Copies table of each machine's archives with Retry in its rows, what each machine copies as a row of boxes each, and
 // the settings, applied as they change (P3). The toolbar has Back Up Now, Restore a File, Show Recovery File and
 // Restore a Machine. Reading again starts no backup work; a copy's files and chat history are read only when asked
 // (BD65).
@@ -106,7 +106,7 @@ struct BackupScreen: View {
         Section { copies(view, model: model) } header: { Text(verbatim: Lines.macCopies) }
       }
       if let ticks = view.ticks, !view.grid.isEmpty {
-        Section { TickGrid(model: model, form: ticks, machines: view.grid) } header: { Text(verbatim: ticks.title) }
+        Section { MachineCopies(model: model, form: ticks, machines: view.grid) } header: { Text(verbatim: ticks.title) }
       }
       if let settings = view.settings {
         Section {
@@ -194,42 +194,37 @@ struct BackupScreen: View {
   }
 }
 
-/// What each machine copies: machines by rows, notes, chats and its settings files by columns, each box applied as it
-/// is ticked with the whole grid sent, as the page's Save sends it (P3).
-struct TickGrid: View {
+/// What each machine copies: a row per machine, its boxes for notes, chats and its settings files, each applied as it is
+/// ticked with the whole form sent, as the page's Save sends it (P3).
+struct MachineCopies: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let form: BoardForm
   let machines: [BackupView.Machine]
 
-  private static let archives = ["notes", "chats", "settings"]
+  private static let archives = [("notes", Lines.macArchiveNotes), ("chats", Lines.macArchiveChats), ("settings", Lines.macColSettingsFiles)]
   private var source: String { "form:" + form.id }
 
   var body: some View {
     let busy = model.pressing.contains { $0 == source || $0.hasPrefix(source + "/") }
-    Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 8) {
-      GridRow {
-        Text(verbatim: "")
-        ForEach([Lines.macArchiveNotes, Lines.macArchiveChats, Lines.macColSettingsFiles], id: \.self) {
-          Text(verbatim: $0).foregroundStyle(.secondary).gridColumnAlignment(.center)
-        }
-      }
-      ForEach(machines) { m in
-        GridRow {
-          Text(verbatim: m.name)
-          ForEach(Self.archives, id: \.self) { k in
-            if let input = form.inputs.first(where: { $0.name == m.machine + ":" + k }) { box(input) } else { Text(verbatim: "") }
+    ForEach(machines) { m in
+      LabeledContent {
+        HStack(spacing: 16) {
+          ForEach(Self.archives, id: \.0) { k, name in
+            if let input = form.inputs.first(where: { $0.name == m.machine + ":" + k }) { box(input, name: name) }
           }
         }
+      } label: {
+        Text(verbatim: m.name)
       }
+      .disabled(busy || !app.confirmed)
     }
-    .disabled(busy || !app.confirmed)
     ForEach(form.inputs.filter { model.said[source + "/" + $0.name]?.refused == true }) { input in
       if let notice = model.said[source + "/" + input.name] { NoticeLine(notice: notice) }
     }
   }
 
-  private func box(_ input: Input) -> some View {
+  private func box(_ input: Input, name: String) -> some View {
     Toggle(isOn: Binding(get: { !model.drafts.value(input, in: form).isEmpty }, set: { on in
       model.drafts.set(input, in: form, to: on ? ["on"] : [])
       guard let action = model.drafts.submit(form, only: input) else { return }
@@ -239,9 +234,8 @@ struct TickGrid: View {
         if let notice = model.said[at], !notice.refused { app.bar.show(notice); model.dismiss(at) }
         else if model.said[at]?.refused == true { model.drafts.discard(input, in: form) }
       }
-    })) { Text(verbatim: input.label) }
+    })) { Text(verbatim: name) }
       .toggleStyle(.checkbox)
-      .labelsHidden()
       .help(input.label)
   }
 }

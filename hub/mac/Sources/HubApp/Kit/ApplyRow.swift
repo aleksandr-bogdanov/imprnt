@@ -5,8 +5,8 @@ import SwiftUI
 //
 //   Section { ForEach(form.inputs) { ApplyRow(model: model, form: form, input: $0) } }
 //
-// - A choice (switch, picker, segments) applies when picked; a typed value applies on Return. A field left with Tab
-//   or a click keeps what was typed, marked not saved.
+// - A choice (switch, picker, segments) applies when picked; a typed value applies on Return or when the field is
+//   left, as a Mac field commits its edit. A number is typed in the system's number format, its unit under its name.
 // - Each apply sends the whole form, this one change and every other input as the Board has it, with the version it
 //   was read with (Drafts.submit(_:only:)), so the Board reads no absent switch as off and a value typed elsewhere in
 //   the form and not applied stays unsent. Once taken, only this input's draft goes.
@@ -14,8 +14,7 @@ import SwiftUI
 // - A refusal shows under the control in the Board's words; a choice goes back to the saved value, a typed value
 //   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
 // - A done line goes to the press bar: the control itself already shows the new value.
-// - A Hub setting that differs from its default shows its name in bold, with Reset to Default in its menu, as Xcode's
-//   build settings do.
+// - A Hub setting that differs from its default has Reset to Default in its menu.
 // - In a form saved as one with its own Save (a preset's card, P3's exception), `applies` is false: a change is only
 //   kept as typed, and the form's Save sends it.
 
@@ -27,6 +26,10 @@ struct ApplyRow: View {
   var applies = true
   /// Custom picked from a value's menu: the field to type it in is open.
   @State private var custom = false
+  /// The field being typed in, so leaving it applies what was typed.
+  @FocusState private var focused: Bool
+  /// The value last sent, so leaving a field after Return or a refusal sends nothing again.
+  @State private var sent: [String]?
 
   private var formKey: String { "form:" + form.id }
   private var source: String { formKey + "/" + input.name }
@@ -51,6 +54,7 @@ struct ApplyRow: View {
         TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
           .labelsHidden()
           .onSubmit(send)
+          .focused($focused)
       }
       if let notice, notice.code == .stale {
         Stale(now: boardValue) {
@@ -60,18 +64,22 @@ struct ApplyRow: View {
         }
       } else if let notice, notice.refused {
         NoticeLine(notice: notice)
-      } else if !picks, !busy, model.drafts.changed(input, in: form) {
-        NotSavedMark()
       }
+    }
+    .onChange(of: focused) { was, now in
+      if was, !now, model.drafts.changed(input, in: form), model.drafts.value(input, in: form) != sent { send() }
     }
   }
 
   // MARK: - The control, by the input's kind
 
-  /// The setting's name, bold where a Hub setting differs from its default, with a spinner while it applies.
+  /// The setting's name, its unit under it, with a small spinner beside it while it applies.
   private func label(busy: Bool) -> some View {
     HStack(spacing: 6) {
-      Text(verbatim: input.label).fontWeight(input.differs ? .semibold : nil)
+      VStack(alignment: .leading) {
+        Text(verbatim: input.label)
+        if input.kind == .number, let unit = input.unit { Text(verbatim: unit).font(.caption).foregroundStyle(.secondary) }
+      }
       if busy { ProgressView().controlSize(.small) }
     }
   }
@@ -153,10 +161,7 @@ struct ApplyRow: View {
         .pickerStyle(.segmented)
         .fixedSize()
     case .number:
-      HStack(spacing: 6) {
-        field.multilineTextAlignment(.trailing).frame(width: 70)
-        if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
-      }
+      NumberField(label: input.label, prompt: input.placeholder, text: text, commit: send)
     case .checks:
       VStack(alignment: .leading, spacing: 2) {
         ForEach(input.choices, id: \.value) { choice in
@@ -171,6 +176,7 @@ struct ApplyRow: View {
     case .secret:
       SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
         .onSubmit(send)
+        .focused($focused)
     case .text, .textarea, .switch, .choice:
       field
     case .unsupported:
@@ -185,6 +191,7 @@ struct ApplyRow: View {
   private var field: some View {
     TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
       .onSubmit(send)
+      .focused($focused)
   }
 
   /// The value the Board holds now, as its choices word it.
@@ -199,6 +206,7 @@ struct ApplyRow: View {
   /// the saved value back.
   private func send() {
     guard applies, var action = model.drafts.submit(form, only: input) else { return }
+    sent = model.drafts.value(input, in: form)
     let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
     if model.drafts.changed(input, in: form), let ask = choice?.confirm { action.confirm = ask }
     let after = { @MainActor in settle() }
@@ -229,6 +237,27 @@ struct ApplyRow: View {
       model.dismiss(source)
     } else if picks, notice.code == .invalid {
       model.drafts.discard(input, in: form)
+    }
+  }
+}
+
+/// A number in the system's number format, with no grouping, empty while nothing is typed. Like any Mac field it takes
+/// what was typed on Return or when it is left; `commit` follows a change.
+struct NumberField: View {
+  let label: String
+  let prompt: String?
+  @Binding var text: String
+  let commit: () -> Void
+
+  var body: some View {
+    TextField(value: Binding<Double?>(get: { Double(text) }, set: { typed in
+      // The Board reads plain digits: a whole number without a decimal mark.
+      let next = typed.map { $0 == $0.rounded() && abs($0) < 1e15 ? String(Int64($0)) : String($0) } ?? ""
+      guard next != text else { return }
+      text = next
+      commit()
+    }), format: .number.grouping(.never), prompt: prompt.map { Text(verbatim: $0) }) {
+      Text(verbatim: label)
     }
   }
 }

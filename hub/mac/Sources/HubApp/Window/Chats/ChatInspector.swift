@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // The selected chat's inspector (MA24): Overview, its name and the facts that are no choice; Settings, each applied as
-// it is changed (P3); Timing, the slowest answers as a table with the selected one's steps under it.
+// it is changed (P3); Timing, the slowest answers, a section each with its steps.
 
 struct ChatInspector: View {
   static let tabs = [
@@ -76,28 +76,29 @@ private struct ChatOverview: View {
     }
   }
 
-  /// Folded under its count. Claude's allowed tools are one row; Codex and OpenCode name each tool's rule.
+  /// Its count, which opens the rules in a popover, a row each. Claude's allowed tools are one row; Codex and
+  /// OpenCode name each tool's rule.
   private func permissions(_ list: [ChatView.Overview.Permission]) -> some View {
     let allowed = list.filter { $0.tool == nil }.map(\.rule)
-    let rows = (allowed.isEmpty ? [] : [(Lines.macAllowed, allowed.joined(separator: ", "))]) + list.compactMap { p in p.tool.map { ($0, p.rule) } }
-    return DisclosureGroup(isExpanded: $rulesOpen) {
-      Grid(alignment: .topLeading, horizontalSpacing: 10, verticalSpacing: 4) {
-        ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-          GridRow {
-            Text(verbatim: row.0).font(.caption.monospaced())
-            Text(verbatim: row.1).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    let rows = (allowed.isEmpty ? [] : [LabeledFact(label: Lines.macAllowed, value: allowed.joined(separator: ", "))])
+      + list.compactMap { p in p.tool.map { LabeledFact(label: $0, value: p.rule) } }
+    return LabeledContent {
+      Button { rulesOpen = true } label: { Text(verbatim: Lines.macRulesCount(n: String(list.count))) }
+        .buttonStyle(.link)
+        .popover(isPresented: $rulesOpen, arrowEdge: .leading) {
+          // A tool may have more than one rule, so the rows go by their place.
+          Form {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+              LabeledContent { Text(verbatim: row.value).textSelection(.enabled) } label: { Text(verbatim: row.label) }
+            }
           }
+            .formStyle(.grouped)
+            .frame(width: 420, height: min(480, CGFloat(rows.count) * 44 + 40))
         }
-      }
-      .textSelection(.enabled)
     } label: {
-      LabeledContent {
-        Text(verbatim: Lines.macRulesCount(n: String(list.count)))
-      } label: {
-        Text(verbatim: Lines.macPermissions)
-      }
+      Text(verbatim: Lines.macPermissions)
     }
-    .contextMenu { CopyButton(text: CopyText.facts(rows.map { (label: $0.0, value: $0.1) })) }
+    .contextMenu { CopyButton(text: CopyText.facts(rows.map { ($0.label, $0.value) })) }
   }
 }
 
@@ -167,87 +168,59 @@ private struct ChatSettings: View {
 
 // MARK: - Timing
 
-/// The slowest answers, sortable, the slowest first; under them the selected one's steps and what the Hub said
+/// The slowest answers, the slowest first, a section each: its message, each step's time and what the Hub said
 /// meanwhile.
 private struct ChatTiming: View {
   @Environment(AppModel.self) private var app
   typealias Answer = ChatView.Slowest.Answer
   let model: PageModel
   let slowest: ChatView.Slowest?
-  @State private var selection: Answer.ID?
-  private var kept = KeptTable<Answer>("timing", sorts: [
-    ("took", KeyPathComparator(\Answer.tookSeconds, comparator: EmptyLast<Double>(), order: .reverse)),
-    ("message", KeyPathComparator(\Answer.text)),
-    ("day", KeyPathComparator(\Answer.at, comparator: EmptyLast<String>(), order: .reverse)),
-  ])
-
-  init(model: PageModel, slowest: ChatView.Slowest?) {
-    self.model = model
-    self.slowest = slowest
-  }
 
   var body: some View {
-    let items = (slowest?.items ?? []).sorted(using: kept.order)
+    let items = (slowest?.items ?? []).sorted(using: KeyPathComparator(\Answer.tookSeconds, comparator: EmptyLast<Double>(), order: .reverse))
     if items.isEmpty {
       ContentUnavailableView { Label(slowest?.empty ?? slowest?.title ?? Lines.macTiming, systemImage: "clock") }
     } else {
-      VStack(spacing: 0) {
-        Table(of: Answer.self, selection: $selection, sortOrder: kept.sort, columnCustomization: kept.columns) {
-          TableColumn(Lines.macTook, value: \.tookSeconds, comparator: EmptyLast<Double>()) { Text(verbatim: $0.took).monospacedDigit() }
-            .width(min: 44, ideal: 54)
-            .customizationID("took")
-          TableColumn(Lines.macMessage, value: \.text) { Text(verbatim: $0.text).truncationMode(.tail) }
-            .customizationID("message")
-          TableColumn(Lines.macDay, value: \.at, comparator: EmptyLast<String>()) { a in
-            Text(verbatim: a.at.map { app.formats.time($0) } ?? "").monospacedDigit().help(a.at.map { app.formats.full($0) } ?? "")
-          }
-          .width(min: 60, ideal: 96)
-          .customizationID("day")
-        } rows: {
-          ForEach(items) { TableRow($0) }
-        }
-        .collectionTable(selection: Set([selection].compactMap { $0 }), copy: { ids in
-          items.filter { ids.contains($0.id) }.map { [$0.took, $0.text, $0.at.map { app.formats.time($0) } ?? ""] }
-        }) { ids in
-          if let a = items.first(where: { ids.contains($0.id) }), loaded(a) {
-            Button { reveal(a) } label: { Text(verbatim: Lines.macShowInConversation) }
-          }
-        }
-        .frame(height: CGFloat(min(items.count, 5)) * 24 + 32)
-        Divider()
-        if let a = items.first(where: { $0.id == selection }) { detail(a) } else { NoSelection() }
+      Form {
+        ForEach(items) { answer($0) }
       }
-      .onAppear { if selection == nil { selection = items.first?.id } }
+      .formStyle(.grouped)
     }
   }
 
-  private func detail(_ a: Answer) -> some View {
-    Form {
-      Section {
-        Text(markdown: a.text).lineLimit(4).textSelection(.enabled)
-        if loaded(a) {
-          Button { reveal(a) } label: { Text(verbatim: Lines.macShowInConversation) }
-            .buttonStyle(.link)
-        }
+  private func answer(_ a: Answer) -> some View {
+    Section {
+      Text(markdown: a.text).lineLimit(4).textSelection(.enabled)
+      if loaded(a) {
+        Button { reveal(a) } label: { Text(verbatim: Lines.macShowInConversation) }
+          .buttonStyle(.link)
       }
-      FactsSection(facts: steps(a))
-      Section {
+      ForEach(steps(a)) { fact in
+        LabeledContent { Text(verbatim: fact.value).monospacedDigit().textSelection(.enabled) } label: { Text(verbatim: fact.label) }
+      }
+      LabeledContent {
         if a.meanwhile.isEmpty {
-          Text(verbatim: Lines.macNothingSaid).foregroundStyle(.secondary)
+          Text(verbatim: Lines.macNothingSaid)
         } else {
-          ForEach(Array(a.meanwhile.enumerated()), id: \.offset) { _, said in
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-              Text(verbatim: app.formats.clock(said.at)).monospacedDigit()
-              Text(markdown: said.text).foregroundStyle(.secondary)
+          VStack(alignment: .trailing, spacing: 4) {
+            ForEach(Array(a.meanwhile.enumerated()), id: \.offset) { _, said in
+              (Text(verbatim: app.formats.clock(said.at)).monospacedDigit() + Text(verbatim: "  ") + Text(markdown: said.text))
+                .multilineTextAlignment(.trailing)
             }
-            .textSelection(.enabled)
           }
+          .textSelection(.enabled)
         }
-      } header: {
+      } label: {
         Text(verbatim: Lines.macMeanwhile)
       }
+    } header: {
+      LabeledContent {
+        Text(verbatim: a.took).monospacedDigit()
+      } label: {
+        Text(verbatim: a.at.map { app.formats.time($0) } ?? "").help(a.at.map { app.formats.full($0) } ?? "")
+      }
     }
-    .formStyle(.grouped)
+    .contextMenu { CopyButton(text: CopyText.facts([(Lines.macTook, a.took), (Lines.macMessage, a.text)] + steps(a).map { ($0.label, $0.value) })) }
   }
 
   /// Each step's time; the day only where a step fell on another day than the message came.

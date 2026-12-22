@@ -1,40 +1,30 @@
 import HubKit
 import SwiftUI
 
-// Activity (MA24): one table of what runs now, each answer in progress, worker and council, and folded under it what
-// ran earlier, finished workers and councils and Status's history, newest first. Three Board pages make it, each read
+// Activity (MA24): one table of what runs now, each answer in progress, worker and council, and under it what ran
+// earlier, finished workers and councils and Status's history, newest first. Three Board pages make it, each read
 // again while it shows: Chats for the answers, Workers, and Status for the history; none of them is opened from here,
 // so reading them starts nothing (BD65). Stop is in the row's menu, in the toolbar and on Command-period.
 // Most rows are events, which have no chat, time taken or cost, so those columns are shown only on request and What,
 // the one every row fills, takes the width left.
 
-/// A row of the table: something that ran or happened, or the fold that holds what ran earlier.
-enum ActivityEntry: Identifiable, Hashable, Sendable {
-  case row(ActivityRow)
-  case earlier(count: Int)
+/// A row of the table: something that runs or ran, or happened.
+struct ActivityEntry: Identifiable, Hashable, Sendable {
+  let row: ActivityRow
 
-  var id: String {
-    switch self {
-    case .row(let r): r.id
-    case .earlier: "earlier"
-    }
-  }
-
-  var row: ActivityRow? { if case .row(let r) = self { r } else { nil } }
-
+  var id: String { row.id }
   // The values the columns sort by.
-  var at: String? { row?.at }
-  var what: String { row?.what ?? Lines.macEarlier }
-  var kind: String { row?.kind.word ?? "" }
-  var chat: String { row?.chat ?? "" }
-  var machine: String { row?.machine ?? "" }
-  var cost: Double? { row?.cost }
+  var at: String? { row.at }
+  var what: String { row.what }
+  var kind: String { row.kind.word }
+  var chat: String { row.chat }
+  var machine: String { row.machine }
+  var cost: Double? { row.cost }
 }
 
 struct ActivityScreen: View {
   @Environment(AppModel.self) private var app
   @AppStorage("activity.show") private var show = ActivityRow.Show.all.rawValue
-  @AppStorage("activity.earlier") private var earlierOpen = false
   /// The part of Status's history shown, from Older; nil for the newest.
   @State private var older: String?
   @State private var selection: Set<String> = []
@@ -74,8 +64,8 @@ struct ActivityScreen: View {
       PageContent(model: workers)
     } else {
       let filter = ActivityRow.Show(rawValue: show) ?? .all
-      let running = activity.running.filter { filter.keeps($0.kind) }.map(ActivityEntry.row).sorted(using: kept.order)
-      let earlier = activity.earlier.filter { filter.keeps($0.kind) }.map(ActivityEntry.row).sorted(using: kept.order)
+      let running = activity.running.filter { filter.keeps($0.kind) }.map(ActivityEntry.init).sorted(using: kept.order)
+      let earlier = activity.earlier.filter { filter.keeps($0.kind) }.map(ActivityEntry.init).sorted(using: kept.order)
       table(running: running, earlier: earlier, all: activity.running + activity.earlier)
     }
   }
@@ -142,7 +132,7 @@ struct ActivityScreen: View {
       TableColumn(Lines.macTook) { e in
         // A running row's time grows while it shows.
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-          Text(verbatim: e.row?.took(now: app.formats.now).map(Formats.duration) ?? "").monospacedDigit()
+          Text(verbatim: e.row.took(now: app.formats.now).map(Formats.duration) ?? "").monospacedDigit()
         }
       }
       .width(min: 75, ideal: 80, max: 90)
@@ -163,8 +153,10 @@ struct ActivityScreen: View {
         }
       }
       if !earlier.isEmpty {
-        DisclosureTableRow(ActivityEntry.earlier(count: earlier.count), isExpanded: $earlierOpen) {
+        Section {
           ForEach(earlier) { TableRow($0) }
+        } header: {
+          Heading(title: Lines.macEarlier, count: earlier.count)
         }
       }
     }
@@ -173,7 +165,7 @@ struct ActivityScreen: View {
       if ids.count == 1, let row = all.first(where: { ids.contains($0.id) }) { menu(row) }
     }
     .onChange(of: selection) {
-      if selection.count == 1, let id = selection.first, id != "earlier" { app.work = id }
+      if selection.count == 1, let id = selection.first { app.work = id }
     }
   }
 
@@ -194,7 +186,7 @@ struct ActivityScreen: View {
         .help(Lines.macNewest)
     }
     if let history {
-      Button { older = history; earlierOpen = true } label: { Label(Lines.macOlder, systemImage: "chevron.backward") }
+      Button { older = history } label: { Label(Lines.macOlder, systemImage: "chevron.backward") }
         .help(Lines.macOlder)
     }
   }
@@ -218,8 +210,7 @@ struct ActivityScreen: View {
   }
 
   private func busy(_ e: ActivityEntry) -> Bool {
-    guard let row = e.row, row.stop != nil else { return false }
-    return owner(row).pressing.contains(row.id + "/stop")
+    e.row.stop != nil && owner(e.row).pressing.contains(e.row.id + "/stop")
   }
 
   private func openChat(_ ids: Set<String>, _ all: [ActivityRow]) {
@@ -234,38 +225,34 @@ struct ActivityScreen: View {
     }
   }
 
-  /// A worker opened from elsewhere is selected, its fold opened.
+  /// A worker opened from elsewhere is selected.
   private func follow(_ activity: Activity) {
     guard let work = app.work, !selection.contains(work) else { return }
     selection = [work]
-    if activity.earlier.contains(where: { $0.id == work }) { earlierOpen = true }
   }
 }
 
 /// What ran: its task or the warning's title and state, and beside it its state only when it is not the normal one,
-/// in orange for a failure (MA13).
+/// a failure with its warning sign (MA13).
 private struct WhatCell: View {
   let entry: ActivityEntry
   let busy: Bool
 
   var body: some View {
-    switch entry {
-    case .row(let row):
-      HStack(spacing: 6) {
-        if busy { ProgressView().controlSize(.mini) }
-        else if row.running { Image(systemName: StateMark.symbol(.on)).foregroundStyle(StateMark.tint(.on)) }
-        // A long line wraps to a second rather than losing its end (MA24).
-        Text(verbatim: row.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
-        if let state = row.state {
-          Text(verbatim: state).lineLimit(1).fixedSize().foregroundStyle(row.bad ? Color.orange : Color.secondary)
+    let row = entry.row
+    HStack(spacing: 6) {
+      if busy { ProgressView().controlSize(.mini) }
+      else if row.running { Image(systemName: StateMark.symbol(.on)).foregroundStyle(StateMark.tint(.on)) }
+      // A long line wraps to a second rather than losing its end (MA24).
+      Text(verbatim: row.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
+      if let state = row.state {
+        Group {
+          if row.bad { StateMark(state: .bad, line: state) } else { Text(verbatim: state).foregroundStyle(.secondary) }
         }
-      }
-      .help(row.help ?? row.what)
-    case .earlier(let count):
-      HStack {
-        Text(verbatim: Lines.macEarlier)
-        Text(verbatim: String(count)).monospacedDigit().foregroundStyle(.secondary)
+        .lineLimit(1)
+        .fixedSize()
       }
     }
+    .help(row.help ?? row.what)
   }
 }

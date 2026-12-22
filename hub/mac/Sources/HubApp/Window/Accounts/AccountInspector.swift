@@ -174,10 +174,11 @@ private struct LoginPress: View {
         if model.said[source]?.refused != true { then() }
       }
     } label: {
-      Text(verbatim: action.label).opacity(busy ? 0 : 1).overlay { if busy { ProgressView().controlSize(.small) } }
+      Text(verbatim: action.label)
     }
     .buttonStyle(.bordered)
     .disabled(busy || !app.confirmed || app.pressing(action))
+    .busy(busy)
   }
 }
 

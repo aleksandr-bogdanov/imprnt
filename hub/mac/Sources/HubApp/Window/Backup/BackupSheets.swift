@@ -68,11 +68,10 @@ struct DestinationSheet: View {
           Button(role: .cancel) { dismiss() } label: { Text(verbatim: Lines.macCancel) }
             .keyboardShortcut(.cancelAction)
           if let form = view?.pick?.form, let use = model.drafts.submit(form) {
-            Button { Task { await setUp(use) } } label: {
-              Text(verbatim: use.label).opacity(busy ? 0 : 1).overlay { if busy { ProgressView().controlSize(.small) } }
-            }
-            .keyboardShortcut(.defaultAction)
-            .disabled(busy || !app.confirmed || use.fields["destination"]?.first?.isEmpty != false)
+            Button { Task { await setUp(use) } } label: { Text(verbatim: use.label) }
+              .keyboardShortcut(.defaultAction)
+              .disabled(busy || !app.confirmed || use.fields["destination"]?.first?.isEmpty != false)
+              .busy(busy)
           }
         }
       }

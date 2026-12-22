@@ -66,13 +66,12 @@ struct DraftField: View {
       }
     case .number:
       LabeledContent {
-        HStack(spacing: 6) {
-          TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
-            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 70)
-          if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
-        }
+        // Typed as text, so a press of the sheet's button sends what is in the field even before it is left.
+        TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
+          .labelsHidden()
       } label: {
         Text(verbatim: input.label)
+        if let unit = input.unit { Text(verbatim: unit) }
       }
     case .text:
       TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }

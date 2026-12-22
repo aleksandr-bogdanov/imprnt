@@ -5,6 +5,22 @@ import SwiftUI
 // The pieces every page is drawn with: a press with its progress and its line beside it (MA28), a link that says
 // where it opens (MA24), a state said in words beside its symbol (MA13), and Copy on every row (MA27).
 
+/// Work under way for a control: the control as it is, disabled by its owner, with the Mac's small spinner beside it.
+struct Busy: ViewModifier {
+  let busy: Bool
+
+  func body(content: Content) -> some View {
+    HStack(spacing: 6) {
+      if busy { ProgressView().controlSize(.small) }
+      content
+    }
+  }
+}
+
+extension View {
+  func busy(_ busy: Bool) -> some View { modifier(Busy(busy: busy)) }
+}
+
 /// A state as a symbol and its words, never by colour alone: the system's green and orange, its accent for something
 /// under way, grey for idle (MA13).
 struct StateMark: View {
@@ -76,7 +92,7 @@ struct ControlButton: View {
   }
 }
 
-/// A press: its progress shown in place while the Board answers, pressed once, a yes asked first when the Board asks
+/// A press: disabled with a spinner beside it while the Board answers, pressed once, a yes asked first when the Board asks
 /// one (MA14 MA28).
 struct PressButton: View {
   @Environment(AppModel.self) private var app
@@ -93,11 +109,10 @@ struct PressButton: View {
         else { Task { await model.press(action, source: source, form: form) } }
       } label: {
         Text(verbatim: action.label)
-          .opacity(busy ? 0 : 1)
-          .overlay { if busy { ProgressView().controlSize(.small) } }
       }
     )
     .disabled(busy || action.disabled || !app.confirmed || app.pressing(action))
+    .busy(busy)
   }
 
   /// The main press in the accent colour; every other in the Mac's own style for where it stands.
@@ -291,6 +306,25 @@ struct QuietLine: View {
       Text(markdown: text)
         .foregroundStyle(.secondary)
         .textSelection(.enabled)
+    }
+  }
+}
+
+/// A stock disclosure whose whole label opens and closes it, not only its arrow: the label is a plain button that
+/// toggles it. With no binding given, it keeps whether it is open itself.
+struct Fold<Title: View, Content: View>: View {
+  var isExpanded: Binding<Bool>? = nil
+  @ViewBuilder let content: () -> Content
+  @ViewBuilder let label: () -> Title
+  @State private var own = false
+
+  var body: some View {
+    let open = isExpanded ?? $own
+    DisclosureGroup(isExpanded: open, content: content) {
+      Button { withAnimation { open.wrappedValue.toggle() } } label: {
+        label().frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
     }
   }
 }

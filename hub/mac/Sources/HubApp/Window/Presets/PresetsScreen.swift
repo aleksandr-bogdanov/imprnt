@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // Agent presets (MA24): the household's presets as a table, the selected one in the inspector, and + to add one in a
-// sheet. A preset that cannot run says why beside its name, in orange (MA13). A save that gives a preset another ID
+// sheet. A preset that cannot run says why beside its name, with its warning sign (MA13). A save that gives a preset another ID
 // keeps it selected under the new one, as the Board's answer names it (EN04).
 
 /// A row of the table: a preset, with the values its columns sort by.
@@ -110,7 +110,7 @@ struct PresetsScreen: View {
   }
 }
 
-/// A preset's name, and beside it what keeps it from running, in orange, all of it in the tooltip.
+/// A preset's name, and beside it what keeps it from running with its warning sign, all of it in the tooltip.
 private struct NameCell: View {
   let row: PresetRow
 
@@ -118,7 +118,7 @@ private struct NameCell: View {
     HStack(spacing: 6) {
       Text(verbatim: row.name).lineLimit(1).truncationMode(.tail)
       if let first = row.problems.first {
-        Text(verbatim: first).lineLimit(1).foregroundStyle(.orange)
+        StateMark(state: .bad, line: first).lineLimit(1)
       }
     }
     .help(([row.name] + row.problems).joined(separator: "\n"))

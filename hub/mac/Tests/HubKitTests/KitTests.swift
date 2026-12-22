@@ -70,18 +70,4 @@ import Testing
     #expect(Place(board: "/settings/household") == .hubSettings && Place(board: "/settings/advanced") == .hubSettings && Place(board: "/settings/agents") == .presets)
     #expect(Place.allCases.compactMap(\.digit) == ["1", "2", "3", "4", "5", "6", "7"])
   }
-
-  @Test func chatsListGivesWayBeforeTheConversation() {
-    // Room to spare: the list as wanted, the conversation the rest.
-    #expect(ChatsSplit.list(room: 940, wanted: 400) == 400)
-    // The usual window with the inspector open: the list gives way so the conversation keeps about 60 characters.
-    #expect(ChatsSplit.list(room: 640, wanted: 400) == 640 - ChatsSplit.comfortable)
-    // Narrower still: the list stops at its least and the conversation wraps narrower.
-    #expect(ChatsSplit.list(room: 500, wanted: 400) == ChatsSplit.leastList)
-    #expect(ChatsSplit.list(room: 120, wanted: 400) == 120)
-    // A width wanted past either end is held to it.
-    #expect(ChatsSplit.list(room: 2000, wanted: 9000) == ChatsSplit.mostList)
-    #expect(ChatsSplit.dragged(from: 300, by: -400) == ChatsSplit.leastList)
-    #expect(ChatsSplit.dragged(from: 300, by: 60) == 360)
-  }
 }

@@ -75,7 +75,7 @@ private struct ProgramsTable: View {
   }
 }
 
-/// A change of this Mac's programs: its progress in place, never two at once.
+/// A change of this Mac's programs: a spinner beside it while it runs, never two at once.
 struct ChangeButton: View {
   @Environment(AppModel.self) private var app
   let title: String
@@ -91,11 +91,12 @@ struct ChangeButton: View {
       if let ask { ask() } else { Task { await app.change(change, part: part) } }
     } label: {
       Text(verbatim: title)
-        .opacity(busy ? 0 : 1)
-        .overlay { if busy { ProgressView().controlSize(.small) } }
     }
     .disabled(app.changing != nil)
-    if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+    Group {
+      if prominent { button.buttonStyle(.borderedProminent) } else { button.buttonStyle(.bordered) }
+    }
+    .busy(busy)
   }
 }
 

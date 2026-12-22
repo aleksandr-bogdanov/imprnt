@@ -40,7 +40,6 @@ struct ChatWindow: View {
       }
     }
     .focusedSceneValue(\.hubChat, view.map { ChatCommands(model: model, view: $0, handle: handle, own: true) })
-    .findKeys(handle)
     .onAppear {
       // Started at login, or drawing pictures, the app opens no window: one the Mac brought back is closed at once.
       if app.startHidden { dismissWindow(); return }

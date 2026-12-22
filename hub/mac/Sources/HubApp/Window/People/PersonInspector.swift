@@ -92,7 +92,7 @@ struct PersonInspector: View {
       }
       if let l = q.limits {
         Section {
-          DisclosureGroup {
+          Fold {
             ForEach(form.inputs.filter { limits.contains($0.name) }) { ApplyRow(model: model, form: form, input: $0) }
           } label: {
             Text(verbatim: l.title).help(l.about)
@@ -122,7 +122,7 @@ struct PersonInspector: View {
         Section {
           if let all = item.all, let input = all.inputs.first { switchRow(model, all, input, label: Lines.macAllChats) }
           if !item.chats.isEmpty {
-            DisclosureGroup {
+            Fold {
               ForEach(item.chats) { c in
                 if let form = c.form, let input = form.inputs.first { switchRow(model, form, input, label: c.chat) }
               }

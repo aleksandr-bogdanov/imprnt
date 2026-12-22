@@ -1,7 +1,7 @@
 import Foundation
 
-// Status as values (MA24): what needs a person in one list, each plan's and key's use in a few words, and the machines
-// side by side with one row per fact. The app only draws these; what is shown, and how it is worded, is decided here.
+// Status as values (MA24): what needs a person in one list, each plan's and key's use in a few words, and each
+// machine's facts, one row per fact. The app only draws these; what is shown, and how it is worded, is decided here.
 
 /// A thing on Status: a warning, a question waiting for a yes or a cut-off turn, named by its thing and its state in a
 /// few words, with its presses and the step a person takes that none of them does.
@@ -58,7 +58,7 @@ public struct UsageRow: Identifiable, Hashable, Sendable {
   public var spent: String?
 }
 
-/// The machines side by side: a column per machine, a row per fact.
+/// The machines' facts: a cell per machine for each fact, the machine's cells making its section on Status.
 public struct MachineGrid: Hashable, Sendable {
   public struct Cell: Hashable, Sendable {
     public var text: String
@@ -137,7 +137,7 @@ extension StatusView {
     return Lines.macCostTotals(spent: f.amount(spent), atApi: f.amount(atApi))
   }
 
-  /// The machines side by side, their state first. A fact no machine recorded is left out.
+  /// The machines' facts, their state first. A fact no machine recorded is left out.
   public func machineGrid(_ f: Formats) -> MachineGrid? {
     guard let items = machines?.items, !items.isEmpty else { return nil }
     let ids = items.flatMap { $0.facts.map(\.id) }.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -154,7 +154,7 @@ extension StatusView {
 
 extension StatusView {
   /// Each machine's health as Machines shows it, by the machine's id: its state, and each fact as the same short value
-  /// the grid shows, in the grid's order.
+  /// Status shows, in Status's order.
   public func health(_ f: Formats) -> [String: MachineHealth] {
     Dictionary((machines?.items ?? []).map { m in
       let facts = m.facts.filter { !$0.missing }

@@ -78,7 +78,7 @@ struct ChatsList: View {
         Section {
           ForEach(section.open) { cell($0) }
           if !section.archived.isEmpty {
-            DisclosureGroup(isExpanded: fold(section.id)) {
+            Fold(isExpanded: fold(section.id)) {
               ForEach(section.archived) { cell($0) }
             } label: {
               Text(verbatim: Lines.chatsArchived)

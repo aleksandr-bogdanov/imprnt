@@ -19,7 +19,7 @@ import Observation
   private(set) var pressing: Set<String> = []
   /// The line each source shows beside it: a control, a form, or one input of a form (MA28).
   private(set) var said: [String: Notice] = [:]
-  /// A chat's older messages, fetched on request, and whether a fetch is under way (MA26).
+  /// A chat's older messages, fetched as the reader scrolls to the top or from the Chat menu, and whether a fetch is under way (MA26).
   private(set) var transcript = Transcript()
   private(set) var fetchingOlder = false
   /// Where the reader was in a chat's conversation when they last left it, kept while the app runs (MA26).

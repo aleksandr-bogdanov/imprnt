@@ -3,6 +3,7 @@ import HubKit
 import SwiftUI
 
 // The window: a sidebar of the app's pages by task (MA09), the page picked, and under every page the press bar (P4).
+// Chats adds a column between them, its list, as Mail lists mail.
 
 struct MainWindow: View {
   @Environment(AppModel.self) private var app
@@ -10,12 +11,21 @@ struct MainWindow: View {
   @Environment(\.dismissWindow) private var dismissWindow
 
   var body: some View {
-    NavigationSplitView {
-      Sidebar()
-        .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
-    } detail: {
-      Detail()
-        .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
+    let sidebar = Sidebar().navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
+    // Chats splits the window in three, as Mail does; every other page in two. A ZStack, not a Group, so what follows
+    // happens once for the window, not again at each change between the two.
+    ZStack {
+      if app.place == .chats, let address = app.address {
+        // Another Board is another set of pages: nothing of the one left keeps reading.
+        ChatsScreen(sidebar: sidebar).id(address.shown)
+      } else {
+        NavigationSplitView {
+          sidebar
+        } detail: {
+          Detail()
+            .safeAreaInset(edge: .bottom, spacing: 0) { PressBar() }
+        }
+      }
     }
     .sheet(isPresented: Bindable(app).quickly) { OpenQuickly() }
     .onAppear {
@@ -125,7 +135,6 @@ struct Detail: View {
         // Another Board is another set of pages: nothing of the one left keeps reading.
         Group {
           switch place {
-          case .chats: ChatsScreen()
           case .activity: ActivityScreen()
           case .machines: MachinesScreen()
           case .accounts: AccountsScreen()

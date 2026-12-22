@@ -11,24 +11,13 @@ import SwiftUI
 /// The text view of the chat shown, for the toolbar, the menus and the keys that act on it.
 @MainActor @Observable final class ConversationHandle {
   @ObservationIgnored weak var text: NSTextView?
-  /// Whether the reader is at the oldest or the newest end, for Show older messages and the jump to the end.
-  var atTop = false
+  /// Whether the reader is at the newest end, for the jump to the end.
   var atEnd = true
 
   /// Return on the list: the keyboard goes to the conversation.
   func focus() {
     guard let text else { return }
     text.window?.makeFirstResponder(text)
-  }
-
-  /// Command-F: the conversation's own find bar.
-  func find() -> Bool {
-    guard let text, text.window != nil else { return false }
-    focus()
-    let item = NSMenuItem()
-    item.tag = NSTextFinder.Action.showFindInterface.rawValue
-    text.performTextFinderAction(item)
-    return true
   }
 
   /// Everything loaded, as the text reads, a picture by its file name.
@@ -160,11 +149,21 @@ struct Conversation: NSViewRepresentable {
         lengths = drawn.map(\.length)
         storage.setAttributedString(drawn.reduce(into: NSMutableAttributedString()) { $0.append($1) })
         restore(model.place)
+        fetchIfShort()
       } else if let splice = Splice.between(segments, next) {
         replace(splice, with: next, in: storage)
+        fetchIfShort()
       }
       if let reveal { bring(reveal) }
       scrolled()
+    }
+
+    /// A conversation shorter than the pane cannot be scrolled to its top, so the messages before it are fetched as
+    /// soon as it is drawn. Asked only when the text changes, so a fetch that fails is not repeated on its own.
+    private func fetchIfShort() {
+      guard let text, let scroll, let model, model.older != nil, !model.fetchingOlder,
+            text.frame.height <= scroll.contentView.bounds.height else { return }
+      Task { await model.fetchOlder() }
     }
 
     /// Replaces only the run of messages that changed, keeping the selection on the same words and the reader on the
@@ -259,7 +258,7 @@ struct Conversation: NSViewRepresentable {
     }
 
     /// Scrolled by the reader, or the visible part resized: only the reader's own scroll changes whether they follow
-    /// the end.
+    /// the end, and fetches older messages at the top.
     @objc func scrolled() {
       guard let scroll, let handle else { return }
       let bounds = scroll.contentView.bounds
@@ -267,13 +266,15 @@ struct Conversation: NSViewRepresentable {
         if followsEnd { text?.scrollToEndOfDocument(nil) }
       } else if bounds.origin != seen.origin {
         followsEnd = atEnd
+        // The reader scrolled to the oldest message loaded: the ones before it are fetched, the reader kept on it.
+        if bounds.minY <= 2, let model, model.older != nil, !model.fetchingOlder {
+          Task { await model.fetchOlder() }
+        }
       }
       seen = scroll.contentView.bounds
-      let top = seen.minY <= 2
       let end = atEnd
       // Told after the drawing that moved it, never in the middle of SwiftUI's own update.
       Task { @MainActor in
-        if handle.atTop != top { handle.atTop = top }
         if handle.atEnd != end { handle.atEnd = end }
       }
     }
@@ -348,7 +349,13 @@ extension NSAttributedString.Key {
     let head = NSMutableAttributedString(string: m.who, attributes: [.font: NSFont.systemFont(ofSize: size, weight: .semibold), .foregroundColor: NSColor.labelColor])
     head.append(NSAttributedString(string: "  " + m.time, attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: size - 2, weight: .regular), .foregroundColor: NSColor.secondaryLabelColor]))
     if m.cut, let mark = m.cutMark {
-      head.append(NSAttributedString(string: "  " + mark, attributes: [.font: NSFont.systemFont(ofSize: size - 2), .foregroundColor: NSColor.systemOrange]))
+      // The warning sign beside the words, never the colour alone (MA13).
+      let sign = NSTextAttachment()
+      sign.image = NSImage(systemSymbolName: "exclamationmark.triangle.fill", accessibilityDescription: mark)?
+        .withSymbolConfiguration(.init(pointSize: size - 2, weight: .regular).applying(.init(paletteColors: [.systemOrange])))
+      head.append(NSAttributedString(string: "  "))
+      head.append(NSAttributedString(attachment: sign))
+      head.append(NSAttributedString(string: " " + mark, attributes: [.font: NSFont.systemFont(ofSize: size - 2), .foregroundColor: NSColor.secondaryLabelColor]))
     }
     head.append(NSAttributedString(string: "\n"))
     head.addAttribute(.paragraphStyle, value: paragraph(before: 10, after: 2), range: NSRange(location: 0, length: head.length))

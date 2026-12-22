@@ -111,15 +111,14 @@ struct ShownOnceBody: View {
           .frame(maxWidth: .infinity, alignment: .leading)
       }
     }
-    if !shown.parts.isEmpty {
-      Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 6) {
-        ForEach(shown.parts, id: \.name) { part in
-          GridRow {
-            Text(verbatim: part.name).foregroundStyle(.secondary)
-            Text(verbatim: part.value).font(.body.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
-            CopyButton(text: part.value).buttonStyle(.borderless)
-          }
+    ForEach(shown.parts, id: \.name) { part in
+      LabeledContent {
+        HStack {
+          Text(verbatim: part.value).font(.body.monospaced()).textSelection(.enabled).lineLimit(1).truncationMode(.middle)
+          CopyButton(text: part.value).buttonStyle(.borderless)
         }
+      } label: {
+        Text(verbatim: part.name)
       }
     }
   }

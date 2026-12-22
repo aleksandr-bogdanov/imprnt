@@ -186,7 +186,7 @@ private struct Grafana: View {
     ForEach(warnings) { w in
       VStack(alignment: .leading, spacing: 6) {
         LabeledContent {
-          Text(verbatim: w.value ?? "").foregroundStyle(.orange).textSelection(.enabled)
+          StateMark(state: .bad, line: w.value).textSelection(.enabled)
         } label: {
           Text(verbatim: w.title)
         }

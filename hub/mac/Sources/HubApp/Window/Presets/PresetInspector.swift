@@ -23,7 +23,7 @@ struct PresetInspector: View {
               ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped(input, in: form, model: model, efforts: row.efforts), applies: false)
             }
           }
-          DisclosureGroup(isExpanded: $more) {
+          Fold(isExpanded: $more) {
             ForEach(form.inputs.filter { row.more.contains($0.name) }) { ApplyRow(model: model, form: form, input: $0, applies: false) }
           } label: {
             Text(verbatim: Lines.macMore)
@@ -47,7 +47,10 @@ struct PresetInspector: View {
         Section {
           ForEach(row.offers) { offer in
             VStack(alignment: .leading, spacing: 6) {
-              Text(verbatim: offer.line).foregroundStyle(offer.state == "missing" ? .orange : .secondary).textSelection(.enabled)
+              Group {
+                if offer.state == "missing" { StateMark(state: .bad, line: offer.line) } else { Text(verbatim: offer.line).foregroundStyle(.secondary) }
+              }
+              .textSelection(.enabled)
               if let ask = offer.ask { Text(verbatim: ask).textSelection(.enabled) }
               ControlsRow(controls: offer.controls.map(Control.press), owner: row.id + "/" + offer.id, model: model)
             }

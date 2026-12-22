@@ -174,25 +174,26 @@ private struct StateCell: View {
   }
 }
 
-/// A short value from Status, quiet when not recorded; a real risk in orange with the warning sign, its words in the
+/// A short value from Status, quiet when not recorded; a real risk with the warning sign beside it, its words in the
 /// tooltip, since a column has no room for them (MA13).
 struct HealthCell: View {
   let cell: MachineGrid.Cell?
 
   var body: some View {
     if let cell {
-      // A value past its line shows in orange, as a failed run does on Activity; its words are in the tooltip and the
-      // inspector, so the column stays as narrow as its numbers.
-      Text(verbatim: cell.text.isEmpty ? cell.pill ?? "" : cell.text)
-        .monospacedDigit()
-        .foregroundStyle(cell.pill != nil ? Color.orange : cell.missing ? Color.secondary : Color.primary)
-        .accessibilityLabel(Text(verbatim: [cell.text, cell.pill ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")))
+      HStack(spacing: 4) {
+        if cell.pill != nil { Image(systemName: StateMark.symbol(.bad)).foregroundStyle(StateMark.tint(.bad)) }
+        Text(verbatim: cell.text.isEmpty ? cell.pill ?? "" : cell.text)
+          .monospacedDigit()
+          .foregroundStyle(cell.missing ? Color.secondary : Color.primary)
+      }
+      .accessibilityLabel(Text(verbatim: [cell.text, cell.pill ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")))
       .help([cell.pill, cell.hint].compactMap { $0 }.joined(separator: "\n"))
     }
   }
 }
 
-/// A press from a toolbar: its progress in place, its line in the press bar (P4).
+/// A press from a toolbar: a spinner beside it while it runs, its line in the press bar (P4).
 struct ToolbarPress: View {
   @Environment(AppModel.self) private var app
   let action: Action
@@ -205,10 +206,11 @@ struct ToolbarPress: View {
       if action.confirm != nil { model.asking = Asking(action: action, source: source, form: nil, bar: true) }
       else { Task { await model.pressToBar(action, source: source) } }
     } label: {
-      if busy { ProgressView().controlSize(.small) } else { Text(verbatim: action.label) }
+      Text(verbatim: action.label)
     }
     .disabled(busy || action.disabled || !app.confirmed || app.pressing(action))
     .help(action.label)
+    .busy(busy)
   }
 }
 

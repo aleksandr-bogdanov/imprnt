@@ -34,23 +34,8 @@ struct ChatPane: View {
     } else {
       Conversation(model: model, messages: messages, reveal: model.reveal, handle: handle)
         .overlay(alignment: .top) {
-          // Older messages are fetched on request, at the top, outside the text: Command-A never copies the button.
-          if handle.atTop {
-            if model.older != nil {
-              Button { Task { await model.fetchOlder() } } label: { Text(verbatim: Lines.macShowOlder) }
-                .disabled(model.fetchingOlder)
-                .padding(.top, 6)
-            } else if let moved = view.history?.moved {
-              HStack {
-                Text(markdown: moved.line).foregroundStyle(.secondary)
-                ControlButton(control: .link(moved.link), model: model, source: "moved/" + moved.link.id)
-              }
-              .font(.callout)
-              .padding(6)
-              .background(.bar, in: Capsule())
-              .padding(.top, 6)
-            }
-          }
+          // Older messages load by themselves as the reader scrolls to the top, as in Messages.
+          if model.fetchingOlder { ProgressView().controlSize(.small).padding(.top, 8) }
         }
         .overlay(alignment: .bottomTrailing) {
           if !handle.atEnd {

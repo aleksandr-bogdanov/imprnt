@@ -94,6 +94,7 @@ struct HubCommands: Commands {
   @FocusedValue(\.hubInspector) private var inspector
   @FocusedValue(\.hubChat) private var chat
   @FocusedValue(\.hubChatsSort) private var chatsSort
+  @FocusedValue(\.hubFilter) private var filter
   @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
@@ -102,6 +103,14 @@ struct HubCommands: Commands {
         .keyboardShortcut(",")
     }
 
+    // Edit > Find, as every Mac app has it: Command-F acts on what has the keyboard, as the conversation's find bar.
+    // Filter, Option-Command-F, puts the keyboard in Chats' filter, as Mail's Mailbox Search.
+    TextEditingCommands()
+    CommandGroup(after: .textEditing) {
+      Button(Lines.macFilter) { filter?() }
+        .keyboardShortcut("f", modifiers: [.option, .command])
+        .disabled(filter == nil)
+    }
     SidebarCommands()
     CommandGroup(before: .sidebar) {
       Button(Lines.macRefresh) { app.refreshShown() }
