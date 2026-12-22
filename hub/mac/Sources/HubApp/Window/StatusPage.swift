@@ -49,7 +49,7 @@ struct StatusPage: View {
       Section {
         if let unread = warnings.unread { QuietLine(text: unread) }
         if !needs.isEmpty {
-          NeedsGrid(rows: needs, model: model)
+          NeedRows(rows: needs, model: model)
         } else if warnings.unread == nil {
           Text(verbatim: Lines.macFine).foregroundStyle(.secondary)
         }
@@ -65,8 +65,7 @@ struct StatusPage: View {
     if !info.isEmpty {
       Section {
         DisclosureGroup(isExpanded: $infoOpen) {
-          NeedsGrid(rows: info, model: model)
-            .padding(.top, 6)
+          NeedRows(rows: info, model: model)
         } label: {
           Heading(title: Lines.macInfoHeading, count: info.count)
         }
@@ -78,7 +77,7 @@ struct StatusPage: View {
     if let providers = view.providers {
       let usage = view.usage(app.formats)
       Section {
-        if usage.isEmpty { QuietLine(text: providers.empty ?? providers.unread) } else { UsageGrid(rows: usage) }
+        if usage.isEmpty { QuietLine(text: providers.empty ?? providers.unread) } else { UsageRows(rows: usage) }
       } header: {
         HStack {
           Text(verbatim: Lines.macUsageHeading)
@@ -130,21 +129,10 @@ private struct CheckAgainButton: View {
   }
 }
 
-/// A risk in words beside its value, in the system's orange with its warning sign (MA13).
-struct Pill: View {
-  let text: String
-
-  var body: some View {
-    Label { Text(verbatim: text) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-      .foregroundStyle(.orange)
-      .labelStyle(.titleAndIcon)
-  }
-}
-
-/// Things on Status in aligned columns: symbol, title, value with the step and the presses' lines under it, and the
-/// presses alone in the last column, so a line a press gets back has the row's width and leaves the buttons in place.
-/// A title or value too long for its column is cut, whole in the tooltip; each row's menu has its presses and Copy.
-private struct NeedsGrid: View {
+/// Things on Status, a form row each: the thing with its symbol and, under it, the step to take; on the right its
+/// value and its presses, the line a press gets back under the row. A value too long for its row is cut, whole in the
+/// tooltip; each row's menu has its presses and Copy.
+private struct NeedRows: View {
   @Environment(AppModel.self) private var app
   let rows: [NeedRow]
   let model: PageModel
@@ -152,49 +140,38 @@ private struct NeedsGrid: View {
   @State private var opened: String?
 
   var body: some View {
-    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-        if i > 0 { Divider() }
-        GridRow {
-          cell(row) { Image(systemName: symbol(row.kind)).foregroundStyle(.secondary) }
-          cell(row) { Text(verbatim: row.title).fontWeight(.medium).lineLimit(1) }
-            .id(row.id)
-          cell(row) {
-            VStack(alignment: .leading, spacing: 2) {
-              if let value = row.value {
-                if row.findings.isEmpty {
-                  Text(verbatim: value).foregroundStyle(.secondary).lineLimit(1)
-                } else {
-                  Button { opened = row.id } label: {
-                    Label { Text(verbatim: value) } icon: { Image(systemName: "chevron.right") }
-                      .labelStyle(TrailingIcon())
-                  }
-                  .buttonStyle(.link)
-                  // The grid's text selection would take the click on the words, leaving only the chevron a button.
-                  .textSelection(.disabled)
-                  .popover(isPresented: Binding(get: { opened == row.id }, set: { if !$0 { opened = nil } }), arrowEdge: .bottom) {
-                    Findings(title: row.title, value: value, lines: row.findings)
-                  }
-                }
-              }
-              if let step = row.step { Text(verbatim: step).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
-              ForEach(row.controls) { c in SaidLine(model: model, source: row.id + "/" + c.id) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+    ForEach(rows) { row in
+      VStack(alignment: .leading, spacing: 4) {
+        LabeledContent {
+          HStack(spacing: 8) {
+            value(row)
+            ControlsRow(controls: row.controls, owner: row.id, model: model, saidBeside: false)
           }
-          cell(row) { ControlsRow(controls: row.controls, owner: row.id, model: model, saidBeside: false).controlSize(.small).environment(\.pressesBordered, true) }
-            .gridColumnAlignment(.trailing)
+        } label: {
+          Label { Text(verbatim: row.title).lineLimit(1) } icon: { Image(systemName: symbol(row.kind)) }
+            .id(row.id)
+          if let step = row.step { Text(verbatim: step) }
         }
+        ForEach(row.controls) { c in SaidLine(model: model, source: row.id + "/" + c.id) }
       }
-    }
-    .textSelection(.enabled)
-  }
-
-  /// One cell of a row, with the row's tooltip and menu, so the whole row answers a right-click.
-  private func cell(_ row: NeedRow, @ViewBuilder _ content: () -> some View) -> some View {
-    content()
       .help(([row.copy] + [row.raisedAt.map { app.formats.full($0) }].compactMap { $0 }).joined(separator: "\n"))
       .contextMenu { RowMenu(controls: row.controls, owner: row.id, model: model, copy: row.copy) }
+    }
+  }
+
+  /// The value, or where a warning found things, the value as a link to them in a popover.
+  @ViewBuilder private func value(_ row: NeedRow) -> some View {
+    if let value = row.value {
+      if row.findings.isEmpty {
+        Text(verbatim: value).lineLimit(1).textSelection(.enabled)
+      } else {
+        Button { opened = row.id } label: { Text(verbatim: value) }
+          .buttonStyle(.link)
+          .popover(isPresented: Binding(get: { opened == row.id }, set: { if !$0 { opened = nil } }), arrowEdge: .bottom) {
+            Findings(title: row.title, value: value, lines: row.findings)
+          }
+      }
+    }
   }
 
   private func symbol(_ kind: NeedRow.Kind) -> String {
@@ -207,50 +184,45 @@ private struct NeedsGrid: View {
   }
 }
 
-/// Each plan with a gauge per window and when it resets, each key with its spend. A name opens it on Accounts.
-private struct UsageGrid: View {
+/// Each plan with a gauge per window and when it resets, each key with its spend, a form row each. A name opens it on
+/// Accounts.
+private struct UsageRows: View {
   @Environment(AppModel.self) private var app
   let rows: [UsageRow]
 
   var body: some View {
-    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 28, verticalSpacing: 8) {
-      ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-        if i > 0 { Divider() }
-        GridRow {
-          VStack(alignment: .leading, spacing: 2) {
-            Button { app.account = row.id; app.go(.accounts) } label: { Text(verbatim: row.name) }
-              .buttonStyle(.link)
-            if let who = row.who { Text(verbatim: who).font(.caption).foregroundStyle(.secondary) }
-          }
-          if let spent = row.spent {
-            Text(verbatim: spent).monospacedDigit().gridCellColumns(2)
-          } else {
+    ForEach(rows) { row in
+      LabeledContent {
+        if let spent = row.spent {
+          Text(verbatim: spent).monospacedDigit()
+        } else {
+          HStack(alignment: .top, spacing: 20) {
             ForEach(Array(row.windows.enumerated()), id: \.offset) { _, w in window(w) }
           }
         }
-        .contextMenu { CopyButton(text: CopyText.tsv([[row.name] + (row.who.map { [$0] } ?? []) + (row.spent.map { [$0] } ?? row.windows.map(\.line))])) }
+      } label: {
+        Button { app.account = row.id; app.go(.accounts) } label: { Text(verbatim: row.name) }
+          .buttonStyle(.link)
+        if let who = row.who { Text(verbatim: who) }
       }
+      .textSelection(.enabled)
+      .contextMenu { CopyButton(text: CopyText.tsv([[row.name] + (row.who.map { [$0] } ?? []) + (row.spent.map { [$0] } ?? row.windows.map(\.line))])) }
     }
-    .textSelection(.enabled)
   }
 
   private func window(_ w: UsageRow.Window) -> some View {
     VStack(alignment: .leading, spacing: 3) {
-      HStack(spacing: 8) {
-        Text(verbatim: w.line).monospacedDigit()
-        if w.full { Pill(text: Lines.statusNearlyFull) }
-      }
+      Text(verbatim: w.line).monospacedDigit()
       if let used = w.used {
         ProgressView(value: used, total: 100)
           .tint(w.full ? .orange : nil)
-          .frame(width: 160)
       }
+      if w.full { StateMark(state: .bad, line: Lines.statusNearlyFull).font(.caption) }
       if let at = w.resetsAt {
         Text(verbatim: Lines.macResets(time: app.formats.time(at))).font(.caption).foregroundStyle(.secondary)
           .help(app.formats.full(at))
       }
     }
-    .frame(minWidth: 200, alignment: .leading)
   }
 }
 
@@ -285,7 +257,7 @@ private struct MachinesGrid: View {
     VStack(alignment: .leading, spacing: 3) {
       HStack(spacing: 8) {
         if !c.text.isEmpty { Text(verbatim: c.text).monospacedDigit().foregroundStyle(c.missing ? .secondary : .primary) }
-        if let pill = c.pill { Pill(text: pill) }
+        if let pill = c.pill { StateMark(state: .bad, line: pill) }
       }
       if let meter = c.meter {
         ProgressView(value: min(max(meter, 0), 100), total: 100)
@@ -295,88 +267,6 @@ private struct MachinesGrid: View {
     }
     .frame(minWidth: 160, alignment: .leading)
     .help(c.hint ?? "")
-  }
-}
-
-/// An item of a list: a question, a cut-off turn, a provider, a cost.
-struct ItemRow: View {
-  let model: PageModel
-  let item: Item
-  let symbol: String?
-  @State private var foldedOpen = false
-
-  var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 10) {
-      if let symbol { Image(systemName: symbol).foregroundStyle(.secondary) }
-      VStack(alignment: .leading, spacing: 4) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(markdown: item.title).font(.body.weight(.medium))
-          Spacer(minLength: 8)
-          if item.state != nil || item.stateLine != nil { StateMark(state: item.state, line: item.stateLine) }
-        }
-        if let subtitle = item.subtitle { Text(markdown: subtitle).foregroundStyle(.secondary) }
-        ForEach(Array(item.lines.enumerated()), id: \.offset) { Text(markdown: $0.element) }
-        if !item.facts.isEmpty { FactsGrid(facts: item.facts) }
-        if !item.folded.isEmpty {
-          DisclosureGroup(isExpanded: $foldedOpen) {
-            VStack(alignment: .leading, spacing: 3) {
-              ForEach(Array(item.folded.enumerated()), id: \.offset) { Text(markdown: $0.element).foregroundStyle(.secondary) }
-            }
-          } label: { EmptyView() }
-        }
-        ControlsRow(controls: item.controls, owner: item.id, model: model)
-      }
-      .textSelection(.enabled)
-    }
-    .contextMenu {
-      RowMenu(controls: item.controls, owner: item.id, model: model, copy: ([item.title] + [item.subtitle].compactMap { $0 } + item.lines + item.facts.map { "\($0.label): \($0.value)" }).joined(separator: "\n"))
-    }
-  }
-}
-
-struct FactsGrid: View {
-  @Environment(AppModel.self) private var app
-  let facts: [Fact]
-
-  var body: some View {
-    Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 5) {
-      ForEach(facts) { fact in
-        GridRow {
-          Text(verbatim: fact.label).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
-          VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
-              if let state = fact.state { Image(systemName: StateMark.symbol(state)).foregroundStyle(StateMark.tint(state)).imageScale(.small) }
-              Text(markdown: fact.value).monospacedDigit()
-              // A pill is a warning about the value, such as nearly full: its words beside the system's warning sign.
-              if let pill = fact.pill {
-                Label { Text(verbatim: pill) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-              }
-              if let link = fact.link {
-                Button { app.open(link.path, browser: link.browser) } label: { Text(verbatim: link.label) }
-                  .buttonStyle(.link)
-                  // The grid's text selection would take the click on the words, leaving only the chevron a button.
-                  .textSelection(.disabled)
-              }
-            }
-            if let meter = fact.meter {
-              ProgressView(value: min(max(meter, 0), 100), total: 100)
-                .tint(meter >= 90 ? .orange : nil)
-                .frame(maxWidth: 220)
-            }
-          }
-          .help(fact.hint ?? "")
-        }
-      }
-    }
-    .font(.callout)
-  }
-}
-
-
-/// A label with its icon after its title, as a disclosure's value reads ("86 problems >").
-struct TrailingIcon: LabelStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    HStack(spacing: 4) { configuration.title; configuration.icon.imageScale(.small) }
   }
 }
 

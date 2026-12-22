@@ -83,11 +83,5 @@ import Testing
     #expect(ChatsSplit.list(room: 2000, wanted: 9000) == ChatsSplit.mostList)
     #expect(ChatsSplit.dragged(from: 300, by: -400) == ChatsSplit.leastList)
     #expect(ChatsSplit.dragged(from: 300, by: 60) == 360)
-    // The columns fill the list; narrower, the name gives way, then a state's words, then the Last message header.
-    let edges = ChatsSplit.tableEdges
-    #expect(ChatsSplit.columns(list: 400 + edges, state: 110, last: 100, times: 50) == (190, 110, 100))
-    #expect(ChatsSplit.columns(list: 280 + edges, state: 110, last: 100, times: 50) == (110, 70, 100))
-    #expect(ChatsSplit.columns(list: 180 + edges, state: 110, last: 100, times: 50) == (110, 18, 52))
-    #expect(ChatsSplit.columns(list: 100 + edges, state: 110, last: 100, times: 50) == (60, 18, 50))
   }
 }

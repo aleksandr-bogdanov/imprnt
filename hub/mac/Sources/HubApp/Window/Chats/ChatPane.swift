@@ -38,10 +38,7 @@ struct ChatPane: View {
           if handle.atTop {
             if model.older != nil {
               Button { Task { await model.fetchOlder() } } label: { Text(verbatim: Lines.macShowOlder) }
-                .buttonStyle(.link)
                 .disabled(model.fetchingOlder)
-                .padding(6)
-                .background(.bar, in: Capsule())
                 .padding(.top, 6)
             } else if let moved = view.history?.moved {
               HStack {

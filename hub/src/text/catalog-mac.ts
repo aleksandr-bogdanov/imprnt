@@ -151,6 +151,7 @@ export const MAC_LINES = {
   macCostAtApi: board("At API prices"),
   macDefaultChoice: board("Default ({value})"),
   macCustom: board("Custom"),
+  macSortBy: board("Sort By"),
   macSectionAgent: board("Agent"),
   macSectionVault: board("Vault"),
   macSectionStatusInChat: board("Status in chat"),

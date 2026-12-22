@@ -127,6 +127,7 @@ public enum Lines {
   public static let macCostAtApi = "At API prices"
   public static func macDefaultChoice(value: String) -> String { "Default (\(value))" }
   public static let macCustom = "Custom"
+  public static let macSortBy = "Sort By"
   public static let macSectionAgent = "Agent"
   public static let macSectionVault = "Vault"
   public static let macSectionStatusInChat = "Status in chat"

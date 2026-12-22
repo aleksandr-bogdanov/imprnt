@@ -10,7 +10,7 @@ import SwiftUI
 struct ChatsScreen: View {
   @Environment(AppModel.self) private var app
   @State private var handle = ConversationHandle()
-  /// The list's width as the person dragged it, kept across launches; 0 until then, the columns' own width.
+  /// The list's width as the person dragged it, kept across launches; 0 until then, the list's usual width.
   @AppStorage("chats.listWidth") private var wanted: Double = 0
   /// The page's whole width, which the list and the conversation share.
   @State private var room: CGFloat = 0
@@ -21,17 +21,16 @@ struct ChatsScreen: View {
     let list = app.page(Place.chats.path!)
     let chat = app.chat.map { app.page("/chats/\($0)") }
     let view: ChatView? = if case .chat(let v)? = chat?.view { v } else { nil }
-    let rows: [ChatRow] = if case .chats(let v)? = list.view { v.rows } else { [] }
     let messages = app.chatsScope == .messages && !MessageSearch.words(app.chatsQuery).isEmpty
-    let listWidth = ChatsSplit.list(room: room, wanted: wanted > 0 ? wanted : ChatsList.widths(rows, app.formats).list)
+    let listWidth = ChatsSplit.list(room: room, wanted: wanted > 0 ? wanted : ChatsSplit.idealList)
     // The list and the conversation share the page's width by arithmetic, not by a split view: the page lies under the
     // sidebar and the inspector, and a split view here counted their hidden widths toward its panes' least widths,
     // forcing the window wider each time the inspector came back.
     HStack(spacing: 0) {
       Group {
-        if messages { MessageSearch(query: app.chatsQuery, handle: handle, width: listWidth) }
+        if messages { MessageSearch(query: app.chatsQuery, handle: handle) }
         else if list.view == nil { PageContent(model: list) }
-        else { ChatsList(model: list, query: app.chatsQuery, handle: handle, width: listWidth) }
+        else { ChatsList(model: list, query: app.chatsQuery, handle: handle) }
       }
       .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: list) }
       .modifier(AskFirst(model: list))

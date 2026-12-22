@@ -55,7 +55,6 @@ struct AccountInspector: View {
           }
           if let form = s.set { Button { sheet = .change(form) } label: { Text(verbatim: form.submit?.label ?? form.title) } }
         }
-        .environment(\.pressesBordered, true)
         SaidLine(model: model, source: entry.id + "/remove")
       }
     }
@@ -203,7 +202,6 @@ private struct ToolSection: View {
             Button { NSWorkspace.shared.open(url) } label: { Label(Lines.macOpenSignIn, systemImage: "arrow.up.forward.square") }
           }
         }
-        .environment(\.pressesBordered, true)
         ForEach(t.controls) { SaidLine(model: model, source: t.id + "/" + $0.id) }
         if let entry = view?.tools?.entries.first(where: { $0.tool == tool }) {
           Text(verbatim: entry.url).foregroundStyle(.secondary).textSelection(.enabled)

@@ -25,32 +25,32 @@ struct ApplyRow: View {
   let form: BoardForm
   let input: Input
   var applies = true
+  /// Custom picked from a value's menu: the field to type it in is open.
+  @State private var custom = false
 
   private var formKey: String { "form:" + form.id }
   private var source: String { formKey + "/" + input.name }
-  private var picks: Bool { [.choice, .segmented, .switch, .checks].contains(input.kind) }
+  private var picks: Bool { [.choice, .segmented, .switch, .checks].contains(input.kind) || (input.kind == .text && !input.suggestions.isEmpty && !custom) }
 
   var body: some View {
     let busy = model.pressing.contains(source)
     let formBusy = model.pressing.contains { $0 == formKey || $0.hasPrefix(formKey + "/") }
     let notice = model.said[source]
     VStack(alignment: .leading, spacing: 4) {
-      LabeledContent {
-        HStack(spacing: 6) {
-          control
-            .labelsHidden()
-            .disabled(formBusy || !app.confirmed)
-          if busy { ProgressView().controlSize(.small) }
-        }
-      } label: {
-        Text(verbatim: input.label).fontWeight(input.differs ? .semibold : nil)
-      }
-      .help(input.tip ?? input.help ?? "")
+      row(busy: busy)
+        .disabled(formBusy || !app.confirmed)
+        .help(input.tip ?? input.help ?? "")
       .contextMenu {
         if input.differs, applies {
           Button { reset() } label: { Text(verbatim: Lines.macResetToDefault) }
             .disabled(formBusy || !app.confirmed)
         }
+      }
+      if custom {
+        // A value of its own, typed under the menu and applied on Return.
+        TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
+          .labelsHidden()
+          .onSubmit { custom = false; send() }
       }
       if let notice, notice.code == .stale {
         Stale(now: boardValue) {
@@ -68,6 +68,64 @@ struct ApplyRow: View {
 
   // MARK: - The control, by the input's kind
 
+  /// The setting's name, bold where a Hub setting differs from its default, with a spinner while it applies.
+  private func label(busy: Bool) -> some View {
+    HStack(spacing: 6) {
+      Text(verbatim: input.label).fontWeight(input.differs ? .semibold : nil)
+      if busy { ProgressView().controlSize(.small) }
+    }
+  }
+
+  /// A choice is the form's own row, its label on the control, as the Mac's settings draw one; any other control
+  /// sits beside the label as the value of the row.
+  @ViewBuilder private func row(busy: Bool) -> some View {
+    switch input.kind {
+    case .switch:
+      Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) { label(busy: busy) }
+        .toggleStyle(.switch)
+    case .choice:
+      Picker(selection: picked) { choices } label: { label(busy: busy) }
+    case .text where !input.suggestions.isEmpty:
+      Picker(selection: suggested) {
+        ForEach(offered, id: \.value) { Text(verbatim: $0.label ?? $0.value).tag($0.value) }
+        Divider()
+        Text(verbatim: Lines.macCustom).tag(Self.customTag)
+      } label: {
+        label(busy: busy)
+      }
+    case .checks:
+      // Each box says its choice beside it, so its label stays shown.
+      LabeledContent { control } label: { label(busy: busy) }
+    default:
+      LabeledContent { control.labelsHidden() } label: { label(busy: busy) }
+    }
+  }
+
+  /// What a value that may be picked or typed offers: the Board's suggestions, the value it holds when it is none of
+  /// them, and, where an empty value follows a default the field shows, that default.
+  private var offered: [Choice] {
+    var list = input.suggestions
+    let now = text.wrappedValue
+    if let shown = input.placeholder, !list.contains(where: { $0.value.isEmpty }) {
+      list.insert(Choice(value: "", label: Lines.macDefaultChoice(value: input.resolved ?? shown)), at: 0)
+    }
+    if !list.contains(where: { $0.value == now }) { list.append(Choice(value: now, label: nil)) }
+    return list
+  }
+
+  /// The tag of Custom, which no value the Board sends can equal.
+  private static let customTag = "\u{0}custom"
+
+  /// A suggestion sent at once; Custom opens the field under the menu instead.
+  private var suggested: Binding<String> {
+    Binding(get: { custom ? Self.customTag : text.wrappedValue }, set: { picked in
+      if picked == Self.customTag { custom = true; return }
+      custom = false
+      text.wrappedValue = picked
+      send()
+    })
+  }
+
   private var values: Binding<[String]> {
     Binding(get: { model.drafts.value(input, in: form) }, set: { model.drafts.set(input, in: form, to: $0) })
   }
@@ -81,48 +139,33 @@ struct ApplyRow: View {
     Binding(get: { text.wrappedValue }, set: { text.wrappedValue = $0; send() })
   }
 
+  /// The control beside the label, for every kind `row` does not draw as a row of its own.
   @ViewBuilder private var control: some View {
     switch input.kind {
-    case .switch:
-      Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) {
-        Text(verbatim: input.label)
-      }
-      .toggleStyle(.switch)
-    case .choice:
-      // As wide as the row leaves it, so a long choice is cut short rather than drawn past the form's edge.
-      Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
-        .pickerStyle(.menu)
     case .segmented:
       Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
         .pickerStyle(.segmented)
         .fixedSize()
-    case .text where !input.suggestions.isEmpty:
-      ComboBox(text: text, suggestions: input.suggestions, placeholder: input.placeholder ?? "", onCommit: send)
-        .frame(minWidth: 140, maxWidth: 240)
     case .number:
       HStack(spacing: 6) {
         field.multilineTextAlignment(.trailing).frame(width: 70)
         if let unit = input.unit { Text(verbatim: unit).foregroundStyle(.secondary) }
       }
     case .checks:
-      VStack(alignment: .trailing, spacing: 2) {
+      VStack(alignment: .leading, spacing: 2) {
         ForEach(input.choices, id: \.value) { choice in
-          // The control's labels are hidden for the row's own, so each box says its choice beside it.
-          HStack(spacing: 6) {
-            Text(verbatim: choice.shown)
-            Toggle(isOn: Binding(get: { values.wrappedValue.contains(choice.value) }, set: { on in
-              let kept = values.wrappedValue.filter { $0 != choice.value }
-              values.wrappedValue = on ? input.choices.map(\.value).filter { kept.contains($0) || $0 == choice.value } : kept
-              send()
-            })) { Text(verbatim: choice.shown) }
-            .toggleStyle(.checkbox)
-          }
+          Toggle(isOn: Binding(get: { values.wrappedValue.contains(choice.value) }, set: { on in
+            let kept = values.wrappedValue.filter { $0 != choice.value }
+            values.wrappedValue = on ? input.choices.map(\.value).filter { kept.contains($0) || $0 == choice.value } : kept
+            send()
+          })) { Text(verbatim: choice.shown) }
+          .toggleStyle(.checkbox)
         }
       }
     case .secret:
       SecureField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
         .onSubmit(send)
-    case .text, .textarea:
+    case .text, .textarea, .switch, .choice:
       field
     case .unsupported:
       Button { app.openInBrowser(model.path) } label: { Label(Lines.macOpenInBrowser, systemImage: "arrow.up.forward.square") }

@@ -13,17 +13,13 @@ struct MessageSearch: View {
   @Environment(AppModel.self) private var app
   let query: String
   let handle: ConversationHandle
-  /// The list's width: the time keeps what it needs, the message takes the rest.
-  let width: CGFloat
   /// The words searched: those typed, once typing pauses.
   @State private var asked: String
   @State private var selection: Set<String> = []
-  @State private var sort = [KeyPathComparator(\SearchHit.at, order: .reverse)]
 
-  init(query: String, handle: ConversationHandle, width: CGFloat) {
+  init(query: String, handle: ConversationHandle) {
     self.query = query
     self.handle = handle
-    self.width = width
     _asked = State(initialValue: Self.words(query))
   }
 
@@ -39,41 +35,35 @@ struct MessageSearch: View {
   var body: some View {
     let model = app.page(Self.path(asked))
     let view: ChatsSearchView? = if case .search(let v)? = model.view { v } else { nil }
-    let hits = (view?.hits ?? []).sorted(using: sort)
-    let time: CGFloat = 60
+    // Newest first, as Mail lists what a search found.
+    let hits = (view?.hits ?? []).sorted { $0.at > $1.at }
     Group {
       if view == nil {
         PageContent(model: model)
       } else {
-        Table(of: SearchHit.self, selection: $selection, sortOrder: $sort) {
-          TableColumn(Lines.macMessage, value: \.chat) { hit in
-            VStack(alignment: .leading, spacing: 2) {
-              HStack(spacing: 6) {
-                Text(verbatim: hit.chat).fontWeight(.medium)
-                Text(verbatim: hit.person).foregroundStyle(.secondary)
-              }
-              Text(verbatim: hit.snippet).foregroundStyle(.secondary).lineLimit(2)
+        List(selection: $selection) {
+          Section {
+            ForEach(hits) { hit in
+          VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline) {
+              Text(verbatim: hit.chat).lineLimit(1)
+              Text(verbatim: hit.person).foregroundStyle(.secondary).lineLimit(1)
+              Spacer(minLength: 6)
+              Text(verbatim: app.formats.listed(hit.at)).monospacedDigit().foregroundStyle(.secondary).help(app.formats.full(hit.at))
             }
-            .help(hit.snippet)
+            Text(verbatim: hit.snippet).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).help(hit.snippet)
           }
-          // The table's frame and the gaps beside its two columns take the rest.
-          .width(max(80, width - time - 49))
-          TableColumn(Lines.macColTime, value: \.at) { hit in
-            Text(verbatim: app.formats.listed(hit.at)).monospacedDigit().foregroundStyle(.secondary).help(app.formats.full(hit.at))
+            }
+          } footer: {
+            // How far the search looked, as the Board says it.
+            if let hint = view?.hint { Text(verbatim: hint) }
           }
-          .width(time)
-        } rows: {
-          ForEach(hits) { TableRow($0) }
         }
-        .collectionTable(selection: selection, copy: { ids in hits.filter { ids.contains($0.id) }.map { [$0.chat, $0.person, app.formats.time($0.at), $0.snippet] } },
-                         primary: { _ in handle.focus() }, empty: view?.empty.map { .none($0, symbol: "magnifyingglass") }) { ids in
+        .listStyle(.inset)
+        .collection(selection: selection, copy: { ids in hits.filter { ids.contains($0.id) }.map { [$0.chat, $0.person, app.formats.time($0.at), $0.snippet] } },
+                    primary: { _ in handle.focus() }, empty: view?.empty.map { .none($0, symbol: "magnifyingglass") }) { ids in
           if ids.count == 1, let hit = hits.first(where: { ids.contains($0.id) }) {
             Button { app.openInBrowser("/messages/\(hit.messageId)") } label: { Text(verbatim: Lines.macOpenInBrowser) }
-          }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-          if let hint = view?.hint {
-            Text(verbatim: hint).font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(6).background(.bar)
           }
         }
       }

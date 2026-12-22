@@ -99,6 +99,9 @@ public struct Choice: Codable, Sendable, Hashable {
   public var label: String?
   /// The app's own question before this choice is sent, as switching to another engine asks (BD54).
   public var confirm: String?
+  public init(value: String, label: String? = nil, confirm: String? = nil) {
+    self.value = value; self.label = label; self.confirm = confirm
+  }
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     value = c.string("value"); label = c.optional("label"); confirm = c.optional("confirm")

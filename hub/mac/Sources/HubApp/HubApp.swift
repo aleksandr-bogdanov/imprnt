@@ -93,6 +93,7 @@ struct HubCommands: Commands {
   let app: AppModel
   @FocusedValue(\.hubInspector) private var inspector
   @FocusedValue(\.hubChat) private var chat
+  @FocusedValue(\.hubChatsSort) private var chatsSort
   @Environment(\.openWindow) private var openWindow
 
   var body: some Commands {
@@ -117,6 +118,15 @@ struct HubCommands: Commands {
         }
       }
       Divider()
+      // The Chats list's sort, where Mail and Notes keep theirs.
+      if let chatsSort {
+        Picker(selection: chatsSort) {
+          ForEach(ChatsSort.allCases) { Text(verbatim: $0.title).tag($0) }
+        } label: {
+          Text(verbatim: Lines.macSortBy)
+        }
+        Divider()
+      }
     }
 
     CommandMenu(Lines.macGoMenu) {

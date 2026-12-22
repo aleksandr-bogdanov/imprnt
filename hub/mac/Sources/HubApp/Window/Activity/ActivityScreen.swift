@@ -253,7 +253,7 @@ private struct WhatCell: View {
     case .row(let row):
       HStack(spacing: 6) {
         if busy { ProgressView().controlSize(.mini) }
-        else if row.running { Image(systemName: "circle.fill").font(.system(size: 7)).foregroundStyle(Color.accentColor) }
+        else if row.running { Image(systemName: StateMark.symbol(.on)).foregroundStyle(StateMark.tint(.on)) }
         // A long line wraps to a second rather than losing its end (MA24).
         Text(verbatim: row.what).lineLimit(2).truncationMode(.tail).fixedSize(horizontal: false, vertical: true)
         if let state = row.state {

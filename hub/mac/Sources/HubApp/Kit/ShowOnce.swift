@@ -104,12 +104,12 @@ struct ShownOnceBody: View {
     if shown.file != nil {
       ReadOnlyText(text: shown.value, monospaced: true).frame(height: 200).border(.separator)
     } else {
-      Text(verbatim: shown.value)
-        .font(.body.monospaced())
-        .textSelection(.enabled)
-        .padding(8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: .rect(cornerRadius: 6))
+      GroupBox {
+        Text(verbatim: shown.value)
+          .font(.body.monospaced())
+          .textSelection(.enabled)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
     }
     if !shown.parts.isEmpty {
       Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 6) {

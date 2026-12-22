@@ -12,11 +12,10 @@ struct StateMark: View {
   let line: String?
 
   var body: some View {
-    HStack(spacing: 5) {
-      Image(systemName: Self.symbol(state))
-        .foregroundStyle(Self.tint(state))
-        .imageScale(.small)
+    Label {
       if let line, !line.isEmpty { Text(verbatim: line).foregroundStyle(.secondary) }
+    } icon: {
+      Image(systemName: Self.symbol(state)).foregroundStyle(Self.tint(state))
     }
   }
 
@@ -81,7 +80,6 @@ struct ControlButton: View {
 /// one (MA14 MA28).
 struct PressButton: View {
   @Environment(AppModel.self) private var app
-  @Environment(\.pressesBordered) private var bordered
   let action: Action
   let model: PageModel
   let source: String
@@ -102,19 +100,10 @@ struct PressButton: View {
     .disabled(busy || action.disabled || !app.confirmed || app.pressing(action))
   }
 
+  /// The main press in the accent colour; every other in the Mac's own style for where it stands.
   @ViewBuilder private func styled(_ button: some View) -> some View {
-    switch action.style {
-    case .primary: button.buttonStyle(.borderedProminent)
-    case .quiet where bordered: button.buttonStyle(.bordered)
-    case .quiet: button.buttonStyle(.borderless)
-    case .danger, .default: button.buttonStyle(.bordered)
-    }
+    if action.style == .primary { button.buttonStyle(.borderedProminent) } else { button }
   }
-}
-
-extension EnvironmentValues {
-  /// A quiet press drawn bordered, as in a row where every press is a small bordered button beside the others.
-  @Entry var pressesBordered = false
 }
 
 /// A press waiting for its yes.
@@ -167,10 +156,10 @@ struct ControlsRow: View {
   var body: some View {
     if !controls.isEmpty {
       VStack(alignment: .leading, spacing: 6) {
-        HStack(spacing: 8) {
-          ForEach(controls) { c in
-            ControlButton(control: c, model: model, source: owner + "/" + c.id)
-          }
+        // Side by side where they fit, as in a narrow inspector they do not; then one under another, never cut.
+        ViewThatFits(in: .horizontal) {
+          HStack { buttons }
+          VStack(alignment: .leading) { buttons }
         }
         if saidBeside {
           ForEach(controls) { c in
@@ -178,6 +167,14 @@ struct ControlsRow: View {
           }
         }
       }
+    }
+  }
+}
+
+extension ControlsRow {
+  private var buttons: some View {
+    ForEach(controls) { c in
+      ControlButton(control: c, model: model, source: owner + "/" + c.id)
     }
   }
 }

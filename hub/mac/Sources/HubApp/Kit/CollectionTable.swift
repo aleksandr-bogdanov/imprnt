@@ -52,9 +52,7 @@ enum TableEmpty {
 }
 
 extension View {
-  /// The table's shared behaviour: inset rows in alternating shades, a context menu over the selection in one order
-  /// (the page's items, then Copy), Return or a double-click for the primary action, Command-C copying the selected
-  /// rows as tab-separated lines, and the empty state.
+  /// A table's shared behaviour, drawn in the Mac's own table style: see `collection`.
   func collectionTable<ID: Hashable, Items: View>(
     selection: Set<ID>,
     copy: @escaping (Set<ID>) -> [[String]],
@@ -62,8 +60,20 @@ extension View {
     empty: TableEmpty? = nil,
     @ViewBuilder menu: @escaping (Set<ID>) -> Items
   ) -> some View {
-    tableStyle(.inset(alternatesRowBackgrounds: true))
-      .contextMenu(forSelectionType: ID.self) { ids in
+    collection(selection: selection, copy: copy, primary: primary, empty: empty, menu: menu)
+  }
+
+  /// The shared behaviour of a table or a list: a context menu over the selection in one order (the page's items, then
+  /// Copy), Return or a double-click for the primary action, Command-C copying the selected rows as tab-separated
+  /// lines, and the empty state.
+  func collection<ID: Hashable, Items: View>(
+    selection: Set<ID>,
+    copy: @escaping (Set<ID>) -> [[String]],
+    primary: @escaping (Set<ID>) -> Void = { _ in },
+    empty: TableEmpty? = nil,
+    @ViewBuilder menu: @escaping (Set<ID>) -> Items
+  ) -> some View {
+    contextMenu(forSelectionType: ID.self) { ids in
         if !ids.isEmpty {
           menu(ids)
           Divider()

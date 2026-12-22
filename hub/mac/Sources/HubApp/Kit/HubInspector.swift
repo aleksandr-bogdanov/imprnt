@@ -70,7 +70,6 @@ private struct InspectorBody<Inner: View>: ViewModifier {
           inner(current)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .inspectorColumnWidth(min: 280, ideal: 340, max: 440)
       }
       .toolbar {
         ToolbarItem {
@@ -98,10 +97,7 @@ extension View {
 /// The inspector with nothing selected, as the Mac's own inspectors say it.
 struct NoSelection: View {
   var body: some View {
-    Text(verbatim: Lines.macNoSelection)
-      .font(.title3)
-      .foregroundStyle(.secondary)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+    ContentUnavailableView { Text(verbatim: Lines.macNoSelection) }
   }
 }
 

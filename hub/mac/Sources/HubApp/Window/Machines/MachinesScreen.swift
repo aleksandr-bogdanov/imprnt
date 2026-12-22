@@ -134,7 +134,7 @@ struct MachinesScreen: View {
   }
 }
 
-/// The machines asking to join, above the table while any waits, each with Let it join and Refuse.
+/// The machines asking to join, in a box above the table while any waits, each with Let it join and Refuse.
 private struct Joins: View {
   @Environment(AppModel.self) private var app
   let title: String
@@ -142,8 +142,7 @@ private struct Joins: View {
   let model: PageModel
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      Heading(title: title, count: joins.count).font(.headline)
+    GroupBox {
       ForEach(joins) { j in
         HStack(spacing: 8) {
           Text(verbatim: j.machine).fontWeight(.medium)
@@ -152,16 +151,14 @@ private struct Joins: View {
           if let form = j.form, let yes = model.drafts.submit(form) { PressButton(action: yes, model: model, source: j.id + "/yes") }
           if let remove = j.remove { PressButton(action: remove, model: model, source: j.id + "/remove") }
         }
-        .environment(\.pressesBordered, true)
         .help(j.title)
         SaidLine(model: model, source: j.id + "/yes")
         SaidLine(model: model, source: j.id + "/remove")
       }
+    } label: {
+      Heading(title: title, count: joins.count)
     }
-    .padding(.horizontal, 16)
-    .padding(.vertical, 10)
-    .background(.background.secondary)
-    .overlay(alignment: .bottom) { Divider() }
+    .padding()
   }
 }
 

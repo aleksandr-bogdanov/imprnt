@@ -7,7 +7,9 @@ import CoreGraphics
 // and the inspector, which the page lies under, into the window's least width.
 
 public enum ChatsSplit {
-  /// The least the list gives way to: a name of about ten letters, a state's mark and a time.
+  /// The list's width until it is dragged: a name of about twenty letters with its symbol, and a time beside it.
+  public static let idealList: CGFloat = 300
+  /// The least the list gives way to: a name of about fifteen letters and a time.
   public static let leastList: CGFloat = 220
   /// The most the list is dragged to.
   public static let mostList: CGFloat = 640
@@ -23,22 +25,5 @@ public enum ChatsSplit {
   /// The width a drag of the divider by `by` points asks for, from the list's width shown when the drag began.
   public static func dragged(from shown: CGFloat, by: CGFloat) -> CGFloat {
     min(max(shown + by, leastList), mostList)
-  }
-
-  /// What the table's frame and the gaps beside its three columns take of the list's width.
-  public static let tableEdges: CGFloat = 66
-
-  /// The Chat, State and Last message columns in a list `list` points wide, for the widths their words need. Where
-  /// the list is narrower than they need, the name gives way first, to about eight letters, then a state's words, down
-  /// to its mark, then the Last message header, down to its times; only then the name again.
-  public static let mark: CGFloat = 18
-  public static func columns(list: CGFloat, state wantedState: CGFloat, last wantedLast: CGFloat, times: CGFloat)
-    -> (name: CGFloat, state: CGFloat, last: CGFloat) {
-    let room = list - tableEdges
-    let shortName: CGFloat = 110
-    if room - wantedState - wantedLast >= shortName { return (room - wantedState - wantedLast, wantedState, wantedLast) }
-    if room - shortName - wantedLast >= mark { return (shortName, room - shortName - wantedLast, wantedLast) }
-    let last = max(times, room - shortName - mark)
-    return (max(60, room - mark - last), mark, last)
   }
 }
