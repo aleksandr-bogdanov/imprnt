@@ -194,6 +194,7 @@ export const CHAT_LINES = {
   chatRenameRefused: board("{chat} is not renamed: Discord refused ({said})."),
   chatGeneralNamed: board("{chat} is a General, whose name never changes."),
   chatRenameTelegram: board("{chat} is on Telegram, where the Hub renames no chat."),
+  chatRenameSame: board("{chat} is called that already."),
   chatRenameNoName: board("A chat needs a name with a letter or a number, so {chat} is not renamed."),
   chatRenameGone: board("The channel of {chat} was deleted in Discord. Reconnect it first."),
   chatNotOpen: board("{chat} is not open."),

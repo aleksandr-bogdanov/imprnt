@@ -297,6 +297,7 @@ test("[BD72][CH63] a chat's page renames it at once with no question, as a renam
   expect(await until(h, () => read(h, recipes.place).includes("There is already a chat called garden, so car is now called garden 2."))).toBe(true);
   // A name of only emoji, or an agent's number, is refused on the page in CH63's words, and nothing is asked.
   expect((await b.post(`/chats/${recipes.id}/rename`, { name: "🍲" })).text).toContain("A chat needs a name with a letter or a number, so garden 2 is not renamed.");
+  expect((await b.post(`/chats/${recipes.id}/rename`, { name: "garden 2" })).text).toContain("garden 2 is called that already.");
   expect((await b.post(`/chats/${recipes.id}/rename`, { name: "#7" })).text).toContain("#7 is how a message names an agent by its number, so no chat can be called that; pick another name");
   expect(await h.sql`select kind from requests where state = 'open'`).toEqual([]);
   expect(channel.name).toBe("garden 2");

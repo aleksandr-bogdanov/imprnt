@@ -352,6 +352,7 @@ export function renameRefusal(chat: ChatRow, wanted: string): Line | null {
   const barred = renameBarred(chat);
   if (barred) return barred;
   if (!nameKey(wanted)) return line("chatRenameNoName", { chat: chat.name });
+  if (wanted.trim() === chat.name) return line("chatRenameSame", { chat: chat.name });
   if (AGENT_ID.test(nameKey(wanted))) return line("chatNameIsAgentId", { chat: wanted });
   return null;
 }
