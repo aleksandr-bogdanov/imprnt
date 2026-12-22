@@ -334,8 +334,9 @@ test("[BD69][BD70] beside its lines, the API carries the values behind them, for
   const presets = recipes.change.inputs.find((i) => i.id === "preset")!;
   expect(presets.choices!.filter((c) => c.confirm).length).toBeGreaterThan(0);
   expect(presets.choices!.every((c) => !c.confirm || c.confirm === line("chatEngineSwitchConfirm"))).toBe(true);
-  expect(recipes.compaction.inputs[0]).toMatchObject({ tip: line("chatCompactionTip") });
-  expect(recipes.compaction.inputs[0]!.resolved).toBeTruthy();
+  // The chat picks its preset and nothing of it: no model, effort or compaction of its own (EN03 BD54).
+  expect(recipes.change.inputs.map((i) => i.id)).toEqual(["preset"]);
+  expect("compaction" in recipes).toBe(false);
   expect(recipes.harvest.limit).toMatchObject({ apply: true, inputs: [{ kind: "number", min: 1 }] });
   const slow = recipes.slowest.items[0]!;
   expect(slow.tookSeconds).toBeGreaterThan(0);
@@ -463,10 +464,7 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(chat(await d.post(`/chats/${ids.tax}/pause`)).head.map((c) => c.id)).toContain("resume");
   expect(chat(await d.post(`/chats/${ids.tax}/resume`)).notice!.code).toBe("done");
   expect((await one<{ paused: boolean }>(sql`select paused from chats where id = ${ids.tax}`)).paused).toBe(false);
-  expect(chat(await d.post(`/chats/${ids.tax}/compaction`, { compaction: ["share 80"] })).compaction.inputs[0]!.value).toEqual(["share 80"]);
-  const refused = chat(await d.post(`/chats/${ids.tax}/compaction`, { compaction: ["sometimes"] }));
-  expect(refused.notice).toMatchObject({ code: "invalid", stays: true, field: "compaction" });
-  expect(refused.compaction.inputs[0]!.value).toEqual(["sometimes"]);
+  expect((await d.post(`/chats/${ids.tax}/compaction`, { compaction: ["share 80"] })).status).toBe(404);
   expect(chat(await d.post(`/chats/${ids.tax}/kept`, { kept: ["kept"] })).agent!.form.inputs[0]!.value).toEqual(["kept"]);
   expect(chat(await d.post(`/chats/${ids.tax}/progress`, { whileWorking: ["reaction"], afterAnswer: [""], detail: [""] })).progress.inputs[0]!.value).toEqual(["reaction"]);
   expect((await one<{ while_working: string; kept: boolean }>(sql`select while_working, kept from chats where id = ${ids.tax}`))).toMatchObject({ while_working: "reaction", kept: true });
@@ -857,6 +855,14 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
     const r = await fetch(`${d.base}/engine-install`, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "sec-fetch-site": "same-origin" }, body: new URLSearchParams({ machine: "mac", engine: "claude-code", answer: "preview" }).toString() });
     return r.text();
   })(), { ...asked, add: undefined });
+  // Each card carries its compaction under More, who made it and when, and Remove; the household default's press is refused (EN04 EN27 EN34).
+  const codex = agents.presets.find((p) => p.engine === "codex")!;
+  expect(codex).toMatchObject({ compaction: "share 80", madeAt: "2026-11-02T09:00:00.000Z" });
+  expect(codex.madeBy).toBeGreaterThan(0);
+  expect(codex.usedBy!.lines.map((l) => l.id)).toEqual(expect.arrayContaining(["made-by", "made"]));
+  expect(agents.presets.every((p) => p.more.includes("compaction") && !!p.remove.control)).toBe(true);
+  const ours = agents.presets.find((p) => p.household.is)!;
+  expect(page(await d.post(ours.remove.control!.path, ours.remove.control!.fields)).notice).toMatchObject({ code: "invalid", said: line("removeDefault") });
   // Save on a card with another effort lands on the preset's new ID, and its chats follow it (EN04).
   const other = claude.form.inputs.find((i) => i.name === "effort")!.choices!.find((c) => c.value !== claude.effort)!.value;
   const saved = page(await d.post("/presets/edit", fields(claude.form, { effort: [other] }))) as AgentsView;

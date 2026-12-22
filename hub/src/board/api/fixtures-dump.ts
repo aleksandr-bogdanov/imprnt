@@ -79,7 +79,7 @@ try {
   await keep("press-error-too-large", await fetch(`${base}/api/v1/seen`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { key: ["x".repeat(1_100_000)] } }) }));
   await keep("press-status-done", await post("/seen", { key: [lost] }));
   await keep("press-chat-done", await post(`/chats/${await chatId("Lisbon trip")}/resume`));
-  await keep("press-chat-invalid", await post(`/chats/${recipes}/compaction`, { compaction: ["sometimes"] }));
+  await keep("press-chat-invalid", await post(`/chats/${recipes}/rename`, { name: ["🍲"] }));
   await keep("press-machines-stale", await post("/machines/slots-use", { machine: [t.machine], fits: ["4"], version: ["an-older-version"], from: ["status"] }));
   await keep("press-machines-done", await post("/machines/remove-pending", { machine: [join0.machine], request: [join0.request_id] }));
   const retry = (await sql`select attempt from backup_work where machine = 'mac' and attempt is not null` as { attempt: string }[])[0]!;

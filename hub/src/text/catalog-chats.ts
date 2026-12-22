@@ -299,7 +299,6 @@ export const CHAT_LINES = {
   chatServers: board("Tool servers its engine starts with"),
   chatCost: board("Cost, {period}"),
   chatChangeHeading: board("Change its preset"),
-  chatModelsOffered: board("Models its preset offers: {models}. The change applies from the chat's next reply, and a change of engine first saves the talk and writes a handover."),
   chatCompactionDefault: board("Empty follows the household's: {value}."),
   chatActionsHeading: board("Without the chat's agent"),
   chatHistoryHeading: board("History, newest first"),

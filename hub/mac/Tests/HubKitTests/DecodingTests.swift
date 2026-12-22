@@ -105,7 +105,8 @@ import Testing
     #expect(v.overview?.facts.contains { $0.id == "cost" && $0.amount != nil } == true)
     #expect(v.overview?.permissions.isEmpty == false && v.overview?.personId != 0)
     #expect(v.change?.apply == true && v.change?.inputs.first { $0.name == "preset" }?.choices.contains { $0.confirm != nil } == true)
-    #expect(v.compaction?.inputs.first?.resolved != nil && v.compaction?.inputs.first?.tip != nil)
+    // The agent is the preset alone: no model, effort or compaction of the chat's own (EN03).
+    #expect(v.change?.inputs.map(\.name) == ["preset"])
     #expect(v.rename?.submit?.path == "/chats/\(v.chat)/rename" && v.rename?.inputs.first?.value == [v.name])
     guard case .chat(let gone) = try Fixtures.page("chat-gone") else { Issue.record("not a chat"); return }
     #expect(gone.rename == nil)
@@ -118,7 +119,7 @@ import Testing
     guard case .chat(let v) = try Fixtures.page(name) else { Issue.record("not a chat"); return }
     #expect(v.base.path == "/chats/\(v.chat)")
     #expect(!v.state.line.isEmpty)
-    #expect(v.setup != nil && v.change != nil && v.compaction != nil && v.progress != nil)
+    #expect(v.setup != nil && v.change != nil && v.progress != nil)
     #expect(v.history?.messages.allSatisfy { $0.id == "msg:\($0.message)" } == true)
     #expect(v.forms.allSatisfy { $0.submit != nil })
   }
@@ -181,7 +182,10 @@ import Testing
     #expect(v.base.path == "/settings/agents" && !v.presets.isEmpty && v.add?.combos.count == 4)
     #expect(v.add?.combos.allSatisfy { $0.form?.submit?.path == "/presets/add" && !$0.efforts.isEmpty } == true)
     let preset = try #require(v.presets.first { $0.household?.is == true })
-    #expect(preset.form?.submit?.path == "/presets/edit" && preset.remove?.control == nil && !preset.remove!.line.isEmpty)
+    #expect(preset.form?.submit?.path == "/presets/edit" && preset.remove?.control?.confirm != nil && !preset.remove!.line.isEmpty)
+    // Compaction is under More, and a preset a chat asked for says who made it (EN34).
+    #expect(v.presets.allSatisfy { $0.more.contains("compaction") && $0.form?.inputs.contains { $0.name == "compaction" } == true })
+    #expect(v.presets.contains { $0.usedBy?.lines.contains { $0.id == "made-by" } == true })
     #expect(preset.efforts(for: preset.model) != nil && preset.usedBy?.lines.isEmpty == false)
     #expect(v.presets.contains { $0.household?.is == false && $0.household?.ask != nil && $0.remove?.control?.confirm != nil })
     guard case .agents(let done) = try Fixtures.page("press-agents-done") else { Issue.record("not agents"); return }

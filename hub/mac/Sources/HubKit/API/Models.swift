@@ -666,8 +666,8 @@ public struct ChatView: Decodable, Sendable, Hashable {
   public var rename: BoardForm?
   public var progress: BoardForm?
   public var setup: Setup?
+  /// Its preset, the chat's only agent choice (EN03 BD54).
   public var change: BoardForm?
-  public var compaction: BoardForm?
   public var harvest: Harvest?
   public var tools: BoardLink?
   public var downloads: [Item]
@@ -694,11 +694,11 @@ public struct ChatView: Decodable, Sendable, Hashable {
     state = try c.decode(ChatRow.StateWords.self, forKey: AnyKey("state"))
     head = c.list("head"); headAbout = c.optional("headAbout"); needs = c.list("needs")
     agent = c.optional("agent"); rename = c.optional("rename"); progress = c.optional("progress"); setup = c.optional("setup")
-    change = c.optional("change"); compaction = c.optional("compaction"); harvest = c.optional("harvest"); tools = c.optional("tools")
+    change = c.optional("change"); harvest = c.optional("harvest"); tools = c.optional("tools")
     downloads = c.list("downloads"); history = c.optional("history"); slowest = c.optional("slowest")
   }
   /// The chat's forms, in the order the inspector shows them.
-  public var forms: [BoardForm] { [rename, agent?.form, change, compaction, harvest?.form, harvest?.limit, progress].compactMap { $0 } }
+  public var forms: [BoardForm] { [rename, agent?.form, change, harvest?.form, harvest?.limit, progress].compactMap { $0 } }
 }
 
 /// A worker, a council, or a job with no worker yet, on Workers (WK15 WK16): its state as a fixed name, worded by

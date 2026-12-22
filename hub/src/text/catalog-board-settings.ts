@@ -51,7 +51,6 @@ export const BOARD_SETTINGS_LINES = {
   keptKept: board("Keep running"),
 
   // Agent presets and people.
-  personModelSetup: board("{model} (the preset's own)"),
   personMachineMain: board("The main machine"),
   personQuietNone: board("No quiet hours"),
   personLimitsAbout: board("How long before a chat's status card says why a reply is late"),

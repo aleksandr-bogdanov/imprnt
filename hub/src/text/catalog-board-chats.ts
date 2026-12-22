@@ -30,14 +30,12 @@ export const BOARD_CHATS_LINES = {
   chatViewTookSeconds: board("{n} s"),
   chatViewTookMinutes: board("{n} min"),
   chatViewSettingsHeading: board("Status in the chat"),
-  chatViewCompactionPick: board("Pick or type a value"),
   chatPausedNotice: board("{chat} is paused. New messages wait until it is resumed."),
   chatResumedNotice: board("{chat} is running again."),
   // The list: what needs a person besides a gone channel, and what a row says when it has nothing to show.
   stateCutOff: board("Cut off"),
   chatsLastNone: board("none yet"),
   chatsRunsOnModel: board("model {model}"),
-  chatsRunsOnEffort: board("thinks {effort}"),
   chatsRunsOnMachine: board("on {machine}"),
   // A chat's page: the index under its name, and its history folded past the newest messages.
   chatTocSetup: board("Preset"),
@@ -80,11 +78,9 @@ export const BOARD_CHATS_LINES = {
   chatAfterAnswerAbout: board("What happens to the status card once the answer is in: it stays whole, shrinks to one line, or goes."),
   chatDetailAbout: board("How much of each step the status card shows, from nothing to everything."),
   // Its own compaction.
-  chatCompactionAbout: board("When the Hub shortens this chat's memory by itself. Empty uses the household's choice ({value}). off never does; share 80 when 80 percent of the context size is used; size 200000 at that many tokens; quiet 60 after an hour without messages."),
   chatCompactionNever: board("Never"),
   chatCompactionShare: board("At 80 percent of the context"),
   chatCompactionQuiet: board("After an hour idle"),
-  chatCompactionSaved: board("Compaction for {chat} saved."),
   // Slowest answers: the day once, then the times.
   chatSlowTimesDay: board("{day}: came {received}, picked up {acked}, started work {started}, answered {answered}, sent {delivered}"),
   // What a program asks before a press, and the short tooltip it shows for each of a chat's choices (BD62).

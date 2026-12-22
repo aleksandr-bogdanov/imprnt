@@ -407,7 +407,6 @@ const LINES = {
   noneSet: board("None"),
   peopleHeading: board("Each person's default"),
   personDefault: board("Preset for new chats"),
-  personModel: board("Model"),
   personMachine: board("Machine"),
   personHousehold: board("Household default"),
   personQuietName: board("Quiet hours"),

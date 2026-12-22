@@ -113,7 +113,10 @@ export function parseCompaction(text: string): { value: Compaction } | { reason:
   return { reason: line("badCompaction") };
 }
 
-export const compactionText = (c: Compaction): string => c.mode === "off" ? "off" : c.mode === "share" ? `share ${c.percent}` : c.mode === "size" ? `size ${c.tokens}` : `quiet ${c.minutes}`;
+/** A compaction in the words it is typed as. A declaration, so the settings' table can name it while this module and theirs load each other. */
+export function compactionText(c: Compaction): string {
+  return c.mode === "off" ? "off" : c.mode === "share" ? `share ${c.percent}` : c.mode === "size" ? `size ${c.tokens}` : `quiet ${c.minutes}`;
+}
 
 /** The compaction a preset holds, as its words, or none: it follows the household's (CH49). */
 export function compactionOfPreset(p: Pick<Preset, "compaction">): Compaction | null {

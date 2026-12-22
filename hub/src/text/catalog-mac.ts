@@ -157,7 +157,6 @@ export const MAC_LINES = {
   macSectionAgent: board("Agent"),
   macSectionVault: board("Vault"),
   macSectionStatusInChat: board("Status in chat"),
-  macCompactBy: board("Compact by itself"),
   macHarvestLimit: board("Harvest limit"),
   macTook: board("Took"),
   macMessage: board("Message"),

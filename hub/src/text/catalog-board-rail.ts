@@ -179,7 +179,6 @@ export const BOARD_RAIL_LINES = {
   personSetupGone: board("New chats: none. The preset set for {person} was removed"),
   personNoHousehold: board("New chats: none. Choose a household default, or a preset for {person}"),
   personSetFor: board("Set for {person}"),
-  personSetForModel: board("Set for {person}, model {model}"),
   personFollows: board("Follows the household default"),
   personActionHousehold: board("Use household default"),
   appDiscord: board("Discord"),

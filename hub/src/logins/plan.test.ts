@@ -358,7 +358,7 @@ test("[EN32] each person sets one fallback setup on the Board's Settings page, o
   const page = await b.get(`/settings/people/${id}`);
   expect(page.text).toContain("When Mara Lind's plan is used up Wait for it to reset");
   const version = page.html.match(/name="version" value="([^"]+)"/)![1]!;
-  await b.post("/presets/person", { version, person: String(id), preset: "", model: "", machine: "", fallback: presetId(KEYED) });
+  await b.post("/presets/person", { version, person: String(id), preset: "", machine: "", fallback: presetId(KEYED) });
   expect(readSettings(h.t.home.settings).agents.people[String(id)]).toEqual({ fallback: presetId(KEYED) });
 }, SLOW);
 

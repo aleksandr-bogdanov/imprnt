@@ -45,7 +45,7 @@ export const D = {
 
 const CLAUDE: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", models: ["opus", "sonnet"] };
 const OPENCODE: Preset = { engine: "opencode", model: "deepseek/deepseek-v4.1-flash", provider: "openrouter", effort: "default", pays: "key", key: "openrouter", description: "Everyday helper (OpenRouter, pay as you go)" };
-const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan" };
+const CODEX: Preset = { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "plan", compaction: "share 80", madeAt: "2026-11-02T09:00:00.000Z" };
 const PROVIDER: Record<string, string> = { "claude-code": "claude-code", codex: "codex", opencode: "key:openrouter" };
 /** Dollars per million tokens, input and output, as the turns below are priced. */
 const RATE: Record<string, [number, number]> = { "claude-code": [5, 25], codex: [1.25, 10], opencode: [0.05, 0.48] };
@@ -98,7 +98,8 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
   const settings = JSON.parse(await Bun.file(t.home.settings).text());
   writeFileSync(t.home.settings, JSON.stringify({
     ...settings, timeZone: "Europe/Berlin",
-    presets: [CLAUDE, OPENCODE, CODEX], household: presetId(CLAUDE),
+    // The Codex preset is one a chat of Sam's asked for as a copy (EN34).
+    presets: [CLAUDE, OPENCODE, { ...CODEX, madeBy: String(sam) }], household: presetId(CLAUDE),
     people: {
       [String(sam)]: {
         plugins: [
@@ -126,9 +127,10 @@ export async function seed(t: TestHome, sql: SQL, discord: FakeDiscord, telegram
   // ---- Chats: Generals and named chats on both platforms, in every state ----
   const chat = async (owner: number, platform: "discord" | "telegram", name: string, p: Preset | null, o: { general?: boolean; place?: string; state?: string; paused?: boolean; machine?: string; ago?: number; folder?: string; runs?: Preset } = {}) => {
     const place = o.place ?? (platform === "discord" ? discord.channel(name, 0, o.folder ?? chatsFolder.id).id : String(-1_000_000_000 - Math.floor(Math.random() * 1e8)));
-    const rows = await sql`insert into chats (person, platform, place, server, name, name_key, general, machine, added_at, state, paused, preset, model, engine, effort)
+    // A chat runs its preset whole: it has no model or effort of its own (EN03).
+    const rows = await sql`insert into chats (person, platform, place, server, name, name_key, general, machine, added_at, state, paused, preset, engine)
       values (${owner}, ${platform}, ${place}, ${platform === "discord" ? discord.guild.id : null}, ${name}, ${nameKey(name)}, ${o.general ?? false}, ${o.machine ?? t.machine},
-              ${at(o.ago ?? 30 * DAY)}, ${o.state ?? "open"}, ${o.paused ?? false}, ${p ? presetId(p) : null}, ${p?.model ?? null}, ${p?.engine ?? null}, ${p?.effort ?? null}) returning id, name` as { id: number; name: string }[];
+              ${at(o.ago ?? 30 * DAY)}, ${o.state ?? "open"}, ${o.paused ?? false}, ${p ? presetId(p) : null}, ${p?.engine ?? null}) returning id, name` as { id: number; name: string }[];
     return { id: Number(rows[0]!.id), name: rows[0]!.name, person: owner, preset: p ?? o.runs ?? CLAUDE, platform };
   };
   // A General follows its person's setup: the household's for Sam, OpenCode for Robin.

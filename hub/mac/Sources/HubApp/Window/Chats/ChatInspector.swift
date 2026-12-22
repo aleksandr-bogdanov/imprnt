@@ -105,7 +105,8 @@ private struct ChatOverview: View {
 // MARK: - Settings
 
 /// Every choice applies when changed, a typed value on Return (P3). The Board's forms are regrouped by what they are
-/// about; a form the Board leaves out, as Between messages for an archived chat, leaves its row out.
+/// about; a form the Board leaves out, as Between messages for an archived chat, leaves its row out. The agent is the
+/// preset alone, whole: the chat has no model, effort or compaction of its own (EN03); the chat's own settings follow.
 private struct ChatSettings: View {
   let model: PageModel
   let view: ChatView
@@ -116,18 +117,13 @@ private struct ChatSettings: View {
         Section {
           rows(change)
         } header: {
-          Text(verbatim: Lines.macColModel)
+          Text(verbatim: Lines.macSectionAgent)
         } footer: {
           if let pending = view.pending { Text(markdown: pending).foregroundStyle(.secondary) }
         }
       }
-      if view.agent?.form != nil || view.compaction != nil {
-        Section {
-          if let kept = view.agent?.form { rows(kept) }
-          if let compaction = view.compaction { rows(compaction, label: Lines.macCompactBy) }
-        } header: {
-          Text(verbatim: Lines.macSectionAgent)
-        }
+      if let kept = view.agent?.form {
+        Section { rows(kept) }
       }
       if let harvest = view.harvest {
         Section {

@@ -132,7 +132,6 @@ public enum Lines {
   public static let macSectionAgent = "Agent"
   public static let macSectionVault = "Vault"
   public static let macSectionStatusInChat = "Status in chat"
-  public static let macCompactBy = "Compact by itself"
   public static let macHarvestLimit = "Harvest limit"
   public static let macTook = "Took"
   public static let macMessage = "Message"

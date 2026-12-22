@@ -208,7 +208,7 @@ test("[X19][BD35][SL01] a missing executable with a fresh runner never says Star
   expect(page.text).not.toContain("Agent Starting");
 }, SLOW);
 
-test("[BD46][BD56] rejected thresholds and model stay visible after their form or option disappears", async () => {
+test("[BD46][BD56] rejected thresholds and setup names stay visible after their form or option disappears", async () => {
   const { h, mara } = await household({ start: false });
   const b = await testBoard(h.t);
   let version = readSettings(h.t.home.settings).version;
@@ -222,9 +222,6 @@ test("[BD46][BD56] rejected thresholds and model stay visible after their form o
   for (const value of ["61", "73", "89"]) expect(refused.text).toContain(`You typed: ${value}`);
   const current = await b.post("/settings/current", { "draft-action": "/presets/lines", ...Object.fromEntries(Object.entries(typed).map(([k, v]) => [`draft-${k}`, v])) });
   for (const value of ["61", "73", "89"]) expect(current.text).toContain(`You typed: ${value}`);
-  const missing = await b.post("/presets/person", { version: read.version, person: String(mara.id), model: 'lost-model <draft> $&', preset: "" });
-  // With no setup of the person's own there is no model list, so the typed model shows as typed.
-  expect(missing.text).toContain("lost-model <draft> $&");
   const removedChoice = await b.post("/presets/household", { version: read.version, preset, [`setup-label-${preset}`]: "Spare setup" });
   expect(removedChoice.text).toContain("Spare setup");
   expect(removedChoice.text).not.toContain(preset);

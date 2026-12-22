@@ -15,7 +15,7 @@ import { connect } from "../store/postgres.ts";
 import { doneAll, testHome, type TestHome } from "../test-home.ts";
 import {
   DEFAULT_AGENTS, DEFAULT_PRESET, DEFAULT_MODEL, DEFAULT_PRICE, modelFor, modelsOf, presetFor, presetId, presetName, presetNamedBy, presetProblem as problem,
-  agentsFromFile, setHouseholdMachine, setLogin, setPerson, type Agents, type Preset,
+  addPreset, agentsFromFile, copyOf, editPreset, presetsFitting, removePreset, setHouseholdMachine, setLogin, setPerson, type Agents, type Preset,
 } from "./presets.ts";
 
 /** The reason a person reads, as plain text. */
@@ -137,8 +137,8 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   expect((await press("/presets/add", { engine: "codex", model: "gpt-5.5", provider: "openai", effort: "medium", pays: "key", key: "openai-tokens" })).text).toContain("Added Codex gpt-5.5");
   expect((await press("/presets/add", OPUS_FORM)).text).toContain("Added Opus on your Claude plan");
   // Mara (you) on Opus; Dr Rossi on the per-token Codex setup, with a machine.
-  expect((await press("/presets/person", { person: mara, preset: presetId(OPUS), model: "", machine: "" })).text).toContain("Saved");
-  expect((await press("/presets/person", { person: rossi, preset: presetId(CODEX_KEY), model: "", machine: "studio" })).text).toContain("Saved");
+  expect((await press("/presets/person", { person: mara, preset: presetId(OPUS), machine: "" })).text).toContain("Saved");
+  expect((await press("/presets/person", { person: rossi, preset: presetId(CODEX_KEY), machine: "studio" })).text).toContain("Saved");
   // Kept by the person's id: the settings hold only what is set for them.
   const a = readSettings(t.home.settings).agents;
   expect(Object.keys(a.people).sort()).toEqual([mara, rossi].sort());
@@ -147,8 +147,8 @@ test("[EN07][EN08] set another person's default to a per-token setup on the Boar
   // Someone with no default of their own gets the household's, never another person's.
   expect(presetFor(a, "999")?.id).toBe(presetId(DEFAULT_PRESET));
   // Only one of the household's people has a default of their own.
-  expect((await press("/presets/person", { person: "999", preset: presetId(OPUS), model: "", machine: "" })).status).toBe(404);
-  expect((await press("/presets/person", { person: mara, preset: "", model: "", machine: "" })).text).toContain("Saved");
+  expect((await press("/presets/person", { person: "999", preset: presetId(OPUS), machine: "" })).status).toBe(404);
+  expect((await press("/presets/person", { person: mara, preset: "", machine: "" })).text).toContain("Saved");
   expect(presetFor(readSettings(t.home.settings).agents, mara)?.id).toBe(presetId(DEFAULT_PRESET));
   // With no household default either, a person with none of their own gets nothing, while Dr Rossi keeps his.
   expect((await press("/presets/household", { preset: "" })).text).toContain("Saved");
@@ -612,7 +612,7 @@ test("[EN24] a chat names a preset in plain words, by its description or a model
   expect<unknown>(presetNamedBy(a, "gemini")).toEqual({ refused: "gemini names no agent preset. The household has: Opus on your Claude plan, Codex gpt-5.5, OpenCode anthropic/sonnet, Claude Code sonnet." });
 });
 
-test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, and the preset ID stays", () => {
+test("[EN26][EN07] a Claude Code preset may offer a list of models for workers and seats, and the preset ID stays; a person's default is the preset whole, its own model", () => {
   const offering: Preset = { ...OPUS, models: ["sonnet", "haiku"] };
   expect(presetProblem(offering)).toBeNull();
   expect(modelsOf(offering)).toEqual(["opus", "sonnet", "haiku"]);
@@ -620,20 +620,62 @@ test("[EN26] a Claude Code preset may offer a list of models; a chat picks one, 
   expect(modelFor(offering, "gpt-5.5")).toBeNull();
   expect(presetId(offering)).toBe(presetId(OPUS));
   expect(presetProblem({ ...CODEX_KEY, models: ["gpt-5.5-mini"] })).toBe("only a Claude Code preset can let chats switch models");
-  // A person's default model is one their preset offers.
-  const a: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, offering] };
-  const picked = setPerson(a, "Mara Lind", { preset: presetId(offering), model: "haiku" });
+  // A person's default names a preset and nothing of it: a model an older Hub kept beside it is dropped as it is saved.
+  const a: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, offering], people: { "Mara Lind": { preset: presetId(offering), model: "haiku" } } };
+  expect(presetFor(a, "Mara Lind")).toEqual({ id: presetId(OPUS), preset: offering, model: "opus", machine: null });
+  const picked = setPerson(a, "Mara Lind", { preset: presetId(offering) });
   if (!("agents" in picked)) throw new Error(picked.refused);
-  expect(presetFor(picked.agents, "Mara Lind")).toEqual({ id: presetId(OPUS), preset: offering, model: "haiku", machine: null });
-  expect<unknown>(setPerson(a, "Mara Lind", { preset: presetId(offering), model: "gpt-5.5" })).toEqual({ refused: "Not saved: gpt-5.5 is not one of the models Opus on your Claude plan offers." });
+  expect(picked.agents.people["Mara Lind"]).toEqual({ preset: presetId(OPUS) });
 });
 
-test("[EN27] the household default is not removed; another preset goes in one press, and the people and chats on it move to the household default", async () => {
-  const { t, press } = await board();
+test("[EN03][EN04][EN34] a preset holds its compaction: one of its own enters its ID and none keeps the five's; a copy is named after its preset and the difference, and the presets that fit keep its compaction and room first", () => {
+  // A preset that follows the household's compaction keeps the ID it always had.
+  expect(presetId({ ...OPUS, room: 300_000, madeAt: "2026-12-01T00:00:00.000Z", madeBy: "7" } as Preset)).toBe(presetId(OPUS));
+  const share: Preset = { ...OPUS, compaction: "share 80" };
+  expect(presetProblem(share)).toBeNull();
+  expect(presetId(share)).not.toBe(presetId(OPUS));
+  expect(presetId({ ...OPUS, compaction: "off" })).not.toBe(presetId(share));
+  // Kept in its normal words, so one compaction is one ID; a value that does not parse is refused.
+  expect(presetProblem({ ...OPUS, compaction: "SHARE  80" })).not.toBeNull();
+  expect(presetProblem({ ...OPUS, compaction: "sometimes" })).not.toBeNull();
+  expect(presetProblem({ ...OPUS, madeAt: "yesterday" })).not.toBeNull();
+  // A copy keeps everything but the difference, which names it; the time and person it records are its maker's.
+  const plain: Preset = { engine: "claude-code", model: "opus", provider: "anthropic", effort: "medium", pays: "plan", room: 300_000, madeBy: "3", madeAt: "2026-01-01T00:00:00.000Z" };
+  expect(copyOf(plain, { effort: "high" })).toEqual({ engine: "claude-code", model: "opus", provider: "anthropic", effort: "high", pays: "plan", room: 300_000, description: "Claude Code opus (high effort)" });
+  expect(copyOf(OPUS, { model: "sonnet", effort: "max", compaction: "share 80" }).description).toBe("Opus on your Claude plan (sonnet, max effort, compaction share 80)");
+  expect(copyOf(plain, { effort: "medium", model: "opus" })).toBe(plain);
+  // The presets that fit: same engine, provider, payer and key, with the model and effort asked; same compaction and room first.
+  const high = copyOf(plain, { effort: "high" });
+  const highShare: Preset = { ...high, compaction: "share 80", description: "High, compacting early" };
+  const highRoom: Preset = { ...high, room: 300_000, description: "High, same room" };
+  const a: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, plain, highShare, highRoom, { ...high, engine: "codex", provider: "openai", model: "opus", description: "Codex" }] };
+  expect(presetsFitting(a, plain, { model: "opus", effort: "high" }).map(presetName)).toEqual(["High, same room", "High, compacting early"]);
+  expect(presetsFitting(a, plain, { model: "opus", effort: "max" })).toEqual([]);
+  // The Board sets and clears a preset's compaction on its card; another one gives it another ID.
+  const b: Agents = { ...DEFAULT_AGENTS(), presets: [DEFAULT_PRESET, OPUS] };
+  const set = editPreset(b, presetId(OPUS), { description: "Opus on your Claude plan", room: "", compaction: " Share 80 " });
+  if (!("agents" in set)) throw new Error(set.refused);
+  expect(set.agents.presets[1]).toMatchObject({ compaction: "share 80" });
+  const back = editPreset(set.agents, presetId(share), { description: "Opus on your Claude plan", room: "", compaction: "" });
+  if (!("agents" in back)) throw new Error(back.refused);
+  expect(back.agents.presets[1]!.compaction).toBeUndefined();
+  expect(editPreset(b, presetId(OPUS), { description: "x", room: "", compaction: "sometimes" })).toHaveProperty("refused");
+  // A preset added is stamped with when it was made.
+  const added = addPreset(b, CODEX_KEY, new Date("2026-12-22T10:00:00.000Z"));
+  if (!("agents" in added)) throw new Error(added.refused);
+  expect(added.agents.presets.at(-1)!.madeAt).toBe("2026-12-22T10:00:00.000Z");
+});
+
+test("[EN27] Remove is on every card, and the household default's is refused; another preset goes in one press, and the people and chats on it move to the household default", async () => {
+  const { t, b, press } = await board();
   const { "Dr Rossi": rossi } = await addPeople(t, "Dr Rossi");
   await press("/presets/add", OPUS_FORM);
-  await press("/presets/person", { person: rossi!, preset: presetId(OPUS), model: "", machine: "" });
-  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain(`Not removed: the household default still use OpenCode ${DEFAULT_MODEL}. Move them to another preset first`);
+  await press("/presets/person", { person: rossi!, preset: presetId(OPUS), machine: "" });
+  // Remove is on every card, the household default's too, whose press says what comes first.
+  const cards = (await b.get("/settings/agents")).html;
+  expect(cards.match(/action="\/presets\/remove"/g)?.length).toBe(2);
+  expect((await press("/presets/remove", { preset: presetId(DEFAULT_PRESET) })).text).toContain("To remove this one, make another preset the household default first");
+  expect(removePreset(readSettings(t.home.settings).agents, presetId(DEFAULT_PRESET))).toEqual({ refused: line("removeDefault") });
   expect((await press("/presets/remove", { preset: presetId(OPUS) })).text).toContain("Removed Opus on your Claude plan");
   const a = readSettings(t.home.settings).agents;
   expect(a.presets.map(presetId)).toEqual([presetId(DEFAULT_PRESET)]);
