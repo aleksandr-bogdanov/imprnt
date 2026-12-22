@@ -106,6 +106,9 @@ import Testing
     #expect(v.overview?.permissions.isEmpty == false && v.overview?.personId != 0)
     #expect(v.change?.apply == true && v.change?.inputs.first { $0.name == "preset" }?.choices.contains { $0.confirm != nil } == true)
     #expect(v.compaction?.inputs.first?.resolved != nil && v.compaction?.inputs.first?.tip != nil)
+    #expect(v.rename?.submit?.path == "/chats/\(v.chat)/rename" && v.rename?.inputs.first?.value == [v.name])
+    guard case .chat(let gone) = try Fixtures.page("chat-gone") else { Issue.record("not a chat"); return }
+    #expect(gone.rename == nil)
     let slow = v.slowest!.items.first!
     #expect(slow.message != nil && slow.tookSeconds != nil && slow.stamps?.came != nil)
   }

@@ -1,8 +1,8 @@
 import HubKit
 import SwiftUI
 
-// The selected chat's inspector (MA24): Overview, the facts that are no choice; Settings, each applied as it is
-// changed (P3); Timing, the slowest answers as a table with the selected one's steps under it.
+// The selected chat's inspector (MA24): Overview, its name and the facts that are no choice; Settings, each applied as
+// it is changed (P3); Timing, the slowest answers as a table with the selected one's steps under it.
 
 struct ChatInspector: View {
   static let tabs = [
@@ -19,7 +19,7 @@ struct ChatInspector: View {
     switch tab {
     case "settings": ChatSettings(model: model, view: view)
     case "timing": ChatTiming(model: model, slowest: view.slowest)
-    default: ChatOverview(view: view)
+    default: ChatOverview(model: model, view: view)
     }
   }
 }
@@ -28,12 +28,17 @@ struct ChatInspector: View {
 
 private struct ChatOverview: View {
   @Environment(AppModel.self) private var app
+  let model: PageModel
   let view: ChatView
   @State private var rulesOpen = false
 
   var body: some View {
     let overview = view.overview
     Form {
+      // Its name, renamed on Return, where the Board offers Rename (BD72).
+      if let rename = view.rename, let input = rename.inputs.first {
+        Section { ApplyRow(model: model, form: rename, input: input) }
+      }
       FactsSection(facts: (overview?.facts ?? []).map(fact))
       if let overview, !overview.permissions.isEmpty || !overview.servers.isEmpty || overview.tools != nil {
         Section {

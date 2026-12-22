@@ -6,7 +6,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 
 - The **Board** is the Hub's web page. It opens in a browser over **Tailscale**, with **no password**. `BD01` `BD03` [`X30`](000-everywhere.md)
 - After the install, the Board, the chats and the **Mac app** are **the only controls** of the Hub. The Mac app reads and presses through the Board's **API**, which runs the same reads and press handlers as the pages, so the two never disagree ([`MA`](223-mac-app.md)). `BD61` `BD62`
-- Some Board buttons work **without the chat's agent**: **stop** a worker or a council, **cancel** a move, **change a chat's setup**, **stop or restart a chat**. [`X16`](000-everywhere.md) `BD52` `BD53` `BD54` `BD55` `BD59`
+- Some Board buttons work **without the chat's agent**: **stop** a worker or a council, **cancel** a move, **change a chat's setup**, **rename a chat**, **stop or restart a chat**. [`X16`](000-everywhere.md) `BD52` `BD53` `BD54` `BD72` `BD55` `BD59`
 - **Status** answers 2 questions: what needs action **now** (warnings), and how the **providers and machines** do over time. `BD15`
 - A **warning** stays until its cause is gone. Nothing clears itself. `BD23`
 - **Chats** lists every chat. Each chat has its **own page** with its setup, history and **cost**. `BD26` `BD35` `BD58`
@@ -147,6 +147,7 @@ These buttons need **no answer from the chat's agent**. They work while the chat
 - A worker on the **Workers** page has a **Stop** button. The worker stops as if its chat stopped it, what it already did stays, and the chat gets one line: [`WK33`](209-workers.md). An unsuccessful Stop says that Stop was not sent; it makes no claim that other work has ended. ✅ `BD52`
 - A council on the **Workers** page has a **Stop** button. The council stops as if the person said stop, the answers stay, and the chat gets one line: [`CO38`](210-councils.md). ✅ `BD53`
 - A chat's page **changes its setup**: preset, engine and model. The change applies from the chat's next reply, as a change asked in the chat does ([`EN15`](207-engines-and-presets.md)), so a chat whose plan ran out can move to another provider ([`LG`](208-logins-and-usage.md)). A change of **engine** runs the same handover steps as a compact ([`CH46`](204-chats.md)). ✅ `BD54`
+- A chat's page has a **Rename** press beside a field holding the chat's name. It renames the chat by the rules of a rename in words, through the same steps ([`CH63`](204-chats.md)): at once and with no question; an archived chat stays archived; a name another chat uses gets the next free number. The main machine carries it out, as it carries out Reopen. The press shows only where a rename can apply: a Discord chat, open or archived, that is no General and whose channel was not deleted. A General, a Telegram chat and a chat whose channel is deleted get no Rename. A name of only emoji or nothing, or one shaped like an agent number, is refused on the page in the words of `CH63`, and nothing changes. A rename taken answers that it was asked, and the chat itself then says the name it got, or Discord's refusal, once ([`CH63`](204-chats.md)). The Mac app has it in the chat's Overview ([`MA24`](223-mac-app.md)). ✅ `BD72`
 - A moving chat's page shows the **move** with a **Cancel** button, for as long as the move can still be cancelled ([`MV32`](220-move-a-chat.md) [`MV34`](220-move-a-chat.md)). A cancel there is the same as a cancel asked in words. ⚠️ `BD55`
 - A chat's page has **Stop** and **Restart**, for emergencies. **Stop** stops the chat's running turn, as the status card's Stop does ([`PC30`](202-progress.md)). **Restart** restarts the chat's engine, as a stall restart does ([`SR05`](215-self-repair.md)). Either way the cut-off turn **never carries on by itself** ([`CT06`](206-cut-off-turn.md)). On **Chats**, a chat whose turn runs has the same **Stop** in its row. ✅ `BD59`
 
@@ -203,6 +204,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A worker ✅ | button **Stop** | `BD52` |
 | A council ✅ | button **Stop** | `BD53` |
 | A setup changed on the Board ✅ | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `BD54` [`EN15`](207-engines-and-presets.md) |
+| A chat's page, where a rename can apply ✅ | Name · button **Rename** | `BD72` |
+| Rename pressed ✅ | Asked: {chat} does it now, and says so in the chat. | `BD72` |
+| Rename refused ✅ | the refusal lines of [`CH63`](204-chats.md), such as "A chat needs a name with a letter or a number, so {chat} is not renamed." | `BD72` [`CH63`](204-chats.md) |
 | A move ⚠️ | button **Cancel**, while the move can be cancelled | `BD55` |
 | A move cancelled on the Board ⚠️ | the line of a cancelled move ([`MV32`](220-move-a-chat.md)) | `BD55` |
 | Older reaches the end of the database | Older history moved to the backups on {date}. | `BD57` |
@@ -238,6 +242,7 @@ The build turns each of these into an automated test.
 - Start a council, use up the chat's plan, and press **Stop** on the council: no seat runs any more, and the answers so far are kept.
 - Use up a chat's plan, then pick another preset on its page: the next message gets an answer from the new setup, and the chat's agent was never asked.
 - Change a chat's engine on its page: the chat writes a handover that names what the harvest saved, and the next reply comes from a fresh conversation on the new engine.
+- Rename a chat on its page to the name another chat uses: its Discord channel takes that name with the next free number, the chat says so once, and a General's page offers no Rename.
 - Start a move whose vault sync is on hold, and press **Cancel** on the move: the chat stays on its old machine and answers the messages that waited.
 - Open Settings on two phones, save on one, then save on the other: it is refused and offers **Show current values**. Press it: the saved settings show, and the text typed on the second phone is next to them.
 - Let older history move to the backups, then press **Older** until it ends: the last line names the date history moved to the backups.
@@ -266,5 +271,6 @@ The build turns each of these into an automated test.
 - How the Board looks: the header art, Back and swipe back, toasts, a press redrawing only its part, Older loading in place, old addresses sending on, Status's empty lines and card layout, no number-setting button, the Chats columns, filters and sorting, the provider link, tooltips, pills, the Pause button, the size of the Hub's own lines and the name "Settings (global default)" → left to the design, not rules, `BD05` `BD07` `BD09` `BD11` `BD12` `BD13` `BD19` `BD20` `BD22` `BD27` `BD28` `BD30` `BD34` `BD39` `BD42` `BD48` (29 Nov)
 - Add a person asks for a Discord account, a Telegram account or both → one chat app account, `BD49` [`IH26`](200-install-hub.md) (3 Dec)
 - The Board and the chats the only controls, the browser the only way to see a page → the Mac app too, through the Board's API, `BD61` [`X16`](000-everywhere.md) (19 Dec)
+- A chat renamed only in words or in Discord → also with **Rename** on its page, `BD72` [`CH63`](204-chats.md) (22 Dec)
 
 </details>

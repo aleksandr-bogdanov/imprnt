@@ -6543,6 +6543,12 @@
     "unit": "H5",
     "test": "auto"
   },
+  "BD72": {
+    "page": "218-the-board.md",
+    "heading": "What works without the chat's agent?",
+    "unit": "H5",
+    "test": "auto"
+  },
   "SE01": {
     "page": "219-secrets.md",
     "heading": "What is a secret, and where is it held?",

@@ -38,7 +38,7 @@ const GETS = [/^\/$/, /^\/chats$/, /^\/chats\/search$/, /^\/chats\/\d+$/, /^\/wo
 const POSTS = [
   /^\/(check|sync|seen|fix)$/, /^\/grafana\/(new-version|docker)$/, /^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/, /^\/backup\/(setup|yandex|yandex-done|now|recovery|retry|ticks|settings|restore)$/,
   /^\/secrets\/(set|show|remove)$/, /^\/presets\/(login|person|harvest|councils|tool)$/, /^\/people\/(add|name|quiet)$/, /^\/plugins\/(save|switch)$/, /^\/tools\/(login|change|cancel|key)$/,
-  /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/(login|cancel|code)$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
+  /^\/councils\/\d+\/(stop|finish)$/, /^\/workers\/\d+\/stop$/, /^\/providers\/[a-z0-9._-]+\/(login|cancel|code)$/i, /^\/jobs\/\d+\/stop$/, /^\/chats\/\d+\/(reopen|rename|compact|reconnect|pause|resume|restart|stop|compaction|setup|kept|progress|harvest|harvest-limit|harvest-again)$/,
   /^\/settings$/, /^\/presets\/(edit|remove|household|machine|add)$/, /^\/engine-install$/,
 ];
 

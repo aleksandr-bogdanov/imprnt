@@ -146,6 +146,29 @@
         }
       ]
     },
+    "rename": {
+      "id": "name",
+      "title": "Name",
+      "inputs": [
+        {
+          "id": "name",
+          "name": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": [
+            "Bike repair"
+          ]
+        }
+      ],
+      "submit": {
+        "id": "rename",
+        "type": "press",
+        "label": "Rename",
+        "path": "/chats/9/rename",
+        "fields": {},
+        "style": "default"
+      }
+    },
     "setup": {
       "title": "Preset, as the chat really runs it",
       "facts": [

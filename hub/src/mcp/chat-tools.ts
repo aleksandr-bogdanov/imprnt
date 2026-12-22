@@ -1,10 +1,10 @@
 import type { SQL } from "bun";
 import { ask, correct, QUIET, QuestionRefused, type KindDeps, type QuestionRow } from "../chat/questions.ts";
-import { chatOf, request, type RequestKind } from "../chat/lifecycle.ts";
+import { chatOf, renameRefusal, request, type RequestKind } from "../chat/lifecycle.ts";
 import { timeOn } from "../daily.ts";
 import { thisMachine } from "../machines/joined.ts";
 import { turnIn } from "../chat/asker.ts";
-import { AGENT_ID, nameKey } from "../chat/names.ts";
+import { nameKey } from "../chat/names.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { activeSetup, type Asked } from "../chat/setup.ts";
 import "../chat/asks.ts";
@@ -109,12 +109,8 @@ export async function chatTool(ctx: McpContext | undefined, name: string, args: 
         return await asked("reopen");
       case "chat_rename": {
         const wanted = typeof args.name === "string" ? args.name.trim() : "";
-        if (chat.platform !== "discord") return text(line("chatRenameTelegram", { chat: chat.name }), true);
-        if (chat.general) return text(line("chatGeneralNamed", { chat: chat.name }), true);
-        if (chat.gone_at) return text(line("chatRenameGone", { chat: chat.name }), true);
-        if (chat.state !== "open" && chat.state !== "archived") return text(line("chatNotOpen", { chat: chat.name }), true);
-        if (!nameKey(wanted)) return text(line("chatRenameNoName", { chat: chat.name }), true);
-        if (AGENT_ID.test(nameKey(wanted))) return text(line("chatNameIsAgentId", { chat: wanted }), true);
+        const refused = renameRefusal(chat, wanted);
+        if (refused) return text(refused, true);
         return await asked("rename", { name: wanted });
       }
       case "chat_compact":

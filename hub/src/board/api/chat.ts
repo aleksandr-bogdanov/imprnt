@@ -11,10 +11,11 @@ import { time, type Page } from "../html.ts";
 import { CHAT_CHOICE_ABOUT, CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
 import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
 import { keptRunning } from "../../chat/turns.ts";
+import { renameBarred } from "../../chat/lifecycle.ts";
 import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
 import type { ChatView, Control, Fact, Form, Input, Item, Message } from "./types.ts";
 
-// A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 BD69 BD70 CH49 CH53 CT20 PC20 SL01): its state, the
+// A chat's page as data (BD29 BD35 to BD41 BD54 BD55 BD57 BD59 BD69 BD70 BD72 CH49 CH53 CT20 PC20 SL01): its state, the
 // presses that need no agent, its setup and the forms that change it, its history and slowest answers, from the data
 // the page draws, and the values behind them a program formats itself.
 
@@ -202,6 +203,14 @@ function changeOf(page: Page, a: Agents, d: ChatPageData): Form {
   };
 }
 
+/** Its name with Rename, only where a rename can apply (BD72 CH63). */
+function renameOf(page: Page, d: ChatPageData): Form | undefined {
+  const c = d.chat;
+  if (renameBarred(c)) return undefined;
+  return { id: "name", title: ln(page, "chatNameLabel"), inputs: [{ id: "name", name: "name", label: ln(page, "chatNameLabel"), kind: "text", value: [c.name] }],
+    submit: press("rename", ln(page, "buttonRename"), `/chats/${c.id}/rename`) };
+}
+
 /** Its own compaction, or the household's when empty; its usual values offered by what they do, a refused one kept as typed (CH49). */
 function compactionOf(page: Page, s: Settings, d: ChatPageData): Form {
   const c = d.chat;
@@ -288,6 +297,7 @@ export function chatView(i: ChatInput): ChatView {
   const setup = setupOf(page, i.agents, d, lists);
   const tools = i.tools ? link("tools", ln(page, "toolsHeading"), `/settings/people/${c.person}#tools`, false) : undefined;
   const asked = d.pending ? resolveChange(i.agents, c, d.pending) : null;
+  const rename = renameOf(page, d);
   return {
     type: "chat", path: `/chats/${c.id}`, title: c.name, zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
     ...(i.notice !== undefined ? { notice: noticeOf(i.notice, stays, d.compactionTyped !== undefined ? "compaction" : undefined) } : {}),
@@ -295,6 +305,7 @@ export function chatView(i: ChatInput): ChatView {
     state: stateOf(page, d), ...headOf(page, d), needs: needsOf(page, d),
     ...(agent ? { agent } : {}),
     progress: progressOf(page, d, i.settings),
+    ...(rename ? { rename } : {}),
     setup, toolbar: toolbarOf(page, d), overview: overviewOf(setup, agentFact(page, d), lists, tools, Number(c.person)),
     ...(asked && !("refused" in asked) ? { pending: ln(page, "chatChangePending", { parts: asked.parts }) } : {}),
     change: changeOf(page, i.agents, d),

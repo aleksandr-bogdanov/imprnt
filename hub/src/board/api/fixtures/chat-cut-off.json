@@ -205,6 +205,29 @@
         }
       ]
     },
+    "rename": {
+      "id": "name",
+      "title": "Name",
+      "inputs": [
+        {
+          "id": "name",
+          "name": "name",
+          "label": "Name",
+          "kind": "text",
+          "value": [
+            "Garden plans"
+          ]
+        }
+      ],
+      "submit": {
+        "id": "rename",
+        "type": "press",
+        "label": "Rename",
+        "path": "/chats/6/rename",
+        "fields": {},
+        "style": "default"
+      }
+    },
     "setup": {
       "title": "Preset, as the chat really runs it",
       "facts": [

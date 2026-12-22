@@ -406,6 +406,12 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect(chat(await d.post(`/chats/${ids.tax}/compact`)).notice!.said).toBe(line("boardAsked", { chat: "Tax return 2026" }));
   expect(chat(await d.post(`/chats/${ids.piano}/reconnect`)).notice!.said).toBe(line("boardAsked", { chat: "Piano practice" }));
   expect((await sql`select kind from requests where chat = any(${sql.array([ids.bike, ids.tax, ids.piano], "int4")}) order by kind` as { kind: string }[]).map((r) => r.kind)).toEqual(["compact", "reconnect", "reopen"]);
+  // Rename runs a rename in words' checks: a refused name is invalid and asks nothing; a Telegram chat offers none (BD72 CH63).
+  const refusedName = chat(await d.post(`/chats/${ids.recipes}/rename`, { name: ["🍲"] }));
+  expect(refusedName.notice).toMatchObject({ code: "invalid", said: line("chatRenameNoName", { chat: "Recipes" }) });
+  expect(chat(await d.post(`/chats/${ids.recipes}/rename`, { name: ["Soups"] })).notice).toMatchObject({ code: "done", said: line("boardAsked", { chat: "Recipes" }) });
+  expect((await sql`select args from requests where chat = ${ids.recipes} and kind = 'rename' and state = 'open'` as { args: { name: string } }[]).map((r) => r.args.name)).toEqual(["Soups"]);
+  expect(chat(await d.get(`/chats/${ids.tax}`)).rename).toBeUndefined();
   expect(chat(await d.post(`/chats/${ids.tax}/pause`)).head.map((c) => c.id)).toContain("resume");
   expect(chat(await d.post(`/chats/${ids.tax}/resume`)).notice!.code).toBe("done");
   expect((await one<{ paused: boolean }>(sql`select paused from chats where id = ${ids.tax}`)).paused).toBe(false);

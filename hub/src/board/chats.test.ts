@@ -276,6 +276,48 @@ test("[CH53] when a person's General channel is gone too, the Board offers Recon
   expect(await until(h, () => read(h, general.place).some((l) => l.startsWith("The channel of Recipes was deleted in Discord.")))).toBe(true);
 }, SLOW);
 
+test("[BD72][CH63] a chat's page renames it at once with no question, as a rename in words does: a used name gets the next free number, a refused name changes nothing, and a General, a Telegram chat and a deleted channel get no Rename", async () => {
+  const { h, mara } = await household({ telegram: true });
+  const recipes = await h.chat(mara.id, "discord", "Recipes");
+  await h.chat(mara.id, "discord", "Garden");
+  const family = await h.chat(mara.id, "telegram", "Family");
+  const channel = h.discord.channels.get(recipes.place)!;
+  const b = await testBoard(h.t);
+  expect((await b.get(`/chats/${recipes.id}`)).html).toContain(`action="/chats/${recipes.id}/rename#name"`);
+  const asked = await b.post(`/chats/${recipes.id}/rename`, { name: "car" });
+  expect(asked.text).toContain("Asked: Recipes does it now, and says so in the chat.");
+  expect(await until(h, async () => (await chatNamed(h, "car"))?.id === recipes.id)).toBe(true);
+  expect(channel.name).toBe("car");
+  expect(await until(h, () => read(h, recipes.place).includes("Recipes is now called car."))).toBe(true);
+  expect(await h.sql`select * from questions`).toEqual([]);
+  // A name another chat uses gets the next free number, said once in the chat.
+  await b.post(`/chats/${recipes.id}/rename`, { name: "garden" });
+  expect(await until(h, async () => (await chatNamed(h, "garden 2"))?.id === recipes.id)).toBe(true);
+  expect(channel.name).toBe("garden 2");
+  expect(await until(h, () => read(h, recipes.place).includes("There is already a chat called garden, so car is now called garden 2."))).toBe(true);
+  // A name of only emoji, or an agent's number, is refused on the page in CH63's words, and nothing is asked.
+  expect((await b.post(`/chats/${recipes.id}/rename`, { name: "🍲" })).text).toContain("A chat needs a name with a letter or a number, so garden 2 is not renamed.");
+  expect((await b.post(`/chats/${recipes.id}/rename`, { name: "#7" })).text).toContain("#7 is how a message names an agent by its number, so no chat can be called that; pick another name");
+  expect(await h.sql`select kind from requests where state = 'open'`).toEqual([]);
+  expect(channel.name).toBe("garden 2");
+  // A General and a Telegram chat get no Rename, and a press sent anyway is refused.
+  expect((await b.get(`/chats/${mara.discord!.id}`)).html).not.toContain("/rename");
+  expect((await b.get(`/chats/${family.id}`)).html).not.toContain("/rename");
+  expect((await b.post(`/chats/${mara.discord!.id}/rename`, { name: "home" })).text).toContain("General is a General, whose name never changes.");
+  expect((await b.post(`/chats/${family.id}/rename`, { name: "home" })).text).toContain("Family is on Telegram, where the Hub renames no chat.");
+  // An archived chat keeps Rename and stays archived; a deleted channel loses it.
+  await request(h.sql, { chat: recipes.id, kind: "archive", at: h.t.clock.now() });
+  expect(await until(h, async () => (await chatNamed(h, "garden 2"))!.state === "archived")).toBe(true);
+  await b.post(`/chats/${recipes.id}/rename`, { name: "soups" });
+  expect(await until(h, async () => (await chatNamed(h, "soups"))?.id === recipes.id)).toBe(true);
+  expect((await chatNamed(h, "soups"))!.state).toBe("archived");
+  expect(await until(h, () => read(h, recipes.place).includes("garden 2 is now called soups."))).toBe(true);
+  expect(channel.parent_id).toBe(h.folders!.archive);
+  h.discord.removeChannel(recipes.place);
+  expect(await until(h, async () => !!(await chatNamed(h, "soups"))!.gone_at, 40)).toBe(true);
+  expect((await b.get(`/chats/${recipes.id}`)).html).not.toContain("/rename");
+}, SLOW);
+
 test("[CH41] Compact on a chat's Board page compacts it, offering the harvest first when talk is not in the vault", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");

@@ -276,6 +276,8 @@ export const CHAT_LINES = {
   buttonResume: board("Resume"),
   buttonCancel: board("Cancel"),
   buttonRestart: board("Restart"),
+  buttonRename: board("Rename"),
+  chatNameLabel: board("Name"),
   chatSetupHeading: board("Preset, as the chat really runs it"),
   chatMachine: board("Machine"),
   chatEngine: board("Preset"),

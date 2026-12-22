@@ -336,8 +336,30 @@ async function renamed(d: LifeDeps, discord: Discord, chat: ChatRow, name: strin
 }
 
 /**
- * A rename asked in words (CH63), done at once in the chat's own server: the reply names the name it got, with the next
- * free number when another chat uses the one asked, and a refusal for good is said there once, the chat keeping its name.
+ * Why a chat takes no rename at all, in CH63's words, or null when it can be renamed. A rename in words and the Board's
+ * Rename both ask this, and the Board offers its press only where it is null (BD72).
+ */
+export function renameBarred(chat: ChatRow): Line | null {
+  if (chat.platform !== "discord") return line("chatRenameTelegram", { chat: chat.name });
+  if (chat.general) return line("chatGeneralNamed", { chat: chat.name });
+  if (chat.gone_at) return line("chatRenameGone", { chat: chat.name });
+  if (chat.state !== "open" && chat.state !== "archived") return line("chatNotOpen", { chat: chat.name });
+  return null;
+}
+
+/** Why a chat is not renamed to the name asked, the chat first and then the name, or null when the rename is asked (CH63 BD72). */
+export function renameRefusal(chat: ChatRow, wanted: string): Line | null {
+  const barred = renameBarred(chat);
+  if (barred) return barred;
+  if (!nameKey(wanted)) return line("chatRenameNoName", { chat: chat.name });
+  if (AGENT_ID.test(nameKey(wanted))) return line("chatNameIsAgentId", { chat: wanted });
+  return null;
+}
+
+/**
+ * A rename asked in words or on the Board (CH63 BD72), done at once in the chat's own server: the reply names the name
+ * it got, with the next free number when another chat uses the one asked, and a refusal for good is said there once,
+ * the chat keeping its name. A rename from the Board has no chat it was asked in, so its reply goes to the chat itself.
  */
 async function renameAsked(d: LifeDeps, r: RequestRow): Promise<void> {
   const at = d.clock.now();

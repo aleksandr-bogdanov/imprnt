@@ -1191,7 +1191,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       if (!result) return missing();
       return await chatView(Number(result.chat), line(result.stopped ? "jobStopSent" : "jobStopNotSent"));
     }
-    const act = path.match(/^\/chats\/(\d+)\/(reopen|compact|reconnect|pause|resume|restart|compaction|setup|kept|harvest|harvest-limit|harvest-again)$/);
+    const act = path.match(/^\/chats\/(\d+)\/(reopen|rename|compact|reconnect|pause|resume|restart|compaction|setup|kept|harvest|harvest-limit|harvest-again)$/);
     if (act) {
       const said = await read((q) => chatAction(q, home, Number(act[1]), act[2]!, form, clock.now()));
       if (said === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(Number(act[1]), line("storeUnreadable"));

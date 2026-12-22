@@ -1,7 +1,7 @@
 import { effectiveSetup } from "../logins/state.ts";
 import type { SQL } from "bun";
 import { runnerHealth } from "../machine.ts";
-import { chooseSetup, request } from "../chat/lifecycle.ts";
+import { chooseSetup, renameBarred, renameRefusal, request } from "../chat/lifecycle.ts";
 import { ENGINE_JOBS, stopFromBoard } from "../chat/jobs.ts";
 import { compactionText, parseCompaction, readSettings, type Settings } from "../settings/settings.ts";
 import { engineName, resolveChange, setupEffortUnlisted, setupOf, type Asked } from "../chat/setup.ts";
@@ -15,7 +15,7 @@ import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { ChatRow, HarvestMode } from "../chat/posts.ts";
 import { keptRunning } from "../chat/turns.ts";
 import { chatWaits } from "../slots/slots.ts";
-import { card, dot, esc, fold, kv, lab, layout, t, time, type Page } from "./html.ts";
+import { card, dot, esc, field, fold, kv, lab, layout, t, time, type Page } from "./html.ts";
 import { when } from "../logins/state.ts";
 import { heldMessages, isAgentMessage, speakerOf } from "../messages/messages.ts";
 import { talkText } from "../chat/harvest.ts";
@@ -479,6 +479,10 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
   ];
   const perms = lists.permissions.length ? fold(t(page, "chatViewPermissions", { n: lists.permissions.length }), `<ul class="chat-rules">${lists.permissions.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`) : "";
   const servers = lists.servers.length ? fold(t(page, "chatServers"), `<ul class="chat-pills">${lists.servers.map((p) => `<li>${esc(p)}</li>`).join("")}</ul>`) : "";
+  // Its name with Rename, only where a rename can apply, carried out as a rename in words is (BD72 CH63).
+  const rename = renameBarred(c) ? "" : card(`<form method="post" action="/chats/${c.id}/rename#name">` +
+    field(`name-${c.id}`, t(page, "chatNameLabel"), `<div class="row"><input id="name-${c.id}" class="short" name="name" value="${esc(c.name)}" autocomplete="off" spellcheck="false"><button type="submit">${t(page, "buttonRename")}</button></div>`) +
+    `</form>`, "chat-name", "name");
   const facts = card(`<h2>${t(page, "chatSetupHeading")}</h2>` + kv(rows) + (perms || servers ? `<div class="chat-lists">${perms}${servers}</div>` : ""), "chat-facts", "setup");
   // A change of setup, model or effort, which applies from the chat's next reply (BD54 EN15). The effort it runs on
   // stays as it is when an unchanged form is saved (EN15); the efforts its engine listed for the model are suggestions,
@@ -519,7 +523,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
-  return needs + CHAT_NEEDS + facts + CHAT_SLOT + change + compaction + harvest + CHAT_TOOLS;
+  return needs + CHAT_NEEDS + rename + facts + CHAT_SLOT + change + compaction + harvest + CHAT_TOOLS;
 }
 
 /**
@@ -632,6 +636,13 @@ export async function chatPress(sql: SQL, home: Home, id: number, what: string, 
       if (chat.state !== "open") return line("chatNotOpen", { chat: chat.name });
       await request(sql, { chat: chat.id, kind: "compact", person: chat.person, args: { by: "board" }, at: now });
       return line("boardAsked", { chat: chat.name });
+    case "rename": {
+      // The checks and the steps of a rename in words; the main machine carries it out, and the chat says how it went (BD72 CH63).
+      const refused = renameRefusal(chat, text("name"));
+      if (refused) return refused;
+      await request(sql, { chat: chat.id, kind: "rename", person: chat.person, args: { name: text("name") }, at: now });
+      return line("boardAsked", { chat: chat.name });
+    }
     case "reconnect":
       if (!chat.gone_at) return line("chatNotGone", { chat: chat.name });
       await request(sql, { chat: chat.id, kind: "reconnect", person: chat.person, at: now });

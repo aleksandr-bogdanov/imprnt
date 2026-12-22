@@ -224,6 +224,8 @@ export interface ChatView extends ViewBase {
   /** Channel gone and Reconnect, cut-off turns, out of touch, the archived note, moves with Cancel. */
   needs: Item[];
   agent?: { form: Form; now: string; presses: Control[]; about?: string };
+  /** Its name with Rename, only where a rename can apply: a Discord chat, open or archived, no General, its channel there (BD72). */
+  rename?: Form;
   progress: Form;
   setup: { title: string; facts: Fact[]; permissions?: { label: string; list: string[] }; servers?: { label: string; list: string[] } };
   change: Form;
