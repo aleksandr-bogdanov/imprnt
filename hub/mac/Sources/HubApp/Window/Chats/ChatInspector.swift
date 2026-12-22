@@ -181,7 +181,7 @@ private struct ChatSettings: View {
     if let resolved = i.resolved, let now = i.choices.first(where: { $0.value == resolved })?.shown {
       i.choices = i.choices.map { c in
         var c = c
-        if c.value.isEmpty || c.value == "default" { c.label = Lines.macDefaultChoice(value: now) }
+        if c.value.isEmpty || c.value == "default" { c.label = Lines.macHouseholdDefaultChoice(value: now) }
         return c
       }
     }

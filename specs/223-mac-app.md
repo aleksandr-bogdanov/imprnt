@@ -137,7 +137,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | Chats' filter, and a match | Chats · Messages; the Board's words for an empty search | `MA24` |
 | A chat's inspector | Overview · Settings · Timing | `MA24` |
 | A chat's Overview | Name · Agent · Machine · Platform · Engine · Provider · Last answer · Cost, {period} · Permissions, {n} rules · Tool servers · Tool logins | `MA24` |
-| A chat's Settings | Model · Agent · Vault · Status in chat; Default ({value}) for a choice that follows the household | `MA24` |
+| A chat's Settings | Model · Agent · Vault · Status in chat; Household default ({value}) for a choice that follows the household | `MA24` |
 | A chat's Timing | Took · Message · Day; Came · Picked up · Started · Answered · Sent · Meanwhile, or Nothing said | `MA24` |
 | A chat's conversation | **Show older messages** · **Copy Message** · **Copy Conversation** · No messages yet | `MA24` `MA27` |
 | An attachment the Board did not send | Could not open {name}: the Board did not send it. | `MA30` |

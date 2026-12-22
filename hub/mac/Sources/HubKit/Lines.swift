@@ -127,6 +127,7 @@ public enum Lines {
   public static let macToolLogins = "Tool accounts"
   public static let macCostAtApi = "Estimated API cost"
   public static func macDefaultChoice(value: String) -> String { "Default (\(value))" }
+  public static func macHouseholdDefaultChoice(value: String) -> String { "Household default (\(value))" }
   public static let macCustom = "Custom"
   public static let macSortBy = "Sort By"
   public static let macSectionAgent = "Agent"

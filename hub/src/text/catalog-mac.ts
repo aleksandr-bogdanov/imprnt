@@ -152,6 +152,8 @@ export const MAC_LINES = {
   macToolLogins: board("Tool accounts"),
   macCostAtApi: board("Estimated API cost"),
   macDefaultChoice: board("Default ({value})"),
+  // A chat's choice that follows the household, naming what the household picks: a chat may differ by its own default, as a General does.
+  macHouseholdDefaultChoice: board("Household default ({value})"),
   macCustom: board("Custom"),
   macSortBy: board("Sort By"),
   macSectionAgent: board("Agent"),
