@@ -119,7 +119,7 @@ function agentOf(page: Page, d: ChatPageData, s: Settings): ChatView["agent"] {
   const c = d.chat;
   if (c.state !== "open") return undefined;
   const own = c.kept === null || c.kept === undefined ? "default" : c.kept ? "kept" : "per-message";
-  const choices: [string, LineKey][] = [["kept", "buttonKeepRunning"], ["per-message", "buttonPerMessage"], ["default", "buttonHouseholdDefault"]];
+  const choices: [string, LineKey][] = [["kept", "buttonKeepRunning"], ["per-message", "buttonPerMessage"], ["default", c.general ? "buttonGeneralDefault" : "buttonHouseholdDefault"]];
   const presses: Control[] = [];
   if (!c.paused) presses.push(press("pause", ln(page, "buttonPause"), `/chats/${c.id}/pause`, {}, "quiet"));
   if (!c.gone_at) presses.push(press("compact", ln(page, "buttonCompact"), `/chats/${c.id}/compact`, {}, "quiet"));
@@ -127,7 +127,7 @@ function agentOf(page: Page, d: ChatPageData, s: Settings): ChatView["agent"] {
     form: { id: "kept", title: ln(page, "chatKeptHeading"), pick: true, submit: save(page, `/chats/${c.id}/kept`),
       inputs: [{ id: "kept", name: "kept", label: ln(page, "chatKeptHeading"), kind: "segmented", value: [own], choices: choices.map(([value, key]) => ({ value, label: ln(page, key) })),
         tip: ln(page, "chatKeptTip"), resolved: keptRunning({ kept: null, general: c.general }, s) ? "kept" : "per-message" }] },
-    now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage") + (own === "default" ? ` ${ln(page, "chatKeptDefault")}` : ""),
+    now: ln(page, d.kept ? "chatKeptRunning" : "chatPerMessage") + (own === "default" ? ` ${ln(page, c.general ? "chatKeptGeneralDefault" : "chatKeptDefault")}` : ""),
     presses, ...(presses.length ? { about: ln(page, "chatPressesAbout") } : {}),
   };
 }

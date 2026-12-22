@@ -87,7 +87,7 @@ export const BOARD_CHATS_LINES = {
   chatRestartConfirm: board("Restart now? Any reply in progress will stop."),
   chatEngineSwitchConfirm: board("Switch engine? Current history will be saved with a handover note."),
   chatPresetTip: board("Takes effect on the next reply"),
-  chatKeptTip: board("Automatic follows the household setting; General always stays active."),
+  chatKeptTip: board("General defaults to staying active; other chats use the household setting."),
   chatCompactionTip: board("off, share N, size N or quiet N"),
   chatHarvestNightlyTip: board("Saves to the vault daily at {time}, before compacting, and on request"),
   chatHarvestCompactTip: board("Saves to the vault before compacting, when switching engines, and on request"),

@@ -99,15 +99,15 @@
               },
               {
                 "value": "default",
-                "label": "Automatic"
+                "label": "Household default"
               }
             ],
-            "tip": "Automatic follows the household setting; General always stays active.",
+            "tip": "General defaults to staying active; other chats use the household setting.",
             "resolved": "per-message"
           }
         ]
       },
-      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards (automatic)",
+      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards (household default)",
       "presses": [
         {
           "id": "pause",
