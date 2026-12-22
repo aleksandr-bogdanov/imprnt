@@ -531,6 +531,9 @@ ul.setups { display: grid; gap: 16px; margin: 20px 0; }
 .sgrp-fold > summary::after { border-bottom: 1.5px solid var(--soft); border-right: 1.5px solid var(--soft); content: ""; height: 7px; margin-left: auto; transform: rotate(45deg); width: 7px; }
 .sgrp-fold[open] > summary::after { transform: rotate(-135deg); }
 .sgrp-fold > summary .sgrp-h { margin: 0; }
+/* Show advanced settings: a plain box; unticked, the advanced rows and the sections that hold only them are not shown. */
+.show-adv { align-items: center; display: flex; font-size: 15px; gap: 10px; min-height: 44px; }
+body:has(#show-advanced:not(:checked)) :is(.srow.adv, .sgrp.adv-only) { display: none; }
 .srow { border-top: 1px solid var(--line); display: grid; gap: 8px 32px; grid-template-columns: minmax(0, 1fr); padding: 14px 0; }
 .sgrp-b > .srow:first-child { border-top: 0; }
 .srow-l { font-weight: 500; }

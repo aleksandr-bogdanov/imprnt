@@ -13,7 +13,6 @@ export const BOARD_SETTINGS_LINES = {
   settingsGroupBetweenChats: board("Messages between chats"),
   settingsGroupSync: board("Vault sync"),
   settingsGroupMachines: board("Machines"),
-  settingsGroupRepair: board("Auto-repair"),
   settingsGroupOther: board("Other"),
   settingsGroupPeople: board("People"),
   settingsSavedNamed: board("Saved: {settings}"),

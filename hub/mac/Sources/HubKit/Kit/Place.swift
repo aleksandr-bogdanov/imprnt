@@ -80,7 +80,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   public var paths: [String] {
     self == .hubSettings ? Self.settingsTabs : path.map { [$0] } ?? []
   }
-  public static let settingsTabs = ["/settings/chats", "/settings/household", "/settings/advanced"]
+  public static let settingsTabs = ["/settings/chats", "/settings/household"]
 
   /// The page that shows a Board path: the page itself, for a chat's page Chats, for a worker's Activity, for a
   /// provider's Accounts, for a person's People.

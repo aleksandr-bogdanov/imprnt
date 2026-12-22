@@ -245,7 +245,7 @@ public enum Lines {
   public static let macAddPreset = "Add Preset"
   public static let macNewPreset = "New Preset"
   public static let macSave = "Save"
-  public static let macCommon = "General"
+  public static let macShowAdvanced = "Show advanced settings"
   public static let macResetToDefault = "Reset to Default"
   public static let macColProgram = "App"
   public static let macStopped = "Stopped"

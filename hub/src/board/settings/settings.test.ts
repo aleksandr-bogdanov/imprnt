@@ -2,16 +2,17 @@ import { afterEach, expect, test } from "bun:test";
 import { household } from "../../chat/test-lifecycle.ts";
 import { doneAll } from "../../test-home.ts";
 import { presetId } from "../../engines/presets.ts";
-import { readSettings } from "../../settings/settings.ts";
+import { readSettings, SETTING_KEYS, SETTINGS } from "../../settings/settings.ts";
+import { ADVANCED_SETTINGS, formGroups } from "./fields.ts";
 import { testBoard } from "../test-board.ts";
 import { line } from "../../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
-const TABS = ["agents", "people", "chats", "machines", "keys", "household", "advanced"];
-const NAMES = [line("tabAgents"), "People", "Chats", "Machines", line("tabKeys"), "Household", "Advanced"];
+const TABS = ["agents", "people", "chats", "machines", "keys", "household"];
+const NAMES = [line("tabAgents"), line("settingsGroupPeople"), line("settingsGroupChats"), line("settingsSectionMachines"), line("tabKeys"), line("tabHousehold")];
 
-test("[BD06][BD08] Settings is seven tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
+test("[BD06][BD08] Settings is six tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
   const { h } = await household({ start: false });
   const b = await testBoard(h.t);
   for (const tab of TABS) {
@@ -22,10 +23,33 @@ test("[BD06][BD08] Settings is seven tabs, each at its own address with the inde
     expect(page.html).toContain(`href="/settings/${tab}" aria-current="page"`);
   }
   expect((await b.get("/settings/nowhere")).status).toBe(404);
-  for (const [from, to] of [["/secrets", "/settings/keys"], ["/plugins", "/settings/people"], ["/zone", "/settings/household/shared-notes"], ["/tools", "/settings/people"]]) {
+  for (const [from, to] of [["/secrets", "/settings/keys"], ["/plugins", "/settings/people"], ["/zone", "/settings/household/shared-notes"], ["/tools", "/settings/people"], ["/settings/advanced", "/settings/household"]]) {
     const r = await fetch(`http://127.0.0.1:${b.port}${from}`, { redirect: "manual", headers: { "sec-fetch-site": "none" } });
     expect([from, r.status, r.headers.get("location")]).toEqual([from, 303, to]);
   }
+}, SLOW);
+
+test("[BD74] Chats and Household hold every setting by subject, each section its basic settings then its advanced ones, which show only with Show advanced settings; a refused advanced value ticks it", async () => {
+  const { h } = await household({ start: false });
+  const b = await testBoard(h.t);
+  const drawn: string[] = [];
+  for (const tab of ["chats", "household"] as const) {
+    const page = await b.get(`/settings/${tab}`);
+    // The box is plain and unticked, outside the form, so a save never posts it.
+    expect(page.html).toContain(`<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced>${line("macShowAdvanced")}</label>`);
+    for (const g of formGroups(tab)) {
+      const rows = g.keys.map((k) => ({ k, adv: ADVANCED_SETTINGS.has(k) }));
+      // Basic first, so the advanced ones close each section.
+      expect(rows.map((r) => r.adv)).toEqual([...rows.map((r) => r.adv)].sort((a, c) => Number(a) - Number(c)));
+      for (const r of rows) expect(page.html).toContain(`<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`);
+      expect(page.html).toContain(`<section class="sgrp${rows.every((r) => r.adv) ? " adv-only" : ""}" id="${g.id}">`);
+      drawn.push(...g.keys);
+    }
+  }
+  // Every setting a person changes on the Board is on one of the two tabs, once.
+  expect(drawn.sort()).toEqual(SETTING_KEYS.filter((k) => SETTINGS[k].where === "board").sort());
+  const refused = await b.post("/settings", { version: readSettings(h.t.home.settings).version, tab: "household", checkEvery: "soon" });
+  expect(refused.html).toContain(`<input type="checkbox" id="show-advanced" data-advanced checked>`);
 }, SLOW);
 
 test("[EN06][EN25][EN23] Add a setup offers a combination's models and efforts with one chosen, implies the plan's provider and names the setup when Name is left empty", async () => {

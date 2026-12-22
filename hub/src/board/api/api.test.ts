@@ -3,6 +3,7 @@ import type { SQL } from "bun";
 import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
 import { machineSlots, readSettings } from "../../settings/settings.ts";
+import { ADVANCED_SETTINGS } from "../settings/fields.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
 import { harvestEnded } from "../../chat/harvest.ts";
@@ -163,8 +164,8 @@ test("[BD61][BD62][BD64][BD67] a seeded Board's Status, Chats and every chat ans
   expect(meta.status).toBe(200);
   expect(meta.json).toMatchObject({ api: 1, machine: "pi", zone: "Europe/Berlin" });
   expect(meta.json.nav.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/", "/chats", "/workers", "/backup"]);
-  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household", "/settings/advanced"]);
-  expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household", "advanced"]);
+  expect(meta.json.settings.filter((n: { native: boolean }) => n.native).map((n: { path: string }) => n.path)).toEqual(["/settings/agents", "/settings/people", "/settings/chats", "/settings/machines", "/settings/keys", "/settings/household"]);
+  expect(meta.json.settings.map((s: { id: string }) => s.id)).toEqual(["agents", "people", "chats", "machines", "keys", "household"]);
   // Every kind of warning whose card offers a press or a link of its own, beside the seeded ones.
   const council = (await d.sql`select id from councils where state = 'running'` as { id: number }[])[0]!.id;
   const warn = (machine: string, kind: string, subject: string) =>
@@ -792,16 +793,16 @@ function pageSettings(html: string): { keys: string[]; hidden: Record<string, st
   return { keys: [...names].sort(), hidden, button: textOf(button[2]!) };
 }
 
-test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answer as data, a group saved at a time; Agents with its add pages, both ways", async () => {
+test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer as data, a group saved at a time; Agents with its add pages, both ways", async () => {
   const d = await demo();
   const { t, sql } = d;
   const page = (g: Got) => { expect([g.status, g.json.type]).toEqual([200, "page"]); return g.json.page; };
   // A setting's key names it across the three tabs, as a program finds it by its key alone.
   const keys: string[] = [];
-  for (const tab of ["chats", "household", "advanced"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.flatMap((i) => i.key ?? [])));
+  for (const tab of ["chats", "household"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.flatMap((i) => i.key ?? [])));
   expect(new Set(keys).size).toBe(keys.length);
   // The three form tabs: every line on the page, the groups' settings together the page form's, each saved as it saves.
-  for (const tab of ["chats", "household", "advanced"] as const) {
+  for (const tab of ["chats", "household"] as const) {
     const html = (await d.html(`/settings/${tab}`)).html;
     const view = page(await d.get(`/settings/${tab}`)) as SettingsTabView;
     const text = textOf(html);
@@ -812,6 +813,8 @@ test("[BD43][BD62][BD68][BD69] Settings' Chats, Household and Advanced tabs answ
     expect(view.groups.filter((g) => !settings.includes(g)).map((g) => [g.id, g.submit.path, g.submit.fields.chats, g.submit.fields.from])).toEqual(tab === "chats" ? [["settings:chats:agent", "/presets/household", ["new"], ["chats"]]] : []);
     expect(settings.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
     expect(form.hidden).toEqual({ version: view.version, tab });
+    // Advanced settings say so, as the page marks their rows.
+    expect(settings.flatMap((g) => g.inputs).filter((i) => i.advanced).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => ADVANCED_SETTINGS.has(k as never)));
     for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);

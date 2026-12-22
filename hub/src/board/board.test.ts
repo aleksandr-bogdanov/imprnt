@@ -33,7 +33,7 @@ async function ready(): Promise<{ t: TestHome; b: TestBoard }> {
 const versionOf = (html: string) => html.match(/name="version" value="([^"]+)"/)![1]!;
 const fieldOf = (html: string, name: string) => html.match(new RegExp(`name="${name}"[^>]* value="([^"]*)"`))?.[1];
 /** The tabs of Settings that hold settings, read as one page. */
-const SETTING_TABS = ["/settings/chats", "/settings/household", "/settings/advanced"];
+const SETTING_TABS = ["/settings/chats", "/settings/household"];
 const allSettings = async (b: { get(path: string): Promise<{ html: string; text: string }> }) => {
   const pages = await Promise.all(SETTING_TABS.map((p) => b.get(p)));
   return { html: pages.map((p) => p.html).join("\n"), text: pages.map((p) => p.text).join("\n") };
@@ -535,17 +535,17 @@ test("[BD43] each setting says in plain words what it does", async () => {
 
 test("[BD46][BD56] a save from a page opened before another change is refused, what was typed stays, and Show current values puts it next to the saved settings", async () => {
   const { t, b } = await ready();
-  const phoneA = await b.get("/settings/advanced");
-  const phoneB = await b.get("/settings/advanced");
-  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "advanced", checkEvery: "15" })).text).toContain(line("settingsSaved"));
-  const refused = await b.post("/settings", { version: versionOf(phoneB.html), tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
+  const phoneA = await b.get("/settings/household");
+  const phoneB = await b.get("/settings/household");
+  expect((await b.post("/settings", { version: versionOf(phoneA.html), tab: "household", checkEvery: "15" })).text).toContain(line("settingsSaved"));
+  const refused = await b.post("/settings", { version: versionOf(phoneB.html), tab: "household", checkEvery: "45", freshCheckAfter: "12" });
   expect(refused.text).toContain(line("settingsStale"));
   expect(fieldOf(refused.html, "checkEvery")).toBe("45");
   expect(fieldOf(refused.html, "freshCheckAfter")).toBe("12");
   expect(refused.html).toMatch(/<button type="submit"[^>]*>Show current values<\/button>/);
   expect(readSettings(t.home.settings).settings.checkEvery).toBe(15);
   // Show current values: the saved values in the fields, what was typed next to them.
-  const shown = await b.post("/settings/current", { tab: "advanced", checkEvery: "45", freshCheckAfter: "12" });
+  const shown = await b.post("/settings/current", { tab: "household", checkEvery: "45", freshCheckAfter: "12" });
   expect(shown.text).toContain(line("settingsCurrentShown"));
   expect(fieldOf(shown.html, "checkEvery")).toBe("15");
   expect(shown.text).toContain(line("settingsTyped", { value: "45" }));
@@ -566,7 +566,7 @@ test("[BD47] a Board on an added machine, whose settings are a copy, shows them 
   const settings = JSON.parse(readFileSync(t.home.settings, "utf8"));
   writeFileSync(t.home.settings, JSON.stringify({ ...settings, copy: true, checkEvery: 20 }));
   const before = readFileSync(t.home.settings, "utf8");
-  const page = await b.get("/settings/advanced");
+  const page = await b.get("/settings/household");
   expect(page.text).toContain(line("settingsCopyNote"));
   expect(fieldOf(page.html, "checkEvery")).toBe("20");
   const r = await b.post("/settings", { version: versionOf(page.html), checkEvery: "5" });

@@ -61,7 +61,7 @@ struct OpenQuickly: View {
     }
     .frame(width: 520, height: 340)
     .onAppear { typing = true; picked = matches.first?.id }
-    // The settings' rows come from Hub settings' three views, read again here if that page was not shown yet (BD65).
+    // The settings' rows come from Hub settings' two views, read again here if that page was not shown yet (BD65).
     .task { for path in Place.settingsTabs where app.page(path).view == nil { await app.page(path).read(again: true) } }
     .onChange(of: query) { picked = matches.first?.id }
     .onExitCommand { dismiss() }

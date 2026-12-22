@@ -18,38 +18,42 @@ export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 /** A group of rows: its anchor, its heading, and its settings. */
 export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
 
-// The household's defaults of what a chat's own Settings sets come first, under the sections and names that chat's
-// Settings gives them: Agent (its preset, drawn apart as it saves with the presets), Activity, Vault and Progress in chat.
+// Two tabs of settings by subject, each section holding what a person changes and, after it, its advanced tuning
+// (ADVANCED_SETTINGS), which shows only when asked for. The household's defaults of what a chat's own Settings sets come
+// first, under the sections and names that chat's Settings gives them: Agent (its preset, drawn apart as it saves with
+// the presets), Activity, Vault and Progress in chat. Sections of tuning alone follow those a person changes.
 export const CHATS_GROUPS: SettingsGroup[] = [
   { id: "activity", label: "chatKeptHeading", keys: ["keptRunningGeneral", "keptRunning"] },
   { id: "harvest", label: "macSectionVault", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
-  { id: "card", label: "macSectionStatusInChat", keys: ["whileWorking", "afterAnswer", "detail"] },
-  { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays"] },
-  { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter"] },
-];
-
-export const HOUSEHOLD_GROUPS: SettingsGroup[] = [
-  { id: "time", label: "householdGroupTime", keys: ["timeZone", "spendPeriod"] },
-  { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups"] },
-  { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
-  { id: "dashboards", label: "navDashboards", keys: ["grafanaAddress"] },
-];
-
-const ADVANCED: SettingsGroup[] = [
-  { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
-  { id: "card", label: "macSectionStatusInChat", keys: ["editPace", "idleTime"] },
-  { id: "history", label: "advGroupHistory", keys: ["historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
-  { id: "voice", label: "advGroupVoice", keys: ["recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
+  { id: "card", label: "macSectionStatusInChat", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
+  { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
+  { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
   { id: "reading", label: "settingsGroupReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
   { id: "cutoff", label: "settingsGroupCutOff", keys: ["carryOnInARow", "lookAgainEvery"] },
-  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry"] },
-  { id: "workers", label: "settingsGroupWorkers", keys: ["failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats"] },
   { id: "between", label: "settingsGroupBetweenChats", keys: ["hopLimit", "chainLimit", "messageLength"] },
-  { id: "sync", label: "settingsGroupSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
-  { id: "joining", label: "settingsGroupMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
-  { id: "repair", label: "settingsGroupRepair", keys: ["repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
-  { id: "dashboards", label: "navDashboards", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
+  { id: "workers", label: "settingsGroupWorkers", keys: ["failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats"] },
 ];
+
+const HOUSEHOLD: SettingsGroup[] = [
+  { id: "time", label: "householdGroupTime", keys: ["timeZone", "spendPeriod"] },
+  { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups", "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
+  { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
+  { id: "sync", label: "settingsGroupSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
+  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "chatgptReading", "creditRetry"] },
+  { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
+  { id: "joining", label: "settingsGroupMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
+  { id: "dashboards", label: "navDashboards", keys: ["grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
+];
+
+/** The Household tab's groups: every Board setting no section names lands under Other, so none is ever missing. */
+export function householdGroups(): SettingsGroup[] {
+  const named = new Set([...CHATS_GROUPS, ...HOUSEHOLD].flatMap((g) => g.keys));
+  const other = SETTING_KEYS.filter((k) => SETTINGS[k].where === "board" && !named.has(k));
+  return other.length ? [...HOUSEHOLD, { id: "other", label: "settingsGroupOther", keys: other }] : HOUSEHOLD;
+}
+
+/** The groups a form tab draws, by tab. */
+export const formGroups = (tab: Tab): SettingsGroup[] => tab === "chats" ? CHATS_GROUPS : tab === "household" ? householdGroups() : [];
 
 /**
  * The household's default preset as the Chats tab offers it, under the name a chat's Settings gives its own (EN08): the
@@ -78,19 +82,6 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "checkEvery", "freshCheckAfter", "logLevel", "joinKeyLife", "goneAfter", "diskNeeded",
   "grafanaAddress", "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
 ]);
-
-/** The Advanced tab's groups: every Board setting no other tab draws lands under Other, so none is ever missing. */
-export function advancedGroups(): SettingsGroup[] {
-  const named = new Set([...CHATS_GROUPS, ...HOUSEHOLD_GROUPS, ...ADVANCED].flatMap((g) => g.keys));
-  const other = SETTING_KEYS.filter((k) => SETTINGS[k].where === "board" && !named.has(k));
-  return other.length ? [...ADVANCED, { id: "other", label: "settingsGroupOther", keys: other }] : ADVANCED;
-}
-
-/** The groups a form tab draws, by tab. */
-export const formGroups = (tab: Tab): SettingsGroup[] => tab === "chats" ? CHATS_GROUPS : tab === "household" ? HOUSEHOLD_GROUPS : tab === "advanced" ? advancedGroups() : [];
-
-/** The tab a setting is drawn on, for a save whose press named no tab. */
-export const tabOfSetting = (key: SettingKey): Tab => (["chats", "household"] as const).find((tab) => formGroups(tab).some((g) => g.keys.includes(key))) ?? "advanced";
 
 /** The word beside a whole number, from the refusal its setting names. */
 export const UNITS: Partial<Record<WholeBad, LineKey>> = {
@@ -265,9 +256,11 @@ export function refusedSetting(v: SettingsView): { key: SettingKey; reason: stri
 /**
  * One setting as a row: its name and what it does on the left, its control on the right (stacked on a phone). A refused
  * save keeps what was typed in the control; Show current values puts the current value there and what was typed under
- * it (BD46 BD56). On Advanced the row says its default, and Changed when it differs.
+ * it (BD46 BD56). An advanced row says its default, and Changed when it differs; it shows only with Show advanced
+ * settings, which a row a save refused or kept typed turns on.
  */
-export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: { key: SettingKey; reason: string }, advanced = false): { html: string; open: boolean; changed: boolean } {
+export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: { key: SettingKey; reason: string }): { html: string; open: boolean; advanced: boolean } {
+  const advanced = ADVANCED_SETTINGS.has(key);
   const def = SETTINGS[key];
   const now = shownValue(key, v.settings);
   const typed = v.typed?.[key];
@@ -290,6 +283,6 @@ export function settingRow(page: Page, key: SettingKey, v: SettingsView, bad?: {
     (changed ? `<span class="mark-changed">${t(page, "settingChanged")}</span><button type="button" class="lnk js-only" data-restore="${esc(defaultText(key))}" data-for="${key}">${t(page, "settingRestore")}</button>` : "") + `</p>` : "";
   // A field shown only while another holds a value (history kept live, only while old history moves) says so to the script.
   const when = key === "chatHistoryDays" ? ` data-when="oldHistory=on"` : "";
-  return { open: differs || invalid !== "" || refused, changed,
-    html: `<div class="srow" id="set-${key}"${when}><div class="srow-t">${label}<p class="hint">${about}</p>${meta}</div><div class="srow-c">${control}${why}${next}${invalid}${noReader}</div></div>` };
+  return { open: differs || invalid !== "" || refused, advanced,
+    html: `<div class="srow${advanced ? " adv" : ""}" id="set-${key}"${when}><div class="srow-t">${label}<p class="hint">${about}</p>${meta}</div><div class="srow-c">${control}${why}${next}${invalid}${noReader}</div></div>` };
 }

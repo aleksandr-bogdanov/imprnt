@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "ac5e6eaf76b03f09",
+    "version": "5749a656ef47825b",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Agent",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "preset",
@@ -48,7 +48,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,7 +73,7 @@
         "id": "settings:chats:activity",
         "title": "Activity",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -133,7 +133,7 @@
               "activity"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -143,7 +143,7 @@
         "id": "settings:chats:harvest",
         "title": "Vault",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "harvestMode",
@@ -208,6 +208,7 @@
             ],
             "default": "5",
             "help": "Stop a harvest if it makes no progress for this long",
+            "advanced": true,
             "kind": "number",
             "unit": "minutes",
             "min": 1,
@@ -223,6 +224,7 @@
             ],
             "default": "2",
             "help": "Warn on the Board when unharvested messages are older than this.",
+            "advanced": true,
             "kind": "number",
             "unit": "days",
             "min": 1,
@@ -242,7 +244,7 @@
               "harvest"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -252,7 +254,7 @@
         "id": "settings:chats:card",
         "title": "Progress in chat",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "whileWorking",
@@ -335,6 +337,38 @@
                 "label": "Everything"
               }
             ]
+          },
+          {
+            "id": "editPace",
+            "name": "editPace",
+            "key": "editPace",
+            "label": "Status card update delay",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Minimum time between routine status card updates",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "idleTime",
+            "name": "idleTime",
+            "key": "idleTime",
+            "label": "Show idle time after",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Show when the last step finished if no new step starts within this time",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
           }
         ],
         "submit": {
@@ -350,7 +384,7 @@
               "card"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -360,7 +394,7 @@
         "id": "settings:chats:history",
         "title": "History",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "compaction",
@@ -398,6 +432,86 @@
             "unit": "days",
             "min": 1,
             "max": 36500
+          },
+          {
+            "id": "historyHours",
+            "name": "historyHours",
+            "key": "historyHours",
+            "label": "Fresh start history",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "Hours of recent messages loaded when a chat starts fresh",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "historyMessages",
+            "name": "historyMessages",
+            "key": "historyMessages",
+            "label": "Minimum fresh start messages",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Minimum number of recent messages loaded, regardless of age",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 0,
+            "max": 1000
+          },
+          {
+            "id": "historySize",
+            "name": "historySize",
+            "key": "historySize",
+            "label": "Fresh start context limit",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Maximum context percentage used for recent messages, newest first",
+            "advanced": true,
+            "kind": "number",
+            "unit": "percent",
+            "min": 1,
+            "max": 50
+          },
+          {
+            "id": "suggestShare",
+            "name": "suggestShare",
+            "key": "suggestShare",
+            "label": "Suggest compacting at",
+            "value": [
+              "50"
+            ],
+            "default": "50",
+            "help": "Context percentage used before a chat offers to summarise history",
+            "advanced": true,
+            "kind": "number",
+            "unit": "percent",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "deletePreviewTime",
+            "name": "deletePreviewTime",
+            "key": "deletePreviewTime",
+            "label": "Delete preview expiry",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How long a delete preview stays valid before expiring without deleting.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
           }
         ],
         "submit": {
@@ -413,7 +527,7 @@
               "history"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -423,7 +537,7 @@
         "id": "settings:chats:voice",
         "title": "Voice messages and photos",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "recognizer",
@@ -491,6 +605,68 @@
             "unit": "days",
             "min": 0,
             "max": 3650
+          },
+          {
+            "id": "recognizerModel",
+            "name": "recognizerModel",
+            "key": "recognizerModel",
+            "label": "Transcription model",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "Leave blank to use the service default",
+            "advanced": true,
+            "kind": "text",
+            "placeholder": "Default"
+          },
+          {
+            "id": "pieceLength",
+            "name": "pieceLength",
+            "key": "pieceLength",
+            "label": "Transcription chunk length",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Splits long replies into parts of this size, or sends whole if zero",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 0,
+            "max": 3600
+          },
+          {
+            "id": "retryWait",
+            "name": "retryWait",
+            "key": "retryWait",
+            "label": "Media retry interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How long to wait before retrying a failed voice message or download",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "retryWindow",
+            "name": "retryWindow",
+            "key": "retryWindow",
+            "label": "Media delay alert",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "Wait time before alerting someone once about a missing note or file",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "min": 1,
+            "max": 720
           }
         ],
         "submit": {
@@ -506,7 +682,415 @@
               "voice"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:reading",
+        "title": "Reading messages",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "fileWait",
+            "name": "fileWait",
+            "key": "fileWait",
+            "label": "Attachment wait time",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "Messages carry on without files that take longer",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "fastRead",
+            "name": "fastRead",
+            "key": "fastRead",
+            "label": "Active chat check",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "How often to check active Discord chats for new messages.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 60
+          },
+          {
+            "id": "recentFor",
+            "name": "recentFor",
+            "key": "recentFor",
+            "label": "Active chat duration",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a Discord chat stays active after its last message",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "slowRead",
+            "name": "slowRead",
+            "key": "slowRead",
+            "label": "Quiet chat check",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often to check inactive Discord chats for new messages.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 600
+          },
+          {
+            "id": "channelRead",
+            "name": "channelRead",
+            "key": "channelRead",
+            "label": "Channel sync interval",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How often to check Discord for manually changed channels",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 5,
+            "max": 3600
+          },
+          {
+            "id": "retryStart",
+            "name": "retryStart",
+            "key": "retryStart",
+            "label": "Initial retry delay",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How long to wait before retrying a failed post",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          },
+          {
+            "id": "retryMost",
+            "name": "retryMost",
+            "key": "retryMost",
+            "label": "Maximum retry delay",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "Maximum wait time between retries for a failed post",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "triesBeforeTelling",
+            "name": "triesBeforeTelling",
+            "key": "triesBeforeTelling",
+            "label": "Retries before notice",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Failed delivery attempts before alerting the person",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "reading"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:cutoff",
+        "title": "Incomplete replies",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "carryOnInARow",
+            "name": "carryOnInARow",
+            "key": "carryOnInARow",
+            "label": "Auto-continue limit",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "Times a cut-off reply continues automatically before asking",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 0,
+            "max": 10
+          },
+          {
+            "id": "lookAgainEvery",
+            "name": "lookAgainEvery",
+            "key": "lookAgainEvery",
+            "label": "Recheck interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often the Hub checks on a reply that has not finished",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seconds",
+            "min": 1,
+            "max": 3600
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "cutoff"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:between",
+        "title": "Messages between chats",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "hopLimit",
+            "name": "hopLimit",
+            "key": "hopLimit",
+            "label": "Max consecutive messages",
+            "value": [
+              "8"
+            ],
+            "default": "8",
+            "help": "Maximum consecutive messages between chats before stopping the chain",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "chainLimit",
+            "name": "chainLimit",
+            "key": "chainLimit",
+            "label": "Max total chain activity",
+            "value": [
+              "32"
+            ],
+            "default": "32",
+            "help": "Maximum total messages and workers allowed in a single chain",
+            "advanced": true,
+            "kind": "number",
+            "unit": "messages",
+            "min": 1,
+            "max": 1000
+          },
+          {
+            "id": "messageLength",
+            "name": "messageLength",
+            "key": "messageLength",
+            "label": "Max message length",
+            "value": [
+              "20000"
+            ],
+            "default": "20000",
+            "help": "Maximum length of a message sent between chats",
+            "advanced": true,
+            "kind": "number",
+            "unit": "characters",
+            "min": 1,
+            "max": 1000000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "between"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:workers",
+        "title": "Workers and councils",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "failedHelperDays",
+            "name": "failedHelperDays",
+            "key": "failedHelperDays",
+            "label": "Keep failed worker logs for",
+            "value": [
+              "7"
+            ],
+            "default": "7",
+            "help": "Days to keep the folder of a failed or stopped worker",
+            "advanced": true,
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 365
+          },
+          {
+            "id": "quietLine",
+            "name": "quietLine",
+            "key": "quietLine",
+            "label": "Quiet worker alert",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Posts a status note in chat if a worker is silent this long",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "longAttemptLine",
+            "name": "longAttemptLine",
+            "key": "longAttemptLine",
+            "label": "Long attempt alert",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Posts a status note in chat if one attempt takes this long",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "checkpoint",
+            "name": "checkpoint",
+            "key": "checkpoint",
+            "label": "Check in after",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Time before a council pauses to ask about running another round",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "seatKeep",
+            "name": "seatKeep",
+            "key": "seatKeep",
+            "label": "Keep council seats for",
+            "value": [
+              "24"
+            ],
+            "default": "24",
+            "help": "How long finished council members stay ready for follow-up questions",
+            "advanced": true,
+            "kind": "number",
+            "unit": "hours",
+            "min": 0,
+            "max": 720
+          },
+          {
+            "id": "mostSeats",
+            "name": "mostSeats",
+            "key": "mostSeats",
+            "label": "Maximum seats",
+            "value": [
+              "12"
+            ],
+            "default": "12",
+            "help": "The maximum number of seats in a council.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "seats",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "workers"
+            ],
+            "version": [
+              "5749a656ef47825b"
             ]
           },
           "style": "default"

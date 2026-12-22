@@ -40,7 +40,7 @@ import SwiftUI
     /// The words in Chats' filter, its Messages scope picked.
     var search: String? = nil
     /// The page's own kept choices, such as Hub settings' Common or All.
-    var defaults: [String: String] = [:]
+    var defaults: [String: Bool] = [:]
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -79,7 +79,7 @@ import SwiftUI
                 summary: try JSONDecoder().decode(Summary.self, from: data("summary")), services: services)
       var shots: [Shot] = []
       for name in ["status", "chats", "chat-open", "chat-gone", "chat-archived", "chat-cut-off", "chat-paused", "workers", "worker-working", "worker-done", "machines",
-                   "settings-chats", "settings-household", "settings-advanced", "press-agents-done",
+                   "settings-chats", "settings-household", "press-agents-done",
                    "keys", "provider-claude-code", "provider-codex", "provider-key-openrouter", "people", "person-1", "person-2", "person-add", "backup", "logs", "chats-search"] {
         let p = try page(name)
         app.page(p.base.path).show(p)
@@ -174,8 +174,8 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.scope": "common"]))
-      shots.append(Shot(name: "hub-settings-all", place: .hubSettings, height: 1130, defaults: ["hubSettings.scope": "all"]))
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 1130, defaults: ["hubSettings.advanced": true]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)

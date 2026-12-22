@@ -411,7 +411,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
   interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
-    // The API has Settings' Machines, Agents, Chats, Household, Advanced, Keys and logins and People tabs; a press
+    // The API has Settings' Machines, Agents, Chats, Household, Keys and logins and People tabs; a press
     // answered with another tab is answered with its line (MA24).
     if (api.apiCall.getStore()) {
       if (extra.tab === "machines" || extra.press?.action.startsWith("/machines/")) return await machinesData(extra, pressed);
@@ -573,7 +573,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     });
     return { page, view: api.providerView(page, id, got) };
   };
-  /** Settings' Chats, Household or Advanced tab as data, with a save's line, a refused value named by its setting (BD68). */
+  /** Settings' Chats or Household tab as data, with a save's line, a refused value named by its setting (BD68). */
   const settingsData = async (tab: api.FormTab, extra: Partial<SettingsView>) => {
     const r = readSettings(home.settings);
     const page = pageOf();
@@ -915,7 +915,9 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
         return settingsView({ tab: tab[1] as Tab, ...(sub ? { sub } : {}) }, null, undefined, done ? { toolNote: done } : {});
       }
       // The pages Settings took in answer at their new homes.
-      const moved: Record<string, string> = { "/secrets": "/settings/keys", "/plugins": "/settings/people", "/zone": "/settings/household/shared-notes", "/tools": "/settings/people" };
+      // The Advanced tab's tuning is in the Household and Chats tabs' sections now, behind Show advanced settings.
+      const moved: Record<string, string> = { "/secrets": "/settings/keys", "/plugins": "/settings/people", "/zone": "/settings/household/shared-notes", "/tools": "/settings/people",
+        "/settings/advanced": "/settings/household" };
       if (moved[path]) {
         const done = path === "/tools" ? new URL(request.url).searchParams.get("done") : null;
         return new Response(null, { status: 303, headers: { location: done ? `${moved[path]}?done=${encodeURIComponent(done)}` : moved[path]! } });

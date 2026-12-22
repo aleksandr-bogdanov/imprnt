@@ -33,7 +33,7 @@ export async function testBoard(t: TestHome, more: Partial<BoardDeps> = {}): Pro
   const answer = async (res: Response) => { const html = await res.text(); return { status: res.status, html, text: textOf(html) }; };
   const get = async (path: string, headers: Record<string, string> = {}) => answer(await fetch(base + path, { headers: { "sec-fetch-site": "none", ...headers } }));
   const settings = async () => {
-    const tabs = await Promise.all(["agents", "people", "chats", "machines", "keys", "household", "advanced"].map((tab) => get(`/settings/${tab}`)));
+    const tabs = await Promise.all(["agents", "people", "chats", "machines", "keys", "household"].map((tab) => get(`/settings/${tab}`)));
     const people = [...new Set([...tabs[1]!.html.matchAll(/href="\/settings\/people\/(\d+)"/g)].map((m) => m[1]!))];
     const pages = [...tabs, ...await Promise.all(people.map((id) => get(`/settings/people/${id}`)))];
     return { status: Math.max(...pages.map((p) => p.status)), html: pages.map((p) => p.html).join("\n"), text: pages.map((p) => p.text).join("\n") };

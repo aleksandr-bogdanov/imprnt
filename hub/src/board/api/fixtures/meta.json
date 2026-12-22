@@ -78,12 +78,6 @@
       "path": "/settings/household",
       "label": "Household",
       "native": true
-    },
-    {
-      "id": "advanced",
-      "path": "/settings/advanced",
-      "label": "Advanced",
-      "native": true
     }
   ]
 }

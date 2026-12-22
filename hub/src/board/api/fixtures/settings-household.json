@@ -7,14 +7,14 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "ac5e6eaf76b03f09",
+    "version": "5749a656ef47825b",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "timeZone",
@@ -1839,7 +1839,7 @@
               "time"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -1849,7 +1849,7 @@
         "id": "settings:household:permissions",
         "title": "Auto-repair",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -1910,6 +1910,100 @@
             "default": "on",
             "help": "Automatically retry failed backups.",
             "kind": "switch"
+          },
+          {
+            "id": "repairTries",
+            "name": "repairTries",
+            "key": "repairTries",
+            "label": "Repair attempts",
+            "value": [
+              "3"
+            ],
+            "default": "3",
+            "help": "Repair attempts before the Hub shows a warning",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "repairWaits",
+            "name": "repairWaits",
+            "key": "repairWaits",
+            "label": "Delay between attempts",
+            "value": [
+              "5, 30"
+            ],
+            "default": "5, 30",
+            "help": "Minutes to wait before the second and third attempts, comma-separated",
+            "advanced": true,
+            "kind": "text",
+            "unit": "minutes"
+          },
+          {
+            "id": "stallTime",
+            "name": "stallTime",
+            "key": "stallTime",
+            "label": "Unresponsive timeout",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Restart a chat or background part if it stops responding for this long",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "commandLimit",
+            "name": "commandLimit",
+            "key": "commandLimit",
+            "label": "Tool timeout",
+            "value": [
+              "120"
+            ],
+            "default": "120",
+            "help": "Restart the chat if a single tool action runs longer than this",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "repairsADay",
+            "name": "repairsADay",
+            "key": "repairsADay",
+            "label": "Daily repair limit",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Daily runs of the same repair before the Board shows a warning",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 1000
+          },
+          {
+            "id": "connectionWait",
+            "name": "connectionWait",
+            "key": "connectionWait",
+            "label": "Reconnect delay",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "Reconnect a chat if its connection drops or stays silent for this long",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
           }
         ],
         "submit": {
@@ -1925,7 +2019,7 @@
               "permissions"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -1935,7 +2029,7 @@
         "id": "settings:household:housekeeping",
         "title": "Housekeeping",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "ownMessages",
@@ -1999,7 +2093,366 @@
               "housekeeping"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:household:sync",
+        "title": "Vault sync",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "syncInterval",
+            "name": "syncInterval",
+            "key": "syncInterval",
+            "label": "Sync interval",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How often each machine syncs its vault",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "noticeAfter",
+            "name": "noticeAfter",
+            "key": "noticeAfter",
+            "label": "Sync failure alert",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How long vault sync can fail before alerting the person's General chat",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "longestRun",
+            "name": "longestRun",
+            "key": "longestRun",
+            "label": "Sync time limit",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "Maximum time for one sync before stopping until the next run",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "sendTries",
+            "name": "sendTries",
+            "key": "sendTries",
+            "label": "Sync send retries",
+            "value": [
+              "3"
+            ],
+            "default": "3",
+            "help": "Retries when merging changes from another machine during sync",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 100
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "household"
+            ],
+            "group": [
+              "sync"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:household:providers",
+        "title": "Providers",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "providerRetry",
+            "name": "providerRetry",
+            "key": "providerRetry",
+            "label": "Retry interval",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How long to wait before retrying a rejected login or failing provider",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "failuresBeforeTelling",
+            "name": "failuresBeforeTelling",
+            "key": "failuresBeforeTelling",
+            "label": "Alert after failures",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "Consecutive provider failures before alerting the household",
+            "advanced": true,
+            "kind": "number",
+            "unit": "attempts",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "loginLinkLife",
+            "name": "loginLinkLife",
+            "key": "loginLinkLife",
+            "label": "Sign-in link expiry",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a sign-in link and code remain valid",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "chatgptReading",
+            "name": "chatgptReading",
+            "key": "chatgptReading",
+            "label": "ChatGPT subscription check",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How often to check ChatGPT subscription usage",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "creditRetry",
+            "name": "creditRetry",
+            "key": "creditRetry",
+            "label": "Credit recheck interval",
+            "value": [
+              "30"
+            ],
+            "default": "30",
+            "help": "How often to retry an API key that ran out of credit",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "household"
+            ],
+            "group": [
+              "providers"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:household:checks",
+        "title": "Health checks and logs",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "checkEvery",
+            "name": "checkEvery",
+            "key": "checkEvery",
+            "label": "Check interval",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How often to refresh warnings on the Status page",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "freshCheckAfter",
+            "name": "freshCheckAfter",
+            "key": "freshCheckAfter",
+            "label": "Recheck on Status open",
+            "value": [
+              "10"
+            ],
+            "default": "10",
+            "help": "Run a new check when opening Status if the last one is older than this",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "logLevel",
+            "name": "logLevel",
+            "key": "logLevel",
+            "label": "Log level",
+            "value": [
+              "info"
+            ],
+            "default": "info",
+            "help": "How much detail to keep in logs and Board history",
+            "advanced": true,
+            "kind": "choice",
+            "choices": [
+              {
+                "value": "debug",
+                "label": "Everything"
+              },
+              {
+                "value": "info",
+                "label": "Normal"
+              },
+              {
+                "value": "warning",
+                "label": "Warnings and errors"
+              },
+              {
+                "value": "error",
+                "label": "Errors only"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "household"
+            ],
+            "group": [
+              "checks"
+            ],
+            "version": [
+              "5749a656ef47825b"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:household:joining",
+        "title": "Machines",
+        "apply": true,
+        "version": "5749a656ef47825b",
+        "inputs": [
+          {
+            "id": "joinKeyLife",
+            "name": "joinKeyLife",
+            "key": "joinKeyLife",
+            "label": "Join request timeout",
+            "value": [
+              "15"
+            ],
+            "default": "15",
+            "help": "How long a join request stays valid before expiring",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "goneAfter",
+            "name": "goneAfter",
+            "key": "goneAfter",
+            "label": "Mark machine as lost after",
+            "value": [
+              "7"
+            ],
+            "default": "7",
+            "help": "Days offline before a machine can use Remove lost machine",
+            "advanced": true,
+            "kind": "number",
+            "unit": "days",
+            "min": 1,
+            "max": 365
+          },
+          {
+            "id": "diskNeeded",
+            "name": "diskNeeded",
+            "key": "diskNeeded",
+            "label": "Minimum free disk space",
+            "value": [
+              "1"
+            ],
+            "default": "1",
+            "help": "Treat a disk as full when free space drops below this amount",
+            "advanced": true,
+            "kind": "number",
+            "unit": "GB",
+            "min": 1,
+            "max": 10000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "household"
+            ],
+            "group": [
+              "joining"
+            ],
+            "version": [
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -2009,7 +2462,7 @@
         "id": "settings:household:dashboards",
         "title": "Dashboards",
         "apply": true,
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "grafanaAddress",
@@ -2021,7 +2474,84 @@
             ],
             "default": "",
             "help": "Address to open Grafana, or leave blank for Tailscale",
+            "advanced": true,
             "kind": "text"
+          },
+          {
+            "id": "dashboards",
+            "name": "dashboards",
+            "key": "dashboards",
+            "label": "Dashboards link",
+            "value": [
+              ""
+            ],
+            "default": "",
+            "help": "Usage and spending charts",
+            "advanced": true,
+            "kind": "text"
+          },
+          {
+            "id": "grafanaPort",
+            "name": "grafanaPort",
+            "key": "grafanaPort",
+            "label": "Grafana port",
+            "value": [
+              "3000"
+            ],
+            "default": "3000",
+            "help": "Uses the next available port if this one is busy",
+            "advanced": true,
+            "kind": "number",
+            "min": 1,
+            "max": 65535
+          },
+          {
+            "id": "chartHistory",
+            "name": "chartHistory",
+            "key": "chartHistory",
+            "label": "Chart history",
+            "value": [
+              "2"
+            ],
+            "default": "2",
+            "help": "How long charts keep data after history is archived to backups",
+            "advanced": true,
+            "kind": "number",
+            "unit": "years",
+            "min": 1,
+            "max": 100
+          },
+          {
+            "id": "grafanaMemory",
+            "name": "grafanaMemory",
+            "key": "grafanaMemory",
+            "label": "Grafana memory limit",
+            "value": [
+              "768"
+            ],
+            "default": "768",
+            "help": "Maximum memory Grafana can use.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "MB",
+            "min": 64,
+            "max": 768
+          },
+          {
+            "id": "grafanaFrontMemory",
+            "name": "grafanaFrontMemory",
+            "key": "grafanaFrontMemory",
+            "label": "Grafana web server memory limit",
+            "value": [
+              "64"
+            ],
+            "default": "64",
+            "help": "Maximum memory Grafana's interface can use.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "MB",
+            "min": 16,
+            "max": 64
           }
         ],
         "submit": {
@@ -2037,7 +2567,7 @@
               "dashboards"
             ],
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ]
           },
           "style": "default"
@@ -2057,7 +2587,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "63129",
+          "value": "50412",
           "hint": "Network port used to reach Board."
         },
         {

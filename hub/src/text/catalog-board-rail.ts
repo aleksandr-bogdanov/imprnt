@@ -1,6 +1,6 @@
 import { board } from "./entry.ts";
 
-// The catalog's lines of Settings as seven tabs, each at its own address, with the rail that names them: part of the one
+// The catalog's lines of Settings as six tabs, each at its own address, with the rail that names them: part of the one
 // text catalog, which spreads them into its own (X18).
 
 export const BOARD_RAIL_LINES = {
@@ -8,14 +8,12 @@ export const BOARD_RAIL_LINES = {
   tabAgents: board("Agent presets"),
   tabKeys: board("Keys and accounts"),
   tabHousehold: board("Household"),
-  tabAdvanced: board("Advanced"),
   tabAgentsAbout: board("A preset pairs a model, engine, effort and billing. Every chat runs on one"),
   tabPeopleAbout: board("Household members and the default preset for their new chats"),
   tabChatsAbout: board("How chats run, show progress, and handle voice messages and photos"),
   tabMachinesAbout: board("The computers that run your chats"),
   tabKeysAbout: board("API keys, bot tokens and sign-ins. Values stay hidden until you click Show"),
   tabHouseholdAbout: board("Time zone, auto-repair, dashboards and shared notes"),
-  tabAdvancedAbout: board("System limits and timings. Most households never need to change these"),
   settingsRailLabel: board("Settings sections"),
   railNeedsYou: board("needs attention"),
 
@@ -38,10 +36,7 @@ export const BOARD_RAIL_LINES = {
   sharedNotesEdit: board("Shared notes rules"),
   sharedNotesNotSet: board("Not set up yet. Every person's vault will share a common folder"),
   advGroupChecks: board("Health checks and logs"),
-  advGroupHistory: board("Chat history"),
-  advGroupVoice: board("Voice messages"),
   advGroupProviders: board("Providers"),
-  advGroupChanged: board("{group}, {changed} changed"),
   settingDefaultIs: board("Default: {value}"),
   settingChanged: board("Changed"),
   settingRestore: board("Reset"),

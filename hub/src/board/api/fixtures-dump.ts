@@ -60,7 +60,7 @@ try {
   await keep("worker-working", await get(`/workers/${await worker("working")}`));
   await keep("worker-done", await get(`/workers/${await worker("done")}`));
   await keep("machines", await get("/settings/machines"));
-  for (const tab of ["chats", "household", "advanced"]) await keep(`settings-${tab}`, await get(`/settings/${tab}`));
+  for (const tab of ["chats", "household"]) await keep(`settings-${tab}`, await get(`/settings/${tab}`));
   await keep("agents", await get("/settings/agents"));
   await keep("keys", await get("/settings/keys"));
   for (const provider of ["claude-code", "codex", "key-openrouter"]) await keep(`provider-${provider}`, await get(`/providers/${provider}`));

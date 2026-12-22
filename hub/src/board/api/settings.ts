@@ -7,14 +7,14 @@ import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
 import type { Fact, SettingInput, SettingsTabView } from "./types.ts";
 
-// Settings' Chats, Household and Advanced tabs as data (BD43 BD47 BD68 BD69): the page's groups, each a form a program
+// Settings' Chats and Household tabs as data (BD43 BD47 BD68 BD69): the page's groups, each a form a program
 // applies as each setting changes. A setting is sent as the text the settings file holds and the save parses, so a
 // control the page splits in parts (compaction, keeping files, repair waits) is one typed value here.
 
 export type FormTab = SettingsTabView["tab"];
-export const FORM_TABS: readonly FormTab[] = ["chats", "household", "advanced"];
+export const FORM_TABS: readonly FormTab[] = ["chats", "household"];
 
-const TITLES = { chats: "settingsGroupChats", household: "tabHousehold", advanced: "tabAdvanced" } as const;
+const TITLES = { chats: "settingsGroupChats", household: "tabHousehold" } as const;
 
 /** One setting as an input: its control by what its values are, its value and default as stored text, its help. */
 function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInput {

@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:1",
         "title": "Machine",
-        "version": "ac5e6eaf76b03f09",
+        "version": "5749a656ef47825b",
         "inputs": [
           {
             "id": "preset",
@@ -123,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ],
             "person-label-1": [
               "Sam"
@@ -434,7 +434,7 @@
     "harvest": {
       "id": "harvest:1",
       "title": "Harvest",
-      "version": "ac5e6eaf76b03f09",
+      "version": "5749a656ef47825b",
       "apply": true,
       "inputs": [
         {
@@ -475,7 +475,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "ac5e6eaf76b03f09"
+            "5749a656ef47825b"
           ],
           "person-label-1": [
             "Sam"
@@ -503,7 +503,7 @@
       "id": "councils:1",
       "title": "Councils",
       "about": "Multiple presets answer a question together from different angles",
-      "version": "ac5e6eaf76b03f09",
+      "version": "5749a656ef47825b",
       "lines": [
         "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
@@ -550,7 +550,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "ac5e6eaf76b03f09"
+            "5749a656ef47825b"
           ],
           "person-label-1": [
             "Sam"
@@ -619,7 +619,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -722,7 +722,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ],
             "person-label-1": [
               "Sam"
@@ -789,7 +789,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -844,7 +844,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -899,7 +899,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -954,7 +954,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1009,7 +1009,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1064,7 +1064,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1119,7 +1119,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1189,7 +1189,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -1240,7 +1240,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -1295,7 +1295,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1350,7 +1350,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1405,7 +1405,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1460,7 +1460,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1515,7 +1515,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1570,7 +1570,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1640,7 +1640,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -1691,7 +1691,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -1746,7 +1746,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1801,7 +1801,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1856,7 +1856,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1911,7 +1911,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -1966,7 +1966,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -2021,7 +2021,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "ac5e6eaf76b03f09"
+                      "5749a656ef47825b"
                     ],
                     "person": [
                       "1"
@@ -2091,7 +2091,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person": [
                   "1"
@@ -2158,7 +2158,7 @@
           "path": "/plugins/save",
           "fields": {
             "version": [
-              "ac5e6eaf76b03f09"
+              "5749a656ef47825b"
             ],
             "person": [
               "1"

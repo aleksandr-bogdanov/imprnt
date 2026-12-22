@@ -1,5 +1,6 @@
 // Settings, made quicker where a browser runs scripts: a save bar that counts what changed, fields that show only when
-// their choice is made, Restore, this browser's time zone and the name a new setup would get. Every form works without
+// their choice is made, Restore, this browser's time zone, the name a new setup would get, and Show advanced settings
+// kept in this browser. Every form works without
 // it: the server draws every field, and each part's own Save posts it.
 (() => {
   const root = document.documentElement;
@@ -66,6 +67,14 @@
   addEventListener("beforeunload", (e) => {
     if (!leaving && forms.some((f) => f.classList.contains("dirty"))) e.preventDefault();
   });
+
+  // Show advanced settings is this browser's own choice, kept for every page; a page that ticked it for a refused or
+  // kept value of an advanced row keeps it ticked, so that row is seen.
+  const advanced = document.querySelector("[data-advanced]");
+  if (advanced) {
+    if (!advanced.checked) advanced.checked = localStorage.getItem("hubSettings.advanced") === "on";
+    advanced.addEventListener("change", () => localStorage.setItem("hubSettings.advanced", advanced.checked ? "on" : "off"));
+  }
 
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button");

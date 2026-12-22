@@ -5,10 +5,9 @@ import { formGroups, householdPreset, settingRow, shownValue } from "./fields.ts
 import { paneHead } from "./shell.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
-// Chats, Household and Advanced: each is one form posting /settings with its tab, which saves only the settings it posts
-// (one route, one store). Its save bar shows how many fields changed and Save changes; with no script the bar is always
-// there. Advanced folds each group, its summary counting what differs from the defaults; a group opens by itself when a
-// save there was refused or a value typed there is kept.
+// Chats and Household: each is one form posting /settings with its tab, which saves only the settings it posts (one
+// route, one store). Its save bar shows how many fields changed and Save changes; with no script the bar is always there.
+// Each section holds what a person changes and its advanced tuning, shown only with Show advanced settings.
 
 /** The page's save bar: its count and Discard need the script; Save changes always posts the form. */
 const saveBar = (page: Page) => `<div class="savebar" role="region" aria-label="${t(page, "saveBarRegion")}"><span class="sb-t" data-count data-one="${t(page, "saveBarOne")}" data-many="${t(page, "saveBarMany", { n: "{n}" })}"></span>` +
@@ -32,6 +31,14 @@ function sharedNotes(page: Page, s: Settings): string {
 }
 
 /**
+ * Show advanced settings: a plain box above the tab's sections, which the page's style reads to show the advanced rows,
+ * so it works with no script. The script keeps the choice in this browser; a save refused or kept typed on an advanced
+ * row ticks it, so the row is seen.
+ */
+const showAdvanced = (page: Page, on: boolean) =>
+  `<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced${on ? " checked" : ""}>${t(page, "macShowAdvanced")}</label>`;
+
+/**
  * The Chats tab's Agent section: the household's default preset, its own form as it saves with the presets, for new
  * chats only; the answer comes back to this section.
  */
@@ -51,20 +58,19 @@ export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | un
     return { title: t(page, "zoneRulesHeading"), body: paneHead(page, t(page, "zoneRulesHeading"), t(page, "zoneRulesAbout"), { href: "/settings/household", label: t(page, "tabHousehold") }) +
       `<span class="set-at" id="rules"></span>${v.panes?.rules ?? `<p class="note">${t(page, "storeUnreadable")}</p>`}` };
   }
-  const advanced = tab === "advanced";
-  const groups = formGroups(tab).map((g) => {
-    const rows = g.keys.map((key) => settingRow(page, key, v, bad, advanced));
+  const drawn = formGroups(tab).map((g) => {
+    const rows = g.keys.map((key) => settingRow(page, key, v, bad));
     const inner = (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + `<div class="sgrp-b">${rows.map((r) => r.html).join("")}</div>`;
-    if (!advanced) return `<section class="sgrp" id="${g.id}"><h2 class="sgrp-h">${t(page, g.label)}</h2>${inner}</section>`;
-    const changed = rows.filter((r) => r.changed).length;
-    const open = rows.some((r) => r.open);
-    const summary = changed ? t(page, "advGroupChanged", { group: t(page, g.label), changed }) : t(page, g.label);
-    return `<details class="sgrp-fold" id="adv-${g.id}"${open ? " open" : ""}><summary><span class="sgrp-h">${summary}</span></summary>${inner}</details>`;
-  }).join("");
+    // A section of tuning alone goes with its rows while advanced settings are hidden.
+    const only = rows.every((r) => r.advanced) ? " adv-only" : "";
+    return { rows, html: `<section class="sgrp${only}" id="${g.id}"><h2 class="sgrp-h">${t(page, g.label)}</h2>${inner}</section>` };
+  });
+  const groups = drawn.map((g) => g.html).join("");
+  const opened = drawn.some((g) => g.rows.some((r) => r.advanced && r.open));
   // On a copy of the settings nothing here can be changed: the fields are read-only and there is no bar (BD47).
   const fields = v.copy ? `<fieldset disabled class="plain">${groups}</fieldset>` : groups;
   const form = `<form method="post" action="/settings" data-bar><input type="hidden" name="version" value="${esc(v.version)}"><input type="hidden" name="tab" value="${tab}">` +
     `<span class="set-at" id="form-top"></span>${fields}${v.copy ? "" : saveBar(page)}</form>`;
   const extra = tab === "household" ? sharedNotes(page, v.settings) + aboutInstall(page, v.settings) : "";
-  return { title: t(page, tab === "chats" ? "settingsGroupChats" : tab === "household" ? "tabHousehold" : "tabAdvanced"), body: (tab === "chats" ? agentSection(page, v) : "") + form + extra };
+  return { title: t(page, tab === "chats" ? "settingsGroupChats" : "tabHousehold"), body: showAdvanced(page, opened) + (tab === "chats" ? agentSection(page, v) : "") + form + extra };
 }

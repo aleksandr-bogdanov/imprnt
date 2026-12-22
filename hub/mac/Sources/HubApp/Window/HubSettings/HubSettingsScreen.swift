@@ -1,19 +1,19 @@
 import HubKit
 import SwiftUI
 
-// Hub settings (MA24 BD68): the Board's Chats, Household and Advanced tabs as one grouped form, a section per group.
-// Common shows the Chats and Household groups, All adds Advanced's. Search filters the rows by name, help and value,
-// and shows All by itself when only Advanced holds a match. Each setting applies as it is changed, its group saved with
-// its tab and the settings version (P3); the three tabs share that version, so a save on one reads the others again.
-// The Dashboards section carries Grafana's warnings from Status, with their presses, Install among them while Docker is
-// missing: Status is their home, read again here, never opened (BD65).
+// Hub settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group, each
+// holding what a person changes and then its advanced tuning. One stock toggle at the top, Show Advanced Settings, kept
+// for this Mac, shows the advanced rows in their own sections; a section of tuning alone shows only with it. Search
+// filters every row, advanced ones included, by name, help and value, and Open Quickly turns the toggle on for an
+// advanced row it picks. Each setting applies as it is changed, its group saved with its tab and the settings version
+// (P3); the tabs share that version, so a save on one reads the other again. The Dashboards section carries Grafana's
+// warnings from Status, with their presses, Install among them while Docker is missing: Status is their home, read
+// again here, never opened (BD65); they show while advanced rows are hidden too.
 
 struct HubSettingsScreen: View {
   @Environment(AppModel.self) private var app
-  @AppStorage("hubSettings.scope") private var scope = Scope.common.rawValue
+  @AppStorage("hubSettings.advanced") private var advanced = false
   @State private var query = ""
-
-  enum Scope: String, CaseIterable { case common, all }
 
   var body: some View {
     let models = Place.settingsTabs.map { app.page($0) }
@@ -24,49 +24,31 @@ struct HubSettingsScreen: View {
       if tabs.isEmpty {
         PageContent(model: models[0])
       } else {
-        SettingsForm(tabs: tabs, status: status, all: scope == Scope.all.rawValue, query: query)
+        SettingsForm(tabs: tabs, status: status, advanced: $advanced, query: query)
       }
     }
     .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: models[0]) }
     .modifier(AskFirst(model: models[0]))
     .modifier(AskFirst(model: models[1]))
-    .modifier(AskFirst(model: models[2]))
     .modifier(AskFirst(model: status))
     .readsAgain(models[0])
     .readsAgain(models[1])
-    .readsAgain(models[2])
     .readsAgain(status)
     .searchable(text: $query)
     .navigationTitle(Place.hubSettings.title)
     .navigationSubtitle(readOnly ?? "")
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
-        Picker(selection: $scope) {
-          Text(verbatim: Lines.macCommon).tag(Scope.common.rawValue)
-          Text(verbatim: Lines.macShowAll).tag(Scope.all.rawValue)
-        } label: {
-          Text(verbatim: Lines.macShowKinds)
-        }
-        .pickerStyle(.segmented)
-        .help(Lines.macShowKinds)
         Button { app.openInBrowser(Place.hubSettings.path!) } label: { Label(Lines.macOpenInBrowser, systemImage: "safari") }
           .help(Lines.macOpenInBrowser)
       }
     }
-    // A search whose only matches are Advanced's shows them.
-    .onChange(of: query) {
-      guard scope == Scope.common.rawValue, !query.isEmpty else { return }
-      let views = tabs.map(\.1)
-      let common = views.filter { $0.tab != "advanced" }.flatMap(\.groups).contains { g in g.inputs.contains { SettingsForm.matches($0, query) } }
-      let advanced = views.filter { $0.tab == "advanced" }.flatMap(\.groups).contains { g in g.inputs.contains { SettingsForm.matches($0, query) } }
-      if !common && advanced { scope = Scope.all.rawValue }
-    }
-    // A setting picked in Open Quickly: shown even when it is Advanced's, once the tabs are read.
+    // A setting picked in Open Quickly: an advanced one turns the toggle on, once the tabs are read.
     .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
       guard let key = app.setting else { return }
-      if tabs.contains(where: { $0.1.tab == "advanced" && $0.1.groups.contains { g in g.inputs.contains { $0.key == key } } }) { scope = Scope.all.rawValue }
+      if tabs.contains(where: { $0.1.groups.contains { g in g.inputs.contains { $0.key == key && $0.advanced } } }) { advanced = true }
     }
-    // Every tab shares one settings version: a save on one leaves the others read with the old one, so they are read
+    // Both tabs share one settings version: a save on one leaves the other read with the old one, so it is read
     // again and the next change there is not refused as stale.
     .onChange(of: tabs.map(\.1.version)) { old, new in
       guard old.count == new.count, Set(new).count > 1 else { return }
@@ -79,7 +61,7 @@ private struct SettingsForm: View {
   @Environment(AppModel.self) private var app
   let tabs: [(PageModel, SettingsTabView)]
   let status: PageModel
-  let all: Bool
+  @Binding var advanced: Bool
   let query: String
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
@@ -90,7 +72,8 @@ private struct SettingsForm: View {
     return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
   }
 
-  /// A row of the page: a setting with the group and tab it saves with.
+  /// A row of the page: a setting with the group and tab it saves with. The whole group goes with each apply, so a
+  /// hidden advanced row still sends its value.
   struct Row: Identifiable {
     let model: PageModel
     let form: BoardForm
@@ -99,38 +82,42 @@ private struct SettingsForm: View {
     var id: String { input.key ?? input.name }
   }
 
-  /// A section: a group, and with All, Advanced's group of the same name after it, so one name is one section.
+  /// A section: a group, with the rows shown now.
   struct Part: Identifiable {
     let id: String
     let title: String
-    var about: [String]
-    var rows: [Row]
-    var grafana: Bool
+    let about: String?
+    let rows: [Row]
+    let grafana: Bool
   }
 
-  private func parts(_ shown: [(PageModel, SettingsTabView)]) -> [Part] {
-    var parts: [Part] = []
-    for (model, view) in shown {
-      for group in view.groups {
-        let rows = group.inputs.filter { query.isEmpty || Self.matches($0, query) }.map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
-        let grafana = group.id == "settings:household:dashboards"
-        if let i = parts.firstIndex(where: { $0.title == group.title }) {
-          parts[i].rows += rows
-          parts[i].about += [group.about].compactMap { $0 }
-          parts[i].grafana = parts[i].grafana || grafana
-        } else {
-          parts.append(Part(id: group.id, title: group.title, about: [group.about].compactMap { $0 }, rows: rows, grafana: grafana))
-        }
+  /// Whether Status holds a warning about Grafana, which its section shows even with no row shown.
+  private var grafanaWarns: Bool {
+    guard case .status(let s)? = status.view else { return false }
+    return ((s.warnings?.act ?? []) + (s.warnings?.info ?? [])).contains { $0.kind.hasPrefix("grafana") }
+  }
+
+  private var parts: [Part] {
+    tabs.flatMap { model, view in
+      view.groups.map { group in
+        let rows = group.inputs
+          .filter { query.isEmpty ? advanced || !$0.advanced : Self.matches($0, query) }
+          .map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
+        return Part(id: group.id, title: group.title, about: group.about, rows: rows, grafana: group.id == "settings:household:dashboards")
       }
     }
-    return parts.filter { !$0.rows.isEmpty }
+    .filter { !$0.rows.isEmpty || ($0.grafana && query.isEmpty && grafanaWarns) }
   }
 
   var body: some View {
-    let shown = tabs.filter { all || $0.1.tab != "advanced" }
-    let parts = parts(shown)
+    let parts = parts
     ScrollViewReader { proxy in
       Form {
+        if query.isEmpty {
+          Section {
+            Toggle(isOn: $advanced) { Text(verbatim: Lines.macShowAdvanced) }
+          }
+        }
         ForEach(parts) { part in
           Section {
             ForEach(part.rows) { row in
@@ -142,10 +129,10 @@ private struct SettingsForm: View {
           } header: {
             Text(verbatim: part.title)
           } footer: {
-            if !part.about.isEmpty { Text(verbatim: part.about.joined(separator: " ")).foregroundStyle(.secondary) }
+            if let about = part.about { Text(verbatim: about).foregroundStyle(.secondary) }
           }
         }
-        ForEach(shown, id: \.1.tab) { model, view in
+        ForEach(tabs, id: \.1.tab) { model, view in
           if query.isEmpty, let notes = view.sharedNotes {
             Section {
               LabeledContent {
@@ -164,7 +151,8 @@ private struct SettingsForm: View {
       }
       .formStyle(.grouped)
       .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
-      // The setting picked in Open Quickly, once its row is on the page: its tab may still be loading, or All coming.
+      // The setting picked in Open Quickly, once its row is on the page: its tab may still be loading, or its toggle
+      // just turned on.
       .onChange(of: app.setting.flatMap { key in parts.contains { $0.rows.contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
         guard let key else { return }
         Task { @MainActor in

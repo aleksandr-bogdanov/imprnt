@@ -161,7 +161,7 @@ import Testing
   }
 
   @Test func settingsTabs() throws {
-    for tab in ["chats", "household", "advanced"] {
+    for tab in ["chats", "household"] {
       guard case .settings(let v) = try Fixtures.page("settings-" + tab) else { Issue.record("not settings"); return }
       #expect(v.tab == tab && !v.version.isEmpty && !v.groups.isEmpty)
       // The household's default preset saves with the presets, and has no key or default of its own.

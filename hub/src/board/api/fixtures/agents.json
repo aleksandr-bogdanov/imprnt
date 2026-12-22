@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "ac5e6eaf76b03f09",
+    "version": "5749a656ef47825b",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -202,7 +202,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -371,7 +371,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -408,7 +408,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -524,10 +524,6 @@
                 {
                   "value": "nex-agi/nex-ic",
                   "label": "Nex-IC"
-                },
-                {
-                  "value": "scaledown/toolcall-fast",
-                  "label": "Toolcall Fast"
                 },
                 {
                   "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -1943,7 +1939,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2045,7 +2041,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2078,7 +2074,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2115,7 +2111,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2320,7 +2316,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2410,7 +2406,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2443,7 +2439,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2480,7 +2476,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "ac5e6eaf76b03f09"
+                "5749a656ef47825b"
               ],
               "person-label-1": [
                 "Sam"
@@ -2559,7 +2555,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "ac5e6eaf76b03f09"
+            "5749a656ef47825b"
           ],
           "person-label-1": [
             "Sam"
@@ -2580,7 +2576,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "ac5e6eaf76b03f09"
+      "version": "5749a656ef47825b"
     },
     "add": {
       "title": "Add preset",
@@ -2768,7 +2764,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3039,7 +3035,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3246,7 +3242,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3383,10 +3379,6 @@
                   {
                     "value": "nex-agi/nex-ic",
                     "label": "Nex-IC"
-                  },
-                  {
-                    "value": "scaledown/toolcall-fast",
-                    "label": "Toolcall Fast"
                   },
                   {
                     "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -4806,7 +4798,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "ac5e6eaf76b03f09"
+                  "5749a656ef47825b"
                 ],
                 "person-label-1": [
                   "Sam"
