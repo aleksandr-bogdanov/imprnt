@@ -3,18 +3,18 @@
   "page": {
     "type": "settings",
     "path": "/settings/household",
-    "title": "Household",
+    "title": "Household settings",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "457aca33dcc5ea0f",
+    "version": "8871444ae89bbb7d",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time and spending",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "timeZone",
@@ -1858,7 +1858,7 @@
               "time"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1869,7 +1869,7 @@
         "title": "Automatic repairs",
         "about": "What the Hub may fix by itself. With a switch off, it only warns you.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -2174,7 +2174,7 @@
               "permissions"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2185,7 +2185,7 @@
         "title": "Tidying up",
         "about": "What the Hub clears away and keeps up to date by itself.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "ownMessages",
@@ -2252,7 +2252,7 @@
               "housekeeping"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2263,7 +2263,7 @@
         "title": "Notes sync",
         "about": "Notes are copied between the household's machines as soon as a chat changes them.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "syncInterval",
@@ -2401,7 +2401,7 @@
               "sync"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2412,7 +2412,7 @@
         "title": "AI services",
         "about": "What happens when an AI service fails, needs a sign-in or runs out of credit.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "providerRetry",
@@ -2553,7 +2553,7 @@
               "providers"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2564,7 +2564,7 @@
         "title": "Self-checks and logs",
         "about": "The Hub checks itself and shows what it finds on Status.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "checkEvery",
@@ -2680,7 +2680,7 @@
               "checks"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2691,7 +2691,7 @@
         "title": "Machines",
         "about": "Rules for all the household's computers. Each one has its own limits on its page under Machines.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -2806,7 +2806,7 @@
               "joining"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2817,7 +2817,7 @@
         "title": "Charts",
         "about": "The Hub draws charts of its use and spending with a program called Grafana, which it installs and runs itself.",
         "apply": true,
-        "version": "457aca33dcc5ea0f",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "dashboards",
@@ -2962,7 +2962,7 @@
               "dashboards"
             ],
             "version": [
-              "457aca33dcc5ea0f"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2982,7 +2982,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "52630",
+          "value": "53481",
           "hint": "Network port used to reach Board."
         },
         {

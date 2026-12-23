@@ -17,7 +17,6 @@ import type { Fact, Form, Input, SettingInput, SettingsTabView } from "./types.t
 export type FormTab = SettingsTabView["tab"];
 export const FORM_TABS: readonly FormTab[] = ["chats", "household"];
 
-const TITLES = { chats: "settingsGroupChats", household: "tabHousehold" } as const;
 
 /** Where a program shows a setting and its help. */
 const marks = (key: SettingKey) => ({ ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}), ...(FINE_SETTINGS.has(key) ? { fine: true as const } : {}),
@@ -97,7 +96,7 @@ function install(page: Page, v: SettingsView): NonNullable<SettingsTabView["inst
 function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][number] {
   const { value, choices } = householdPreset(v.agents);
   return {
-    id: "settings:chats:agent", title: ln(page, "settingsGroupPreset"), about: ln(page, "aboutPreset"), apply: true, version: v.version,
+    id: "settings:chats:agent", title: ln(page, "settingsGroupPreset"), about: `${ln(page, "aboutPreset")} ${ln(page, "aboutChatsOwn")}`, apply: true, version: v.version,
     inputs: [{ id: "preset", name: "preset", label: ln(page, "settingsGroupPreset"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"), explained: true as const,
       choices: choices.map(([id, name]) => ({ value: id, label: name })) }],
     submit: press("save", ln(page, "saveBarSave"), "/presets/household", { ...hiddenFields(v), chats: "new", from: "chats" }),
@@ -107,13 +106,13 @@ function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][numb
 export function settingsTabView(page: Page, v: SettingsView, tab: FormTab): SettingsTabView {
   const groups = formGroups(tab).map((g) => ({
     // A group's id is unique across the three tabs, since a program shows them on one page.
-    id: `settings:${tab}:${g.id}`, title: ln(page, g.label), ...(g.about ? { about: ln(page, g.about) } : {}), apply: true, version: v.version,
+    id: `settings:${tab}:${g.id}`, title: ln(page, g.label), ...(g.about ? { about: ln(page, g.about) + (g.own ? ` ${ln(page, "aboutChatsOwn")}` : "") } : {}), apply: true, version: v.version,
     inputs: g.keys.filter((key) => asked(key, v)).flatMap((key) => key === "repairWaits" ? waitInputs(page, v) : [settingInput(page, key, v)]),
     submit: press("save", ln(page, "saveBarSave"), "/settings", { tab, group: g.id, version: v.version }),
   }));
   const zone = Boolean(shownValue("zoneFolder" as SettingKey, v.settings));
   return {
-    type: "settings", path: `/settings/${tab}`, title: ln(page, TITLES[tab]), zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
+    type: "settings", path: `/settings/${tab}`, title: ln(page, "tabHousehold"), zoneLine: ln(page, "timesAre", { zone: page.zone }), complete: true,
     tab, version: v.version, readOnly: v.copy, ...(v.copy ? { readOnlyLine: ln(page, "settingsCopyNote") } : {}),
     groups: tab === "chats" && v.agents.presets.length ? [agentGroup(page, v), ...groups] : groups,
     ...(tab === "household" ? {

@@ -6,8 +6,8 @@ import { formGroups, householdPreset, settingRow, shownValue } from "./fields.ts
 import { paneHead } from "./shell.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
-// Chats and Household: each is one form posting /settings with its tab, which saves only the settings it posts (one
-// route, one store). Its save bar shows how many fields changed and Save changes; with no script the bar is always there.
+// Household settings: one form posting /settings with its tab, which saves only the settings it posts (one route, one
+// store), the chats' sections first. Its save bar shows how many fields changed and Save changes; with no script the bar is always there.
 // Each section holds what a person changes and its advanced tuning, shown only with Show advanced settings.
 
 /** The page's save bar: its count and Discard need the script; Save changes always posts the form. */
@@ -32,7 +32,7 @@ function sharedNotes(page: Page, s: Settings): string {
 }
 
 /**
- * Show advanced settings: a plain box above the tab's sections, which the page's style reads to show the advanced rows,
+ * Show advanced settings: a plain box above the page's sections, which the page's style reads to show the advanced rows,
  * so it works with no script. The script keeps the choice in this browser; a save refused or kept typed on an advanced
  * row ticks it, so the row is seen.
  */
@@ -50,7 +50,7 @@ function agentSection(page: Page, v: SettingsView): string {
   const select = `<select id="household-preset" name="preset">${choices.map(([id, name]) => `<option value="${esc(id)}"${id === value ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
   const row = `<div class="srow" id="set-household"><div class="srow-t"><label class="srow-l" for="household-preset">${t(page, "settingsGroupPreset")}</label><p class="hint">${t(page, "householdPresetAbout")}</p></div><div class="srow-c">${select}</div></div>`;
   const save = v.copy ? "" : `<div class="actions group-save"><button type="submit" formaction="/presets/household#agent" formnovalidate>${t(page, "settingsSave")}</button></div>`;
-  const body = `<h2 class="sgrp-h">${t(page, "settingsGroupPreset")}</h2><p class="hint">${t(page, "aboutPreset")}</p><div class="sgrp-b">${row}</div>${save}`;
+  const body = `<h2 class="sgrp-h">${t(page, "settingsGroupPreset")}</h2><p class="hint">${t(page, "aboutPreset")} ${t(page, "aboutChatsOwn")}</p><div class="sgrp-b">${row}</div>${save}`;
   return `<form method="post" action="/presets/household" class="sgrp" id="agent" data-group data-land="agent">${hidden}${v.copy ? `<fieldset disabled class="plain">${body}</fieldset>` : body}</form>`;
 }
 
@@ -59,9 +59,9 @@ export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | un
     return { title: t(page, "zoneRulesHeading"), body: paneHead(page, t(page, "zoneRulesHeading"), t(page, "zoneRulesAbout"), { href: "/settings/household", label: t(page, "tabHousehold") }) +
       `<span class="set-at" id="rules"></span>${v.panes?.rules ?? `<p class="note">${t(page, "storeUnreadable")}</p>`}` };
   }
-  const drawn = formGroups(tab).map((g) => {
+  const drawn = [...formGroups("chats"), ...formGroups("household")].map((g) => {
     const rows = g.keys.filter((key) => asked(key, v)).map((key) => settingRow(page, key, v, bad));
-    const inner = (g.about ? `<p class="hint">${t(page, g.about)}</p>` : "") + `<div class="sgrp-b">${rows.map((r) => r.html).join("")}</div>`;
+    const inner = (g.about ? `<p class="hint">${t(page, g.about)}${g.own ? ` ${t(page, "aboutChatsOwn")}` : ""}</p>` : "") + `<div class="sgrp-b">${rows.map((r) => r.html).join("")}</div>`;
     // A section of tuning alone goes with its rows while advanced settings are hidden.
     const only = rows.every((r) => r.advanced) ? " adv-only" : "";
     return { rows, html: `<section class="sgrp${only}" id="${g.id}"><h2 class="sgrp-h">${t(page, g.label)}</h2>${inner}</section>` };
@@ -72,6 +72,5 @@ export function formPane(page: Page, v: SettingsView, tab: Tab, sub: string | un
   const fields = v.copy ? `<fieldset disabled class="plain">${groups}</fieldset>` : groups;
   const form = `<form method="post" action="/settings" data-bar><input type="hidden" name="version" value="${esc(v.version)}"><input type="hidden" name="tab" value="${tab}">` +
     `<span class="set-at" id="form-top"></span>${fields}${v.copy ? "" : saveBar(page)}</form>`;
-  const extra = tab === "household" ? sharedNotes(page, v.settings) + aboutInstall(page, v.settings) : "";
-  return { title: t(page, tab === "chats" ? "settingsGroupChats" : "tabHousehold"), body: showAdvanced(page, opened) + (tab === "chats" ? agentSection(page, v) : "") + form + extra };
+  return { title: t(page, "tabHousehold"), body: showAdvanced(page, opened) + agentSection(page, v) + form + sharedNotes(page, v.settings) + aboutInstall(page, v.settings) };
 }

@@ -50,7 +50,7 @@ extension Place {
     case .backup: "externaldrive"
     case .presets: "cpu"
     case .people: "person.2"
-    case .hubSettings: "slider.horizontal.3"
+    case .hubSettings: "house"
     case .programs: "desktopcomputer"
     case .appSettings: "gearshape"
     }
@@ -63,15 +63,13 @@ extension Place {
 /// groups below fold, and stay as they were left.
 struct Sidebar: View {
   @Environment(AppModel.self) private var app
-  @SceneStorage("sidebar.hub") private var hubOpen = true
-  @SceneStorage("sidebar.setup") private var setupOpen = true
+  @SceneStorage("sidebar.household") private var householdOpen = true
   @SceneStorage("sidebar.thisMac") private var macOpen = true
 
   var body: some View {
     List(selection: Binding(get: { app.place }, set: { if let picked = $0 { app.go(picked) } })) {
       Section { rows(.daily) }
-      Section(isExpanded: $hubOpen) { rows(.hub) } header: { Text(verbatim: Lines.macGroupHub) }
-      Section(isExpanded: $setupOpen) { rows(.setup) } header: { Text(verbatim: Lines.macGroupSetup) }
+      Section(isExpanded: $householdOpen) { rows(.household) } header: { Text(verbatim: Lines.macGroupHousehold) }
       Section(isExpanded: $macOpen) { rows(.thisMac) } header: { Text(verbatim: Lines.macThisMac) }
     }
     .listStyle(.sidebar)

@@ -19,16 +19,16 @@ export const shownValue = (key: SettingKey, settings: Settings) => (SETTINGS[key
 export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 
 /** A group of rows: its anchor, its heading, and its settings. */
-export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
+export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; /** A chat can set its own on its page, which its introduction says. */ own?: true; keys: SettingKey[] }
 
-// Two tabs of settings by subject, each section holding what a person changes and, after it, its advanced tuning
+// Household settings in its two parts, by subject, each section holding what a person changes and, after it, its advanced tuning
 // (ADVANCED_SETTINGS), which shows only when asked for. The household's defaults of what a chat's own Settings sets come
 // first, under the names that chat's Settings gives them: Default preset (drawn apart as it saves with the presets),
 // Between messages, Notes and harvest, and Progress in chat. Sections of tuning alone follow those a person changes.
 export const CHATS_GROUPS: SettingsGroup[] = [
-  { id: "activity", label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
-  { id: "harvest", label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
-  { id: "card", label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
+  { id: "activity", own: true, label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
+  { id: "harvest", own: true, label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
+  { id: "card", own: true, label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
   { id: "history", label: "chatsGroupHistory", about: "aboutHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
   { id: "voice", label: "settingsGroupVoice", about: "aboutVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
   { id: "reading", label: "settingsGroupReading", about: "aboutReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },

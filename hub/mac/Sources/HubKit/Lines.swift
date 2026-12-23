@@ -72,9 +72,8 @@ public enum Lines {
   public static func macOtherBoard(address: String) -> String { "Notification ignored: it came from \(address), and the app is now connected to another Board." }
   public static let macActivity = "Activity"
   public static let macGroupHub = "Hub"
-  public static let macGroupSetup = "Setup"
+  public static let macGroupHousehold = "Household"
   public static let macAccounts = "Accounts"
-  public static let macHubSettings = "Hub settings"
   public static let macGoMenu = "Go"
   public static let macOpenQuickly = "Open Quickly"
   public static let macAppSettings = "App settings"
@@ -282,6 +281,7 @@ public enum Lines {
   public static let machinesHeading = "Machines"
   public static let settingsGroupMachines = "Machines"
   public static let navBackup = "Backup"
+  public static let tabHousehold = "Household settings"
   public static let tabAgents = "Agent presets"
   public static let settingsGroupPeople = "People"
   public static let chatsColChat = "Chat"

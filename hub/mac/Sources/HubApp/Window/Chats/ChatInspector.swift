@@ -208,7 +208,7 @@ private struct ChatSettings: View {
   }
 
   /// An input as the inspector draws it: segments as a menu, which fits its width. Its label and the section's name
-  /// are the ones Hub settings give the household's default (BD75).
+  /// are the ones Household settings give the household's default (BD75).
   private func shaped(_ input: Input) -> Input {
     var i = input
     if i.kind == .segmented { i.kind = .choice }

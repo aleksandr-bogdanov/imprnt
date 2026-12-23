@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // Open Quickly (MA14), as in Xcode: a few letters of a chat's, a page's or a Hub setting's name, then Return goes there;
-// a setting opens Hub settings at its row. It only goes
+// a setting opens Household settings at its row. It only goes
 // somewhere; every press stays in the pages and the menus. Up and Down move through the matches, Escape closes it.
 
 struct OpenQuickly: View {
@@ -61,13 +61,13 @@ struct OpenQuickly: View {
     }
     .frame(width: 520, height: 340)
     .onAppear { typing = true; picked = matches.first?.id }
-    // The settings' rows come from Hub settings' two views, read again here if that page was not shown yet (BD65).
+    // The settings' rows come from Household settings' two views, read again here if that page was not shown yet (BD65).
     .task { for path in Place.settingsTabs where app.page(path).view == nil { await app.page(path).read(again: true) } }
     .onChange(of: query) { picked = matches.first?.id }
     .onExitCommand { dismiss() }
   }
 
-  /// Pages first, then chats, then Hub settings once something is typed, each kept whose name or detail holds every
+  /// Pages first, then chats, then Household settings once something is typed, each kept whose name or detail holds every
   /// word typed.
   private var matches: [Target] {
     let pages = Place.allCases.map { Target(id: "page:" + $0.rawValue, title: $0.title, detail: "", symbol: $0.symbol, place: $0) }

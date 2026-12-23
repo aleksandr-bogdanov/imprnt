@@ -1,7 +1,7 @@
 import HubKit
 import SwiftUI
 
-// Hub settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group under its
+// Household settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group under its
 // introduction, each holding what a person changes and then its Advanced fold. One stock toggle at the very bottom, Show
 // Fine-Tuning Settings, kept for this Mac, adds the Hub's own timers and limits to the folds, after the advanced rows.
 // Search looks through every row, by name, help and value, and opens the fold that holds a match; Open Quickly opens the

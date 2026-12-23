@@ -85,12 +85,11 @@ export const MAC_LINES = {
   macOtherBoard: board("Notification ignored: it came from {address}, and the app is now connected to another Board."),
 
   // The sidebar's rows and groups, the Go menu and App settings (MA09 MA14, page 223's Settings). Status, Chats,
-  // Machines, Backup, Agent presets and People are the Board's own names.
+  // Household settings, Agent presets, People, Machines and Backup are the Board's own names.
   macActivity: board("Activity"),
   macGroupHub: board("Hub"),
-  macGroupSetup: board("Setup"),
+  macGroupHousehold: board("Household"),
   macAccounts: board("Accounts"),
-  macHubSettings: board("Hub settings"),
   macGoMenu: board("Go"),
   macOpenQuickly: board("Open Quickly"),
   macAppSettings: board("App settings"),
@@ -286,7 +285,7 @@ export const MAC_LINES = {
   macNewPreset: board("New Preset"),
   macSave: board("Save"),
 
-  // Hub settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
+  // Household settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
   macShowAdvanced: board("Show advanced settings"),
   macAdvanced: board("Advanced"),
   macShowFine: board("Show fine-tuning settings"),

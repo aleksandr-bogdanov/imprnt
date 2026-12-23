@@ -7,13 +7,12 @@ export const BOARD_RAIL_LINES = {
   // The tabs, their blurbs and the rail.
   tabAgents: board("Agent presets"),
   tabKeys: board("Keys and accounts"),
-  tabHousehold: board("Household"),
+  tabHousehold: board("Household settings"),
   tabAgentsAbout: board("A preset pairs a model, engine, effort and billing. Every chat runs on one"),
   tabPeopleAbout: board("Household members and the default preset for their new chats"),
-  tabChatsAbout: board("How chats run, show progress, and handle voice messages and photos"),
   tabMachinesAbout: board("The computers that run your chats"),
   tabKeysAbout: board("API keys, bot tokens and sign-ins. Values stay hidden until you click Show"),
-  tabHouseholdAbout: board("Time zone, auto-repair, dashboards and shared notes"),
+  tabHouseholdAbout: board("How every chat runs and shows progress, then time zone, repairs, charts and shared notes"),
   settingsRailLabel: board("Settings sections"),
   railNeedsYou: board("needs attention"),
 
@@ -73,6 +72,7 @@ export const BOARD_RAIL_LINES = {
   settingsGroupPreset: board("Default preset"),
   settingsGroupCharts: board("Charts"),
   // What each of the household's sections is about, under its heading; a setting's own help says only the rest.
+  aboutChatsOwn: board("A chat can set its own on its page."),
   aboutPreset: board("A preset is a named choice of AI: which model, how hard it thinks and how it is paid."),
   aboutActivity: board("A chat that is kept ready holds its AI in memory, so replies start a few seconds sooner. Being ready does no work and costs nothing by itself."),
   aboutHarvest: board("Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note."),

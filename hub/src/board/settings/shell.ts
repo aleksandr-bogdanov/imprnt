@@ -11,17 +11,17 @@ import { keysPane, machinesPane } from "./places.ts";
 import { peopleNeed, peoplePane } from "./people.ts";
 import { TABS, type SettingsView, type Tab } from "./view.ts";
 
-// Settings as six tabs, each at its own address (BD06): below 900 pixels /settings is an index of the tabs
+// Settings as five tabs, each at its own address (BD06): below 900 pixels /settings is an index of the tabs
 // by name, and a tab is its own page with a link back; from 900 pixels the same list is a rail beside the tab.
 // One response serves both, so no script is needed. A press is answered at its own route with the tab it belongs to,
 // and its line lands where the press was, as the tab draws it.
 
 const TAB_NAMES: Record<Tab, LineKey> = {
-  agents: "tabAgents", people: "settingsGroupPeople", chats: "settingsGroupChats", machines: "settingsSectionMachines",
+  agents: "tabAgents", people: "settingsGroupPeople", chats: "tabHousehold", machines: "settingsSectionMachines",
   keys: "tabKeys", household: "tabHousehold",
 };
 const TAB_BLURBS: Record<Tab, LineKey> = {
-  agents: "tabAgentsAbout", people: "tabPeopleAbout", chats: "tabChatsAbout", machines: "tabMachinesAbout",
+  agents: "tabAgentsAbout", people: "tabPeopleAbout", chats: "tabHouseholdAbout", machines: "tabMachinesAbout",
   keys: "tabKeysAbout", household: "tabHouseholdAbout",
 };
 export const tabName = (page: Page, tab: Tab) => t(page, TAB_NAMES[tab]);
@@ -40,7 +40,7 @@ export function placeOf(v: SettingsView): Place {
   switch (p.action) {
     case "/settings": case "/settings/current": return { tab: tab ?? "household", at: "form-top" };
     case "/presets/add": return v.presetDraft || v.stale ? { tab: "agents", sub: `new/${comboOf(f.engine ?? "", f.pays ?? "")}`, at: "add" } : { tab: "agents" };
-    // The household default chosen on the Chats tab answers there; made from a preset's card, on that card.
+    // The household default chosen on Household settings answers there; made from a preset's card, on that card.
     case "/presets/household": return (p as { from?: string }).from === "chats" ? { tab: "chats", at: "agent" } : { tab: "agents", ...(preset ? { at: `setup-${preset}` } : {}) };
     case "/presets/edit": case "/presets/room": case "/presets/lines": case "/presets/remove":
       return { tab: "agents", ...(preset ? { at: `setup-${preset}` } : {}) };
@@ -67,9 +67,9 @@ function needs(page: Page, v: SettingsView, tab: Tab): boolean {
   return tab === "keys" && (v.panes?.keysUnset ?? 0) > 0;
 }
 
-/** The rail: the six tabs by name, a dot on one that waits on a person. On /settings it is the index a phone opens on. */
+/** The rail: the tabs by name, a dot on one that waits on a person. On /settings it is the index a phone opens on. */
 function rail(page: Page, v: SettingsView, current: Tab, index: boolean): string {
-  const rows = TABS.map((tab) => `<a class="rail-i" href="/settings/${tab}"${tab === current ? ` aria-current="page"` : ""}><span class="ri-n">${tabName(page, tab)}</span>` +
+  const rows = TABS.filter((tab) => tab !== "chats").map((tab) => `<a class="rail-i" href="/settings/${tab}"${tab === current ? ` aria-current="page"` : ""}><span class="ri-n">${tabName(page, tab)}</span>` +
     `${needs(page, v, tab) ? `<span class="ring" title="${t(page, "railNeedsYou")}"></span><span class="sr-only">${t(page, "railNeedsYou")}</span>` : ""}</a>`).join("");
   const heading = index ? `<h1 class="rail-h">${t(page, "navSettings")}</h1>` : `<p class="rail-h">${t(page, "navSettings")}</p>`;
   return `<nav class="rail" aria-label="${t(page, "settingsRailLabel")}">${heading}${rows}</nav>`;
@@ -118,7 +118,8 @@ export function flowOf(v: SettingsView, place: Place) {
 
 export function settingsPage(page: Page, v: SettingsView): string {
   const place = placeOf(v);
-  const tab = place.tab;
+  // The page draws both halves of Household settings as one, saved as one form.
+  const tab = place.tab === "chats" ? "household" : place.tab;
   const index = v.index === true && !v.press;
   const { invitation, adding, added, warned, refused, sub } = flowOf(v, place);
   // The add-person invite is an ordinary link; only Discord's fixed authorize URL is linked.

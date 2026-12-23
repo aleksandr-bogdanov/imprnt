@@ -51,5 +51,5 @@ export const SLOT_LINES = {
   slotsKeptTodo: board("Change a chat to Load when needed on its page."),
   // Status, a chat over its own memory limit while Over-memory chats is off (SL26 X08).
   overMemoryWhat: board("{chat} on {machine} is using {used} MB (limit {limit} MB) and is still running because Stop chats over their limit is off."),
-  overMemoryTodo: board("Turn on Stop chats over their limit in Settings > Household, or raise the machine's memory limit per chat."),
+  overMemoryTodo: board("Turn on Stop chats over their limit in Settings > Household settings, or raise the machine's memory limit per chat."),
 } as const satisfies Record<string, Entry>;
