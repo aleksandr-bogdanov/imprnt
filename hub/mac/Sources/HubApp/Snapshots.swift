@@ -194,6 +194,8 @@ import SwiftUI
       let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
       shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
       shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
+      // A setting far down the page, one of the fine-tuning, picked in Open Quickly.
+      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.fine": false], setting: "goneAfter"))
       shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
       shots += structureShots()
       shots += try progressShots(settings: page("settings-chats"), chat: page("chat-own"))

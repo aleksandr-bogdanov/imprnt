@@ -79,7 +79,8 @@ extension View {
     }
   }
 
-  /// A page with settings on it: both tabs read while it is shown, and the setting picked in Open Quickly scrolled to.
+  /// A page with settings on it: both tabs read while it is shown, and the section of the setting picked in Open Quickly scrolled
+  /// to.
   @ViewBuilder func readsSettings(if holds: Bool = true) -> some View {
     if holds { modifier(ReadsSettings()) } else { self }
   }
@@ -88,7 +89,6 @@ extension View {
 private struct ReadsSettings: ViewModifier {
   @Environment(AppModel.self) private var app
   @AppStorage("hubSettings.fine") private var fine = false
-  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
 
   func body(content: Content) -> some View {
     let models = Place.settingsTabs.map { app.page($0) }
@@ -100,12 +100,11 @@ private struct ReadsSettings: ViewModifier {
         .onChange(of: app.setting.flatMap { key in tabs.contains { $0.view.groups.contains { $0.inputs.contains { $0.settingKey == key } } } ? key : nil }, initial: true) { _, key in
           guard let key else { return }
           if tabs.contains(where: { $0.view.groups.contains { $0.inputs.contains { $0.settingKey == key && $0.fine } } }) { fine = true }
+          let group = tabs.lazy.flatMap(\.view.groups).first { $0.inputs.contains { $0.settingKey == key } }?.id ?? ""
           Task { @MainActor in
-            // The rows just shown are laid out before they are scrolled to.
+            // The rows just shown are laid out first. A form scrolls to a section's heading, never to a row by its id.
             try? await Task.sleep(for: .milliseconds(150))
-            // Drawn as pictures, the settings of Progress in chat are one block: its heading comes to the top.
-            let block = progress != .today && ProgressScene.Setting(rawValue: key) != nil
-            withAnimation { block ? proxy.scrollTo("section-settings:chats:card", anchor: .top) : proxy.scrollTo("setting-" + key, anchor: .center) }
+            withAnimation { proxy.scrollTo("section-" + SidebarDesign.current.section(group: group, key: key), anchor: .top) }
             app.setting = nil
           }
         }
@@ -239,7 +238,6 @@ struct SettingsSections: View {
         }
       }
       .disabled(row.readOnly)
-      .id("setting-" + row.id)
     }
   }
 
