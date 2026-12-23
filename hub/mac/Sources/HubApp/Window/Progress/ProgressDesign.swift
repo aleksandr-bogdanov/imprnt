@@ -7,7 +7,7 @@ import SwiftUI
 enum ProgressDesign: String, DesignChoice {
   case today, twoQuestions, storyboard, preview, tiles, styles, rows, popover, timeline, compare
 
-  static let recommended = twoQuestions
+  static let recommended = timeline
   static let area = Lines.macSectionStatusInChat
   static let key = "design.progress"
 
@@ -26,17 +26,17 @@ enum ProgressDesign: String, DesignChoice {
     }
   }
 
-  /// A line under the section where the choices leave one without effect; the two questions never do.
+  /// A line under the section where the choices leave one without effect; the two questions, however drawn, never do.
   @MainActor func note(_ form: ProgressForm) -> String? {
-    [.today, .twoQuestions, .storyboard, .styles].contains(self) ? nil : form.note
+    [.today, .twoQuestions, .storyboard, .styles, .timeline].contains(self) ? nil : form.note
   }
 }
 
 /// The same in a chat's inspector, 340 points wide, where only these keep their pictures readable.
 enum ChatProgressDesign: String, DesignChoice {
-  case today, twoQuestions, storyboard
+  case today, twoQuestions, storyboard, timeline
 
-  static let recommended = storyboard
+  static let recommended = timeline
   static let area = Lines.macDesignChatProgress
   static let key = "design.chatProgress"
 
@@ -45,6 +45,7 @@ enum ChatProgressDesign: String, DesignChoice {
     case .today: .today
     case .twoQuestions: .twoQuestions
     case .storyboard: .storyboard
+    case .timeline: .timeline
     }
   }
   var title: String { design.title }
@@ -70,7 +71,7 @@ struct ProgressRows: View {
       case .styles: Styles(form: form, platform: platform)
       case .rows: PlayRows(form: form, platform: platform)
       case .popover: PopoverRows(form: form, platform: platform)
-      case .timeline: Timeline(form: form, platform: platform)
+      case .timeline: Timeline(form: form, platform: platform, narrow: narrow)
       case .compare: Compare(form: form, platform: platform)
       }
       if design != .today {

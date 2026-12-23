@@ -39,9 +39,9 @@ import SwiftUI
     var inspector = true
     /// The words in Chats' filter, its Messages scope picked.
     var search: String? = nil
-    /// The page's own kept choices, such as Hub settings' Common or All.
+    /// The page's own kept choices, such as Household settings' Common or All.
     var defaults: [String: Any] = [:]
-    /// The setting Hub settings scrolls to, the choices of Progress in chat shown there, and the seconds after which a
+    /// The setting Household settings scrolls to, the choices of Progress in chat shown there, and the seconds after which a
     /// playing picture is taken, one file each.
     var setting: String? = nil
     var progress: ProgressScene.Choices? = nil
@@ -180,7 +180,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
-      // Agent presets, the preset a save landed on selected; the add sheet; Hub settings, Common and All.
+      // Agent presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
       shots.append(Shot(name: "presets", place: .presets))
       if case .agents(let agents) = try page("agents"), let add = agents.add {
         shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))
@@ -189,10 +189,12 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
-      // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.fine": false]))
+      // Tall enough to show every section with its fold open, then the fine-tuning too, and Deepgram picked with no key.
+      let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
       shots += structureShots()
       shots += try progressShots(settings: page("settings-chats"), chat: page("chat-own"))
       shots.append(Shot(name: "programs", place: .programs))
@@ -244,7 +246,7 @@ import SwiftUI
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
     // A design under trial is this picture's alone, never the next one's or the app's own.
-    defer { for key in [SidebarDesign.key, MarkingDesign.key, ExplainingDesign.key, ListDesign.key, ProgressDesign.key, ChatProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
+    defer { for key in [SidebarDesign.key, ProgressDesign.key, ChatProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
     if let choices = shot.progress { show(choices, chat: shot.chat) }
     defer { if shot.progress != nil { show(nil, chat: shot.chat) } }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
@@ -313,7 +315,7 @@ import SwiftUI
     var shots: [Shot] = []
     func window(_ name: String, _ design: ProgressDesign, _ choices: ProgressScene.Choices? = nil, on platform: ProgressScene.Platform = .discord, stage: ProgressStage = .init(), times: [Double] = []) {
       shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: 1120,
-                        defaults: ["hubSettings.advanced": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices, times: times))
+                        defaults: ["hubSettings.fine": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices, times: times))
     }
     let full = ProgressScene.Choices(detail: "full"), trail = ProgressScene.Choices(detail: "trail"), quiet = ProgressStyle.quiet.choices
     let emoji = ProgressScene.Choices(whileWorking: "reaction")
@@ -347,35 +349,25 @@ import SwiftUI
 }
 
 extension Snapshots {
-  /// The sidebar's structures and the settings' designs under trial: each alone beside today's, then the recommended
-  /// ones together, dark too.
+  /// The sidebar's structures under trial, then what the recommended ones do together: a fold opened, the fine-tuning
+  /// shown, a search.
   private static func structureShots() -> [Shot] {
     var shots: [Shot] = []
-    func shot(_ name: String, _ place: Place, height: CGFloat? = nil, advanced: Bool = false, sidebar: SidebarDesign = .today, marking: MarkingDesign = .today,
-              explaining: ExplainingDesign = .today, list: ListDesign = .today, progress: ProgressDesign = .today, setting: String? = nil, dark: Bool = false) {
-      shots.append(Shot(name: "structure-" + name, place: place, height: height,
-                        defaults: ["hubSettings.advanced": advanced, SidebarDesign.key: sidebar.rawValue, MarkingDesign.key: marking.rawValue, ExplainingDesign.key: explaining.rawValue, ListDesign.key: list.rawValue, ProgressDesign.key: progress.rawValue],
-                        setting: setting, dark: dark))
+    func shot(_ name: String, _ place: Place, height: CGFloat = 1130, fine: Bool = false, unfolded: Bool = false, sidebar: SidebarDesign = .recommended, setting: String? = nil, view: AnyView? = nil) {
+      let app = AppModel.shared
+      shots.append(Shot(name: "structure-" + name, place: place, view: view ?? AnyView(MainWindow().environment(app).environment(\.foldsOpen, unfolded)), height: height,
+                        defaults: ["hubSettings.fine": fine, SidebarDesign.key: sidebar.rawValue, ProgressDesign.key: ProgressDesign.recommended.rawValue], setting: setting))
     }
     for d in SidebarDesign.allCases {
-      for place in d.places where d.holdsSettings(place) { shot("A-\(d.rawValue)-\(place.rawValue)", place, height: place == .backup ? 1700 : 1130, sidebar: d) }
+      for place in d.places where d.holdsSettings(place) { shot("\(d.rawValue)-\(place.rawValue)", place, height: place == .backup ? 1700 : 1130, sidebar: d) }
     }
-    for m in MarkingDesign.allCases { shot("B-\(m.rawValue)", .hubSettings, height: m == .foot ? 4600 : 2300, advanced: true, marking: m) }
-    shot("B-fold-opened", .hubSettings, height: 1130, marking: .fold, setting: "historyHours")
-    for e in ExplainingDesign.allCases { shot("C-\(e.rawValue)", .hubSettings, height: 1700, explaining: e) }
-    if let tab = AppModel.shared.settingsTabs.first, let vault = tab.view.groups.first(where: { $0.id == "settings:chats:harvest" }) {
-      let rows = vault.inputs.map { SettingsSections.Row(model: tab.model, form: vault, input: $0, readOnly: false) }
-      shots.append(Shot(name: "structure-C-button-opened", view: AnyView(SectionHelp(title: vault.title, intro: vault.about, rows: rows)), dark: false, sheet: true))
-    }
-    for l in ListDesign.allCases {
-      shot("D-\(l.rawValue)", .hubSettings, height: 1700, list: l)
-      shot("D-\(l.rawValue)-advanced", .hubSettings, height: 4400, advanced: true, list: l)
-    }
-    for place in [Place.chatDefaults, .householdRules] {
-      for advanced in [false, true] {
-        shot("recommended-\(place.rawValue)" + (advanced ? "-advanced" : ""), place, height: advanced ? 3000 : 1700, advanced: advanced,
-             sidebar: .recommended, marking: .recommended, explaining: .recommended, list: .recommended, progress: .recommended, dark: true)
-      }
+    shot("recommended", .hubSettings, height: 3400)
+    shot("recommended-unfolded", .hubSettings, height: 4300, unfolded: true)
+    shot("recommended-fine", .hubSettings, height: 5600, fine: true, unfolded: true)
+    shot("fold-opened", .hubSettings, setting: "historyHours")
+    shot("photos", .hubSettings, setting: "imageReader")
+    for words in ["retry", "photos"] {
+      shot("search-" + words, .hubSettings, view: AnyView(NavigationStack { SettingsPane(place: .hubSettings, query: words) }.environment(AppModel.shared)))
     }
     return shots
   }

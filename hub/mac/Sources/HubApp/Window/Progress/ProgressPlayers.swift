@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // The designs around one or two larger pictures: a storyboard with its menus under it, a live preview over the rows, a
-// play button on each row, a popover of a row's choices, a timeline to drag through, and a sheet that compares.
+// play button on each row, a popover of a row's choices, and a sheet that compares.
 
 /// The height that holds the longest card a level usually makes, so the page never moves as a picture changes.
 private let pictureHeight: CGFloat = 222
@@ -18,35 +18,11 @@ struct Storyboard: View {
     let now = form.choices
     let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
     layout {
-      picture(.working, now) {
-        Picker(selection: Binding(get: { ProgressAnswer.working(now) }, set: { form.pick(ProgressAnswer.set(working: $0)) })) {
-          Text(verbatim: Lines.macProgressEmoji).tag(ProgressAnswer.emoji)
-          Divider()
-          ForEach(form.values(.detail), id: \.value) { Text(verbatim: $0.shown).tag($0.value) }
-        } label: {
-          Text(verbatim: Lines.macProgressDuring)
-        } currentValueLabel: {
-          value(now.emoji ? Lines.macProgressEmoji : form.name(.detail, now.detail), follows: form.follows(.whileWorking, .detail))
-        }
-      }
-      picture(.after, now) {
-        let offered = AfterAnswer.offered(now)
-        Picker(selection: Binding(get: { offered.first { $0.is(now.afterAnswer, in: now) }?.value ?? "" }, set: { form.pick(.afterAnswer, $0) })) {
-          ForEach(offered, id: \.value) { Text(verbatim: $0.title).tag($0.value) }
-        } label: {
-          Text(verbatim: Lines.macProgressAfter)
-        } currentValueLabel: {
-          value(offered.first { $0.is(now.afterAnswer, in: now) }?.title ?? "", follows: form.follows(.afterAnswer))
-        }
-      }
+      picture(.working, now) { WorkingMenu(form: form, offered: form.values(.detail).map(\.value), pick: { form.pick($0) }) }
+      picture(.after, now) { AfterMenu(form: form, pick: { form.pick($0) }) }
     }
     .padding(.vertical, 4)
     .disabled(form.busy)
-  }
-
-  /// The menu's value, in secondary text while the chat follows the household's (BD75).
-  @ViewBuilder private func value(_ name: String, follows: Bool) -> some View {
-    if follows { Text(verbatim: name).foregroundStyle(.secondary) } else { Text(verbatim: name) }
   }
 
   private func picture(_ moment: ProgressScene.Moment, _ now: ProgressScene.Choices, @ViewBuilder menu: () -> some View) -> some View {
@@ -55,6 +31,54 @@ struct Storyboard: View {
       ChatPicture(scene: ProgressScene(now, on: platform, at: moment)).frame(height: narrow ? 180 : pictureHeight)
         .animation(still ? nil : .easeOut(duration: 0.2), value: now)
     }
+  }
+}
+
+/// What shows while the agent works, as one stock menu: the emoji, or the card at a level. Its value is in secondary text
+/// while the chat follows the household's (BD75).
+struct WorkingMenu: View {
+  let form: ProgressForm
+  let offered: [String]
+  let pick: ([ProgressScene.Setting: String]) -> Void
+
+  var body: some View {
+    let now = form.choices
+    Picker(selection: Binding(get: { ProgressAnswer.working(now) }, set: { pick(ProgressAnswer.set(working: $0)) })) {
+      Text(verbatim: Lines.macProgressEmoji).tag(ProgressAnswer.emoji)
+      ForEach(offered, id: \.self) { Text(verbatim: form.name(.detail, $0)).tag($0) }
+    } label: {
+      Text(verbatim: Lines.macProgressDuring)
+    } currentValueLabel: {
+      FollowedValue(name: now.emoji ? Lines.macProgressEmoji : form.name(.detail, now.detail), follows: form.follows(.whileWorking, .detail))
+    }
+  }
+}
+
+/// What stays after the reply, as one stock menu of the answers that look different.
+struct AfterMenu: View {
+  let form: ProgressForm
+  let pick: ([ProgressScene.Setting: String]) -> Void
+
+  var body: some View {
+    let now = form.choices
+    let offered = AfterAnswer.offered(now)
+    let picked = offered.first { $0.is(now.afterAnswer, in: now) }
+    Picker(selection: Binding(get: { picked?.value ?? "" }, set: { pick([.afterAnswer: $0]) })) {
+      ForEach(offered, id: \.value) { Text(verbatim: $0.title).tag($0.value) }
+    } label: {
+      Text(verbatim: Lines.macProgressAfter)
+    } currentValueLabel: {
+      FollowedValue(name: picked?.title ?? "", follows: form.follows(.afterAnswer))
+    }
+  }
+}
+
+private struct FollowedValue: View {
+  let name: String
+  let follows: Bool
+
+  var body: some View {
+    if follows { Text(verbatim: name).foregroundStyle(.secondary) } else { Text(verbatim: name) }
   }
 }
 
@@ -161,39 +185,6 @@ struct ChoicesPopover: View {
     }
     .padding(16)
     .disabled(form.busy)
-  }
-}
-
-/// One chat over a stock slider: dragged, it goes through the message, the work, the reply and what stays.
-struct Timeline: View {
-  let form: ProgressForm
-  let platform: ProgressScene.Platform
-  @Environment(\.progressStage) private var stage
-  @State private var at = Double(ProgressScene.Moment.working.rawValue)
-
-  var body: some View {
-    let now = form.choices
-    let moment = ProgressScene.Moment(rawValue: Int(at.rounded())) ?? .working
-    VStack(spacing: 8) {
-      ChatPicture(scene: ProgressScene(now, on: platform, at: moment)).frame(maxWidth: PlayingPicture.width).frame(height: pictureHeight)
-      Text(verbatim: moment.title).font(.callout)
-      Slider(value: $at, in: 0...Double(ProgressScene.Moment.after.rawValue), step: 1) {
-        Text(verbatim: Lines.macProgressMoment)
-      } minimumValueLabel: {
-        Text(verbatim: Lines.macProgressBefore).font(.caption).foregroundStyle(.secondary)
-      } maximumValueLabel: {
-        Text(verbatim: Lines.macProgressAfter).font(.caption).foregroundStyle(.secondary)
-      }
-      .labelsHidden()
-      .accessibilityValue(Text(verbatim: ProgressScene(now, on: platform, at: moment).spoken))
-    }
-    .padding(.vertical, 4)
-    .onAppear { if let m = stage.moment { at = Double(m.rawValue) } }
-    // A change is shown where it shows: what stays after the reply, at the end; the rest, at work.
-    .onChange(of: now) { old, new in
-      at = Double((old.with(.afterAnswer, new.afterAnswer) == new ? ProgressScene.Moment.after : .working).rawValue)
-    }
-    ForEach(ProgressScene.Setting.allCases, id: \.self) { ProgressPopUp(form: form, setting: $0) }
   }
 }
 

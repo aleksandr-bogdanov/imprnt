@@ -53,7 +53,7 @@ struct Waiting: Identifiable {
   var account: String?
   /// The person selected on People, by their number.
   var person: Int?
-  /// The Hub setting picked in Open Quickly, by its key: Hub settings shows it, scrolled into view.
+  /// The Hub setting picked in Open Quickly, by its key: Household settings shows it, scrolled into view.
   var setting: String?
   /// The Chats filter's words, and whether it looks through the chats or every chat's messages (MA24).
   var chatsQuery = ""

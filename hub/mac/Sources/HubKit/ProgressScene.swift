@@ -17,13 +17,13 @@ public struct ProgressScene: Hashable, Sendable {
     public static func < (a: Moment, b: Moment) -> Bool { a.rawValue < b.rawValue }
     /// The step of the example a still picture of the work shows.
     public static let working = Moment.third
-    /// How long a playing picture stays on it, in seconds: about six for a whole reply.
+    /// How long a playing picture stays on it, in seconds: about eight for a whole reply.
     public var hold: Double {
       switch self {
       case .sent, .started, .writing: 0.7
       case .first, .second, .third: 1.1
       case .replied: 0.9
-      case .after: 0
+      case .after: 1.6
       }
     }
     public var title: String {
@@ -93,10 +93,37 @@ public struct ProgressScene: Hashable, Sendable {
 public enum ProgressAnswer {
   public static let emoji = "reaction"
   public static func working(_ c: ProgressScene.Choices) -> String { c.emoji ? emoji : c.detail }
+  /// The answers worth offering among those the Board has: not the time alone, and the engine's raw events only where
+  /// they are asked for. One already chosen is offered whatever it is, so it is seen and kept.
+  public static func offered(_ details: [String], now: ProgressScene.Choices, raw: Bool) -> [String] {
+    details.filter { ($0 != "off" && ($0 != "everything" || raw)) || $0 == working(now) }
+  }
   /// What picking it sets: an emoji leaves the level as it was, for the day the card comes back.
   public static func set(working value: String) -> [ProgressScene.Setting: String] {
     value == emoji ? [.whileWorking: "reaction"] : [.whileWorking: "card", .detail: value]
   }
+}
+
+/// The example reply as a short film in two parts, each decided by one question and with one moment that shows its
+/// answer standing still.
+public enum ProgressPart: CaseIterable, Sendable, Identifiable {
+  case working, after
+  public var id: Self { self }
+  public var title: String { self == .working ? Lines.macProgressDuring : Lines.macProgressAfter }
+  public var still: ProgressScene.Moment { self == .working ? .working : .after }
+  public var moments: [ProgressScene.Moment] { ProgressScene.Moment.allCases.filter { ($0 >= .replied) == (self == .after) } }
+  /// How much of the part has passed, from 0 to 1, that many seconds into the film.
+  public func filled(at seconds: Double) -> Double {
+    let start = ProgressScene.Moment.film(until: moments[0])
+    return min(max((seconds - start) / (moments.reduce(0) { $0 + $1.hold }), 0), 1)
+  }
+}
+
+extension ProgressScene.Moment {
+  /// The seconds of film before it.
+  public static func film(until m: Self) -> Double { allCases.filter { $0 < m }.reduce(0) { $0 + $1.hold } }
+  /// The seconds of film once it has passed.
+  public var end: Double { Self.film(until: self) + hold }
 }
 
 /// A named look, all three choices at once.

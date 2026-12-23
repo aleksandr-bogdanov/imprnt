@@ -15,7 +15,10 @@ export const LIMITS: [string, LineKey][] = [["ack_limit", "personLimitAck"], ["s
 
 export interface PresetDraft { action: string; fields: Record<string, string> }
 
-/** The six tabs, in the rail's order; each has its own address under /settings. */
+/**
+ * Settings' parts, in the rail's order; each has its own address under /settings. Household settings is one page of two
+ * parts, `chats` and `household`, which a program reads and saves apart (BD69).
+ */
 export const TABS = ["agents", "people", "chats", "machines", "keys", "household"] as const;
 export type Tab = (typeof TABS)[number];
 

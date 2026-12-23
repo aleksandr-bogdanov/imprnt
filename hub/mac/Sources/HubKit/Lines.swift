@@ -72,9 +72,8 @@ public enum Lines {
   public static func macOtherBoard(address: String) -> String { "Notification ignored: it came from \(address), and the app is now connected to another Board." }
   public static let macActivity = "Activity"
   public static let macGroupHub = "Hub"
-  public static let macGroupSetup = "Setup"
+  public static let macGroupHousehold = "Household"
   public static let macAccounts = "Accounts"
-  public static let macHubSettings = "Hub settings"
   public static let macGoMenu = "Go"
   public static let macOpenQuickly = "Open Quickly"
   public static let macAppSettings = "App settings"
@@ -119,6 +118,7 @@ public enum Lines {
   public static let macLastAnswer = "Last reply"
   public static let macLastAnswerHelp = "Model used for the last reply"
   public static let macPermissions = "Agent permissions"
+  public static func macModelEffort(model: String, effort: String) -> String { "\(model), effort \(effort)" }
   public static let macRulesCountOne = "1 rule"
   public static func macRulesCount(n: String) -> String { "\(n) rules" }
   public static let macAllowed = "Allowed"
@@ -239,6 +239,9 @@ public enum Lines {
   public static let macNewPreset = "New Preset"
   public static let macSave = "Save"
   public static let macShowAdvanced = "Show advanced settings"
+  public static let macAdvanced = "Advanced"
+  public static let macShowFine = "Show fine-tuning settings"
+  public static let macShowFineAbout = "Timers, limits and a few switches. The Hub works well without touching them."
   public static let macResetToDefault = "Reset to Default"
   public static let macSampleAsk = "Will it rain in Lisbon on Saturday?"
   public static let macSampleReply = "Light rain until noon, then sun. Take a jacket."
@@ -363,6 +366,7 @@ public enum Lines {
   public static let machinesHeading = "Machines"
   public static let settingsGroupMachines = "Machines"
   public static let navBackup = "Backup"
+  public static let tabHousehold = "Household settings"
   public static let tabAgents = "Agent presets"
   public static let settingsGroupPeople = "People"
   public static let chatsColChat = "Chat"

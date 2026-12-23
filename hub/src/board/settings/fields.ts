@@ -19,16 +19,16 @@ export const shownValue = (key: SettingKey, settings: Settings) => (SETTINGS[key
 export const defaultText = (key: SettingKey) => shownValue(key, DEFAULTS());
 
 /** A group of rows: its anchor, its heading, and its settings. */
-export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; keys: SettingKey[] }
+export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; /** A chat can set its own on its page, which its introduction says. */ own?: true; keys: SettingKey[] }
 
-// Two tabs of settings by subject, each section holding what a person changes and, after it, its advanced tuning
+// Household settings in its two parts, by subject, each section holding what a person changes and, after it, its advanced tuning
 // (ADVANCED_SETTINGS), which shows only when asked for. The household's defaults of what a chat's own Settings sets come
 // first, under the names that chat's Settings gives them: Default preset (drawn apart as it saves with the presets),
 // Between messages, Notes and harvest, and Progress in chat. Sections of tuning alone follow those a person changes.
 export const CHATS_GROUPS: SettingsGroup[] = [
-  { id: "activity", label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
-  { id: "harvest", label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
-  { id: "card", label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
+  { id: "activity", own: true, label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
+  { id: "harvest", own: true, label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
+  { id: "card", own: true, label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
   { id: "history", label: "chatsGroupHistory", about: "aboutHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
   { id: "voice", label: "settingsGroupVoice", about: "aboutVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
   { id: "reading", label: "settingsGroupReading", about: "aboutReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
@@ -84,6 +84,24 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry",
   "checkEvery", "freshCheckAfter", "logLevel", "joinKeyLife", "goneAfter", "diskNeeded",
   "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
+]);
+
+/**
+ * The settings the Hub settles well by itself: its own timers and limits, and a few switches. The app shows them only
+ * with Show fine-tuning settings, after a section's advanced ones.
+ */
+export const FINE_SETTINGS = new Set<SettingKey>([
+  "harvestSilence", "editPace", "idleTime", "chatHistoryDays", "historyMessages", "historySize", "suggestShare", "deletePreviewTime", "pieceLength",
+  "retryWait", "retryWindow", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling", "lookAgainEvery",
+  "messageLength", "seatKeep", "voiceNotes", "repairWaits", "repairsADay", "connectionWait", "ownMessages", "overMemoryChats", "syncInterval",
+  "longestRun", "sendTries", "providerRetry", "loginLinkLife", "creditRetry", "checkEvery", "freshCheckAfter", "joinKeyLife", "goneAfter",
+  "grafanaPort", "grafanaMemory", "grafanaFrontMemory",
+]);
+
+/** The settings whose name alone is misread, whose help the app shows under it and not only as a tooltip. */
+export const EXPLAINED_SETTINGS = new Set<SettingKey>([
+  "keptRunningGeneral", "keptRunning", "oldHistory", "historyHours", "imageReader", "deleteAfter", "hopLimit", "ownPrograms", "stuckWork",
+  "installSteps", "overMemoryChats",
 ]);
 
 /** The word beside a whole number, from the refusal its setting names. */
@@ -237,7 +255,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   fileWait: "helpFileWait", fastRead: "helpFastRead", recentFor: "helpRecentFor", slowRead: "helpSlowRead", channelRead: "helpChannelRead",
   retryStart: "helpRetryStart", retryMost: "helpRetryMost", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow",
   lookAgainEvery: "helpLookAgainEvery", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength",
-  failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint",
+  imageReader: "helpImageReader", failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint",
   seatKeep: "helpSeatKeep", timeZone: "helpTimeZone", spendPeriod: "helpSpendPeriod", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
   installSteps: "helpInstallSteps", voiceNotes: "helpVoiceNotes", backups: "helpBackups", repairTries: "helpRepairTries",
   repairWaits: "helpRepairWaits", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", repairsADay: "helpRepairsADay",
@@ -250,7 +268,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
 };
 
 /** The settings whose name, choices and section's introduction say all there is, which show no help line. */
-const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "imageReader", "mostSeats"]);
+const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "mostSeats"]);
 
 /** The help line Settings shows for a setting: none where its name says it, else the Board's shorter one, or its own. */
 export const settingHelp = (key: SettingKey): LineKey | undefined => NO_HELP.has(key) ? undefined : BOARD_HELP[key] ?? SETTINGS[key].about;

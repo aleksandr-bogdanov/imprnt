@@ -5,10 +5,9 @@ import Foundation
 
 public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   case status, chats, activity
-  case machines, accounts, backup
-  case presets, people, hubSettings
+  case hubSettings, presets, people, machines, accounts, backup
   case programs, appSettings
-  /// Hub settings divided, in the structures that divide it.
+  /// Household settings divided, in the structures that divide it.
   case chatDefaults, householdRules, charts
 
   public var id: String { rawValue }

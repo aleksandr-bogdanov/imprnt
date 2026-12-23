@@ -93,10 +93,14 @@ struct ApplyRow: View {
 
   // MARK: - The control, by the input's kind
 
-  /// The setting's name, with a small spinner beside it while it applies.
+  /// The setting's name, over what it is for where the name alone is misread, with a small spinner beside it while it
+  /// applies.
   private func label(busy: Bool) -> some View {
     HStack(spacing: 6) {
-      RowName(name: input.label)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: input.label)
+        if input.explained, let help = input.help { Text(verbatim: help).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
+      }
       if busy { ProgressView().controlSize(.small) }
     }
   }

@@ -67,7 +67,7 @@ struct OpenQuickly: View {
     .onExitCommand { dismiss() }
   }
 
-  /// Pages first, then chats, then Hub settings once something is typed, each kept whose name or detail holds every
+  /// Pages first, then chats, then Household settings once something is typed, each kept whose name or detail holds every
   /// word typed.
   private var matches: [Target] {
     let pages = SidebarDesign.current.places.map { Target(id: "page:" + $0.rawValue, title: $0.title, detail: "", symbol: $0.symbol, place: $0) }
@@ -77,7 +77,7 @@ struct OpenQuickly: View {
     }
     let settings: [Target] = query.isEmpty ? [] : Place.settingsTabs.flatMap { path -> [Target] in
       guard case .settings(let v)? = app.page(path).view else { return [] }
-      return v.groups.flatMap { g in g.inputs.filter { g.asks($0) && ListDesign.current.shows($0.settingKey) }.map { i in
+      return v.groups.flatMap { g in g.inputs.filter { g.asks($0) }.map { i in
         let place = SidebarDesign.current.page(group: g.id, key: i.settingKey)
         return Target(id: "setting:" + i.settingKey, title: i.label, detail: g.title, symbol: place.symbol, place: place, setting: i.settingKey)
       } }

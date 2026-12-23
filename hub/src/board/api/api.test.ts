@@ -3,7 +3,7 @@ import type { SQL } from "bun";
 import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
 import { machineSlots, readSettings, saveAgents, saveSettings, SETTINGS, type SettingKey } from "../../settings/settings.ts";
-import { ADVANCED_SETTINGS, settingHelp } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, EXPLAINED_SETTINGS, FINE_SETTINGS, settingHelp } from "../settings/fields.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
 import { harvestEnded } from "../../chat/harvest.ts";
@@ -911,7 +911,8 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
   const keys: string[] = [];
   for (const tab of ["chats", "household"]) keys.push(...(page(await d.get(`/settings/${tab}`)) as SettingsTabView).groups.flatMap((g) => g.inputs.flatMap((i) => i.key ?? [])));
   expect(new Set(keys).size).toBe(keys.length);
-  // The three form tabs: every line on the page, the groups' settings together the page form's, each saved as it saves.
+  // Both parts: every line on the one page that draws them, their settings together the page form's, each saved as it saves.
+  const drawn: string[] = [];
   for (const tab of ["chats", "household"] as const) {
     const html = (await d.html(`/settings/${tab}`)).html;
     const view = page(await d.get(`/settings/${tab}`)) as SettingsTabView;
@@ -921,10 +922,14 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
     // The household's default preset saves with the presets, for new chats, and answers on this tab.
     const settings = view.groups.filter((g) => g.submit.path === "/settings");
     expect(view.groups.filter((g) => !settings.includes(g)).map((g) => [g.id, g.submit.path, g.submit.fields.chats, g.submit.fields.from])).toEqual(tab === "chats" ? [["settings:chats:agent", "/presets/household", ["new"], ["chats"]]] : []);
-    expect(settings.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys);
-    expect(form.hidden).toEqual({ version: view.version, tab });
+    expect(settings.flatMap((g) => g.inputs.map((i) => i.key)).sort()).toEqual(form.keys.filter((k) => settings.some((g) => g.inputs.some((i) => i.key === k))));
+    drawn.push(...form.keys);
+    expect(form.hidden).toEqual({ version: view.version, tab: "household" });
     // Advanced settings say so, as the page marks their rows.
     expect(settings.flatMap((g) => g.inputs).filter((i) => i.advanced).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => ADVANCED_SETTINGS.has(settingOf(k))));
+    // So do the ones the Hub settles by itself, and the ones whose help stands under their name, which each have one.
+    for (const [mark, keys] of [["fine", FINE_SETTINGS], ["explained", EXPLAINED_SETTINGS]] as const) expect(settings.flatMap((g) => g.inputs).filter((i) => i[mark]).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => keys.has(settingOf(k))));
+    expect(settings.flatMap((g) => g.inputs).filter((i) => i.explained && !i.help)).toEqual([]);
     for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);
@@ -936,6 +941,7 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
     }
     expect(new Set(view.groups.map((g) => g.id)).size).toBe(view.groups.length);
   }
+  expect(drawn.sort()).toEqual([...keys, ...keys].sort());
   // A group saved alone: a switch it does not send is off, and a switch of another group stays as it was (BD68).
   const fields = (form: Form, change: Record<string, string[]> = {}) => ({ ...Object.fromEntries(form.inputs.map((i) => [i.name, change[i.name] ?? i.value])), ...form.submit.fields });
   const household = page(await d.get("/settings/household")) as SettingsTabView;

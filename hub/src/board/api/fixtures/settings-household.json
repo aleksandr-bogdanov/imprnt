@@ -3,18 +3,18 @@
   "page": {
     "type": "settings",
     "path": "/settings/household",
-    "title": "Household",
+    "title": "Household settings",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "household",
-    "version": "892672916cddb3f8",
+    "version": "8871444ae89bbb7d",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:household:time",
         "title": "Time and spending",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "timeZone",
@@ -1858,7 +1858,7 @@
               "time"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1869,7 +1869,7 @@
         "title": "Automatic repairs",
         "about": "What the Hub may fix by itself. With a switch off, it only warns you.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "ownPrograms",
@@ -1881,6 +1881,7 @@
             ],
             "default": "on",
             "help": "Also reconnects chats.",
+            "explained": true,
             "kind": "switch"
           },
           {
@@ -1893,6 +1894,7 @@
             ],
             "default": "on",
             "help": "The chat then carries on or asks you.",
+            "explained": true,
             "kind": "switch"
           },
           {
@@ -1905,6 +1907,7 @@
             ],
             "default": "on",
             "help": "Charts, a copy of the notes, a database. Never overwrites what exists.",
+            "explained": true,
             "kind": "switch"
           },
           {
@@ -1917,6 +1920,7 @@
             ],
             "default": "on",
             "help": "Voice messages, photos and other files.",
+            "fine": true,
             "kind": "switch"
           },
           {
@@ -1960,6 +1964,7 @@
             "default": "5",
             "help": "How long before the same repair is tried again.",
             "advanced": true,
+            "fine": true,
             "unit": "minutes",
             "unitOne": "minute",
             "measure": "minutes",
@@ -2001,6 +2006,7 @@
             "default": "30",
             "help": "How long before the same repair is tried again.",
             "advanced": true,
+            "fine": true,
             "unit": "minutes",
             "unitOne": "minute",
             "measure": "minutes",
@@ -2111,6 +2117,7 @@
             "default": "5",
             "help": "More often than this in a day. Repairs go on.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "times",
             "unitOne": "time",
@@ -2128,6 +2135,7 @@
             "default": "5",
             "help": "When Discord or Telegram has shown no sign of life.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2166,7 +2174,7 @@
               "permissions"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2177,7 +2185,7 @@
         "title": "Tidying up",
         "about": "What the Hub clears away and keeps up to date by itself.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "ownMessages",
@@ -2189,6 +2197,7 @@
             ],
             "default": "on",
             "help": "Off: old status cards and hourglasses stay in the chat.",
+            "fine": true,
             "kind": "switch"
           },
           {
@@ -2213,6 +2222,8 @@
             ],
             "default": "on",
             "help": "Uses Memory limit per chat on Machines. The next message starts it again.",
+            "fine": true,
+            "explained": true,
             "kind": "switch"
           },
           {
@@ -2241,7 +2252,7 @@
               "housekeeping"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2252,7 +2263,7 @@
         "title": "Notes sync",
         "about": "Notes are copied between the household's machines as soon as a chat changes them.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "syncInterval",
@@ -2265,6 +2276,7 @@
             "default": "15",
             "help": "Catches anything missed.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2335,6 +2347,7 @@
             "default": "30",
             "help": "A longer one is stopped and goes on at the next sync.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2367,6 +2380,7 @@
             "default": "3",
             "help": "When another machine sent its changes first.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "attempts",
             "unitOne": "attempt",
@@ -2387,7 +2401,7 @@
               "sync"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2398,7 +2412,7 @@
         "title": "AI services",
         "about": "What happens when an AI service fails, needs a sign-in or runs out of credit.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "providerRetry",
@@ -2411,6 +2425,7 @@
             "default": "5",
             "help": "When an AI service fails or refuses the sign-in.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2463,6 +2478,7 @@
             "default": "15",
             "help": "The link and code the Hub sends you.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2498,6 +2514,7 @@
             "default": "30",
             "help": "After a prepaid key has run out.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2536,7 +2553,7 @@
               "providers"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2547,7 +2564,7 @@
         "title": "Self-checks and logs",
         "about": "The Hub checks itself and shows what it finds on Status.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "checkEvery",
@@ -2560,6 +2577,7 @@
             "default": "60",
             "help": "Refreshes the warnings on Status.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2595,6 +2613,7 @@
             "default": "10",
             "help": "Only if the last check is older than this.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2661,7 +2680,7 @@
               "checks"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2672,7 +2691,7 @@
         "title": "Machines",
         "about": "Rules for all the household's computers. Each one has its own limits on its page under Machines.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "joinKeyLife",
@@ -2685,6 +2704,7 @@
             "default": "15",
             "help": "How long a new computer's request waits for your yes.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -2717,6 +2737,7 @@
             "default": "7",
             "help": "When it has not been seen for this long. You decide.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "days",
             "unitOne": "day",
@@ -2785,7 +2806,7 @@
               "joining"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2796,7 +2817,7 @@
         "title": "Charts",
         "about": "The Hub draws charts of its use and spending with a program called Grafana, which it installs and runs itself.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "dashboards",
@@ -2828,6 +2849,7 @@
             "default": "3000",
             "help": "If it is taken, the Hub uses the next free one.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "min": 1,
             "max": 65535
@@ -2878,6 +2900,7 @@
             "default": "768",
             "help": "Cannot go above the default.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "MB",
             "suggestions": [
@@ -2908,6 +2931,7 @@
             "default": "64",
             "help": "Cannot go above the default.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "MB",
             "suggestions": [
@@ -2938,7 +2962,7 @@
               "dashboards"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -2958,7 +2982,7 @@
         {
           "id": "port",
           "label": "Board port",
-          "value": "57576",
+          "value": "53481",
           "hint": "Network port used to reach Board."
         },
         {

@@ -24,16 +24,13 @@ public enum SidebarDesign: String, CaseIterable, Sendable, Identifiable {
     let setup = Group(id: "chatSetup", title: Lines.macGroupChatSetup, places: [.chatDefaults, .presets])
     func household(_ places: [Place]) -> Group { Group(id: "household", title: Lines.macGroupHousehold, places: places) }
     return switch self {
-    case .today:
-      [daily, Group(id: "hub", title: Lines.macGroupHub, places: [.machines, .accounts, .backup]),
-       Group(id: "setup", title: Lines.macGroupSetup, places: [.presets, .people, .hubSettings]), mac]
     case .chatSetup: [daily, setup, household([.people, .machines, .accounts, .backup, .householdRules]), mac]
     case .chatsGroup:
       [Group(id: "daily", title: nil, places: [.status]),
        Group(id: "chats", title: Lines.navChats, places: [.chats, .activity, .chatDefaults, .presets]),
        household([.people, .machines, .accounts, .backup, .householdRules]), mac]
     case .inPlace: [daily, setup, household([.people, .machines, .accounts, .backup, .charts]), mac]
-    case .onePage: [daily, household([.hubSettings, .presets, .people, .machines, .accounts, .backup]), mac]
+    case .today, .onePage: [daily, household([.hubSettings, .presets, .people, .machines, .accounts, .backup]), mac]
     }
   }
 
@@ -50,7 +47,7 @@ public enum SidebarDesign: String, CaseIterable, Sendable, Identifiable {
     case .backup: Lines.navBackup
     case .presets: self == .today ? Lines.tabAgents : Lines.macAiPresets
     case .people: Lines.settingsGroupPeople
-    case .hubSettings: self == .today ? Lines.macHubSettings : Lines.macHouseholdDefaults
+    case .hubSettings: Lines.tabHousehold
     case .programs: self == .today ? Lines.macPrograms : Lines.macHubPrograms
     case .appSettings: self == .today ? Lines.macAppSettings : Lines.macThisApp
     case .chatDefaults: Lines.macChatDefaults

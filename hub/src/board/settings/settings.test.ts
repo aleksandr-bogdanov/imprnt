@@ -10,10 +10,10 @@ import { line } from "../../text/catalog.ts";
 
 afterEach(doneAll, 60_000);
 const SLOW = 120_000;
-const TABS = ["agents", "people", "chats", "machines", "keys", "household"];
-const NAMES = [line("tabAgents"), line("settingsGroupPeople"), line("settingsGroupChats"), line("settingsSectionMachines"), line("tabKeys"), line("tabHousehold")];
+const TABS = ["agents", "people", "machines", "keys", "household"];
+const NAMES = [line("tabAgents"), line("settingsGroupPeople"), line("settingsSectionMachines"), line("tabKeys"), line("tabHousehold")];
 
-test("[BD06][BD08] Settings is six tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
+test("[BD06][BD08] Settings is five tabs, each at its own address with the index beside it, and the pages it took in send on to their tabs", async () => {
   const { h } = await household({ start: false });
   const b = await testBoard(h.t);
   for (const tab of TABS) {
@@ -30,29 +30,28 @@ test("[BD06][BD08] Settings is six tabs, each at its own address with the index 
   }
 }, SLOW);
 
-test("[BD74] Chats and Household hold every setting by subject, each section its basic settings then its advanced ones, which show only with Show advanced settings; a refused advanced value ticks it", async () => {
+test("[BD74] Household settings holds every setting by subject on one page, the chats' sections first, each section its basic settings then its advanced ones, which show only with Show advanced settings; a refused advanced value ticks it", async () => {
   const { h } = await household({ start: false });
   const b = await testBoard(h.t);
   const drawn: string[] = [];
-  for (const tab of ["chats", "household"] as const) {
-    const page = await b.get(`/settings/${tab}`);
-    // The box is plain and unticked, outside the form, so a save never posts it.
-    expect(page.html).toContain(`<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced>${line("macShowAdvanced")}</label>`);
-    for (const g of formGroups(tab)) {
-      const rows = g.keys.map((k) => ({ k, adv: ADVANCED_SETTINGS.has(k) }));
-      // Basic first, so the advanced ones close each section.
-      expect(rows.map((r) => r.adv)).toEqual([...rows.map((r) => r.adv)].sort((a, c) => Number(a) - Number(c)));
-      for (const r of rows) {
-        const row = `<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`;
-        // Every preset here sees images, so nothing asks which one describes a photo.
-        if (r.k === "imageReader") expect(page.html).not.toContain(row);
-        else expect(page.html).toContain(row);
-      }
-      expect(page.html).toContain(`<section class="sgrp${rows.every((r) => r.adv) ? " adv-only" : ""}" id="${g.id}">`);
-      drawn.push(...g.keys);
+  const page = await b.get("/settings/household");
+  // The box is plain and unticked, outside the form, so a save never posts it.
+  expect(page.html).toContain(`<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced>${line("macShowAdvanced")}</label>`);
+  for (const g of [...formGroups("chats"), ...formGroups("household")]) {
+    const rows = g.keys.map((k) => ({ k, adv: ADVANCED_SETTINGS.has(k) }));
+    // Basic first, so the advanced ones close each section.
+    expect(rows.map((r) => r.adv)).toEqual([...rows.map((r) => r.adv)].sort((a, c) => Number(a) - Number(c)));
+    for (const r of rows) {
+      const row = `<div class="srow${r.adv ? " adv" : ""}" id="set-${r.k}"`;
+      // Every preset here sees images, so nothing asks which one describes a photo.
+      if (r.k === "imageReader") expect(page.html).not.toContain(row);
+      else expect(page.html).toContain(row);
     }
+    expect(page.html).toContain(`<section class="sgrp${rows.every((r) => r.adv) ? " adv-only" : ""}" id="${g.id}">`);
+    drawn.push(...g.keys);
   }
-  // Every setting a person changes on the Board is on one of the two tabs, once.
+  // Every setting a person changes on the Board is on the page, once, and the page's first address opens the same one.
+  expect((await b.get("/settings/chats")).html).toContain(`href="/settings/household" aria-current="page"`);
   expect(drawn.sort()).toEqual(SETTING_KEYS.filter((k) => SETTINGS[k].where === "board").sort());
   const refused = await b.post("/settings", { version: readSettings(h.t.home.settings).version, tab: "household", checkEvery: "soon" });
   expect(refused.html).toContain(`<input type="checkbox" id="show-advanced" data-advanced checked>`);

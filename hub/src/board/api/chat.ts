@@ -11,7 +11,7 @@ import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
 import { CHAT_REFUSALS, CHOICE_NAMES, saysLine } from "../pages.ts";
-import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState, clockOf, costWords, dayOf, startsWith, type ChatPageData } from "../chats.ts";
+import { HARVEST_MODES, HARVEST_NOW, QUIET_KINDS, agentPageState, chatPageState, clockOf, costWords, dayOf, effortOf, startsWith, type ChatPageData } from "../chats.ts";
 import { keptRunning } from "../../chat/turns.ts";
 import { renameBarred } from "../../chat/lifecycle.ts";
 import { link, ln, noticeOf, plain, press, sd } from "./kit.ts";
@@ -159,13 +159,14 @@ function setupOf(page: Page, a: Agents, d: ChatPageData, lists: ReturnType<typeo
   const nr = ln(page, "notRecorded");
   const away = c.state === "open" && !c.gone_at && d.agent !== undefined && !d.agent.fresh;
   const fact = (id: string, label: string, value: string, more: Partial<Fact> = {}): Fact => ({ id, label, value, ...more });
+  const effort = setup ? effortOf(setup, d.listed) : undefined;
   const facts: Fact[] = [
     fact("machine", ln(page, "chatMachine"), c.machine, away ? { link: link("status", c.machine, "/", false) } : {}),
     fact("setup", ln(page, "chatEngine"), setup ? presetName(setup.base) : nr),
     fact("engine", ln(page, "chatEngineLabel"), setup ? engineName(setup.preset.engine) : nr),
     fact("model", ln(page, "chatModel"), setup ? setup.model : nr),
     ...(d.ranOn && setup && d.ranOn === setup.model ? [] : [fact("ranOn", ln(page, "chatRanOn"), d.ranOn ?? nr)]),
-    fact("effort", ln(page, "chatEffort"), setup ? (setup.preset.effort === "default" ? ln(page, "chatEffortEngine") : setup.preset.effort) : nr),
+    ...(effort ? [fact("effort", ln(page, "chatEffort"), effort === "default" ? ln(page, "chatEffortEngine") : effort)] : []),
     fact("platform", ln(page, "chatPlatform"), c.server_name ? ln(page, "discordServerName", { server: c.server_name }) : ln(page, c.platform === "discord" ? "platformDiscord" : "platformTelegram")),
     fact("provider", ln(page, "chatProvider"), setup ? setup.preset.provider : nr),
     fact("cost", ln(page, "chatCost", { period: d.period }), plain(costWords(page, d.cost)), { amount: d.cost.sum, plan: d.cost.plan, ...spending.period }),
