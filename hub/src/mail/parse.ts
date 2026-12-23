@@ -1,0 +1,250 @@
+import { createHash } from "node:crypto";
+import { CHARSETS } from "./charsets.ts";
+import type { Value } from "./imap.ts";
+
+// What a mail says, read from what its host gives (ML12 ML17 ML19): its header, its parts, and its text as a person
+// would see it.
+
+/**
+ * A mail's identity: its whole header, which holds the route it was delivered by (ML12). A move or a new number changes
+ * none of it, and another sender's copy of its id has another route.
+ */
+export const printOf = (head: Buffer): string => createHash("sha256").update(head.toString("latin1").replace(/(\r?\n)+$/, "")).digest("hex");
+
+export function decodeBytes(bytes: Uint8Array, charset: string): string {
+  const set = charset.trim().toLowerCase().replace(/^cp-?(\d+)$/, "windows-$1").replace(/^x-/, "").replace(/^iso8859/, "iso-8859").replace(/^(iso-8859)-(\d+)-[ie]$/, "$1-$2") || "utf-8";
+  const own = CHARSETS[set];
+  if (own) return Array.from(bytes, (b) => b < 128 ? String.fromCharCode(b) : own[b - 128]!).join("");
+  try { return new TextDecoder((set === "us-ascii" ? "utf-8" : set) as Bun.Encoding).decode(bytes); } catch { return new TextDecoder("utf-8").decode(bytes); }
+}
+
+const quotedPrintable = (s: string): Buffer => Buffer.from(s.replace(/[ \t]+(?=\r?\n)/g, "").replace(/=\r?\n/g, "").replace(/=([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))), "latin1");
+
+/** A part's bytes as they were before its encoding for the way. */
+export const decodePart = (raw: Buffer, encoding: string): Buffer =>
+  /^base64$/i.test(encoding) ? Buffer.from(raw.toString("latin1").replace(/[^A-Za-z0-9+/]/g, ""), "base64") : /^quoted-printable$/i.test(encoding) ? quotedPrintable(raw.toString("latin1")) : raw;
+
+/** A header's words, its encoded ones read (RFC 2047); a header sent as plain bytes is read as UTF-8. */
+export function headerWords(raw: string): string {
+  const joined = raw.replace(/(=\?[^?]+\?[bqBQ]\?[^?]*\?=)\s+(?==\?)/g, "$1");
+  // Two encoded words may split one character between them, so neighbours in one set are read together.
+  const read = joined.replace(/(?:=\?[^?]+\?[bqBQ]\?[^?]*\?=)+/g, (run) => {
+    const parts: { set: string; bytes: Buffer }[] = [];
+    for (const [, set = "", how = "", text = ""] of run.matchAll(/=\?([^?*]+)(?:\*[^?]*)?\?([bqBQ])\?([^?]*)\?=/g)) {
+      const bytes = how.toLowerCase() === "b" ? Buffer.from(text, "base64") : quotedPrintable(text.replace(/_/g, " "));
+      const last = parts[parts.length - 1];
+      if (last && last.set.toLowerCase() === set.toLowerCase()) last.bytes = Buffer.concat([last.bytes, bytes]);
+      else parts.push({ set, bytes });
+    }
+    return Buffer.from(parts.map((p) => decodeBytes(p.bytes, p.set)).join(""), "utf8").toString("latin1");
+  });
+  return tidy(new TextDecoder().decode(Buffer.from(read, "latin1")));
+}
+
+/** One line of a stranger's words: no line ends, no marks that hide or turn text around. */
+export const tidy = (s: string): string => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").replace(/[\p{Cf}͏ᅟᅠㅤ]/gu, "").replace(/\s+/g, " ").trim();
+
+export type Headers = Map<string, string[]>;
+
+/** A header's lines by name, in lower case, each as sent and unfolded, top first. */
+export function headersOf(head: Buffer): Headers {
+  const out: Headers = new Map();
+  for (const l of head.toString("latin1").replace(/\r?\n(?=[ \t])/g, "").split(/\r?\n/)) {
+    const at = l.indexOf(":");
+    if (at <= 0) continue;
+    const name = l.slice(0, at).trim().toLowerCase();
+    out.set(name, [...(out.get(name) ?? []), l.slice(at + 1).trim()]);
+  }
+  return out;
+}
+
+export interface Address { name: string; address: string }
+
+/** The addresses of a From or a To line, in order (RFC 5322); a comma inside quotes or a comment ends none. */
+export function addresses(raw: string): Address[] {
+  const out: Address[] = [];
+  let quote = false, angle = "", inAngle = false, words = "", depth = 0;
+  const end = () => {
+    const address = (angle || words).trim().replace(/\s+/g, "");
+    if (address.includes("@")) out.push({ name: angle ? headerWords(words) : "", address: tidy(address) });
+    angle = ""; words = "";
+  };
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i]!;
+    if (quote) { if (c === "\\") words += raw[++i] ?? ""; else if (c === '"') quote = false; else words += c; }
+    else if (depth) { if (c === "(") depth++; else if (c === ")") depth--; }
+    else if (inAngle) { if (c === ">") inAngle = false; else angle += c; }
+    else if (c === '"') quote = true;
+    else if (c === "(") depth++;
+    else if (c === "<") { inAngle = true; angle = ""; }
+    else if (c === ",") end();
+    else if (c === ";") end();
+    else if (c === ":") words = "";
+    else words += c;
+  }
+  end();
+  return out;
+}
+
+export interface Envelope {
+  sender: Address; subject: string; date: Date | null; messageId: string | null;
+  /** The mails this one answers, by their ids, the newest last. */
+  refs: string[]; replyTo: string | null;
+  /** False when the host's own check of the sender failed (ML19). */
+  confirmed: boolean;
+  /** False for a draft or a sent mail of the mailbox's own (ML11). */
+  received: boolean;
+}
+
+const ids = (s: string | undefined): string[] => (s ?? "").match(/<[^<>\s]+>/g) ?? [];
+
+/**
+ * Whether the host found the sender to be who the mail says, from the results it wrote on top (RFC 8601). Only lines of
+ * the host that wrote the topmost one count, since a sender can write such lines too.
+ */
+function confirmed(h: Headers): boolean {
+  const lines = h.get("authentication-results") ?? [];
+  const by = (l: string) => (l.split(";")[0] ?? "").trim().split(/\s/)[0]!.toLowerCase().split(".").slice(-2).join(".");
+  const said = lines.filter((l) => by(l) === by(lines[0]!)).join("; ").toLowerCase();
+  const result = (check: string) => new RegExp(`(?:^|[;\\s])${check}\\s*=\\s*(\\w+)`).exec(said)?.[1] ?? null;
+  const dmarc = result("dmarc");
+  if (dmarc === "fail") return false;
+  return dmarc === "pass" || !(result("spf") === "fail" || result("dkim") === "fail") || result("dkim") === "pass";
+}
+
+export function envelope(head: Buffer, own: string[]): Envelope {
+  const h = headersOf(head);
+  const one = (name: string) => h.get(name)?.[0];
+  const sender = addresses(one("from") ?? "")[0] ?? addresses(one("sender") ?? "")[0] ?? { name: headerWords(one("from") ?? ""), address: "" };
+  const date = new Date((one("date") ?? "").replace(/\([^)]*\)/g, "").trim());
+  const mine = own.some((a) => a.toLowerCase() === sender.address.toLowerCase());
+  return {
+    sender, subject: headerWords(one("subject") ?? ""), date: isNaN(date.getTime()) ? null : date, messageId: ids(one("message-id"))[0] ?? null,
+    refs: [...new Set([...ids(one("references")), ...ids(one("in-reply-to"))])], replyTo: addresses(one("reply-to") ?? "")[0]?.address ?? null,
+    confirmed: confirmed(h), received: !mine || h.has("received"),
+  };
+}
+
+export interface Part { section: string; type: string; charset: string; encoding: string; name: string | null; size: number; attached: boolean }
+
+const text = (v: Value | undefined): string => v === null || v === undefined || Array.isArray(v) ? "" : typeof v === "string" ? v : v.toString("latin1");
+/** A part's parameters; a name written in pieces or in a set of its own (RFC 2231) is put together. */
+function params(v: Value | undefined): Map<string, string> {
+  const flat = new Map<string, string>();
+  if (Array.isArray(v)) for (let i = 0; i + 1 < v.length; i += 2) flat.set(text(v[i]).toLowerCase(), text(v[i + 1]));
+  const out = new Map<string, string>();
+  for (const [k, value] of flat) if (!k.includes("*")) out.set(k, headerWords(value));
+  for (const base of new Set([...flat.keys()].filter((k) => k.includes("*")).map((k) => k.split("*")[0]!))) {
+    const pieces = [...flat].filter(([k]) => k.startsWith(`${base}*`)).sort(([a], [b]) => (Number(a.split("*")[1]) || 0) - (Number(b.split("*")[1]) || 0));
+    const all = pieces.map(([k, s]) => k.endsWith("*") ? s : s.replace(/%/g, "%25")).join("");
+    const m = /^([^']*)'[^']*'(.*)$/s.exec(all);
+    const bytes = Buffer.from((m ? m[2]! : all).replace(/%([0-9A-Fa-f]{2})/g, (_, h: string) => String.fromCharCode(parseInt(h, 16))), "latin1");
+    out.set(base, tidy(decodeBytes(bytes, m?.[1] || "utf-8")));
+  }
+  return out;
+}
+
+/** A mail's parts from its BODYSTRUCTURE (RFC 3501, 7.4.2), each with the number its host knows it by. */
+export function partsOf(structure: Value): { part: Part; alternative: string | null }[] {
+  const out: { part: Part; alternative: string | null }[] = [];
+  const walk = (v: Value, at: string, alternative: string | null): void => {
+    if (!Array.isArray(v)) return;
+    if (Array.isArray(v[0])) {
+      const kids = v.filter((x, i) => Array.isArray(x) && v.slice(0, i).every(Array.isArray));
+      const kind = text(v[kids.length]).toLowerCase();
+      kids.forEach((k, i) => walk(k, at ? `${at}.${i + 1}` : String(i + 1), kind === "alternative" ? at || "0" : alternative));
+      return;
+    }
+    const type = `${text(v[0])}/${text(v[1])}`.toLowerCase();
+    const own = params(v[2]);
+    // Where the disposition stands depends on the kind of part: a text also has its lines, a mail its envelope and structure.
+    const rest = v.slice(type.startsWith("text/") ? 8 : type === "message/rfc822" ? 10 : 7);
+    const disposition = rest.find((x) => Array.isArray(x) && /^(attachment|inline)$/i.test(text(x[0]))) as Value[] | undefined;
+    const name = params(disposition?.[1]).get("filename") ?? own.get("name") ?? null;
+    const attached = /^attachment$/i.test(text(disposition?.[0])) || !type.startsWith("text/") || (name !== null && !/^text\/(plain|html)$/.test(type));
+    // A picture the text itself shows is no attachment.
+    if (type.startsWith("image/") && text(v[3]) && !/^attachment$/i.test(text(disposition?.[0]))) return;
+    out.push({ part: { section: at || "1", type, charset: own.get("charset") ?? "", encoding: text(v[5]), name, size: Number(text(v[6])) || 0, attached }, alternative });
+  };
+  walk(structure, "", null);
+  return out;
+}
+
+/** The parts that hold a mail's text, in order: of one text in two forms, the one a mail program shows. */
+export function textParts(all: { part: Part; alternative: string | null }[]): Part[] {
+  const texts = all.filter(({ part }) => !part.attached && /^text\/(plain|html)$/.test(part.type));
+  const html = new Set(texts.filter((t) => t.alternative && t.part.type === "text/html").map((t) => t.alternative));
+  return texts.filter((t) => !t.alternative || !html.has(t.alternative) || t.part.type === "text/html").map((t) => t.part);
+}
+
+const ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", euro: "€", pound: "£", copy: "©", reg: "®", trade: "™", hellip: "…", ndash: "–", mdash: "—",
+  lsquo: "‘", rsquo: "’", sbquo: "‚", ldquo: "“", rdquo: "”", bdquo: "„", laquo: "«", raquo: "»", bull: "•", middot: "·", sect: "§", deg: "°", shy: "", zwnj: "", zwj: "",
+  auml: "ä", ouml: "ö", uuml: "ü", Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", eacute: "é", egrave: "è", ecirc: "ê", agrave: "à", aacute: "á", acirc: "â",
+  ccedil: "ç", ntilde: "ñ", oacute: "ó", iacute: "í", uacute: "ú", ocirc: "ô", icirc: "î", aring: "å", oslash: "ø", aelig: "æ",
+};
+const entities = (s: string): string => s.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]*));?/g, (all, d: string, x: string, name: string) => {
+  if (name) return ENTITIES[name] ?? all;
+  const n = d ? Number(d) : parseInt(x, 16);
+  return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : "";
+});
+
+const UNSEEN = new Set(["script", "style", "head", "title", "template", "noscript", "svg"]);
+const LINES = new Set(["br", "p", "div", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "hr", "section", "article", "header", "footer", "pre"]);
+const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|mso-hide\s*:\s*all|(?:font-size|max-height|opacity)\s*:\s*0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:;|!|$)/i;
+
+interface Tag { from: number; to: number; name: string; closes: boolean; attributes: string; /** The tag that ends this one, by its place in the list. */ end: number }
+
+/** A page's tags and comments in one walk, however broken the page is: a stranger's mail may be built to be slow. */
+function tagsOf(html: string): Tag[] {
+  const out: Tag[] = [];
+  const open = new Map<string, number[]>();
+  for (let at = html.indexOf("<"); at >= 0; at = html.indexOf("<", at + 1)) {
+    let to: number;
+    if (html.startsWith("<!--", at)) { const e = html.indexOf("-->", at + 4); to = e < 0 ? html.length : e + 3; }
+    else {
+      if (!/[A-Za-z/!?]/.test(html[at + 1] ?? "")) continue;
+      const first = html.indexOf(">", at);
+      if (first < 0) break;
+      let quote = "";
+      for (to = at + 1; to < html.length && (quote || html[to] !== ">"); to++) if (quote ? html[to] === quote : /["']/.test(html[to]!)) quote = quote ? "" : html[to]!;
+      // A quote that never ends would take the rest of the mail with it.
+      to = (to < html.length ? to : first) + 1;
+    }
+    const m = /^<(\/?)([A-Za-z][A-Za-z0-9:]*)([^]*)>$/.exec(html.slice(at, to));
+    const tag: Tag = { from: at, to, name: m?.[2]!.toLowerCase() ?? "", closes: m?.[1] === "/", attributes: m?.[3] ?? "", end: -1 };
+    if (tag.name) {
+      const same = open.get(tag.name) ?? [];
+      open.set(tag.name, same);
+      if (!tag.closes) same.push(out.length);
+      else if (same.length) out[same.pop()!]!.end = out.length;
+    }
+    out.push(tag);
+    at = to - 1;
+  }
+  return out;
+}
+
+/** The words an HTML mail shows a person: no hidden text, no comments, no addresses behind its links or pictures. */
+export function htmlText(html: string): string {
+  const tags = tagsOf(html);
+  let out = "", at = 0;
+  for (let i = 0; i < tags.length; i++) {
+    const t = tags[i]!;
+    out += html.slice(at, t.from).replace(/\s+/g, " ");
+    at = t.to;
+    if (LINES.has(t.name)) out += "\n";
+    else if (t.name === "td" || t.name === "th") out += " ";
+    // One that never ends hides nothing, so no broken mail loses its text.
+    if (!t.name || t.closes || t.end < 0) continue;
+    const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(t.attributes);
+    if (!UNSEEN.has(t.name) && !(style && HIDDEN.test(entities(style[1] ?? style[2] ?? ""))) && !/(?:^|\s)hidden(?:\s|=|$)/i.test(t.attributes)) continue;
+    i = t.end;
+    at = tags[i]!.to;
+  }
+  return entities(out + html.slice(at).replace(/\s+/g, " "));
+}
+
+/** A text with its marks that hide or turn words taken out, and no run of empty lines. */
+export const plainText = (s: string): string =>
+  s.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n\t]/gu, "").replace(/[\p{Cf}͏ᅟᅠㅤ]/gu, "").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

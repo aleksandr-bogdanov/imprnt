@@ -1,0 +1,243 @@
+// Test-only: a mailbox host on this machine's loopback that answers as iCloud, Gmail or Yandex do where they differ. It
+// holds its mails in memory, records each command it was sent, and fails where a test asks it to.
+//   icloud  "/" between folders, none may sit under the inbox, Junk and Archive carry no flag, no MOVE is offered, and a
+//           command that ends in a space is refused
+//   gmail   folders are labels: one mail has a number in each, All Mail holds every mail but spam and trash, and leaving
+//           the inbox leaves the mail in its other labels
+//   yandex  "|" between folders, every special folder has its flag, MOVE is offered
+import { createServer, type Server as NetServer, type Socket } from "node:net";
+import { folderPath, type Server } from "./imap.ts";
+
+export type HostKind = "icloud" | "gmail" | "yandex";
+
+interface Mail { raw: Buffer; at: Date; flags: Set<string>; in: Map<string, number>; sent?: true; draft?: true }
+interface Box { flags: string[]; validity: number; next: number }
+
+const START: Record<HostKind, { delimiter: string; before: string; after: string; boxes: Record<string, string[]> }> = {
+  icloud: {
+    delimiter: "/", before: "IMAP4 IMAP4rev1 SASL-IR AUTH=ATOKEN AUTH=PLAIN", after: "IMAP4 IMAP4rev1 CONDSTORE ENABLE QRESYNC UIDPLUS SPECIAL-USE IDLE",
+    boxes: { "INBOX": ["\\Noinferiors"], "Sent Messages": ["\\Sent"], "Deleted Messages": ["\\Trash"], "Drafts": ["\\Drafts"], "Junk": [], "Archive": [] },
+  },
+  gmail: {
+    delimiter: "/", before: "IMAP4rev1 UNSELECT IDLE NAMESPACE QUOTA ID XLIST CHILDREN X-GM-EXT-1 AUTH=PLAIN", after: "IMAP4rev1 UNSELECT IDLE NAMESPACE QUOTA ID XLIST CHILDREN X-GM-EXT-1 UIDPLUS ENABLE MOVE CONDSTORE",
+    boxes: { "INBOX": [], "[Gmail]": ["\\Noselect"], "[Gmail]/All Mail": ["\\All"], "[Gmail]/Drafts": ["\\Drafts"], "[Gmail]/Important": ["\\Important"], "[Gmail]/Sent Mail": ["\\Sent"], "[Gmail]/Spam": ["\\Junk"], "[Gmail]/Starred": ["\\Flagged"], "[Gmail]/Trash": ["\\Trash"] },
+  },
+  yandex: {
+    delimiter: "|", before: "IMAP4rev1 CHILDREN UNSELECT LITERAL+ NAMESPACE XLIST UIDPLUS ENABLE ID AUTH=PLAIN IDLE MOVE", after: "IMAP4rev1 CHILDREN UNSELECT LITERAL+ NAMESPACE XLIST UIDPLUS ENABLE ID IDLE MOVE",
+    boxes: { "INBOX": [], "Drafts": ["\\Drafts"], "Sent": ["\\Sent"], "Spam": ["\\Junk"], "Trash": ["\\Trash"] },
+  },
+};
+const ALL = "[Gmail]/All Mail";
+
+/** A mail as its sender's server hands it over: `lines` are more header lines, `body` everything after the header. */
+export function mail(o: { from?: string; subject?: string; id?: string; to?: string; date?: string; lines?: string[]; body?: string; type?: string; route?: string }): string {
+  return [
+    `Received: from mx.example by host.example; ${o.route ?? o.id ?? o.subject ?? "one"}`, ...(o.lines ?? []),
+    `From: ${o.from ?? "Office <office@example.com>"}`, `To: ${o.to ?? "me@example.org"}`, `Subject: ${o.subject ?? "Hello"}`,
+    `Date: ${o.date ?? "Mon, 05 Jan 2026 10:00:00 +0000"}`, `Message-ID: <${o.id ?? "one"}@example.com>`, "MIME-Version: 1.0",
+    `Content-Type: ${o.type ?? "text/plain; charset=utf-8"}`, "", o.body ?? "Hello.", "",
+  ].join("\r\n");
+}
+
+/** Several parts as one body, with the content type that names their boundary. */
+export function multipart(kind: string, parts: string[], boundary = `b${kind}`): { type: string; body: string } {
+  return { type: `multipart/${kind}; boundary="${boundary}"`, body: `${parts.map((p) => `--${boundary}\r\n${p}\r\n`).join("")}--${boundary}--` };
+}
+
+const str = (s: string | null | undefined): string => s === null || s === undefined ? "NIL" : /^[\x20-\x7e]*$/.test(s) ? `"${s.replace(/[\\"]/g, "\\$&")}"` : `{${Buffer.byteLength(s, "latin1")}}\r\n${s}`;
+const parameters = (rest: string[]): string => rest.length ? `(${rest.map((p) => { const i = p.indexOf("="); return `${str(p.slice(0, i).trim())} ${str(p.slice(i + 1).trim().replace(/^"|"$/g, ""))}`; }).join(" ")})` : "NIL";
+
+interface Piece { body: string; structure: string; kids: Piece[] }
+/** A mail's part, read as a host reads it: its bytes, its line in BODYSTRUCTURE and its own parts. */
+function piece(raw: string): Piece {
+  const cut = raw.indexOf("\r\n\r\n");
+  const head = raw.slice(0, cut).replace(/\r\n[ \t]+/g, " "), body = raw.slice(cut + 4);
+  const of = (n: string) => new RegExp(`^${n}:\\s*(.*)$`, "im").exec(head)?.[1] ?? null;
+  const [type = "text/plain", ...rest] = (of("content-type") ?? "text/plain; charset=us-ascii").split(/;\s*/);
+  const [main = "", sub = ""] = type.split("/");
+  const [disposition, ...named] = (of("content-disposition") ?? "").split(/;\s*/);
+  const boundary = /boundary="?([^";]+)"?/i.exec(rest.join(";"))?.[1];
+  if (main.toLowerCase() === "multipart" && boundary) {
+    const kids = body.split(`--${boundary}`).slice(1, -1).map((p) => piece(p.replace(/^\r\n/, "").replace(/\r\n$/, "")));
+    return { body, kids, structure: `(${kids.map((k) => k.structure).join("")} ${str(sub)} ${parameters(rest)} NIL NIL)` };
+  }
+  const lines = main.toLowerCase() === "text" ? ` ${body.split("\r\n").length}` : "";
+  return { body, kids: [], structure: `(${str(main)} ${str(sub)} ${parameters(rest)} ${str(of("content-id"))} NIL ${str(of("content-transfer-encoding") ?? "7BIT")} ${body.length}${lines} NIL ${disposition ? `(${str(disposition)} ${parameters(named)})` : "NIL"} NIL NIL)` };
+}
+
+export class FakeImap {
+  readonly boxes = new Map<string, Box>();
+  mails: Mail[] = [];
+  /** Every command it was sent, without its tag; a sign-in without its password. */
+  readonly commands: string[] = [];
+  password = "app-password";
+  name = "me@example.org";
+  /** The next command that fits is refused with these words, or the connection breaks before or after it is done. */
+  faults: { when: RegExp; how: "before" | "after" | string }[] = [];
+  private readonly server: NetServer;
+  private readonly sockets = new Set<Socket>();
+  private validity = 100;
+
+  private constructor(readonly kind: HostKind) {
+    for (const [path, flags] of Object.entries(START[kind].boxes)) this.boxes.set(path, { flags, validity: this.validity++, next: 1 });
+    this.server = createServer((s) => this.serve(s));
+  }
+  static async start(kind: HostKind): Promise<FakeImap> {
+    const f = new FakeImap(kind);
+    await new Promise<void>((done) => f.server.listen(0, "127.0.0.1", done));
+    return f;
+  }
+  get at(): Server { return { host: "127.0.0.1", port: (this.server.address() as { port: number }).port, secure: false }; }
+  stop(): void { for (const s of this.sockets) s.destroy(); this.server.close(); }
+
+  folder(name: string): void { this.boxes.set(folderPath(name), { flags: [], validity: this.validity++, next: 1 }); }
+  /** Puts a mail in a folder, as a delivery, a filter or a person's own program does. */
+  put(folder: string, raw: string | Buffer, at = new Date("2026-01-05T10:00:00Z"), more: { sent?: true; draft?: true; flags?: string[] } = {}): void {
+    const m: Mail = { raw: typeof raw === "string" ? Buffer.from(raw, "utf8") : raw, at, flags: new Set(more.flags ?? []), in: new Map(), ...(more.sent ? { sent: true } : {}), ...(more.draft ? { draft: true } : {}) };
+    this.mails.push(m);
+    this.enter(m, folder);
+  }
+  /** A person's own move, by hand in their mail program. */
+  carry(subject: string, from: string, to: string): void { const m = this.find(subject, from); this.leave(m, from); this.enter(m, to); }
+  /** The subjects in a folder, in the order it holds them. */
+  in(folder: string): string[] { return this.list(folder).map(([, m]) => this.subject(m)); }
+  find(subject: string, folder?: string): Mail { const m = this.mails.find((x) => this.subject(x) === subject && (!folder || x.in.has(folder))); if (!m) throw new Error(`no mail ${subject}`); return m; }
+  /** A host that numbers a folder's mails afresh, as one may after a repair. */
+  renumber(folder: string): void {
+    const b = this.boxes.get(folder)!;
+    b.validity = this.validity++;
+    b.next = 1;
+    for (const [, m] of this.list(folder)) m.in.set(folder, b.next++);
+  }
+
+  private subject(m: Mail): string { return /^Subject: (.*?)\r?$/m.exec(m.raw.toString("utf8"))?.[1] ?? ""; }
+  private list(folder: string): [number, Mail][] { return this.mails.filter((m) => m.in.has(folder)).map((m) => [m.in.get(folder)!, m] as [number, Mail]).sort((a, b) => a[0] - b[0]); }
+  private enter(m: Mail, folder: string): number {
+    const b = this.boxes.get(folder);
+    if (!b) throw new Error(`no folder ${folder}`);
+    const apart = ["\\Junk", "\\Trash"].some((f) => b.flags.includes(f));
+    if (this.kind === "gmail") {
+      if (apart) m.in.clear();
+      else if (!m.in.has(ALL) && folder !== ALL) m.in.set(ALL, this.boxes.get(ALL)!.next++);
+    }
+    if (!m.in.has(folder)) m.in.set(folder, b.next++);
+    return m.in.get(folder)!;
+  }
+  private leave(m: Mail, folder: string): void {
+    m.in.delete(folder);
+    if (!m.in.size) this.mails.splice(this.mails.indexOf(m), 1);
+  }
+
+  private serve(socket: Socket): void {
+    this.sockets.add(socket);
+    socket.on("close", () => this.sockets.delete(socket));
+    socket.on("error", () => {});
+    const say = (s: string) => socket.write(Buffer.from(s + "\r\n", "latin1"));
+    say("* OK ready");
+    let inbox = "", waiting = "";
+    const session = { in: false, open: null as string | null, write: false };
+    socket.on("data", (d) => {
+      waiting += d.toString("utf8");
+      for (let end = waiting.indexOf("\r\n"); end >= 0; end = waiting.indexOf("\r\n")) {
+        inbox = waiting.slice(0, end);
+        waiting = waiting.slice(end + 2);
+        const [tag = ""] = inbox.split(" ", 1);
+        const command = inbox.slice(tag.length + 1);
+        this.commands.push(command.replace(/^(LOGIN "[^"]*").*/, "$1"));
+        const at = this.faults.findIndex((f) => f.when.test(command));
+        const fault = at < 0 ? null : this.faults.splice(at, 1)[0]!;
+        if (fault?.how === "before") return void socket.destroy();
+        if (fault && fault.how !== "after") { say(`${tag} ${fault.how}`); continue; }
+        const answer = this.kind === "icloud" && command.endsWith(" ") ? "BAD unexpected space at the end of line" : this.answer(command, session, say);
+        if (fault?.how === "after") return void socket.destroy();
+        say(`${tag} ${answer}`);
+        if (command === "LOGOUT") socket.end();
+      }
+    });
+  }
+
+  private answer(command: string, session: { in: boolean; open: string | null; write: boolean }, say: (s: string) => void): string {
+    const names = [...command.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!.replace(/\\(.)/g, "$1"));
+    const verb = /^(UID )?\S+/.exec(command)![0].toUpperCase();
+    if (verb === "LOGIN") {
+      if (names[0] !== this.name || names[1] !== this.password) return "NO [AUTHENTICATIONFAILED] Authentication failed";
+      session.in = true;
+      return "OK signed in";
+    }
+    if (verb === "CAPABILITY") { say(`* CAPABILITY ${START[this.kind][session.in ? "after" : "before"]}`); return "OK done"; }
+    if (verb === "LOGOUT") { say("* BYE bye"); return "OK bye"; }
+    if (!session.in) return "BAD sign in first";
+    if (verb === "LIST") { for (const [path, b] of this.boxes) say(`* LIST (${b.flags.join(" ")}) "${START[this.kind].delimiter}" ${str(path)}`); return "OK done"; }
+    if (verb === "CREATE") {
+      const path = names[0]!;
+      if (this.boxes.has(path)) return "NO [ALREADYEXISTS] it exists";
+      if (this.kind === "icloud" && path.startsWith("INBOX/")) return "NO no folder may sit under INBOX";
+      this.boxes.set(path, { flags: [], validity: this.validity++, next: 1 });
+      return "OK made";
+    }
+    if (["STATUS", "SELECT", "EXAMINE"].includes(verb)) {
+      const b = this.boxes.get(names[0]!);
+      if (!b || b.flags.includes("\\Noselect")) { session.open = null; return "NO [NONEXISTENT] no such folder"; }
+      const n = this.list(names[0]!).length;
+      if (verb === "STATUS") { say(`* STATUS ${str(names[0])} (MESSAGES ${n} UIDNEXT ${b.next} UIDVALIDITY ${b.validity})`); return "OK done"; }
+      Object.assign(session, { open: names[0]!, write: verb === "SELECT" });
+      say(`* ${n} EXISTS`); say("* FLAGS (\\Seen \\Flagged \\Deleted)"); say(`* OK [UIDVALIDITY ${b.validity}] valid`); say(`* OK [UIDNEXT ${b.next}] next`);
+      return `OK [READ-${session.write ? "WRITE" : "ONLY"}] open`;
+    }
+    const open = session.open;
+    if (!open || !this.boxes.has(open)) return "BAD no folder is open";
+    const all = this.list(open);
+    const last = all[all.length - 1]?.[0] ?? 0;
+    const within = (set: string) => { const wanted = set.split(",").map((p) => p.split(":").map((x) => x === "*" ? last : Number(x))); return all.filter(([u]) => wanted.some(([a = 0, b = a]) => u >= Math.min(a, b) && u <= Math.max(a, b))); };
+    const search = /^UID SEARCH UID (\S+)$/i.exec(command);
+    if (search) { say(`* SEARCH${within(search[1]!).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
+    const fetch = /^UID FETCH (\S+) \((.*)\)$/i.exec(command);
+    if (fetch) {
+      if (/ X-GM-/.test(fetch[2]!) && this.kind !== "gmail") return "BAD unknown item";
+      for (const [u, m] of within(fetch[1]!)) say(`* ${all.findIndex(([x]) => x === u) + 1} FETCH (${this.fetch(m, u, open, fetch[2]!)})`);
+      return "OK done";
+    }
+    if (!session.write) return "NO [READ-ONLY] opened to read";
+    const store = /^UID STORE (\S+) ([+-])FLAGS(?:\.SILENT)? \((.*)\)$/i.exec(command);
+    if (store) { for (const [, m] of within(store[1]!)) for (const f of store[3]!.split(" ")) m.flags[store[2] === "+" ? "add" : "delete"](f); return "OK done"; }
+    const take = /^UID (COPY|MOVE) (\S+) "/i.exec(command);
+    if (take) {
+      const to = names[0]!;
+      if (!this.boxes.has(to)) return "NO [TRYCREATE] no such folder";
+      for (const [, m] of within(take[2]!)) {
+        const moves = take[1]!.toUpperCase() === "MOVE";
+        if (moves) { this.enter(m, to); this.leave(m, open); }
+        else if (this.kind === "gmail") this.enter(m, to);
+        else { const copy: Mail = { ...m, flags: new Set(m.flags), in: new Map() }; this.mails.push(copy); this.enter(copy, to); }
+      }
+      return "OK done";
+    }
+    const expunge = /^UID EXPUNGE (\S+)$/i.exec(command);
+    if (expunge) { for (const [, m] of within(expunge[1]!)) if (m.flags.delete("\\Deleted")) this.leave(m, open); return "OK done"; }
+    return "BAD unknown command";
+  }
+
+  private fetch(m: Mail, uid: number, folder: string, asked: string): string {
+    const raw = m.raw.toString("latin1");
+    const out: string[] = [];
+    for (const [, item = ""] of asked.matchAll(/((?:[^\s[]+(?:\[[^\]]*\](?:<[^>]*>)?)?))/g)) {
+      const body = /^BODY(\.PEEK)?\[([^\]]*)\](?:<0\.(\d+)>)?$/i.exec(item);
+      if (item === "UID") out.push(`UID ${uid}`);
+      else if (item === "INTERNALDATE") {
+        const [, d, mon, y, t] = /^\w+, (\d+) (\w+) (\d+) ([\d:]+)/.exec(m.at.toUTCString())!;
+        out.push(`INTERNALDATE "${d}-${mon}-${y} ${t} +0000"`);
+      } else if (item === "RFC822.SIZE") out.push(`RFC822.SIZE ${m.raw.length}`);
+      else if (item === "X-GM-LABELS") out.push(`X-GM-LABELS (${[...(m.sent ? ["\\\\Sent"] : []), ...(m.draft ? ["\\\\Draft"] : []), ...[...m.in.keys()].filter((f) => f !== folder && f !== ALL).map((f) => f === "INBOX" ? "\\\\Inbox" : f)].map((l) => `"${l}"`).join(" ")})`);
+      else if (item === "BODYSTRUCTURE") out.push(`BODYSTRUCTURE ${piece(raw).structure}`);
+      else if (body) {
+        if (!body[1]) m.flags.add("\\Seen");
+        const cut = raw.indexOf("\r\n\r\n") + 4;
+        let p: Piece | undefined = piece(raw);
+        if (body[2] !== "HEADER" && p.kids.length) for (const n of body[2]!.split(".")) p = p?.kids[Number(n) - 1];
+        const s = (body[2] === "HEADER" ? raw.slice(0, cut) : p?.body ?? "").slice(0, body[3] ? Number(body[3]) : undefined);
+        out.push(`BODY[${body[2]}]${body[3] ? "<0>" : ""} {${s.length}}\r\n${s}`);
+      }
+    }
+    return out.join(" ");
+  }
+}

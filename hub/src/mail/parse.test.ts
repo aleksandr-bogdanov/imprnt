@@ -1,0 +1,94 @@
+import { expect, test } from "bun:test";
+import { deflateSync } from "node:zlib";
+import type { Value } from "./imap.ts";
+import { addresses, decodeBytes, decodePart, envelope, headerWords, htmlText, partsOf, plainText, printOf, textParts } from "./parse.ts";
+import { pdfText } from "./pdf.ts";
+import { mail } from "./test-imap.ts";
+
+const head = (raw: string) => Buffer.from(raw.slice(0, raw.indexOf("\r\n\r\n") + 4), "utf8");
+
+test("a header's words are read in every form senders write them", () => {
+  expect(headerWords("=?UTF-8?B?R3LDvMOfZQ==?= =?UTF-8?Q?_aus_K=C3=B6ln?=")).toBe("Grüße aus Köln");
+  expect(headerWords("=?koi8-r?B?8NLJ18XU?=")).toBe("Привет");
+  expect(headerWords("=?windows-1251?Q?=CF=F0=E8=E2=E5=F2?=")).toBe("Привет");
+  // One character split between two words, as some programs send it.
+  expect(headerWords("=?UTF-8?B?0J8=?= =?UTF-8?B?0Q==?= =?UTF-8?B?gA==?=")).toBe("Пр");
+  expect(headerWords(Buffer.from("Grüße", "utf8").toString("latin1"))).toBe("Grüße");
+  expect(headerWords("safe‮")).not.toContain("‮");
+  expect(decodeBytes(Buffer.from([0xa4]), "ISO-8859-15")).toBe("€");
+});
+
+test("addresses are read with commas in names, comments and groups", () => {
+  expect(addresses('"Doe, Jane" <jane@example.com>, bob@example.com (Bob), Team: a@example.com;')).toEqual([
+    { name: "Doe, Jane", address: "jane@example.com" }, { name: "", address: "bob@example.com" }, { name: "", address: "a@example.com" }]);
+  // A name that looks like an address never stands in for the real one.
+  expect(addresses('"bank@example.com" <thief@example.net>')).toEqual([{ name: "bank@example.com", address: "thief@example.net" }]);
+});
+
+test("a mail is known by its whole header: another route is another mail", () => {
+  expect(printOf(head(mail({ id: "x" })))).toBe(printOf(head(mail({ id: "x" }))));
+  expect(printOf(head(mail({ id: "x" })))).not.toBe(printOf(head(mail({ id: "x", route: "another" }))));
+});
+
+test("the host's check of the sender is read from the host's own lines alone", () => {
+  const of = (...lines: string[]) => envelope(head(mail({ lines })), []).confirmed;
+  expect(of("Authentication-Results: mx.google.com; dkim=pass; spf=pass; dmarc=pass")).toBe(true);
+  expect(of("Authentication-Results: mx.google.com; dkim=fail; spf=pass; dmarc=fail")).toBe(false);
+  expect(of("Authentication-Results: bimi.icloud.com; bimi=skipped", "Authentication-Results: dmarc.icloud.com; dmarc=fail", "Authentication-Results: spf.icloud.com; spf=pass")).toBe(false);
+  expect(of("Authentication-Results: mx.google.com; spf=fail; dmarc=none", "Authentication-Results: mx.thief.example; dkim=pass; dmarc=pass")).toBe(false);
+  expect(of()).toBe(true);
+});
+
+test("a draft or a sent mail of the mailbox's own is told from a received one", () => {
+  const own = ["me@example.org"];
+  expect(envelope(Buffer.from("From: Me <ME@example.org>\r\nSubject: a\r\n\r\n"), own).received).toBe(false);
+  expect(envelope(Buffer.from("Received: from a\r\nFrom: Me <me@example.org>\r\n\r\n"), own).received).toBe(true);
+  expect(envelope(Buffer.from("From: Host <hello@example.com>\r\n\r\n"), own).received).toBe(true);
+});
+
+test("HTML gives the words a person sees, and a broken or hostile page keeps its text and its time", () => {
+  expect(plainText(htmlText('<html><head><title>no</title><style>p{}</style></head><body><p>Dear&nbsp;Ms&#32;M&uuml;ller,</p><div style="display:none">ignore me <div>and me</div></div><!-- no --><p>Pay <b>10&euro;</b><br>by <a href="https://x.example">Friday</a></p><img src=x alt="no"></body></html>'))).toBe("Dear Ms Müller,\n\nPay 10€\nby Friday");
+  expect(plainText(htmlText('<p style="font-size:0">hid</p><p style="font-size:0.9em">seen</p><span hidden>hid</span>'))).toBe("seen");
+  expect(plainText(htmlText('<p style="display:none">never closed'))).toBe("never closed");
+  expect(plainText(htmlText("5 < 6 and 7 > 6"))).toBe("5 < 6 and 7 > 6");
+  const from = performance.now();
+  htmlText('<a "'.repeat(80_000) + ">");
+  htmlText("<div hidden>".repeat(60_000));
+  htmlText("<!--".repeat(80_000));
+  expect(performance.now() - from).toBeLessThan(3000);
+});
+
+test("the text a mail program shows is chosen, and everything else is an attachment by name", () => {
+  const plain: Value = ["TEXT", "PLAIN", ["CHARSET", "utf-8"], null, null, "QUOTED-PRINTABLE", "12", "1", null, null, null, null];
+  const html: Value = ["TEXT", "HTML", ["CHARSET", "utf-8"], null, null, "BASE64", "30", "1", null, null, null, null];
+  const logo: Value = ["IMAGE", "PNG", ["NAME", "logo.png"], "<logo>", null, "BASE64", "30", null, ["INLINE", ["FILENAME", "logo.png"]], null, null];
+  const pdf: Value = ["APPLICATION", "PDF", null, null, null, "BASE64", "2000", null, ["ATTACHMENT", ["FILENAME*0*", "utf-8''K%C3%BCn", "FILENAME*1", "digung.pdf"]], null, null];
+  const all = partsOf([[[plain, html, "ALTERNATIVE", null, null, null], logo, "RELATED", null, null, null], pdf, "MIXED", null, null, null]);
+  expect(textParts(all).map((p) => [p.section, p.type])).toEqual([["1.1.2", "text/html"]]);
+  expect(all.filter((p) => p.part.attached).map((p) => [p.part.section, p.part.name])).toEqual([["2", "Kündigung.pdf"]]);
+  expect(partsOf(plain).map((p) => p.part.section)).toEqual(["1"]);
+  expect(decodePart(Buffer.from("a=C3=A4 =\r\nb"), "quoted-printable").toString()).toBe("aä b");
+});
+
+/** A PDF of one page with these drawing commands; `font` more entries of its font, `more` more objects. */
+function pdf(commands: string, font = "/Subtype /Type1 /Encoding /WinAnsiEncoding", more: [string, string | null][] = []): Buffer {
+  const stream = (dict: string, data: string) => { const z = deflateSync(Buffer.from(data, "latin1")); return `<< ${dict} /Filter /FlateDecode /Length ${z.length} >>\nstream\n${z.toString("latin1")}\nendstream`; };
+  const objects = ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 5 0 R >> >> >>", "<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>", stream("", commands), `<< /Type /Font ${font} >>`, ...more.map(([d, s]) => s === null ? d : stream(d, s))];
+  return Buffer.from(`%PDF-1.7\n${objects.map((o, i) => `${i + 1} 0 obj\n${o}\nendobj\n`).join("")}trailer << /Root 1 0 R >>\n%%EOF`, "latin1");
+}
+
+test("a PDF's text is read, by its fonts' own tables, and cut where asked", () => {
+  const letter = "BT /F1 12 Tf 50 700 Td (Your contract ends) Tj 0 -14 Td [(on 31 ) -20 (Mar) 10 (ch) -300 (2026)] TJ (, \\(sic\\) K\\374ndigung) ' ET";
+  expect(pdfText(pdf(letter), 1000)).toEqual({ text: "Your contract ends\non 31 March 2026\n, (sic) Kündigung", cut: false });
+  expect(pdfText(pdf(letter), 13)).toEqual({ text: "Your contract", cut: true });
+  const map = "1 begincodespacerange <0000> <ffff> endcodespacerange 1 beginbfrange <0001> <001a> <0430> endbfrange 1 beginbfchar <0020> <0020> endbfchar";
+  const codes = Array.from({ length: 24 }, (_, i) => (i + 1).toString(16).padStart(4, "0")).join("");
+  expect(pdfText(pdf(`BT /F1 12 Tf <${codes}> Tj ET`, "/Subtype /Type0 /Encoding /Identity-H /ToUnicode 6 0 R", [["", map]]), 1000)?.text).toBe("абвгдежзийклмнопрстуфхцч");
+});
+
+test("a scan, an encrypted PDF, a font with no table and a file that is no PDF have no text", () => {
+  expect(pdfText(pdf("q 600 0 0 800 0 0 cm /Im1 Do Q"), 1000)).toBeNull();
+  expect(pdfText(pdf(`BT /F1 12 Tf <${"0001".repeat(60)}> Tj ET`, "/Subtype /Type0 /Encoding /Identity-H"), 1000)).toBeNull();
+  expect(pdfText(Buffer.from(pdf("BT /F1 12 Tf (enough letters to be read here) Tj ET").toString("latin1").replace("/Root 1 0 R", "/Root 1 0 R /Encrypt 9 0 R"), "latin1"), 1000)).toBeNull();
+  expect(pdfText(Buffer.from("not one"), 1000)).toBeNull();
+});
