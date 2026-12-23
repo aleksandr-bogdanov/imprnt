@@ -168,13 +168,14 @@ export class Imap {
   }
 
   /** Runs one command and gives its untagged answers; one the host refuses is thrown as `no`, in the host's words. */
-  private async run(command: string, no: MailTrouble = "no"): Promise<Value[][]> {
+  private async run(command: string, no: MailTrouble = "no", rest: string[] = []): Promise<Value[][]> {
     if (this.broken) throw this.broken;
     const tag = `a${++this.tag}`;
     this.socket.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
     for (;;) {
       const r = await this.response();
+      if (words(r[0]) === "+" && rest.length) { this.socket.write(rest.shift()! + "\r\n"); continue; }
       if (words(r[0]) !== tag) {
         out.push(r);
         if (words(r[1]).toUpperCase() === "BYE" && command !== "LOGOUT") throw this.broken = new MailError("away", this.said(r));
@@ -225,6 +226,16 @@ export class Imap {
     await this.open(path, false);
     // `n:*` always names the last mail, also when its number is below n.
     return (await this.run(`UID SEARCH UID ${from}:*`)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v)))).filter((u) => u >= from).sort((a, b) => a - b);
+  }
+
+  /** The numbers of a folder's mails that hold every one of these words, anywhere in them, as the host finds them. */
+  async search(path: string, find: string[]): Promise<number[]> {
+    await this.open(path, false);
+    // Words beyond ASCII go as literals, each sent once the host is ready for it (RFC 3501, 7.5).
+    const plain = find.every((w) => /^[\x20-\x7e]*$/.test(w));
+    const pieces = plain ? [`UID SEARCH ${find.map((w) => `TEXT ${quoted(w)}`).join(" ")}`]
+      : find.reduce((p, w) => [...p.slice(0, -1), `${p.at(-1)} TEXT {${Buffer.byteLength(w)}}`, w], ["UID SEARCH CHARSET UTF-8"]);
+    return (await this.run(pieces[0]!, "no", pieces.slice(1))).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v))));
   }
 
   /** Mails' whole headers with the time each arrived, given to `each` a batch at a time. */
@@ -282,9 +293,9 @@ export class Imap {
   /**
    * Moves one mail and gives its number in `to`; null when it is in neither folder any more (ML33). `since` is the number
    * `to` would have given next before the first try, or the mail's own there: a try that broke off after its copy is
-   * found by it, so the mail is never copied twice. It leaves `from` only once `is` has known it in `to`.
+   * found by it, so the mail is never copied twice. It leaves `from` only once `is` has known it in `to`, and not at all when it `stays` there.
    */
-  async move(from: string, uid: number, to: string, since: number, is: (head: Buffer) => boolean): Promise<number | null> {
+  async move(from: string, uid: number, to: string, since: number, is: (head: Buffer) => boolean, stays = false): Promise<number | null> {
     const seen = async (path: string, uids: () => number[] | Promise<number[]>): Promise<number | null> => {
       // What the host said of a folder before may be old: it is opened again.
       this.opened = null;
@@ -298,12 +309,13 @@ export class Imap {
     if (at === null) {
       if (!here) return null;
       await this.open(from, true);
-      await this.run(`UID ${this.abilities.has("MOVE") ? "MOVE" : "COPY"} ${uid} ${quoted(to)}`);
+      const moves = this.abilities.has("MOVE") && !stays;
+      await this.run(`UID ${moves ? "MOVE" : "COPY"} ${uid} ${quoted(to)}`);
       at = await there();
       if (at === null) throw new MailError("no", "the moved mail is not in its folder");
-      if (this.abilities.has("MOVE")) return at;
+      if (moves) return at;
     }
-    if (here) {
+    if (here && !stays) {
       await this.open(from, true);
       await this.run(`UID STORE ${uid} +FLAGS.SILENT (\\Deleted)`);
       await this.run(`UID EXPUNGE ${uid}`);

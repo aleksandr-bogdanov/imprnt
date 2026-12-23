@@ -15,7 +15,7 @@ import { envelope, printOf } from "./parse.ts";
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
   read_state: "none" | "asked" | "proposed" | "answered"; connected_at: Date; tried_at: Date | null; looked_at: Date | null;
-  away_since: Date | null; away_why: string | null; refused: boolean; counted_at: Date | null; received: number; reported: number;
+  away_since: Date | null; away_why: string | null; refused: boolean; question: number | null; counted_at: Date | null; received: number; reported: number;
 }
 
 export interface MailDeps { sql: SQL; home: Home; clock: Clock; machine: string; log: Log }
@@ -193,5 +193,5 @@ async function record(d: MailDeps, box: Mailbox, f: Folder, base: number, heads:
 export interface MailRow {
   id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; confirmed: boolean;
   arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "reported" | "filed"; verdict: unknown; chat: number | null; folder: string | null;
-  asks: boolean; listed: boolean; waits_told: boolean; tried_at: Date | null; left_why: string | null; flagged: boolean; gone_at: Date | null;
+  asks: boolean; listed: boolean; told: boolean; waits_told: boolean; tried_at: Date | null; left_why: string | null; flagged: boolean; gone_at: Date | null;
 }

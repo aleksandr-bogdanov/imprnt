@@ -43,7 +43,7 @@ export function reportText(p: Platform, zone: string, m: MailRow, v: Verdict, c:
     line("mailReport", { sender: safe(v.who), address: exact(p, m.sender), date: dayOf(new Date(m.arrived_at), zone), subject: subjectOf(m) }),
     ...(m.confirmed ? [] : [line("mailUnconfirmed", { address: exact(p, m.sender) })]),
     ...(v.deadline ? [line("mailDeadline", { deadline: bold(p, dueOf(v.deadline)) })] : []),
-    line("mailRecommend", { recommendation: safe(v.recommendation) }),
+    ...(v.recommendation ? [line("mailRecommend", { recommendation: safe(v.recommendation) })] : []),
     ...(c.cut || c.pdfs.some((x) => x.cut) ? [line("mailCutSaid")] : []),
     ...(unread.length ? [line("mailAttachmentsUnread", { names: listed([...unread.slice(0, 4), ...(unread.length > 4 ? [line("mailMore", { n: unread.length - 4 })] : [])]) })] : []),
     ...(told.folder ? [line("mailGoesTo", { folder: safe(told.folder) })] : []),
@@ -113,6 +113,50 @@ export async function report(d: MailDeps, apps: Apps, box: Mailbox, m: MailRow, 
   });
 }
 
+/** A mail's one line in the Mail chat, as things are now. */
+async function lineOf(sql: SQL, m: MailRow): Promise<Line> {
+  const slots = { sender: senderOf(m), subject: subjectOf(m) };
+  if (m.state === "unread") return line("mailLineUnread", slots);
+  if ((m.verdict as Verdict).spam) return line("mailLineSpam", slots);
+  if (m.chat !== null) return line("mailLines", { ...slots, chat: safe((await chatName(sql, Number(m.chat))) ?? "") });
+  const [folder] = await sql`select name from mail_folders where mailbox = ${m.mailbox} and path = ${m.folder}` as { name: string }[];
+  return line("mailLineFiled", { ...slots, folder: safe(folder?.name ?? "") });
+}
+
+/**
+ * Stores where its person says a mail belongs (ML28): its report in that chat when it has none there, and its older
+ * posts marked to be edited. The mail is moved once the report landed; `folder` is null when they named only a chat.
+ */
+export async function moved(d: MailDeps, box: Mailbox, m: MailRow, v: Verdict, c: Content, folder: string | null): Promise<void> {
+  const zone = readSettings(d.home.settings).settings.timeZone;
+  await d.sql.begin(async (tx) => {
+    const fresh = v.chat !== null && v.chat !== (m.chat === null ? null : Number(m.chat)) ? await openChat(tx, v.chat, box.person) : null;
+    const live = !["old", "own"].includes(m.state);
+    if (fresh || m.state === "unread") await tx`update mail_posts set stale = true where mail = ${m.id} and kind in ('report', 'line')`;
+    if (fresh) {
+      const name = folder ? (await tx`select name from mail_folders where mailbox = ${box.id} and path = ${folder}` as { name: string }[])[0]?.name ?? null : null;
+      await post(tx, fresh, "mailReport", "report", [m.id], reportText(fresh.platform, zone, m, v, c, { folder: name, more: [] }), d.clock.now());
+    }
+    await tx`update mails set chat = ${v.chat}, folder = ${v.folder}, verdict = ${v}, asks = false, tried_at = null, told = ${folder !== null},
+               state = ${live ? (folder !== null || m.state === "new" || m.state === "unread" ? "reported" : m.state) : m.state}, listed = ${m.state === "new" ? false : m.listed} where id = ${m.id}`;
+  });
+}
+
+/** Edits the posts about mails that belong elsewhere since (ML28): the Mail chat's names the new chat, any other's says where the report went. */
+export async function redraw(d: MailDeps, apps: Apps): Promise<void> {
+  const { sql } = d;
+  const posts = await sql`select distinct p.id, p.chat, p.platform_id, c.platform, c.place, exists (select 1 from mail_people y where y.chat = p.chat) as mine
+                          from mail_posts x join posts p on p.id = x.post join chats c on c.id = p.chat where x.stale and p.delivered_at is not null and p.platform_id is not null and c.gone_at is null order by p.id` as { id: number; platform_id: string; platform: Platform; place: string; mine: boolean }[];
+  for (const p of posts) {
+    const mails = await sql`select m.* from mails m join mail_posts x on x.mail = m.id where x.post = ${p.id} order by m.arrived_at, m.id` as MailRow[];
+    const text = (await Promise.all(mails.map(async (m) => p.mine || m.chat === null ? lineOf(sql, m) : line("mailMoved", { sender: senderOf(m), subject: subjectOf(m), chat: safe((await chatName(sql, Number(m.chat))) ?? "") })))).join("\n");
+    const r = await apps[p.platform]?.edit(p.place, p.platform_id, text, {});
+    if (!r || (!r.ok && !r.gone && !r.refused)) return;
+    await sql`update posts set text = ${text} where id = ${p.id}`;
+    await sql`update mail_posts set stale = false where post = ${p.id}`;
+  }
+}
+
 /** Lists the mails that have no line in the Mail chat yet, together in as few posts as hold them (ML21); false when there is no chat for them. */
 export async function lines(d: MailDeps, person: number): Promise<boolean> {
   return await d.sql.begin(async (tx) => {
@@ -120,11 +164,7 @@ export async function lines(d: MailDeps, person: number): Promise<boolean> {
     if (!mine) return false;
     const mails = await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and not m.listed and m.state in ('reported', 'unread') order by m.arrived_at, m.id for update of m` as MailRow[];
     const said: { id: number; text: string }[] = [];
-    for (const m of mails) {
-      const slots = { sender: senderOf(m), subject: subjectOf(m) };
-      const text = m.state === "unread" ? line("mailLineUnread", slots) : (m.verdict as Verdict).spam ? line("mailLineSpam", slots) : line("mailLines", { ...slots, chat: safe((await chatName(tx, Number(m.chat))) ?? "") });
-      said.push({ id: Number(m.id), text });
-    }
+    for (const m of mails) said.push({ id: Number(m.id), text: await lineOf(tx, m) });
     while (said.length) {
       const some = [said.shift()!];
       while (said.length && [...some, said[0]!].map((s) => s.text).join("\n").length <= LIMITS[mine.platform].text) some.push(said.shift()!);

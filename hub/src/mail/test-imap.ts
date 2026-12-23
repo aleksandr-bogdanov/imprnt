@@ -134,13 +134,16 @@ export class FakeImap {
     socket.on("error", () => {});
     const say = (s: string) => socket.write(Buffer.from(s + "\r\n", "latin1"));
     say("* OK ready");
-    let inbox = "", waiting = "";
+    let inbox = "", waiting = "", held = "";
     const session = { in: false, open: null as string | null, write: false };
     socket.on("data", (d) => {
       waiting += d.toString("utf8");
       for (let end = waiting.indexOf("\r\n"); end >= 0; end = waiting.indexOf("\r\n")) {
-        inbox = waiting.slice(0, end);
+        inbox = held + waiting.slice(0, end);
         waiting = waiting.slice(end + 2);
+        // A literal is on its way: what follows its count is part of the same command.
+        if (/ TEXT \{\d+\}$/.test(inbox)) { held = inbox.replace(/\{\d+\}$/, "\u0001"); say("+ go on"); continue; }
+        held = "";
         const [tag = ""] = inbox.split(" ", 1);
         const command = inbox.slice(tag.length + 1);
         this.commands.push(command.replace(/^(LOGIN "[^"]*").*/, "$1"));
@@ -191,6 +194,12 @@ export class FakeImap {
     const within = (set: string) => { const wanted = set.split(",").map((p) => p.split(":").map((x) => x === "*" ? last : Number(x))); return all.filter(([u]) => wanted.some(([a = 0, b = a]) => u >= Math.min(a, b) && u <= Math.max(a, b))); };
     const search = /^UID SEARCH UID (\S+)$/i.exec(command);
     if (search) { say(`* SEARCH${within(search[1]!).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
+    const text = /^UID SEARCH (?:CHARSET UTF-8 )?(TEXT .*)$/i.exec(command);
+    if (text) {
+      const wanted = [...text[1]!.matchAll(/TEXT (?:"([^"]*)"|\u0001(\S+))/g)].map((m) => (m[1] ?? m[2])!.toLowerCase());
+      say(`* SEARCH${all.filter(([, m]) => wanted.every((w) => m.raw.toString("utf8").toLowerCase().includes(w))).map(([u]) => ` ${u}`).join("")}`);
+      return "OK done";
+    }
     const fetch = /^UID FETCH (\S+) \((.*)\)$/i.exec(command);
     if (fetch) {
       if (/ X-GM-/.test(fetch[2]!) && this.kind !== "gmail") return "BAD unknown item";

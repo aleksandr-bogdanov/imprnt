@@ -112,7 +112,7 @@ test("[ML22] a mail whose chat is archived is reported in the Mail chat, which n
   expect((await said(flat)).filter((t) => t.includes(line("mailRecommend", { recommendation: "Answer them" }))).length).toBe(2);
 });
 
-test("a mail that needs the person soon and has no chat has 1 line in General, and every mail that needs them is flagged", async () => {
+test("[ML23] a mail that needs the person soon and has no chat has 1 line in General, and every mail that needs them is flagged", async () => {
   const { h, f, general, look, said } = await set();
   reads(h, { Urgent: verdict({ who: "The court", want: "Appear on Friday", need: "soon", deadline: "2026-01-09", folder: 3 }), Known: verdict({ chat: 1, need: "soon", folder: 3 }), Later: verdict({ need: "yes", folder: 3 }), Idle: verdict({ folder: 3 }) });
   for (const s of ["Urgent", "Known", "Later", "Idle"]) f.put("INBOX", mail({ subject: s, id: s }));
@@ -180,7 +180,7 @@ test("[ML32] a mail whose folder is unsure asks in its report and stays in the i
   expect([f.in("INBOX"), f.in("Flat")]).toEqual([["What"], ["Who"]]);
 });
 
-test("mails that come before the folders are agreed are reported and wait in the inbox", async () => {
+test("[ML10] mails that come before the folders are agreed are reported and wait in the inbox", async () => {
   const { h, f, flat, look, said } = await set("icloud", false);
   reads(h, { Lease: verdict({ chat: 1, folder: 3, need: "yes" }) });
   f.put("INBOX", mail({ subject: "Lease" }));
@@ -210,7 +210,7 @@ test("[ML33] a move that breaks off after its copy ends with 1 mail, and a host 
   expect(f.mails.length).toBe(2);
 });
 
-test("a move is recorded and can be undone, and a mail put back in the inbox stays there", async () => {
+test("[ML34] a move is recorded and can be undone, and a mail put back in the inbox stays there", async () => {
   const { h, f, box, look } = await set();
   reads(h, { Lease: verdict({ folder: 3 }) });
   f.put("INBOX", mail({ subject: "Lease" }));

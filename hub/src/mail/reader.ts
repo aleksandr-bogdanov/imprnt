@@ -84,11 +84,15 @@ export async function promptOf(sql: SQL, box: Mailbox, m: MailRow, c: Content, c
 
 const LONGEST = { who: 120, want: 400, recommendation: 500 };
 
+/** The one JSON object an answer holds, or null. */
+function jsonIn(answer: string): Record<string, unknown> | null {
+  try { return JSON.parse(answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1)) as Record<string, unknown>; } catch { return null; }
+}
+
 /** The reader's answer, held to its form and its lists; null when it is no verdict (ML16). */
 export function verdictOf(answer: string, choice: Choice): Verdict | null {
-  const body = answer.slice(answer.indexOf("{"), answer.lastIndexOf("}") + 1);
-  let v: Record<string, unknown>;
-  try { v = JSON.parse(body) as Record<string, unknown>; } catch { return null; }
+  const v = jsonIn(answer);
+  if (!v) return null;
   const words = (k: keyof typeof LONGEST): string | null => typeof v[k] === "string" && v[k].trim() ? v[k].replace(/\s+/g, " ").trim().slice(0, LONGEST[k]) : null;
   const [who, want, recommendation] = [words("who"), words("want"), words("recommendation")];
   const pick = <T>(list: T[], n: unknown): T | null | undefined => n === null ? null : Number.isInteger(n) ? list[(n as number) - 1] : undefined;
@@ -107,17 +111,28 @@ export type Reading = { verdict: Verdict } | { none: true } | { waits: { until: 
  * key or the provider holds it now (ML47), or the machine has no room; the mail is then as unread as before.
  */
 export async function read(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, choice: Choice): Promise<Reading> {
+  const got = await twice(d, chat, setup, prompt, (answer) => verdictOf(answer, choice));
+  return "is" in got ? { verdict: got.is } : got;
+}
+
+type Read<T> = { is: T } | { none: true } | { waits: { until: Date | null } };
+
+async function twice<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => T | null): Promise<Read<T>> {
   for (let i = 0; i < 2; i++) {
     const answer = await ask(d, chat, setup, prompt);
     if (typeof answer !== "string") return answer;
-    const verdict = verdictOf(answer, choice);
-    if (verdict) return { verdict };
+    const got = is(answer);
+    if (got !== null) return { is: got };
   }
   return { none: true };
 }
 
+/** A tool-less run whose answer is one JSON object that `is` takes; asked once more when it does not. */
+export const answerOf = <T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (v: Record<string, unknown>) => T | null): Promise<Read<T>> =>
+  twice(d, chat, setup, prompt, (answer) => { const v = jsonIn(answer); return v && is(v); });
+
 /** One tool-less run and its answer, whose own record of the talk goes as it ends, since it holds the mail (ML18). */
-export async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string): Promise<string | { waits: { until: Date | null } }> {
+async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string): Promise<string | { waits: { until: Date | null } }> {
   const stop = new AbortController();
   const end = () => stop.abort();
   d.signal?.addEventListener("abort", end, { once: true });

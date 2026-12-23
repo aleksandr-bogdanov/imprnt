@@ -1,9 +1,11 @@
 import type { ChatApp, Platform } from "../chat/app.ts";
 import { readSettings } from "../settings/settings.ts";
-import { dayOf, lines, report } from "./report.ts";
+import { answerAsked } from "./asked.ts";
+import { dayOf, lines, redraw, report } from "./report.ts";
 import { choices, mailChat, promptOf, read, readerOf, type ReadDeps } from "./reader.ts";
 import { enter, look, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { contentOf, placeOf } from "./content.ts";
+import { firstRead, firstReadDue } from "./first.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
 import { MailError, type Imap } from "./imap.ts";
 
@@ -23,8 +25,10 @@ export class MailRuns {
   private readonly held = new Map<number, number>();
   constructor(private readonly d: RunDeps) {}
 
-  /** Starts a round for each person with a mailbox, none twice at once. */
+  /** Answers what the chats ask, and starts a round for each person with a mailbox, none twice at once. */
   async tick(once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
+    await answerAsked(this.d, once);
+    once("mail-posts", () => redraw(this.d, this.d.apps));
     for (const person of new Set((await mailboxes(this.d.sql)).filter((b) => b.state === "on").map((b) => b.person))) once(`mail:${person}`, () => this.round(person));
   }
 
@@ -65,8 +69,23 @@ export class MailRuns {
         const readOne = unlisted < TOGETHER && !stopped() && await this.readNext(person, at, every);
         const listed = !readOne && unlisted > 0 && await lines(d, person);
         worked ||= readOne || listed;
+        // The mail that was there before comes after every new one (ML07).
+        if (!worked) worked = await this.firstStep(person, at);
       }
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
+  }
+
+  /** One step of a first read, or of what its proposal decided; false when there is none now. */
+  private async firstStep(person: number, at: <T>(box: Mailbox, work: (imap: Imap) => Promise<T>) => Promise<T | null>): Promise<boolean> {
+    const { d } = this;
+    for (const box of await mailboxes(d.sql, person)) {
+      if (box.state !== "on" || box.away_since !== null || !(await firstReadDue(d.sql, box))) continue;
+      if (box.read_state === "asked" && (this.held.get(person) ?? 0) > d.clock.now().getTime()) continue;
+      const did = await at(box, (imap) => firstRead(d, box, imap));
+      if (did === "held") this.held.set(person, d.clock.now().getTime() + HELD_MS);
+      else if (did) return true;
+    }
+    return false;
   }
 
   /** Reads and reports the person's oldest new mail (ML15); false when there is none, or none can be read now. */

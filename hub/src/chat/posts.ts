@@ -61,7 +61,7 @@ export const LINE_TYPES: [LineKey, LineKey][] = [
   ["lineSlotsKeptFull", "typeSlotsKeptFull"], ...LOGIN_TYPES, ...TOOL_TYPES,
   ["lineSyncFailing", "typeSyncFailing"], ["lineSharedStale", "typeSharedStale"], ["lineSecretsGone", "typeSecretsGone"],
   ["lineBackupNoGood", "typeBackupNoGood"], ["lineBackupWorks", "typeBackupWorks"],
-  ["mailReport", "typeMailReport"], ["mailLines", "typeMailLines"], ["mailNeedsYou", "typeMailNeedsYou"], ["mailRefusedLine", "typeMailRefused"],
+  ["mailReport", "typeMailReport"], ["mailLines", "typeMailLines"], ["mailFoldersFine", "typeMailFolders"], ["mailNeedsYou", "typeMailNeedsYou"], ["mailRefusedLine", "typeMailRefused"],
 ];
 
 /** A line that matters gets a bold lead (MS23). */

@@ -13,6 +13,7 @@ export interface Content { text: string; cut: boolean; attachments: Attachment[]
 
 /** The most bytes one text part is fetched with: more than any text a person wrote, less than a mail built to be slow. */
 const MOST_TEXT_BYTES = 1024 * 1024;
+const BEGINNING_BYTES = 16 * 1024;
 /** The largest PDF that is opened (ML17). */
 export const MOST_PDF_BYTES = 20 * 1024 * 1024;
 /** Base64's own share, with its line ends, of a part's size on the way. */
@@ -20,22 +21,23 @@ const BASE64 = 0.73;
 
 const bytesOf = (p: Part): number => /^base64$/i.test(p.encoding) ? Math.round(p.size * BASE64) : p.size;
 
-/** Where a mail lies now, the inbox first; null when it is nowhere the Hub looks. */
+/** Where a mail lies now, the inbox first and Gmail's All Mail last; null when it is nowhere the Hub looks. */
 export async function placeOf(sql: SQL, mail: number): Promise<{ path: string; uid: number; role: string | null } | null> {
   const [row] = await sql`select p.path, p.uid, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${mail}
-                          order by (f.role = 'inbox') desc nulls last, (f.role = 'all') nulls first, p.path limit 1` as { path: string; uid: number; role: string | null }[];
+                          order by case f.role when 'inbox' then 0 when 'all' then 2 else 1 end, p.path limit 1` as { path: string; uid: number; role: string | null }[];
   return row ? { ...row, uid: Number(row.uid) } : null;
 }
 
-/** Reads one mail, at most `most` characters of its text and as many of its PDFs' together; null when it is not there any more. */
-export async function contentOf(imap: Imap, at: { path: string; uid: number }, most: number): Promise<Content | null> {
+/** Reads one mail, at most `most` characters of its text and as many of its PDFs' together; not `whole`, only how its text begins. Null when it is not there any more. */
+export async function contentOf(imap: Imap, at: { path: string; uid: number }, most: number, whole = true): Promise<Content | null> {
   const structure = await imap.structure(at.path, at.uid);
   if (structure === null) return null;
   const parts = partsOf(structure);
+  const bytes = whole ? MOST_TEXT_BYTES : BEGINNING_BYTES;
   let text = "", cut = false;
   for (const p of textParts(parts)) {
-    const raw = await imap.part(at.path, at.uid, p.section, MOST_TEXT_BYTES);
-    cut ||= p.size > MOST_TEXT_BYTES;
+    const raw = await imap.part(at.path, at.uid, p.section, bytes);
+    cut ||= p.size > bytes;
     const words = decodeBytes(decodePart(raw, p.encoding), p.charset || "utf-8");
     text += `${plainText(p.type === "text/html" ? htmlText(words) : words)}\n\n`;
     if (text.length > most) break;
@@ -43,7 +45,7 @@ export async function contentOf(imap: Imap, at: { path: string; uid: number }, m
   text = text.trim();
   const attachments = parts.filter((p) => p.part.attached).map(({ part: p }): Attachment => ({ name: p.name ?? p.type, size: bytesOf(p), section: p.section, type: p.type, encoding: p.encoding, read: false }));
   const pdfs: Content["pdfs"] = [];
-  let left = most;
+  let left = whole ? most : 0;
   for (const a of attachments) {
     if (left <= 0 || a.size > MOST_PDF_BYTES || !(a.type === "application/pdf" || /\.pdf$/i.test(a.name))) continue;
     const found = pdfText(await attachmentBytes(imap, at, a), left);
