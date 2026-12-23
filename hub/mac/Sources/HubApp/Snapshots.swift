@@ -182,10 +182,12 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
-      // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.fine": false]))
+      // Tall enough to show every section with its fold open, then the fine-tuning too, and Deepgram picked with no key.
+      let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)

@@ -1,18 +1,18 @@
 import HubKit
 import SwiftUI
 
-// Hub settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group, each
-// holding what a person changes and then its advanced tuning. One stock toggle at the top, Show Advanced Settings, kept
-// for this Mac, shows the advanced rows in their own sections; a section of tuning alone shows only with it. Search
-// filters every row, advanced ones included, by name, help and value, and Open Quickly turns the toggle on for an
-// advanced row it picks. Each setting applies as it is changed, its group saved with its tab and the settings version
-// (P3); the tabs share that version, so a save on one reads the other again. The Dashboards section carries Grafana's
-// warnings from Status, with their presses, Install among them while Docker is missing: Status is their home, read
-// again here, never opened (BD65); they show while advanced rows are hidden too.
+// Hub settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group under its
+// introduction, each holding what a person changes and then its Advanced fold. One stock toggle at the very bottom, Show
+// Fine-Tuning Settings, kept for this Mac, adds the Hub's own timers and limits to the folds, after the advanced rows.
+// Search looks through every row, by name, help and value, and opens the fold that holds a match; Open Quickly opens the
+// fold of the row it picks, and turns the toggle on for one of those. Each setting applies as it is changed, its group
+// saved with its tab and the settings version (P3); the tabs share that version, so a save on one reads the other again.
+// The Charts section carries Grafana's warnings from Status, with their presses, Install among them while Docker is
+// missing: Status is their home, read again here, never opened (BD65).
 
 struct HubSettingsScreen: View {
   @Environment(AppModel.self) private var app
-  @AppStorage("hubSettings.advanced") private var advanced = false
+  @AppStorage("hubSettings.fine") private var fine = false
   @State private var query = ""
 
   var body: some View {
@@ -24,7 +24,7 @@ struct HubSettingsScreen: View {
       if tabs.isEmpty {
         PageContent(model: models[0])
       } else {
-        SettingsForm(tabs: tabs, status: status, advanced: $advanced, query: query)
+        SettingsForm(tabs: tabs, status: status, fine: $fine, query: query)
       }
     }
     .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: models[0]) }
@@ -37,10 +37,10 @@ struct HubSettingsScreen: View {
     .searchable(text: $query)
     .navigationTitle(Place.hubSettings.title)
     .navigationSubtitle(readOnly ?? "")
-    // A setting picked in Open Quickly: an advanced one turns the toggle on, once the tabs are read.
+    // A setting picked in Open Quickly: one of the fine-tuning turns the toggle on, once the tabs are read.
     .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
       guard let key = app.setting else { return }
-      if tabs.contains(where: { $0.1.groups.contains { g in g.inputs.contains { $0.key == key && $0.advanced } } }) { advanced = true }
+      if tabs.contains(where: { $0.1.groups.contains { g in g.inputs.contains { $0.key == key && $0.fine } } }) { fine = true }
     }
     // Both tabs share one settings version: a save on one leaves the other read with the old one, so it is read
     // again and the next change there is not refused as stale.
@@ -55,8 +55,11 @@ private struct SettingsForm: View {
   @Environment(AppModel.self) private var app
   let tabs: [(PageModel, SettingsTabView)]
   let status: PageModel
-  @Binding var advanced: Bool
+  @Binding var fine: Bool
   let query: String
+  @Environment(\.foldsOpen) private var foldsOpen
+  /// The sections whose Advanced is unfolded.
+  @State private var open: Set<String> = []
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
@@ -66,7 +69,7 @@ private struct SettingsForm: View {
   }
 
   /// A row of the page: a setting with the group and tab it saves with. The whole group goes with each apply, so a
-  /// hidden advanced row still sends its value.
+  /// row not shown still sends its value.
   struct Row: Identifiable {
     let model: PageModel
     let form: BoardForm
@@ -75,12 +78,13 @@ private struct SettingsForm: View {
     var id: String { input.key ?? input.name }
   }
 
-  /// A section: a group, with the rows shown now.
+  /// A section: a group, with the rows shown now and those in its fold.
   struct Part: Identifiable {
     let id: String
     let title: String
     let about: String?
     let rows: [Row]
+    let folded: [Row]
     let grafana: Bool
   }
 
@@ -95,41 +99,26 @@ private struct SettingsForm: View {
       view.groups.map { group in
         let rows = group.inputs
           .filter { group.asks($0) { model.drafts.value($0, in: group) } }
-          .filter { query.isEmpty ? advanced || !$0.advanced : Self.matches($0, query) }
+          .filter { query.isEmpty ? fine || !$0.fine : Self.matches($0, query) }
           .map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
-        return Part(id: group.id, title: group.title, about: group.about, rows: rows, grafana: group.id == "settings:household:dashboards")
+        return Part(id: group.id, title: group.title, about: group.about, rows: rows.filter { !$0.input.advanced && !$0.input.fine },
+                    folded: rows.filter { $0.input.advanced && !$0.input.fine } + rows.filter(\.input.fine), grafana: group.id == "settings:household:dashboards")
       }
     }
-    .filter { !$0.rows.isEmpty || ($0.grafana && query.isEmpty && grafanaWarns) }
+    .filter { !$0.rows.isEmpty || !$0.folded.isEmpty || ($0.grafana && query.isEmpty && grafanaWarns) }
   }
 
   var body: some View {
     let parts = parts
     ScrollViewReader { proxy in
       Form {
-        if query.isEmpty {
-          Section {
-            Toggle(isOn: $advanced) { Text(verbatim: Lines.macShowAdvanced) }
-          }
-        }
         ForEach(parts) { part in
           Section {
-            ForEach(part.rows) { row in
-              Group {
-                if row.form.id == "settings:chats:agent" {
-                  PresetMenuRow(model: row.model, form: row.form, input: row.input)
-                } else {
-                  ApplyRow(model: row.model, form: row.form, input: row.input)
-                }
-              }
-              .disabled(row.readOnly)
-              .id("setting-" + row.id)
-            }
+            rows(part.rows)
+            if !part.folded.isEmpty { fold(part) }
             if part.grafana { Grafana(status: status) }
           } header: {
-            Text(verbatim: part.title)
-          } footer: {
-            if let about = part.about { Text(verbatim: about).foregroundStyle(.secondary) }
+            SectionHead(title: part.title, about: part.about)
           }
         }
         ForEach(tabs, id: \.1.tab) { model, view in
@@ -148,18 +137,72 @@ private struct SettingsForm: View {
             FactsSection(title: install.title, facts: install.facts.map { LabeledFact(label: $0.label, value: $0.value, help: $0.hint) })
           }
         }
+        if query.isEmpty {
+          Section {
+            Toggle(isOn: $fine) {
+              Text(verbatim: Lines.macShowFine)
+              Text(verbatim: Lines.macShowFineAbout)
+            }
+          }
+        }
       }
       .formStyle(.grouped)
       .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
-      // The setting picked in Open Quickly, once its row is on the page: its tab may still be loading, or its toggle
-      // just turned on.
-      .onChange(of: app.setting.flatMap { key in parts.contains { $0.rows.contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
+      // The setting picked in Open Quickly, once its tab is read and its toggle on: its fold opens, and its row, laid out,
+      // is scrolled to.
+      .onChange(of: app.setting.flatMap { key in parts.contains { ($0.rows + $0.folded).contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
         guard let key else { return }
+        if let part = parts.first(where: { $0.folded.contains { $0.id == key } }) { open.insert(part.id) }
         Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(150))
           withAnimation { proxy.scrollTo("setting-" + key, anchor: .center) }
           app.setting = nil
         }
       }
+    }
+  }
+
+  private func rows(_ rows: [Row]) -> some View {
+    ForEach(rows) { row in
+      Group {
+        if row.form.id == "settings:chats:agent" {
+          PresetMenuRow(model: row.model, form: row.form, input: row.input)
+        } else {
+          ApplyRow(model: row.model, form: row.form, input: row.input)
+        }
+      }
+      .disabled(row.readOnly)
+      .id("setting-" + row.id)
+    }
+  }
+
+  /// A section's advanced rows under a stock disclosure row: a search opens it, as it then holds a match. The rows stand
+  /// after it, not in it, since a disclosure group's own content is one row of the form.
+  @ViewBuilder private func fold(_ part: Part) -> some View {
+    let shown = !query.isEmpty || foldsOpen || open.contains(part.id)
+    DisclosureGroup(isExpanded: Binding(get: { shown }, set: { if $0 { open.insert(part.id) } else { open.remove(part.id) } })) {
+      EmptyView()
+    } label: {
+      Text(verbatim: Lines.macAdvanced)
+    }
+    if shown { rows(part.folded) }
+  }
+}
+
+extension EnvironmentValues {
+  /// Every fold open, for the pictures of the app, which draw a page whole.
+  @Entry var foldsOpen = false
+}
+
+/// A section's heading, with what the section is about under it.
+struct SectionHead: View {
+  let title: String
+  let about: String?
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(verbatim: title)
+      if let about { Text(verbatim: about).font(.callout).fontWeight(.regular).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
     }
   }
 }

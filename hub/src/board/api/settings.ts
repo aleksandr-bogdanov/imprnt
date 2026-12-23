@@ -3,7 +3,7 @@ import { secretTitle } from "../../secrets/list.ts";
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
 import { hiddenFields } from "../settings/agents.ts";
-import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, unitKey, ZONES } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, choiceLine, defaultText, EXPLAINED_SETTINGS, FINE_SETTINGS, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, unitKey, ZONES } from "../settings/fields.ts";
 import { asked, COMPACTION_MODES, MEASURES, OFFERS, suggested, voiceNote, waitParts, WHEN, ZERO } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
 import type { SettingsView } from "../settings/view.ts";
@@ -19,13 +19,17 @@ export const FORM_TABS: readonly FormTab[] = ["chats", "household"];
 
 const TITLES = { chats: "settingsGroupChats", household: "tabHousehold" } as const;
 
+/** Where a program shows a setting and its help. */
+const marks = (key: SettingKey) => ({ ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}), ...(FINE_SETTINGS.has(key) ? { fine: true as const } : {}),
+  ...(EXPLAINED_SETTINGS.has(key) ? { explained: true as const } : {}) });
+
 /** One setting as an input: its control by what its values are, its value and default as stored text, its help. */
 function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInput {
   const now = shownValue(key, v.settings);
   const help = settingHelp(key);
   const note = key === "recognizer" ? voiceNote(v) : undefined;
   const base = { id: key, name: key, key, label: ln(page, SETTINGS[key].label), value: [now], default: defaultText(key), ...(help ? { help: ln(page, help) } : {}),
-    ...(ADVANCED_SETTINGS.has(key) ? { advanced: true as const } : {}), ...(WHEN[key] ? { when: { input: WHEN[key].input, values: [...WHEN[key].values] } } : {}),
+    ...marks(key), ...(WHEN[key] ? { when: { input: WHEN[key].input, values: [...WHEN[key].values] } } : {}),
     ...(note ? { note: { line: ln(page, note.line), ...(note.key ? { set: deepgramKey(page, v) } : {}) } } : {}) };
   if (SWITCHES.has(key)) return { ...base, kind: "switch", value: now === "on" ? ["on"] : [] };
   if (key === "imageReader") return { ...base, kind: "choice", choices: imageReaderChoices(page, v.agents, v.settings, now).map(([value, label]) => ({ value, label })) };
@@ -53,7 +57,7 @@ function waitInputs(page: Page, v: SettingsView): SettingInput[] {
   const was = waitParts(defaultText(key));
   return now.map((w, i) => ({
     id: w.name, name: w.name, key: w.name, label: ln(page, w.last ? "repairWaitFrom" : "repairWaitBefore", { attempt: w.attempt }), kind: "number", value: [w.value], default: (was[i] ?? was.at(-1)!).value,
-    help: ln(page, settingHelp(key)!), advanced: true, ...unitOf(page, "unitMinutes"), measure: "minutes", suggestions: offered(page, key), min: 1, max: 10_080,
+    help: ln(page, settingHelp(key)!), ...marks(key), ...unitOf(page, "unitMinutes"), measure: "minutes", suggestions: offered(page, key), min: 1, max: 10_080,
   }));
 }
 
@@ -94,7 +98,7 @@ function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][numb
   const { value, choices } = householdPreset(v.agents);
   return {
     id: "settings:chats:agent", title: ln(page, "settingsGroupPreset"), about: ln(page, "aboutPreset"), apply: true, version: v.version,
-    inputs: [{ id: "preset", name: "preset", label: ln(page, "settingsGroupPreset"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"),
+    inputs: [{ id: "preset", name: "preset", label: ln(page, "settingsGroupPreset"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"), explained: true as const,
       choices: choices.map(([id, name]) => ({ value: id, label: name })) }],
     submit: press("save", ln(page, "saveBarSave"), "/presets/household", { ...hiddenFields(v), chats: "new", from: "chats" }),
   };

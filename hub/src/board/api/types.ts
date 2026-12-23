@@ -333,9 +333,10 @@ export interface MachinesView extends ViewBase {
 /**
  * A setting on Settings' Chats or Household tab: its key, and its value and default as the settings file holds
  * them (BD69). The household's default preset, which saves with the presets, has neither. `advanced`: tuning, which a
- * program shows only when asked to.
+ * program shows only when asked to; `fine`: a timer or limit the Hub settles well by itself, shown only when asked for
+ * those; `explained`: its help belongs under its name, which alone is misread.
  */
-export interface SettingInput extends Input { key?: string; default?: string; advanced?: true }
+export interface SettingInput extends Input { key?: string; default?: string; advanced?: true; fine?: true; explained?: true }
 /**
  * Settings' Chats or Household tab (BD43 BD68 BD69): each group of the page as a form a program applies as it
  * changes, saved with its tab, its group and the settings version it was read with. `readOnly`: a copy on an added

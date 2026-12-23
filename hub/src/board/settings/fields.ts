@@ -86,6 +86,24 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
   "dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory",
 ]);
 
+/**
+ * The settings the Hub settles well by itself: its own timers and limits, and a few switches. The app shows them only
+ * with Show fine-tuning settings, after a section's advanced ones.
+ */
+export const FINE_SETTINGS = new Set<SettingKey>([
+  "harvestSilence", "editPace", "idleTime", "chatHistoryDays", "historyMessages", "historySize", "suggestShare", "deletePreviewTime", "pieceLength",
+  "retryWait", "retryWindow", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling", "lookAgainEvery",
+  "messageLength", "seatKeep", "voiceNotes", "repairWaits", "repairsADay", "connectionWait", "ownMessages", "overMemoryChats", "syncInterval",
+  "longestRun", "sendTries", "providerRetry", "loginLinkLife", "creditRetry", "checkEvery", "freshCheckAfter", "joinKeyLife", "goneAfter",
+  "grafanaPort", "grafanaMemory", "grafanaFrontMemory",
+]);
+
+/** The settings whose name alone is misread, whose help the app shows under it and not only as a tooltip. */
+export const EXPLAINED_SETTINGS = new Set<SettingKey>([
+  "keptRunningGeneral", "keptRunning", "oldHistory", "historyHours", "imageReader", "deleteAfter", "hopLimit", "ownPrograms", "stuckWork",
+  "installSteps", "overMemoryChats",
+]);
+
 /** The word beside a whole number, from the refusal its setting names. */
 const UNITS: Partial<Record<WholeBad, LineKey>> = {
   badMinutes: "unitMinutes", badSeconds: "unitSeconds", badHours: "unitHours", badDays: "unitDays", badMessages: "unitMessages", badPercent: "unitPercent",

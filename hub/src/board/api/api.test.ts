@@ -3,7 +3,7 @@ import type { SQL } from "bun";
 import { HOUSEHOLD_LOGIN } from "../../engines/driver.ts";
 import { machineLogin } from "../../home.ts";
 import { machineSlots, readSettings, saveAgents, saveSettings, SETTINGS, type SettingKey } from "../../settings/settings.ts";
-import { ADVANCED_SETTINGS, settingHelp } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, EXPLAINED_SETTINGS, FINE_SETTINGS, settingHelp } from "../settings/fields.ts";
 import { connect } from "../../store/postgres.ts";
 import { raiseWarning } from "../../store/store.ts";
 import { harvestEnded } from "../../chat/harvest.ts";
@@ -925,6 +925,9 @@ test("[BD43][BD62][BD68][BD69][BD74] Settings' Chats and Household tabs answer a
     expect(form.hidden).toEqual({ version: view.version, tab });
     // Advanced settings say so, as the page marks their rows.
     expect(settings.flatMap((g) => g.inputs).filter((i) => i.advanced).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => ADVANCED_SETTINGS.has(settingOf(k))));
+    // So do the ones the Hub settles by itself, and the ones whose help stands under their name, which each have one.
+    for (const [mark, keys] of [["fine", FINE_SETTINGS], ["explained", EXPLAINED_SETTINGS]] as const) expect(settings.flatMap((g) => g.inputs).filter((i) => i[mark]).map((i) => i.key!)).toEqual(settings.flatMap((g) => g.inputs.map((i) => i.key!)).filter((k) => keys.has(settingOf(k))));
+    expect(settings.flatMap((g) => g.inputs).filter((i) => i.explained && !i.help)).toEqual([]);
     for (const g of settings) {
       expect(g).toMatchObject({ apply: true, version: view.version, submit: { path: "/settings", label: form.button, fields: { tab: [tab], version: [view.version] } } });
       expect(g.submit.fields.group).toHaveLength(1);

@@ -214,11 +214,6 @@
           "value": "deepseek/deepseek-v4.1-flash"
         },
         {
-          "id": "effort",
-          "label": "Effort",
-          "value": "engine default"
-        },
-        {
           "id": "platform",
           "label": "Platform",
           "value": "Telegram"
