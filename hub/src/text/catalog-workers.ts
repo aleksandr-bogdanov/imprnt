@@ -35,7 +35,7 @@ export const WORKER_LINES = {
   workerFiles: board("Files from worker {name}, now in this chat's folder: {files}"),
   workerFilesKept: board("Files from worker {name}, now in this chat's folder: {files}. Its own folder on {machine} is kept until {date}."),
   // Why a worker failed, the fixed list (WK12).
-  workerEffortRepair: board("{cause}. Change the preset's effort, under Settings, Agent presets"),
+  workerEffortRepair: board("{cause}. Change the preset's effort, under Settings, AI presets"),
   workerWhyRefused: board("the job was refused before it started"),
   workerWhyInterrupted: board("its session was interrupted and there is nobody to ask whether it should go on"),
   workerWhyEngine: board("its engine could not be started with this configuration on its machine"),

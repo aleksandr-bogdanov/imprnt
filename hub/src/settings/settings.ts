@@ -164,10 +164,20 @@ export const harvestModeOf = (chat: { harvest_mode?: HarvestMode | null }, s: Pi
 
 export const WHILE_WORKING = ["card", "reaction"] as const;
 export type WhileWorking = (typeof WHILE_WORKING)[number];
-export const AFTER_ANSWER = ["keep", "line", "remove"] as const;
+/** What stays under the reply: nothing, the done line, or that line with the turn's steps at a detail level of its own (PC12). */
+export const AFTER_ANSWER = ["remove", "line", "full", "trail", "everything"] as const;
 export type AfterAnswer = (typeof AFTER_ANSWER)[number];
 export const DETAILS = ["off", "actions", "full", "trail", "everything"] as const;
 export type Detail = (typeof DETAILS)[number];
+/** The choices offered after the reply: Nothing, One line and Every step, and any other level only where one is held now. */
+export const afterChoices = (...held: (string | null | undefined)[]): AfterAnswer[] => AFTER_ANSWER.filter((v) => (v !== "full" && v !== "everything") || held.includes(v));
+/**
+ * What Keep, an older Hub's choice for after the reply, left there: the card at the level of detail it worked with. An
+ * hourglass had no card to keep, and the last step alone says nothing once the reply is there: both left the one line.
+ */
+export const keptAfter = (whileWorking: WhileWorking, detail: Detail): AfterAnswer => whileWorking === "reaction" || detail === "off" || detail === "actions" ? "line" : detail;
+/** Whether an older Hub wrote the file last: this one always names what stays after the reply, and Keep is no longer a choice. */
+export const keepsCard = (text: string): boolean => { const raw = JSON.parse(text) as { afterAnswer?: unknown }; return raw.afterAnswer === undefined || raw.afterAnswer === "keep"; };
 
 /** One of a fixed list of words, as typed. */
 export const choiceOf = <T extends string>(choices: readonly T[]) => kindOf((text: string): { value: T } | { reason: Line } => {
@@ -226,7 +236,7 @@ export const DEFAULTS = (): Settings => ({
   retryMost: 15,
   triesBeforeTelling: 5,
   whileWorking: "card",
-  afterAnswer: "keep",
+  afterAnswer: "line",
   detail: "actions",
   editPace: 10,
   idleTime: 2,
@@ -612,6 +622,9 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
   // the main machine's Tailscale address (GF02). A file that holds either stays readable.
   delete changed.chatgptReading;
   delete changed.grafanaAddress;
+  // A file an older Hub wrote keeps the card, by its word or by that Hub's default: what it showed, it goes on showing.
+  const kept = keepsCard(bytes.toString("utf8"));
+  if (kept) delete changed.afterAnswer;
   const bad = (reason: Line): Omit<Read, "text" | "machines"> => ({ settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version, copy, problem: line("badSettingsFile", { reason }) });
   // Each machine's own settings, in a section of their own (SL10).
   const machines = machinesFromFile(changed.machines);
@@ -630,6 +643,7 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
     if ("reason" in parsed) return bad(line("settingProblem", { setting: line(def.label), reason: parsed.reason }));
     (settings as unknown as Record<string, unknown>)[name] = parsed.value;
   }
+  if (kept) settings.afterAnswer = keptAfter(settings.whileWorking, settings.detail);
   return { settings, agents: read.agents, version, copy, machines: machines.machines };
 }
 
@@ -650,7 +664,8 @@ export type Saved =
 
 /**
  * The one writer of the settings file. `typed` holds the text of each setting a person typed; `version` is the version
- * the page or the install read. Values differing from their defaults and the household time zone go into the file.
+ * the page or the install read. Values differing from their defaults, the household time zone and what stays after the
+ * reply go into the file.
  */
 export function saveSettings(file: string, typed: Partial<Record<SettingKey, string>>, version: string): Saved {
   const now = readSettings(file);
@@ -671,7 +686,7 @@ export function saveSettings(file: string, typed: Partial<Record<SettingKey, str
     next.recognizerModel = "";
     changed.push("recognizerModel");
   }
-  if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone")) return { ok: true, changed, version: now.version };
+  if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone") && !keepsCard(now.text)) return { ok: true, changed, version: now.version };
   return { ok: true, changed, version: writeOut(file, now, next, now.agents, now.machines) };
 }
 
@@ -684,14 +699,17 @@ function refusal(now: Read, version: string): Extract<Saved, { ok: false }> | nu
   return null;
 }
 
-/** Writes the file read as `was`: the household zone is explicit because machine defaults differ (IH12). Returns the new version. */
+/**
+ * Writes the file read as `was`: the household zone is explicit because machine defaults differ (IH12), and what stays
+ * after the reply because a file without it is an older Hub's. Returns the new version.
+ */
 function writeOut(file: string, was: Read, settings: Settings, agents: Agents, machines: Read["machines"]): string {
   const defaults = DEFAULTS();
   const out: Record<string, unknown> = {};
   for (const key of SETTING_KEYS) {
     // A setting held as a shape, such as compaction, goes into the file as the words it is typed as.
     const v = settings[key];
-    if (key === "timeZone" || JSON.stringify(v) !== JSON.stringify(defaults[key])) out[key] = v !== null && typeof v === "object" && !Array.isArray(v) ? (SETTINGS[key].text as (x: unknown) => string)(v) : v;
+    if (key === "timeZone" || key === "afterAnswer" || JSON.stringify(v) !== JSON.stringify(defaults[key])) out[key] = v !== null && typeof v === "object" && !Array.isArray(v) ? (SETTINGS[key].text as (x: unknown) => string)(v) : v;
   }
   const start = DEFAULT_AGENTS();
   if (JSON.stringify(agents.presets) !== JSON.stringify(start.presets)) out.presets = agents.presets;

@@ -1,6 +1,6 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { atLeast } from "../log.ts";
-import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, type Level, type Settings } from "../settings/settings.ts";
+import { afterChoices, DETAILS, SETTINGS, WHILE_WORKING, type Level, type Settings } from "../settings/settings.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
@@ -395,7 +395,7 @@ export interface ChatView { id: number; name: string; while_working: string | nu
 
 /** Each choice's name as a person reads it (PC10 PC12 PC17). */
 export const CHOICE_NAMES: Record<string, LineKey> = {
-  card: "choiceCard", reaction: "choiceReaction", keep: "choiceKeep", line: "choiceLine", remove: "choiceRemove",
+  card: "choiceCard", reaction: "choiceReaction", line: "choiceLine", remove: "choiceRemove",
   off: "choiceOff", actions: "choiceActions", full: "choiceFull", trail: "choiceTrail", everything: "choiceEverything",
 };
 
@@ -416,7 +416,7 @@ export function chatPage(page: Page, c: ChatView, s: Settings): string {
   const select = (key: "whileWorking" | "afterAnswer" | "detail", column: "while_working" | "after_answer" | "detail", choices: readonly string[]) =>
     field(key, t(page, SETTINGS[key].label), followSelect(page, key, key, c[column] ?? null, !c[column], "", t(page, CHOICE_NAMES[String(s[key])]!), choices.map((v) => [v, t(page, CHOICE_NAMES[v]!)] as const)));
   const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress#progress">` +
-    select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", AFTER_ANSWER) + select("detail", "detail", DETAILS) +
+    select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", afterChoices(c.after_answer, s.afterAnswer)) + select("detail", "detail", DETAILS) +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-progress", "progress");
   // Stop and Restart are emergency buttons: one press each, beside the state, Restart set apart from Stop (BD59). Stop
   // shows exactly while a turn runs; with none, nothing is said, as the state beside it already says so.

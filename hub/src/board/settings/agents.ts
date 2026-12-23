@@ -7,7 +7,7 @@ import { machineOptions, numberInput } from "./fields.ts";
 import { paneHead } from "./shell.ts";
 import type { SettingsView } from "./view.ts";
 
-// The Agent presets tab (EN03 EN04 EN07 EN23 EN25 EN26 EN27 IH16): a card per preset with its engine, model, effort, who
+// The AI presets tab (EN03 EN04 EN07 EN23 EN25 EN26 EN27 IH16): a card per preset with its engine, model, effort, who
 // pays and who uses it, each changed in place; the rest of it under one fold; and whether it is the household default, or the
 // press that makes it so. Adding a preset is two pages: four combinations of engine and
 // payment, then a form that asks only what that combination needs, with the rest implied and posted as hidden fields.

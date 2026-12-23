@@ -264,7 +264,7 @@ The build turns each of these into an automated test.
 - Make a new chat on a test machine where starting the agent fails. The chat says which step failed, with **Retry**. Fix the machine and press **Retry**: the same chat starts, with no new preview and no second channel.
 - Set the compaction of a chat's preset to a small fixed size and fill the chat past that size. Write in the chat while it harvests and compacts: the card says it is compacting, and the answer comes after the compact.
 - Archive a chat, then try to write in it as a person in Discord. Discord does not let you.
-- Ask a chat to hand a long job to a worker and to run a council, then archive the chat. The worker and the seats stop, the archived line names them, and the Workers page shows them stopped.
+- Ask a chat to hand a long job to a worker and to run a council, then archive the chat. The worker and the seats stop, the archived line names them, and the Background tasks page shows them stopped.
 - Delete a chat's channel in Discord. General shows **Reconnect** and **Delete**. Press **Reconnect**: a new channel with the same name appears, and the agent answers a question about the earlier talk.
 - Delete a person's General channel in Discord. The Board shows **Reconnect** for it. Press it: General is back and answers.
 - With a chat called Recipes, ask for a new chat called "recipes". The preview proposes Recipes 2. Ask to call it Soups instead: the same preview message now says Soups.

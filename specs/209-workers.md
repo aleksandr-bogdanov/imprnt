@@ -11,7 +11,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - A person's request is the **permission**. A worker the chat **proposes by itself** starts only after a press of **Approve** ([`AP`](212-approve.md)). A worker that needs the person's answer or yes **asks with buttons** in its chat. `WK07` `WK34`
 - On a **used-up plan**, a worker runs on its person's **fallback setup**, if they set one. `WK36`
 - A person can **stop any worker on the Board**, also when its chat is asleep or busy. A worker that goes silent gets **a line in the chat** that points there. `WK33` `WK12`
-- The **Board's Workers page** shows each live worker: its chat, task, setup, machine, cost and every command it ran. Finished workers sit in a **folded list**. `WK15` `WK16`
+- The **Board's Background tasks page** shows each live worker: its chat, task, setup, machine, cost and every command it ran. Finished workers sit in a **folded list**. `WK15` `WK16`
 
 Words on this page:
 - **Chat**: a person's conversation with their assistant. The worker's chat is the one that started it.
@@ -51,7 +51,7 @@ flowchart TD
 - **The Hub** owns workers: it starts them on a machine, removes their files, and shows them on the Board. No engine's own helpers run (see [`EN`](207-engines-and-presets.md)).
 - **In a chat:** the person asks for work in plain words. The chat's model decides to hand it to a worker.
 - **MCP:** the Hub's tool `hub_worker`, with `start`, `list` and `stop`. Only a chat's model uses it.
-- **Board:** the Workers page and each worker's own page. They show, and the only control is **Stop** on a worker (`WK33`) or a council ([`CO38`](210-councils.md)).
+- **Board:** the Background tasks page and each worker's own page. They show, and the only control is **Stop** on a worker (`WK33`) or a council ([`CO38`](210-councils.md)).
 - **CLI:** none.
 - Council seats are workers too. Their rules are in [`CO`](210-councils.md).
 
@@ -95,11 +95,11 @@ flowchart TD
 - **If** a worker's engine, setup or machine fails, the Hub **never swaps** it for another. The report says why, so the chat can ask the person. An effort refusal ends the worker with the engine's refusal, the efforts the engine takes when it listed them, and the setting to change where the effort was chosen: the setup's effort, which for a worker that names no setup is its chat's preset's; the worker never waits for a setup change. The one exception is the fallback setup on a used-up plan (`WK36`). ✅ `WK26`
 - **While** the plan a worker runs on is used up ([`LG14`](208-logins-and-usage.md)), the worker runs on **its chat's person's fallback setup** ([`EN32`](207-engines-and-presets.md)), if they set one, and the chat gets **one line** that says so. Without a fallback, it waits for the plan ([`LG16`](208-logins-and-usage.md)). ✅ `WK36`
 - **When** its chat is deleted, the worker ends, and its records go with the chat (see [`CH`](204-chats.md)). ✅ `WK27`
-- **When** its chat is archived, the worker **stops**, as if the chat stopped it (`WK22`): the Workers page shows it **Stopped**, and its report is the "Worker stopped" line, never a failure. The agent reads it after a reopen ([`CH17`](204-chats.md)). ✅ `WK30`
+- **When** its chat is archived, the worker **stops**, as if the chat stopped it (`WK22`): the Background tasks page shows it **Stopped**, and its report is the "Worker stopped" line, never a failure. The agent reads it after a reopen ([`CH17`](204-chats.md)). ✅ `WK30`
 
 ## What does the Board show?
 
-- The **Workers page** is its own page, apart from Chats. It shows each worker with its **chat, task, setup, machine, state and cost**. ✅ `WK15`
+- The **Background tasks page** is its own page, apart from Chats. It shows each worker with its **chat, task, setup, machine, state and cost**. ✅ `WK15`
 - **Finished** workers are listed **apart from live ones**, each with its usage and its commands. ✅ `WK16`
 - A **council seat** shows only inside its council ([`BD53`](218-the-board.md)), never as a worker of its own. ✅ `WK15`
 - A worker's own page shows its **result**, every **command** it ran with input and output, and why it failed. ✅ `WK17`
@@ -111,7 +111,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | When | The line | ID |
 |---|---|---|
-| Workers page, states | Waiting to start · Working · Done · Failed · Stopped | `WK15` |
+| Background tasks page, states | Waiting to start · Working · Done · Failed · Stopped | `WK15` |
 | Database cannot be read | Could not load workers from the Hub database right now. | `WK15` |
 | The chat proposes a worker ✅ | A worker is proposed: {task}, on {setup}, on {machine}. Buttons **✅ Approve** **❌ Withdraw** | `WK07` |
 | Worker stopped (result) | Worker {name} was stopped before it finished, so it has no result. What it had already done was not undone. Start a new worker if the job is still needed. | `WK12` |
@@ -147,11 +147,11 @@ A stop is no failure: a worker the chat or the Board stopped gets its own result
 
 The build turns each of these into an automated test.
 
-- Ask a chat to "hand this to a worker". A new row shows on the Workers page with your chat's name at the front.
+- Ask a chat to "hand this to a worker". A new row shows on the Background tasks page with your chat's name at the front.
 - Open the worker's page when it is done: the commands it ran are there.
 - Let a chat propose a worker by itself and press **Withdraw**: nothing starts. Let it propose another and press **Approve**: the worker starts.
 - Ask for a worker on a setup that does not exist: the chat says which setups exist, and nothing starts.
-- Start a long worker, then archive its chat. The Workers page shows it stopped, and after a reopen the chat has its report.
+- Start a long worker, then archive its chat. The Background tasks page shows it stopped, and after a reopen the chat has its report.
 - Ask a chat to have a worker on another machine make a PDF. When the worker ends, the PDF is in the chat's own folder on the chat's machine, the report names where, and the worker's own folder is gone.
 - Start a long worker, put its chat's machine to sleep, and press **Stop** on the worker on the Board. The worker shows stopped, and once the machine wakes the chat has a report that says it was stopped on the Board.
 - Start a worker that waits 5 minutes with no output. The chat gets one line that points to **Stop** on the Board, and the worker keeps running.

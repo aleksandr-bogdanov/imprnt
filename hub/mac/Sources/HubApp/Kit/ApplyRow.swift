@@ -12,7 +12,10 @@ import SwiftUI
 // - Each apply sends the whole form, this one change and every other input as the Board has it, with the version it
 //   was read with (Drafts.submit(_:only:)), so the Board reads no absent switch as off and a value typed elsewhere in
 //   the form and not applied stays unsent. Once taken, only this input's draft goes.
-// - While it runs, a small spinner stands at the control's trailing edge and the rest of its form is disabled.
+// - While it runs, a small spinner stands beside the name, and the row can still be changed: the page's applies go one
+//   after another, and a value back at what the Board holds sends nothing (PageModel.apply).
+// - A field typed in is never disabled and never taken away by an answer of the Board: a text view that leaves its
+//   window while the mouse is down in it tracks that press forever (AppKit), and the app hangs.
 // - A refusal shows under the control in the Board's words; a choice goes back to the saved value, a typed value
 //   stays. A stale refusal offers Save Again, with the value the Board has now beside it. Nothing is re-sent by itself.
 // - A done line goes to the press bar: the control itself already shows the new value.
@@ -48,23 +51,21 @@ struct ApplyRow: View {
 
   var body: some View {
     let busy = model.pressing.contains(source)
-    let formBusy = model.pressing.contains { $0 == formKey || $0.hasPrefix(formKey + "/") }
     let notice = model.said[source]
     VStack(alignment: .leading, spacing: 4) {
       row(busy: busy)
-        .disabled(formBusy || !app.confirmed)
         .help(input.tip ?? input.help ?? "")
       .contextMenu {
         if input.differs || input.follows == false, applies {
           Button { reset() } label: { Text(verbatim: Lines.macResetToDefault) }
-            .disabled(formBusy || !app.confirmed)
+            .disabled(!app.confirmed)
         }
       }
       if custom {
         // A value of its own, typed under the menu and applied on Return.
         TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }
           .labelsHidden()
-          .onSubmit(send)
+          .onSubmit(typed)
           .focused($focused)
       }
       if let note = input.note { InputNote(model: model, note: note) }
@@ -79,7 +80,7 @@ struct ApplyRow: View {
       }
     }
     .onChange(of: focused) { was, now in
-      if was, !now, model.drafts.changed(input, in: form), model.drafts.value(input, in: form) != sent { send() }
+      if was, !now, model.drafts.changed(input, in: form), model.drafts.value(input, in: form) != sent { typed() }
     }
     .onChange(of: landed.wrappedValue) { _, value in
       guard let value else { return }
@@ -113,6 +114,7 @@ struct ApplyRow: View {
     case .switch:
       Toggle(isOn: Binding(get: { !values.wrappedValue.isEmpty }, set: { values.wrappedValue = $0 ? ["on"] : []; send() })) { label(busy: busy) }
         .toggleStyle(.switch)
+        .disabled(!app.confirmed)
     case .choice where input.followValue != nil:
       LabeledContent {
         // The picker keeps the follow value selected while it follows, so picking the value it comes to makes it the
@@ -134,6 +136,7 @@ struct ApplyRow: View {
           if follows { Text(verbatim: name).foregroundStyle(.secondary) } else { Text(verbatim: name) }
         }
         .labelsHidden()
+        .disabled(!app.confirmed)
       } label: {
         label(busy: busy)
       }
@@ -149,6 +152,7 @@ struct ApplyRow: View {
           Text(verbatim: input.label)
         }
         .labelsHidden()
+        .disabled(!app.confirmed)
       } label: {
         label(busy: busy)
       }
@@ -162,6 +166,7 @@ struct ApplyRow: View {
           Text(verbatim: input.label)
         }
         .labelsHidden()
+        .disabled(!app.confirmed)
       } label: {
         label(busy: busy)
       }
@@ -243,6 +248,7 @@ struct ApplyRow: View {
       Picker(selection: picked) { choices } label: { Text(verbatim: input.label) }
         .pickerStyle(.segmented)
         .fixedSize()
+        .disabled(!app.confirmed)
     case .number:
       // The unit and the stepper stand where a pop-up has its value's end and its arrows, so the rows line up. A number
       // with no unit, as a port, is a name: its digits are never grouped and nothing steps it.
@@ -265,6 +271,7 @@ struct ApplyRow: View {
             send()
           })) { Text(verbatim: choice.shown) }
           .toggleStyle(.checkbox)
+          .disabled(!app.confirmed)
         }
       }
     case .secret:
@@ -300,21 +307,23 @@ struct ApplyRow: View {
   private func send() {
     resting?.cancel()
     resting = nil
-    guard applies, var action = model.drafts.submit(form, only: input) else { return }
+    guard applies else { return }
     sent = model.drafts.value(input, in: form)
-    let choice = input.choices.first { $0.value == model.drafts.value(input, in: form).first }
-    if model.drafts.changed(input, in: form), let ask = choice?.confirm { action.confirm = ask }
-    let after = { @MainActor in settle() }
-    if action.confirm != nil {
-      model.asking = Asking(action: action, source: source, form: formKey, input: input.name, then: after, cancel: { @MainActor in
+    let choice = input.choices.first { $0.value == sent?.first }
+    if model.drafts.changed(input, in: form), let ask = choice?.confirm, var action = model.drafts.submit(form, only: input) {
+      action.confirm = ask
+      model.asking = Asking(action: action, source: source, form: formKey, input: input.name, then: { @MainActor in settle() }, cancel: { @MainActor in
         model.drafts.discard(input, in: form)
       })
     } else {
-      Task {
-        await model.press(action, source: source, form: formKey, input: input.name)
-        after()
-      }
+      model.apply(input, in: form, source: source, key: formKey) { settle() }
     }
+  }
+
+  /// A value typed under Custom: its field closes as it is sent, not when the Board answers, and the menu holds it.
+  private func typed() {
+    custom = false
+    send()
   }
 
   private func sendOnceResting() {
@@ -335,7 +344,6 @@ struct ApplyRow: View {
   private func settle() {
     guard let notice = model.said[source] else { return }
     if !notice.refused {
-      custom = false
       app.bar.show(notice)
       model.dismiss(source)
     } else if picks, notice.code == .invalid {

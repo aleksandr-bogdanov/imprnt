@@ -64,7 +64,7 @@ export const BOARD_SETTINGS_LINES = {
   keptPerMessage: board("Load when needed"),
   keptKept: board("Keep ready"),
 
-  // Agent presets and people.
+  // AI presets and people.
   personMachineMain: board("Main machine"),
   personQuietNone: board("No quiet hours"),
   personLimitsAbout: board("How long to wait before a chat's status card explains why a reply is late"),
@@ -99,7 +99,7 @@ export const BOARD_SETTINGS_LINES = {
   helpSlowRead: board("How often the Hub looks in all other Discord chats."),
   helpRetryStart: board("The wait doubles after each failed try."),
   helpRetryMost: board("The doubling wait for an unsent reply stops here."),
-  helpDetail: board("How much the card says about what the AI is doing."),
+  helpDetail: board("How much the status card says while the AI works."),
   helpEditPace: board("At most this often. A change of state shows at once."),
   helpIdleTime: board("The card adds how long ago the last step was."),
   helpPieceLength: board("Shorter pieces are easier for a small machine."),

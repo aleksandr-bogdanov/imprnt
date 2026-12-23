@@ -159,7 +159,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, out of credit ✅ | out of credit since {time} · add credit on the provider's website | `LG40` |
 | Key refused | {provider} refused the key, so messages in {chats} wait. Set it again on the Board. | `LG11` |
 | Key works again | {provider} key works again. Answering now. | `LG13` |
-| Board, key refused | {provider}: API key rejected. Under it: Update the key in Settings under Keys and accounts. | `LG11` |
+| Board, key refused | {provider}: API key rejected. Under it: Update the key in Settings under Sign-ins and keys. | `LG11` |
 | Board, a provider failing | {provider}: {count} failed attempts in a row. Last error: {cause}. · after 1: {provider}: 1 failed attempt. Last error: {cause}. Under it: Retrying every {minutes} minutes. | `LG28` |
 | Board, login rows | Sign in · Sign-in starting · Waiting for your sign-in · Stopped working {time}: {why} · Not checked: machine offline · Signed in, checked {time} · Not checked yet | `LG09` |
 | Tool login broken ✅ | {tool} needs a new login, so your chats work without it for now. Open {link} and sign in. The link works for 15 minutes. | `LG34` |

@@ -205,7 +205,7 @@ releaseTest(`[IH26] the install offers the vault Core keeps on the machine: a fo
   writeFileSync(t.home.settings, JSON.stringify({ timeZone: "UTC" }));
   const notes = coreSetup(t, join(t.fakeHome, "notes"));
   const nowhere = join(t.fakeHome, "nowhere");
-  const r = await t.install(["main", "", "discord", discord.token, `discord 111 ${discord.guild.id}`, "", nowhere, "", "n"]);
+  const r = await t.install(["main", "", "discord", discord.token, "", "", `discord 111 ${discord.guild.id}`, "", nowhere, "", "n"]);
   expect(r.code).toBe(0);
   const asked = line("installVaultHad", { person: "Mara Lind", path: notes });
   expect(r.said.filter((l) => l === asked).length).toBe(2);
