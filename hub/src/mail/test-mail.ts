@@ -38,3 +38,12 @@ export async function mailHome(): Promise<MailHome> {
     async mails(state?: string) { return await h.sql`select * from mails where ${state ?? null}::text is null or state = ${state ?? null} order by arrived_at, id` as MailRow[]; },
   });
 }
+
+/** What the reader answers about a mail when a test names no more: a mail that goes to the first folder and no chat. */
+export const verdict = (more: Partial<Record<"who" | "want" | "deadline" | "recommendation" | "chat" | "folder" | "need" | "spam" | "unsure", unknown>> = {}): string =>
+  JSON.stringify({ who: "The office", want: "They want an answer", deadline: null, recommendation: "Answer them", chat: null, folder: 1, need: "no", spam: false, unsure: "no", ...more });
+
+/** Has the fake engine answer about each mail, by its subject; any other prompt gets `other`. */
+export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."): void {
+  h.script({ cases: Object.entries(by).map(([subject, text]) => ({ when: `Subject: ${subject}\n`, steps: [{ text }] })), steps: [{ text: other }] });
+}

@@ -43,7 +43,7 @@ flowchart TD
 ```
 
 > [!warning] Not true yet
-> - `ML02` `ML04` `ML05` `ML06` `ML07` `ML08` `ML09` `ML10` `ML11` `ML13` `ML14` `ML15` `ML16` `ML17` `ML18` `ML19` `ML20` `ML21` `ML22` `ML23` `ML24` `ML25` `ML26` `ML27` `ML28` `ML29` `ML30` `ML31` `ML32` `ML33` `ML34` `ML35` `ML36` `ML37` `ML38` `ML39` `ML40` `ML41` `ML43` `ML44` `ML45` `ML46` `ML47` are not built. The build has 3 steps, each useful alone:
+> - `ML02` `ML04` `ML05` `ML06` `ML07` `ML08` `ML09` `ML10` `ML11` `ML15` `ML18` `ML19` `ML20` `ML21` `ML22` `ML23` `ML24` `ML25` `ML26` `ML27` `ML28` `ML29` `ML30` `ML31` `ML32` `ML33` `ML34` `ML35` `ML36` `ML37` `ML38` `ML39` `ML40` `ML41` `ML43` `ML44` `ML45` `ML46` `ML47` are not built. The build has 3 steps, each useful alone:
 >   1. **Read only.** Connect a mailbox, read it, propose the folders. The mailbox is opened read only, and an agreed proposal waits for step 2.
 >   2. **Reports and filing.** Every new mail is reported and moved, and the agreed proposal runs. New mail counts from the moment this step is on.
 >   3. **Sending.** An answer or a new mail, after a press. **Before this step** the part of the Hub that signs in to mailboxes runs under a system account of its own, so no agent with a shell reaches an app password (`ML42`).
@@ -76,11 +76,11 @@ flowchart TD
 
 - The Hub looks **every 5 minutes**, in **every folder** except drafts and sent mail, because the host's own filters and spam check may move a mail before the Hub sees it. It records each new mail before anything else. A draft or a sent mail the person moved elsewhere is not received mail: it comes from their own address and has no delivery line. 🔲 `ML11`
 - A mail is known by **its whole header**, which holds the route it was delivered by. So a mail that was moved by hand or renumbered by its host is never new again, and a sender who copies another mail's id hides nothing. The same mail in 2 mailboxes is 2 mails. ✅ `ML12`
-- The reader gives: **who** it is from, **what they want**, a **deadline** if any, a **recommendation**, the **chat**, the **folder**, whether it needs the person and how soon, whether it is **spam**, and whether it is **unsure**. 🔲 `ML13`
-- The reader has **no tools**. It gets the mail **marked as data**, the mailbox's folders and the person's open chats to pick from, each chat with what it was made for, but not General or the Mail chat, where earlier mails of the same thread went, and the person's remembered answers (`ML29`). 🔲 `ML14`
+- The reader gives: **who** it is from, **what they want**, a **deadline** if any, a **recommendation**, the **chat**, the **folder**, whether it needs the person and how soon, whether it is **spam**, and whether it is **unsure**. ✅ `ML13`
+- The reader has **no tools**: it can load, send, write and run nothing. On Codex, which always keeps 2 file tools of its own, it runs in a sandbox that may write nothing and reach nothing. It gets the mail **marked as data**, the mailbox's folders and the person's open chats to pick from, each chat with what it was made for, but not General or the Mail chat, where earlier mails of the same thread went, and the person's remembered answers (`ML29`). ✅ `ML14`
 - One person's mails are read **one at a time, oldest first**, so the second mail of a thread sees where the first one went. 🔲 `ML15`
-- An answer in another form, or one that names a chat or folder not on the list, is **no verdict**. The reader is asked once more. **If** that fails too, the Mail chat lists the mail as not read, by its sender and subject, and the mail stays in the inbox until the person says where it goes. 🔲 `ML16`
-- The reader gets the text **as a person would see it**, up to the longest text read. **The text of an attached PDF is read too**, up to the same length. Every attachment is given by name and size, and nothing else of it is opened. A PDF with no text in it, such as a scan, one with a password and one over 20 MB are named as **not readable**. The report says when a text was cut and when the matter is in an attachment that was not read. **Nothing a mail points to is loaded**: no picture, no link. 🔲 `ML17`
+- An answer in another form, or one that names a chat or folder not on the list, is **no verdict**. The reader is asked once more. **If** that fails too, the Mail chat lists the mail as not read, by its sender and subject, and the mail stays in the inbox until the person says where it goes. ✅ `ML16`
+- The reader gets the text **as a person would see it**, up to the longest text read. **The text of an attached PDF is read too**, up to the same length. Every attachment is given by name and size, and nothing else of it is opened. A PDF with no text in it, such as a scan, one with a password and one over 20 MB are named as **not readable**. The report says when a text was cut and when the matter is in an attachment that was not read. **Nothing a mail points to is loaded**: no picture, no link. ✅ `ML17`
 - Reading leaves the mail **unread at the host**. The Hub keeps **no copy of the mailbox**: only a record of each mail, its reports and its moves, for as long as the mail is there. 🔲 `ML18`
 
 ## Where is it reported?
@@ -144,7 +144,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Mail chat, spam 🔲 | Spam: {sender}: {subject}. | `ML24` |
 | Mail chat, the matter's chat is archived 🔲 | {chat} handles this but is archived. Reopen it to get the next mail there. | `ML22` |
 | Mail chat, unsure 🔲 | Where does this belong? I would say {chat}, folder {folder}. | `ML29` |
-| Mail chat, not read 🔲 | Not read: {sender}: {subject}. It stays in the inbox. | `ML16` |
+| Mail chat, not read ✅ | Not read: {sender}: {subject}. It stays in the inbox. | `ML16` |
 | Mail chat, reading waits 🔲 | {n} mails wait to be read until {time}: {sender}: {subject}, ... | `ML47` |
 | General 🔲 | A mail needs you by {deadline}: {sender}, {what they want}. See {mail chat}. | `ML23` |
 | Before the first read, Board 🔲 | {mailbox} has {n} mails. Reading them costs about {cost}. Button **Read mailbox** | `ML07` |

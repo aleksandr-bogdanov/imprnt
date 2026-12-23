@@ -1,0 +1,78 @@
+import type { SQL } from "bun";
+import type { Imap } from "./imap.ts";
+import type { MailRow } from "./boxes.ts";
+import { decodeBytes, decodePart, htmlText, partsOf, plainText, textParts, type Part } from "./parse.ts";
+import { pdfText } from "./pdf.ts";
+import { line, type Line } from "../text/catalog.ts";
+
+// A mail's text as a person would see it, with its PDFs' text and its other attachments by name, fetched fresh from the
+// mailbox each time it is needed (ML17 ML18 ML26).
+
+export interface Attachment { name: string; size: number; section: string; type: string; encoding: string; /** False when nothing of it was read. */ read: boolean }
+export interface Content { text: string; cut: boolean; attachments: Attachment[]; /** The text of each PDF that has one. */ pdfs: { name: string; text: string; cut: boolean }[] }
+
+/** The most bytes one text part is fetched with: more than any text a person wrote, less than a mail built to be slow. */
+const MOST_TEXT_BYTES = 1024 * 1024;
+/** The largest PDF that is opened (ML17). */
+export const MOST_PDF_BYTES = 20 * 1024 * 1024;
+/** Base64's own share, with its line ends, of a part's size on the way. */
+const BASE64 = 0.73;
+
+const bytesOf = (p: Part): number => /^base64$/i.test(p.encoding) ? Math.round(p.size * BASE64) : p.size;
+
+/** Where a mail lies now, the inbox first; null when it is nowhere the Hub looks. */
+export async function placeOf(sql: SQL, mail: number): Promise<{ path: string; uid: number; role: string | null } | null> {
+  const [row] = await sql`select p.path, p.uid, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${mail}
+                          order by (f.role = 'inbox') desc nulls last, (f.role = 'all') nulls first, p.path limit 1` as { path: string; uid: number; role: string | null }[];
+  return row ? { ...row, uid: Number(row.uid) } : null;
+}
+
+/** Reads one mail, at most `most` characters of its text and as many of its PDFs' together; null when it is not there any more. */
+export async function contentOf(imap: Imap, at: { path: string; uid: number }, most: number): Promise<Content | null> {
+  const structure = await imap.structure(at.path, at.uid);
+  if (structure === null) return null;
+  const parts = partsOf(structure);
+  let text = "", cut = false;
+  for (const p of textParts(parts)) {
+    const raw = await imap.part(at.path, at.uid, p.section, MOST_TEXT_BYTES);
+    cut ||= p.size > MOST_TEXT_BYTES;
+    const words = decodeBytes(decodePart(raw, p.encoding), p.charset || "utf-8");
+    text += `${plainText(p.type === "text/html" ? htmlText(words) : words)}\n\n`;
+    if (text.length > most) break;
+  }
+  text = text.trim();
+  const attachments = parts.filter((p) => p.part.attached).map(({ part: p }): Attachment => ({ name: p.name ?? p.type, size: bytesOf(p), section: p.section, type: p.type, encoding: p.encoding, read: false }));
+  const pdfs: Content["pdfs"] = [];
+  let left = most;
+  for (const a of attachments) {
+    if (left <= 0 || a.size > MOST_PDF_BYTES || !(a.type === "application/pdf" || /\.pdf$/i.test(a.name))) continue;
+    const found = pdfText(await attachmentBytes(imap, at, a), left);
+    if (!found) continue;
+    a.read = true;
+    left -= found.text.length;
+    pdfs.push({ name: a.name, ...found });
+  }
+  return { text: text.slice(0, most), cut: cut || text.length > most, attachments, pdfs };
+}
+
+export const attachmentBytes = async (imap: Imap, at: { path: string; uid: number }, a: Attachment): Promise<Buffer> =>
+  decodePart(await imap.part(at.path, at.uid, a.section, Math.ceil(MOST_PDF_BYTES / BASE64) + 1024), a.encoding);
+
+/** A size as a person reads it. */
+export const sizeWords = (bytes: number): Line => bytes >= 1024 * 1024 ? line("mailSizeMb", { size: (bytes / 1024 / 1024).toFixed(1) }) : line("mailSizeKb", { size: Math.max(1, Math.round(bytes / 1024)) });
+
+/**
+ * A mail's own words as an agent is given them (ML14 ML27): each line of it carries the mark of another's text, so no
+ * line of a mail can pass for the Hub's, whatever it says.
+ */
+export function markedMail(m: Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" | "confirmed">, c: Content): string {
+  const all = [
+    line("mailDataFrom", { sender: m.sender_name, address: m.sender }), line("mailDataSubject", { subject: m.subject }), line("mailDataDate", { date: new Date(m.arrived_at).toISOString().slice(0, 16).replace("T", " ") }),
+    ...(m.confirmed ? [] : [line("mailDataUnconfirmed")]),
+    ...c.attachments.map((a) => line(a.read ? "mailDataAttachmentRead" : "mailDataAttachment", { name: a.name, size: sizeWords(a.size) })),
+    "", c.text || line("mailDataNoText"), ...(c.cut ? [line("mailDataCut")] : []),
+    ...c.pdfs.flatMap((p) => ["", line("mailDataPdf", { name: p.name }), p.text, ...(p.cut ? [line("mailDataCut")] : [])]),
+  ];
+  return marked(all.join("\n"));
+}
+export const marked = (text: string): string => text.split(/\r\n|[\n\r\u0085\u2028\u2029]/).map((l) => `${line("agentTextMark")} ${l}`).join("\n");

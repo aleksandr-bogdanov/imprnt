@@ -14,7 +14,7 @@ test("a header's words are read in every form senders write them", () => {
   // One character split between two words, as some programs send it.
   expect(headerWords("=?UTF-8?B?0J8=?= =?UTF-8?B?0Q==?= =?UTF-8?B?gA==?=")).toBe("Пр");
   expect(headerWords(Buffer.from("Grüße", "utf8").toString("latin1"))).toBe("Grüße");
-  expect(headerWords("safe‮")).not.toContain("‮");
+  expect(headerWords("safe\u202e")).not.toContain("\u202e");
   expect(decodeBytes(Buffer.from([0xa4]), "ISO-8859-15")).toBe("€");
 });
 

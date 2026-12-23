@@ -108,6 +108,14 @@ export interface Settings {
   hopLimit: number;
   chainLimit: number;
   messageLength: number;
+  /** How often each mailbox is looked in, in minutes (ML11). */
+  mailLook: number;
+  /** How long a mail may stay in the inbox before Status warns, in minutes (ML44). */
+  mailInbox: number;
+  /** How long a mailbox may be out of reach before Status warns, in minutes (ML45). */
+  mailAway: number;
+  /** The most characters of one mail's text a model is given (ML17 ML26). */
+  mailText: number;
   /** Page 210's (CO16 CO32 CO11): the checkpoint in minutes, how many hours seats stay after a council completes, and the most seats one council may have. */
   checkpoint: number;
   seatKeep: number;
@@ -288,6 +296,10 @@ export const DEFAULTS = (): Settings => ({
   hopLimit: 8,
   chainLimit: 32,
   messageLength: 20_000,
+  mailLook: 5,
+  mailInbox: 120,
+  mailAway: 60,
+  mailText: 20_000,
   checkpoint: 10,
   seatKeep: 24,
   mostSeats: 12,
@@ -459,6 +471,10 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   hopLimit: { where: "board", label: "settingHopLimit", about: "settingHopLimitAbout", parse: whole(1, 100, "badMessages"), text: String },
   chainLimit: { where: "board", label: "settingChainLimit", about: "settingChainLimitAbout", parse: whole(1, 1000, "badMessages"), text: String },
   messageLength: { where: "board", label: "settingMessageLength", about: "settingMessageLengthAbout", parse: whole(1, 1_000_000, "badCharacters"), text: String },
+  mailLook: { where: "board", label: "settingMailLook", about: "settingMailLookAbout", parse: whole(1, 1440, "badMinutes"), text: String },
+  mailInbox: { where: "board", label: "settingMailInbox", about: "settingMailInboxAbout", parse: whole(1, 10080, "badMinutes"), text: String },
+  mailAway: { where: "board", label: "settingMailAway", about: "settingMailAwayAbout", parse: whole(1, 10080, "badMinutes"), text: String },
+  mailText: { where: "board", label: "settingMailText", about: "settingMailTextAbout", parse: whole(1_000, 200_000, "badCharacters"), text: String },
   checkpoint: { where: "board", label: "settingCheckpoint", about: "settingCheckpointAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   seatKeep: { where: "board", label: "settingSeatKeep", about: "settingSeatKeepAbout", parse: whole(0, 720, "badHours"), text: String },
   mostSeats: { where: "board", label: "settingMostSeats", about: "settingMostSeatsAbout", parse: whole(1, 100, "badSeats"), text: String },

@@ -42,7 +42,7 @@ export function headerWords(raw: string): string {
 }
 
 /** One line of a stranger's words: no line ends, no marks that hide or turn text around. */
-export const tidy = (s: string): string => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").replace(/[\p{Cf}͏ᅟᅠㅤ]/gu, "").replace(/\s+/g, " ").trim();
+export const tidy = (s: string): string => s.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").replace(/[\p{Cf}\u034f\u115f\u1160\u3164]/gu, "").replace(/\s+/g, " ").trim();
 
 export type Headers = Map<string, string[]>;
 
@@ -247,4 +247,4 @@ export function htmlText(html: string): string {
 
 /** A text with its marks that hide or turn words taken out, and no run of empty lines. */
 export const plainText = (s: string): string =>
-  s.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n\t]/gu, "").replace(/[\p{Cf}͏ᅟᅠㅤ]/gu, "").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  s.replace(/\r\n?/g, "\n").replace(/[^\P{Cc}\n\t]/gu, "").replace(/[\p{Cf}\u034f\u115f\u1160\u3164]/gu, "").replace(/[^\S\n]+/g, " ").replace(/ ?\n ?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
