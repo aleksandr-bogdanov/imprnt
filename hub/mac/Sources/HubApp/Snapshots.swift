@@ -342,6 +342,8 @@ import SwiftUI
     shots.append(Shot(name: "progress-compare-sheet", view: AnyView(CompareSheet(form: form, platform: .discord).environment(app)), sheet: true))
     shots.append(Shot(name: "progress-play-compare", view: AnyView(CompareSheet(form: form, platform: .discord).environment(app).environment(\.progressStage, .init(plays: true))), times: play, sheet: true))
     shots.append(Shot(name: "progress-still", view: AnyView(StillPair(choices: full, platform: .discord).frame(width: 560, height: 240).padding(16)), sheet: true))
+    // A chat on an engine that knows no efforts, beside chat-overview, whose engine does.
+    shots.append(Shot(name: "chat-overview-no-effort", place: .chats, chat: own.chat, tab: "overview"))
     // The inspector: a chat that follows the household, then one with choices of its own.
     for d in ChatProgressDesign.allCases where d != .today {
       for (name, id) in [("follows", 5), ("own", own.chat)] {
