@@ -241,7 +241,7 @@ struct SettingsSections: View {
           SectionHead(lead: lead(part, in: all), title: part.title, intro: intro(part), rows: part.basic + (shows || folds ? part.tuning : []), explaining: explaining)
             .id("section-" + part.id)
         } footer: {
-          if let about = pictures.flatMap(progress.note) ?? part.about { Text(verbatim: about).foregroundStyle(.secondary) }
+          if let note = pictures.flatMap(progress.note) { Text(verbatim: note).foregroundStyle(.secondary) }
         }
       }
     }
@@ -269,7 +269,7 @@ struct SettingsSections: View {
         }
       }
       .environment(\.rowLook, RowLook(quiet: advanced && marking == .quiet, symbol: advanced && marking == .symbol,
-                                     line: explaining == .lines ? SettingTrial.settings[row.id].flatMap { $0.shown ? $0.help : nil } : nil))
+                                     line: explaining == .lines ? (SettingTrial.settings[row.id]?.shown == true ? row.input.help : nil) : nil))
       .disabled(row.readOnly)
       .id("setting-" + row.id)
     }
@@ -277,7 +277,7 @@ struct SettingsSections: View {
 
   /// What the section is about. On Backup it holds only its few rows about old messages and retries, which the
   /// section's own words say little of.
-  private func intro(_ part: Part) -> String? { place == .backup ? nil : SettingTrial.intros[part.id] }
+  private func intro(_ part: Part) -> String? { place == .backup ? nil : part.about }
 
   /// On Chat defaults, whose first sections a chat can set for itself and whose others it cannot, a line before each kind.
   private func lead(_ part: Part, in all: [Part]) -> String? {
@@ -349,7 +349,7 @@ struct SectionHelp: View {
       Text(verbatim: title).font(.headline)
       if let intro { Text(verbatim: intro) }
       ForEach(rows) { row in
-        if let help = SettingTrial.settings[row.id]?.help {
+        if let help = row.input.help {
           VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: row.input.label).fontWeight(.medium)
             Text(verbatim: help).foregroundStyle(.secondary)

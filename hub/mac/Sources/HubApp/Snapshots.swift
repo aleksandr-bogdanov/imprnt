@@ -339,7 +339,7 @@ import SwiftUI
     // The inspector: a chat that follows the household, then one with choices of its own.
     for d in [ChatProgressDesign.twoQuestions, .storyboard] {
       for (name, id) in [("follows", 5), ("own", own.chat)] {
-        shots.append(Shot(name: "progress-inspector-\(d.rawValue)-\(name)", place: .chats, chat: id, tab: "settings", height: 1200, defaults: [ChatProgressDesign.key: d.rawValue], progress: name == "own" ? full : nil))
+        shots.append(Shot(name: "progress-inspector-\(d.rawValue)-\(name)", place: .chats, chat: id, tab: "settings", height: 1200, defaults: [ChatProgressDesign.key: d.rawValue], progress: name == "own" ? full : nil, dark: d == .recommended))
       }
     }
     return shots
@@ -352,9 +352,9 @@ extension Snapshots {
   private static func structureShots() -> [Shot] {
     var shots: [Shot] = []
     func shot(_ name: String, _ place: Place, height: CGFloat? = nil, advanced: Bool = false, sidebar: SidebarDesign = .today, marking: MarkingDesign = .today,
-              explaining: ExplainingDesign = .today, list: ListDesign = .today, setting: String? = nil, dark: Bool = false) {
+              explaining: ExplainingDesign = .today, list: ListDesign = .today, progress: ProgressDesign = .today, setting: String? = nil, dark: Bool = false) {
       shots.append(Shot(name: "structure-" + name, place: place, height: height,
-                        defaults: ["hubSettings.advanced": advanced, SidebarDesign.key: sidebar.rawValue, MarkingDesign.key: marking.rawValue, ExplainingDesign.key: explaining.rawValue, ListDesign.key: list.rawValue],
+                        defaults: ["hubSettings.advanced": advanced, SidebarDesign.key: sidebar.rawValue, MarkingDesign.key: marking.rawValue, ExplainingDesign.key: explaining.rawValue, ListDesign.key: list.rawValue, ProgressDesign.key: progress.rawValue],
                         setting: setting, dark: dark))
     }
     for d in SidebarDesign.allCases {
@@ -365,7 +365,7 @@ extension Snapshots {
     for e in ExplainingDesign.allCases { shot("C-\(e.rawValue)", .hubSettings, height: 1700, explaining: e) }
     if let tab = AppModel.shared.settingsTabs.first, let vault = tab.view.groups.first(where: { $0.id == "settings:chats:harvest" }) {
       let rows = vault.inputs.map { SettingsSections.Row(model: tab.model, form: vault, input: $0, readOnly: false) }
-      shots.append(Shot(name: "structure-C-button-opened", view: AnyView(SectionHelp(title: vault.title, intro: SettingTrial.intros[vault.id], rows: rows)), dark: false, sheet: true))
+      shots.append(Shot(name: "structure-C-button-opened", view: AnyView(SectionHelp(title: vault.title, intro: vault.about, rows: rows)), dark: false, sheet: true))
     }
     for l in ListDesign.allCases {
       shot("D-\(l.rawValue)", .hubSettings, height: 1700, list: l)
@@ -374,7 +374,7 @@ extension Snapshots {
     for place in [Place.chatDefaults, .householdRules] {
       for advanced in [false, true] {
         shot("recommended-\(place.rawValue)" + (advanced ? "-advanced" : ""), place, height: advanced ? 3000 : 1700, advanced: advanced,
-             sidebar: .recommended, marking: .recommended, explaining: .recommended, list: .recommended, dark: true)
+             sidebar: .recommended, marking: .recommended, explaining: .recommended, list: .recommended, progress: .recommended, dark: true)
       }
     }
     return shots
