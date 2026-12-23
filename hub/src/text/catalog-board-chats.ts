@@ -91,8 +91,8 @@ export const BOARD_CHATS_LINES = {
   chatHarvestNeverTip: board("Never saves to the vault, not even on request."),
   chatHarvestLimitTip: board("Only a longer time than the household's has an effect."),
   chatWhileWorkingTip: board("Show a live progress display or only a message reaction."),
-  chatAfterAnswerTip: board("What happens to the status card after replying."),
-  chatDetailTip: board("How much detail the status card shows."),
+  chatAfterAnswerTip: board("What stays under the reply about how it was made."),
+  chatDetailTip: board("How much detail the status card shows while the AI works."),
   // A tool of its person's that is not signed in, and where to sign in.
   toolRowNotSignedIn: board("Signed out"),
 };

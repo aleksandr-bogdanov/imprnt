@@ -640,6 +640,6 @@ test("[X16][BD10] settings keep defaults in code, save changes and the household
   }
   expect(SETTING_KEYS.filter((k) => SETTINGS[k].where === "file")).toEqual(["address", "port", "otherNames", "zoneFolder"]);
   await b.post("/settings", { version: versionOf(page.html), checkEvery: "90", timeZone: DEFAULTS().timeZone, logLevel: "info", dashboards: "", freshCheckAfter: "10" });
-  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ port: b.port, checkEvery: 90, timeZone: DEFAULTS().timeZone });
+  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ port: b.port, checkEvery: 90, afterAnswer: "line", timeZone: DEFAULTS().timeZone });
   await b.stop();
 }, SLOW);

@@ -3,7 +3,7 @@ import { secretTitle } from "../../secrets/list.ts";
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
 import { hiddenFields } from "../settings/agents.ts";
-import { ADVANCED_SETTINGS, choiceLine, defaultText, EXPLAINED_SETTINGS, FINE_SETTINGS, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, unitKey, ZONES } from "../settings/fields.ts";
+import { ADVANCED_SETTINGS, choiceLine, choicesOffered, defaultText, EXPLAINED_SETTINGS, FINE_SETTINGS, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, unitKey, ZONES } from "../settings/fields.ts";
 import { asked, COMPACTION_MODES, MEASURES, OFFERS, suggested, voiceNote, waitParts, WHEN, ZERO } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
 import type { SettingsView } from "../settings/view.ts";
@@ -38,7 +38,7 @@ function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInpu
   const kind = valueKind(key);
   if (kind.kind === "whole") return { ...base, kind: "number", ...(unitKey(key, kind.bad) ? unitOf(page, unitKey(key, kind.bad)!) : {}), ...(MEASURES[kind.bad] ? { measure: MEASURES[kind.bad]! } : {}), ...(OFFERS[key] ? { suggestions: offered(page, key) } : {}), ...(kind.min === undefined ? {} : { min: kind.min }), ...(kind.max === undefined ? {} : { max: kind.max }) };
   if (kind.kind === "choice") {
-    const choices = kind.choices.map((c) => ({ value: c, label: choiceLine(key, c) ? ln(page, choiceLine(key, c)!) : c }));
+    const choices = choicesOffered(key, kind.choices, now).map((c) => ({ value: c, label: choiceLine(key, c) ? ln(page, choiceLine(key, c)!) : c }));
     // A value no choice names, read from the file, stays chosen so a save keeps it (BD46).
     if (now && !kind.choices.includes(now)) choices.push({ value: now, label: now });
     return { ...base, kind: "choice", choices };

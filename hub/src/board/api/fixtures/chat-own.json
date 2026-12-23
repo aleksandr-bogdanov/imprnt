@@ -125,25 +125,25 @@
         {
           "id": "afterAnswer",
           "name": "afterAnswer",
-          "label": "Status card after reply",
+          "label": "After the reply",
           "kind": "choice",
           "value": [
             ""
           ],
-          "tip": "What happens to the status card after replying.",
-          "resolved": "keep",
+          "tip": "What stays under the reply about how it was made.",
+          "resolved": "line",
           "choices": [
             {
-              "value": "keep",
-              "label": "Keep it"
+              "value": "remove",
+              "label": "Nothing"
             },
             {
               "value": "line",
-              "label": "Shrink to one line"
+              "label": "One line"
             },
             {
-              "value": "remove",
-              "label": "Remove it"
+              "value": "trail",
+              "label": "Every step"
             },
             {
               "value": "",
@@ -159,7 +159,7 @@
           "value": [
             ""
           ],
-          "tip": "How much detail the status card shows.",
+          "tip": "How much detail the status card shows while the AI works.",
           "resolved": "actions",
           "choices": [
             {

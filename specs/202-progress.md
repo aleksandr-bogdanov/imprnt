@@ -8,7 +8,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - One **status card**, a small line under the person's message, shows **what the chat does right now**. It is edited in place, never posted twice. `PC02` `PC04`
 - The card says **done** only after the answer has landed. `PC08`
 - Every status card has a **Stop** button that stops every process in the running turn's process group or carrying its launch marker. `PC30`
-- On the Board a person chooses, for all chats or for one: the **card or a reaction** while it works, and **keep the card, shrink to one line or remove it** after. `PC10` `PC12`
+- On the Board a person chooses, for all chats or for one: the **card or a reaction** while it works, and what stays **under the reply**: nothing, one line or every step. `PC10` `PC12`
 - A **card detail** level sets how much the card says: Time only, Current step, Current step with details, Every step or **Everything**. `PC17`
 - **Quiet hours** never hold the card of a person's own message: it comes with the answer. `PC29`
 
@@ -25,15 +25,14 @@ flowchart TD
   PC10 -- yes --> PC11["`**⏳** on the message, or a ⏳ message of its own on Telegram`"]
   PC11 --> PC27{"`Is there a **wait with a reason**, a **stopped turn** or a **lost session**?`"}
   PC27 -- yes --> PC03
-  PC27 -- "no, the answer landed" --> PC12r["`**Shrink to one line**, or nothing with **Remove it**`"]
+  PC27 -- "no, the answer landed" --> PC12r["`What **After the reply** says: nothing, one line, or that line with the steps`"]
   PC03 --> PC04["`Each **real step** edits the card`"]
   PC04 --> PC16{"`Did the turn **stop**, or is the answer **not delivered**?`"}
   PC16 -- yes --> PC16b["`The **whole card** stays, with a **bold lead**`"]
-  PC16 -- "no, the answer landed" --> PC12{"`Is **Keep it** chosen?`"}
-  PC12 -- yes --> PC12b["`The card stays, headed **done**`"]
-  PC12 -- no --> PC12c{"`Is **Shrink to one line** chosen?`"}
-  PC12c -- yes --> PC13["`**done · time · tool calls**`"]
-  PC12c -- "no, Remove it" --> PC12d["`The card is **deleted** once its done line has landed`"]
+  PC16 -- "no, the answer landed" --> PC12{"`What does **After the reply** say?`"}
+  PC12 -- Every step --> PC12b["`**done · time · tool calls**, with every step under it`"]
+  PC12 -- One line --> PC13["`**done · time · tool calls**`"]
+  PC12 -- Nothing --> PC12d["`The card is **deleted** once its done line has landed`"]
 ```
 
 > [!warning] Not true yet
@@ -69,13 +68,14 @@ flowchart TD
 
 - **Progress in chat**: **Status card** (the default) or **Hourglass emoji**. ✅ `PC10`
 - **Hourglass emoji** puts **⏳** on the person's message on Discord. On Telegram it posts a message that is just ⏳, and deletes it after the answer. ✅ `PC11`
-- **Status card after reply**: **Keep it** (the default), **Shrink to one line** or **Remove it**, which deletes the card once its done line has landed. Reaction only with Keep the card gives the **one line**, because there is no card to keep. ✅ `PC12`
+- **After the reply**: **Nothing**, which deletes the card once its done line has landed, **One line** (the default), or **Every step**, the one line with every step under it. It has its own level and does not depend on what showed while it worked: after a ⏳, the steps are posted as a new message, **without a sound**, because the reply has just made one. **Current step with details** and **Everything** work here too, and are offered only where one of them is already chosen. ✅ `PC12`
+- A household from a Hub that had **Keep it** goes on seeing what it saw: a card kept at Current step with details, Every step or Everything keeps that level after the reply, and any other keeps the one line. The change is made **once**, for the household and for each chat with a choice of its own. ✅ `PC12`
 - A **stopped turn** and an **undelivered answer** always show the whole card, whatever the choice. ✅ `PC16`
 - **Status card detail**: **Time only**, **Current step** (the default), **Current step with details**, **Every step** or **Everything**, as in the table below. **Everything** shows every event the engine reports, one line each, with nothing merged or shortened. ⚠️ `PC17`
 - **Current step with details** shows the real command, search or file. Links and anything shaped like a token are removed first. ✅ `PC18`
 - **Every step** keeps **every step** as its own line. **When** Every step or Everything holds more than fits in 1 message, the card keeps the **newest** steps, with "… {count} earlier steps" above them. The heading is shortened too when needed, including a long note name or wait reason. The card never spills into a second message. ✅ `PC19`
 - The Board's **Settings** page sets the **global default**. A chat's page can set **its own** choice, or follow the default. ✅ `PC20`
-- A new choice works **from the card's next update**, also for an answer already running, with no restart. A detail level changed during a turn shows on the next edit, and an After the answer choice changed during a turn decides what is left when the answer lands. ✅ `PC21`
+- A new choice works **from the card's next update**, also for an answer already running, with no restart. A detail level changed during a turn shows on the next edit, and an After the reply choice changed during a turn decides what is left when the answer lands. ✅ `PC21`
 - Every choice and every detail level works in **every chat**. Nothing is held back by whose chat it is. ⚠️ `PC24`
 - With Reaction only, the card still shows for a wait with a reason, a stopped turn or a lost session. ⚠️ `PC27`
 - A council's card: the page [`CO`](210-councils.md). When a turn was cut off, the chat asks with **Carry on** and **Leave it**: the page [`CT`](206-cut-off-turn.md).
@@ -95,7 +95,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | No step for the idle time | {step} · 26m · idle 9m | `PC07` |
 | Done, one line | done · 1m 10s · 3 tool calls | `PC13` |
 | While the turn runs | button **Stop** | `PC30` |
-| Keep the card, Current step | done · 1m 10s · 3 tool calls, and under it: last: running shell command | `PC12` |
+| Done, Every step after the reply | done · 1m 10s · 3 tool calls, and under it one line a step: • running shell command, with the command | `PC12` |
 | Reaction only, Telegram | ⏳ (a message of its own, deleted after the answer) | `PC11` |
 | Turn stopped ([`CT`](206-cut-off-turn.md)) | **Interrupted.** {cause}. Pick what to do next below. | `PC16` |
 | Turn over, outcome unknown ([`CT`](206-cut-off-turn.md)) | **No longer active.** The outcome is not confirmed here · {time} | `PC16` |
@@ -108,7 +108,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Progress in chat | Whether a working chat shows the status card or only a ⏳. | Status card | Board: Settings for all chats, a chat's page for one |
-| Status card after reply | Whether the card stays whole, shrinks to one line, or goes. | Keep it | Board: Settings for all chats, a chat's page for one |
+| After the reply | What stays under the reply: nothing, one line, or every step. | One line | Board: Settings for all chats, a chat's page for one |
 | Status card detail | How much detail to show for each step on the status card. | Current step | Board: Settings for all chats, a chat's page for one |
 | Update status card every | The least time between two routine edits of a card. | 10 s | Board |
 | Show idle time after ⚠️ | How long without a step before the card says when the last step came (`PC07`). | 2 minutes | Board |
@@ -119,6 +119,7 @@ The build turns each of these into an automated test.
 
 - Ask a chat for **something slow**, such as a web search: the card shows each step, then **done** with the time.
 - Set **Hourglass emoji** for one chat on the Board: the next message gets ⏳ and no card, then one line after the answer.
+- Choose Hourglass emoji and **Every step** after the reply: the reply comes with its sound, then the steps under it without one.
 - Set **Every step** and ask for 3 searches: the card lists each one on its own line.
 - Ask a chat for something slow, and switch Card detail from Current step to Current step with details on the Board while it works: the card's next update shows the real command.
 - Set quiet hours that start now and ask a chat for something slow: the card shows each step and the answer comes, with no wait for quiet hours to end. Make the answer fail to post: the card with the bold lead shows too.
@@ -129,5 +130,6 @@ The build turns each of these into an automated test.
 - Hub lines with a visible prefix → small grey lines with no prefix (4 Oct)
 - A turn under way keeps the choices it started with → a new choice works from the card's next update, `PC21` (7 Nov)
 - Trimmed to behaviour: the Board panel's descriptions, preview and their lines → left to the design, `PC22` `PC23`; how the running time is written, `PC06`; typing within 1 to 2 s → `PC01` and [`MS29`](201-message.md), `PC28`; the same card after a restart → `PC02`, `PC25`; Remove after the done line and Reaction only with Keep it → `PC12`, `PC14` `PC15`; how often typing is renewed and the Hub tick setting (29 Nov)
+- Status card after reply, with Keep it (the default), Shrink to one line and Remove it → After the reply, a level of its own, `PC12` (23 Dec)
 
 </details>
