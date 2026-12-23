@@ -127,7 +127,7 @@ test("[PC04] the card shows the current step only from the engine's real events:
   const steps = (await h.sql`select events from cards`)[0].events.filter((e: any) => e.kind === "tool" || e.kind === "text");
   expect(steps.map((e: any) => [e.kind, e.name, e.input])).toEqual([["tool", "Grep", { pattern: "dentist" }]]);
   go([{ tool: "WebSearch", input: { query: "dentist opening hours" } }, { wait: join(h.t.root, "never.json") }]);
-  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# using the web · 1m/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# searching the web · 1m/);
   writeFileSync(join(h.t.root, "never.json"), JSON.stringify([{ text: "Friday at ten." }]));
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -170,7 +170,7 @@ test("[PC07] with no step for the idle time the card adds how long ago the last 
   await h.run(100, ["turn"]);
   expect((await h.card(m.id))!.text).not.toContain("idle");
   const text = await cardUntil(h, m.id, (t) => t.includes("idle"), 30);
-  expect(text).toMatch(/^-# running shell command · 2m( \d+s)? · idle 2m( \d+s)?$/);
+  expect(text).toMatch(/^-# running a command · 2m( \d+s)? · idle 2m( \d+s)?$/);
   go([{ text: "Backed up." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -237,7 +237,7 @@ test("[PC11] a ⏳ an older Hub posted for a running turn is cleared at the card
   await h.sql`update cards set hourglass = 'reaction' where message = (select id from messages where platform_id = ${m.id})`;
   await h.run(2, ["turn"]);
   expect(m.reactions).toEqual([]);
-  expect((await h.card(m.id))!.text).toMatch(/^-# running shell command · /);
+  expect((await h.card(m.id))!.text).toMatch(/^-# running a command · /);
   go([{ text: "Twelve files." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   go = driven(h, [{ tool: "Bash", input: { command: "ls" } }]);
@@ -246,7 +246,7 @@ test("[PC11] a ⏳ an older Hub posted for a running turn is cleared at the card
   await oldHourglass(h, tg!.place, t);
   expect(h.telegram.posts(tg!.place)).toContain("⏳");
   await h.run(2, ["turn"]);
-  expect(h.telegram.posts(tg!.place)).toEqual([expect.stringMatching(/^running shell command · /)]);
+  expect(h.telegram.posts(tg!.place)).toEqual([expect.stringMatching(/^running a command · /)]);
   go([{ text: "Nine files." }]);
   await runUntil(h, t, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -266,7 +266,7 @@ test("[PC12] after the reply: One line, the default, Every step and Nothing, eac
   expect((await h.card(start))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   setting(h, { afterAnswer: "trail" });
   const every = await once("Every step.");
-  expect((await h.card(every))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running shell command: ls\n-# • writing a reply$/);
+  expect((await h.card(every))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running a command: ls$/);
   setting(h, { afterAnswer: "line", detail: "trail" });
   const one = await once("One line.");
   expect((await h.card(one))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
@@ -291,7 +291,7 @@ test("[PC12] after the reply: One line, the default, Every step and Nothing, eac
   const deps = { sql: h.sql, clock: h.t.clock, log: h.t.log, machine: h.t.machine, settingsFile: h.t.home.settings, apps: await openApps(h.t.home, h.sql) };
   await postChat(deps, dc!.id);
   await keepCards(deps, dc!.id);
-  expect((await h.card(m.id))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running shell command: ls\n-# • writing a reply$/);
+  expect((await h.card(m.id))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running a command: ls$/);
   expect(await flags(m.id)).toBe(4096);
 }, SLOW);
 
@@ -306,7 +306,7 @@ test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card 
   await h.sql`update cards set stop_asked = true`;
   await runUntil(h, m.id, (r) => r.outcome === "stopped");
   const stopped = await cardUntil(h, m.id, (t) => t.includes("Interrupted"));
-  expect(stopped).toMatch(/^-# \*\*Interrupted\.\*\* Stop was pressed\. Pick what to do next below\.\n-# last: running shell command$/);
+  expect(stopped).toMatch(/^-# \*\*Interrupted\.\*\* Stop was pressed\. Pick what to do next below\.\n-# last: running a command$/);
   // An answer Telegram does not take after 5 tries: the card says so with its lead, in italics, its lead in bold.
   h.script({ steps: [{ tool: "Read", input: { file_path: "x" } }, { text: "The answer." }] });
   h.telegram.onPost = (_c, text) => { if (text === "The answer.") h.telegram.failing = { code: 502, times: 1 }; };
@@ -345,7 +345,7 @@ test("[PC11][PC12][PC16] a ⏳ Telegram no longer lets the bot delete, 48 hours 
   h.t.clock.advance(49 * 3_600_000);
   await h.sql`update cards set stop_asked = true where not settled`;
   await runUntil(h, s, (r) => r.outcome === "stopped");
-  expect(await cardUntil(h, s, (x) => x.includes("Interrupted"))).toMatch(/^Interrupted\. Stop was pressed\. Pick what to do next below\.\nlast: running shell command$/);
+  expect(await cardUntil(h, s, (x) => x.includes("Interrupted"))).toMatch(/^Interrupted\. Stop was pressed\. Pick what to do next below\.\nlast: running a command$/);
   expect((await h.sql`select settled, hourglass from cards where stop_asked`)[0]).toEqual({ settled: true, hourglass: null });
 }, SLOW);
 
@@ -358,11 +358,11 @@ test("[PC17][PC21] the detail level sets what the card says, from its next updat
   const m = h.discord.say(dc!.place, "111", "Look around");
   await runUntil(h, m.id, (r) => r.started_at !== null);
   await stepIn(h, m.id);
-  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepShell")))).toMatch(/^-# running shell command · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepShell")))).toMatch(/^-# running a command · \d+s$/);
   setting(h, { detail: "full" });
-  expect(await cardUntil(h, m.id, (t) => t.includes("pwd"))).toMatch(/^-# running shell command · \d+s\n-# ↳ pwd$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes("pwd"))).toMatch(/^-# running a command · \d+s\n-# ↳ pwd$/);
   setting(h, { detail: "trail" });
-  expect(await cardUntil(h, m.id, (t) => t.includes("ls -la"))).toMatch(/^-# working · \d+s\n-# • running shell command: ls -la\n-# • running shell command: pwd$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes("ls -la"))).toMatch(/^-# working · \d+s\n-# • running a command: ls -la and 1 more$/);
   go([{ text: "Done." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -377,14 +377,14 @@ test("[PC18] Full shows the real command, search or file under the step, with li
   const text = await cardUntil(h, m.id, (t) => t.includes("↳"));
   // A quoted password goes whole, its spaces and the quotes escaped inside it and all.
   // Yes or no about the line, so a failing test never prints what it should have removed.
-  expect(/^-# running shell command · \d+s\n-# ↳ curl -H 'Authorization: && echo done --password=""$/.test(text)).toBe(true);
+  expect(/^-# running a command · \d+s\n-# ↳ curl -H 'Authorization: && echo done --password=""$/.test(text)).toBe(true);
   expect(/abc\.def|example\.com|sk-live|horse|battery|staple/.test(text)).toBe(false);
   go([{ tool: "Read", input: { file_path: "/notes/garden.md" } }, { wait: join(h.t.root, "end.json") }]);
-  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepRead")))).toMatch(/^-# reading a file · \d+s\n-# ↳ \/notes\/garden\.md$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepRead")))).toMatch(/^-# reading a file · \d+s\n-# ↳ garden\.md$/);
   writeFileSync(join(h.t.root, "end.json"), JSON.stringify([{ text: "Fetched." }]));
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
-  expect((await h.card(m.id))!.text).toMatch(/^-# done · \d+s · 2 tool calls\n-# • running shell command: curl -H 'Authorization: && echo done --password=""\n-# • reading a file: \/notes\/garden\.md\n-# • writing a reply$/);
+  expect((await h.card(m.id))!.text).toMatch(/^-# done · \d+s · 2 tool calls\n-# • running a command: curl -H 'Authorization: && echo done --password=""\n-# • reading a file: garden\.md$/);
   // A field named for a credential loses its value whatever it looks like, and the escaped quote ends no quoted password early.
   const kept = cleaned({ command: 'login --password="correct \\"horse\\" battery staple"', password: "correct horse battery staple", apiKey: "plain words here", note: "kept as it is" });
   expect(JSON.stringify(kept) === JSON.stringify({ command: 'login --password=""', password: "", apiKey: "", note: "kept as it is" })).toBe(true);
@@ -394,27 +394,27 @@ test("[PC18] Full shows the real command, search or file under the step, with li
   expect(/horse/.test(redact('curl -d "{\\"password\\": \\"correct horse\\"}" https://x'))).toBe(false);
 }, SLOW);
 
-test("[PC19] Trail keeps every step as its own line; more than fits keeps the newest with how many earlier steps were left out, in one message", async () => {
+test("[PC19][PC32] Trail has one line a step, the same step in a row folded with its count; more than fits keeps the newest with how many earlier steps were left out, in one message", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { detail: "trail", editPace: 1 });
   let go = driven(h, [{ tool: "Grep", input: { pattern: "rent" } }, { tool: "Grep", input: { pattern: "water" } }, { tool: "Grep", input: { pattern: "power" } }]);
   await h.start();
   let m = h.discord.say(dc!.place, "111", "Three searches");
-  const three = await cardUntil(h, m.id, (t) => t.includes("power"));
-  expect(three.split("\n").slice(1)).toEqual(["-# • searching files: rent", "-# • searching files: water", "-# • searching files: power"]);
+  const three = await cardUntil(h, m.id, (t) => t.includes("and 2 more"));
+  expect(three.split("\n").slice(1)).toEqual(["-# • searching files: rent and 2 more"]);
   go([{ text: "Found." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
-  const many = Array.from({ length: 60 }, (_, i) => ({ tool: "Bash", input: { command: `step number ${i} ${"x".repeat(40)}` } }));
+  const many = Array.from({ length: 60 }, (_, i) => ({ tool: "Bash", input: { command: "make", description: `Step number ${i} ${"x".repeat(40)}` } }));
   go = driven(h, many);
   m = h.discord.say(dc!.place, "111", "Sixty steps");
-  const full = await cardUntil(h, m.id, (t) => t.includes("step number 59"));
+  const full = await cardUntil(h, m.id, (t) => t.includes("Step number 59"));
   const lines = full.split("\n");
   expect(full.length).toBeLessThanOrEqual(2000);
   expect(lines[1]).toMatch(/^-# \.\.\. (\d+) earlier steps$/);
   const left = Number(lines[1]!.match(/(\d+) earlier/)![1]);
   expect(lines.length - 2 + left).toBe(60);
-  expect(lines.at(-1)).toBe(`-# • ${line("stepShell")}: step number 59 ${"x".repeat(40)}`);
+  expect(lines.at(-1)).toBe(`-# • Step number 59 ${"x".repeat(40)}`);
   // The chat's machine, with a name of 63 characters, goes out of touch: its reason comes in the card's first line,
   // and the steps make room for it, so the card still fits Discord's 2000 characters.
   const machine = `attic-${"x".repeat(57)}`;
@@ -422,7 +422,7 @@ test("[PC19] Trail keeps every step as its own line; more than fits keeps the ne
   const away = await cardUntil(h, m.id, (t) => t.includes(machine));
   expect(away.split("\n")[0]).toMatch(new RegExp(`^-# working · \\d+s · ${machine} is off or offline`));
   expect(away.length).toBeLessThanOrEqual(2000);
-  expect(away.split("\n").at(-1)).toBe(`-# • ${line("stepShell")}: step number 59 ${"x".repeat(40)}`);
+  expect(away.split("\n").at(-1)).toBe(`-# • Step number 59 ${"x".repeat(40)}`);
   await h.sql`update chats set machine = ${h.t.machine} where id = ${dc!.id}`;
   go([{ text: "Done." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);

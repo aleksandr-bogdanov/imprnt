@@ -2641,7 +2641,7 @@
   },
   "PC17": {
     "page": "202-progress.md",
-    "heading": "What can a person choose?",
+    "heading": "What shows while it works?",
     "unit": "H4",
     "test": "auto"
   },
@@ -2730,6 +2730,18 @@
   "PC30": {
     "page": "202-progress.md",
     "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC31": {
+    "page": "202-progress.md",
+    "heading": "What shows while it works?",
+    "unit": "H4",
+    "test": "auto"
+  },
+  "PC32": {
+    "page": "202-progress.md",
+    "heading": "What can a person choose?",
     "unit": "H4",
     "test": "auto"
   },

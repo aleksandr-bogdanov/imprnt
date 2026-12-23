@@ -29,8 +29,10 @@ import { BOARD_RAIL_LINES } from "./catalog-board-rail.ts";
 import { BOARD_CHATS_LINES } from "./catalog-board-chats.ts";
 import { BOARD_PAGES_LINES } from "./catalog-board-pages.ts";
 import { BOARD_API_LINES } from "./catalog-board-api.ts";
+import { STEP_LINES } from "./catalog-steps.ts";
 
 const LINES = {
+  ...STEP_LINES,
   ...VOICE_LINES,
   ...MAC_LINES,
   // The CLI (IH24).
@@ -122,13 +124,13 @@ const LINES = {
   installFolders: cli("install: Discord folders {chats} and {archive} are ready. Only the bot can write in archived chats."),
   installWorkingHeader: cli("install: what a chat shows while the AI works on a reply:"),
   installWorkingStep: cli("  step: the step under way, such as: reading a file · 1m 10s"),
-  installWorkingDetails: cli("  details: that step with what it works on, such as: reading a file · 1m 10s, and under it notes/lisbon.md"),
-  installWorkingSteps: cli("  steps: every step so far, one line each, such as: searching the vault, reading a file, using the web"),
+  installWorkingDetails: cli("  details: that step with what it works on, such as: reading a file · 1m 10s, and under it lisbon.md"),
+  installWorkingSteps: cli("  steps: every step so far, one line each, such as: searching the vault, reading a file, searching the web"),
   installWorkingAsk: cli("install: answer step, details or steps, or press Enter for {now}:"),
   installAfterHeader: cli("install: what stays under the reply once it is there:"),
   installAfterNothing: cli("  nothing: the reply alone"),
   installAfterLine: cli("  line: one line, such as: done · 1m 10s · 3 tool calls"),
-  installAfterSteps: cli("  steps: that line with every step under it, such as: running shell command, reading a file, writing a reply"),
+  installAfterSteps: cli("  steps: that line with every step under it, such as: searching the vault, reading a file, searching the web"),
   installAfterAsk: cli("install: answer nothing, line or steps, or press Enter for {now}:"),
   installFirstPerson: cli("install: who runs this install? Your Discord account and server numbers, or Telegram account number:"),
   installNextPerson: cli("install: the next person's Discord account and server numbers, or Telegram account number:"),
@@ -507,13 +509,6 @@ const LINES = {
   sendRefused: board("the platform did not take it"),
   buttonStop: board("Stop"),
   buttonWithdrawMessage: board("Withdraw"),
-  stepShell: board("running shell command"),
-  stepRead: board("reading a file"),
-  stepEdit: board("editing a file"),
-  stepWrite: board("writing a file"),
-  stepVaultSearch: board("searching the vault"),
-  stepVaultNote: board("reading vault note {note}"),
-  stepVaultSave: board("saving to the vault"),
   effortChoose: board("Choose one of {efforts} on the Board."),
   effortDefault: board("Choose Default (none) on the Board."),
   effortChange: board("Change the preset's effort in Settings > AI presets."),
@@ -522,13 +517,6 @@ const LINES = {
   waitEffort: board("{cause}"),
   effortWarning: board("{preset}: {cause}"),
   turnMcpNotReady: board("the vault and Hub tools failed to start"),
-  stepVaultHistory: board("looking at recent vault changes"),
-  stepVaultUndo: board("undoing a vault change"),
-  stepSearch: board("searching files"),
-  stepWeb: board("using the web"),
-  stepPlan: board("updating its plan"),
-  stepTool: board("using a tool"),
-  stepReply: board("writing a reply"),
   // Page 201's wait reasons, in the order the first that holds wins (MS15 MS24 MS17 MS08).
   waitMachine: board("{machine} is off or offline. I answer once {machine} is back"),
   waitSessionHas: board("the agent is thinking"),

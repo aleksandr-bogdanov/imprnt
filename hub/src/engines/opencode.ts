@@ -269,6 +269,11 @@ export const opencodeSession: SessionDriver = {
     // `session.retry.scheduled`: `session_info_update` with `_meta["opencode/retry"].error`, the session error with its
     // status and response body, schema/session-error.ts); its answer to the prompt names only the error's type.
     let structured: Record<string, unknown> | null = null;
+    /** A server's tool, which OpenCode names `server_tool`, by the name the other engines give it: only the servers handed over say where its name ends. */
+    const named = (name: string): string => {
+      const server = [...(setup?.servers ?? [])].sort((a, b) => b.length - a.length).find((s) => name.startsWith(`${s}_`));
+      return server ? `mcp__${server}__${name.slice(server.length + 1)}` : name;
+    };
     let io: Io;
     // The conversation's size as its last request read it (acp/turn.ts sendUsageUpdate: `usage_update.used`).
     let used: number | null = null;
@@ -366,7 +371,7 @@ export const opencodeSession: SessionDriver = {
           }
           const id = typeof u.toolCallId === "string" ? u.toolCallId : null;
           const input = u.rawInput && typeof u.rawInput === "object" && Object.keys(u.rawInput).length ? objectOf(u.rawInput) : null;
-          if (u.sessionUpdate === "tool_call" && id) tools.set(id, { name: typeof u.name === "string" ? u.name : typeof u.title === "string" ? u.title : "tool", told: false });
+          if (u.sessionUpdate === "tool_call" && id) tools.set(id, { name: named(typeof u.name === "string" ? u.name : typeof u.title === "string" ? u.title : "tool"), told: false });
           // A tool is told once, as soon as it runs, with the input it runs on: its `in_progress` update, sent as it is
           // called, an empty input included, where the `pending` call before it only announces it (acp/tool.ts at
           // v2.1.4: pendingToolCall `pending`, runningToolUpdate `in_progress`, completedToolUpdate `completed`,
