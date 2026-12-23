@@ -12,12 +12,12 @@ import { listed } from "./posts.ts";
 import { openApps } from "./runtime.ts";
 
 // The bot's rights (IH15): after the install and at every check, every right the bot needs is tested on each platform.
-// Optional Discord features warn independently; their permissions cannot stop ordinary messages (CH09 PC10).
+// Optional Discord features warn independently; their permissions cannot stop ordinary messages (CH09).
 
 const FEATURES: Partial<Record<Right, WarningLine>> = {
-  audit: "rightsAuditWhat", reactions: "rightsReactionsWhat", files: "rightsFilesWhat",
+  audit: "rightsAuditWhat", files: "rightsFilesWhat",
   channels: "rightsChannelsWhat",
-  threadsPublic: "rightsThreadsWhat", threadsPrivate: "rightsThreadsWhat", threadsSend: "rightsThreadsWhat",
+  threadsPublic: "rightsThreadsWhat", threadsPrivate: "rightsThreadsWhat", threadsSend: "rightsThreadsWhat", reactions: "rightsThreadsWhat",
 };
 
 /**

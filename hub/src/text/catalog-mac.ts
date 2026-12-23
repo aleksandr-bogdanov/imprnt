@@ -298,7 +298,8 @@ export const MAC_LINES = {
   macSampleAsk: board("Will it rain in Lisbon on Saturday?"),
   macSampleReply: board("Light rain until noon, then sun. Take a jacket."),
   macSampleVault: board("Lisbon dates"),
-  macSampleFile: board("Lisbon plans"),
+  macSampleEvent: board("Flight to Lisbon"),
+  macSampleNote: board("Got the date. Now the forecast."),
   macSampleWeb: board("Lisbon weather Saturday"),
   macSampleYou: board("You"),
   macSampleAgent: board("Agent"),
@@ -313,7 +314,6 @@ export const MAC_LINES = {
   macProgressPlay: board("Play"),
   macProgressPause: board("Pause"),
   macProgressNothing: board("Nothing stays in the chat."),
-  macProgressEmoji: board("Hourglass emoji"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("App"),

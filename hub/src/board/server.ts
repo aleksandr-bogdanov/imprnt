@@ -43,7 +43,7 @@ import { composeTyped, refusedSetting } from "./settings/fields.ts";
 import { generatedName, COMBOS } from "./settings/agents.ts";
 import { URGENT } from "./settings/people.ts";
 import { LIMITS, TABS, type PersonRow, type SettingsView, type Tab } from "./settings/view.ts";
-import { AFTER_ANSWER, DETAILS, WHILE_WORKING, machineSlots } from "../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, machineSlots } from "../settings/settings.ts";
 import { inTouch } from "../chat/cards.ts";
 import { machineCards, machinePress, machinesSection, personPress, renamePress, storedMachineCards, type Pressed } from "./machines.ts";
 import { slotsData, slotsPart } from "./slots.ts";
@@ -617,7 +617,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** A chat's page, from the store; not found for a chat that is not there. */
   const chatView = async (id: number, notice?: ReturnType<typeof line>, before: number | null = null) => {
     const r = readSettings(home.settings);
-    const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.while_working, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
+    const rows = await read(async (q) => ({ view: (await q`select c.id, c.name, c.after_answer, c.detail from chats c where c.id = ${id}` as ChatView[])
       .map((v) => ({ ...v, running: false })), data: await chatData(q, id, before, r.settings, clock.now()) }))
       .then(async (got) => got?.data ? { ...got, data: { ...got.data, attachments: await read((q) => attachmentsOf(q, home, got.data!.history.map((m) => Number(m.id)))) ?? [] } } : got);
     if (rows === undefined) { if (api.apiCall.getStore()) return api.errorAnswer("unavailable"); const page = pageOf(); return html(emptyPage(page, "navChats", "storeUnreadable"), page); }
@@ -1236,15 +1236,14 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
     if (chatPress) {
       const id = Number(chatPress[1]);
       if (chatPress[2] === "stop") {
-        // Stop for the chat's running turn, its brief's, background work's and a handover's too, and for a chat whose
-        // card has no button, as with Reaction only (PC30 BD59): the turn's machine ends it through its job.
+        // Stop for the chat's running turn, its brief's, background work's and a handover's too (PC30 BD59): the turn's machine ends it through its job.
         const done = await read((q) => stopTurns(q, id));
         if (done === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(id, line("storeUnreadable"));
         return await chatView(id, line(done ? "chatStopSent" : "jobStopNotSent"));
       }
       // A chat's own choices, or the default for an empty one (PC20), stored with the chat and read at its card's next edit (PC21).
       const pick = (name: string, choices: readonly string[]) => { const v = String(form.get(name) ?? ""); return choices.includes(v) ? v : null; };
-      const saved = await read((q) => q`update chats set while_working = ${pick("whileWorking", WHILE_WORKING)}, after_answer = ${pick("afterAnswer", AFTER_ANSWER)},
+      const saved = await read((q) => q`update chats set after_answer = ${pick("afterAnswer", AFTER_ANSWER)},
                                           detail = ${pick("detail", DETAILS)} where id = ${id} returning id`);
       if (saved === undefined) return api.apiCall.getStore() ? api.errorAnswer("unavailable") : await chatView(id, line("storeUnreadable"));
       if (!saved.length) return missing();

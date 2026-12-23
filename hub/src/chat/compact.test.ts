@@ -761,6 +761,25 @@ test("[HV01][HV04][HV31][HV33] once the harvest time passes, every chat with new
   expect(harvester.runs.length).toBe(3);
 }, SLOW);
 
+test("[HV01] a chat whose only new message is still being answered at the harvest time starts no harvest, which would have nothing to read; the next night's reads it", async () => {
+  const harvester = new FakeHarvester();
+  const { h, mara } = await household({ harvester });
+  setting(h, { compaction: "off", timeZone: "UTC" });
+  await h.run(1);
+  const chat = await h.chat(mara.id, "discord", "Budget");
+  const go = driven(h, [{ tool: "Read", input: { file_path: "budget.md" } }]);
+  const m = h.discord.say(chat.place, "111", "Our grocery budget is 400 a month.");
+  expect(await until(h, async () => (await h.message(m.id))?.started_at != null)).toBe(true);
+  toHarvestTime(h, -60_000);
+  await h.run(5, ["turn"]);
+  expect(harvester.runs).toEqual([]);
+  go([{ text: "Noted." }]);
+  expect(await until(h, async () => (await h.message(m.id)).delivered_at != null)).toBe(true);
+  toHarvestTime(h, -60_000);
+  expect(await until(h, () => harvester.runs.length === 1 && harvester.runs[0]!.ended)).toBe(true);
+  expect(harvester.runs[0]!.talk.map((t) => t.text)).toContain("Our grocery budget is 400 a month.");
+}, SLOW);
+
 test("[HV02][HV03][HV26][HV38][HV14] asked in a chat, the chat's model starts the Hub's harvest, which says so at once; one that saves nothing says so, and one asked again from a point with a model reads what was harvested before", async () => {
   const harvester = new FakeHarvester();
   const { h, mara } = await household({ harvester });
@@ -876,6 +895,8 @@ test("[HV05][HV01][HV28][HV32][HV02] a chat set to harvest only before a compact
   await says(h, chat.place, "The diary moves to Sunday evenings.");
   expect((await tool(await ownTurn(h, chat.id, mara.id, "harvest this"), "chat_harvest")).refused).toBe(false);
   expect(await until(h, () => harvester.runs.length === 2 && harvester.runs[1]!.ended)).toBe(true);
+  // The turn that asked ends, as an agent's own does, before the chat goes on.
+  await h.sql`update messages set answer = 'Done.', started_at = received_at, answered_at = ${h.t.clock.now()}, delivered_at = ${h.t.clock.now()} where platform_id like 'own-%'`;
   // A failure it may try again is tried before the next compact, not at the next harvest time.
   await says(h, chat.place, "And the gym on Mondays.");
   harvester.fail = true;

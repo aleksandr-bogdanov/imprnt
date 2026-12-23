@@ -218,7 +218,7 @@ test("[SY23] a run that breaks still answers every request it took", async () =>
   await syncedCopies(attic.t.home, attic.t.programs, r.h.t.clock, r.h.sql).fetchAll("attic");
   // The store loses the table each copy's result is kept in, so the run breaks past any one copy.
   const admin = connect(r.h.t.home, ADMIN_LOGIN, DATABASE_NAME, 1);
-  try { await admin`drop table sync_copies`; } finally { await admin.close(); }
+  try { await admin`drop table sync_copies cascade`; } finally { await admin.close(); }
   await r.h.sql`insert into sync_requests (machine, copy) values ('attic', null)`;
   await expect(syncTick(attic.deps, { lastFull: null })).rejects.toThrow();
   const [q] = await r.h.sql`select done_at, result from sync_requests`;

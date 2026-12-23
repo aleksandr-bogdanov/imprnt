@@ -39,8 +39,7 @@ export interface Settings {
   retryStart: number;
   retryMost: number;
   triesBeforeTelling: number;
-  /** Page 202's choices, the global default every chat follows unless it has its own (PC10 PC12 PC17 PC20), and its two times (PC05 PC07). */
-  whileWorking: WhileWorking;
+  /** Page 202's choices, the global default every chat follows unless it has its own (PC12 PC17 PC20), and its two times (PC05 PC07). */
   afterAnswer: AfterAnswer;
   detail: Detail;
   editPace: number;
@@ -170,22 +169,28 @@ export type HarvestMode = (typeof HARVEST_MODES)[number];
 /** A chat's harvest: its own, or the household's while it has none (HV42). */
 export const harvestModeOf = (chat: { harvest_mode?: HarvestMode | null }, s: Pick<Settings, "harvestMode">): HarvestMode => chat.harvest_mode ?? s.harvestMode;
 
-export const WHILE_WORKING = ["card", "reaction"] as const;
-export type WhileWorking = (typeof WHILE_WORKING)[number];
-/** What stays under the reply: nothing, the done line, or that line with the turn's steps at a detail level of its own (PC12). */
-export const AFTER_ANSWER = ["remove", "line", "full", "trail", "everything"] as const;
-export type AfterAnswer = (typeof AFTER_ANSWER)[number];
-export const DETAILS = ["off", "actions", "full", "trail", "everything"] as const;
+/** What a chat shows while the AI works: the step under way, that step with what it was given, or every step so far (PC17). */
+export const DETAILS = ["actions", "full", "trail"] as const;
 export type Detail = (typeof DETAILS)[number];
-/** The choices offered after the reply: Nothing, One line and Every step, and any other level only where one is held now. */
-export const afterChoices = (...held: (string | null | undefined)[]): AfterAnswer[] => AFTER_ANSWER.filter((v) => (v !== "full" && v !== "everything") || held.includes(v));
+/** What stays under the reply: nothing, the done line, or that line with every step of the turn (PC12). */
+export const AFTER_ANSWER = ["remove", "line", "trail"] as const;
+export type AfterAnswer = (typeof AFTER_ANSWER)[number];
+
+/** Progress in chat as the file holds it: an older Hub's words are no longer choices, and each is read as the one in its place. */
+export const heldProgress = (text: string) => JSON.parse(text) as { whileWorking?: unknown; detail?: unknown; afterAnswer?: unknown };
+/** An hourglass and the time alone are the current step, and every event is every step. */
+export const detailNow = (whileWorking: unknown, detail: unknown) => whileWorking === "reaction" || detail === "off" || detail === undefined ? "actions" : detail === "everything" ? "trail" : detail;
 /**
- * What Keep, an older Hub's choice for after the reply, left there: the card at the level of detail it worked with. An
- * hourglass had no card to keep, and the last step alone says nothing once the reply is there: both left the one line.
+ * Keep left the card as it was while the AI worked: the current step alone says nothing once the reply is there, so it is
+ * the one line, and any more than that is every step. A file that names nothing held Keep, that Hub's default.
  */
-export const keptAfter = (whileWorking: WhileWorking, detail: Detail): AfterAnswer => whileWorking === "reaction" || detail === "off" || detail === "actions" ? "line" : detail;
-/** Whether an older Hub wrote the file last: this one always names what stays after the reply, and Keep is no longer a choice. */
-export const keepsCard = (text: string): boolean => { const raw = JSON.parse(text) as { afterAnswer?: unknown }; return raw.afterAnswer === undefined || raw.afterAnswer === "keep"; };
+export const afterNow = (whileWorking: unknown, detail: unknown, after: unknown) => after === undefined || after === "keep"
+  ? (detailNow(whileWorking, detail) === "actions" ? "line" : "trail") : after === "full" || after === "everything" ? "trail" : after;
+/** Whether an older Hub wrote the file last: this one always names what stays after the reply. */
+export const olderProgress = (text: string): boolean => {
+  const held = heldProgress(text);
+  return held.whileWorking !== undefined || held.detail === "off" || held.detail === "everything" || afterNow(undefined, undefined, held.afterAnswer) !== held.afterAnswer;
+};
 
 /** One of a fixed list of words, as typed. */
 export const choiceOf = <T extends string>(choices: readonly T[]) => kindOf((text: string): { value: T } | { reason: Line } => {
@@ -243,7 +248,6 @@ export const DEFAULTS = (): Settings => ({
   retryStart: 30,
   retryMost: 15,
   triesBeforeTelling: 5,
-  whileWorking: "card",
   afterAnswer: "line",
   detail: "actions",
   editPace: 10,
@@ -405,7 +409,6 @@ export const SETTINGS: { [K in SettingKey]: SettingDef<K> } = {
   retryStart: { where: "board", label: "settingRetryStart", about: "settingRetryStartAbout", parse: whole(1, 3600, "badSeconds"), text: String },
   retryMost: { where: "board", label: "settingRetryMost", about: "settingRetryMostAbout", parse: whole(1, 1440, "badMinutes"), text: String },
   triesBeforeTelling: { where: "board", label: "settingTriesBeforeTelling", about: "settingTriesBeforeTellingAbout", parse: whole(1, 100, "badTries"), text: String },
-  whileWorking: { where: "board", label: "settingWhileWorking", about: "settingWhileWorkingAbout", parse: choiceOf(WHILE_WORKING), text: String },
   afterAnswer: { where: "board", label: "settingAfterAnswer", about: "settingAfterAnswerAbout", parse: choiceOf(AFTER_ANSWER), text: String },
   detail: { where: "board", label: "settingDetail", about: "settingDetailAbout", parse: choiceOf(DETAILS), text: String },
   editPace: { where: "board", label: "settingEditPace", about: "settingEditPaceAbout", parse: whole(1, 600, "badSeconds"), text: String },
@@ -638,9 +641,10 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
   // the main machine's Tailscale address (GF02). A file that holds either stays readable.
   delete changed.chatgptReading;
   delete changed.grafanaAddress;
-  // A file an older Hub wrote keeps the card, by its word or by that Hub's default: what it showed, it goes on showing.
-  const kept = keepsCard(bytes.toString("utf8"));
-  if (kept) delete changed.afterAnswer;
+  const { whileWorking, detail, afterAnswer } = changed;
+  delete changed.whileWorking;
+  changed.detail = detailNow(whileWorking, detail);
+  changed.afterAnswer = afterNow(whileWorking, detail, afterAnswer);
   const bad = (reason: Line): Omit<Read, "text" | "machines"> => ({ settings: unreadableSettings(), agents: DEFAULT_AGENTS(), version, copy, problem: line("badSettingsFile", { reason }) });
   // Each machine's own settings, in a section of their own (SL10).
   const machines = machinesFromFile(changed.machines);
@@ -659,7 +663,6 @@ function parsed(bytes: Buffer | null): Omit<Read, "text" | "machines"> & { machi
     if ("reason" in parsed) return bad(line("settingProblem", { setting: line(def.label), reason: parsed.reason }));
     (settings as unknown as Record<string, unknown>)[name] = parsed.value;
   }
-  if (kept) settings.afterAnswer = keptAfter(settings.whileWorking, settings.detail);
   return { settings, agents: read.agents, version, copy, machines: machines.machines };
 }
 
@@ -702,7 +705,7 @@ export function saveSettings(file: string, typed: Partial<Record<SettingKey, str
     next.recognizerModel = "";
     changed.push("recognizerModel");
   }
-  if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone") && !keepsCard(now.text)) return { ok: true, changed, version: now.version };
+  if (!changed.length && Object.hasOwn(JSON.parse(now.text), "timeZone") && !olderProgress(now.text)) return { ok: true, changed, version: now.version };
   return { ok: true, changed, version: writeOut(file, now, next, now.agents, now.machines) };
 }
 

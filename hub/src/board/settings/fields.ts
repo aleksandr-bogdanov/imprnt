@@ -1,5 +1,5 @@
 import { presetId, presetName, seesImages, type Agents } from "../../engines/presets.ts";
-import { afterChoices, compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
+import { compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { imageReader } from "../../voice/images.ts";
 import { esc, t, type Page } from "../html.ts";
@@ -28,7 +28,7 @@ export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; /*
 export const CHATS_GROUPS: SettingsGroup[] = [
   { id: "activity", own: true, label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
   { id: "harvest", own: true, label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
-  { id: "card", own: true, label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
+  { id: "card", own: true, label: "macSectionStatusInChat", about: "aboutCard", keys: ["detail", "afterAnswer", "editPace", "idleTime"] },
   { id: "history", label: "chatsGroupHistory", about: "aboutHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
   { id: "voice", label: "settingsGroupVoice", about: "aboutVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
   { id: "reading", label: "settingsGroupReading", about: "aboutReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
@@ -122,10 +122,7 @@ const CHOICE_LINES: Record<string, LineKey> = {
   nightly: "buttonHarvestNightly", compact: "buttonHarvestCompact", never: "buttonHarvestNever",
 };
 export const choiceLine = (key: SettingKey, value: string): LineKey | undefined =>
-  (key === "whileWorking" || key === "afterAnswer" || key === "detail" ? CHOICE_NAMES : CHOICE_LINES)[value];
-
-/** The values offered for a closed setting whose value is `now`: what stays after the reply names a level only where it is held. */
-export const choicesOffered = (key: SettingKey, choices: readonly string[], now: string): readonly string[] => key === "afterAnswer" ? afterChoices(now) : choices;
+  (key === "detail" || key === "afterAnswer" ? CHOICE_NAMES : CHOICE_LINES)[value];
 
 /** Settings that are a permission, drawn as a switch that says its state in words. */
 export const SWITCHES = new Set<SettingKey>(["ownPrograms", "stuckWork", "ownMessages", "installSteps", "voiceNotes", "backups", "overMemoryChats", "finishedHelpers", "vaultSync", "oldHistory"]);
@@ -211,7 +208,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
   const kind = valueKind(key);
   if (kind.kind === "whole") return { group: false, control: numberInput(page, key, key, value, unitKey(key, kind.bad) ?? null, { min: kind.min, max: kind.max }) };
   if (kind.kind === "choice") {
-    const options: [string, string][] = choicesOffered(key, kind.choices, value).map((c) => [c, choiceLine(key, c) ? t(page, choiceLine(key, c)!) : esc(c)]);
+    const options: [string, string][] = kind.choices.map((c) => [c, choiceLine(key, c) ? t(page, choiceLine(key, c)!) : esc(c)]);
     // A value no choice names, typed and refused or read from the file, stays chosen so a save keeps it (BD46).
     if (value && !kind.choices.includes(value)) options.push([value, esc(value)]);
     // More than four choices, or long ones, read better as a select on a phone.
@@ -252,7 +249,7 @@ export function composeTyped(form: { get(name: string): unknown }, typed: Partia
 /** The Board's shorter help line of a setting, for one whose install description reads too long beside its control. */
 const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", harvestTime: "helpHarvestTime", harvestLimit: "helpHarvestLimit",
-  harvestSilence: "helpHarvestSilence", harvestBehind: "helpHarvestBehind", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime",
+  harvestSilence: "helpHarvestSilence", harvestBehind: "helpHarvestBehind", editPace: "helpEditPace", idleTime: "helpIdleTime",
   oldHistory: "helpOldHistory", chatHistoryDays: "helpChatHistoryDays", historyHours: "helpHistoryHours", historyMessages: "helpHistoryMessages",
   historySize: "helpHistorySize", suggestShare: "helpSuggestShare", deletePreviewTime: "helpDeletePreviewTime", deleteAfter: "helpDeleteAfter",
   recognizerModel: "helpRecognizerModel", pieceLength: "helpPieceLength", retryWait: "helpRetryWait", retryWindow: "helpRetryWindow",
@@ -272,7 +269,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
 };
 
 /** The settings whose name, choices and section's introduction say all there is, which show no help line. */
-const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "mostSeats"]);
+const NO_HELP = new Set<SettingKey>(["harvestMode", "detail", "afterAnswer", "compaction", "recognizer", "mostSeats"]);
 
 /** The help line Settings shows for a setting: none where its name says it, else the Board's shorter one, or its own. */
 export const settingHelp = (key: SettingKey): LineKey | undefined => NO_HELP.has(key) ? undefined : BOARD_HELP[key] ?? SETTINGS[key].about;

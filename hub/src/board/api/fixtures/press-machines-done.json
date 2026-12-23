@@ -48,7 +48,7 @@
             "id": "slots:pi",
             "title": "pi",
             "apply": true,
-            "version": "4137a7e573320da8",
+            "version": "b0970bbe0668843b",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -163,7 +163,7 @@
                   "pi"
                 ],
                 "version": [
-                  "4137a7e573320da8"
+                  "b0970bbe0668843b"
                 ]
               },
               "style": "default"
@@ -215,7 +215,7 @@
             "id": "slots:mac",
             "title": "mac",
             "apply": true,
-            "version": "4137a7e573320da8",
+            "version": "b0970bbe0668843b",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -330,7 +330,7 @@
                   "mac"
                 ],
                 "version": [
-                  "4137a7e573320da8"
+                  "b0970bbe0668843b"
                 ]
               },
               "style": "default"

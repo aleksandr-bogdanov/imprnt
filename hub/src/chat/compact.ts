@@ -9,7 +9,7 @@ import { compactionOfPreset, presetId, roomOf, type Agents, type Preset } from "
 import { vaultPath } from "../home.ts";
 import { compactionText, harvestModeOf, readSettings, type Compaction } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
-import { REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, harvestModelOf, type Talk } from "./harvest.ts";
+import { answeredTo, harvestable, REPORTS, sizeOf, talkOf, tokensOf, unharvested, coveredTalk, harvestEnded, harvestModelOf, type Talk } from "./harvest.ts";
 import { asJob, betweenTurns, type NewJob } from "./jobs.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { cannotStart, chatOf, done, kindDeps, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
@@ -192,11 +192,6 @@ async function closeTurns(sql: SQL, r: RequestRow, step: string, args: Record<st
   });
 }
 
-/** The last message of a chat's talk before the first one still waiting for its answer, or its last one when none waits (CH43). */
-const answeredTo = async (sql: SQL, chat: number): Promise<number> =>
-  Number((await sql`select coalesce((select min(id) - 1 from messages where chat = ${chat} and (kind in ('person', 'brief') or kind = any(${sql.array(REPORTS, "text")})) and answer is null and outcome is null),
-                                    (select max(id) from messages where chat = ${chat}), 0) as n` as { n: string }[])[0]!.n);
-
 /** The last message a chat holds: with `taken`, the last one its conversation was given (CH43 CH44). */
 const lastMessage = async (sql: SQL, chat: number, taken = false): Promise<number> =>
   Number((await sql`select coalesce(max(id), 0) as n from messages where chat = ${chat} and (taken or not ${taken})` as { n: string }[])[0]!.n);
@@ -318,7 +313,7 @@ async function compactRun(d: LifeDeps, chat: ChatRow, r: RequestRow, change: Res
   // An engine change never waits for the vault: the Hub holds the talk, and saves it once the chat is open again (EN22).
   // A chat set to never harvest is checked as the harvest would start, so a switch made after the ask still holds (HV05).
   const never = harvestModeOf(chat, read.settings) === "never";
-  const harvest = r.kind === "compact" && !!r.args.harvest && !never;
+  const harvest = r.kind === "compact" && !!r.args.harvest && !never && await harvestable(sql, chat);
   if (harvest && !Array.isArray(r.args.saved)) {
     // The harvest runs on the person's harvest model, the handover on the chat's own (HV31).
     const h = await harvested(d, chat, { ...runOn, model: harvestModelOf(a.people, chat.person) || runOn.model }, kind, job, r.args.by !== "setting");

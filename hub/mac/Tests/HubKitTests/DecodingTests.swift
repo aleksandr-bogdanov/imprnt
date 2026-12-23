@@ -132,7 +132,7 @@ import Testing
   @Test func chatFollows() throws {
     guard case .chat(let all) = try Fixtures.page("chat-open"), case .chat(let own) = try Fixtures.page("chat-own") else { Issue.record("not a chat"); return }
     let rows = { (c: ChatView) in [c.change, c.agent?.form, c.harvest?.form, c.harvest?.limit, c.progress].compactMap { $0?.inputs }.flatMap { $0 } }
-    #expect(rows(all).count == 7 && rows(all).allSatisfy { $0.follows == true })
+    #expect(rows(all).count == 6 && rows(all).allSatisfy { $0.follows == true })
     #expect(rows(all).filter { $0.kind != .number }.allSatisfy { $0.resolved != nil && $0.choices.last?.value == $0.followValue })
     #expect(rows(own).filter { $0.follows == false }.map(\.name) == ["preset", "mode"])
     #expect(rows(own).first { $0.name == "mode" }?.defaultSent == ["default"])

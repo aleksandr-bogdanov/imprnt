@@ -492,14 +492,14 @@ test("[BD61][BD63][BD64] every press the API has runs the Board's own handler, w
   expect((await one<{ paused: boolean }>(sql`select paused from chats where id = ${ids.tax}`)).paused).toBe(false);
   expect((await d.post(`/chats/${ids.tax}/compaction`, { compaction: ["share 80"] })).status).toBe(404);
   expect(chat(await d.post(`/chats/${ids.tax}/kept`, { kept: ["kept"] })).agent!.form.inputs[0]!.value).toEqual(["kept"]);
-  expect(chat(await d.post(`/chats/${ids.tax}/progress`, { whileWorking: ["reaction"], afterAnswer: [""], detail: [""] })).progress.inputs[0]!.value).toEqual(["reaction"]);
-  expect((await one<{ while_working: string; kept: boolean }>(sql`select while_working, kept from chats where id = ${ids.tax}`))).toMatchObject({ while_working: "reaction", kept: true });
+  expect(chat(await d.post(`/chats/${ids.tax}/progress`, { detail: ["trail"], afterAnswer: [""] })).progress.inputs[0]!.value).toEqual(["trail"]);
+  expect((await one<{ detail: string; kept: boolean }>(sql`select detail, kept from chats where id = ${ids.tax}`))).toMatchObject({ detail: "trail", kept: true });
   // A body that is no `{"fields": {...}}` is refused, never read as an empty form that clears the chat's choices.
   for (const body of ["null", "[]", "{}", `{"fields":null}`, `{"fields":[]}`]) {
     const r = await fetch(`${d.base}/api/v1/chats/${ids.tax}/progress`, { method: "POST", headers: { "content-type": "application/json" }, body });
     expect([body, r.status]).toEqual([body, 404]);
   }
-  expect((await one<{ while_working: string }>(sql`select while_working from chats where id = ${ids.tax}`)).while_working).toBe("reaction");
+  expect((await one<{ detail: string }>(sql`select detail from chats where id = ${ids.tax}`)).detail).toBe("trail");
   // A time past what a date holds stays as written, on the page and as data.
   const person = (await one<{ person: number }>(sql`select person from messages where chat = ${ids.tax} and person is not null limit 1`)).person;
   await sql`insert into messages (chat, platform_id, person, kind, text, received_at, taken) values (${ids.tax}, 'far-time', ${person}, 'person', 'See you <t:999999999999999>', ${t.clock.now()}, true)`;

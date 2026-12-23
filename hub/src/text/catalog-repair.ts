@@ -145,7 +145,7 @@ export const REPAIR_LINES = {
   settingStuckWork: board("Stop replies that hang"),
   settingStuckWorkAbout: board("Restart a stuck chat, reply or voice note without sending duplicate messages: on or off."),
   settingOwnMessages: board("Tidy status messages"),
-  settingOwnMessagesAbout: board("Update or remove the Hub's own status messages and reactions: on or off."),
+  settingOwnMessagesAbout: board("Update or remove the Hub's own status messages: on or off."),
   settingVoiceNotes: board("Download failed files again"),
   settingVoiceNotesAbout: board("Download a voice note again if the first attempt fails: on or off."),
   settingInstallSteps: board("Replace missing parts"),

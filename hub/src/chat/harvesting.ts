@@ -5,7 +5,7 @@ import { line, type LineKey } from "../text/catalog.ts";
 import { admit, effectiveSetup, when, type Admitted } from "../logins/state.ts";
 import { leaveLine } from "../slots/slots.ts";
 import { harvested } from "./compact.ts";
-import { harvestEnded, harvestModelOf, talkOf, unharvested } from "./harvest.ts";
+import { harvestable, harvestEnded, harvestModelOf, talkOf } from "./harvest.ts";
 import { chatOf, done, request, say, stepTo, type LifeDeps, type Once, type RequestRow } from "./lifecycle.ts";
 import { boardAddress } from "../logins/lines.ts";
 import { joinedTo } from "../machines/joined.ts";
@@ -31,7 +31,7 @@ export async function dailyHarvest(d: Pick<LifeDeps, "sql" | "clock" | "home">):
   await onceADay(d.sql, "harvest", at, s.harvestTime, s.timeZone, async (tx) => {
     for (const chat of await tx`select * from chats where state in ('open', 'archived') and gone_at is null and coalesce(harvest_mode, ${s.harvestMode}) = 'nightly'
                                 and coalesce((harvest_failed->>'again')::boolean, true) order by id` as ChatRow[]) {
-      if (await unharvested(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at });
+      if (await harvestable(tx, chat)) await request(tx, { chat: chat.id, kind: "harvest", args: { by: "daily" }, at });
     }
   });
 }
@@ -88,7 +88,7 @@ async function harvestRun(d: LifeDeps, chat: ChatRow, r: RequestRow): Promise<vo
   const model = (typeof r.args.model === "string" && r.args.model) || harvestModelOf(read.agents.people, chat.person) || own.model;
   const runOn: Admitted = { ...own, model };
   const since = typeof r.args.from === "string" ? new Date(r.args.from) : null;
-  if (!since && !(await unharvested(d.sql, chat))) {
+  if (!since && !(await harvestable(d.sql, chat))) {
     await done(d.sql, r, d.clock.now());
     if (asked) await say(d, chat, "lineHarvestNothing");
     return;

@@ -13,7 +13,7 @@ import { line } from "../text/catalog.ts";
 afterEach(doneAll, 60_000);
 const SLOW = 180_000;
 
-test("[IH15][PC10][PC11][CH09] optional Discord rights hold only their features", async () => {
+test("[IH15][CH09] optional Discord rights hold only their features", async () => {
   const { h, mara } = await household();
   setting(h, { channelRead: 5 });
   const general = mara.discord!;
@@ -21,26 +21,19 @@ test("[IH15][PC10][PC11][CH09] optional Discord rights hold only their features"
   const overwrites = h.discord.channels.get(general.place)!.permission_overwrites;
   // All feature rights in one channel: each needs its own warning, none can block another channel.
   // Manage Roles is required (archived chats need it), so it is not among them (IH15).
-  overwrites.push({ id: h.discord.bot.id, type: 1, allow: "0", deny: String((1n << 6n) | (1n << 15n) | (1n << 4n)) });
+  overwrites.push({ id: h.discord.bot.id, type: 1, allow: "0", deny: String((1n << 15n) | (1n << 4n)) });
   const check = () => runCheck({ home: h.t.home, tailscale: h.t.tailscale, clock: h.t.clock, machine: h.t.machine, log: h.t.log, programs: h.t.programs });
   await check();
   expect(await h.sql`select key from warnings where kind = 'bot-rights'`).toEqual([]);
-  expect(await h.sql`select key from warnings where kind = 'bot-feature-rights'`).toHaveLength(3);
+  expect(await h.sql`select key from warnings where kind = 'bot-feature-rights'`).toHaveLength(2);
   const plain = h.discord.channel("garden", 0, h.folders!.chats, "111");
   const messages = [general, other].map((c) => h.discord.say(c.place, "111", "Plan dinner"));
   for (const m of messages) expect(await until(h, async () => !!(await h.message(m.id))?.delivered_at)).toBe(true);
   expect(await h.card(messages[0]!.id)).not.toBeNull();
   expect(await until(h, async () => (await chatNamed(h, "garden"))?.place === plain.id)).toBe(true);
-  setting(h, { whileWorking: "reaction" });
-  const reaction = h.discord.say(general.place, "111", "Plan lunch");
-  expect(await until(h, async () => !!(await h.message(reaction.id))?.delivered_at)).toBe(true);
-  expect(h.discord.requests.filter((r) => r.path.includes(`/messages/${reaction.id}/reactions/`))).toHaveLength(0);
   overwrites.length = 0;
   await check();
   expect(await h.sql`select key from warnings where kind = 'bot-feature-rights'`).toEqual([]);
-  const restored = h.discord.say(general.place, "111", "Plan breakfast");
-  expect(await until(h, async () => !!(await h.message(restored.id))?.delivered_at)).toBe(true);
-  expect(h.discord.requests.some((r) => r.method === "PUT" && r.path.includes(`/messages/${restored.id}/reactions/`))).toBe(true);
 }, SLOW);
 
 test("[MS27][MS29] missed messages finish across Discord pagination resets without repeating pages", async () => {
@@ -81,7 +74,7 @@ for (const mode of ["card", "reaction"] as const) for (const global of mode === 
   const h = await chatHome({ telegram: false });
   const mara = await h.person("Mara Lind", { discord: "111" });
   const chat = mara.discord!;
-  setting(h, { whileWorking: mode, afterAnswer: mode === "card" ? "remove" : "line" });
+  setting(h, { afterAnswer: mode === "card" ? "remove" : "line" });
   await h.start({ parts: { post: false } });
   const message = h.discord.say(chat.place, "111", "Plan dinner");
   expect((await runUntil(h, message.id, (r) => r.answered_at !== null)).answer).toBe("answered on opus");
@@ -95,6 +88,8 @@ for (const mode of ["card", "reaction"] as const) for (const global of mode === 
   await postChat(deps, chat.id);
   const id = mode === "card" ? (await card()).platform_id : message.id;
   const path = `/channels/${chat.place}/messages/${id}${mode === "reaction" ? `/reactions/${encodeURIComponent("⏳")}/@me` : ""}`;
+  // The ⏳ an older Hub put on the message, which this one only takes off.
+  if (mode === "reaction") { message.reactions = ["⏳"]; await h.sql`update cards set hourglass = 'reaction'`; }
   const reset = h.t.clock.now().getTime() + 1250;
   h.discord.limits.push({ method: "DELETE", path, until: reset, remaining: 0, bucket: "cleanup", global, bodyOnly: true });
   await keepCards(deps, chat.id);
@@ -103,7 +98,7 @@ for (const mode of ["card", "reaction"] as const) for (const global of mode === 
   const attempts = () => h.discord.requests.filter((r) => r.method === "DELETE" && r.path.endsWith(path));
   expect(attempts()).toHaveLength(1);
   // Even another caller of the cleanup gets a deferral, without an HTTP request or a fabricated failure.
-  const deferred = mode === "card" ? await app.remove(chat.place, id) : await app.react(chat.place, id, "⏳", false);
+  const deferred = mode === "card" ? await app.remove(chat.place, id) : await app.unreact(chat.place, id, "⏳");
   expect(deferred).toMatchObject({ ok: false, deferred: true, retryAt: new Date(reset) });
   h.t.clock.advance(1249);
   await keepCards(deps, chat.id);

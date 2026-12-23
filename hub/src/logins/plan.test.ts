@@ -9,7 +9,7 @@ import { storeBackground } from "../chat/intake.ts";
 import { DEFAULTS, readSettings } from "../settings/settings.ts";
 import { said } from "../text/said.ts";
 import { doneAll } from "../test-home.ts";
-import { cardUntil, chatHome, OPUS, runUntil, setting, type ChatHome } from "../chat/test-chats.ts";
+import { cardUntil, chatHome, clockUntil, OPUS, runUntil, setting, type ChatHome } from "../chat/test-chats.ts";
 import { FakeHarvester } from "../chat/test-lifecycle.ts";
 import type { TaskKind } from "../chat/runtime.ts";
 import { endJob, startJob } from "../chat/jobs.ts";
@@ -35,10 +35,7 @@ async function jump(h: ChatHome, seconds: number, but: TaskKind[] = []): Promise
 }
 
 /** Runs the chats until something holds, and whether it does. */
-async function runs(h: ChatHome, ok: () => boolean): Promise<boolean> {
-  for (let i = 0; i < 40 && !ok(); i++) { await h.run(1); await Bun.sleep(25); }
-  return ok();
-}
+const runs = (h: ChatHome, ok: () => boolean): Promise<boolean> => clockUntil(h, ok, 40, []);
 
 const lines = async (h: ChatHome, place: string) => (await h.said("discord", place)).map((l) => l.replace(/^-# /, ""));
 
@@ -290,7 +287,7 @@ test("[EN32] a person's fallback setup on another engine: while their plan is us
   expect(h.t.engines.calls().at(-1)!.engine).toBe("claude-code");
 }, SLOW);
 
-test("[EN32][EN22] a move to the fallback stands when the harvest after it fails: the waiting message is answered there, and the chat says once that its earlier talk is not saved yet", async () => {
+test("[EN32][EN22] a move to the fallback stands when the harvest after it fails: the waiting message is answered there, and the chat says once that the harvest failed", async () => {
   const h = await chatHome({ preset: OPUS });
   const { id: mara, discord: md } = await h.person("Mara Lind", { discord: "111" });
   setting(h, { presets: [OPUS, KEYED], household: presetId(OPUS), people: { [String(mara)]: { fallback: presetId(KEYED) } } });
@@ -306,7 +303,7 @@ test("[EN32][EN22] a move to the fallback stands when the harvest after it fails
   expect(await runs(h, () => harvester.runs.length === 1)).toBe(true);
   await h.run(5);
   expect((await h.sql`select fallback from chats where id = ${md!.id}`)[0].fallback).toBe(presetId(KEYED));
-  expect((await lines(h, md!.place)).filter((l) => l.includes("is not in your vault yet"))).toEqual(["General's earlier talk is not in your vault yet: saving it failed."]);
+  expect((await lines(h, md!.place)).filter((l) => lineLike("lineHarvestFailedAgain").test(l))).toEqual([line("lineHarvestFailedAgain", { reason: line("harvestWhyNoFinish"), time: "1 Dec 2026 at 03:00" })]);
 }, SLOW);
 
 test("[LG16] at the hold line a person changes the chat's agent setup to a key on its Board page: the change runs on the key, never on the used-up plan, and the waiting message is answered on the key before the reset", async () => {

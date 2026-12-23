@@ -22,7 +22,7 @@ async function waitFile(path: string): Promise<string> {
   return readFileSync(path, "utf8");
 }
 
-test("[PC20][PC21] the Board's Settings page sets the global default and a chat's page, reached from the Chats page, its own choice; a new choice works from the card's next update, also mid-turn, from card to reaction and back", async () => {
+test("[PC20][PC21] the Board's Settings page sets the global default and a chat's page, reached from the Chats page, its own choice; a new choice works from the card's next update, also mid-turn", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   const b = await testBoard(h.t);
@@ -35,34 +35,28 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   expect([general, garden].every(Boolean)).toBe(true);
   // The global default: Full, set on the Settings page.
   expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "full", editPace: "1" })).text).toContain(line("settingsSaved"));
-  // General follows the default; the garden chat has its own choice, Off.
-  expect((await b.get(garden)).text).toContain(`Default (${line("choiceFull")})`);
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "line", detail: "off" })).text).toContain(line("settingsSaved"));
+  // General follows the default; the garden chat has its own, Every step.
+  const follows = (choice: "choiceFull" | "choiceActions") => expect.stringContaining(`<select id="detail" name="detail" class="follows"><optgroup label="${line("chatGroupHousehold")}"><option value="" class="inherit" selected>${line(choice)}</option>`);
+  expect((await b.get(garden)).html).toEqual(follows("choiceFull"));
+  expect((await b.post(`${garden}/progress`, { detail: "trail", afterAnswer: "line" })).text).toContain(line("settingsSaved"));
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "How big?");
-  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
-  const first = (await h.card(m.id))!.id;
-  const reactions = () => h.discord.messages.find((x) => x.id === m.id)!.reactions;
-  // Mid-turn, General's own page picks Reaction only: at the next update the card goes and ⏳ comes.
-  expect((await b.post(`${general}/progress`, { whileWorking: "reaction", afterAnswer: "", detail: "" })).text).toContain(line("settingsSaved"));
-  for (let i = 0; i < 10 && (await h.card(m.id)); i++) await h.run(1, ["turn"]);
-  expect(await h.card(m.id)).toBeNull();
-  expect(h.discord.messages.some((x) => x.id === first)).toBe(false);
-  expect(reactions()).toEqual(["⏳"]);
-  // And back to the card: at the next update ⏳ goes and a card shows again.
-  expect((await b.post(`${general}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain(line("settingsSaved"));
-  expect(await cardUntil(h, m.id, (t) => t.includes("↳"), 10)).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
-  expect(reactions()).toEqual([]);
+  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running a command · \d+s\n-# ↳ du -sh photos$/);
+  // Mid-turn, General's own page picks Every step, and then the default again: each shows at the next update.
+  expect((await b.post(`${general}/progress`, { detail: "trail", afterAnswer: "" })).text).toContain(line("settingsSaved"));
+  expect(await cardUntil(h, m.id, (t) => t.includes("•"))).toMatch(/^-# working · \d+s\n-# • running a command: du -sh photos$/);
+  expect((await b.post(`${general}/progress`, { detail: "", afterAnswer: "" })).text).toContain(line("settingsSaved"));
+  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running a command · \d+s\n-# ↳ du -sh photos$/);
   // Mid-turn, the Settings page goes back to Actions, and Remove after the answer: the next edit shows it, and the
   // answer leaves what is chosen when it lands.
   expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain(line("settingsSaved"));
-  expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running shell command · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running a command · \d+s$/);
   go([{ text: "4 GB." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
   expect((await h.sql`select removed from cards k join messages m on m.id = k.message where m.platform_id = ${m.id}`)[0].removed).toBe(true);
-  // The garden chat's own Off and One line hold there.
+  // The garden chat's own Every step and One line hold there.
   go = driven(h, [{ tool: "Bash", input: { command: "ls" } }]);
   h.discord.person("111", "Mara Lind");
   const own = (await h.sql`select place from chats where name = 'garden'`)[0];
@@ -70,14 +64,14 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   await runUntil(h, g.id, (r) => r.started_at !== null);
   await stepIn(h, g.id);
   await h.run(2, ["turn"]);
-  expect((await h.card(g.id))!.text).toMatch(/^-# working · \d+s$/);
+  expect((await h.card(g.id))!.text).toMatch(/^-# working · \d+s\n-# • running a command: ls$/);
   go([{ text: "Forty." }]);
   await runUntil(h, g.id, (r) => r.delivered_at !== null);
   await h.run(2);
   expect((await h.card(g.id))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   // Back to the default for the garden chat.
-  expect((await b.post(`${garden}/progress`, { whileWorking: "", afterAnswer: "", detail: "" })).text).toContain("Default (Current step)");
-  expect((await h.sql`select while_working, after_answer, detail from chats where name = 'garden'`)[0]).toEqual({ while_working: null, after_answer: null, detail: null });
+  expect((await b.post(`${garden}/progress`, { detail: "", afterAnswer: "" })).html).toEqual(follows("choiceActions"));
+  expect((await h.sql`select after_answer, detail from chats where name = 'garden'`)[0]).toEqual({ after_answer: null, detail: null });
 }, SLOW);
 
 test("[PC24] every choice and every detail level works in every chat, whoever's it is: each person's chat shows what only its own level shows, a vault note of another person named too", async () => {
@@ -91,38 +85,14 @@ test("[PC24] every choice and every detail level works in every chat, whoever's 
   let go = driven(h, [{ tool: "mcp__imprnt__search", input: { open: "people/sam-okafor" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "What did Sam say?").id;
-  expect(await cardUntil(h, m, (t) => t.includes("↳"))).toMatch(/^-# reading vault note people\/sam-okafor · \d+s\n-# ↳ people\/sam-okafor$/);
+  expect(await cardUntil(h, m, (t) => t.includes("vault note"))).toMatch(/^-# reading vault note sam-okafor · \d+s$/);
   go([{ text: "Noted." }]);
   await runUntil(h, m, (r) => r.delivered_at !== null);
   go = driven(h, [{ tool: "mcp__imprnt__search", input: { open: "people/mara-lind" } }, { tool: "Grep", input: { pattern: "garden" } }]);
   const s = String(h.telegram.say(502, 502, "What did Mara say?").message_id);
-  expect(await cardUntil(h, s, (t) => t.includes("garden"))).toMatch(/^working · \d+s\n• reading vault note people\/mara-lind: people\/mara-lind\n• searching files: garden$/);
+  expect(await cardUntil(h, s, (t) => t.includes("garden"))).toMatch(/^working · \d+s\n• reading vault note mara-lind\n• searching files: garden$/);
   go([{ text: "Noted." }]);
   await runUntil(h, s, (r) => r.delivered_at !== null);
-}, SLOW);
-
-test("[PC27] with Reaction only, the card still shows for a wait with a reason and for a stopped turn", async () => {
-  const h = await chatHome();
-  const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
-  setting(h, { whileWorking: "reaction" });
-  // A chat on a machine that is out of touch: its wait has a reason, so its card shows.
-  const attic = await h.chat(1, "discord", "attic-chat");
-  await h.sql`update chats set machine = 'attic' where id = ${attic.id}`;
-  await h.start();
-  const w = h.discord.say(attic.place, "111", "Anyone there?");
-  await h.run(2);
-  expect((await h.card(w.id))!.text).toStartWith("-# waiting · ");
-  expect((await h.card(w.id))!.text).toContain("attic is off or offline");
-  // A stopped turn shows its whole card.
-  driven(h, [{ tool: "Bash", input: { command: "sleep 3600" } }]);
-  const m = h.discord.say(dc!.place, "111", "Long job");
-  await runUntil(h, m.id, (r) => r.started_at !== null);
-  await h.run(2, ["turn"]);
-  expect(await h.card(m.id)).toBeNull();
-  await h.sql`update cards set stop_asked = true where message = (select id from messages where platform_id = ${m.id})`;
-  await runUntil(h, m.id, (r) => r.outcome === "stopped");
-  await h.run(2);
-  expect((await h.card(m.id))!.text).toStartWith("-# **Interrupted.**");
 }, SLOW);
 
 test("[PC29] during quiet hours the card of a person's own message comes through with its answer, and so does the whole card of an undelivered answer", async () => {
@@ -134,7 +104,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
   const go = driven(h, [{ tool: "WebSearch", input: { query: "trains" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "When is the next train?");
-  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# using the web · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# searching the web · \d+s$/);
   go([{ tool: "WebFetch", input: { url: "https://rail.example/times" } }, { text: "At 9:40." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
@@ -150,7 +120,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
   h.discord.onPost = null;
 }, SLOW);
 
-test("[PC30] press Stop on the card of a turn that runs a command for an hour: the command and the turn end, and the card shows the stopped turn; on Telegram too, and on the chat's Board page with Reaction only", async () => {
+test("[PC30] press Stop on the card of a turn that runs a command for an hour: the command and the turn end, and the card shows the stopped turn; on Telegram too, and on the chat's Board page", async () => {
   const h = await chatHome();
   const { discord: dc, telegram: tg } = await h.person("Mara Lind", { discord: "111", telegram: 501 });
   const pid = join(h.t.root, "sleep.pid");
@@ -187,15 +157,13 @@ test("[PC30] press Stop on the card of a turn that runs a command for an hour: t
   for (let i = 0; i < 200 && alive(second); i++) await Bun.sleep(10);
   expect(alive(second)).toBe(false);
   expect(h.telegram.answers.get(q)).toEqual({});
-  // Reaction only has no card while it works: Stop is on the chat's Board page.
-  setting(h, { whileWorking: "reaction" });
+  // Stop is on the chat's Board page too.
   rmIfThere(pid);
   const b = await testBoard(h.t);
   const r = h.discord.say(dc!.place, "111", "Once more");
   await h.run(2, ["turn"]);
   const third = Number(await waitFile(pid));
   await h.run(1, ["turn"]);
-  expect(await h.card(r.id)).toBeNull();
   expect((await b.post(`/chats/${dc!.id}/stop`, {})).text).toContain(line("chatStopSent"));
   await runUntil(h, r.id, (x) => x.outcome === "stopped");
   for (let i = 0; i < 200 && alive(third); i++) await Bun.sleep(10);

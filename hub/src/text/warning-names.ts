@@ -29,7 +29,7 @@ export const WARNING_NAMES = {
   repairVaultBroken: ["vaultTitle", "vaultBrokenValue"],
   rightsWhat: ["botTitle", "botRightsValue"], rightsNotJoined: ["botTitle", "botNotJoinedValue"], rightsAuditWhat: ["botTitle", "botRightsValue"],
   rightsChannelsWhat: ["botTitle", "botRightsValue"], rightsFilesWhat: ["botTitle", "botRightsValue"], rightsFolderHiddenWhat: ["botTitle", "botRightsValue"],
-  rightsFolderRolesWhat: ["botTitle", "botRightsValue"], rightsReactionsWhat: ["botTitle", "botRightsValue"], rightsRolesWhat: ["botTitle", "botRightsValue"],
+  rightsFolderRolesWhat: ["botTitle", "botRightsValue"], rightsRolesWhat: ["botTitle", "botRightsValue"],
   rightsThreadsWhat: ["botTitle", "botRightsValue"],
   secretNotSetWhat: ["secretTitle", "secretNotSetValue"], secretRestoredWhat: ["secretsRestoredTitle", "secretsRestoredValue"],
   secretUnreadableWhat: ["secretOnTitle", "secretUnreadableValue"], secretGoneWhat: ["secretsGoneTitle", "secretsGoneValue"],

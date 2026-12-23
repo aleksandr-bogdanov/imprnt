@@ -191,7 +191,6 @@ export const SCHEMA = [
      model text not null,
      primary key (preset_id, model))`,
   // A chat's own progress choices; null follows the global default on the Board's Settings page (PC20).
-  `alter table chats add column if not exists while_working text`,
   `alter table chats add column if not exists after_answer text`,
   `alter table chats add column if not exists detail text`,
   // A person's late limits and delivery limit, in seconds (MS13 MS07).
@@ -210,7 +209,6 @@ export const SCHEMA = [
      chat bigint not null references chats(id),
      started_at timestamptz,
      events jsonb not null default '[]',
-     reported jsonb not null default '[]',
      last_step_at timestamptz,
      reason jsonb,
      reason_limit text,

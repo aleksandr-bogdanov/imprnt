@@ -176,7 +176,7 @@
       "id": "settings",
       "title": "Backup settings",
       "apply": true,
-      "version": "4137a7e573320da8",
+      "version": "b0970bbe0668843b",
       "inputs": [
         {
           "id": "backupTime",
@@ -405,7 +405,7 @@
         "path": "/backup/settings",
         "fields": {
           "version": [
-            "4137a7e573320da8"
+            "b0970bbe0668843b"
           ]
         },
         "style": "default"
