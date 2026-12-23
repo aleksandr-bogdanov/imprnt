@@ -8,6 +8,8 @@ import { FakeImap, type HostKind } from "./test-imap.ts";
 
 export interface MailHome extends ChatHome {
   deps: MailDeps;
+  /** Starts a host's server, for a mailbox connected later. */
+  host(kind: HostKind, setUp?: (f: FakeImap) => void, name?: string): Promise<FakeImap>;
   /** Starts a host and connects a mailbox at it for a person. */
   connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void): Promise<{ f: FakeImap; box: Mailbox }>;
   /** One look in a mailbox, on a connection of its own. */
@@ -19,14 +21,18 @@ export async function mailHome(): Promise<MailHome> {
   const h = await chatHome();
   const deps: MailDeps = { sql: h.sql, home: h.t.home, clock: h.t.clock, machine: h.t.machine, log: h.t.log };
   const ports: Record<string, number> = {};
+  const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = HOSTS[kind]) => {
+    const f = await FakeImap.start(kind);
+    onDone(async () => f.stop());
+    setUp?.(f);
+    ports[name] = f.at.port;
+    writeFileSync(join(h.t.home.root, FAKE_MAIL), JSON.stringify(ports));
+    return f;
+  };
   return Object.assign(h, {
-    deps,
+    deps, host,
     async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void) {
-      const f = await FakeImap.start(kind);
-      onDone(async () => f.stop());
-      setUp?.(f);
-      ports[HOSTS[kind]] = f.at.port;
-      writeFileSync(join(h.t.home.root, FAKE_MAIL), JSON.stringify(ports));
+      const f = await host(kind, setUp);
       const made = await connectMailbox(deps, person, { host: HOSTS[kind], signIn: f.name, addresses: ["me@example.org"], password: f.password });
       if ("why" in made) throw new Error(made.why);
       return { f, box: (await mailbox(h.sql, made.id))! };

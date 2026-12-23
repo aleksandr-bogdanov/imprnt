@@ -30,6 +30,7 @@ export interface Panes {
   /** Which of the household's keys hold a value, by the key's name, for a setup's readiness and the add form's key list. */ keysSet?: Record<string, Date | null>;
   /** A person's tools with their sign-in state (LG38 LG41). */ tools?: string;
   /** A person's Hub plugins and their switches (PL06). */ plugins?: string;
+  /** A person's mailboxes (ML02). */ mail?: string;
   /** The rules for shared notes, on their own sub-page (SZ07). */ rules?: string;
   /** The machines' cards, join requests and update note (BD50 BD51). */ machines?: string;
   /** Whether a machine waits to join, an update waits, or a machine is not seen: the Machines tab's needs-you marker. */ machinesNeed?: boolean;

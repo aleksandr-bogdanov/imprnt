@@ -12,7 +12,7 @@ import { appLine, backToHousehold, labelFields, planLoginWords, quietData, runsO
 import { LIMITS, type PersonRow, type SettingsView } from "../settings/view.ts";
 import { link, ln, plain, press } from "./kit.ts";
 import type { Form, Input } from "./types.ts";
-import type { PeopleView, PersonAddView, PersonView, PluginItem, ToolLogin } from "./types-accounts.ts";
+import type { MailView, PeopleView, PersonAddView, PersonView, PluginItem, ToolLogin } from "./types-accounts.ts";
 
 // The People tab, a person's page and Add a person as data (EN07 EN08 EN32 BD49 BD60 X26 HV31 CO07 LG30 LG33 LG38 PL06):
 // the same decisions as the pages (`runsOnLine`, `runsOnData`, `quietData`, `toolRowOf`, `pluginsData`), with the same
@@ -201,7 +201,7 @@ function pluginsOf(page: Page, p: PersonRow, chats: PersonChats | undefined, d: 
     add: pluginForm(page, `plugin:${p.id}:new`, ln(page, "pluginNew"), d.version, p.id),
   };
 }
-export interface PersonData { rows: ToolRow[]; https: string | null; chats?: PersonChats; plugins?: PluginsData }
+export interface PersonData { rows: ToolRow[]; mail: MailView; https: string | null; chats?: PersonChats; plugins?: PluginsData }
 
 /** A person's page as data (BD60 EN07 X26 HV31 CO07 LG38 PL06). */
 export function personView(page: Page, v: SettingsView, p: PersonRow, d: PersonData): PersonView {
@@ -209,7 +209,7 @@ export function personView(page: Page, v: SettingsView, p: PersonRow, d: PersonD
     type: "person", ...base(page, `/settings/people/${p.id}`, p.name), complete: true, personId: Number(p.id), name: p.name,
     about: ln(page, "personBlurb", { app: plain(appLine(page, p)) || line("personAppUnknown"), person: p.name }), ...(p.zone_join ? { needs: p.zone_join } : {}),
     rename: { id: `name:${p.id}`, title: ln(page, "personRename"), inputs: [text("name", ln(page, "personNameLabel"), p.name)], submit: press("rename", ln(page, "personRename"), "/people/name", { person: p.id }) },
-    runsOn: runsOnOf(page, v, p), quiet: quietOf(page, p), harvest: harvestOf(page, v, p), councils: councilsOf(page, v, p),
+    runsOn: runsOnOf(page, v, p), quiet: quietOf(page, p), harvest: harvestOf(page, v, p), mail: d.mail, councils: councilsOf(page, v, p),
     tools: toolsOf(page, v, p, d.rows, d.https), plugins: pluginsOf(page, p, d.chats, d.plugins),
   };
 }

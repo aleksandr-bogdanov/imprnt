@@ -1,4 +1,4 @@
-import type { Action, Control, Form, ISO, Link, ProviderUsage, State, ViewBase } from "./types.ts";
+import type { Action, Control, Form, ISO, Item, Link, ProviderUsage, State, ViewBase } from "./types.ts";
 
 // The API's views of Settings' Keys and logins and People tabs, a person's page, Add a person, and a provider's page
 // (BD61 BD62 SE12 SE13 SE15 LG10 LG20 LG30 LG38 EN07 X26 PL06 BD49 BD60): the same rows and presses as those pages,
@@ -115,10 +115,18 @@ export interface PersonView extends ViewBase {
   runsOn: { form: Form; note?: string; only?: string; login: { line: string; link: Link } };
   quiet: { form: Form; hint: string; limits: { title: string; about: string; names: string[] } };
   harvest: Form;
+  /** The person's mailboxes (ML02 ML05 ML07); absent when the store could not be read. */
+  mail?: MailView;
   councils: Form;
   tools: { title: string; about: string; https?: string; logins: ToolLogin[]; entries: { id: string; tool: string; url: string; how: string; line: string; remove: Action }[]; add: Form };
   plugins: { title: string; about: string; over?: string; old?: string; empty?: string; unread?: string; items: PluginItem[]; add?: Form };
 }
+
+/**
+ * A person's mailboxes: each with its last count, its state and where its first read is, with Read mailbox while it may
+ * start; `choose`: the chat that lists the mail and the preset that reads it, saved with Save; `connect`: a new one.
+ */
+export interface MailView { title: string; about: string; empty?: string; boxes: (Item & { password: Form })[]; choose?: Form; connect: Form }
 
 /** Add a person (BD49): the chat app, its account and server, a name and a vault; the bot's invite link once Add gives one. */
 export interface PersonAddView extends ViewBase {

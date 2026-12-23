@@ -40,7 +40,7 @@
       "form": {
         "id": "runs-on:1",
         "title": "Machine",
-        "version": "9e72c5a752bd6705",
+        "version": "4137a7e573320da8",
         "inputs": [
           {
             "id": "preset",
@@ -123,7 +123,7 @@
           "path": "/presets/person",
           "fields": {
             "version": [
-              "9e72c5a752bd6705"
+              "4137a7e573320da8"
             ],
             "person-label-1": [
               "Sam"
@@ -338,6 +338,26 @@
               {
                 "value": "lineBackupWorks",
                 "label": "A backup that works again"
+              },
+              {
+                "value": "mailReport",
+                "label": "A mail's report"
+              },
+              {
+                "value": "mailLines",
+                "label": "The list of new mail"
+              },
+              {
+                "value": "mailFoldersFine",
+                "label": "What a mailbox's first read found"
+              },
+              {
+                "value": "mailNeedsYou",
+                "label": "A mail that needs you soon"
+              },
+              {
+                "value": "mailRefusedLine",
+                "label": "A mailbox whose password was refused"
               }
             ]
           },
@@ -559,7 +579,7 @@
     "harvest": {
       "id": "harvest:1",
       "title": "Harvest",
-      "version": "9e72c5a752bd6705",
+      "version": "4137a7e573320da8",
       "apply": true,
       "inputs": [
         {
@@ -600,7 +620,7 @@
         "path": "/presets/harvest",
         "fields": {
           "version": [
-            "9e72c5a752bd6705"
+            "4137a7e573320da8"
           ],
           "person-label-1": [
             "Sam"
@@ -624,11 +644,140 @@
         "style": "default"
       }
     },
+    "mail": {
+      "title": "Mail",
+      "about": "The Hub reads each new mail, reports it in the chat that has the matter, and moves it to its folder. Connecting, pausing and removing change nothing in the mailbox.",
+      "boxes": [],
+      "empty": "No mailbox is connected.",
+      "connect": {
+        "id": "mail-connect:1",
+        "title": "Connect a mailbox",
+        "inputs": [
+          {
+            "id": "host",
+            "name": "host",
+            "label": "Host",
+            "kind": "choice",
+            "value": [
+              "icloud"
+            ],
+            "choices": [
+              {
+                "value": "icloud",
+                "label": "iCloud"
+              },
+              {
+                "value": "gmail",
+                "label": "Gmail"
+              },
+              {
+                "value": "yandex",
+                "label": "Yandex"
+              },
+              {
+                "value": "other",
+                "label": "Another host"
+              }
+            ]
+          },
+          {
+            "id": "server",
+            "name": "server",
+            "label": "Mail server",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "help": "Its IMAP server, such as imap.example.com. When it does not use the usual port, add a colon and the port.",
+            "when": {
+              "input": "host",
+              "values": [
+                "other"
+              ]
+            }
+          },
+          {
+            "id": "signIn",
+            "name": "signIn",
+            "label": "Sign-in name",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "help": "On iCloud the address that ends in @icloud.com, also when the mailbox has a domain of its own."
+          },
+          {
+            "id": "addresses",
+            "name": "addresses",
+            "label": "Addresses of the mailbox",
+            "kind": "text",
+            "value": [
+              ""
+            ],
+            "help": "Every address its mail comes to, with a comma between them. The first one names the mailbox."
+          },
+          {
+            "id": "password",
+            "name": "password",
+            "label": "App password",
+            "kind": "secret",
+            "value": [
+              ""
+            ],
+            "help": "Made in the account's security settings at the host. It is not the password of the account."
+          },
+          {
+            "id": "chat",
+            "name": "chat",
+            "label": "Chat that lists every mail",
+            "kind": "choice",
+            "value": [
+              "new"
+            ],
+            "help": "It is silent. Mail about a matter another chat handles is reported there.",
+            "choices": [
+              {
+                "value": "new",
+                "label": "A new chat called Mail"
+              },
+              {
+                "value": "6",
+                "label": "Garden plans"
+              },
+              {
+                "value": "8",
+                "label": "Lisbon trip"
+              },
+              {
+                "value": "5",
+                "label": "Recipes"
+              },
+              {
+                "value": "7",
+                "label": "Tax return 2026"
+              }
+            ]
+          }
+        ],
+        "submit": {
+          "id": "connect",
+          "type": "press",
+          "label": "Connect",
+          "path": "/mail/connect",
+          "fields": {
+            "person": [
+              "1"
+            ]
+          },
+          "style": "primary"
+        }
+      }
+    },
     "councils": {
       "id": "councils:1",
       "title": "Councils",
       "about": "Multiple presets answer a question together from different angles",
-      "version": "9e72c5a752bd6705",
+      "version": "4137a7e573320da8",
       "lines": [
         "Available presets: Claude Code opus, Everyday helper (OpenRouter, pay as you go), Codex gpt-5.5. Available machines: pi, mac."
       ],
@@ -676,7 +825,7 @@
         "path": "/presets/councils",
         "fields": {
           "version": [
-            "9e72c5a752bd6705"
+            "4137a7e573320da8"
           ],
           "person-label-1": [
             "Sam"
@@ -745,7 +894,7 @@
             "path": "/presets/tool",
             "fields": {
               "version": [
-                "9e72c5a752bd6705"
+                "4137a7e573320da8"
               ],
               "person-label-1": [
                 "Sam"
@@ -848,7 +997,7 @@
           "path": "/presets/tool",
           "fields": {
             "version": [
-              "9e72c5a752bd6705"
+              "4137a7e573320da8"
             ],
             "person-label-1": [
               "Sam"
@@ -915,7 +1064,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -970,7 +1119,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1025,7 +1174,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1080,7 +1229,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1135,7 +1284,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1190,7 +1339,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1245,7 +1394,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1315,7 +1464,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -1366,7 +1515,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -1421,7 +1570,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1476,7 +1625,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1531,7 +1680,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1586,7 +1735,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1641,7 +1790,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1696,7 +1845,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1766,7 +1915,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -1817,7 +1966,7 @@
               "path": "/plugins/switch",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -1872,7 +2021,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1927,7 +2076,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -1982,7 +2131,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -2037,7 +2186,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -2092,7 +2241,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -2147,7 +2296,7 @@
                   "path": "/plugins/switch",
                   "fields": {
                     "version": [
-                      "9e72c5a752bd6705"
+                      "4137a7e573320da8"
                     ],
                     "person": [
                       "1"
@@ -2217,7 +2366,7 @@
               "path": "/plugins/save",
               "fields": {
                 "version": [
-                  "9e72c5a752bd6705"
+                  "4137a7e573320da8"
                 ],
                 "person": [
                   "1"
@@ -2284,7 +2433,7 @@
           "path": "/plugins/save",
           "fields": {
             "version": [
-              "9e72c5a752bd6705"
+              "4137a7e573320da8"
             ],
             "person": [
               "1"

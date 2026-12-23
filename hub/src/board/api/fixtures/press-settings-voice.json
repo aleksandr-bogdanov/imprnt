@@ -7,7 +7,7 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "4c62616f6c1c8d41",
+    "version": "823daacd021be17f",
     "readOnly": false,
     "groups": [
       {
@@ -15,7 +15,7 @@
         "title": "Default preset",
         "about": "A preset is a named choice of AI: which model, how hard it thinks and how it is paid. A chat can set its own on its page.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "preset",
@@ -50,7 +50,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -76,7 +76,7 @@
         "title": "Between messages",
         "about": "A chat that is kept ready holds its AI in memory, so replies start a few seconds sooner. Being ready does no work and costs nothing by itself. A chat can set its own on its page.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -138,7 +138,7 @@
               "activity"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -149,7 +149,7 @@
         "title": "Notes and harvest",
         "about": "Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note. A chat can set its own on its page.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "harvestMode",
@@ -310,7 +310,7 @@
               "harvest"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -321,7 +321,7 @@
         "title": "Progress in chat",
         "about": "What people see in Discord or Telegram while the AI works on a reply. A chat can set its own on its page.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "whileWorking",
@@ -489,7 +489,7 @@
               "card"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -500,7 +500,7 @@
         "title": "Long chats and old messages",
         "about": "A long chat is compacted: the AI goes on from a short summary, so replies stay quick and cheap. Old messages can move out of the Hub into backups. Discord and Telegram keep every message.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "compaction",
@@ -853,7 +853,7 @@
               "history"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -864,7 +864,7 @@
         "title": "Voice, photos and files",
         "about": "Voice messages become text. An AI that can see photos gets the photo itself; for one that cannot, another preset looks at it and describes it in words. The Hub keeps what it received for as long as you choose.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "recognizer",
@@ -1200,7 +1200,7 @@
               "voice"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -1211,7 +1211,7 @@
         "title": "Receiving and sending",
         "about": "How the Hub picks up messages and files, and what it does when a reply cannot be sent.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "fileWait",
@@ -1481,7 +1481,7 @@
               "reading"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -1492,7 +1492,7 @@
         "title": "Interrupted replies",
         "about": "What happens when a reply is cut off, for example by a restart.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -1558,7 +1558,7 @@
               "cutoff"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -1569,7 +1569,7 @@
         "title": "Chats writing to each other",
         "about": "One chat can ask another for something. These limits stop an exchange that runs on with no person in it.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "hopLimit",
@@ -1655,7 +1655,177 @@
               "between"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
+            ]
+          },
+          "style": "default"
+        }
+      },
+      {
+        "id": "settings:chats:mail",
+        "title": "Mail",
+        "about": "How the Hub looks after the mailboxes people connected.",
+        "apply": true,
+        "version": "823daacd021be17f",
+        "inputs": [
+          {
+            "id": "mailLook",
+            "name": "mailLook",
+            "key": "mailLook",
+            "label": "Look for new mail every",
+            "value": [
+              "5"
+            ],
+            "default": "5",
+            "help": "How often the Hub looks in each mailbox.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "unitOne": "minute",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "1"
+              },
+              {
+                "value": "5"
+              },
+              {
+                "value": "10"
+              },
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              }
+            ],
+            "min": 1,
+            "max": 1440
+          },
+          {
+            "id": "mailInbox",
+            "name": "mailInbox",
+            "key": "mailInbox",
+            "label": "Warn about the inbox after",
+            "value": [
+              "120"
+            ],
+            "default": "120",
+            "help": "How long a mail may stay in the inbox before Status warns.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "unitOne": "minute",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "240"
+              },
+              {
+                "value": "480"
+              },
+              {
+                "value": "1440"
+              }
+            ],
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "mailAway",
+            "name": "mailAway",
+            "key": "mailAway",
+            "label": "Warn when a mailbox is away for",
+            "value": [
+              "60"
+            ],
+            "default": "60",
+            "help": "How long a mailbox may be out of reach before Status warns.",
+            "advanced": true,
+            "kind": "number",
+            "unit": "minutes",
+            "unitOne": "minute",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "15"
+              },
+              {
+                "value": "30"
+              },
+              {
+                "value": "60"
+              },
+              {
+                "value": "120"
+              },
+              {
+                "value": "360"
+              }
+            ],
+            "min": 1,
+            "max": 10080
+          },
+          {
+            "id": "mailText",
+            "name": "mailText",
+            "key": "mailText",
+            "label": "Longest mail text read",
+            "value": [
+              "20000"
+            ],
+            "default": "20000",
+            "help": "How much of 1 mail's text a model gets. The rest is named as cut.",
+            "advanced": true,
+            "fine": true,
+            "kind": "number",
+            "unit": "characters",
+            "unitOne": "character",
+            "suggestions": [
+              {
+                "value": "5000"
+              },
+              {
+                "value": "10000"
+              },
+              {
+                "value": "20000"
+              },
+              {
+                "value": "50000"
+              }
+            ],
+            "min": 1000,
+            "max": 200000
+          }
+        ],
+        "submit": {
+          "id": "save",
+          "type": "press",
+          "label": "Save changes",
+          "path": "/settings",
+          "fields": {
+            "tab": [
+              "chats"
+            ],
+            "group": [
+              "mail"
+            ],
+            "version": [
+              "823daacd021be17f"
             ]
           },
           "style": "default"
@@ -1666,7 +1836,7 @@
         "title": "Workers and councils",
         "about": "A worker is a helper AI that a chat starts for a side task. A council is several AIs that answer the same question and compare their answers.",
         "apply": true,
-        "version": "4c62616f6c1c8d41",
+        "version": "823daacd021be17f",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -1874,7 +2044,7 @@
               "workers"
             ],
             "version": [
-              "4c62616f6c1c8d41"
+              "823daacd021be17f"
             ]
           },
           "style": "default"
