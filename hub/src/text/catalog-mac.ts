@@ -2,7 +2,6 @@
 // Lines.swift (hub/mac/scripts/lines.ts), so the app writes no word of its own (MA10). The Board's lines reach the app
 // already worded, in the API's answers.
 
-import { MAC_DESIGN_LINES } from "./catalog-mac-design.ts";
 import { board, cli, gap, type Entry } from "./entry.ts";
 
 export const MAC_LINES = {
@@ -24,7 +23,7 @@ export const MAC_LINES = {
   macFine: board("All good"),
   macCheckedAt: board("Checked {time}"),
   macChecking: board("Checking"),
-  macHubRunning: board("Hub apps: running"),
+  macHubRunning: board("Hub programs: running"),
   macSettings: board("Settings"),
   macNeedsYouOne: board("1 item needs attention"),
   macNeedsYou: board("{n} items need attention"),
@@ -78,22 +77,22 @@ export const MAC_LINES = {
   macFind: board("Find"),
   macOpenInConsole: board("Open in Console"),
   macNoLogLines: board("No log entries yet."),
-  macPrograms: board("Hub apps"),
-  macStopAsk: board("Stop Hub on this Mac? Hub apps on this Mac will stay stopped until you start them again."),
+  macPrograms: board("Hub programs"),
+  macStopAsk: board("Stop Hub on this Mac? Hub programs on this Mac will stay stopped until you start them again."),
   macNotRunning: board("{program} is not running. Click Start Hub on this Mac first."),
   macServicesFailed: board("The Hub on this Mac did not respond: {reason}"),
   macServicesSilent: board("The Hub on this Mac did not respond within 3 minutes."),
   macOtherBoard: board("Notification ignored: it came from {address}, and the app is now connected to another Board."),
 
-  // The sidebar's rows and groups, the Go menu and App settings (MA09 MA14, page 223's Settings). Status, Chats,
-  // Household settings, Agent presets, People, Machines and Backup are the Board's own names.
-  macActivity: board("Activity"),
+  // The sidebar's rows and groups, the Go menu and This app's page (MA09 MA14, page 223's Settings). Status, Chats,
+  // Household settings, AI presets, People, Machines and Backup are the Board's own names.
+  macActivity: board("Background tasks"),
   macGroupHub: board("Hub"),
   macGroupHousehold: board("Household"),
-  macAccounts: board("Accounts"),
+  macAccounts: board("Sign-ins and keys"),
   macGoMenu: board("Go"),
   macOpenQuickly: board("Open Quickly"),
-  macAppSettings: board("App settings"),
+  macAppSettings: board("This app"),
   macState: board("Status"),
   macMachine: board("Machine"),
   macHubVersion: board("Hub version"),
@@ -273,7 +272,7 @@ export const MAC_LINES = {
   macOpenQuicklyPrompt: board("Jump to a chat, page, or setting"),
   macNoMatch: board("No matches"),
 
-  // Agent presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
+  // AI presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
   macColPays: board("Billing"),
   macColEffort: board("Effort"),
   macColChats: board("Chats"),
@@ -289,8 +288,9 @@ export const MAC_LINES = {
   // Household settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
   macShowAdvanced: board("Show advanced settings"),
   macAdvanced: board("Advanced"),
-  macShowFine: board("Show fine-tuning settings"),
-  macShowFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
+  macShowAllAdvanced: board("Show all advanced settings"),
+  macIncludeFine: board("Include fine-tuning settings"),
+  macIncludeFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
   macResetToDefault: board("Reset to Default"),
 
   // Progress in chat, shown as pictures of the chat: the example its pictures play, the words around them, and the
@@ -314,18 +314,14 @@ export const MAC_LINES = {
   macProgressPause: board("Pause"),
   macProgressNothing: board("Nothing stays in the chat."),
   macProgressEmoji: board("Hourglass emoji"),
-  macProgressOneLine: board("One line"),
-  macProgressEveryStep: board("Every step"),
-  macProgressNoTrace: board("Nothing"),
   // Both choices in one row, a line each: "Current step while working", "One line after the reply".
   macProgressWorkingLine: board("{choice} while working"),
   macProgressAfterLine: board("{choice} after the reply"),
   macProgressExample: board("For example: {shown}"),
   macProgressChange: board("Change..."),
 
-  // The temporary Design Options menu, in debug builds alone: each design under trial by a plain name.
+  // The temporary Design Options menu, never in a release: each design under trial by a plain name.
   macDesignOptions: board("Design Options"),
-  ...MAC_DESIGN_LINES,
   macDesignPreview: board("Two rows and a preview that opens under them"),
   macDesignPopover: board("One row, changed beside a preview in a popover"),
   macDesignWords: board("Two rows with an example in words"),

@@ -13,7 +13,7 @@ struct AppSettingsPage: View {
       GeneralSection()
     }
     .formStyle(.grouped)
-    .navigationTitle(Place.appSettings.title)
+    .navigationTitle(Lines.macAppSettings)
   }
 }
 

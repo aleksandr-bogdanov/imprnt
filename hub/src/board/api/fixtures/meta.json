@@ -20,7 +20,7 @@
     {
       "id": "workers",
       "path": "/workers",
-      "label": "Workers",
+      "label": "Background tasks",
       "native": true
     },
     {
@@ -46,7 +46,7 @@
     {
       "id": "agents",
       "path": "/settings/agents",
-      "label": "Agent presets",
+      "label": "AI presets",
       "native": true
     },
     {
@@ -70,7 +70,7 @@
     {
       "id": "keys",
       "path": "/settings/keys",
-      "label": "Keys and accounts",
+      "label": "Sign-ins and keys",
       "native": true
     },
     {

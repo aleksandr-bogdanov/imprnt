@@ -263,7 +263,7 @@ test("[PC11] Reaction only's ⏳ needs Add Reactions on Discord: the check names
   expect(await app.react(dc!.place, m.id, "⏳", true)).toBe("done");
 }, SLOW);
 
-test("[PC12] after the answer: Keep card keeps it headed done with its last step, One line shrinks it, Remove deletes it once its done line has landed; Reaction only with Keep card gives the one line", async () => {
+test("[PC12] after the reply: One line, the default, Every step and Nothing, each its own choice beside the card or the hourglass while it works; steps under an hourglass's reply come without a sound", async () => {
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   const once = async (text: string) => {
@@ -274,9 +274,12 @@ test("[PC12] after the answer: Keep card keeps it headed done with its last step
     return m.id;
   };
   await h.start();
-  const keep = await once("Kept.");
-  expect((await h.card(keep))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
-  setting(h, { afterAnswer: "line" });
+  const start = await once("As it comes.");
+  expect((await h.card(start))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
+  setting(h, { afterAnswer: "trail" });
+  const every = await once("Every step.");
+  expect((await h.card(every))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running shell command: ls\n-# • writing a reply$/);
+  setting(h, { afterAnswer: "line", detail: "trail" });
   const one = await once("One line.");
   expect((await h.card(one))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
   setting(h, { afterAnswer: "remove" });
@@ -286,9 +289,16 @@ test("[PC12] after the answer: Keep card keeps it headed done with its last step
   expect(h.discord.messages.some((x) => x.id === row.platform_id)).toBe(false);
   // Its done line landed first, then it went.
   expect(h.discord.edits.filter((e) => e.id === row.platform_id).at(-1)!.content).toMatch(/^-# done · /);
-  setting(h, { afterAnswer: "keep", whileWorking: "reaction" });
+  // Discord's flag of a message that makes no sound.
+  const flags = async (message: string) => { const id = (await h.card(message))!.id; return h.discord.messages.find((x) => x.id === id)!.flags; };
+  setting(h, { afterAnswer: "line", whileWorking: "reaction" });
   const react = await once("Reacted.");
   expect((await h.card(react))!.text).toMatch(/^-# done · \d+s · 1 tool call$/);
+  expect(await flags(react)).toBe(0);
+  setting(h, { afterAnswer: "trail", whileWorking: "reaction" });
+  const steps = await once("Reacted, every step.");
+  expect((await h.card(steps))!.text).toMatch(/^-# done · \d+s · 1 tool call\n-# • running shell command: ls\n-# • writing a reply$/);
+  expect(await flags(steps)).toBe(4096);
 }, SLOW);
 
 test("[PC16][PC26] a stopped turn and an undelivered answer show the whole card with a bold lead, whatever the choice; a card is a small grey line on Discord and an italic one on Telegram", async () => {

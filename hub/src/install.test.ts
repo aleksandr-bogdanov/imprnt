@@ -244,7 +244,7 @@ test("[IH07] every setting has a default, which the install shows and a person m
   expect(r.out).toContain(line("installSettingSaved", { setting: line("settingCheckEvery"), value: "15" }));
   expect(r.out).toContain(line("installSettingRefused", { setting: line("settingLogLevel"), reason: `Not saved: ${line("settingLogLevel")}: ${line("badLevel")}` }));
   // The file holds only what the person changed; everything else is its default in code.
-  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String), householdMachine: t.machine });
+  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, afterAnswer: "line", timeZone: expect.any(String), householdMachine: t.machine });
   expect(readSettings(t.home.settings).settings).toMatchObject({ checkEvery: 15, freshCheckAfter: 10, port: 1337, logLevel: "info" });
 }, SLOW);
 

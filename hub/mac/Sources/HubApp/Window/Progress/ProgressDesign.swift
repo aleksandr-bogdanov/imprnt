@@ -12,7 +12,6 @@ enum ProgressDesign: String, DesignChoice {
   case preview, popover, words
 
   static let recommended = preview
-  static let today = preview
   static let area = Lines.macSectionStatusInChat
   static let key = "design.progress"
 
@@ -48,6 +47,7 @@ struct ProgressRow: View {
   /// Whether the row's caption says what the chat would.
   var example = false
   var picked: () -> Void = {}
+  @AppStorage("hubSettings.advanced") private var advanced = false
   @AppStorage("hubSettings.fine") private var fine = false
 
   var body: some View {
@@ -55,7 +55,7 @@ struct ProgressRow: View {
     VStack(alignment: .leading, spacing: example ? 0 : 4) {
       LabeledContent {
         Picker(selection: Binding(get: { follows ? ProgressForm.household : part.answer(form.choices) }, set: { form.pick(part, $0); picked() })) {
-          ForEach(form.offered(part, raw: fine), id: \.self) { Text(verbatim: form.name(part, $0)).tag($0) }
+          ForEach(form.offered(part, raw: advanced && fine), id: \.self) { Text(verbatim: form.name(part, $0)).tag($0) }
           if form.canFollow {
             Divider()
             Text(verbatim: Lines.macUseHouseholdDefault).tag(ProgressForm.household)
@@ -83,7 +83,9 @@ struct ProgressRow: View {
         Text(verbatim: Lines.macProgressExample(shown: ProgressScene(form.choices, on: .discord, at: part.still).lines.joined(separator: "\n")))
           .font(.caption).foregroundStyle(.secondary)
       }
-      if let refused = form.refused(part) { NoticeLine(notice: refused) }
+      if let refused = form.refused(part) {
+        if refused.code == .stale { Stale(now: form.held(part)) { form.again(part) } } else { NoticeLine(notice: refused) }
+      }
     }
   }
 }

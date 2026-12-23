@@ -113,10 +113,8 @@ struct BackupScreen: View {
           Text(verbatim: settings.title)
         }
       }
-      if SidebarDesign.current.holdsSettings(.backup) { SettingsSections(place: .backup) }
     }
     .formStyle(.grouped)
-    .readsSettings(if: SidebarDesign.current.holdsSettings(.backup))
   }
 
   @ViewBuilder private func destination(_ view: BackupView, model: PageModel) -> some View {
@@ -230,7 +228,7 @@ struct MachineCopies: View {
       guard let action = model.drafts.submit(form, only: input) else { return }
       let at = source + "/" + input.name
       Task {
-        await model.press(action, source: at, form: source, input: input.name)
+        await model.press(action, source: at, form: source, inputs: [input.name])
         if let notice = model.said[at], !notice.refused { app.bar.show(notice); model.dismiss(at) }
         else if model.said[at]?.refused == true { model.drafts.discard(input, in: form) }
       }

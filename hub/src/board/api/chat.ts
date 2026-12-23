@@ -6,7 +6,7 @@ import { effectiveSetup } from "../../logins/state.ts";
 import type { Machine } from "../../prerequisites.ts";
 import { CHAT_HARVEST_LIMIT, suggested } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
-import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
+import { afterChoices, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
 import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
@@ -149,7 +149,7 @@ function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
     choices: [...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) })), { value: "", label: ln(page, "buttonHouseholdDefault") }],
   });
   return { id: "progress", title: ln(page, "chatProgressHeading"), about: ln(page, "chatProgressAbout"), apply: true, submit: save(page, `/chats/${c.id}/progress`),
-    inputs: [input("whileWorking", c.while_working, WHILE_WORKING), input("afterAnswer", c.after_answer, AFTER_ANSWER), input("detail", c.detail, DETAILS)] };
+    inputs: [input("whileWorking", c.while_working, WHILE_WORKING), input("afterAnswer", c.after_answer, afterChoices(c.after_answer, s.afterAnswer)), input("detail", c.detail, DETAILS)] };
 }
 
 /** Its setup as it really runs (BD35 BD36 BD37 BD29). */

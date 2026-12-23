@@ -1,5 +1,5 @@
 import { presetId, presetName, seesImages, type Agents } from "../../engines/presets.ts";
-import { compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
+import { afterChoices, compactionText, DEFAULTS, SETTING_KEYS, SETTINGS, valueKind, type SettingKey, type Settings, type WholeBad } from "../../settings/settings.ts";
 import { line, type LineKey } from "../../text/catalog.ts";
 import { imageReader } from "../../voice/images.ts";
 import { esc, t, type Page } from "../html.ts";
@@ -123,6 +123,9 @@ const CHOICE_LINES: Record<string, LineKey> = {
 export const choiceLine = (key: SettingKey, value: string): LineKey | undefined =>
   (key === "whileWorking" || key === "afterAnswer" || key === "detail" ? CHOICE_NAMES : CHOICE_LINES)[value];
 
+/** The values offered for a closed setting whose value is `now`: what stays after the reply names a level only where it is held. */
+export const choicesOffered = (key: SettingKey, choices: readonly string[], now: string): readonly string[] => key === "afterAnswer" ? afterChoices(now) : choices;
+
 /** Settings that are a permission, drawn as a switch that says its state in words. */
 export const SWITCHES = new Set<SettingKey>(["ownPrograms", "stuckWork", "ownMessages", "installSteps", "voiceNotes", "backups", "overMemoryChats", "finishedHelpers", "vaultSync", "oldHistory"]);
 
@@ -207,7 +210,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
   const kind = valueKind(key);
   if (kind.kind === "whole") return { group: false, control: numberInput(page, key, key, value, unitKey(key, kind.bad) ?? null, { min: kind.min, max: kind.max }) };
   if (kind.kind === "choice") {
-    const options: [string, string][] = kind.choices.map((c) => [c, choiceLine(key, c) ? t(page, choiceLine(key, c)!) : esc(c)]);
+    const options: [string, string][] = choicesOffered(key, kind.choices, value).map((c) => [c, choiceLine(key, c) ? t(page, choiceLine(key, c)!) : esc(c)]);
     // A value no choice names, typed and refused or read from the file, stays chosen so a save keeps it (BD46).
     if (value && !kind.choices.includes(value)) options.push([value, esc(value)]);
     // More than four choices, or long ones, read better as a select on a phone.

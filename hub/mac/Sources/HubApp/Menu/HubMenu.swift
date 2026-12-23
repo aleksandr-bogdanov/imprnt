@@ -63,7 +63,7 @@ struct HubMenu: View {
     if let s = app.services, s.hub {
       Divider()
       if s.parts.allSatisfy(\.running) {
-        Text(verbatim: SidebarDesign.current == .today ? Lines.macHubRunning : Lines.macHubProgramsRunning)
+        Text(verbatim: Lines.macHubRunning)
       } else {
         ForEach(s.parts.filter { !$0.running }) { Text(verbatim: $0.line) }
       }

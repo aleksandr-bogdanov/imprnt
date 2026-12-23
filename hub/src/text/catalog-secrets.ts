@@ -28,11 +28,11 @@ export const SECRET_LINES = {
   typeSecretsGone: board("A lost machine held keys or logins"),
   // The warning's two halves on the Board after a whole restore, which read as the one line (SE18).
   secretRestoredWhat: board("{n} items are missing after the restore: {secrets}."),
-  secretRestoredTodo: board("Set them in Settings > Keys and accounts."),
+  secretRestoredTodo: board("Set them in Settings > Sign-ins and keys."),
   secretNotSetWhat: board("{part} needs {secret}, which is not set."),
-  secretNotSetTodo: board("Set it in Settings > Keys and accounts."),
+  secretNotSetTodo: board("Set it in Settings > Sign-ins and keys."),
   secretUnreadableWhat: board("Cannot read {secret} on {machine}: {why}."),
-  secretUnreadableTodo: board("Set it again in Settings > Keys and accounts."),
+  secretUnreadableTodo: board("Set it again in Settings > Sign-ins and keys."),
   // An added machine started after its retire: what it held is ended, and it runs no chats (SE16).
   chatsRetired: cli("This machine is retired: it ended the secrets it held, and runs no chats."),
   chatsRetireUnfinished: cli("This machine is retired, and could not end every secret it held: {why}. It keeps its key, so its next start tries again."),
@@ -104,6 +104,6 @@ export const SECRET_LINES = {
   mcpSecretAbout: board("Posts a Show button for one secret from the Hub's list, which a person presses to see its value in this chat. It never gives you the value, and it sets, lists or removes nothing."),
   mcpSecretShow: board("The secret to show, as the Board's list names it, such as \"the openrouter key\"."),
   mcpSecretPosted: board("A Show button for {secret} is in the chat. The value shows only when a person presses it, and you never get it."),
-  mcpSecretUnknown: board("There is no key or login called {secret}. Settings, Keys and accounts on the Board lists them."),
+  mcpSecretUnknown: board("There is no key or login called {secret}. Settings, Sign-ins and keys on the Board lists them."),
   mcpSecretNoChat: board("Show works only in a chat."),
 } as const;

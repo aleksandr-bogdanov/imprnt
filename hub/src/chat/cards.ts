@@ -259,7 +259,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
     const lines = [head, ...body(card, c.detail, room - head.length, false)];
     return { text: lines.join("\n"), buttons: phase === "working" ? stop : [], state: `${phase}:${card.reason?.key ?? ""}`, final: false };
   }
-  const whole = (text: string) => { const head = heading(text); return [head, ...body(card, c.detail, room - head.length, true)].join("\n"); };
+  const whole = (text: string, detail = c.detail) => { const head = heading(text); return [head, ...body(card, detail, room - head.length, true)].join("\n"); };
   if (phase === "stopped") {
     const cause = card.stop_cause === "archived" ? line("causeArchived") : card.stop_cause?.startsWith("broke") ? line("causeCutOff", { broke: line(card.stop_cause as LineKey) }) : line("causeStopPressed");
     return { lead: line("leadStopped"), text: whole(line("cardStopped", { cause })), buttons: [], state: phase, final: true };
@@ -274,10 +274,9 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const doneLine = tools === 0 ? line("cardDone", { time: doneTime }) : tools === 1 ? line("cardDoneOneCall", { time: doneTime }) : line("cardDoneCalls", { time: doneTime, count: tools });
   // An answer with no real step is the empty-answer line: the card ends with it under done.
   const empty = steps.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
-  // With the answer there, its last action alone says nothing more; a trail or its details stay.
-  const closing = c.detail === "actions" ? doneLine : whole(doneLine);
-  if (c.afterAnswer === "keep" && !reaction) return { text: [closing, ...empty].join("\n"), buttons: [], state: "done", final: true };
-  return { text: [doneLine, ...empty].join("\n"), buttons: [], state: "done", final: true };
+  // What stays has its own level, whatever showed while it worked, an hourglass included (PC12).
+  const left = c.afterAnswer === "line" || c.afterAnswer === "remove" ? doneLine : whole(doneLine, c.afterAnswer);
+  return { text: [left, ...empty].join("\n"), buttons: [], state: "done", final: true };
 }
 
 // ---- The posting side, on the main machine ----
@@ -500,7 +499,9 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_wo
       Object.assign(card, { platform_id: r.id, shown: want, shown_state: view.state });
     };
     if (!card.platform_id) {
-      if (!(await sent(() => app.post(chat.place, view.text, shape), shown, true))) return;
+      // Steps posted anew under the reply, as after an hourglass, come without a sound: the reply has just made one.
+      const steps = view.state === "done" && c.afterAnswer !== "line" && c.afterAnswer !== "remove";
+      if (!(await sent(() => app.post(chat.place, view.text, steps ? { ...shape, silent: true } : shape), shown, true))) return;
     } else if (card.platform_id && !card.removed && want !== card.shown && keep) {
       const routine = card.shown_state === view.state;
       if (routine && card.edited_at && now.getTime() - new Date(card.edited_at).getTime() < s.editPace * 1000) return;

@@ -130,10 +130,10 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   await b.stop();
 }, SLOW);
 
-test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboards and Backup and Settings; Dashboards only with Grafana set up", async () => {
+test("[BD06] the Board has a page for Status, Chats, Background tasks, Watchers, Dashboards and Backup and Settings; Dashboards only with Grafana set up", async () => {
   const { t, b } = await ready();
   const status = await b.get("/");
-  for (const name of ["Status", "Chats", "Workers", "Watchers", "Backup", "Settings"]) expect(status.html).toContain(`>${name}</a>`);
+  for (const name of ["Status", "Chats", line("navWorkers"), "Watchers", "Backup", "Settings"]) expect(status.html).toContain(`>${name}</a>`);
   expect(status.html).not.toContain(">Dashboards</a>");
   expect((await b.get("/dashboards")).status).toBe(404);
   expect((await b.get("/chats")).text).toContain(line("noChats"));
@@ -640,6 +640,6 @@ test("[X16][BD10] settings keep defaults in code, save changes and the household
   }
   expect(SETTING_KEYS.filter((k) => SETTINGS[k].where === "file")).toEqual(["address", "port", "otherNames", "zoneFolder"]);
   await b.post("/settings", { version: versionOf(page.html), checkEvery: "90", timeZone: DEFAULTS().timeZone, logLevel: "info", dashboards: "", freshCheckAfter: "10" });
-  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ port: b.port, checkEvery: 90, timeZone: DEFAULTS().timeZone });
+  expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ port: b.port, checkEvery: 90, afterAnswer: "line", timeZone: DEFAULTS().timeZone });
   await b.stop();
 }, SLOW);

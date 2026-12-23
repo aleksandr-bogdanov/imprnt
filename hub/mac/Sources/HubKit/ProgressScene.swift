@@ -33,7 +33,7 @@ public struct ProgressScene: Hashable, Sendable {
 
   public struct Choices: Hashable, Sendable {
     public var whileWorking, detail, afterAnswer: String
-    public init(whileWorking: String = "card", detail: String = "actions", afterAnswer: String = "keep") {
+    public init(whileWorking: String = "card", detail: String = "actions", afterAnswer: String = "line") {
       self.whileWorking = whileWorking; self.detail = detail; self.afterAnswer = afterAnswer
     }
     public subscript(_ s: Setting) -> String {
@@ -55,9 +55,8 @@ public struct ProgressScene: Hashable, Sendable {
     self.choices = choices; self.platform = platform; self.moment = moment
   }
 
-  /// What stays is a choice of its own, whatever showed while the agent worked: nothing, the done line, or every step.
   public var card: Card? {
-    moment == .after ? Self.said["card/trail/after/" + choices.afterAnswer] : Self.said[[choices.whileWorking, choices.detail, moment.key].joined(separator: "/")]
+    Self.said[([choices.whileWorking, choices.detail, moment.key] + (moment == .after ? [choices.afterAnswer] : [])).joined(separator: "/")]
   }
   /// With an emoji the first line the Hub posts comes once the reply has landed, so it stands under it.
   public var cardBelow: Bool { choices.emoji }
@@ -89,12 +88,13 @@ public enum ProgressPart: CaseIterable, Sendable, Identifiable {
 
   public func answer(_ c: ProgressScene.Choices) -> String { self == .after ? c.afterAnswer : c.emoji ? "reaction" : c.detail }
 
-  /// The answers worth offering, given the levels the Board has: not the time alone, and the engine's raw events only
-  /// where they are asked for. One already chosen is offered whatever it is, so it is seen and kept.
-  public func offered(_ details: [String], now: ProgressScene.Choices, raw: Bool) -> [String] {
+  /// The answers worth offering, given the levels the Board offers for this part. After the reply they are the Board's
+  /// own. While working they are not the time alone, and the engine's raw events only where they are asked for; one
+  /// already chosen is offered whatever it is, so it is seen and kept.
+  public func offered(_ levels: [String], now: ProgressScene.Choices, raw: Bool) -> [String] {
     switch self {
-    case .working: ["reaction"] + details.filter { ($0 != "off" && ($0 != "everything" || raw)) || $0 == answer(now) }
-    case .after: ["remove", "line", "keep"]
+    case .working: ["reaction"] + levels.filter { ($0 != "off" && ($0 != "everything" || raw)) || $0 == answer(now) }
+    case .after: levels
     }
   }
 

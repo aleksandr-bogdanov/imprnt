@@ -479,7 +479,7 @@ ul.setups, ul.people, ul.machines, ul.lines { list-style: none; margin: 0; paddi
 .pr-act { align-items: center; display: flex; gap: 10px; }
 .lnk { background: none; border: 0; color: var(--accent-ink); font-size: 14px; font-weight: 500; min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 
-/* Agent presets: a card each. Its facts are label and control side by side; the household default is one control, the same
+/* AI presets: a card each. Its facts are label and control side by side; the household default is one control, the same
    size and place whether the card is it or offers to become it. */
 ul.setups { display: grid; gap: 16px; margin: 20px 0; }
 .preset-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); display: grid; gap: 14px; min-width: 0; padding: 18px 20px; }

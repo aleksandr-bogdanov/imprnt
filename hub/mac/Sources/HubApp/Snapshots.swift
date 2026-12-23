@@ -180,7 +180,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
-      // Agent presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
+      // AI presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
       shots.append(Shot(name: "presets", place: .presets))
       if case .agents(let agents) = try page("agents"), let add = agents.add {
         shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))
@@ -189,15 +189,16 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.fine": false]))
-      // Tall enough to show every section with its fold open, then the fine-tuning too, and Deepgram picked with no key.
-      let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
-      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
-      // A setting far down the page, one of the fine-tuning, picked in Open Quickly.
-      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.fine": false], setting: "goneAfter"))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
-      shots += structureShots()
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
+      // Tall enough to show every section: as it opens, with every Advanced open, then with the fine-tuning too.
+      shots.append(Shot(name: "hub-settings-whole", place: .hubSettings, height: 2600, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4000, defaults: ["hubSettings.advanced": true, "hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, height: 5200, defaults: ["hubSettings.advanced": true, "hubSettings.fine": true]))
+      // A setting far down the page, one of the fine-tuning, picked in Open Quickly; then an advanced one.
+      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "goneAfter"))
+      shots.append(Shot(name: "hub-settings-picked-advanced", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "stallTime"))
+      // Deepgram picked with no key.
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
       shots += try progressShots(settings: page("settings-chats"), chat: page("chat-own"))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
@@ -218,8 +219,6 @@ import SwiftUI
         let split = await checkSplit()
         // A developer check, so it reports in key=value form rather than in the catalog's words.
         print(split.map { "split=failed " + $0 } ?? "split=ok")
-        let structure = await checkStructures()
-        print(structure.map { "structure=failed " + $0 } ?? "structure=ok")
         let search = if case .search(let found) = try page("chats-search") { await checkSearch(found) } else { String?.some("fixture") }
         print(search.map { "search=failed " + $0 } ?? "search=ok")
         let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
@@ -229,7 +228,7 @@ import SwiftUI
           }
         }
         print(out.path)
-        if split != nil || structure != nil || search != nil { exit(1) }
+        if split != nil || search != nil { exit(1) }
         NSApp.terminate(nil)
       }
     } catch {
@@ -248,7 +247,7 @@ import SwiftUI
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
     // A design under trial is this picture's alone, never the next one's or the app's own.
-    defer { for key in [SidebarDesign.key, ProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
+    defer { for key in [ProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
     if let choices = shot.progress { show(choices, chat: shot.chat) }
     defer { if shot.progress != nil { show(nil, chat: shot.chat) } }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
@@ -274,6 +273,8 @@ import SwiftUI
     if let setting = shot.setting {
       try? await Task.sleep(for: .seconds(0.4))
       app.setting = setting
+      // The whole page may unfold before it scrolls.
+      try? await Task.sleep(for: .seconds(2))
     }
     func take(_ file: URL) {
       guard let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() else { return }
@@ -320,11 +321,11 @@ import SwiftUI
     var shots: [Shot] = []
     func page(_ name: String, _ design: ProgressDesign, _ choices: ProgressScene.Choices, on platform: ProgressScene.Platform = .discord, stage: ProgressStage = .init(), whole: Bool = false, times: [Double] = []) {
       shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: whole ? 3400 : 1000,
-                        defaults: ["hubSettings.fine": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: whole ? nil : "whileWorking", progress: choices, times: times))
+                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: whole ? nil : "whileWorking", progress: choices, times: times))
     }
     func panel(_ name: String, _ design: ProgressDesign, chat: Int, _ choices: ProgressScene.Choices? = nil, stage: ProgressStage = .init()) {
       shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: 1000,
-                        defaults: ["hubSettings.fine": false, ProgressDesign.key: design.rawValue], progress: choices))
+                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, ProgressDesign.key: design.rawValue], progress: choices))
     }
     for d in ProgressDesign.allCases {
       page("\(d.rawValue)-rest", d, usual)
@@ -343,6 +344,11 @@ import SwiftUI
       panel("preview-own-open-" + at, .preview, chat: own.chat, steps, stage: stage)
       shots.append(Shot(name: "progress-popover-open-" + at, view: AnyView(ProgressPopover(form: form, platform: nil).environment(app).environment(\.progressStage, stage)), progress: usual, sheet: true))
     }
+    for words in ["progress", "every step"] {
+      let page = NavigationStack { HubSettingsScreen(query: words) }.environment(app)
+      shots.append(Shot(name: "progress-search-" + words.replacingOccurrences(of: " ", with: "-"), view: AnyView(page), progress: .init(afterAnswer: "trail")))
+    }
+    shots.append(Shot(name: "progress-quickly", view: AnyView(OpenQuickly(query: "progress").environment(app)), sheet: true))
     page("play", .preview, steps, stage: .init(open: true, plays: true), times: play)
     page("words-steps", .words, .init(detail: "trail"))
     // What Reduce Motion has in the player's place.
@@ -355,64 +361,6 @@ import SwiftUI
 }
 
 extension Snapshots {
-  /// The sidebar's structures under trial, then what the recommended ones do together: a fold opened, the fine-tuning
-  /// shown, a search.
-  private static func structureShots() -> [Shot] {
-    var shots: [Shot] = []
-    func shot(_ name: String, _ place: Place, height: CGFloat = 1130, fine: Bool = false, unfolded: Bool = false, sidebar: SidebarDesign = .recommended, setting: String? = nil, view: AnyView? = nil) {
-      let app = AppModel.shared
-      shots.append(Shot(name: "structure-" + name, place: place, view: view ?? AnyView(MainWindow().environment(app).environment(\.foldsOpen, unfolded)), height: height,
-                        defaults: ["hubSettings.fine": fine, SidebarDesign.key: sidebar.rawValue, ProgressDesign.key: ProgressDesign.recommended.rawValue], setting: setting))
-    }
-    for d in SidebarDesign.allCases {
-      for place in d.places where d.holdsSettings(place) { shot("\(d.rawValue)-\(place.rawValue)", place, height: place == .backup ? 1700 : 1130, sidebar: d) }
-    }
-    shot("recommended", .hubSettings, height: 3400)
-    shot("recommended-unfolded", .hubSettings, height: 4300, unfolded: true)
-    shot("recommended-fine", .hubSettings, height: 5600, fine: true, unfolded: true)
-    shot("fold-opened", .hubSettings, setting: "historyHours")
-    shot("photos", .hubSettings, setting: "imageReader")
-    for words in ["retry", "photos"] {
-      shot("search-" + words, .hubSettings, view: AnyView(NavigationStack { SettingsPane(place: .hubSettings, query: words) }.environment(AppModel.shared)))
-    }
-    return shots
-  }
-
-  /// The structures switched in one live window as Design Options switches them: every page of each opens under its
-  /// name there, and the page shown stays the nearest the next one has. What went wrong, or nil.
-  static func checkStructures() async -> String? {
-    let app = AppModel.shared
-    let defaults = UserDefaults.standard
-    let hosting = NSHostingView(rootView: MainWindow().environment(app))
-    hosting.sceneBridgingOptions = [.toolbars, .title]
-    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
-    window.isReleasedWhenClosed = false
-    window.contentView = hosting
-    window.setContentSize(size)
-    window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
-    app.chat = nil
-    app.place = .hubSettings
-    window.orderFrontRegardless()
-    defer { window.close(); defaults.removeObject(forKey: SidebarDesign.key); app.place = .status }
-    func settle() async { try? await Task.sleep(for: .milliseconds(400)) }
-    await settle()
-    for design in SidebarDesign.allCases + [.today] {
-      let before = app.place!
-      defaults.set(design.rawValue, forKey: SidebarDesign.key)
-      await settle()
-      if app.place != design.shown(before) { return "structure=\(design) from=\(before) shown=\(app.place?.rawValue ?? "none")" }
-      for place in design.places {
-        app.go(place)
-        await settle()
-        if app.place != place || window.title != design.title(place) { return "structure=\(design) page=\(place) title=\(window.title)" }
-      }
-      // Left on a page of settings, which the next structure may name or divide otherwise.
-      app.go(design.places.last { $0.path?.hasPrefix("/settings/household") == true } ?? .hubSettings)
-      await settle()
-    }
-    return nil
-  }
-
   /// Chats in one live window: the inspector hidden and shown again and again, and the page left for Status and back.
   /// At the usual width the window keeps its width throughout. At its least width, showing the inspector widens it at
   /// most once, to the least it can be with the inspector, and never again however often it comes back. What went

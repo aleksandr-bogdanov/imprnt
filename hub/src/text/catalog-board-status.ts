@@ -110,7 +110,7 @@ export const BOARD_STATUS_LINES = {
   presetUnusedTitle: board("{preset}"),
   presetUnusedValue: board("unused for {days} days"),
   presetUnusedWhat: board("{preset}: no chat has used it in {days} days."),
-  presetUnusedTodo: board("Nothing to do. Remove it under Agent presets if nobody needs it."),
+  presetUnusedTodo: board("Nothing to do. Remove it under AI presets if nobody needs it."),
   engineOldValue: board("{version}, needs {oldest} or newer"),
   engineUnreadValue: board("version unknown"),
   programTitle: board("{program}"),

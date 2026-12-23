@@ -39,6 +39,8 @@ struct Reveal: Equatable {
   var opened = false
 
   private var gate = ReadGate()
+  /// The last of the page's settings being applied: the next waits for it.
+  private var applying: Task<Void, Never>?
   private var everRead = false
   private unowned let app: AppModel
 
@@ -127,14 +129,14 @@ struct Reveal: Equatable {
   }
 
   /// A person's press: sent once, its control busy until the Board answers, its line shown beside it (MA28). With
-  /// `input`, the press applies that one setting of the form (P3), and only its draft goes once the Board takes it.
-  func press(_ action: Action, source: String, form: String? = nil, input: String? = nil) async {
+  /// `inputs`, the press applies those settings of the form (P3), and only their drafts go once the Board takes it.
+  func press(_ action: Action, source: String, form: String? = nil, inputs: [String] = []) async {
     guard let client = app.client, !pressing.contains(source), app.begin(action, on: client.address) else { return }
     pressing.insert(source)
     said[source] = nil
     if let form { for key in said.keys where key.hasPrefix(form + "/") { said[key] = nil } }
     let revision = form.map { drafts.revision(Self.formID($0)) }
-    let applied = input.map { (name: $0, sent: action.fields[$0]) }
+    let applied = inputs.map { (name: $0, sent: action.fields[$0]) }
     // An answer to a read begun before the press would show the page as it was before it.
     gate.invalidate()
     let pressed = await client.press(action)
@@ -156,7 +158,28 @@ struct Reveal: Equatable {
     await app.look()
   }
 
-  private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil, applied: (name: String, sent: [String]?)? = nil) {
+  /// Applies a setting as the person left it, or the few that one pick changes, as one press. A page's settings share one
+  /// version, so they go one after another, each with the form as the last answer left it. A value the Board already
+  /// holds sends nothing: a stepper moved up and back, or a second change taken with the first.
+  func apply(_ inputs: [Input], in form: BoardForm, source: String, key: String, then: @escaping @MainActor () -> Void) {
+    let before = applying
+    applying = Task {
+      await before?.value
+      let form = view?.form(form.id) ?? form
+      let inputs = inputs.map { input in form.inputs.first { $0.name == input.name } ?? input }
+      let changed = inputs.filter { drafts.changed($0, in: form) }
+      for input in inputs where !changed.contains(input) { drafts.discard(input, in: form) }
+      guard !changed.isEmpty else {
+        said[source] = nil
+        return
+      }
+      guard let action = drafts.submit(form, only: changed) else { return }
+      await press(action, source: source, form: key, inputs: changed.map(\.name))
+      then()
+    }
+  }
+
+  private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil, applied: [(name: String, sent: [String]?)] = []) {
     switch answer {
     case .page(let next):
       outage = nil; refused = nil; readAt = .now
@@ -192,10 +215,10 @@ struct Reveal: Equatable {
     }
   }
 
-  /// A form the Board took: the whole form saved, or the one setting applied.
-  private func took(_ form: String, at revision: Int, applied: (name: String, sent: [String]?)?) {
-    if let applied { drafts.applied(applied.name, in: Self.formID(form), sent: applied.sent) }
-    else { drafts.saved(Self.formID(form), at: revision) }
+  /// A form the Board took: the whole form saved, or the settings applied.
+  private func took(_ form: String, at revision: Int, applied: [(name: String, sent: [String]?)]) {
+    if applied.isEmpty { drafts.saved(Self.formID(form), at: revision) }
+    for (name, sent) in applied { drafts.applied(name, in: Self.formID(form), sent: sent) }
   }
 
   /// A refusal about one field shows under that field; any other line under what sent it.

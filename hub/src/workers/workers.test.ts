@@ -761,7 +761,7 @@ test("[EN25][WK26] workers end on an engine effort refusal and report its cause 
   expect(reports).toHaveLength(3);
   for (const { text } of reports) {
     expect(text).toContain(catalogLine("turnEffort", { effort: "high", model: high.model }));
-    expect(text).toContain("Change the preset's effort, under Settings, Agent presets.");
+    expect(text).toContain("Change the preset's effort, under Settings, AI presets.");
     expect(text).not.toMatch(lineLike("effortRepair"));
   }
   expect((await h.sql`select text from messages`).map((m: { text: string }) => m.text).join("\n")).not.toContain("interrupted");

@@ -7,6 +7,7 @@ import SwiftUI
 
 /// How long or how much: the usual values in words, the value held now among them, and Custom.
 struct AmountRow<Label: View>: View {
+  @Environment(AppModel.self) private var app
   let title: String
   let offers: [Choice]
   let worded: (String) -> String
@@ -44,6 +45,7 @@ struct AmountRow<Label: View>: View {
         if custom { Text(verbatim: Lines.macCustom) } else if let follow, value.wrappedValue.isEmpty { Text(verbatim: worded(follow)).foregroundStyle(.secondary) } else { Text(verbatim: worded(value.wrappedValue)) }
       }
       .labelsHidden()
+      .disabled(!app.confirmed)
     } label: {
       label()
     }
@@ -64,6 +66,7 @@ struct AmountRow<Label: View>: View {
 
 /// One of a few ways, each with at most one amount of its own, on a line under the menu (CH49).
 struct ModesRow<Label: View>: View {
+  @Environment(AppModel.self) private var app
   let input: Input
   /// The stored value, a way and its number; setting it applies it.
   let value: Binding<String>
@@ -84,6 +87,7 @@ struct ModesRow<Label: View>: View {
         Text(verbatim: input.label)
       }
       .labelsHidden()
+      .disabled(!app.confirmed)
     } label: {
       label()
     }

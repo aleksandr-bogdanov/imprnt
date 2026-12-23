@@ -3,7 +3,7 @@
   "page": {
     "type": "keys",
     "path": "/settings/keys",
-    "title": "Keys and accounts",
+    "title": "Sign-ins and keys",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "groups": [
@@ -256,9 +256,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-23T19:16:36.428Z",
+        "setAt": "2026-12-23T20:57:54.200Z",
         "setBy": "install",
-        "setLine": "Set 23 Dec 2026 at 20:16 by setup",
+        "setLine": "Set 23 Dec 2026 at 21:57 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -289,9 +289,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-23T19:16:37.418Z",
+        "setAt": "2026-12-23T20:57:55.161Z",
         "setBy": "install",
-        "setLine": "Set 23 Dec 2026 at 20:16 by setup",
+        "setLine": "Set 23 Dec 2026 at 21:57 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -490,7 +490,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "8871444ae89bbb7d"
+                "9e72c5a752bd6705"
               ],
               "person-label-1": [
                 "Sam"
@@ -533,7 +533,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "8871444ae89bbb7d"
+                "9e72c5a752bd6705"
               ],
               "person-label-1": [
                 "Sam"
@@ -631,7 +631,7 @@
           "path": "/presets/login",
           "fields": {
             "version": [
-              "8871444ae89bbb7d"
+              "9e72c5a752bd6705"
             ],
             "person-label-1": [
               "Sam"

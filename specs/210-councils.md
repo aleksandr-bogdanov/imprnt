@@ -57,7 +57,7 @@ flowchart TD
 - **The Hub** owns councils: it makes the seats, runs them as workers, and shows the status message. No engine's own council or helper runs (see [`EN`](207-engines-and-presets.md)).
 - **In a chat:** the person asks in plain words, in any language. The chat's model reads the request. There is **no fixed phrase and no command**.
 - **MCP:** the Hub's tool `hub_council`, with `start`, `continue`, `inspect` and `stop`. The chat's model uses it, never a person.
-- **Board:** the Settings page sets each person's **Default council** and **Named councils**. A council on the Workers page has a **Stop** button (`CO38`).
+- **Board:** the Settings page sets each person's **Default council** and **Named councils**. A council on the Background tasks page has a **Stop** button (`CO38`).
 - **CLI:** none.
 
 ## How does a council start?
@@ -118,7 +118,7 @@ flowchart TD
 - **When** the person asks a follow-up **while the seats are kept** (`CO32`), it goes to **the same seats**, in their same conversations, and a new checkpoint period starts. ✅ `CO31`
 - **When** a follow-up comes after the seats were removed (`CO32`), the chat says the **seats expired** and offers a **fresh council** that starts from the saved question and answers. The person's yes starts it ([`X10`](000-everywhere.md)). ✅ `CO40`
 - Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Delete finished workers' files** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
-- The person **never starts, stops or removes a seat**. Seats never show among chats or warnings on the Board. Where they show on the Workers page is [`WK15`](209-workers.md). ⚠️ `CO36`
+- The person **never starts, stops or removes a seat**. Seats never show among chats or warnings on the Board. Where they show on the Background tasks page is [`WK15`](209-workers.md). ⚠️ `CO36`
 
 ## What do people see?
 
@@ -169,7 +169,7 @@ The build turns each of these into an automated test.
 - Let a chat propose a council by itself and press **Approve**: the council starts. Let it propose another and press **Withdraw**: that one never starts.
 - Ask without naming seats: the seats on the status message use your own default setup.
 - Ask for a debate, then keep chatting: the chat answers you while the status message changes.
-- Start a council, then archive its chat. The seats stop, and the Workers page shows them stopped.
+- Start a council, then archive its chat. The seats stop, and the Background tasks page shows them stopped.
 - Start a council, put the chat's machine to sleep, and press **Stop** on the council on the Board. The seats stop, and the chat has a line that says the council was stopped on the Board.
 - Let every seat answer, then end the chat's turn without an answer. Press **Finish with saved replies**: the one answer appears in the chat, and no seat ran again.
 - Ask a follow-up 25 hours after a council completed. The chat says the seats expired and offers a fresh council. Say yes: it starts with the saved question and answers.

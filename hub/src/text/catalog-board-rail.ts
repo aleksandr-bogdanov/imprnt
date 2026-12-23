@@ -5,8 +5,8 @@ import { board } from "./entry.ts";
 
 export const BOARD_RAIL_LINES = {
   // The tabs, their blurbs and the rail.
-  tabAgents: board("Agent presets"),
-  tabKeys: board("Keys and accounts"),
+  tabAgents: board("AI presets"),
+  tabKeys: board("Sign-ins and keys"),
   tabHousehold: board("Household settings"),
   tabAgentsAbout: board("A preset pairs a model, engine, effort and billing. Every chat runs on one"),
   tabPeopleAbout: board("Household members and the default preset for their new chats"),

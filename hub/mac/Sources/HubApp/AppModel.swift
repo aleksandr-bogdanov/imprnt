@@ -260,8 +260,9 @@ struct Waiting: Identifiable {
   }
 
   /// Puts a Board's answers and this Mac's programs in place with nothing behind them, for pictures of the views: with
-  /// no client nothing reads or presses, and this Mac's Hub program is never run.
-  func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?) {
+  /// no client nothing reads or presses, and this Mac's Hub program is never run. A test gives a client of its own.
+  func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?, client: BoardClient? = nil) {
+    self.client = client
     self.address = address; self.meta = meta; self.summary = summary; summaryAt = .now
     self.services = services
     staged = true
@@ -304,13 +305,12 @@ struct Waiting: Identifiable {
   func native(_ path: String) -> Bool { Place(board: path)?.native == true }
 
   /// Picks a page in the window; its first read is an opening. Chats keeps the chat selected, as Mail keeps a message.
-  func go(_ picked: Place) {
-    let place = SidebarDesign.current.shown(picked)
+  func go(_ place: Place) {
     self.place = place
     if place.native { for path in place.paths { page(path).opened = true } }
   }
 
-  /// App settings in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
+  /// This app in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
   /// is set first, so a window opened from nothing starts there.
   func openSettings() {
     go(.appSettings)

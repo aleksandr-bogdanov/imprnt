@@ -21,7 +21,7 @@ struct HubProgramsPage: View {
     .safeAreaInset(edge: .top, spacing: 0) {
       if let said = app.servicesSaid { NoticeLine(notice: Notice(code: .invalid, said: said, stays: true)).padding(8) }
     }
-    .navigationTitle(Place.programs.title)
+    .navigationTitle(Lines.macPrograms)
     // Which Hub this Mac runs, as the window says it: main or added, or none.
     .navigationSubtitle(s?.kindLine ?? "")
     .toolbar {
@@ -37,7 +37,7 @@ struct HubProgramsPage: View {
         }
       }
     }
-    .confirmationDialog(SidebarDesign.current == .today ? Lines.macStopAsk : Lines.macStopProgramsAsk, isPresented: $askingStop) {
+    .confirmationDialog(Lines.macStopAsk, isPresented: $askingStop) {
       Button(role: .destructive) { Task { await app.change(.stop) } } label: { Text(verbatim: Lines.macStopHub) }
       Button(role: .cancel) {} label: { Text(verbatim: Lines.macCancel) }
     }

@@ -106,8 +106,7 @@ import Testing
   }
 
   @Test func pagesComeInTheirGroupsAndBoardPathsFindTheirPage() {
-    #expect(SidebarDesign.today.groups.map(\.id) == ["daily", "household", "thisMac"])
-    #expect(SidebarDesign.today.places == [.status, .chats, .activity, .hubSettings, .presets, .people, .machines, .accounts, .backup, .programs, .appSettings])
+    #expect(Place.allCases.map(\.group) == [.daily, .daily, .daily, .household, .household, .household, .household, .household, .household, .thisMac, .thisMac])
     #expect(Place(board: "/") == .status)
     #expect(Place(board: "/chats?filter=x") == .chats)
     #expect(Place(board: "/chats/7#m12") == .chats)
@@ -115,23 +114,6 @@ import Testing
     #expect(Place(board: "/workers/3") == .activity && Place(board: "/settings/machines#machine-pi") == .machines)
     #expect(Place(board: "/dashboards") == nil)
     #expect(Place(board: "/settings/household") == .hubSettings && Place(board: "/settings/chats") == .hubSettings && Place(board: "/settings/agents") == .presets)
-    #expect(SidebarDesign.today.places.compactMap(\.digit).sorted() == ["1", "2", "3", "4", "5", "6", "7"])
-  }
-
-  @Test func everyStructureHasEachPageOnceAndAPlaceForEverySetting() throws {
-    var groups: [(String, String)] = []
-    for tab in ["settings-chats", "settings-household"] {
-      guard case .settings(let v) = try Fixtures.page(tab) else { Issue.record(); return }
-      groups += v.groups.flatMap { g in g.inputs.map { (g.id, $0.key ?? $0.name) } }
-    }
-    for design in SidebarDesign.allCases {
-      #expect(Set(design.places).count == design.places.count)
-      #expect(Place.allCases.allSatisfy { design.places.contains(design.shown($0)) })
-      for (group, key) in groups {
-        let page = design.page(group: group, key: key)
-        #expect(design.places.contains(page) && design.holdsSettings(page))
-        #expect(groups.contains { $0.0 == design.section(group: group, key: key) })
-      }
-    }
+    #expect(Place.allCases.compactMap(\.digit) == ["1", "2", "3", "4", "5", "6", "7"])
   }
 }

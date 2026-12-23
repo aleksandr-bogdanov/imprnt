@@ -9,12 +9,6 @@ import SwiftUI
   @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
   @State private var app = AppModel.shared
 
-  init() {
-    #if DESIGN_OPTIONS
-    DesignOptions.startRecommended()
-    #endif
-  }
-
   var body: some Scene {
     Window(Lines.macHubControl, id: "main") {
       MainWindow()
@@ -107,7 +101,6 @@ struct HubCommands: Commands {
   @FocusedValue(\.hubChatsSort) private var chatsSort
   @FocusedValue(\.hubFilter) private var filter
   @Environment(\.openWindow) private var openWindow
-  @AppStorage(SidebarDesign.key) private var design = SidebarDesign.today
 
   var body: some Commands {
     CommandGroup(replacing: .appSettings) {
@@ -151,9 +144,9 @@ struct HubCommands: Commands {
     }
 
     CommandMenu(Lines.macGoMenu) {
-      ForEach(design.places) { place in
-        Button(design.title(place)) { app.go(place); app.showWindow() }
-          .keyboardShortcut(design.digit(place).map { KeyboardShortcut(KeyEquivalent($0)) })
+      ForEach(Place.allCases) { place in
+        Button(place.title) { app.go(place); app.showWindow() }
+          .keyboardShortcut(place.shortcut)
       }
       Divider()
       Button(Lines.macOpenQuickly) { app.quickly = true; app.showWindow() }

@@ -2,153 +2,81 @@ import HubKit
 import SwiftUI
 
 // Household settings (MA24 BD68 BD74): the Board's Chats and Household tabs as one grouped form, a section per group under its
-// introduction, each holding what a person changes and then its Advanced fold. One stock toggle at the very bottom, Show
-// Fine-Tuning Settings, kept for this Mac, adds the Hub's own timers and limits to the folds, after the advanced rows.
-// Search looks through every row, by name, help and value, and opens the fold that holds a match; Open Quickly opens the
-// fold of the row it picks, and turns the toggle on for one of those. Each setting applies as it is changed, its group
+// introduction, each holding what a person changes and then its Advanced fold. Two switches at the very top, kept for this
+// Mac: Show All Advanced Settings opens every fold at once, and Include Fine-Tuning Settings, which works only with it, adds
+// the Hub's own timers and limits to the folds, after the advanced rows. Search looks through every row, by name, help and
+// value, and opens the fold that holds a match; Open Quickly opens the fold of the row it picks, and turns on the switches
+// that row needs. Each setting applies as it is changed, its group
 // saved with its tab and the settings version (P3); the tabs share that version, so a save on one reads the other again.
+// Progress in chat shows its three settings as its two questions (ProgressRows), the rest of its rows as any section.
 // The Charts section carries Grafana's warnings from Status, with their presses, Install among them while Docker is
 // missing: Status is their home, read again here, never opened (BD65).
-//
-// The household's settings can also stand divided over several pages (SidebarDesign), so the sections are a view of
-// their own that any grouped form holds: SettingsPane is a form of them alone, SettingsSections goes inside another.
 
 struct HubSettingsScreen: View {
   @Environment(AppModel.self) private var app
-  var place = Place.hubSettings
-  @State private var query = ""
-
-  var body: some View {
-    let status = app.page(Place.status.path!)
-    let readOnly = app.settingsTabs.first { $0.view.readOnly }?.view.readOnlyLine
-    SettingsPane(place: place, query: query)
-      .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: app.page(Place.settingsTabs[0])) }
-      .modifier(AskFirst(model: status))
-      .readsAgain(status)
-      .searchable(text: $query)
-      .navigationTitle(place.title)
-      .navigationSubtitle(readOnly ?? "")
-  }
-}
-
-/// A Board settings tab as read, with the page its changes are sent through.
-struct SettingsTab {
-  let model: PageModel
-  let view: SettingsTabView
-}
-
-extension AppModel {
-  /// The household's settings, as far as they are read.
-  var settingsTabs: [SettingsTab] {
-    Place.settingsTabs.compactMap { path in
-      let model = page(path)
-      return if case .settings(let v)? = model.view { SettingsTab(model: model, view: v) } else { nil }
-    }
-  }
-}
-
-/// The settings of one page as a form of their own.
-struct SettingsPane: View {
-  @Environment(AppModel.self) private var app
-  let place: Place
-  var query = ""
-
-  var body: some View {
-    Group {
-      if app.settingsTabs.isEmpty {
-        PageContent(model: app.page(Place.settingsTabs[0]))
-      } else {
-        Form { SettingsSections(place: place, query: query) }
-          .formStyle(.grouped)
-      }
-    }
-    .readsSettings()
-  }
-}
-
-extension View {
-  /// Under a page's table, the settings that stand on that page in the structure in use, as Hub programs has its log.
-  @ViewBuilder func settingsBelow(_ place: Place) -> some View {
-    if SidebarDesign.current.holdsSettings(place) {
-      VSplitView {
-        frame(minHeight: 120, idealHeight: 200, maxHeight: 300)
-        SettingsPane(place: place).frame(minHeight: 200)
-      }
-    } else {
-      self
-    }
-  }
-
-  /// A page with settings on it: both tabs read while it is shown, and the section of the setting picked in Open Quickly scrolled
-  /// to.
-  @ViewBuilder func readsSettings(if holds: Bool = true) -> some View {
-    if holds { modifier(ReadsSettings()) } else { self }
-  }
-}
-
-private struct ReadsSettings: ViewModifier {
-  @Environment(AppModel.self) private var app
+  @AppStorage("hubSettings.advanced") private var advanced = false
   @AppStorage("hubSettings.fine") private var fine = false
+  @State private var query: String
 
-  func body(content: Content) -> some View {
+  init(query: String = "") { _query = State(initialValue: query) }
+
+  var body: some View {
     let models = Place.settingsTabs.map { app.page($0) }
-    let tabs = app.settingsTabs
-    ScrollViewReader { proxy in
-      content
-        // The setting picked, once its tab is read: one of the fine-tuning turns the toggle on first, and its section
-        // opens its fold.
-        .onChange(of: app.setting.flatMap { key in tabs.contains { $0.view.groups.contains { $0.inputs.contains { $0.settingKey == key } } } ? key : nil }, initial: true) { _, key in
-          guard let key else { return }
-          if tabs.contains(where: { $0.view.groups.contains { $0.inputs.contains { $0.settingKey == key && $0.fine } } }) { fine = true }
-          let group = tabs.lazy.flatMap(\.view.groups).first { $0.inputs.contains { $0.settingKey == key } }?.id ?? ""
-          Task { @MainActor in
-            // The rows just shown are laid out first. A form scrolls to a section's heading, never to a row by its id.
-            try? await Task.sleep(for: .milliseconds(150))
-            withAnimation { proxy.scrollTo("section-" + SidebarDesign.current.section(group: group, key: key), anchor: .top) }
-            app.setting = nil
-          }
-        }
+    let status = app.page(Place.status.path!)
+    let tabs = models.compactMap { m -> (PageModel, SettingsTabView)? in if case .settings(let v)? = m.view { (m, v) } else { nil } }
+    let readOnly = tabs.first { $0.1.readOnly }?.1.readOnlyLine
+    Group {
+      if tabs.isEmpty {
+        PageContent(model: models[0])
+      } else {
+        SettingsForm(tabs: tabs, status: status, advanced: $advanced, fine: $fine, query: query)
+      }
     }
+    .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: models[0]) }
     .modifier(AskFirst(model: models[0]))
     .modifier(AskFirst(model: models[1]))
+    .modifier(AskFirst(model: status))
     .readsAgain(models[0])
     .readsAgain(models[1])
+    .readsAgain(status)
+    .searchable(text: $query)
+    .navigationTitle(Place.hubSettings.title)
+    .navigationSubtitle(readOnly ?? "")
+    // A setting picked in Open Quickly, once the tabs are read: one of the fine-tuning needs both switches, and one in a
+    // section of advanced settings alone the first.
+    .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
+      guard let key = app.setting else { return }
+      guard let group = tabs.flatMap(\.1.groups).first(where: { $0.inputs.contains { $0.key == key } }) else { return }
+      if group.inputs.contains(where: { $0.key == key && $0.fine }) { advanced = true; fine = true }
+      if group.inputs.allSatisfy({ $0.advanced || $0.fine }) { advanced = true }
+    }
     // Both tabs share one settings version: a save on one leaves the other read with the old one, so it is read
     // again and the next change there is not refused as stale.
-    .onChange(of: tabs.map(\.view.version)) { old, new in
+    .onChange(of: tabs.map(\.1.version)) { old, new in
       guard old.count == new.count, Set(new).count > 1 else { return }
-      for (i, tab) in tabs.enumerated() where old[i] == new[i] { Task { await tab.model.read(again: true) } }
+      for (i, (model, _)) in tabs.enumerated() where old[i] == new[i] { Task { await model.read(again: true) } }
     }
   }
 }
 
-extension Input {
-  /// What a setting is found by: its key, or its name for the household's preset, which has none.
-  var settingKey: String { key ?? name }
-}
-
-/// A page's settings as sections of the form they stand in.
-struct SettingsSections: View {
+private struct SettingsForm: View {
   @Environment(AppModel.self) private var app
-  let place: Place
-  var query = ""
-  @AppStorage("hubSettings.fine") private var fine = false
-  @Environment(\.foldsOpen) private var foldsOpen
-  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.recommended
-  /// The sections whose Advanced is unfolded.
-  @State private var open: Set<String> = []
-
-  /// Progress in chat in the design under trial; while a search filters rows, its rows are plain.
-  private func pictured(_ part: Part) -> ProgressForm? {
-    guard query.isEmpty, part.id == "settings:chats:card", let row = part.basic.first else { return nil }
-    return ProgressForm(app: app, model: row.model, form: row.form, readOnly: row.readOnly)
-  }
+  let tabs: [(PageModel, SettingsTabView)]
+  let status: PageModel
+  @Binding var advanced: Bool
+  @Binding var fine: Bool
+  let query: String
+  @AppStorage(ProgressDesign.key) private var progressDesign = ProgressDesign.recommended
+  /// The sections whose Advanced a person set the other way than the switch at the top: all start as it says.
+  @State private var turned: Set<String> = []
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
-    let words = query.split(separator: " ").map(String.init)
     let text = [input.label, input.help ?? "", input.value.map(input.worded).joined(separator: " "), input.unit ?? ""].joined(separator: " ")
-    return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
+    return found(query, in: text)
+  }
+  static func found(_ query: String, in text: String) -> Bool {
+    query.split(separator: " ").allSatisfy { text.localizedCaseInsensitiveContains($0) }
   }
 
   /// A row of the page: a setting with the group and tab it saves with. The whole group goes with each apply, so a
@@ -158,72 +86,109 @@ struct SettingsSections: View {
     let form: BoardForm
     let input: Input
     let readOnly: Bool
-    var id: String { input.settingKey }
+    var id: String { input.key ?? input.name }
   }
 
-  /// A section: a group, with its rows, its advanced ones and those of the fine-tuning.
+  /// A section: a group, with the rows shown now and those in its fold.
   struct Part: Identifiable {
     let id: String
     let title: String
     let about: String?
-    var basic: [Row] = []
-    var tuning: [Row] = []
-    var fine: [Row] = []
-    var grafana: Bool { id == "settings:household:dashboards" }
+    let rows: [Row]
+    let folded: [Row]
+    let grafana: Bool
+    /// Progress in chat, in the section that holds it, with those of its two rows a search keeps.
+    var progress: ProgressForm?
+    var questions: [ProgressPart] = []
+
+    func holds(_ key: String) -> Bool {
+      (rows + folded).contains { $0.id == key } || questions.contains { $0.settings.contains { $0.rawValue == key } }
+    }
   }
 
   /// Whether Status holds a warning about Grafana, which its section shows even with no row shown.
   private var grafanaWarns: Bool {
-    guard case .status(let s)? = app.page(Place.status.path!).view else { return false }
+    guard case .status(let s)? = status.view else { return false }
     return ((s.warnings?.act ?? []) + (s.warnings?.info ?? [])).contains { $0.kind.hasPrefix("grafana") }
   }
 
-  /// The page's sections in the Board's order, every setting that stands here in its own.
   private var parts: [Part] {
-    let design = SidebarDesign.current
-    let groups = app.settingsTabs.flatMap { tab in tab.view.groups.map { (tab, $0) } }
-    var parts = groups.map { Part(id: $0.1.id, title: $0.1.title, about: $0.1.about) }
-    for (tab, group) in groups {
-      for input in group.inputs where design.page(group: group.id, key: input.settingKey) == place && (query.isEmpty || Self.matches(input, query)) {
-        // A setting that does nothing under the values its section has now is not asked.
-        guard group.asks(input, now: { tab.model.drafts.value($0, in: group) }) else { continue }
-        let row = Row(model: tab.model, form: group, input: input, readOnly: tab.view.readOnly)
-        guard let i = parts.firstIndex(where: { $0.id == design.section(group: group.id, key: row.id) }) else { continue }
-        if input.fine { parts[i].fine.append(row) } else if input.advanced { parts[i].tuning.append(row) } else { parts[i].basic.append(row) }
+    tabs.flatMap { model, view in
+      view.groups.map { group in
+        let asked = group.inputs.filter { ProgressScene.Setting(rawValue: $0.name) != nil }
+        let progress = asked.isEmpty ? nil : ProgressForm(app: app, model: model, form: group, readOnly: view.readOnly)
+        let rows = group.inputs.filter { !asked.contains($0) }
+          .filter { group.asks($0) { model.drafts.value($0, in: group) } }
+          .filter { query.isEmpty ? (advanced && fine) || !$0.fine : Self.matches($0, query) }
+          .map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
+        return Part(id: group.id, title: group.title, about: group.about, rows: rows.filter { !$0.input.advanced && !$0.input.fine },
+                    folded: rows.filter { $0.input.advanced && !$0.input.fine } + rows.filter(\.input.fine), grafana: group.id == "settings:household:dashboards",
+                    progress: progress, questions: progress.map { p in ProgressPart.allCases.filter { p.matches($0) { Self.found(query, in: $0) } } } ?? [])
       }
     }
-    return parts.filter { !$0.basic.isEmpty || !$0.tuning.isEmpty || !$0.fine.isEmpty || ($0.grafana && query.isEmpty && grafanaWarns && design.page(group: $0.id, key: "") == place) }
+    // A section of advanced rows alone is not worth its heading while they are folded: it shows with the first switch.
+    .filter { !$0.rows.isEmpty || !$0.questions.isEmpty || (!$0.folded.isEmpty && (advanced || !query.isEmpty)) || ($0.grafana && query.isEmpty && grafanaWarns) }
   }
 
   var body: some View {
-    let all = parts
-    let searching = !query.isEmpty
-    ForEach(all) { part in
-      let folded = part.tuning + (fine || searching ? part.fine : [])
-      let pictures = pictured(part)
-      if !part.basic.isEmpty || !folded.isEmpty || (part.grafana && !searching && grafanaWarns) {
-        Section {
-          if let pictures { ProgressRows(design: progress, form: pictures) }
-          rows(part.basic.filter { pictures == nil || ProgressScene.Setting(rawValue: $0.id) == nil })
-          if !folded.isEmpty { fold(part, folded) }
-          if part.grafana { Grafana(status: app.page(Place.status.path!)) }
-        } header: {
-          SectionHead(title: part.title, about: intro(part)).id("section-" + part.id)
+    let parts = parts
+    ScrollViewReader { proxy in
+      Form {
+        if query.isEmpty {
+          Section {
+            Toggle(isOn: Binding(get: { advanced }, set: { advanced = $0; turned = [] })) { Text(verbatim: Lines.macShowAllAdvanced) }
+            Toggle(isOn: $fine) {
+              Text(verbatim: Lines.macIncludeFine)
+              Text(verbatim: Lines.macIncludeFineAbout)
+            }
+            .disabled(!advanced)
+          }
         }
-      }
-    }
-    if !searching {
-      rest
-      if all.contains(where: { !$0.fine.isEmpty }) {
-        Section {
-          Toggle(isOn: $fine) {
-            Text(verbatim: Lines.macShowFine)
-            Text(verbatim: Lines.macShowFineAbout)
+        ForEach(parts) { part in
+          Section {
+            if let progress = part.progress {
+              if query.isEmpty { ProgressRows(design: progressDesign, form: progress) }
+              else { ForEach(part.questions) { ProgressRow(form: progress, part: $0) } }
+            }
+            rows(part.rows)
+            if !part.folded.isEmpty { fold(part) }
+            if part.grafana { Grafana(status: status) }
+          } header: {
+            SectionHead(title: part.title, about: part.about).id("section-" + part.id)
+          }
+        }
+        ForEach(tabs, id: \.1.tab) { model, view in
+          if query.isEmpty, let notes = view.sharedNotes {
+            Section {
+              LabeledContent {
+                if let link = notes.link { ControlButton(control: .link(link), model: model, source: "shared-notes") }
+              } label: {
+                Text(verbatim: notes.line).foregroundStyle(.secondary)
+              }
+            } header: {
+              Text(verbatim: notes.title)
+            }
+          }
+          if query.isEmpty, let install = view.install {
+            FactsSection(title: install.title, facts: install.facts.map { LabeledFact(label: $0.label, value: $0.value, help: $0.hint) })
           }
         }
       }
+      .formStyle(.grouped)
+      .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
+      // The setting picked in Open Quickly, once its tab is read and its switches on: its fold opens, and its section comes
+      // to the top. A form scrolls to a section's heading, never to a row by its id.
+      .onChange(of: app.setting.flatMap { key in parts.contains { $0.holds(key) } ? key : nil }, initial: true) { _, key in
+        guard let key else { return }
+        guard let part = parts.first(where: { $0.holds(key) }) else { return }
+        if part.folded.contains(where: { $0.id == key }) { show(part, true) }
+        Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(150))
+          withAnimation { proxy.scrollTo("section-" + part.id, anchor: .top) }
+          app.setting = nil
+        }
+      }
     }
-    if searching, all.isEmpty { ContentUnavailableView.search(text: query) }
   }
 
   private func rows(_ rows: [Row]) -> some View {
@@ -239,51 +204,21 @@ struct SettingsSections: View {
     }
   }
 
-  /// A section's advanced rows under a stock disclosure row: a search opens it, as it then holds a match. The rows stand
-  /// after it, not in it, since a disclosure group's own content is one row of the form.
-  @ViewBuilder private func fold(_ part: Part, _ folded: [Row]) -> some View {
-    let shown = !query.isEmpty || foldsOpen || open.contains(part.id)
-    DisclosureGroup(isExpanded: Binding(get: { shown }, set: { if $0 { open.insert(part.id) } else { open.remove(part.id) } })) {
+  /// A section's advanced rows under a disclosure row: a search opens it, as it then holds a match. The rows stand after
+  /// it, not in it, since a disclosure group's own content is one row of the form.
+  @ViewBuilder private func fold(_ part: Part) -> some View {
+    let shown = !query.isEmpty || advanced != turned.contains(part.id)
+    Fold(isExpanded: Binding(get: { shown }, set: { show(part, $0) })) {
       EmptyView()
     } label: {
       Text(verbatim: Lines.macAdvanced)
     }
-    // The setting picked in Open Quickly opens its fold.
-    .onChange(of: app.setting, initial: true) { _, key in
-      if (part.tuning + part.fine).contains(where: { $0.id == key }) { open.insert(part.id) }
-    }
-    if shown { rows(folded) }
+    if shown { rows(part.folded) }
   }
 
-  /// What the section is about. On Backup it holds only its few rows about old messages and retries, which the
-  /// section's own words say little of.
-  private func intro(_ part: Part) -> String? { place == .backup ? nil : part.about }
-
-  /// What the tabs hold besides settings: the shared notes' rules and what the install set.
-  @ViewBuilder private var rest: some View {
-    let design = SidebarDesign.current
-    ForEach(app.settingsTabs, id: \.view.tab) { tab in
-      if let notes = tab.view.sharedNotes, design.page(group: "shared-notes", key: "") == place {
-        Section {
-          LabeledContent {
-            if let link = notes.link { ControlButton(control: .link(link), model: tab.model, source: "shared-notes") }
-          } label: {
-            Text(verbatim: notes.line).foregroundStyle(.secondary)
-          }
-        } header: {
-          Text(verbatim: notes.title)
-        }
-      }
-      if let install = tab.view.install, design.page(group: "install", key: "") == place {
-        FactsSection(title: install.title, facts: install.facts.map { LabeledFact(label: $0.label, value: $0.value, help: $0.hint) })
-      }
-    }
+  private func show(_ part: Part, _ open: Bool) {
+    if open == advanced { turned.remove(part.id) } else { turned.insert(part.id) }
   }
-}
-
-extension EnvironmentValues {
-  /// Every fold open, for the pictures of the app, which draw a page whole.
-  @Entry var foldsOpen = false
 }
 
 /// A section's heading, with what the section is about under it.

@@ -42,7 +42,7 @@ export function progressSwift(): string {
     const card: CardRow = { message: 1, chat: 1, started_at: at(0), events: STEPS.slice(0, m.steps), reported: REPORTED.slice(0, m.steps + 1), last_step_at: at(m.now), reason: null, reason_limit: null,
       spoke: [], stop_asked: false, platform_id: null, shown: null, shown_state: null, edited_at: null, tries: 0, next_try_at: null, removed: false, hourglass: null, settled: false, stop_cause: null };
     const view = viewOf({ card, message: { id: 1, outcome: null, answer: replied ? line("macSampleReply") : null, received_at: at(0), acked_at: at(0) },
-      posts: { any: replied, delivered: m.id === "after", deliveredAt: m.id === "after" ? at(m.now) : null, tries: 0 } }, c, DEFAULTS(), at(m.now), detail === "everything" ? EVERYTHING_ROOM : 1800);
+      posts: { any: replied, delivered: m.id === "after", deliveredAt: m.id === "after" ? at(m.now) : null, tries: 0 } }, c, DEFAULTS(), at(m.now), (m.id === "after" ? afterAnswer : detail) === "everything" ? EVERYTHING_ROOM : 1800);
     // Remove takes the card away once its done line has landed (PC12).
     const shown = m.id === "after" && afterAnswer === "remove" ? null : view;
     if (!shown) continue;

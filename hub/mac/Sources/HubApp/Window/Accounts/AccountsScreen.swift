@@ -49,7 +49,7 @@ struct AccountsScreen: View {
     let rows = view?.accounts(status: statusView, formats: app.formats) ?? []
     let selected = rows.first { selection.count == 1 && selection.contains($0.id) }
     Group {
-      if let view { table(view: view, rows: rows, model: model).settingsBelow(.accounts) } else { PageContent(model: model) }
+      if let view { table(view: view, rows: rows, model: model) } else { PageContent(model: model) }
     }
     .safeAreaInset(edge: .top, spacing: 0) { OutageBanner(model: model) }
     .modifier(AskFirst(model: model))

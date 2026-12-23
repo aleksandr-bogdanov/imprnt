@@ -6,44 +6,34 @@ import SwiftUI
 //
 // An area adds its own by naming its designs in an enum and giving DesignOptions a line:
 //
-//   enum SidebarDesign: String, DesignChoice {
-//     case today, grouped
-//     static let area = Lines.navStatus
-//     static let key = "design.sidebar"
+//   enum ListDesign: String, DesignChoice {
+//     case table, cards
+//     static let recommended = table
+//     static let area = Lines.navChats
+//     static let key = "design.list"
 //     var title: String { ... }
 //   }
 //
-// The page reads the pick with `@AppStorage(SidebarDesign.key) var design = SidebarDesign.today` and passes it down as
+// The page reads the pick with `@AppStorage(ListDesign.key) var design = ListDesign.recommended` and passes it down as
 // a value, so no view below the page knows of the menu.
 
 protocol DesignChoice: RawRepresentable, CaseIterable, Hashable, Identifiable where RawValue == String, AllCases: RandomAccessCollection {
   /// The submenu's name, and where the pick is kept.
   static var area: String { get }
   static var key: String { get }
-  static var today: Self { get }
-  /// What the Recommended preset picks.
+  /// The design shown until another is picked.
   static var recommended: Self { get }
   var title: String { get }
 }
 
 extension DesignChoice {
   var id: String { rawValue }
-  static var recommendedValue: String { recommended.rawValue }
 }
 
 #if DEBUG || DESIGN_OPTIONS
 struct DesignOptions: Commands {
-  /// A bundle made to try the designs opens on the recommended ones, until something else is picked.
-  static func startRecommended() {
-    let areas: [any DesignChoice.Type] = [SidebarDesign.self, ProgressDesign.self]
-    UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: areas.map { ($0.key, $0.recommendedValue) }))
-  }
-
   var body: some Commands {
     CommandMenu(Lines.macDesignOptions) {
-      DesignPresets()
-      Divider()
-      DesignPicker<SidebarDesign>()
       DesignPicker<ProgressDesign>()
     }
   }
@@ -51,7 +41,7 @@ struct DesignOptions: Commands {
 
 /// One area's submenu, its pick remembered.
 struct DesignPicker<Choice: DesignChoice>: View {
-  @AppStorage(Choice.key) private var picked = Choice.today
+  @AppStorage(Choice.key) private var picked = Choice.recommended
 
   var body: some View {
     Picker(selection: $picked) {
@@ -59,23 +49,6 @@ struct DesignPicker<Choice: DesignChoice>: View {
     } label: {
       Text(verbatim: Choice.area)
     }
-  }
-}
-
-/// Every area set at once, ticked while each is as the preset has it.
-private struct DesignPresets: View {
-  @AppStorage(SidebarDesign.key) private var sidebar = SidebarDesign.today
-  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
-
-  var body: some View {
-    preset(Lines.macDesignPresetRecommended, .recommended, .recommended)
-    preset(Lines.macDesignPresetToday, .today, .today)
-  }
-
-  private func preset(_ name: String, _ s: SidebarDesign, _ p: ProgressDesign) -> some View {
-    Toggle(isOn: Binding(get: { sidebar == s && progress == p }, set: { _ in
-      progress = p; sidebar = s
-    })) { Text(verbatim: name) }
   }
 }
 #endif
