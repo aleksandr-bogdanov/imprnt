@@ -175,7 +175,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
-      // Agent presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
+      // AI presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
       shots.append(Shot(name: "presets", place: .presets))
       if case .agents(let agents) = try page("agents"), let add = agents.add {
         shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))

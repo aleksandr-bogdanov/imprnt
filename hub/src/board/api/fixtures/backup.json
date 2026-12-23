@@ -25,7 +25,7 @@
               "daily"
             ],
             "attempt": [
-              "104f9312-3857-4147-902f-10572aa1855a"
+              "b5397839-96dd-47c2-a966-f0a33f402e87"
             ]
           },
           "style": "quiet",
@@ -82,7 +82,7 @@
                 "daily"
               ],
               "attempt": [
-                "104f9312-3857-4147-902f-10572aa1855a"
+                "b5397839-96dd-47c2-a966-f0a33f402e87"
               ]
             },
             "style": "quiet",
@@ -114,7 +114,7 @@
                 "daily"
               ],
               "attempt": [
-                "104f9312-3857-4147-902f-10572aa1855a"
+                "b5397839-96dd-47c2-a966-f0a33f402e87"
               ]
             },
             "style": "quiet",
@@ -237,7 +237,7 @@
       "id": "settings",
       "title": "Backup settings",
       "apply": true,
-      "version": "8871444ae89bbb7d",
+      "version": "61c1239c50fbe911",
       "inputs": [
         {
           "id": "backupTime",
@@ -466,7 +466,7 @@
         "path": "/backup/settings",
         "fields": {
           "version": [
-            "8871444ae89bbb7d"
+            "61c1239c50fbe911"
           ]
         },
         "style": "default"

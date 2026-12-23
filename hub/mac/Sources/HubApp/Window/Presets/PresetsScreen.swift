@@ -1,7 +1,7 @@
 import HubKit
 import SwiftUI
 
-// Agent presets (MA24): the household's presets as a table, the selected one in the inspector, and + to add one in a
+// AI presets (MA24): the household's presets as a table, the selected one in the inspector, and + to add one in a
 // sheet. A preset that cannot run says why beside its name, with its warning sign (MA13). A save that gives a preset another ID
 // keeps it selected under the new one, as the Board's answer names it (EN04).
 

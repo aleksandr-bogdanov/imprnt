@@ -3,7 +3,7 @@
   "page": {
     "type": "workers",
     "path": "/workers",
-    "title": "Workers",
+    "title": "Background tasks",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "refresh": 20,

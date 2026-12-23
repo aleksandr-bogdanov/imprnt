@@ -20,7 +20,7 @@ Words on this page:
 - **Provider**: the company that serves the model.
 - **Effort**: how hard the model thinks, for example medium or high.
 - **Who pays**: a **plan** (a monthly subscription, with usage limits) or a **key** (paid per token).
-- **Preset**: these settings together, with when its chats compact. Lines a person sees call it an **agent setup**, and the Board's tab **Agent presets**.
+- **Preset**: these settings together, with when its chats compact. Lines a person sees call it an **agent setup**, and the Board's tab **AI presets**.
 - **Tools**: what the model may do: files, shell, web, and MCP tools.
 
 ```mermaid
@@ -139,7 +139,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | A copy asked in the chat | Create preset {preset} and switch {chat} to it? Buttons **✅ Approve** **❌ Withdraw** | `EN34` [`AP13`](212-approve.md) |
 | A copy's name | {preset} ({difference}), the difference as {model} · {effort} effort · compaction {compaction} | `EN34` |
 | To the chat's agent, the presets that fit | Presets that fit: {presets}. Offer them to the person, then ask for the one they pick by its name. | `EN34` |
-| Board, a preset unused, for information | {preset}: no chat has used it in 30 days. Nothing to do. Remove it under Agent presets if nobody needs it. Named on Status as {preset} · unused for 30 days | `EN35` |
+| Board, a preset unused, for information | {preset}: no chat has used it in 30 days. Nothing to do. Remove it under AI presets if nobody needs it. Named on Status as {preset} · unused for 30 days | `EN35` |
 | Board, a preset's card | Made by {person} · Made {date} | `EN34` |
 | A change applied | Setup of {chat} changed: {parts}. It applies from the chat's next reply. | `EN15` |
 | Parts of a change ✅ | effort {effort} · model {model} · engine {engine} {model}, effort {effort}, in a fresh conversation | `EN22` |
@@ -154,7 +154,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setup changed since approval, ⚠️ [`X22`](000-everywhere.md) | {name} is not started: it runs on {engine}, but its setup now names {other}. Set {name} back to {engine} on its Board page, or ask in another of your chats. Restarting it does not change its engine. Its jobs and harvests still run. | `EN12` |
 | Fallback on ✅ | {provider} plan is used up until {reset}. Until then {chats} run on {fallback}. | `EN32` |
 | Fallback off ✅ | Your plan for {provider} is back. Messages in {chats} run on their chat's own setup again. | `EN32` |
-| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the preset's effort in Settings > Agent presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
+| Board, an effort its engine refused | {preset}: its engine does not take the effort {effort} for model {model}. {fix} Your message is kept. Under it: Change the preset's effort in Settings > AI presets. ({fix} as in [`MS15`](201-message.md), never offering the refused effort. "Your message is kept." only on a chat's line, whose message waits; a worker's, a compact's or another run's line ends with {fix}) | `EN25` |
 | Board, new model version ✅ | Chats on {preset} now run on {model} {version}. They keep running on it. | `EN28` |
 | Board, new version | Chats on {machine} now run on {engine} {version}. The Hub has not been tried on this version yet; the chats keep running on it. | `EN21` |
 

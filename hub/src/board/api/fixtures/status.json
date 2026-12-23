@@ -91,7 +91,7 @@
                   "2"
                 ],
                 "version": [
-                  "8871444ae89bbb7d"
+                  "61c1239c50fbe911"
                 ],
                 "from": [
                   "status"
@@ -129,7 +129,7 @@
                   "4"
                 ],
                 "version": [
-                  "8871444ae89bbb7d"
+                  "61c1239c50fbe911"
                 ],
                 "from": [
                   "status"
@@ -147,7 +147,7 @@
           "raisedAt": "2026-12-10T18:40:00.000Z",
           "checkedAt": "2026-12-10T18:40:00.000Z",
           "what": "OpenCode is not installed on mac, so chats using it cannot start.",
-          "todo": "Go to Settings > Agent presets and install OpenCode on mac.",
+          "todo": "Go to Settings > AI presets and install OpenCode on mac.",
           "asOf": "Last checked on mac at 10 Dec 2026 at 19:40",
           "facts": [],
           "title": "OpenCode on mac",
@@ -281,7 +281,7 @@
                   "daily"
                 ],
                 "attempt": [
-                  "104f9312-3857-4147-902f-10572aa1855a"
+                  "b5397839-96dd-47c2-a966-f0a33f402e87"
                 ]
               },
               "style": "default",
@@ -429,7 +429,7 @@
     },
     "asks": [
       {
-        "id": "join:a1644dcd-e25a-43fc-ba1a-6bf5f85904d5",
+        "id": "join:fa113b29-8689-4362-abd2-2e01af796059",
         "title": "studio wants to join",
         "name": "studio",
         "value": "wants to join",
@@ -447,7 +447,7 @@
                 "studio"
               ],
               "request": [
-                "a1644dcd-e25a-43fc-ba1a-6bf5f85904d5"
+                "fa113b29-8689-4362-abd2-2e01af796059"
               ]
             },
             "style": "primary"
@@ -462,7 +462,7 @@
                 "studio"
               ],
               "request": [
-                "a1644dcd-e25a-43fc-ba1a-6bf5f85904d5"
+                "fa113b29-8689-4362-abd2-2e01af796059"
               ]
             },
             "style": "danger",

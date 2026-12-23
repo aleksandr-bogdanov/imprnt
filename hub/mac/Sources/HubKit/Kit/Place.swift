@@ -60,7 +60,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     }
   }
 
-  /// The digit of its Command shortcut (MA14); App settings has the Mac's own Command-comma.
+  /// The digit of its Command shortcut (MA14); This app has the Mac's own Command-comma.
   public var digit: Character? {
     switch self {
     case .status: "1"

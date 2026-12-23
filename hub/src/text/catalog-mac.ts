@@ -23,7 +23,7 @@ export const MAC_LINES = {
   macFine: board("All good"),
   macCheckedAt: board("Checked {time}"),
   macChecking: board("Checking"),
-  macHubRunning: board("Hub apps: running"),
+  macHubRunning: board("Hub programs: running"),
   macSettings: board("Settings"),
   macNeedsYouOne: board("1 item needs attention"),
   macNeedsYou: board("{n} items need attention"),
@@ -77,22 +77,22 @@ export const MAC_LINES = {
   macFind: board("Find"),
   macOpenInConsole: board("Open in Console"),
   macNoLogLines: board("No log entries yet."),
-  macPrograms: board("Hub apps"),
-  macStopAsk: board("Stop Hub on this Mac? Hub apps on this Mac will stay stopped until you start them again."),
+  macPrograms: board("Hub programs"),
+  macStopAsk: board("Stop Hub on this Mac? Hub programs on this Mac will stay stopped until you start them again."),
   macNotRunning: board("{program} is not running. Click Start Hub on this Mac first."),
   macServicesFailed: board("The Hub on this Mac did not respond: {reason}"),
   macServicesSilent: board("The Hub on this Mac did not respond within 3 minutes."),
   macOtherBoard: board("Notification ignored: it came from {address}, and the app is now connected to another Board."),
 
-  // The sidebar's rows and groups, the Go menu and App settings (MA09 MA14, page 223's Settings). Status, Chats,
-  // Household settings, Agent presets, People, Machines and Backup are the Board's own names.
-  macActivity: board("Activity"),
+  // The sidebar's rows and groups, the Go menu and This app's page (MA09 MA14, page 223's Settings). Status, Chats,
+  // Household settings, AI presets, People, Machines and Backup are the Board's own names.
+  macActivity: board("Background tasks"),
   macGroupHub: board("Hub"),
   macGroupHousehold: board("Household"),
-  macAccounts: board("Accounts"),
+  macAccounts: board("Sign-ins and keys"),
   macGoMenu: board("Go"),
   macOpenQuickly: board("Open Quickly"),
-  macAppSettings: board("App settings"),
+  macAppSettings: board("This app"),
   macState: board("Status"),
   macMachine: board("Machine"),
   macHubVersion: board("Hub version"),
@@ -272,7 +272,7 @@ export const MAC_LINES = {
   macOpenQuicklyPrompt: board("Jump to a chat, page, or setting"),
   macNoMatch: board("No matches"),
 
-  // Agent presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
+  // AI presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
   macColPays: board("Billing"),
   macColEffort: board("Effort"),
   macColChats: board("Chats"),

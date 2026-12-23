@@ -66,7 +66,7 @@ export const compactionModes = (page: Page): NonNullable<Input["modes"]> => COMP
   ...(a ? { amount: { label: ln(page, a.label), ...unitOf(page, a.unit), ...(a.measure ? { measure: a.measure } : {}), min: a.min, ...(a.max ? { max: a.max } : {}), start: a.start, suggestions: suggested(a.offers) } } : {}),
 }));
 
-/** Deepgram's key as Keys and accounts sets it, on the row that misses it. */
+/** Deepgram's key as Sign-ins and keys sets it, on the row that misses it. */
 const deepgramKey = (page: Page, v: SettingsView): Form => ({
   id: "set:keys/deepgram", title: secretTitle("keys/deepgram", v.agents),
   inputs: [{ id: "value", name: "value", label: ln(page, "secretValueLabel"), kind: "secret", value: [] }],

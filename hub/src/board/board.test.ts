@@ -130,10 +130,10 @@ test("[BD04] a press from the Board's own machine counts like any other press, u
   await b.stop();
 }, SLOW);
 
-test("[BD06] the Board has a page for Status, Chats, Workers, Watchers, Dashboards and Backup and Settings; Dashboards only with Grafana set up", async () => {
+test("[BD06] the Board has a page for Status, Chats, Background tasks, Watchers, Dashboards and Backup and Settings; Dashboards only with Grafana set up", async () => {
   const { t, b } = await ready();
   const status = await b.get("/");
-  for (const name of ["Status", "Chats", "Workers", "Watchers", "Backup", "Settings"]) expect(status.html).toContain(`>${name}</a>`);
+  for (const name of ["Status", "Chats", line("navWorkers"), "Watchers", "Backup", "Settings"]) expect(status.html).toContain(`>${name}</a>`);
   expect(status.html).not.toContain(">Dashboards</a>");
   expect((await b.get("/dashboards")).status).toBe(404);
   expect((await b.get("/chats")).text).toContain(line("noChats"));

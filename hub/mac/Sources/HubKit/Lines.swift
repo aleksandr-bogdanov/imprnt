@@ -16,7 +16,7 @@ public enum Lines {
   public static let macFine = "All good"
   public static func macCheckedAt(time: String) -> String { "Checked \(time)" }
   public static let macChecking = "Checking"
-  public static let macHubRunning = "Hub apps: running"
+  public static let macHubRunning = "Hub programs: running"
   public static let macSettings = "Settings"
   public static let macNeedsYouOne = "1 item needs attention"
   public static func macNeedsYou(n: String) -> String { "\(n) items need attention" }
@@ -64,19 +64,19 @@ public enum Lines {
   public static let macFind = "Find"
   public static let macOpenInConsole = "Open in Console"
   public static let macNoLogLines = "No log entries yet."
-  public static let macPrograms = "Hub apps"
-  public static let macStopAsk = "Stop Hub on this Mac? Hub apps on this Mac will stay stopped until you start them again."
+  public static let macPrograms = "Hub programs"
+  public static let macStopAsk = "Stop Hub on this Mac? Hub programs on this Mac will stay stopped until you start them again."
   public static func macNotRunning(program: String) -> String { "\(program) is not running. Click Start Hub on this Mac first." }
   public static func macServicesFailed(reason: String) -> String { "The Hub on this Mac did not respond: \(reason)" }
   public static let macServicesSilent = "The Hub on this Mac did not respond within 3 minutes."
   public static func macOtherBoard(address: String) -> String { "Notification ignored: it came from \(address), and the app is now connected to another Board." }
-  public static let macActivity = "Activity"
+  public static let macActivity = "Background tasks"
   public static let macGroupHub = "Hub"
   public static let macGroupHousehold = "Household"
-  public static let macAccounts = "Accounts"
+  public static let macAccounts = "Sign-ins and keys"
   public static let macGoMenu = "Go"
   public static let macOpenQuickly = "Open Quickly"
-  public static let macAppSettings = "App settings"
+  public static let macAppSettings = "This app"
   public static let macState = "Status"
   public static let macMachine = "Machine"
   public static let macHubVersion = "Hub version"
@@ -283,7 +283,7 @@ public enum Lines {
   public static let settingsGroupMachines = "Machines"
   public static let navBackup = "Backup"
   public static let tabHousehold = "Household settings"
-  public static let tabAgents = "Agent presets"
+  public static let tabAgents = "AI presets"
   public static let settingsGroupPeople = "People"
   public static let chatsColChat = "Chat"
   public static let chatsColState = "Status"

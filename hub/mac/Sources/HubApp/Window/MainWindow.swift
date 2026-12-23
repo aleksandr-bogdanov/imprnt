@@ -93,7 +93,7 @@ struct Sidebar: View {
 }
 
 /// The sidebar's foot: the Board's machine and whether it answers, its address and version in the tooltip, and the
-/// household's zone only when it is not this Mac's (MA07 MA11). Not a button: App settings is the row above it.
+/// household's zone only when it is not this Mac's (MA07 MA11). Not a button: This app is the row above it.
 struct BoardFoot: View {
   @Environment(AppModel.self) private var app
 
@@ -169,7 +169,7 @@ struct NotNativePage: View {
   }
 }
 
-/// A Board page with no Board address yet: find it, or type it in App settings, the address's one home (MA05).
+/// A Board page with no Board address yet: find it, or type it in This app, the address's one home (MA05).
 struct NoBoardPage: View {
   @Environment(AppModel.self) private var app
   let place: Place
@@ -181,7 +181,7 @@ struct NoBoardPage: View {
       Button { Task { await app.find() } } label: { Text(verbatim: Lines.macFindBoard) }
         .keyboardShortcut(.defaultAction)
         .disabled(app.searching)
-      Button { app.go(.appSettings) } label: { Text(verbatim: Lines.macAppSettings) }
+      Button { app.go(.appSettings) } label: { Text(verbatim: Lines.macSettings) }
     }
     .navigationTitle(place.title)
   }

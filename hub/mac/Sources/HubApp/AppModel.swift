@@ -310,7 +310,7 @@ struct Waiting: Identifiable {
     if place.native { for path in place.paths { page(path).opened = true } }
   }
 
-  /// App settings in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
+  /// This app in the window, from the app's menu, the menu bar item's menu and the Dock's (decision 6). The page
   /// is set first, so a window opened from nothing starts there.
   func openSettings() {
     go(.appSettings)

@@ -64,7 +64,7 @@ export const BOARD_SETTINGS_LINES = {
   keptPerMessage: board("Load when needed"),
   keptKept: board("Keep ready"),
 
-  // Agent presets and people.
+  // AI presets and people.
   personMachineMain: board("Main machine"),
   personQuietNone: board("No quiet hours"),
   personLimitsAbout: board("How long to wait before a chat's status card explains why a reply is late"),

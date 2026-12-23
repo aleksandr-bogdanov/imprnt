@@ -113,7 +113,7 @@ export const LOGIN_LINES = {
   loginPerson: board("Used by"),
   loginMachines: board("Machines"),
   keyRefusedWhat: board("{provider}: API key rejected."),
-  keyRefusedTodo: board("Update the key in Settings under Keys and accounts."),
+  keyRefusedTodo: board("Update the key in Settings under Sign-ins and keys."),
   lineKeyRefused: board("{provider} refused the key, so messages in {chats} wait. Set it again on the Board."),
   lineKeyWorks: board("{provider} key works again. Answering now."),
   settingRemove: board("Remove"),
