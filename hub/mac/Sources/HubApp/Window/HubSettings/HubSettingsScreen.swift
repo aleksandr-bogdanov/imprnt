@@ -176,11 +176,11 @@ private struct SettingsForm: View {
     }
   }
 
-  /// A section's advanced rows under a stock disclosure row: a search opens it, as it then holds a match. The rows stand
-  /// after it, not in it, since a disclosure group's own content is one row of the form.
+  /// A section's advanced rows under a disclosure row: a search opens it, as it then holds a match. The rows stand after
+  /// it, not in it, since a disclosure group's own content is one row of the form.
   @ViewBuilder private func fold(_ part: Part) -> some View {
     let shown = !query.isEmpty || foldsOpen || open.contains(part.id)
-    DisclosureGroup(isExpanded: Binding(get: { shown }, set: { if $0 { open.insert(part.id) } else { open.remove(part.id) } })) {
+    Fold(isExpanded: Binding(get: { shown }, set: { if $0 { open.insert(part.id) } else { open.remove(part.id) } })) {
       EmptyView()
     } label: {
       Text(verbatim: Lines.macAdvanced)
