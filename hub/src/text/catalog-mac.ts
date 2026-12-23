@@ -144,6 +144,8 @@ export const MAC_LINES = {
   macLastAnswer: board("Last reply"),
   macLastAnswerHelp: board("Model used for the last reply"),
   macPermissions: board("Agent permissions"),
+  // A chat's model with the effort of its preset beside it.
+  macModelEffort: board("{model}, effort {effort}"),
   macRulesCountOne: board("1 rule"),
   macRulesCount: board("{n} rules"),
   macAllowed: board("Allowed"),

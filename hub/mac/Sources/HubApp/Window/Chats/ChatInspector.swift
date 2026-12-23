@@ -48,11 +48,14 @@ private struct ChatOverview: View {
     .formStyle(.grouped)
   }
 
-  /// The Overview's facts, with the model its preset runs, which the Board shows only among the setup's, after the
-  /// provider, and when its last message came, after the last reply's model.
+  /// The Overview's facts, with the model its preset runs and its effort, where the engine has one, which the Board
+  /// shows only among the setup's, after the provider, and when its last message came, after the last reply's model.
   private func facts(_ list: [Fact]) -> [LabeledFact] {
     var list = list
-    if let model = view.setup?.facts.first(where: { $0.id == "model" }), let i = list.firstIndex(where: { $0.id == "provider" }) { list.insert(model, at: i + 1) }
+    if var model = view.setup?.facts.first(where: { $0.id == "model" }), let i = list.firstIndex(where: { $0.id == "provider" }) {
+      if let effort = view.setup?.facts.first(where: { $0.id == "effort" }) { model.value = Lines.macModelEffort(model: model.value, effort: effort.value) }
+      list.insert(model, at: i + 1)
+    }
     var out = list.map(fact)
     let chats: ChatsView? = if case .chats(let v)? = app.page(Place.chats.path!).view { v } else { nil }
     // In a chat's own window the list may be unread: its newest message loaded says the same.

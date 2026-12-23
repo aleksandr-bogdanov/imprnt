@@ -8,7 +8,7 @@ import { compactionText, harvestModeOf, parseCompaction, readSettings, SETTINGS,
 import { engineName, resolveChange, setupOf, type Asked } from "../chat/setup.ts";
 import { hubProgram, startOf, type PermissionRule } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
-import { effortsOf, findPreset, modelsOf, presetFor, presetId, presetName, type Agents } from "../engines/presets.ts";
+import { effortsOf, findPreset, modelsOf, presetFor, presetId, presetName, type Agents, type Preset } from "../engines/presets.ts";
 import { vaultPath, type Home } from "../home.ts";
 import type { Machine } from "../prerequisites.ts";
 import { join } from "node:path";
@@ -452,8 +452,12 @@ export function chatHeadPresses(page: Page, d: ChatPageData): string {
   return main + restart + (restart ? `<small class="chat-restart-about">${t(page, "chatRestartAbout")}</small>` : "");
 }
 
-/** The words of an effort: the engine's own for its default. */
-const effortWords = (page: Page, effort: string) => effort === "default" ? t(page, "chatEffortEngine") : esc(effort);
+/** The effort a chat's setup runs with, "default" for the engine's own; undefined where the engine knows no efforts for the model (EN25). */
+export function effortOf(setup: { model: string; preset: Preset }, listed: ChatPageData["listed"]): string | undefined {
+  const { engine, provider, effort } = setup.preset;
+  if (effort !== "default") return effort;
+  return effortsOf(engine, listed?.[`${engine}/${provider}/${setup.model}`]).some((e) => e !== "default") ? effort : undefined;
+}
 
 /**
  * A chat's own page, its side: what needs a person, its setup as it really runs (BD35 BD36 BD37 BD29), and the forms
@@ -486,13 +490,15 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     d.moves.map((m) => card(`<div class="row"><p class="spacer">${esc(m.label)}</p>${m.cancellable ? button(page, `/jobs/${m.id}/stop`, "buttonCancel", true) : ""}</div>`, "chat-move")).join("");
   // The model of the last answer shows when nothing recorded it or it differs from the setup's (BD29 BD35).
   const ranOn: [string, string][] = d.ranOn && setup && d.ranOn === setup.model ? [] : [[t(page, "chatRanOn"), d.ranOn ? esc(d.ranOn) : nr]];
+  // An engine with no efforts for its model has no row for one.
+  const effort = setup ? effortOf(setup, d.listed) : undefined;
   const rows: [string, string][] = [
     [t(page, "chatMachine"), away ? `<a href="/">${esc(c.machine)}</a>` : esc(c.machine)],
     [t(page, "chatEngine"), setup ? esc(presetName(setup.base)) : nr],
     [t(page, "chatEngineLabel"), setup ? esc(engineName(setup.preset.engine)) : nr],
     [t(page, "chatModel"), setup ? esc(setup.model) : nr],
     ...ranOn,
-    [t(page, "chatEffort"), setup ? effortWords(page, setup.preset.effort) : nr],
+    ...(effort ? [[t(page, "chatEffort"), effort === "default" ? t(page, "chatEffortEngine") : esc(effort)] as [string, string]] : []),
     [t(page, "chatPlatform"), esc(platformOf(c))],
     [t(page, "chatProvider"), setup ? esc(setup.preset.provider) : nr],
     [t(page, "chatCost", { period: d.period }), costWords(page, d.cost)],

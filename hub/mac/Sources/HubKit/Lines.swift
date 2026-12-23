@@ -119,6 +119,7 @@ public enum Lines {
   public static let macLastAnswer = "Last reply"
   public static let macLastAnswerHelp = "Model used for the last reply"
   public static let macPermissions = "Agent permissions"
+  public static func macModelEffort(model: String, effort: String) -> String { "\(model), effort \(effort)" }
   public static let macRulesCountOne = "1 rule"
   public static func macRulesCount(n: String) -> String { "\(n) rules" }
   public static let macAllowed = "Allowed"
