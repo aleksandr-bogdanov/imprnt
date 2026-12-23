@@ -334,6 +334,8 @@ export const SCHEMA = [
   // When older history moved to the backups (BD57), written by the backup.
   `alter table chats add column if not exists history_moved_at timestamptz`,
   `alter table turns add column if not exists chat bigint`,
+  // The Chats list reads each chat's cost and the model of its last answer (BD58 BD29).
+  `create index if not exists turns_chat on turns (chat, id)`,
   // The check reads which presets ran a turn lately (EN35).
   `create index if not exists turns_at on turns (at)`,
   // A turn's price, where its provider names one (LG19 BD58); null is no price recorded.
