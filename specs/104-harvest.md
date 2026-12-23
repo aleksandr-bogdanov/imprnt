@@ -255,13 +255,13 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Daily harvest time | When the daily harvest runs. | 3:00, household time | Board |
+| Nightly harvest time | When the daily harvest runs. | 3:00, household time | Board |
 | Harvest | When a chat is harvested: every night; only before a compact, after an engine change and when a person asks; or never, not even then (`HV05` `HV42`). | every night | Hub settings, and each chat can set its own |
 | Harvest model | The model that harvests this person's chats. | the model of their chats | each person, Board |
 | Daily report notifications | Whether the line of a daily harvest that saved notes comes with a notification ([`X32`](000-everywhere.md)). | on | each person, Board |
-| Silence stop | The Hub stops a harvester that is silent this long. | 5 minutes | Board |
-| Time limit ⚠️ | The Hub stops a harvester that runs this long. | 1 hour | Board, and each chat can set more |
-| Behind warning | How old a chat's oldest unharvested message is before the Board warns. | 2 days | Board |
+| Stop a silent harvest after | The Hub stops a harvester that is silent this long. | 5 minutes | Board |
+| Stop a harvest after ⚠️ | The Hub stops a harvester that runs this long. | 1 hour | Board, and each chat can set more |
+| Warn when harvest is behind | How old a chat's oldest unharvested message is before the Board warns. | 2 days | Board |
 
 Acceptance tests with the Hub:
 

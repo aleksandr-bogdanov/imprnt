@@ -67,7 +67,7 @@
             },
             {
               "value": "reaction",
-              "label": "Emoji reaction"
+              "label": "Hourglass emoji"
             },
             {
               "value": "",
@@ -88,15 +88,15 @@
           "choices": [
             {
               "value": "keep",
-              "label": "Keep card"
+              "label": "Keep it"
             },
             {
               "value": "line",
-              "label": "Collapse to one line"
+              "label": "Shrink to one line"
             },
             {
               "value": "remove",
-              "label": "Remove card"
+              "label": "Remove it"
             },
             {
               "value": "",
@@ -393,11 +393,11 @@
               },
               {
                 "value": "compact",
-                "label": "Before compacting"
+                "label": "Only before compacting"
               },
               {
                 "value": "never",
-                "label": "Never"
+                "label": "Never, even when asked"
               },
               {
                 "value": "default",
@@ -412,7 +412,7 @@
       "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
       "limit": {
         "id": "harvest-limit",
-        "title": "Max harvest duration",
+        "title": "Stop a harvest after",
         "apply": true,
         "submit": {
           "id": "save",
@@ -426,8 +426,27 @@
           {
             "id": "limit",
             "name": "limit",
-            "label": "Max harvest duration",
+            "label": "Stop a harvest after",
             "unit": "minutes",
+            "unitOne": "minute",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "120"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "240"
+              },
+              {
+                "value": "360"
+              },
+              {
+                "value": "480"
+              }
+            ],
             "kind": "number",
             "min": 1,
             "max": 10080,
@@ -435,8 +454,8 @@
               ""
             ],
             "placeholder": "60",
-            "help": "Leave blank to use the household limit of 60 minutes. Only longer limits apply.",
-            "tip": "Time limit for this chat, or leave empty for the 60 min household default."
+            "help": "Empty follows the household's 60 minutes. Only a longer time has an effect.",
+            "tip": "Only a longer time than the household's has an effect."
           }
         ]
       }

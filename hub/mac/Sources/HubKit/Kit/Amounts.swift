@@ -37,8 +37,11 @@ extension Input {
       return [m.label, m.amount.map { $0.worded(number) }].compactMap { $0 }.joined(separator: ", ")
     }
     if let label = (choices + suggestions).first(where: { $0.value == value })?.label { return label }
-    return kind == .number && !value.isEmpty ? Amounts.words(value, measure: measure, unit: unit) : value
+    return kind == .number && !value.isEmpty ? Amounts.words(value, measure: measure, unit: unit(beside: value)) : value
   }
+
+  /// The unit beside a value, singular beside 1.
+  public func unit(beside value: String) -> String? { value == "1" ? unitOne ?? unit : unit }
 
   /// A `modes` value in its two parts: which of its ways, and that way's number.
   public static func mode(of value: String) -> (String, String) {
@@ -48,7 +51,8 @@ extension Input {
 }
 
 extension Input.Amount {
-  public func worded(_ value: String) -> String { Amounts.words(value, measure: measure, unit: unit) }
+  public func worded(_ value: String) -> String { Amounts.words(value, measure: measure, unit: unit(beside: value)) }
+  public func unit(beside value: String) -> String { value == "1" ? unitOne ?? unit : unit }
 }
 
 extension BoardForm {

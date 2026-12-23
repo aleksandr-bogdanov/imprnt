@@ -186,11 +186,11 @@ A message that waits on a refused login, a refused key or a used-up plan shows t
 | Hold line | At this plan percentage, everything waits for the reset. | 100% | each plan preset, Board |
 | Prices | What a model costs per million tokens (`LG22`). | OpenRouter's list. Default OpenRouter model: $0.05 input, $0.018 cached input, $0.48 output per million tokens. Otherwise the engine's own figure, else "no cost recorded". | none |
 | Tool | One MCP tool a person's chats use, and whether it signs in or takes a key. | the tools in the person's own MCP file | Board |
-| Retry interval | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
-| Alert after failures ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
-| Sign-in link expiry ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
-| Credit recheck interval ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
-| Spend history ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
+| Retry a failed service after | How long the Hub waits before it tries a refused login or provider again (`LG28`). | 5 minutes | Board |
+| Failures before telling people ⚠️ | How many failures of a provider in a row before people hear of it (`LG28`). | 2 | Board |
+| Sign-in links work for ⚠️ | How long a login link and its code work, for a plan and for a tool (`LG07`). | 15 minutes | Board |
+| Check for new credit every ✅ | How often the Hub tries a key that is out of credit again (`LG40`). | 30 minutes | Board |
+| Show spending for the last ⚠️ | How many days of a key's spend, and of each chat's cost, the Status page and a chat's page show (`LG17` [`BD58`](218-the-board.md)). | 7 days | Board |
 
 ## Acceptance tests
 

@@ -48,7 +48,7 @@
             "id": "slots:pi",
             "title": "pi",
             "apply": true,
-            "version": "8459cf4fe4046f53",
+            "version": "892672916cddb3f8",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -59,6 +59,7 @@
                   "5"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 1,
                 "max": 1000,
                 "help": "Must be at least 1 chat per active chat plus spare slots, and never below the minimum"
@@ -72,6 +73,7 @@
                   "1"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 0,
                 "max": 1000,
                 "help": "Slots kept free beyond active chats"
@@ -85,6 +87,7 @@
                   "2"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 1,
                 "max": 1000
               },
@@ -123,6 +126,28 @@
                   "30"
                 ],
                 "unit": "seconds",
+                "unitOne": "second",
+                "measure": "seconds",
+                "suggestions": [
+                  {
+                    "value": "10"
+                  },
+                  {
+                    "value": "30"
+                  },
+                  {
+                    "value": "60"
+                  },
+                  {
+                    "value": "120"
+                  },
+                  {
+                    "value": "300"
+                  },
+                  {
+                    "value": "600"
+                  }
+                ],
                 "min": 1,
                 "max": 3600,
                 "help": "Resends a message after this delay if an agent on this machine misses it."
@@ -138,7 +163,7 @@
                   "pi"
                 ],
                 "version": [
-                  "8459cf4fe4046f53"
+                  "892672916cddb3f8"
                 ]
               },
               "style": "default"
@@ -190,7 +215,7 @@
             "id": "slots:mac",
             "title": "mac",
             "apply": true,
-            "version": "8459cf4fe4046f53",
+            "version": "892672916cddb3f8",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -201,6 +226,7 @@
                   "5"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 1,
                 "max": 1000,
                 "help": "Must be at least 1 chat per active chat plus spare slots, and never below the minimum"
@@ -214,6 +240,7 @@
                   "1"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 0,
                 "max": 1000,
                 "help": "Slots kept free beyond active chats"
@@ -227,6 +254,7 @@
                   "2"
                 ],
                 "unit": "chats",
+                "unitOne": "chat",
                 "min": 1,
                 "max": 1000
               },
@@ -265,6 +293,28 @@
                   "30"
                 ],
                 "unit": "seconds",
+                "unitOne": "second",
+                "measure": "seconds",
+                "suggestions": [
+                  {
+                    "value": "10"
+                  },
+                  {
+                    "value": "30"
+                  },
+                  {
+                    "value": "60"
+                  },
+                  {
+                    "value": "120"
+                  },
+                  {
+                    "value": "300"
+                  },
+                  {
+                    "value": "600"
+                  }
+                ],
                 "min": 1,
                 "max": 3600,
                 "help": "Resends a message after this delay if an agent on this machine misses it."
@@ -280,7 +330,7 @@
                   "mac"
                 ],
                 "version": [
-                  "8459cf4fe4046f53"
+                  "892672916cddb3f8"
                 ]
               },
               "style": "default"
@@ -353,7 +403,7 @@
                 "studio"
               ],
               "request": [
-                "851d66e4-7d4c-4ad4-af9d-2b406bbf450f"
+                "0b820b81-0dff-499e-b2db-5617a182c89a"
               ]
             },
             "style": "default"
@@ -369,7 +419,7 @@
               "studio"
             ],
             "request": [
-              "851d66e4-7d4c-4ad4-af9d-2b406bbf450f"
+              "0b820b81-0dff-499e-b2db-5617a182c89a"
             ]
           },
           "style": "quiet",

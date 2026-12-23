@@ -14,7 +14,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 Words on this page:
 - **Recognizer**: the program that converts speech to text. It runs on the household's own machines, or as a paid cloud service.
 - **Piece**: one part of a long voice note, sent to the recognizer on its own.
-- **Media delay alert**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
+- **Report a late file after**: how long the Hub keeps retrying a voice note's transcription before it asks the person to type it.
 - **Lost message**: a voice note or file that never reached the agent.
 
 ```mermaid
@@ -131,13 +131,13 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Voice messages | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
+| Turn voice messages into text | Which recognizer the household uses: its provider, model and, for a cloud one, its key. | none: voice notes are not transcribed, and the person is asked to type | Board, set by the installer |
 | Transcription model ✅ | Which of the recognizer's models transcribes (`VN04`). | the recognizer's own default: nova-3 for Deepgram | Board |
-| Transcription chunk length | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
-| Media retry interval | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
-| Media delay alert | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
-| Image reader ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |
-| Keep media for ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
+| Split long voice messages every | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
+| Retry transcription after | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
+| Report a late file after | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
+| Describe photos with ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |
+| Keep received files for ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
 | Transcribe limit | How long a person waits for a voice note's words before the status card says so. | 120 s | each person, Board |
 
 ## Acceptance tests

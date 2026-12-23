@@ -4,6 +4,8 @@ import { effortsOf, modelsOf, presetFor, presetId, presetName, type Agents } fro
 import type { Home } from "../../home.ts";
 import { effectiveSetup } from "../../logins/state.ts";
 import type { Machine } from "../../prerequisites.ts";
+import { CHAT_HARVEST_LIMIT, suggested } from "../settings/amounts.ts";
+import { unitOf } from "../units.ts";
 import { AFTER_ANSWER, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
 import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
@@ -256,8 +258,8 @@ function harvestOf(page: Page, s: Settings, d: ChatPageData): ChatView["harvest"
         tip: ln(page, HARVEST_TIPS[mode], { time: s.harvestTime }), resolved: s.harvestMode }] },
     now: ln(page, HARVEST_NOW[mode], { time: s.harvestTime }),
     limit: { id: "harvest-limit", title: ln(page, SETTINGS.harvestLimit.label), apply: true, submit: save(page, `/chats/${c.id}/harvest-limit`),
-      inputs: [{ id: "limit", name: "limit", label: ln(page, SETTINGS.harvestLimit.label), unit: ln(page, "unitMinutes"), kind: "number", min: 1, max: 10_080, value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
-        placeholder: String(s.harvestLimit), help: ln(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit }), tip: ln(page, "chatHarvestLimitTip", { minutes: s.harvestLimit }) }] },
+      inputs: [{ id: "limit", name: "limit", label: ln(page, SETTINGS.harvestLimit.label), ...unitOf(page, "unitMinutes"), measure: "minutes", suggestions: suggested(CHAT_HARVEST_LIMIT.filter((n) => n > s.harvestLimit)), kind: "number", min: 1, max: 10_080, value: [c.harvest_limit == null ? "" : String(c.harvest_limit)],
+        placeholder: String(s.harvestLimit), help: ln(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit }), tip: ln(page, "chatHarvestLimitTip") }] },
   };
 }
 

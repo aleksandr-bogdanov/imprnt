@@ -6,7 +6,7 @@
     "title": "Agent presets",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
-    "version": "f117535ff0e58d3b",
+    "version": "3e0d958fe6f05b3f",
     "presets": [
       {
         "id": "78f1924ecb68ef62",
@@ -121,7 +121,7 @@
             {
               "id": "compaction",
               "name": "compaction",
-              "label": "Auto-compact",
+              "label": "Compact long chats automatically",
               "kind": "modes",
               "value": [
                 ""
@@ -137,9 +137,9 @@
                 },
                 {
                   "value": "share",
-                  "label": "At a percentage of context",
+                  "label": "At a share of what the model holds",
                   "amount": {
-                    "label": "Context used",
+                    "label": "Share",
                     "unit": "percent",
                     "measure": "percent",
                     "min": 1,
@@ -166,10 +166,11 @@
                 },
                 {
                   "value": "size",
-                  "label": "At a set token count",
+                  "label": "At a set size",
                   "amount": {
                     "label": "Size",
                     "unit": "tokens",
+                    "unitOne": "token",
                     "min": 1000,
                     "start": 200000,
                     "suggestions": [
@@ -196,10 +197,11 @@
                 },
                 {
                   "value": "quiet",
-                  "label": "After idle time",
+                  "label": "After a quiet time",
                   "amount": {
-                    "label": "Idle time",
+                    "label": "Quiet time",
                     "unit": "minutes",
+                    "unitOne": "minute",
                     "measure": "minutes",
                     "min": 1,
                     "max": 100000,
@@ -243,6 +245,7 @@
                 "200000"
               ],
               "unit": "tokens",
+              "unitOne": "token",
               "min": 1,
               "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             },
@@ -290,7 +293,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -459,7 +462,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -496,7 +499,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -612,10 +615,6 @@
                 {
                   "value": "nex-agi/nex-ic",
                   "label": "Nex-IC"
-                },
-                {
-                  "value": "scaledown/toolcall-fast",
-                  "label": "Toolcall Fast"
                 },
                 {
                   "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -1991,7 +1990,7 @@
             {
               "id": "compaction",
               "name": "compaction",
-              "label": "Auto-compact",
+              "label": "Compact long chats automatically",
               "kind": "modes",
               "value": [
                 ""
@@ -2007,9 +2006,9 @@
                 },
                 {
                   "value": "share",
-                  "label": "At a percentage of context",
+                  "label": "At a share of what the model holds",
                   "amount": {
-                    "label": "Context used",
+                    "label": "Share",
                     "unit": "percent",
                     "measure": "percent",
                     "min": 1,
@@ -2036,10 +2035,11 @@
                 },
                 {
                   "value": "size",
-                  "label": "At a set token count",
+                  "label": "At a set size",
                   "amount": {
                     "label": "Size",
                     "unit": "tokens",
+                    "unitOne": "token",
                     "min": 1000,
                     "start": 200000,
                     "suggestions": [
@@ -2066,10 +2066,11 @@
                 },
                 {
                   "value": "quiet",
-                  "label": "After idle time",
+                  "label": "After a quiet time",
                   "amount": {
-                    "label": "Idle time",
+                    "label": "Quiet time",
                     "unit": "minutes",
+                    "unitOne": "minute",
                     "measure": "minutes",
                     "min": 1,
                     "max": 100000,
@@ -2113,6 +2114,7 @@
                 "200000"
               ],
               "unit": "tokens",
+              "unitOne": "token",
               "min": 1,
               "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             }
@@ -2124,7 +2126,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -2226,7 +2228,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2259,7 +2261,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2296,7 +2298,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -2421,7 +2423,7 @@
             {
               "id": "compaction",
               "name": "compaction",
-              "label": "Auto-compact",
+              "label": "Compact long chats automatically",
               "kind": "modes",
               "value": [
                 "share 80"
@@ -2437,9 +2439,9 @@
                 },
                 {
                   "value": "share",
-                  "label": "At a percentage of context",
+                  "label": "At a share of what the model holds",
                   "amount": {
-                    "label": "Context used",
+                    "label": "Share",
                     "unit": "percent",
                     "measure": "percent",
                     "min": 1,
@@ -2466,10 +2468,11 @@
                 },
                 {
                   "value": "size",
-                  "label": "At a set token count",
+                  "label": "At a set size",
                   "amount": {
                     "label": "Size",
                     "unit": "tokens",
+                    "unitOne": "token",
                     "min": 1000,
                     "start": 200000,
                     "suggestions": [
@@ -2496,10 +2499,11 @@
                 },
                 {
                   "value": "quiet",
-                  "label": "After idle time",
+                  "label": "After a quiet time",
                   "amount": {
-                    "label": "Idle time",
+                    "label": "Quiet time",
                     "unit": "minutes",
+                    "unitOne": "minute",
                     "measure": "minutes",
                     "min": 1,
                     "max": 100000,
@@ -2543,6 +2547,7 @@
                 "200000"
               ],
               "unit": "tokens",
+              "unitOne": "token",
               "min": 1,
               "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
             },
@@ -2590,7 +2595,7 @@
             "path": "/presets/edit",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -2680,7 +2685,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2713,7 +2718,7 @@
               "path": "/presets/household",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -2750,7 +2755,7 @@
             "path": "/presets/remove",
             "fields": {
               "version": [
-                "f117535ff0e58d3b"
+                "3e0d958fe6f05b3f"
               ],
               "person-label-1": [
                 "Sam"
@@ -2829,7 +2834,7 @@
         "path": "/presets/machine",
         "fields": {
           "version": [
-            "f117535ff0e58d3b"
+            "3e0d958fe6f05b3f"
           ],
           "person-label-1": [
             "Sam"
@@ -2850,7 +2855,7 @@
         "style": "default"
       },
       "apply": true,
-      "version": "f117535ff0e58d3b"
+      "version": "3e0d958fe6f05b3f"
     },
     "add": {
       "title": "Add preset",
@@ -2991,6 +2996,7 @@
                   "200000"
                 ],
                 "unit": "tokens",
+                "unitOne": "token",
                 "min": 1,
                 "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               },
@@ -3038,7 +3044,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3262,6 +3268,7 @@
                   "200000"
                 ],
                 "unit": "tokens",
+                "unitOne": "token",
                 "min": 1,
                 "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               },
@@ -3309,7 +3316,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3509,6 +3516,7 @@
                   "200000"
                 ],
                 "unit": "tokens",
+                "unitOne": "token",
                 "min": 1,
                 "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               }
@@ -3520,7 +3528,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"
@@ -3657,10 +3665,6 @@
                   {
                     "value": "nex-agi/nex-ic",
                     "label": "Nex-IC"
-                  },
-                  {
-                    "value": "scaledown/toolcall-fast",
-                    "label": "Toolcall Fast"
                   },
                   {
                     "value": "deepseek/deepseek-v4.1-flash-1214",
@@ -5073,6 +5077,7 @@
                   "200000"
                 ],
                 "unit": "tokens",
+                "unitOne": "token",
                 "min": 1,
                 "help": "How much history a chat keeps before summarising older messages. Larger limits allow longer conversations, but increase startup reading and cost"
               }
@@ -5084,7 +5089,7 @@
               "path": "/presets/add",
               "fields": {
                 "version": [
-                  "f117535ff0e58d3b"
+                  "3e0d958fe6f05b3f"
                 ],
                 "person-label-1": [
                   "Sam"

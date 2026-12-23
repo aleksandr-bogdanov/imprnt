@@ -13,7 +13,7 @@ import type { Settings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { refusedEffort } from "../engines/efforts.ts";
 
-// Photos for a chat whose model cannot see images (VN20): the Image reader, an agent setup whose model can, reads the
+// Photos for a chat whose model cannot see images (VN20): Describe photos with, an agent setup whose model can, reads the
 // photo in a one-off turn of its own through the engine driver, and the chat's agent gets its description beside the
 // photo's place. A chat whose model sees images gets the photo as a file, as any file.
 

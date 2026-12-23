@@ -5,21 +5,21 @@ import { board, type Entry } from "./entry.ts";
 
 export const SESSION_LINES = {
   settingKeptRunningGeneral: board("General chats"),
-  settingKeptRunningGeneralAbout: board("Whether each person's General stays active between messages, unless the chat sets its own."),
-  settingKeptRunning: board("Other chats"),
-  settingKeptRunningAbout: board("Whether every other chat stays active between messages, unless the chat sets its own."),
+  settingKeptRunningGeneralAbout: board("Whether each person's General chat is kept ready between messages, unless the chat sets its own."),
+  settingKeptRunning: board("All other chats"),
+  settingKeptRunningAbout: board("Whether every other chat is kept ready between messages, unless the chat sets its own."),
   // A chat's Board page: its switch, and what each choice does (SL01 SL06).
   chatKeptLabel: board("Agent activity"),
-  chatKeptRunning: board("Stay active: keeps the agent ready between replies for faster responses, using memory continuously"),
-  chatPerMessage: board("Stop after each reply: starts the agent for each message and frees memory afterwards"),
-  buttonKeepRunning: board("Stay active"),
-  buttonPerMessage: board("Stop after each reply"),
+  chatKeptRunning: board("Keep ready: the AI stays in memory between messages, so replies start a few seconds sooner"),
+  chatPerMessage: board("Load when needed: the AI loads for each message and frees its memory afterwards"),
+  buttonKeepRunning: board("Keep ready"),
+  buttonPerMessage: board("Load when needed"),
   buttonHouseholdDefault: board("Use household default"),
   chatGroupHousehold: board("Household default"),
   chatGroupOwn: board("This chat"),
   chatKeptSaved: board("{chat} now {how}."),
-  chatKeptHow: board("stays active"),
-  chatPerMessageHow: board("stops after each reply"),
+  chatKeptHow: board("stays ready between messages"),
+  chatPerMessageHow: board("loads when needed"),
   // The Board's chat state (SL01 SL18).
   pressureUnreadable: board("Could not read memory usage on {machine}. The Hub will try again; new replies are not affected."),
   stateStarting: board("Starting"),
@@ -40,5 +40,5 @@ export const SESSION_LINES = {
   sessionFileRefused: board("a link is blocking a Hub file in its working folder, so the agent will not start"),
   sessionHomeRefused: board("its engine account folder is a link, so the agent will not start"),
   sessionConfigRefused: board("its engine account folder contains an unexpected settings file; remove that file so the agent can start"),
-  sessionEndsTodo: board("Check the engine account and preset for {chat}, or change it to Stop after each reply."),
+  sessionEndsTodo: board("Check the engine account and preset for {chat}, or change it to Load when needed."),
 } as const satisfies Record<string, Entry>;

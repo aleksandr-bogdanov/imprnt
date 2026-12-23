@@ -85,7 +85,7 @@ flowchart TD
 - **Spending** keeps **money spent on keys** apart from **plan use at API prices** ([`LG19`](208-logins-and-usage.md)). A sum over a turn with **no cost recorded** is unknown, never a smaller number, and a count beside it says how many turns have no price. A turn whose engine **never started** used nothing, a measured zero. ✅ `GF27`
 - The **chat log** shows a person's message **by its length**, never its text, and a turn's tool calls **by the tools' names**, never their inputs. ✅ `GF38`
 - Old numbers are **dropped once**, when the household says so, after the features are final. Until then every number counts. ✅ `GF13`
-- **When** older chat history moves out of the live database into the backups ([`X25`](000-everywhere.md)), the **numbers the charts use stay in the database**, such as stamps, tokens, spending and names. The charts show them for the **Chart history** setting, counted from the first move of that history. Each message keeps its first move date. A turn for a message uses that message's move date, so the numbers of a chat's still-live messages stay; a turn with no message of its own, such as a harvest, uses the first recorded move of its chat after that turn. Later batches and reloaded quotations never restart that period. Past it the charts leave those numbers out; message stamps remain written once ([`MS04`](201-message.md)). ✅ `GF18`
+- **When** older chat history moves out of the live database into the backups ([`X25`](000-everywhere.md)), the **numbers the charts use stay in the database**, such as stamps, tokens, spending and names. The charts show them for the **Keep chart history for** setting, counted from the first move of that history. Each message keeps its first move date. A turn for a message uses that message's move date, so the numbers of a chat's still-live messages stay; a turn with no message of its own, such as a harvest, uses the first recorded move of its chat after that turn. Later batches and reloaded quotations never restart that period. Past it the charts leave those numbers out; message stamps remain written once ([`MS04`](201-message.md)). ✅ `GF18`
 - **If** a chart links to a message that moved to the backups, the click **opens nothing** and shows a line that says so, with the date it moved, as the Board's Older does ([`BD57`](218-the-board.md)). ✅ `GF19`
 
 ### The dashboards
@@ -287,7 +287,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Setting | What it does | Default | Where |
 |---|---|---|---|
 | Port ⚠️ | The port Grafana answers on. Taken by another program, the next free one (`GF16`). | 3000 | Board |
-| Chart history ✅ | How long the charts keep their numbers after the chat history they came from moved to the backups (`GF18`). | 2 years | Board |
+| Keep chart history for ✅ | How long the charts keep their numbers after the chat history they came from moved to the backups (`GF18`). | 2 years | Board |
 | Time zone ⚠️ | Where a "day" on a chart starts: the household's Time zone ([`X`](000-everywhere.md)). | the household's Time zone | Board |
 | Memory ⚠️ | Maximum memory Grafana can use. | 768 MB | Board |
 | Front memory ⚠️ | Maximum memory Grafana's interface can use. | 64 MB | Board |

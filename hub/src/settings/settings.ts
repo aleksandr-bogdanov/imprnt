@@ -75,7 +75,7 @@ export interface Settings {
   failedHelperDays: number;
   quietLine: number;
   longAttemptLine: number;
-  /** Page 213's (SY10 SY15 SY17 SY14 SY19): Sync interval, Notice after and Longest run on one copy in minutes, Send tries, and the Vault sync permission. */
+  /** Page 213's (SY10 SY15 SY17 SY14 SY19): Extra sync every, Report failed sync after and Longest single sync in minutes, Sync attempts in a row, and the permission to keep notes in sync. */
   syncInterval: number;
   noticeAfter: number;
   longestRun: number;

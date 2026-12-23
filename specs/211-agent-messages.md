@@ -122,9 +122,9 @@ An errand's wait line and its reasons are [`MS15`](201-message.md)'s.
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Max consecutive messages ⚠️ | How many messages in a row a chain may hold before the Hub cuts it (`AM12`). | 8 | Board |
-| Max total chain activity ⚠️ | How many messages and workers one chain may hold in all (`AM25`). | 32 | Board |
-| Max message length ⚠️ | The longest message the Hub takes (`AM26`). | 20,000 characters | Board |
+| Longest exchange between chats ⚠️ | How many messages in a row a chain may hold before the Hub cuts it (`AM12`). | 8 | Board |
+| Most work per exchange ⚠️ | How many messages and workers one chain may hold in all (`AM25`). | 32 | Board |
+| Longest message between chats ⚠️ | The longest message the Hub takes (`AM26`). | 20,000 characters | Board |
 
 ## Acceptance tests
 

@@ -851,6 +851,16 @@ test("[BD43][VN04][VN20][VN23] each setting's control says what a program draws:
     expect(i.suggestions.map((s) => s.value)).toContain(i.default!);
     for (const s of i.suggestions) expect("value" in SETTINGS[settingOf(i.key!)].parse(s.value)).toBe(true);
   }
+  // Backup's times are the same menus, how many it keeps a count, and a unit has its singular beside 1.
+  const backup = ((await d.get("/backup")).json.page as BackupView).settings!.inputs;
+  for (const [name, measure] of [["backupFirstRetry", "minutes"], ["backupLongestRetry", "minutes"], ["backupCheckPeriod", "days"], ["backupWarningTime", "hours"]] as const) {
+    const i = backup.find((x) => x.name === name)!;
+    expect(i.measure).toBe(measure);
+    expect(i.suggestions!.map((s) => s.value)).toContain(i.value[0]!);
+    for (const s of i.suggestions!) expect("value" in SETTINGS[name].parse(s.value)).toBe(true);
+  }
+  expect(backup.find((x) => x.name === "backupDailyKeep")!.suggestions).toBeUndefined();
+  expect(input(await tab("household"), "sendTries")).toMatchObject({ unit: line("unitTries"), unitOne: line("unitTry") });
 
   // A wait before each new attempt, joined as they save; a wrong one names its own field, and a third is a row of its own.
   let household = await tab("household");

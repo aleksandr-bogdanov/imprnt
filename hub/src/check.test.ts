@@ -214,7 +214,7 @@ test("[X27] after an install no log line, page or CLI output holds a password, n
   // Every password the install writes, gathered after each run, before a later run can replace it.
   const collect = () => { for (const n of readdirSync(t.home.passwords)) generated.add(readFileSync(join(t.home.passwords, n), "utf8").trim()); };
   const run = (args: string[], stdin = "") => { const r = t.cli(args, stdin); outputs.push(r.out, r.err); collect(); return r; };
-  expect(run(["install"], "main\nLog level\ndebug\n\n").code).toBe(0);
+  expect(run(["install"], `main\n${line("settingLogLevel")}\ndebug\n\n`).code).toBe(0);
   run(["install"], "main\n\n");
   run(["install", "database"], "main\n");
   run(["check"]);

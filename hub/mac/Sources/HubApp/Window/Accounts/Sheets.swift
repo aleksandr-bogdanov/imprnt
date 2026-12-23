@@ -71,7 +71,7 @@ struct DraftField: View {
           .labelsHidden()
       } label: {
         Text(verbatim: input.label)
-        if let unit = input.unit { Text(verbatim: unit) }
+        if let unit = input.unit(beside: text.wrappedValue) { Text(verbatim: unit) }
       }
     case .text:
       TextField(text: text, prompt: input.placeholder.map { Text(verbatim: $0) }) { Text(verbatim: input.label) }

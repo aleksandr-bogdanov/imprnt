@@ -235,14 +235,14 @@ test("[IH25] the install checks that Tailscale is up before anything else", asyn
 
 test("[IH07] every setting has a default, which the install shows and a person may change then", async () => {
   const t = testHome();
-  const r = t.cli(["install"], "main\nCheck interval\n15\nLog level\nloud\n\n");
+  const r = t.cli(["install"], `main\n${line("settingCheckEvery")}\n15\n${line("settingLogLevel")}\nloud\n\n`);
   expect(r.code).toBe(0);
   expect(r.out).toContain(line("installSettingsHeader"));
-  for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, "  Check interval: 60. ", `  ${line("settingFreshCheckAfter")}: 10. `, "  Log level: info. ", `  ${line("settingDashboards")}: not set. `, `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
+  for (const row of [`  Board port: 1337. ${line("settingPortAbout")}`, `  ${line("settingCheckEvery")}: 60. `, `  ${line("settingFreshCheckAfter")}: 10. `, `  ${line("settingLogLevel")}: info. `, `  ${line("settingDashboards")}: not set. `, `  ${line("settingOtherNames")}: not set. `, `  Board address: ${line("settingAddressDefault")}, 127.0.0.1. `]) {
     expect(r.out).toContain(row);
   }
-  expect(r.out).toContain("install: Check interval is now 15.");
-  expect(r.out).toContain(`install: Log level was not changed: Not saved: Log level: ${line("badLevel")}`);
+  expect(r.out).toContain(line("installSettingSaved", { setting: line("settingCheckEvery"), value: "15" }));
+  expect(r.out).toContain(line("installSettingRefused", { setting: line("settingLogLevel"), reason: `Not saved: ${line("settingLogLevel")}: ${line("badLevel")}` }));
   // The file holds only what the person changed; everything else is its default in code.
   expect(JSON.parse(readFileSync(t.home.settings, "utf8"))).toEqual({ checkEvery: 15, timeZone: expect.any(String), householdMachine: t.machine });
   expect(readSettings(t.home.settings).settings).toMatchObject({ checkEvery: 15, freshCheckAfter: 10, port: 1337, logLevel: "info" });

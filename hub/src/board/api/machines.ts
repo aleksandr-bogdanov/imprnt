@@ -1,3 +1,5 @@
+import { RESEND_OFFERS, suggested } from "../settings/amounts.ts";
+import { unitOf } from "../units.ts";
 import { SLOT_ABOUTS, SLOT_LABELS, SLOT_RANGES, type MachineSlots, type Read } from "../../settings/settings.ts";
 import type { Page } from "../html.ts";
 import { updateOf, type MachineCard, type Pressed } from "../machines.ts";
@@ -14,7 +16,7 @@ const number = (page: Page, key: keyof MachineSlots | "sendAgain", value: string
   const about = key === "sendAgain" ? "statusSendAgainHint" : SLOT_ABOUTS[key];
   return {
     id: key, name: key, label: ln(page, key === "sendAgain" ? "machineSendAgain" : SLOT_LABELS[key]), kind: "number", value: [value],
-    unit: ln(page, key === "sendAgain" ? "statusUnitSeconds" : SLOT_UNITS[key]), min: r.min, max: r.max, ...(about ? { help: ln(page, about) } : {}),
+    ...unitOf(page, key === "sendAgain" ? "unitSeconds" : SLOT_UNITS[key]), ...(key === "sendAgain" ? { measure: "seconds" as const, suggestions: suggested(RESEND_OFFERS) } : {}), min: r.min, max: r.max, ...(about ? { help: ln(page, about) } : {}),
   };
 };
 

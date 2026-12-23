@@ -67,12 +67,12 @@ export const SYNC_LINES = {
 
   // Vault sync off (SY19), the Board's Sync now (SY23) and the Sync tool (SY23).
   syncOffWhat: board("Vaults are not syncing on {machine}."),
-  syncOffTodo: board("Sync vaults automatically is turned off. Turn it on in Settings to sync them."),
+  syncOffTodo: board("Keep notes in sync is turned off. Turn it on in Settings to sync them."),
   syncNow: board("Sync now"),
   mcpSyncAbout: board("Syncs every vault and the shared notes on this machine now, and says what was sent and taken."),
   syncToolDone: board("The sync ran: {sent} changes sent, {taken} changes taken."),
   syncToolFailed: board("The sync ran: {sent} changes sent, {taken} changes taken. Not synced: {failed}"),
-  syncToolOff: board("The Vault sync setting is off, so nothing was synced."),
+  syncToolOff: board("The Keep notes in sync setting is off, so nothing was synced."),
   syncToolBroke: board("The sync stopped with an error before it finished. It tries again by itself."),
 
   // An answer that used shared notes while their sync is stopped here (SY20).
@@ -85,14 +85,14 @@ export const SYNC_LINES = {
   annexMissingTodo: board("Run the installer again on that machine to install it."),
 
   // Settings (page 213's table).
-  settingSyncInterval: board("Sync interval"),
+  settingSyncInterval: board("Extra sync every"),
   settingSyncIntervalAbout: board("How many minutes between automatic syncs on each machine."),
-  settingNoticeAfter: board("Sync failure alert"),
+  settingNoticeAfter: board("Report failed sync after"),
   settingNoticeAfterAbout: board("How many minutes a vault can fail to sync before notifying the person's General chat."),
-  settingLongestRun: board("Sync time limit"),
+  settingLongestRun: board("Longest single sync"),
   settingLongestRunAbout: board("How many minutes a sync can run on one vault before pausing until the next run."),
-  settingSendTries: board("Sync send retries"),
+  settingSendTries: board("Sync attempts in a row"),
   settingSendTriesAbout: board("How many times a sync incorporates changes from another machine and tries sending again."),
-  settingVaultSync: board("Sync vaults automatically"),
+  settingVaultSync: board("Keep notes in sync"),
   settingVaultSyncAbout: board("Keep vaults in sync across all machines: on or off."),
 } as const;

@@ -1,3 +1,4 @@
+import { numberInput } from "./settings/fields.ts";
 import { effectiveSetup } from "../logins/state.ts";
 import type { SQL } from "bun";
 import { runnerHealth } from "../machine.ts";
@@ -527,7 +528,7 @@ export function chatSetupSection(page: Page, home: Home, programs: Machine, a: A
     followButtons(page, "mode", own, s.harvestMode, HARVEST_MODES) + `</div></form>` +
     `<p class="hint">${t(page, HARVEST_NOW[mode], { time: s.harvestTime })}</p>` +
     `<form method="post" action="/chats/${c.id}/harvest-limit#harvest"><div class="field"><label for="harvest-limit-${c.id}">${t(page, SETTINGS.harvestLimit.label)}</label>` +
-    `<input id="harvest-limit-${c.id}" name="limit" inputmode="numeric" value="${esc(c.harvest_limit == null ? "" : String(c.harvest_limit))}" placeholder="${s.harvestLimit}" autocomplete="off">` +
+    numberInput(page, `harvest-limit-${c.id}`, "limit", c.harvest_limit ?? "", "unitMinutes", { min: 1, max: 10_080 }, ` placeholder="${s.harvestLimit}"`) +
     `<p class="hint">${t(page, "chatHarvestLimitAbout", { minutes: s.harvestLimit })}</p></div>` +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-harvest", "harvest");
   return needs + CHAT_NEEDS + rename + facts + CHAT_SLOT + change + harvest + CHAT_TOOLS;

@@ -4,8 +4,8 @@ import { board, cli, gap } from "./entry.ts";
 // The lines of page 214's table are word for word as the page gives them.
 
 export const BACKUP_LINES = {
-  settingChatHistoryDays: board("Keep recent activity for"),
-  settingChatHistoryDaysAbout: board("Completed chat history older than this moves to your backups once a backup finishes, when Archive old activity is on"),
+  settingChatHistoryDays: board("Move messages older than"),
+  settingChatHistoryDaysAbout: board("Finished chat history older than this moves to your backups once a backup holds it, when Move old messages to backups is on"),
   backupHistoryDeferred: board("Older activity in {chat} will move in a later backup. {n} entries are still waiting."),
   backupHistoryQuote: board("Quoted message: {text}"),
   backupReadHistory: board("View chat history"),
@@ -118,6 +118,10 @@ export const BACKUP_LINES = {
   settingBackupFullKeep: board("Full backups to keep"),
   settingBackupFullKeepAbout: board("Number of full backups to keep for each archive."),
   settingBackupFirstRetry: board("First retry delay"),
+  helpBackupFirstRetry: board("The wait before a failed backup is tried again. Each later wait doubles."),
+  helpBackupLongestRetry: board("The doubling wait stops here."),
+  helpBackupCheckPeriod: board("How often the Hub checks that stored backups can be read."),
+  helpBackupWarningTime: board("Without a new backup for this long, the Hub warns you in your General chat."),
   settingBackupFirstRetryAbout: board("Minutes to wait before retrying a failed backup. Each later wait doubles."),
   settingBackupLongestRetry: board("Maximum retry delay"),
   settingBackupLongestRetryAbout: board("Longest time in minutes to wait between backup retries."),

@@ -1,7 +1,8 @@
+import { unitOf } from "../units.ts";
 import { listed } from "../../chat/posts.ts";
 import { compactionText, DEFAULT_MODEL, DEFAULT_ROOM, ENGINE_NAMES, KEY_ENDPOINTS, linesOf, modelsOf, PLAN_LINES, PLAN_PROVIDER, presetId, roomOf, type Engine, type Preset } from "../../engines/presets.ts";
 import { oldestTried } from "../../engines/programs.ts";
-import { line } from "../../text/catalog.ts";
+import { line, type LineKey } from "../../text/catalog.ts";
 import type { Offer } from "../engine-install.ts";
 import { time, type Page } from "../html.ts";
 import {
@@ -34,8 +35,8 @@ function modelList(v: SettingsView, p: { engine: Engine; pays: string; provider?
     ...(other ? [{ value: "", label: line("modelOther") }] : [])];
 }
 
-const number = (page: Page, name: string, label: string, value: string | number, unit: string, min?: number, max?: number, help?: string): Input =>
-  ({ id: name, name, label, kind: "number", value: [String(value)], unit, ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(help ? { help } : {}) });
+const number = (page: Page, name: string, label: string, value: string | number, unit: LineKey, min?: number, max?: number, help?: string): Input =>
+  ({ id: name, name, label, kind: "number", value: [String(value)], ...unitOf(page, unit), ...(min === undefined ? {} : { min }), ...(max === undefined ? {} : { max }), ...(help ? { help } : {}) });
 
 /** A Claude Code preset's models, the ones chats may switch to, as boxes. */
 const modelsInput = (page: Page, offered: readonly string[]): Input => ({
@@ -44,9 +45,9 @@ const modelsInput = (page: Page, offered: readonly string[]): Input => ({
 });
 
 const planLines = (page: Page, l: Record<"background" | "notice" | "hold", number>): Input[] =>
-  (["background", "notice", "hold"] as const).map((k) => number(page, k, ln(page, PLAN_LINE_LABELS[k]), l[k], ln(page, "unitPlanPercent"), 1, 100));
+  (["background", "notice", "hold"] as const).map((k) => number(page, k, ln(page, PLAN_LINE_LABELS[k]), l[k], "unitPlanPercent", 1, 100));
 
-const roomInput = (page: Page, value: number) => number(page, "room", ln(page, "presetRoom"), value, ln(page, "unitTokens"), 1, undefined, ln(page, "presetRoomAboutBoard", { tokens: DEFAULT_ROOM.toLocaleString("en-US") }));
+const roomInput = (page: Page, value: number) => number(page, "room", ln(page, "presetRoom"), value, "unitTokens", 1, undefined, ln(page, "presetRoomAboutBoard", { tokens: DEFAULT_ROOM.toLocaleString("en-US") }));
 
 /** A preset's card as one form, saved by Save: model, effort and name, then the rest under More (EN04). */
 function editForm(page: Page, v: SettingsView, p: Preset): { form: Form; more: string[] } {
