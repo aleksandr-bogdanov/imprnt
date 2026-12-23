@@ -84,7 +84,7 @@ test("[PC24] every choice and every detail level works in every chat, whoever's 
   const h = await chatHome();
   const { discord: dc } = await h.person("Mara Lind", { discord: "111" });
   const { telegram: tg } = await h.person("Sam Okafor", { telegram: 502 });
-  // Mara's chat shows Latest step in full, Sam's Every step.
+  // Mara's chat shows Current step with details, Sam's Every step.
   await h.sql`update chats set detail = 'full' where id = ${dc!.id}`;
   await h.sql`update chats set detail = 'trail' where id = ${tg!.id}`;
   setting(h, { editPace: 1 });
