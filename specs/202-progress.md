@@ -74,7 +74,7 @@ flowchart TD
 - **Status card detail**: **Time only**, **Current step** (the default), **Current step with details**, **Every step** or **Everything**, as in the table below. **Everything** shows every event the engine reports, one line each, with nothing merged or shortened. ⚠️ `PC17`
 - **Current step with details** shows the real command, search or file. Links and anything shaped like a token are removed first. ✅ `PC18`
 - **Every step** keeps **every step** as its own line. **When** Every step or Everything holds more than fits in 1 message, the card keeps the **newest** steps, with "… {count} earlier steps" above them. The heading is shortened too when needed, including a long note name or wait reason. The card never spills into a second message. ✅ `PC19`
-- The Board's **Settings** page sets the **global default**. A chat's page can set **its own** choice, or follow the default. ✅ `PC20`
+- The Board's **Settings** page sets the **global default**. A chat's page can set **its own** choice, or follow the default. The Mac app asks the three choices as two questions, **While working** and **After the reply**, with a preview of one reply under them ([`MA24`](223-mac-app.md)). ✅ `PC20`
 - A new choice works **from the card's next update**, also for an answer already running, with no restart. A detail level changed during a turn shows on the next edit, and an After the reply choice changed during a turn decides what is left when the answer lands. ✅ `PC21`
 - Every choice and every detail level works in **every chat**. Nothing is held back by whose chat it is. ⚠️ `PC24`
 - With Reaction only, the card still shows for a wait with a reason, a stopped turn or a lost session. ⚠️ `PC27`

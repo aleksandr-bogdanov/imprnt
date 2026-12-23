@@ -149,7 +149,7 @@ struct AskFirst: ViewModifier {
       Button(role: asking.action.style == .danger ? .destructive : nil) {
         Task {
           if asking.bar { await model.pressToBar(asking.action, source: asking.source) }
-          else { await model.press(asking.action, source: asking.source, form: asking.form, input: asking.input) }
+          else { await model.press(asking.action, source: asking.source, form: asking.form, inputs: asking.input.map { [$0] } ?? []) }
           asking.then?()
         }
       } label: {

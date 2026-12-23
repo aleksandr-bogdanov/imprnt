@@ -191,10 +191,18 @@ private struct ChatSettings: View {
         }
       }
       if let progress = view.progress {
-        Section { rows(progress) } header: { Text(verbatim: Lines.macSectionStatusInChat) }
+        Section {
+          ProgressRows(form: ProgressForm(app: app, model: model, form: progress), platform: platform)
+        } header: { Text(verbatim: Lines.macSectionStatusInChat) }
       }
     }
     .formStyle(.grouped)
+  }
+
+  /// The chat's platform, as the chats list names it; Discord until the list is read.
+  private var platform: ProgressScene.Platform {
+    let chats: ChatsView? = if case .chats(let v)? = app.page(Place.chats.path!).view { v } else { nil }
+    return chats?.rows.first { $0.chat == view.chat }?.platform.hasPrefix(Lines.macTelegram) == true ? .telegram : .discord
   }
 
   /// The agent's row: its preset menu ends with New Preset.

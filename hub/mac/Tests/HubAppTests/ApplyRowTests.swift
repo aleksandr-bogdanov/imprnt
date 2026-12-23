@@ -84,7 +84,7 @@ private struct Shown: View {
     let input = try XCTUnwrap(form.inputs.first { $0.name == SlowBoard.name })
     try press(during: {
       model.drafts.set(input, in: form, to: ["4"])
-      model.apply(input, in: form, source: "form:\(form.id)/\(input.name)", key: "form:" + form.id) {}
+      model.apply([input], in: form, source: "form:\(form.id)/\(input.name)", key: "form:" + form.id) {}
     })
     pause(0.5)
     XCTAssertEqual(board.posted, ["4"])

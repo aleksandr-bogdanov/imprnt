@@ -54,14 +54,17 @@ public struct Drafts: Sendable, Hashable {
     input.kind == .checks ? value + (form.submit?.fields[input.name] ?? []) : value
   }
 
-  /// The press for one setting applied as it changed (P3): that input as shown, every other input as the Board has
-  /// it, so a value typed elsewhere in the form and not applied stays unsent, and the version the form was read with.
-  public func submit(_ form: BoardForm, only input: Input) -> Action? {
+  /// The press for one setting applied as it changed (P3), or for the few that one pick changes: those inputs as shown,
+  /// every other input as the Board has it, so a value typed elsewhere in the form and not applied stays unsent, and the
+  /// version the form was read with.
+  public func submit(_ form: BoardForm, only inputs: [Input]) -> Action? {
     guard var action = form.submit else { return nil }
-    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = sent(i, i.name == input.name ? value(i, in: form) : i.value, form) }
+    let applied = Set(inputs.map(\.name))
+    for i in form.inputs where i.kind != .unsupported { action.fields[i.name] = sent(i, applied.contains(i.name) ? value(i, in: form) : i.value, form) }
     if let version = forms[form.id]?.version ?? form.version { action.fields["version"] = [version] }
     return action
   }
+  public func submit(_ form: BoardForm, only input: Input) -> Action? { submit(form, only: [input]) }
 
   /// One setting the Board took: its draft goes, unless it was changed again while the press was out. The form's other
   /// drafts stay, to be sent against the form as the Board now has it, so the person's own apply never makes their next

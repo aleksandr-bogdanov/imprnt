@@ -40,9 +40,10 @@ import SwiftUI
     /// The words in Chats' filter, its Messages scope picked.
     var search: String? = nil
     /// The page's own kept choices, such as Household settings' Common or All.
-    var defaults: [String: Bool] = [:]
-    /// The setting Household settings goes to, as Open Quickly does.
+    var defaults: [String: Any] = [:]
+    /// The setting Household settings goes to, as Open Quickly does, and the choices of Progress in chat shown as if picked.
     var setting: String? = nil
+    var progress: ProgressScene.Choices? = nil
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -194,6 +195,7 @@ import SwiftUI
       shots.append(Shot(name: "hub-settings-picked-advanced", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "stallTime"))
       // Deepgram picked with no key.
       shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
+      if case .chat(let own) = try page("chat-own") { shots += progressShots(own: own.chat) }
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -240,6 +242,10 @@ import SwiftUI
     app.chatsQuery = shot.search ?? ""
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
+    // The preview's platform is this picture's alone, never the next one's.
+    defer { UserDefaults.standard.removeObject(forKey: "progress.platform") }
+    if let choices = shot.progress { show(choices, chat: shot.chat) }
+    defer { if shot.progress != nil { show(nil, chat: shot.chat) } }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
     for page in [shot.page].compactMap({ $0 }) + shot.more { app.page(page.base.path).show(page); app.bar.close() }
     if let summary = shot.summary, let address = app.address, let meta = app.meta {
@@ -272,6 +278,50 @@ import SwiftUI
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)
     }
     window.close()
+  }
+
+  /// Choices of Progress in chat shown as if picked, on Household settings or a chat's page, and nothing sent; nil puts the
+  /// Board's back.
+  private static func show(_ choices: ProgressScene.Choices?, chat: Int?) {
+    let model = AppModel.shared.page(chat.map { "/chats/\($0)" } ?? Place.settingsTabs[0])
+    let form: BoardForm? = switch model.view {
+    case .settings(let v)?: v.groups.first { $0.id == "settings:chats:card" }
+    case .chat(let v)?: v.progress
+    default: nil
+    }
+    guard let form else { return }
+    for s in ProgressScene.Setting.allCases {
+      guard let input = form.inputs.first(where: { $0.name == s.rawValue }) else { continue }
+      if let choices { model.drafts.set(input, in: form, to: [choices[s]]) } else { model.drafts.discard(input, in: form) }
+    }
+  }
+
+  /// Progress in chat on Household settings and in a chat's side panel: closed, and with its preview open.
+  private static func progressShots(own: Int) -> [Shot] {
+    let app = AppModel.shared
+    let steps = ProgressScene.Choices(detail: "trail"), emoji = ProgressScene.Choices(whileWorking: "reaction", afterAnswer: "trail")
+    var shots: [Shot] = []
+    func window(_ moment: ProgressScene.Moment?) -> AnyView { AnyView(MainWindow().environment(app).environment(\.progressMoment, moment)) }
+    func page(_ name: String, _ choices: ProgressScene.Choices, at moment: ProgressScene.Moment? = nil, on platform: ProgressScene.Platform = .discord) {
+      shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: window(moment), height: 1000,
+                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices))
+    }
+    func panel(_ name: String, chat: Int, _ choices: ProgressScene.Choices? = nil, at moment: ProgressScene.Moment? = nil) {
+      shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: window(moment), height: 1000, progress: choices))
+    }
+    page("closed", .init())
+    page("working", steps, at: .third)
+    page("after", steps, at: .after)
+    page("emoji-working", emoji, at: .third, on: .telegram)
+    page("emoji-after", emoji, at: .after, on: .telegram)
+    // A chat that follows the household, then one with choices of its own.
+    panel("closed", chat: 5)
+    panel("own", chat: own, steps, at: .after)
+    let found = NavigationStack { HubSettingsScreen(query: "progress") }.environment(app)
+    shots.append(Shot(name: "progress-search", view: AnyView(found)))
+    // What Reduce Motion has in the player's place.
+    shots.append(Shot(name: "progress-still", view: AnyView(ProgressStills(choices: steps, platform: .discord).padding(16).frame(width: 560)), sheet: true))
+    return shots
   }
 }
 

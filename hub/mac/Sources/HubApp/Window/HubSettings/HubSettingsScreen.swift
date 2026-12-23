@@ -8,6 +8,7 @@ import SwiftUI
 // value, and opens the fold that holds a match; Open Quickly opens the fold of the row it picks, and turns on the switches
 // that row needs. Each setting applies as it is changed, its group
 // saved with its tab and the settings version (P3); the tabs share that version, so a save on one reads the other again.
+// Progress in chat shows its three settings as its two questions (ProgressRows), the rest of its rows as any section.
 // The Charts section carries Grafana's warnings from Status, with their presses, Install among them while Docker is
 // missing: Status is their home, read again here, never opened (BD65).
 
@@ -15,7 +16,9 @@ struct HubSettingsScreen: View {
   @Environment(AppModel.self) private var app
   @AppStorage("hubSettings.advanced") private var advanced = false
   @AppStorage("hubSettings.fine") private var fine = false
-  @State private var query = ""
+  @State private var query: String
+
+  init(query: String = "") { _query = State(initialValue: query) }
 
   var body: some View {
     let models = Place.settingsTabs.map { app.page($0) }
@@ -68,9 +71,11 @@ private struct SettingsForm: View {
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
   static func matches(_ input: Input, _ query: String) -> Bool {
-    let words = query.split(separator: " ").map(String.init)
     let text = [input.label, input.help ?? "", input.value.map(input.worded).joined(separator: " "), input.unit ?? ""].joined(separator: " ")
-    return words.allSatisfy { text.localizedCaseInsensitiveContains($0) }
+    return found(query, in: text)
+  }
+  static func found(_ query: String, in text: String) -> Bool {
+    query.split(separator: " ").allSatisfy { text.localizedCaseInsensitiveContains($0) }
   }
 
   /// A row of the page: a setting with the group and tab it saves with. The whole group goes with each apply, so a
@@ -91,6 +96,13 @@ private struct SettingsForm: View {
     let rows: [Row]
     let folded: [Row]
     let grafana: Bool
+    /// Progress in chat, in the section that holds it, with those of its two rows a search keeps.
+    var progress: ProgressForm?
+    var questions: [ProgressPart] = []
+
+    func holds(_ key: String) -> Bool {
+      (rows + folded).contains { $0.id == key } || questions.contains { $0.settings.contains { $0.rawValue == key } }
+    }
   }
 
   /// Whether Status holds a warning about Grafana, which its section shows even with no row shown.
@@ -102,16 +114,19 @@ private struct SettingsForm: View {
   private var parts: [Part] {
     tabs.flatMap { model, view in
       view.groups.map { group in
-        let rows = group.inputs
+        let asked = group.inputs.filter { ProgressScene.Setting(rawValue: $0.name) != nil }
+        let progress = asked.isEmpty ? nil : ProgressForm(app: app, model: model, form: group, readOnly: view.readOnly)
+        let rows = group.inputs.filter { !asked.contains($0) }
           .filter { group.asks($0) { model.drafts.value($0, in: group) } }
           .filter { query.isEmpty ? (advanced && fine) || !$0.fine : Self.matches($0, query) }
           .map { Row(model: model, form: group, input: $0, readOnly: view.readOnly) }
         return Part(id: group.id, title: group.title, about: group.about, rows: rows.filter { !$0.input.advanced && !$0.input.fine },
-                    folded: rows.filter { $0.input.advanced && !$0.input.fine } + rows.filter(\.input.fine), grafana: group.id == "settings:household:dashboards")
+                    folded: rows.filter { $0.input.advanced && !$0.input.fine } + rows.filter(\.input.fine), grafana: group.id == "settings:household:dashboards",
+                    progress: progress, questions: progress.map { p in ProgressPart.allCases.filter { p.matches($0) { Self.found(query, in: $0) } } } ?? [])
       }
     }
     // A section of advanced rows alone is not worth its heading while they are folded: it shows with the first switch.
-    .filter { !$0.rows.isEmpty || (!$0.folded.isEmpty && (advanced || !query.isEmpty)) || ($0.grafana && query.isEmpty && grafanaWarns) }
+    .filter { !$0.rows.isEmpty || !$0.questions.isEmpty || (!$0.folded.isEmpty && (advanced || !query.isEmpty)) || ($0.grafana && query.isEmpty && grafanaWarns) }
   }
 
   var body: some View {
@@ -130,6 +145,10 @@ private struct SettingsForm: View {
         }
         ForEach(parts) { part in
           Section {
+            if let progress = part.progress {
+              if query.isEmpty { ProgressRows(form: progress) }
+              else { ForEach(part.questions) { ProgressRow(form: progress, part: $0) } }
+            }
             rows(part.rows)
             if !part.folded.isEmpty { fold(part) }
             if part.grafana { Grafana(status: status) }
@@ -158,9 +177,9 @@ private struct SettingsForm: View {
       .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
       // The setting picked in Open Quickly, once its tab is read and its switches on: its fold opens, and its section comes
       // to the top. A form scrolls to a section's heading, never to a row by its id.
-      .onChange(of: app.setting.flatMap { key in parts.contains { ($0.rows + $0.folded).contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
+      .onChange(of: app.setting.flatMap { key in parts.contains { $0.holds(key) } ? key : nil }, initial: true) { _, key in
         guard let key else { return }
-        guard let part = parts.first(where: { ($0.rows + $0.folded).contains { $0.id == key } }) else { return }
+        guard let part = parts.first(where: { $0.holds(key) }) else { return }
         if part.folded.contains(where: { $0.id == key }) { show(part, true) }
         Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(150))

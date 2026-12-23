@@ -316,7 +316,7 @@ struct ApplyRow: View {
         model.drafts.discard(input, in: form)
       })
     } else {
-      model.apply(input, in: form, source: source, key: formKey) { settle() }
+      model.apply([input], in: form, source: source, key: formKey) { settle() }
     }
   }
 
@@ -375,7 +375,7 @@ struct NumberField: View {
 }
 
 /// A setting someone else changed first: what was typed stays, the Board's value beside it, and Save Again.
-private struct Stale: View {
+struct Stale: View {
   let now: String
   let again: () -> Void
 

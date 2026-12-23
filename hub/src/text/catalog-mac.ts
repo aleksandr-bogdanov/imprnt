@@ -293,6 +293,28 @@ export const MAC_LINES = {
   macIncludeFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
   macResetToDefault: board("Reset to Default"),
 
+  // Progress in chat, shown as pictures of the chat: the example its pictures play, the words around them, and the
+  // platforms' own typing line. What the card says in them is the Hub's own card, written by scripts/progress.ts.
+  macSampleAsk: board("Will it rain in Lisbon on Saturday?"),
+  macSampleReply: board("Light rain until noon, then sun. Take a jacket."),
+  macSampleVault: board("Lisbon dates"),
+  macSampleFile: board("Lisbon plans"),
+  macSampleWeb: board("Lisbon weather Saturday"),
+  macSampleYou: board("You"),
+  macSampleAgent: board("Agent"),
+  macSampleTyping: board("Agent is typing..."),
+  macSampleTypingShort: board("typing..."),
+  macDiscord: board("Discord"),
+  macTelegram: board("Telegram"),
+  macProgressDuring: board("While working"),
+  macProgressAfter: board("After the reply"),
+  macProgressShownIn: board("Show example in"),
+  macProgressPreview: board("Preview"),
+  macProgressPlay: board("Play"),
+  macProgressPause: board("Pause"),
+  macProgressNothing: board("Nothing stays in the chat."),
+  macProgressEmoji: board("Hourglass emoji"),
+
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("App"),
   macStopped: board("Stopped"),
