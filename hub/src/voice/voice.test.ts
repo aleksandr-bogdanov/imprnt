@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { ChatHome } from "../chat/test-chats.ts";
+import { setting, type ChatHome } from "../chat/test-chats.ts";
 import { shownTime } from "../chat/turns.ts";
 import { readSettings } from "../settings/settings.ts";
 import { markSeen } from "../store/store.ts";
@@ -171,6 +171,8 @@ test("[VN11][VN18][VN19] past the retry window the person is told once and the t
   const { h, rec, start } = await voiceHome();
   await h.person("Mara Lind", { telegram: 501 });
   rec.then = { fail: "503 unavailable" };
+  // The night's harvest is no part of this: it would read the same chat with the same engine.
+  setting(h, { harvestMode: "never" });
   await start();
   h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
   await h.run(3);
@@ -504,6 +506,8 @@ test("[VN33] a voice note's audio and words are deleted the set days after its a
   const { h, rec, start } = await voiceHome({ deleteAfter: 1 });
   await h.person("Mara Lind", { telegram: 501 });
   rec.then = { words: "first note" };
+  // The night's harvest is no part of this: it would read the same chat with the same engine.
+  setting(h, { harvestMode: "never" });
   await start();
   h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
   await h.run(4);
@@ -586,6 +590,8 @@ test("[VN33] when a voice note expires its words go with it: the store keeps non
   const { h, rec, start } = await voiceHome({ deleteAfter: 1 });
   await h.person("Mara Lind", { telegram: 501 });
   rec.then = { words: "the door code is 4711" };
+  // The night's harvest is no part of this: it would read the same chat with the same engine.
+  setting(h, { harvestMode: "never" });
   await start();
   const note = h.telegram.say(501, 501, "", { voice: true, bytes: makeNote(2) });
   await h.run(4);

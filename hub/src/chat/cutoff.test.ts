@@ -227,6 +227,8 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
 
 test("[CT12][CT16] the question waits with no time limit while new messages run beside it; Leave it runs nothing again and the chat takes new messages", async () => {
   const { h, mara } = await household();
+  // The nights that pass harvest nothing here, so each start of the engine is a message's own.
+  setting(h, { harvestMode: "never" });
   const recipes = await h.chat(mara.id, "discord", "Recipes");
   driven(h, [{ tool: "Bash", input: { command: "rm -rf old" } }]);
   const m = h.discord.say(recipes.place, "111", "Clean up the old folder");
