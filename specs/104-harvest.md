@@ -181,7 +181,7 @@ flowchart TD
 
 ### When does it run?
 
-- **When** 3:00 household time passes, every chat set to harvest **every night** that has new messages is harvested. **The Board** sets the time. ✅ `HV01`
+- **When** 3:00 household time passes, every chat set to harvest **every night** that has new messages is harvested. A message still being answered then is the next harvest's, and a chat with nothing else new starts no harvest. **The Board** sets the time. ✅ `HV01`
 - **The Hub harvests one chat at a time.** A harvest starts when the one before it has ended, so a chat's harvest may wait for another chat's. ✅ `HV33`
 - **When** a person asks a Hub chat to harvest, in any words and any language, the chat's model starts **the Hub's harvest**, with its lines, Board error and stops. ✅ `HV02`
 - **When** a person asks for a harvest, the Hub **answers immediately**: **"Harvesting this chat to the vault."** ✅ `HV03` `HV26`
