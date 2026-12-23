@@ -14,7 +14,7 @@ import { CATEGORY, type Discord, type DiscordChannel, TEXT_CHANNEL, VIEW_CHANNEL
 import { PLATFORM_NAMES } from "./intake.ts";
 import { discordGeneral, discordGeneralChannel, freeName, generalName, nameKey, sameName } from "./names.ts";
 import { presetFor, presetId } from "../engines/presets.ts";
-import { readSettings } from "../settings/settings.ts";
+import { readSettings, saveSettings, underSettingsLock } from "../settings/settings.ts";
 import { listed } from "./posts.ts";
 import { appFor, openApps, type Apps } from "./runtime.ts";
 import { joinZone } from "../zone/join.ts";
@@ -56,6 +56,11 @@ async function step(deps: InstallDeps, sql: SQL): Promise<boolean> {
   const people = await sql`select name from people order by added_at, name` as { name: string }[];
   if (people.length) { say(line("installPeopleThere", { people: listed(people.map((p) => p.name)) })); return changed; }
   if (!Object.keys(apps).length) return changed;
+  for (const q of PROGRESS) {
+    const saved = await progressChoice(deps, sql, q);
+    if (saved === null) return changed;
+    changed = saved || changed;
+  }
   // The first person is the one running the install; after each, the install asks for another until the answer is no (IH27).
   let question: Line = line("installFirstPerson");
   for (;;) {
@@ -72,6 +77,30 @@ async function step(deps: InstallDeps, sql: SQL): Promise<boolean> {
     const more = (await ask(line("installPersonAdded", added)))?.trim().toLowerCase();
     if (more !== "y" && more !== "yes") return changed;
     question = line("installNextPerson");
+  }
+}
+
+/** The install's two questions about progress in chat, each with an example of every choice, and the word that picks it. */
+const PROGRESS = [
+  { key: "whileWorking", about: ["installWorkingHeader", "installWorkingCard", "installWorkingHourglass"], ask: "installWorkingAsk", words: { card: "card", hourglass: "reaction" } },
+  { key: "afterAnswer", about: ["installAfterHeader", "installAfterNothing", "installAfterLine", "installAfterSteps"], ask: "installAfterAsk", words: { nothing: "remove", line: "line", steps: "trail" } },
+] as const satisfies { key: "whileWorking" | "afterAnswer"; about: LineKey[]; ask: LineKey; words: Record<string, string> }[];
+
+/** One of them, asked until its answer is a choice; Enter keeps what is set. True when it changed the setting, null when the install stops here. */
+async function progressChoice(deps: InstallDeps, sql: SQL, q: (typeof PROGRESS)[number]): Promise<boolean | null> {
+  const words: Record<string, string> = q.words;
+  const set = readSettings(deps.home.settings).settings[q.key];
+  const now = Object.keys(words).find((w) => words[w] === set) ?? set;
+  deps.say(...q.about.map((key) => line(key)));
+  for (;;) {
+    const answer = (await deps.ask(line(q.ask, { now })))?.trim().toLowerCase();
+    if (answer === undefined || deps.signal?.aborted) return null;
+    if (!answer) return false;
+    const value = Object.hasOwn(words, answer) ? words[answer]! : null;
+    if (value === null) continue;
+    const saved = await underSettingsLock(sql, () => saveSettings(deps.home.settings, { [q.key]: value }, readSettings(deps.home.settings).version));
+    if (!saved.ok) { deps.say(saved.line); return false; }
+    return saved.changed.length > 0;
   }
 }
 

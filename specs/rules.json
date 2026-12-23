@@ -2329,6 +2329,12 @@
     "unit": "H11",
     "test": "auto"
   },
+  "IH38": {
+    "page": "200-install-hub.md",
+    "heading": "Who are the household's people?",
+    "unit": "H1",
+    "test": "auto"
+  },
   "MS01": {
     "page": "201-message.md",
     "heading": "How does a message get in?",
