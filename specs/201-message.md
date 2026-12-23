@@ -158,15 +158,15 @@ Each wait reason shows on the status card, after the time. The first that holds 
 | Accounts | The one Discord or Telegram account of this person. A second account on the other app is refused ([`IH26`](200-install-hub.md)). | none: nobody's messages are stored for this person | each person, Board |
 | Late limits | How long this person waits for acked and started, and how long a chat may take no step, before the card says why. | 30 s, 60 s, 10 minutes with no step | each person, Board |
 | Delivery limit | How long after the answer a missing delivery shows as "A late message". | 60 s | each person, Board |
-| Attachment wait time ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
-| Active chat check ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
-| Quiet chat check ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
-| Fresh start history | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
-| Minimum fresh start messages 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
-| Fresh start context limit | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
-| Initial retry delay | The wait after the first failed post. | 30 s | Board |
-| Maximum retry delay | The longest wait between two tries. | 15 minutes | Board |
-| Retries before notice | Failed tries before the person gets a line. | 5 | Board |
+| Wait for attachments up to ✅ | How long a message waits for its files before it goes on without them (`MS30`). | 60 s | Board |
+| Check busy chats every ✅ | How often Discord chats with a recent message are read, and what counts as recent (`MS29`). | every 1 s, for 15 minutes | Board |
+| Check quiet chats every ✅ | How often every other Discord chat is read (`MS29`). | every 5 s | Board |
+| Catch up on the last | How many hours of the chat a fresh session reads. | 24 ⚠️ | Board |
+| Always re-read at least 🔲 | The fewest messages a fresh session reads, however old. | 30 | Board |
+| Most room for catching up | The most a fresh session reads, as a share of the model's context, newest first. | 5% ⚠️ | Board |
+| Retry an unsent reply after | The wait after the first failed post. | 30 s | Board |
+| Longest wait between tries | The longest wait between two tries. | 15 minutes | Board |
+| Report an unsent reply after | Failed tries before the person gets a line. | 5 | Board |
 
 ## Acceptance tests
 

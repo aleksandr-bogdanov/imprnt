@@ -4,9 +4,6 @@ import { board } from "./entry.ts";
 // them into its own (X18).
 
 export const BOARD_STATUS_LINES = {
-  statusUnitSeconds: board("seconds"),
-  statusUnitChats: board("chats"),
-  statusUnitMegabytes: board("MB"),
   statusTemperatureValue: board("{degrees} degrees C"),
   statusCostMoreNone: board("{n} more chats have no recorded cost"),
   statusCostMoreNoneOne: board("1 more chat has no recorded cost"),

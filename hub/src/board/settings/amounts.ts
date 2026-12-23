@@ -25,6 +25,17 @@ export const OFFERS: Partial<Record<SettingKey, readonly number[]>> = {
   diskNeeded: [1, 2, 5, 10, 20], chartHistory: [1, 2, 3, 5, 10], grafanaMemory: [256, 384, 512, 768], grafanaFrontMemory: [16, 32, 64],
 };
 
+/** The usual values of the other durations: a chat's own harvest limit, Backup's, a person's late limits, a machine's resend. */
+export const CHAT_HARVEST_LIMIT = [30, 45, 60, 120, 180, 240, 360, 480] as const;
+export const BACKUP_OFFERS: Partial<Record<SettingKey, readonly number[]>> = {
+  backupFirstRetry: [5, 15, 30, 60], backupLongestRetry: [60, 120, 240, 480, 1440], backupCheckPeriod: [1, 3, 7, 14, 30], backupWarningTime: [24, 36, 48, 72, 168],
+};
+export const LATE_OFFERS = [15, 30, 60, 120, 300, 600, 1800] as const;
+export const RESEND_OFFERS = [10, 30, 60, 120, 300, 600] as const;
+
+/** Offers as an API input holds them. */
+export const suggested = (offers: readonly number[]) => offers.map((n) => ({ value: String(n) }));
+
 /** An offered zero that means something else than none of its unit. */
 export const ZERO: Partial<Record<SettingKey, LineKey>> = { deleteAfter: "keepForGood", pieceLength: "pieceWhole" };
 

@@ -64,7 +64,7 @@
     "agent": {
       "form": {
         "id": "kept",
-        "title": "Activity",
+        "title": "Between messages",
         "pick": true,
         "submit": {
           "id": "save",
@@ -78,7 +78,7 @@
           {
             "id": "kept",
             "name": "kept",
-            "label": "Activity",
+            "label": "Between messages",
             "kind": "segmented",
             "value": [
               "default"
@@ -86,23 +86,23 @@
             "choices": [
               {
                 "value": "kept",
-                "label": "Stay active"
+                "label": "Keep ready"
               },
               {
                 "value": "per-message",
-                "label": "Stop after each reply"
+                "label": "Load when needed"
               },
               {
                 "value": "default",
                 "label": "Use household default"
               }
             ],
-            "tip": "Staying active gives faster replies but uses memory all the time.",
+            "tip": "Ready, it replies a few seconds sooner but uses memory all the time.",
             "resolved": "per-message"
           }
         ]
       },
-      "now": "Stop after each reply: starts the agent for each message and frees memory afterwards",
+      "now": "Load when needed: the AI loads for each message and frees its memory afterwards",
       "presses": [
         {
           "id": "pause",
@@ -154,7 +154,7 @@
             },
             {
               "value": "reaction",
-              "label": "Emoji reaction"
+              "label": "Hourglass emoji"
             },
             {
               "value": "",
@@ -175,15 +175,15 @@
           "choices": [
             {
               "value": "keep",
-              "label": "Keep card"
+              "label": "Keep it"
             },
             {
               "value": "line",
-              "label": "Collapse to one line"
+              "label": "Shrink to one line"
             },
             {
               "value": "remove",
-              "label": "Remove card"
+              "label": "Remove it"
             },
             {
               "value": "",
@@ -566,11 +566,11 @@
               },
               {
                 "value": "compact",
-                "label": "Before compacting"
+                "label": "Only before compacting"
               },
               {
                 "value": "never",
-                "label": "Never"
+                "label": "Never, even when asked"
               },
               {
                 "value": "default",
@@ -585,7 +585,7 @@
       "now": "Saves to the vault daily at 03:00, before compacting, when changing engines, and on request in chat.",
       "limit": {
         "id": "harvest-limit",
-        "title": "Max harvest duration",
+        "title": "Stop a harvest after",
         "apply": true,
         "submit": {
           "id": "save",
@@ -599,8 +599,27 @@
           {
             "id": "limit",
             "name": "limit",
-            "label": "Max harvest duration",
+            "label": "Stop a harvest after",
             "unit": "minutes",
+            "unitOne": "minute",
+            "measure": "minutes",
+            "suggestions": [
+              {
+                "value": "120"
+              },
+              {
+                "value": "180"
+              },
+              {
+                "value": "240"
+              },
+              {
+                "value": "360"
+              },
+              {
+                "value": "480"
+              }
+            ],
             "kind": "number",
             "min": 1,
             "max": 10080,
@@ -608,8 +627,8 @@
               ""
             ],
             "placeholder": "60",
-            "help": "Leave blank to use the household limit of 60 minutes. Only longer limits apply.",
-            "tip": "Time limit for this chat, or leave empty for the 60 min household default."
+            "help": "Empty follows the household's 60 minutes. Only a longer time has an effect.",
+            "tip": "Only a longer time than the household's has an effect."
           }
         ]
       }

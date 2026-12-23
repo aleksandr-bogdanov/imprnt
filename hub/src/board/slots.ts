@@ -1,3 +1,4 @@
+import { unitSpan } from "./units.ts";
 import type { SQL } from "bun";
 import { machineSlots, parseSlot, saveMachineSlots, SLOT_ABOUTS, SLOT_LABELS, SLOT_RANGES, underSettingsLock, type MachineSlots, type Read } from "../settings/settings.ts";
 import { gigabytes, holdsThisWeek, recommend } from "../slots/memory.ts";
@@ -15,7 +16,7 @@ export const SLOT_KEYS = Object.keys(SLOT_RANGES) as (keyof MachineSlots)[];
 const KEYS = SLOT_KEYS;
 
 /** What each number counts, shown beside its field. */
-export const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "statusUnitChats", spare: "statusUnitChats", fewest: "statusUnitChats", margin: "statusUnitMegabytes", ownLimit: "statusUnitMegabytes" };
+export const SLOT_UNITS: Record<keyof MachineSlots, LineKey> = { maxWorking: "unitChats", spare: "unitChats", fewest: "unitChats", margin: "unitMegabytes", ownLimit: "unitMegabytes" };
 
 export type Typed = Partial<Record<keyof MachineSlots | "sendAgain", string>>;
 
@@ -90,13 +91,13 @@ export async function slotsPart(sql: SQL, page: Page, read: Read, machine: strin
     const kind = /^\d*$/.test(v) ? `type="number" min="${r.min}" max="${r.max}" step="1"` : `type="text"`;
     const id = `slots-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}-${k}`;
     return `<div class="field"><label for="${id}">${t(page, SLOT_LABELS[k])}</label><div class="with-unit"><input ${kind} inputmode="numeric" id="${id}" name="${k}" value="${esc(v)}">` +
-      `<span class="unit">${t(page, SLOT_UNITS[k])}</span></div>${SLOT_ABOUTS[k] ? `<p class="hint">${t(page, SLOT_ABOUTS[k])}</p>` : ""}</div>`;
+      `${unitSpan(page, SLOT_UNITS[k], v)}</div>${SLOT_ABOUTS[k] ? `<p class="hint">${t(page, SLOT_ABOUTS[k])}</p>` : ""}</div>`;
   };
   // How long the main machine waits before it sends a message to this machine again, kept with the machine (CT02).
   const again = slotValue(d, "sendAgain", typed);
   const sendId = `send-again-${esc(machine.replace(/[^A-Za-z0-9_-]/g, "-"))}`;
   const sendAgain = `<div class="field"><label for="${sendId}">${t(page, "machineSendAgain")}</label><div class="with-unit"><input id="${sendId}" type="number" name="sendAgain" min="1" max="3600" step="1" inputmode="numeric" value="${esc(again)}">` +
-    `<span class="unit">${t(page, "statusUnitSeconds")}</span></div><p class="hint">${t(page, "statusSendAgainHint")}</p></div>`;
+    `${unitSpan(page, "unitSeconds", again)}</div><p class="hint">${t(page, "statusSendAgainHint")}</p></div>`;
   const more = KEYS.filter((k) => k !== "maxWorking");
   const open = typed !== undefined && (more.some((k) => typed[k] !== undefined && typed[k] !== String(d.set[k] ?? "")) || typed.sendAgain !== undefined);
   out.push(`<form method="post" action="/machines/slots" data-group>${hidden("machine", machine)}${hidden("version", read.version)}${field("maxWorking")}` +

@@ -19,7 +19,7 @@ import SwiftUI
 // - A Hub setting that differs from its default has Reset to Default in its menu.
 // - A chat's setting with a household default (BD75): while it follows, its closed pop-up shows the value it comes to
 //   in secondary text, a value of the chat's own in the usual text; its menu ends with Use Household Default, and a
-//   value of its own has Reset to Default. A number that follows is empty, the household's value its placeholder.
+//   value of its own has Reset to Default. An amount that follows is empty, the household's value its placeholder.
 // - In a form saved as one with its own Save (a preset's card, P3's exception), `applies` is false: a change is only
 //   kept as typed, and the form's Save sends it.
 
@@ -162,7 +162,7 @@ struct ApplyRow: View {
         label(busy: busy)
       }
     case .number where !input.suggestions.isEmpty:
-      AmountRow(title: input.label, offers: input.suggestions, worded: input.worded, unit: input.unit, value: applied) { label(busy: busy) }
+      AmountRow(title: input.label, offers: input.suggestions, worded: input.worded, unit: input.unit(beside:), follow: input.follows == nil ? nil : input.placeholder, value: applied) { label(busy: busy) }
     case .modes:
       ModesRow(input: input, value: applied) { label(busy: busy) }
     case .checks:
@@ -244,8 +244,8 @@ struct ApplyRow: View {
       // with no unit, as a port, is a name: its digits are never grouped and nothing steps it.
       HStack(spacing: 4) {
         NumberField(label: input.label, prompt: input.placeholder, text: text, grouped: input.unit != nil, commit: send)
-        if let unit = input.unit {
-          Text(verbatim: unit == Lines.unitMinutes ? Lines.macUnitMinutes : unit).foregroundStyle(.secondary)
+        if let unit = input.unit(beside: text.wrappedValue.isEmpty ? input.placeholder ?? "" : text.wrappedValue) {
+          Text(verbatim: unit).foregroundStyle(.secondary)
           Stepper(value: number, in: (input.min ?? 0)...(input.max ?? .greatestFiniteMagnitude)) { Text(verbatim: input.label) }
             .padding(.leading, 12)
         }

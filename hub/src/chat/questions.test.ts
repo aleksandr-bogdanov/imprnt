@@ -266,7 +266,7 @@ test("[AP19] when what a question would change changed since it was asked, Appro
   await h.discord.press(q.id, "111", q.buttons[0]!.id);
   await h.run(2);
   expect(retryStart(h)).toBe(45);
-  expect(await shown(h, id)).toMatchObject({ text: `${line("questionChanged", { what: "Initial retry delay" })}\n${line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" })}`, buttons: [] });
+  expect(await shown(h, id)).toMatchObject({ text: `${line("questionChanged", { what: line("settingRetryStart") })}\n${line("questionSetting", { setting: line("settingRetryStart"), from: "30", to: "60" })}`, buttons: [] });
   // The one who asked asks again: the new question shows the setting as it is now, and keeps that same value.
   expect(Number((await h.sql`select count(*)::int as n from questions`)[0].n)).toBe(1);
   const again = await ask(kinds(h), settingQuestion(mara.discord!.id, mara.id, "retryStart", "60"), h.t.clock.now());
@@ -321,7 +321,7 @@ test("[AP19][AP12][AP15] the Board's saves and an approved question's take turns
   await h.run(2);
   expect(readSettings(h.t.home.settings).settings.retryMost).toBe(25);
   expect(await stateOf(h, second)).toBe("stale");
-  expect((await shown(h, second)).text).toStartWith(line("questionChanged", { what: "Maximum retry delay" }));
+  expect((await shown(h, second)).text).toStartWith(line("questionChanged", { what: line("settingRetryMost") }));
   // Nothing is asked in its place by the Hub: the one who asked asks again with what is there now.
   expect(await h.sql`select shows from questions where id > ${second}`).toEqual([]);
 }, SLOW);

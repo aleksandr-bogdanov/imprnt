@@ -91,6 +91,10 @@ import Testing
     #expect(try input(voice, "deleteAfter").worded("0") == "Keep forever")
     let harvest = try #require(v.groups.first { $0.id == "settings:chats:harvest" })
     #expect(try input(harvest, "harvestTime").kind == .time)
+    // A unit is singular beside 1.
+    let sending = try #require(v.groups.first { $0.id == "settings:chats:reading" })
+    let tries = try input(sending, "triesBeforeTelling")
+    #expect(tries.unitOne != nil && tries.unit(beside: "1") == tries.unitOne && tries.unit(beside: "3") == tries.unit)
   }
 
   @Test func emptyValuesSortLastBothWays() {

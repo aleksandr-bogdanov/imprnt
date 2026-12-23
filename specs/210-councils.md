@@ -117,7 +117,7 @@ flowchart TD
 - Seat answers stay **out of the chat's history and its harvest**. The council's answer goes in both. ✅ `CO30`
 - **When** the person asks a follow-up **while the seats are kept** (`CO32`), it goes to **the same seats**, in their same conversations, and a new checkpoint period starts. ✅ `CO31`
 - **When** a follow-up comes after the seats were removed (`CO32`), the chat says the **seats expired** and offers a **fresh council** that starts from the saved question and answers. The person's yes starts it ([`X10`](000-everywhere.md)). ✅ `CO40`
-- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Delete finished worker folders** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
+- Seats stay **24 hours** after a council completes, for a follow-up. A stopped council's seats go **immediately**. Removing them is the Hub's **Delete finished workers' files** permission ([`X08`](000-everywhere.md)). ✅ `CO32`
 - The person **never starts, stops or removes a seat**. Seats never show among chats or warnings on the Board. Where they show on the Workers page is [`WK15`](209-workers.md). ⚠️ `CO36`
 
 ## What do people see?
@@ -154,11 +154,11 @@ its attempt was interrupted after it started · it is not shown that its process
 |---|---|---|---|
 | Default council | The seats a council gets when the chat names none: one row per seat, with its setup, machine and angle. | none: 3 seats of the person's own default agent setup | each person, Board Settings |
 | Named councils | Saved seat lists a person asks for by name. | none | each person, Board Settings |
-| Check in after | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
-| Quiet worker alert | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
-| Long attempt alert | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
-| Keep council seats for | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
-| Maximum seats ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
+| Council asks to continue after | After this long, the chat says whether another round is worth it, and another round waits for the person's OK (`CO16`). | 10 minutes | Board |
+| Report a silent worker after | A seat with no output this long gets one line in the chat. Nothing stops. | 5 minutes | Board |
+| Report a long attempt after | A seat on one attempt this long gets one line in the chat. Nothing stops. | 30 minutes | Board |
+| Follow-up questions for | How long seats stay after a council completes, for a follow-up. | 24 hours | Board |
+| Most members in a council ⚠️ | The most seats one council may have (`CO11`). | 12 | Board |
 | Default seats ⚠️ | How many seats of the person's own default agent setup sit when they have no default council (`CO07`). | 3 | each person, Board |
 
 ## Acceptance tests

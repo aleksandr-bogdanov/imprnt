@@ -88,7 +88,7 @@ test("[GF18][X25] a turn's chart numbers stay while its own message is live, aft
   const [first, second] = (await h.sql`select id, moved_at from messages order by id`) as { id: number; moved_at: Date | null }[];
   expect(first!.moved_at).toEqual(moved);
   expect(second!.moved_at).toBeNull();
-  // Past Chart history the moved message's turn is left out; the live message's turn still counts.
+  // Past Keep chart history for the moved message's turn is left out; the live message's turn still counts.
   expect(await h.sql`select 1 from hub_v1_turns where at < ${ago(365)}`).toHaveLength(1);
   expect(await h.sql`select 1 from turns where at < ${ago(365)}`).toHaveLength(2);
 }, 180_000);

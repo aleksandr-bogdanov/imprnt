@@ -82,17 +82,17 @@ Words on this page:
 
 | Permission | What the Hub does | Default |
 |---|---|---|
-| Manage Hub apps | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
-| Restart stuck tasks | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
+| Restart the Hub's programs | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
+| Stop replies that hang | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
 | Tidy status messages | Edit or remove its own status lines and reactions, to keep them current | on |
-| Retry voice messages | Fetch a voice note again when the first fetch failed | on |
-| Restore missing setup | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
+| Download failed files again | Fetch a voice note again when the first fetch failed | on |
+| Replace missing parts | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
 | Retry failed backups | Run a failed backup again | on |
-| Stop chats when memory is full | Stop a chat that is over its memory limit | on |
-| Delete finished worker folders | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
+| Stop chats over their limit | Stop a chat that is over its memory limit | on |
+| Delete finished workers' files | Remove a worker's or a council seat's files when it ends. A failed or stopped worker's own folder is kept 7 days first ([`WK35`](209-workers.md)) | on |
 | Moved chats 🔲 | Remove a moved chat's engine files from the old machine after its first answer on the new one ([`MV36`](220-move-a-chat.md)) | on |
-| Archive old activity | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
-| Sync vaults automatically | Keep the vault the same on every machine | on |
+| Move old messages to backups | Move finished history older than Live history (90 days by default, [`CH`](204-chats.md)) out of the live database after a successful backup (`X25`) | off |
+| Keep notes in sync | Keep the vault the same on every machine | on |
 | Compaction | Compact a chat when its compaction setting says so ([`CH49`](204-chats.md)) | on |
 
 - **These need a person's yes on a button, every time:** sending anything to someone outside the household, deleting a person's message, note or chat, changing a setting or a chat's setup, and spending money. With that yes, the Hub may do any of them. ⚠️ `X08`
@@ -135,7 +135,7 @@ Words on this page:
 
 - These never grow without a limit, and each one's page sets it: ⚠️ `X25`
   - a chat's conversation ([`CH`](204-chats.md), compaction)
-  - the chat history the Hub keeps in its database: **Keep recent activity for** ([`CH`](204-chats.md)) is **90 days** by default when **Archive old activity** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
+  - the chat history the Hub keeps in its database: **Move messages older than** ([`CH`](204-chats.md)) is **90 days** by default when **Move old messages to backups** is on. That permission is **off by default**; while off, live history keeps growing. When on, finished history moves into the **chats archive** ([`BK03`](214-backup.md)) before its text leaves the live database. Recent context, unfinished work and talk not yet harvested stay live. The Board can read a retained copy; history leaves with the last backup copy that holds it. ⚠️
   - the logs on every machine
   - backup copies ([`BK12`](214-backup.md))
   - the instructions every chat reads when it starts
@@ -153,7 +153,7 @@ These belong to no one feature page. Every other setting is on its feature page.
 | Default machine ✅ | Where a new chat runs when nobody names a machine. A person's own default wins ([`CH06`](204-chats.md)). | set at install | Board |
 | Default agent setup | The agent setup a new chat uses when nobody names one. A person's own default wins ([`CH06`](204-chats.md)). | the cheap paid OpenRouter model of `X13` | Board |
 | Hub permissions | What the Hub may do by itself (`X08`). | as in the table above | setup and Board |
-| Log level | How much the logs and the Board's history record (`X29`). | info | Board |
+| Log detail | How much the logs and the Board's history record (`X29`). | info | Board |
 | Quiet hours ✅ | When the Hub holds messages that are not answers and not important (`X26`). | none | each person, Board |
 
 ## Acceptance tests

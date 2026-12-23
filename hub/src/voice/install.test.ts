@@ -107,7 +107,7 @@ test("[IH24][VN04] a recognizer the install could not save leaves voice not set 
     },
   }, "voice");
   expect(code).toBe(2);
-  expect(said.some((l) => l.startsWith("install: Voice messages was not changed:"))).toBe(true);
+  expect(said.some((l) => l.startsWith(`install: ${line("settingRecognizer")} was not changed:`))).toBe(true);
   expect(said.join("\n")).not.toContain(line("installNothingChanged"));
   expect(readSettings(t.home.settings).settings.recognizer).toBe("none");
 }, SLOW);

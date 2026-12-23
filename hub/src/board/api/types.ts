@@ -59,12 +59,13 @@ export interface Input {
   suggestions?: { value: string; label?: string }[];
   /** What a number measures, which a program words by its system. A number with \`suggestions\` is an amount, offered as a menu. */
   measure?: Measure;
-  modes?: { value: string; label: string; amount?: { label: string; unit: string; measure?: Measure; min: number; max?: number; start: number; suggestions: { value: string }[] } }[];
+  modes?: { value: string; label: string; amount?: { label: string; unit: string; unitOne?: string; measure?: Measure; min: number; max?: number; start: number; suggestions: { value: string }[] } }[];
   /** The input does something only while another of its form holds one of these values, and shows only then. */
   when?: { input: string; values: string[] };
   /** What keeps the pick from working now, and the form that puts it right, where there is one. */
   note?: { line: string; set?: Form };
-  unit?: string; min?: number; max?: number; placeholder?: string; help?: string;
+  /** The word beside the number, and the one beside 1. */
+  unit?: string; unitOne?: string; min?: number; max?: number; placeholder?: string; help?: string;
   /** After Show current values: what was typed, shown beside (BD56). */
   typed?: string;
   changed?: boolean;

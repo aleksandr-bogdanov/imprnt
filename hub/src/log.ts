@@ -6,7 +6,7 @@ import { linkFree, writeInHome, type Home } from "./home.ts";
 import { LEVELS, readSettings, type Level } from "./settings/settings.ts";
 import { line, type LineKey } from "./text/catalog.ts";
 
-// The Hub's one logger (X29): four standard levels, and the Log level setting, read at each line, decides which reach
+// The Hub's one logger (X29): four standard levels, and the Log detail setting, read at each line, decides which reach
 // the log. Every line comes from the catalog (X18), so no password or key is ever written into one (X27).
 
 export const atLeast = (level: string, floor: Level) => LEVELS.indexOf(level as Level) >= LEVELS.indexOf(floor);

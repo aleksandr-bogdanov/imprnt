@@ -776,7 +776,7 @@ export async function recordCheck(sql: SQL, run: {
     await tx`insert into checks (machine, started_at, ended_at, warnings) values (${run.machine}, ${run.startedAt}, ${run.endedAt}, ${findings.length})`;
     await tx`insert into machine_reports (machine, at, health) values (${run.machine}, ${run.endedAt}, ${run.health})
              on conflict (machine) do update set at = excluded.at, health = excluded.health`;
-    // Each reading kept as a sample too, which Hub health charts over time, for the Chart history (GF06 GF10 GF18).
+    // Each reading kept as a sample too, which Hub health charts over time, for the Keep chart history for (GF06 GF10 GF18).
     await tx`insert into health_samples (machine, at, health) values (${run.machine}, ${run.endedAt}, ${run.health}) on conflict do nothing`;
     return findings;
   });

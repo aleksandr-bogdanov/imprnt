@@ -7,24 +7,25 @@
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "2fc5fa43093de97a",
+    "version": "54591563d4cd992d",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
-        "title": "Agent",
+        "title": "Default preset",
+        "about": "A preset is a named choice of AI: which model, how hard it thinks and how it is paid.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "preset",
             "name": "preset",
-            "label": "Preset",
+            "label": "Default preset",
             "kind": "choice",
             "value": [
               "78f1924ecb68ef62"
             ],
-            "help": "Chats follow it, unless they or their person pick another.",
+            "help": "For every chat with no preset of its own, and no choice by its person.",
             "choices": [
               {
                 "value": "78f1924ecb68ef62",
@@ -48,7 +49,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -71,9 +72,10 @@
       },
       {
         "id": "settings:chats:activity",
-        "title": "Activity",
+        "title": "Between messages",
+        "about": "A chat that is kept ready holds its AI in memory, so replies start a few seconds sooner. Being ready does no work and costs nothing by itself.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -84,16 +86,16 @@
               "kept"
             ],
             "default": "kept",
-            "help": "Staying active gives faster replies but uses memory all the time.",
+            "help": "Each person's main chat.",
             "kind": "choice",
             "choices": [
               {
                 "value": "per-message",
-                "label": "Stop after each reply"
+                "label": "Load when needed"
               },
               {
                 "value": "kept",
-                "label": "Stay active"
+                "label": "Keep ready"
               }
             ]
           },
@@ -101,21 +103,21 @@
             "id": "keptRunning",
             "name": "keptRunning",
             "key": "keptRunning",
-            "label": "Other chats",
+            "label": "All other chats",
             "value": [
               "per-message"
             ],
             "default": "per-message",
-            "help": "Staying active gives faster replies but uses memory all the time.",
+            "help": "Nothing is forgotten either way.",
             "kind": "choice",
             "choices": [
               {
                 "value": "per-message",
-                "label": "Stop after each reply"
+                "label": "Load when needed"
               },
               {
                 "value": "kept",
-                "label": "Stay active"
+                "label": "Keep ready"
               }
             ]
           }
@@ -133,7 +135,7 @@
               "activity"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -141,9 +143,10 @@
       },
       {
         "id": "settings:chats:harvest",
-        "title": "Vault",
+        "title": "Notes and harvest",
+        "about": "Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "harvestMode",
@@ -154,7 +157,6 @@
               "nightly"
             ],
             "default": "nightly",
-            "help": "When chats are harvested, unless a chat sets its own.",
             "kind": "choice",
             "choices": [
               {
@@ -163,11 +165,11 @@
               },
               {
                 "value": "compact",
-                "label": "Before compacting"
+                "label": "Only before compacting"
               },
               {
                 "value": "never",
-                "label": "Never"
+                "label": "Never, even when asked"
               }
             ]
           },
@@ -175,26 +177,27 @@
             "id": "harvestTime",
             "name": "harvestTime",
             "key": "harvestTime",
-            "label": "Daily harvest time",
+            "label": "Nightly harvest time",
             "value": [
               "03:00"
             ],
             "default": "03:00",
-            "help": "When the nightly harvest runs, in the household's time zone.",
+            "help": "Chats are harvested one after another from this time.",
             "kind": "time"
           },
           {
             "id": "harvestLimit",
             "name": "harvestLimit",
             "key": "harvestLimit",
-            "label": "Max harvest duration",
+            "label": "Stop a harvest after",
             "value": [
               "45"
             ],
             "default": "60",
-            "help": "Longest a harvest can run unless a chat sets its own limit.",
+            "help": "Nothing is lost: the next harvest reads the same messages again.",
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -223,15 +226,16 @@
             "id": "harvestSilence",
             "name": "harvestSilence",
             "key": "harvestSilence",
-            "label": "Harvest idle timeout",
+            "label": "Stop a silent harvest after",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Stop a harvest that makes no progress for this long.",
+            "help": "A harvest with no output for this long is stopped and tried again later.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -257,15 +261,16 @@
             "id": "harvestBehind",
             "name": "harvestBehind",
             "key": "harvestBehind",
-            "label": "Overdue harvest warning",
+            "label": "Warn when harvest is behind",
             "value": [
               "2"
             ],
             "default": "2",
-            "help": "Warn on the Board when unharvested messages are older than this.",
+            "help": "Status warns when messages have waited longer than this.",
             "advanced": true,
             "kind": "number",
             "unit": "days",
+            "unitOne": "day",
             "measure": "days",
             "suggestions": [
               {
@@ -301,7 +306,7 @@
               "harvest"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -310,8 +315,9 @@
       {
         "id": "settings:chats:card",
         "title": "Progress in chat",
+        "about": "What people see in Discord or Telegram while the AI works on a reply.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "whileWorking",
@@ -322,7 +328,6 @@
               "card"
             ],
             "default": "card",
-            "help": "Show a full status card or just a reaction while an agent is working.",
             "kind": "choice",
             "choices": [
               {
@@ -331,7 +336,7 @@
               },
               {
                 "value": "reaction",
-                "label": "Emoji reaction"
+                "label": "Hourglass emoji"
               }
             ]
           },
@@ -344,20 +349,19 @@
               "keep"
             ],
             "default": "keep",
-            "help": "Keep, shrink, or remove the status card once the reply is sent.",
             "kind": "choice",
             "choices": [
               {
                 "value": "keep",
-                "label": "Keep card"
+                "label": "Keep it"
               },
               {
                 "value": "line",
-                "label": "Collapse to one line"
+                "label": "Shrink to one line"
               },
               {
                 "value": "remove",
-                "label": "Remove card"
+                "label": "Remove it"
               }
             ]
           },
@@ -370,7 +374,7 @@
               "actions"
             ],
             "default": "actions",
-            "help": "How much detail to show for each step on the status card.",
+            "help": "How much the card says about what the AI is doing.",
             "kind": "choice",
             "choices": [
               {
@@ -399,15 +403,16 @@
             "id": "editPace",
             "name": "editPace",
             "key": "editPace",
-            "label": "Status card update delay",
+            "label": "Update status card every",
             "value": [
               "10"
             ],
             "default": "10",
-            "help": "Minimum time between routine status card updates.",
+            "help": "At most this often. A change of state shows at once.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -438,10 +443,11 @@
               "2"
             ],
             "default": "2",
-            "help": "Show when the last step finished if no new step starts within this time.",
+            "help": "The card adds how long ago the last step was.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -477,7 +483,7 @@
               "card"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -485,20 +491,20 @@
       },
       {
         "id": "settings:chats:history",
-        "title": "History",
+        "title": "Long chats and old messages",
+        "about": "A long chat is compacted: the AI goes on from a short summary, so replies stay quick and cheap. Old messages can move out of the Hub into backups. Discord and Telegram keep every message.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "compaction",
             "name": "compaction",
             "key": "compaction",
-            "label": "Auto-compact",
+            "label": "Compact long chats automatically",
             "value": [
               "size 200000"
             ],
             "default": "size 200000",
-            "help": "Summarises older messages to keep chats fast, based on context size.",
             "kind": "modes",
             "modes": [
               {
@@ -507,9 +513,9 @@
               },
               {
                 "value": "share",
-                "label": "At a percentage of context",
+                "label": "At a share of what the model holds",
                 "amount": {
-                  "label": "Context used",
+                  "label": "Share",
                   "unit": "percent",
                   "measure": "percent",
                   "min": 1,
@@ -536,10 +542,11 @@
               },
               {
                 "value": "size",
-                "label": "At a set token count",
+                "label": "At a set size",
                 "amount": {
                   "label": "Size",
                   "unit": "tokens",
+                  "unitOne": "token",
                   "min": 1000,
                   "start": 200000,
                   "suggestions": [
@@ -566,10 +573,11 @@
               },
               {
                 "value": "quiet",
-                "label": "After idle time",
+                "label": "After a quiet time",
                 "amount": {
-                  "label": "Idle time",
+                  "label": "Quiet time",
                   "unit": "minutes",
+                  "unitOne": "minute",
                   "measure": "minutes",
                   "min": 1,
                   "max": 100000,
@@ -605,21 +613,22 @@
             "id": "oldHistory",
             "name": "oldHistory",
             "key": "oldHistory",
-            "label": "Archive old activity",
+            "label": "Move old messages to backups",
             "value": [],
             "default": "off",
+            "help": "They leave the Hub and its search.",
             "kind": "switch"
           },
           {
             "id": "chatHistoryDays",
             "name": "chatHistoryDays",
             "key": "chatHistoryDays",
-            "label": "Keep recent activity for",
+            "label": "Move messages older than",
             "value": [
               "90"
             ],
             "default": "90",
-            "help": "Days before finished chats move to backups when archiving is on.",
+            "help": "Only once a backup holds them.",
             "when": {
               "input": "oldHistory",
               "values": [
@@ -628,6 +637,7 @@
             },
             "kind": "number",
             "unit": "days",
+            "unitOne": "day",
             "measure": "days",
             "suggestions": [
               {
@@ -653,15 +663,16 @@
             "id": "historyHours",
             "name": "historyHours",
             "key": "historyHours",
-            "label": "Fresh start history",
+            "label": "Catch up on the last",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "Hours of recent messages loaded when a chat starts fresh.",
+            "help": "When the AI must begin a chat afresh, it re-reads messages this far back.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "unitOne": "hour",
             "measure": "hours",
             "suggestions": [
               {
@@ -690,15 +701,16 @@
             "id": "historyMessages",
             "name": "historyMessages",
             "key": "historyMessages",
-            "label": "Minimum fresh start messages",
+            "label": "Always re-read at least",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "Minimum number of recent messages loaded, regardless of age.",
+            "help": "The latest messages it reads when it begins afresh, however old.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "unitOne": "message",
             "min": 0,
             "max": 1000
           },
@@ -706,12 +718,12 @@
             "id": "historySize",
             "name": "historySize",
             "key": "historySize",
-            "label": "Fresh start context limit",
+            "label": "Most room for catching up",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Maximum context percentage used for recent messages, newest first.",
+            "help": "The largest share of what the model can hold that catching up may fill.",
             "advanced": true,
             "kind": "number",
             "unit": "percent",
@@ -745,7 +757,7 @@
               "50"
             ],
             "default": "50",
-            "help": "Context percentage used before a chat offers to summarise history.",
+            "help": "The chat suggests it once, when this full.",
             "advanced": true,
             "kind": "number",
             "unit": "percent",
@@ -780,15 +792,16 @@
             "id": "deletePreviewTime",
             "name": "deletePreviewTime",
             "key": "deletePreviewTime",
-            "label": "Delete preview expiry",
+            "label": "Approve a deletion within",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "How long a delete preview stays valid before expiring.",
+            "help": "After this, the Approve button on a chat's deletion preview stops working.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -827,7 +840,7 @@
               "history"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -835,20 +848,20 @@
       },
       {
         "id": "settings:chats:voice",
-        "title": "Voice and photos",
+        "title": "Voice, photos and files",
+        "about": "Voice messages become text, and photos are described in words for an AI that cannot see. The Hub keeps what it received for as long as you choose.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "recognizer",
             "name": "recognizer",
             "key": "recognizer",
-            "label": "Voice messages",
+            "label": "Turn voice messages into text",
             "value": [
               "deepgram"
             ],
             "default": "none",
-            "help": "Parakeet runs free on your main machine. Deepgram is a paid cloud service.",
             "note": {
               "line": "Deepgram has no API key. Voice messages wait until you add one.",
               "set": {
@@ -885,11 +898,11 @@
               },
               {
                 "value": "parakeet",
-                "label": "Parakeet (on main machine)"
+                "label": "Parakeet (free, on the main machine)"
               },
               {
                 "value": "deepgram",
-                "label": "Deepgram (paid per use)"
+                "label": "Deepgram (online, paid, needs a key)"
               }
             ]
           },
@@ -897,17 +910,16 @@
             "id": "imageReader",
             "name": "imageReader",
             "key": "imageReader",
-            "label": "Image reader",
+            "label": "Describe photos with",
             "value": [
               ""
             ],
             "default": "",
-            "help": "Describes photos for chats whose own model cannot see images.",
             "kind": "choice",
             "choices": [
               {
                 "value": "",
-                "label": "Lowest-cost preset with vision (Claude Code opus)"
+                "label": "Cheapest preset that can see (Claude Code opus)"
               },
               {
                 "value": "Claude Code opus",
@@ -923,14 +935,15 @@
             "id": "deleteAfter",
             "name": "deleteAfter",
             "key": "deleteAfter",
-            "label": "Keep media for",
+            "label": "Keep received files for",
             "value": [
               "0"
             ],
             "default": "0",
-            "help": "How long to keep voice messages, transcripts, and received files.",
+            "help": "Voice messages, their text, photos and files, once the AI has read them.",
             "kind": "number",
             "unit": "days",
+            "unitOne": "day",
             "measure": "days",
             "suggestions": [
               {
@@ -965,7 +978,7 @@
               ""
             ],
             "default": "",
-            "help": "The Deepgram model that transcribes voice messages.",
+            "help": "The service's usual model suits most people.",
             "advanced": true,
             "when": {
               "input": "recognizer",
@@ -1042,12 +1055,12 @@
             "id": "pieceLength",
             "name": "pieceLength",
             "key": "pieceLength",
-            "label": "Transcription chunk length",
+            "label": "Split long voice messages every",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "Splits long audio into parts of this length before transcribing.",
+            "help": "Shorter pieces are easier for a small machine.",
             "advanced": true,
             "when": {
               "input": "recognizer",
@@ -1058,6 +1071,7 @@
             },
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1084,15 +1098,16 @@
             "id": "retryWait",
             "name": "retryWait",
             "key": "retryWait",
-            "label": "Media retry interval",
+            "label": "Retry transcription after",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "How long to wait before retrying a failed voice message or download.",
+            "help": "The wait before a failed voice message is tried again.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1118,15 +1133,16 @@
             "id": "retryWindow",
             "name": "retryWindow",
             "key": "retryWindow",
-            "label": "Media delay alert",
+            "label": "Report a late file after",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "Wait time before alerting someone once about a missing note or file.",
+            "help": "The person is told once. The Hub keeps trying.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "unitOne": "hour",
             "measure": "hours",
             "suggestions": [
               {
@@ -1165,7 +1181,7 @@
               "voice"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -1173,23 +1189,25 @@
       },
       {
         "id": "settings:chats:reading",
-        "title": "Reading messages",
+        "title": "Receiving and sending",
+        "about": "How the Hub picks up messages and files, and what it does when a reply cannot be sent.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "fileWait",
             "name": "fileWait",
             "key": "fileWait",
-            "label": "Attachment wait time",
+            "label": "Wait for attachments up to",
             "value": [
               "60"
             ],
             "default": "60",
-            "help": "Messages carry on without files that take longer.",
+            "help": "Then the AI answers without the file, which follows with your next message.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1215,15 +1233,16 @@
             "id": "fastRead",
             "name": "fastRead",
             "key": "fastRead",
-            "label": "Active chat check",
+            "label": "Check busy chats every",
             "value": [
               "1"
             ],
             "default": "1",
-            "help": "How often to check active Discord chats for new messages.",
+            "help": "How often the Hub looks in Discord chats used recently.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1246,15 +1265,16 @@
             "id": "recentFor",
             "name": "recentFor",
             "key": "recentFor",
-            "label": "Active chat duration",
+            "label": "Chat counts as busy for",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "How long a Discord chat stays active after its last message.",
+            "help": "The time after its last message in Discord.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1277,15 +1297,16 @@
             "id": "slowRead",
             "name": "slowRead",
             "key": "slowRead",
-            "label": "Quiet chat check",
+            "label": "Check quiet chats every",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "How often to check inactive Discord chats for new messages.",
+            "help": "How often the Hub looks in all other Discord chats.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1311,15 +1332,16 @@
             "id": "channelRead",
             "name": "channelRead",
             "key": "channelRead",
-            "label": "Channel sync interval",
+            "label": "Check the channel list every",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "How often to check Discord for manually changed channels.",
+            "help": "Notices Discord channels made, renamed, moved or deleted by hand.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1342,15 +1364,16 @@
             "id": "retryStart",
             "name": "retryStart",
             "key": "retryStart",
-            "label": "Initial retry delay",
+            "label": "Retry an unsent reply after",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "How long to wait before retrying a failed post.",
+            "help": "The wait doubles after each failed try.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1373,15 +1396,16 @@
             "id": "retryMost",
             "name": "retryMost",
             "key": "retryMost",
-            "label": "Maximum retry delay",
+            "label": "Longest wait between tries",
             "value": [
               "15"
             ],
             "default": "15",
-            "help": "Maximum wait time between retries for a failed post.",
+            "help": "The doubling wait for an unsent reply stops here.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1404,15 +1428,16 @@
             "id": "triesBeforeTelling",
             "name": "triesBeforeTelling",
             "key": "triesBeforeTelling",
-            "label": "Retries before notice",
+            "label": "Report an unsent reply after",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Failed delivery attempts before alerting the person.",
+            "help": "The person is told once. The Hub keeps trying.",
             "advanced": true,
             "kind": "number",
             "unit": "attempts",
+            "unitOne": "attempt",
             "min": 1,
             "max": 100
           }
@@ -1430,7 +1455,7 @@
               "reading"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -1438,23 +1463,25 @@
       },
       {
         "id": "settings:chats:cutoff",
-        "title": "Incomplete replies",
+        "title": "Interrupted replies",
+        "about": "What happens when a reply is cut off, for example by a restart.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "carryOnInARow",
             "name": "carryOnInARow",
             "key": "carryOnInARow",
-            "label": "Auto-continue limit",
+            "label": "Continue cut-off replies",
             "value": [
               "1"
             ],
             "default": "1",
-            "help": "Times a cut-off reply continues automatically before asking.",
+            "help": "How many times in a row before the chat asks you.",
             "advanced": true,
             "kind": "number",
-            "unit": "attempts",
+            "unit": "times",
+            "unitOne": "time",
             "min": 0,
             "max": 10
           },
@@ -1462,15 +1489,16 @@
             "id": "lookAgainEvery",
             "name": "lookAgainEvery",
             "key": "lookAgainEvery",
-            "label": "Recheck interval",
+            "label": "Check interrupted replies every",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "How often the Hub checks on a reply that has not finished.",
+            "help": "After a restart, how often the Hub looks whether a reply still runs.",
             "advanced": true,
             "kind": "number",
             "unit": "seconds",
+            "unitOne": "second",
             "measure": "seconds",
             "suggestions": [
               {
@@ -1503,7 +1531,7 @@
               "cutoff"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -1511,23 +1539,25 @@
       },
       {
         "id": "settings:chats:between",
-        "title": "Messages between chats",
+        "title": "Chats writing to each other",
+        "about": "One chat can ask another for something. These limits stop an exchange that runs on with no person in it.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "hopLimit",
             "name": "hopLimit",
             "key": "hopLimit",
-            "label": "Max consecutive messages",
+            "label": "Longest exchange between chats",
             "value": [
               "8"
             ],
             "default": "8",
-            "help": "Maximum consecutive messages between chats before stopping the chain.",
+            "help": "This many messages in a row, then the Hub stops them.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "unitOne": "message",
             "min": 1,
             "max": 100
           },
@@ -1535,15 +1565,16 @@
             "id": "chainLimit",
             "name": "chainLimit",
             "key": "chainLimit",
-            "label": "Max total chain activity",
+            "label": "Most work per exchange",
             "value": [
               "32"
             ],
             "default": "32",
-            "help": "Maximum total messages and workers allowed in a single chain.",
+            "help": "All messages and workers that one exchange may set off.",
             "advanced": true,
             "kind": "number",
             "unit": "messages",
+            "unitOne": "message",
             "min": 1,
             "max": 1000
           },
@@ -1551,15 +1582,16 @@
             "id": "messageLength",
             "name": "messageLength",
             "key": "messageLength",
-            "label": "Max message length",
+            "label": "Longest message between chats",
             "value": [
               "20000"
             ],
             "default": "20000",
-            "help": "Maximum length of a message sent between chats.",
+            "help": "A longer one is refused, not cut.",
             "advanced": true,
             "kind": "number",
             "unit": "characters",
+            "unitOne": "character",
             "suggestions": [
               {
                 "value": "5000"
@@ -1594,7 +1626,7 @@
               "between"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -1603,22 +1635,24 @@
       {
         "id": "settings:chats:workers",
         "title": "Workers and councils",
+        "about": "A worker is a helper AI that a chat starts for a side task. A council is several AIs that answer the same question and compare their answers.",
         "apply": true,
-        "version": "2fc5fa43093de97a",
+        "version": "54591563d4cd992d",
         "inputs": [
           {
             "id": "failedHelperDays",
             "name": "failedHelperDays",
             "key": "failedHelperDays",
-            "label": "Keep failed worker logs for",
+            "label": "Keep failed workers' files for",
             "value": [
               "7"
             ],
             "default": "7",
-            "help": "Days to keep the folder of a failed or stopped worker.",
+            "help": "The files of a failed or stopped worker, then deleted.",
             "advanced": true,
             "kind": "number",
             "unit": "days",
+            "unitOne": "day",
             "measure": "days",
             "suggestions": [
               {
@@ -1644,15 +1678,16 @@
             "id": "quietLine",
             "name": "quietLine",
             "key": "quietLine",
-            "label": "Quiet worker alert",
+            "label": "Report a silent worker after",
             "value": [
               "5"
             ],
             "default": "5",
-            "help": "Posts a status note in chat if a worker is silent this long.",
+            "help": "The chat gets one line. Nothing is stopped.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1678,15 +1713,16 @@
             "id": "longAttemptLine",
             "name": "longAttemptLine",
             "key": "longAttemptLine",
-            "label": "Long attempt alert",
+            "label": "Report a long attempt after",
             "value": [
               "30"
             ],
             "default": "30",
-            "help": "Posts a status note in chat if one attempt takes this long.",
+            "help": "The chat gets one line. Nothing is stopped.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1709,15 +1745,16 @@
             "id": "checkpoint",
             "name": "checkpoint",
             "key": "checkpoint",
-            "label": "Check in after",
+            "label": "Council asks to continue after",
             "value": [
               "10"
             ],
             "default": "10",
-            "help": "Time before a council pauses to ask about running another round.",
+            "help": "It finishes its round, then asks you whether to go on.",
             "advanced": true,
             "kind": "number",
             "unit": "minutes",
+            "unitOne": "minute",
             "measure": "minutes",
             "suggestions": [
               {
@@ -1743,15 +1780,16 @@
             "id": "seatKeep",
             "name": "seatKeep",
             "key": "seatKeep",
-            "label": "Keep council seats for",
+            "label": "Follow-up questions for",
             "value": [
               "24"
             ],
             "default": "24",
-            "help": "How long finished council members stay ready for follow-up questions.",
+            "help": "How long a finished council's members can still answer.",
             "advanced": true,
             "kind": "number",
             "unit": "hours",
+            "unitOne": "hour",
             "measure": "hours",
             "suggestions": [
               {
@@ -1780,15 +1818,15 @@
             "id": "mostSeats",
             "name": "mostSeats",
             "key": "mostSeats",
-            "label": "Maximum seats",
+            "label": "Most members in a council",
             "value": [
               "12"
             ],
             "default": "12",
-            "help": "The maximum number of seats in a council.",
             "advanced": true,
             "kind": "number",
             "unit": "seats",
+            "unitOne": "seat",
             "min": 1,
             "max": 100
           }
@@ -1806,7 +1844,7 @@
               "workers"
             ],
             "version": [
-              "2fc5fa43093de97a"
+              "54591563d4cd992d"
             ]
           },
           "style": "default"
@@ -1815,7 +1853,7 @@
     ],
     "notice": {
       "code": "done",
-      "said": "Saved: Voice messages",
+      "said": "Saved: Turn voice messages into text",
       "stays": false
     }
   }

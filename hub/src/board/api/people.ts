@@ -1,3 +1,5 @@
+import { LATE_OFFERS, suggested } from "../settings/amounts.ts";
+import { unitOf } from "../units.ts";
 import { LINE_TYPES, listed } from "../../chat/posts.ts";
 import { councilsFields } from "../../councils/board.ts";
 import { KIND_WORDS, PLUGIN_CHARACTERS, PLUGIN_KINDS } from "../../plugins/plugins.ts";
@@ -65,7 +67,7 @@ function runsOnOf(page: Page, v: SettingsView, p: PersonRow): PersonView["runsOn
 /** Quiet hours, applied as they change (X26 MS13): from, until, what still reaches the person, and the late limits. */
 function quietOf(page: Page, p: PersonRow): PersonView["quiet"] {
   const q = quietData(p);
-  const limits: Input[] = LIMITS.map(([name, label]) => ({ id: name, name, label: ln(page, label), kind: "number", value: [String((p as unknown as Record<string, number>)[name] ?? "")], unit: ln(page, "unitSeconds"), min: 1, max: 86_400 }));
+  const limits: Input[] = LIMITS.map(([name, label]) => ({ id: name, name, label: ln(page, label), kind: "number", value: [String((p as unknown as Record<string, number>)[name] ?? "")], ...unitOf(page, "unitSeconds"), measure: "seconds", suggestions: suggested(LATE_OFFERS), min: 1, max: 86_400 }));
   return {
     form: {
       id: `quiet:${p.id}`, title: ln(page, "personQuietName"), apply: true,
@@ -107,7 +109,7 @@ function councilsOf(page: Page, v: SettingsView, p: PersonRow): Form {
     inputs: [
       { id: "council", name: "council", label: ln(page, "personCouncil"), kind: "textarea", value: [c.council], help: ln(page, "personCouncilAbout") },
       { id: "councils", name: "councils", label: ln(page, "personCouncils"), kind: "textarea", value: [c.councils], help: ln(page, "personCouncilsAbout") },
-      { id: "seats", name: "seats", label: ln(page, "personSeats"), kind: "number", value: [c.seats], unit: ln(page, "unitSeats"), min: 1, max: 100,
+      { id: "seats", name: "seats", label: ln(page, "personSeats"), kind: "number", value: [c.seats], ...unitOf(page, "unitSeats"), min: 1, max: 100,
         placeholder: ln(page, "councilSeatsPlaceholder", { n: DEFAULT_SEATS }), help: ln(page, "personSeatsAbout") },
     ],
     submit: press("save", ln(page, "settingsSave"), "/presets/councils", { ...labelFields(v), person: p.id }, "primary"),

@@ -1,8 +1,10 @@
-import { archiveState, backupStays, copyWords, settingText, BACKUP_KEYS, PERIODS, SWITCHES, UNITS, type BackupData } from "../../backup/board.ts";
+import { archiveState, backupHelp, backupStays, copyWords, settingText, BACKUP_KEYS, PERIODS, SWITCHES, UNITS, type BackupData } from "../../backup/board.ts";
 import { parseRecovery } from "../../backup/keys.ts";
-import { SETTINGS } from "../../settings/settings.ts";
+import { BACKUP_OFFERS, MEASURES, suggested } from "../settings/amounts.ts";
+import { SETTINGS, valueKind } from "../../settings/settings.ts";
 import { said } from "../../text/said.ts";
 import type { Page } from "../html.ts";
+import { unitOf } from "../units.ts";
 import { link, ln, noticeOf, plain, press, when } from "./kit.ts";
 import type { Form, Input } from "./types.ts";
 import type { BackupArchiveRow, BackupView } from "./types-backup.ts";
@@ -70,10 +72,11 @@ export function backupView(page: Page, x: BackupData | undefined): BackupView {
     inputs: BACKUP_KEYS.map((k): Input => {
       const value = settingText(x, k);
       const unit = UNITS[k];
+      const kind = valueKind(k);
       return {
-        id: k, name: k, label: ln(page, SETTINGS[k].label), help: ln(page, SETTINGS[k].about),
+        id: k, name: k, label: ln(page, SETTINGS[k].label), help: ln(page, backupHelp(k)),
         ...(SWITCHES.includes(k) ? { kind: "switch" as const, value: value === "on" ? ["on"] : [] }
-          : unit ? { kind: "number" as const, value: [value], unit: ln(page, unit), min: 1 }
+          : unit ? { kind: "number" as const, value: [value], ...unitOf(page, unit), ...(BACKUP_OFFERS[k] && kind.kind === "whole" ? { measure: MEASURES[kind.bad]!, suggestions: suggested(BACKUP_OFFERS[k]) } : {}), min: 1 }
           : k === "backupTime" ? { kind: "time" as const, value: [value] }
           : { kind: "text" as const, value: [value], ...(k === "backupFullPeriod" ? { suggestions: PERIODS.map((v) => ({ value: v })) } : {}) }),
       };

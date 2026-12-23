@@ -47,9 +47,9 @@ export const CUTOFF_LINES = {
   agentCarryOn: board("This message was cut off before it was answered ({broke}). Check the current state before you repeat anything you may already have done. The message was:\n{text}"),
 
   // The settings of page 206 (CT02 CT05 CT17).
-  settingCarryOnInARow: board("Auto-continue limit"),
+  settingCarryOnInARow: board("Continue cut-off replies"),
   settingCarryOnInARowAbout: board("How many times an interrupted reply continues automatically before asking in chat"),
-  settingLookAgainEvery: board("Recheck interval"),
+  settingLookAgainEvery: board("Check interrupted replies every"),
   settingLookAgainEveryAbout: board("Seconds between checks when a reply stops without a clear end"),
 
   // The Board's Status page (CT20).

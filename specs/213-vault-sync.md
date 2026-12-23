@@ -82,7 +82,7 @@ flowchart TD
 - **If** a vault has no copy on a machine yet, the sync skips it **with no failure**. The install puts it there, and self-repair ([`SR08`](215-self-repair.md)) repairs it. ✅ `SY06`
 - **If** the folder at a vault's place holds another repository, the sync **never changes or sends it**. ✅ `SY07`
 - The **shared zone** syncs like a vault, in every person's vault. Its syncs on one machine run as **one round**, so a change reaches every copy in 1 round. **When** 2 people change the same lines of a shared note, it is merged or stops as for a note (`SY24`). ✅ `SY18`
-- Keeping the vaults the same on every machine is the Hub's **Sync vaults automatically** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
+- Keeping the vaults the same on every machine is the Hub's **Keep notes in sync** permission ([`X08`](000-everywhere.md)). **When** it is off, no sync runs and the Board warns instead. ✅ `SY19`
 
 ## What does a run do?
 
@@ -136,12 +136,12 @@ the main machine could not be reached. · the changes could not be sent to the m
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Sync interval ⚠️ | How often each machine's sync runs (`SY10`). | 15 minutes | Board |
-| Sync failure alert ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
-| Sync time limit ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
-| Sync send retries ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
+| Extra sync every ⚠️ | How often each machine's sync runs (`SY10`). | 15 minutes | Board |
+| Report failed sync after ⚠️ | How long a copy fails before the person's General hears of it (`SY15`). | 30 minutes | Board |
+| Longest single sync ⚠️ | How long one run may work on one copy (`SY17`). | 30 minutes | Board |
+| Sync attempts in a row ⚠️ | How many times a run takes the other copy's change and sends again (`SY14`). | 3 | Board |
 | Keep older file versions 🔲 | How long the main machine's reference keeps a version of a file after it stopped being current (`SY27`). | 90 days | Board |
-| Sync vaults automatically 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
+| Keep notes in sync 🔲 | Whether the Hub keeps the vaults the same on every machine ([`X08`](000-everywhere.md)). | on | setup and Board |
 
 ## Acceptance tests
 

@@ -38,7 +38,7 @@ export const MACHINE_LINES = {
   machineNameLabel: board("Name"),
   machineRemovePending: board("Decline"),
   machinePendingRemoved: board("Declined {machine}. Its name is available again"),
-  settingJoinKeyLife: board("Join request timeout"),
+  settingJoinKeyLife: board("Join requests wait for"),
   settingJoinKeyLifeAbout: board("Minutes before a pending join request expires and frees the machine's name."),
   machineYes: board("Approve"),
   machineRename: board("Rename"),
@@ -80,7 +80,7 @@ export const MACHINE_LINES = {
   goneButton: board("Remove lost machine"),
   gonePreview: board("{machine} was last seen {time}. Remove it as a lost machine? Its chats and history will be archived, and new ones can be opened. Changes not synced since {synced} will be lost"),
   gonePreviewNeverSynced: board("{machine} was last seen {time}. Remove it as a lost machine? Its chats and history will be archived, and new ones can be opened. Because it never synced, all data on it will be lost"),
-  settingGoneAfter: board("Mark machine as lost after"),
+  settingGoneAfter: board("Offer to remove machine after"),
   settingGoneAfterAbout: board("Days an added machine can stay offline before you can choose Remove lost machine"),
   badDays: board("must be a whole number from {min} days to {max} days"),
 
