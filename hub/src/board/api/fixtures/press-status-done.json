@@ -96,7 +96,7 @@
                   "2"
                 ],
                 "version": [
-                  "892672916cddb3f8"
+                  "8871444ae89bbb7d"
                 ],
                 "from": [
                   "status"
@@ -134,7 +134,7 @@
                   "4"
                 ],
                 "version": [
-                  "892672916cddb3f8"
+                  "8871444ae89bbb7d"
                 ],
                 "from": [
                   "status"
@@ -286,7 +286,7 @@
                   "daily"
                 ],
                 "attempt": [
-                  "4007978a-3e52-4e47-b721-91e070043cc8"
+                  "104f9312-3857-4147-902f-10572aa1855a"
                 ]
               },
               "style": "default",
@@ -402,7 +402,7 @@
     },
     "asks": [
       {
-        "id": "join:0b820b81-0dff-499e-b2db-5617a182c89a",
+        "id": "join:a1644dcd-e25a-43fc-ba1a-6bf5f85904d5",
         "title": "studio wants to join",
         "name": "studio",
         "value": "wants to join",
@@ -420,7 +420,7 @@
                 "studio"
               ],
               "request": [
-                "0b820b81-0dff-499e-b2db-5617a182c89a"
+                "a1644dcd-e25a-43fc-ba1a-6bf5f85904d5"
               ]
             },
             "style": "primary"
@@ -435,7 +435,7 @@
                 "studio"
               ],
               "request": [
-                "0b820b81-0dff-499e-b2db-5617a182c89a"
+                "a1644dcd-e25a-43fc-ba1a-6bf5f85904d5"
               ]
             },
             "style": "danger",

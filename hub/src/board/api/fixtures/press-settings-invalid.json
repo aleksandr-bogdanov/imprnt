@@ -3,19 +3,19 @@
   "page": {
     "type": "settings",
     "path": "/settings/chats",
-    "title": "Chats",
+    "title": "Household settings",
     "zoneLine": "Times in Europe/Berlin",
     "complete": true,
     "tab": "chats",
-    "version": "892672916cddb3f8",
+    "version": "8871444ae89bbb7d",
     "readOnly": false,
     "groups": [
       {
         "id": "settings:chats:agent",
         "title": "Default preset",
-        "about": "A preset is a named choice of AI: which model, how hard it thinks and how it is paid.",
+        "about": "A preset is a named choice of AI: which model, how hard it thinks and how it is paid. A chat can set its own on its page.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "preset",
@@ -26,6 +26,7 @@
               "78f1924ecb68ef62"
             ],
             "help": "For every chat with no preset of its own, and no choice by its person.",
+            "explained": true,
             "choices": [
               {
                 "value": "78f1924ecb68ef62",
@@ -49,7 +50,7 @@
           "path": "/presets/household",
           "fields": {
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ],
             "setup-label-78f1924ecb68ef62": [
               "Claude Code opus"
@@ -73,9 +74,9 @@
       {
         "id": "settings:chats:activity",
         "title": "Between messages",
-        "about": "A chat that is kept ready holds its AI in memory, so replies start a few seconds sooner. Being ready does no work and costs nothing by itself.",
+        "about": "A chat that is kept ready holds its AI in memory, so replies start a few seconds sooner. Being ready does no work and costs nothing by itself. A chat can set its own on its page.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "keptRunningGeneral",
@@ -87,6 +88,7 @@
             ],
             "default": "kept",
             "help": "Each person's main chat.",
+            "explained": true,
             "kind": "choice",
             "choices": [
               {
@@ -109,6 +111,7 @@
             ],
             "default": "per-message",
             "help": "Nothing is forgotten either way.",
+            "explained": true,
             "kind": "choice",
             "choices": [
               {
@@ -135,7 +138,7 @@
               "activity"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -144,9 +147,9 @@
       {
         "id": "settings:chats:harvest",
         "title": "Notes and harvest",
-        "about": "Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note.",
+        "about": "Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note. A chat can set its own on its page.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "harvestMode",
@@ -233,6 +236,7 @@
             "default": "5",
             "help": "A harvest with no output for this long is stopped and tried again later.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -306,7 +310,7 @@
               "harvest"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -315,9 +319,9 @@
       {
         "id": "settings:chats:card",
         "title": "Progress in chat",
-        "about": "What people see in Discord or Telegram while the AI works on a reply.",
+        "about": "What people see in Discord or Telegram while the AI works on a reply. A chat can set its own on its page.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "whileWorking",
@@ -387,7 +391,7 @@
               },
               {
                 "value": "full",
-                "label": "Current step in full"
+                "label": "Current step with details"
               },
               {
                 "value": "trail",
@@ -410,6 +414,7 @@
             "default": "10",
             "help": "At most this often. A change of state shows at once.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -445,6 +450,7 @@
             "default": "2",
             "help": "The card adds how long ago the last step was.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -483,7 +489,7 @@
               "card"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -494,7 +500,7 @@
         "title": "Long chats and old messages",
         "about": "A long chat is compacted: the AI goes on from a short summary, so replies stay quick and cheap. Old messages can move out of the Hub into backups. Discord and Telegram keep every message.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "compaction",
@@ -617,6 +623,7 @@
             "value": [],
             "default": "off",
             "help": "They leave the Hub and its search.",
+            "explained": true,
             "kind": "switch"
           },
           {
@@ -629,6 +636,7 @@
             ],
             "default": "90",
             "help": "Only once a backup holds them.",
+            "fine": true,
             "when": {
               "input": "oldHistory",
               "values": [
@@ -670,6 +678,7 @@
             "default": "24",
             "help": "When the AI must begin a chat afresh, it re-reads messages this far back.",
             "advanced": true,
+            "explained": true,
             "kind": "number",
             "unit": "hours",
             "unitOne": "hour",
@@ -708,6 +717,7 @@
             "default": "30",
             "help": "The latest messages it reads when it begins afresh, however old.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "messages",
             "unitOne": "message",
@@ -725,6 +735,7 @@
             "default": "5",
             "help": "The largest share of what the model can hold that catching up may fill.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "percent",
             "measure": "percent",
@@ -759,6 +770,7 @@
             "default": "50",
             "help": "The chat suggests it once, when this full.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "percent",
             "measure": "percent",
@@ -799,6 +811,7 @@
             "default": "60",
             "help": "After this, the Approve button on a chat's deletion preview stops working.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -840,7 +853,7 @@
               "history"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -849,9 +862,9 @@
       {
         "id": "settings:chats:voice",
         "title": "Voice, photos and files",
-        "about": "Voice messages become text, and photos are described in words for an AI that cannot see. The Hub keeps what it received for as long as you choose.",
+        "about": "Voice messages become text. An AI that can see photos gets the photo itself; for one that cannot, another preset looks at it and describes it in words. The Hub keeps what it received for as long as you choose.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "recognizer",
@@ -887,6 +900,8 @@
               ""
             ],
             "default": "",
+            "help": "Only for chats whose AI cannot see photos: this preset describes them.",
+            "explained": true,
             "kind": "choice",
             "choices": [
               {
@@ -913,6 +928,7 @@
             ],
             "default": "0",
             "help": "Voice messages, their text, photos and files, once the AI has read them.",
+            "explained": true,
             "kind": "number",
             "unit": "days",
             "unitOne": "day",
@@ -1034,6 +1050,7 @@
             "default": "60",
             "help": "Shorter pieces are easier for a small machine.",
             "advanced": true,
+            "fine": true,
             "when": {
               "input": "recognizer",
               "values": [
@@ -1077,6 +1094,7 @@
             "default": "5",
             "help": "The wait before a failed voice message is tried again.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -1112,6 +1130,7 @@
             "default": "24",
             "help": "The person is told once. The Hub keeps trying.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "hours",
             "unitOne": "hour",
@@ -1153,7 +1172,7 @@
               "voice"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1164,7 +1183,7 @@
         "title": "Receiving and sending",
         "about": "How the Hub picks up messages and files, and what it does when a reply cannot be sent.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "fileWait",
@@ -1212,6 +1231,7 @@
             "default": "1",
             "help": "How often the Hub looks in Discord chats used recently.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -1244,6 +1264,7 @@
             "default": "15",
             "help": "The time after its last message in Discord.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -1276,6 +1297,7 @@
             "default": "5",
             "help": "How often the Hub looks in all other Discord chats.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -1311,6 +1333,7 @@
             "default": "30",
             "help": "Notices Discord channels made, renamed, moved or deleted by hand.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -1343,6 +1366,7 @@
             "default": "30",
             "help": "The wait doubles after each failed try.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -1375,6 +1399,7 @@
             "default": "15",
             "help": "The doubling wait for an unsent reply stops here.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "minutes",
             "unitOne": "minute",
@@ -1407,6 +1432,7 @@
             "default": "5",
             "help": "The person is told once. The Hub keeps trying.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "attempts",
             "unitOne": "attempt",
@@ -1427,7 +1453,7 @@
               "reading"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1438,7 +1464,7 @@
         "title": "Interrupted replies",
         "about": "What happens when a reply is cut off, for example by a restart.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "carryOnInARow",
@@ -1468,6 +1494,7 @@
             "default": "5",
             "help": "After a restart, how often the Hub looks whether a reply still runs.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "seconds",
             "unitOne": "second",
@@ -1503,7 +1530,7 @@
               "cutoff"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1514,7 +1541,7 @@
         "title": "Chats writing to each other",
         "about": "One chat can ask another for something. These limits stop an exchange that runs on with no person in it.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "hopLimit",
@@ -1527,6 +1554,7 @@
             "default": "8",
             "help": "This many messages in a row, then the Hub stops them.",
             "advanced": true,
+            "explained": true,
             "kind": "number",
             "unit": "messages",
             "unitOne": "message",
@@ -1561,6 +1589,7 @@
             "default": "20000",
             "help": "A longer one is refused, not cut.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "characters",
             "unitOne": "character",
@@ -1598,7 +1627,7 @@
               "between"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"
@@ -1609,7 +1638,7 @@
         "title": "Workers and councils",
         "about": "A worker is a helper AI that a chat starts for a side task. A council is several AIs that answer the same question and compare their answers.",
         "apply": true,
-        "version": "892672916cddb3f8",
+        "version": "8871444ae89bbb7d",
         "inputs": [
           {
             "id": "failedHelperDays",
@@ -1759,6 +1788,7 @@
             "default": "24",
             "help": "How long a finished council's members can still answer.",
             "advanced": true,
+            "fine": true,
             "kind": "number",
             "unit": "hours",
             "unitOne": "hour",
@@ -1816,7 +1846,7 @@
               "workers"
             ],
             "version": [
-              "892672916cddb3f8"
+              "8871444ae89bbb7d"
             ]
           },
           "style": "default"

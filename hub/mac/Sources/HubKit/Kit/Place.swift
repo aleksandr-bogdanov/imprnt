@@ -1,24 +1,22 @@
 import Foundation
 
 // The window's pages, ordered by what a person does with them rather than by the Board's menu (MA09): the daily three
-// at the top, then the rarely used ones in three groups. A page is the app's own; the Board path beside it is the
+// at the top, then the household's and this Mac's. A page is the app's own; the Board path beside it is the
 // Board page it shows, or opens in the browser while the app does not draw it yet (MA24).
 
 public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
   case status, chats, activity
-  case machines, accounts, backup
-  case presets, people, hubSettings
+  case hubSettings, presets, people, machines, accounts, backup
   case programs, appSettings
 
-  public enum Group: CaseIterable, Sendable { case daily, hub, setup, thisMac }
+  public enum Group: CaseIterable, Sendable { case daily, household, thisMac }
 
   public var id: String { rawValue }
 
   public var group: Group {
     switch self {
     case .status, .chats, .activity: .daily
-    case .machines, .accounts, .backup: .hub
-    case .presets, .people, .hubSettings: .setup
+    case .hubSettings, .presets, .people, .machines, .accounts, .backup: .household
     case .programs, .appSettings: .thisMac
     }
   }
@@ -33,7 +31,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     case .backup: Lines.navBackup
     case .presets: Lines.tabAgents
     case .people: Lines.settingsGroupPeople
-    case .hubSettings: Lines.macHubSettings
+    case .hubSettings: Lines.tabHousehold
     case .programs: Lines.macPrograms
     case .appSettings: Lines.macAppSettings
     }
@@ -76,7 +74,7 @@ public enum Place: String, CaseIterable, Hashable, Sendable, Identifiable {
     }
   }
 
-  /// The Board pages a page is made from: Hub settings is the Board's Chats, Household and Advanced tabs.
+  /// The Board pages a page is made from: Household settings is the Board's in its two parts.
   public var paths: [String] {
     self == .hubSettings ? Self.settingsTabs : path.map { [$0] } ?? []
   }

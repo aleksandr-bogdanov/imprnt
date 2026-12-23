@@ -38,7 +38,7 @@ flowchart TD
 
 - **The Hub on each machine** starts and ends its chats' agents and counts its slots. The **main machine** keeps the settings. The engine plays no part, so every engine gets the same rules ([`X12`](000-everywhere.md)).
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
-- **The Board, Settings:** under **Household defaults**, **General chats** and **All other chats**, each **Keep ready** or **Load when needed**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
+- **The Board, Settings:** under **Household settings**, **General chats** and **All other chats**, each **Keep ready** or **Load when needed**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
 - No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after **Approve** ([`AP13`](212-approve.md)), see [`EN15`](207-engines-and-presets.md).
 

@@ -136,7 +136,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Split long voice messages every | How long one piece of a voice note is. 0 sends the whole note. | 60 s | Board |
 | Retry transcription after | How long a failed voice note waits before the next try, and the longest wait between two downloads. | 5 minutes | Board |
 | Report a late file after | When the Hub tells the person once that a voice note is still not transcribed or a file is still not downloaded. The tries go on after it. | 24 hours | Board |
-| Describe photos with ✅ | The model that reads photos for a chat whose own model cannot see images (`VN20`). Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |
+| Describe photos with ✅ | The preset that looks at a photo and describes it in words, only for a chat whose own model cannot see images (`VN20`); a model that can see always gets the photo itself. Shown only while some preset cannot see images. | the household's cheapest model that sees images | Board |
 | Keep received files for ✅ | When stored voice notes, their words and received files are deleted, counted from when the chat has read them (`VN33`). | never | Board |
 | Transcribe limit | How long a person waits for a voice note's words before the status card says so. | 120 s | each person, Board |
 

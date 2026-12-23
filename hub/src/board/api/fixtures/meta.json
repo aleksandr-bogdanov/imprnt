@@ -58,7 +58,7 @@
     {
       "id": "chats",
       "path": "/settings/chats",
-      "label": "Chats",
+      "label": "Household settings",
       "native": true
     },
     {
@@ -76,7 +76,7 @@
     {
       "id": "household",
       "path": "/settings/household",
-      "label": "Household",
+      "label": "Household settings",
       "native": true
     }
   ]

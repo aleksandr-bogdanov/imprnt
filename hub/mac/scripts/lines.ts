@@ -13,7 +13,7 @@ import { CATALOG, type LineKey } from "../../src/text/catalog.ts";
  * recovery file shows beside each of its keys.
  */
 const BOARD_KEYS: LineKey[] = ["navStatus", "navChats", "statusOffline", "statusNearlyFull", "statusHot", "noChats", "warningsHeading", "statusCutOffHeading", "providersHeading", "machinesHeading",
-  "settingsGroupMachines", "navBackup", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop", "statusQuotaWho",
+  "settingsGroupMachines", "navBackup", "tabHousehold", "tabAgents", "settingsGroupPeople", "chatsColChat", "chatsColState", "chatsColLast", "chatsArchived", "chatStop", "statusQuotaWho",
   "secretBackupKeyNotesName", "secretBackupKeyChatsName"];
 
 export const LINES_FILE = join(import.meta.dir, "..", "Sources", "HubKit", "Lines.swift");

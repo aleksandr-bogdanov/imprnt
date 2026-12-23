@@ -85,12 +85,11 @@ export const MAC_LINES = {
   macOtherBoard: board("Notification ignored: it came from {address}, and the app is now connected to another Board."),
 
   // The sidebar's rows and groups, the Go menu and App settings (MA09 MA14, page 223's Settings). Status, Chats,
-  // Machines, Backup, Agent presets and People are the Board's own names.
+  // Household settings, Agent presets, People, Machines and Backup are the Board's own names.
   macActivity: board("Activity"),
   macGroupHub: board("Hub"),
-  macGroupSetup: board("Setup"),
+  macGroupHousehold: board("Household"),
   macAccounts: board("Accounts"),
-  macHubSettings: board("Hub settings"),
   macGoMenu: board("Go"),
   macOpenQuickly: board("Open Quickly"),
   macAppSettings: board("App settings"),
@@ -144,6 +143,8 @@ export const MAC_LINES = {
   macLastAnswer: board("Last reply"),
   macLastAnswerHelp: board("Model used for the last reply"),
   macPermissions: board("Agent permissions"),
+  // A chat's model with the effort of its preset beside it.
+  macModelEffort: board("{model}, effort {effort}"),
   macRulesCountOne: board("1 rule"),
   macRulesCount: board("{n} rules"),
   macAllowed: board("Allowed"),
@@ -284,8 +285,11 @@ export const MAC_LINES = {
   macNewPreset: board("New Preset"),
   macSave: board("Save"),
 
-  // Hub settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
+  // Household settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
   macShowAdvanced: board("Show advanced settings"),
+  macAdvanced: board("Advanced"),
+  macShowFine: board("Show fine-tuning settings"),
+  macShowFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
   macResetToDefault: board("Reset to Default"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.

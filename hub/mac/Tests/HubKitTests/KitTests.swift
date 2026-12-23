@@ -106,7 +106,7 @@ import Testing
   }
 
   @Test func pagesComeInTheirGroupsAndBoardPathsFindTheirPage() {
-    #expect(Place.allCases.map(\.group) == [.daily, .daily, .daily, .hub, .hub, .hub, .setup, .setup, .setup, .thisMac, .thisMac])
+    #expect(Place.allCases.map(\.group) == [.daily, .daily, .daily, .household, .household, .household, .household, .household, .household, .thisMac, .thisMac])
     #expect(Place(board: "/") == .status)
     #expect(Place(board: "/chats?filter=x") == .chats)
     #expect(Place(board: "/chats/7#m12") == .chats)

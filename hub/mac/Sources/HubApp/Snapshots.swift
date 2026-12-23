@@ -39,8 +39,10 @@ import SwiftUI
     var inspector = true
     /// The words in Chats' filter, its Messages scope picked.
     var search: String? = nil
-    /// The page's own kept choices, such as Hub settings' Common or All.
+    /// The page's own kept choices, such as Household settings' Common or All.
     var defaults: [String: Bool] = [:]
+    /// The setting Household settings goes to, as Open Quickly does.
+    var setting: String? = nil
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -173,7 +175,7 @@ import SwiftUI
       }
       shots.append(Shot(name: "open-quickly", view: AnyView(OpenQuickly(query: "re").environment(app))))
       shots.append(Shot(name: "open-quickly-setting", view: AnyView(OpenQuickly(query: "harvest").environment(app))))
-      // Agent presets, the preset a save landed on selected; the add sheet; Hub settings, Common and All.
+      // Agent presets, the preset a save landed on selected; the add sheet; Household settings, Common and All.
       shots.append(Shot(name: "presets", place: .presets))
       if case .agents(let agents) = try page("agents"), let add = agents.add {
         shots.append(Shot(name: "presets-add", view: AnyView(AddPresetSheet(model: app.page("/settings/agents"), add: add) { _ in }.environment(app))))
@@ -182,10 +184,14 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false]))
-      // Tall enough to show every section, advanced ones too, and Deepgram picked with no key.
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4400, defaults: ["hubSettings.advanced": true]))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false]))
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.fine": false]))
+      // Tall enough to show every section with its fold open, then the fine-tuning too, and Deepgram picked with no key.
+      let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
+      // A setting far down the page, one of the fine-tuning, picked in Open Quickly.
+      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.fine": false], setting: "goneAfter"))
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -253,6 +259,10 @@ import SwiftUI
     // Off every screen: drawn and laid out, never seen.
     window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
     window.orderFrontRegardless()
+    if let setting = shot.setting {
+      try? await Task.sleep(for: .seconds(0.4))
+      app.setting = setting
+    }
     try? await Task.sleep(for: .seconds(1.5))
     if let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() {
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)

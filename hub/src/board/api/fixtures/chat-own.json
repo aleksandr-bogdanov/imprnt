@@ -172,7 +172,7 @@
             },
             {
               "value": "full",
-              "label": "Current step in full"
+              "label": "Current step with details"
             },
             {
               "value": "trail",
@@ -212,11 +212,6 @@
           "id": "model",
           "label": "Model",
           "value": "deepseek/deepseek-v4.1-flash"
-        },
-        {
-          "id": "effort",
-          "label": "Effort",
-          "value": "engine default"
         },
         {
           "id": "platform",
