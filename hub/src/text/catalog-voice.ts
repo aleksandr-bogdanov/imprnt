@@ -80,7 +80,7 @@ export const VOICE_LINES = {
   settingRetryWindow: board("Report a late file after"),
   settingRetryWindowAbout: board("Hours to wait before letting someone know their voice message or file is still processing. Retries continue afterwards"),
   settingImageReader: board("Describe photos with"),
-  settingImageReaderAbout: board("Preset used to describe photos when a chat's own model cannot view images; leave empty to use the most affordable image-capable preset"),
+  settingImageReaderAbout: board("Preset that looks at photos and describes them in words, only for chats whose own AI cannot see photos; leave empty to use the cheapest one that can"),
   settingImageReaderInvalid: board("Invalid: {why}. Until fixed, chats using text-only models will not reply to photos"),
   settingDeleteAfter: board("Keep received files for"),
   settingDeleteAfterAbout: board("Days to keep voice messages, transcripts and attachments after a chat reads them. Set to 0 days to keep them forever."),

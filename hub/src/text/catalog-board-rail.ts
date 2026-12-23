@@ -78,7 +78,7 @@ export const BOARD_RAIL_LINES = {
   aboutHarvest: board("Each person has notes, called their vault, which their chats read and write. In a harvest, the AI reads a chat's new messages and saves what is worth keeping, such as a decision or an appointment. It never deletes a note."),
   aboutCard: board("What people see in Discord or Telegram while the AI works on a reply."),
   aboutHistory: board("A long chat is compacted: the AI goes on from a short summary, so replies stay quick and cheap. Old messages can move out of the Hub into backups. Discord and Telegram keep every message."),
-  aboutVoice: board("Voice messages become text, and photos are described in words for an AI that cannot see. The Hub keeps what it received for as long as you choose."),
+  aboutVoice: board("Voice messages become text. An AI that can see photos gets the photo itself; for one that cannot, another preset looks at it and describes it in words. The Hub keeps what it received for as long as you choose."),
   aboutReading: board("How the Hub picks up messages and files, and what it does when a reply cannot be sent."),
   aboutCutOff: board("What happens when a reply is cut off, for example by a restart."),
   aboutBetween: board("One chat can ask another for something. These limits stop an exchange that runs on with no person in it."),
@@ -119,6 +119,7 @@ export const BOARD_RAIL_LINES = {
   helpRepairsADay: board("More often than this in a day. Repairs go on."),
   helpGrafanaPort: board("If it is taken, the Hub uses the next free one."),
   helpChatHistoryDays: board("Only once a backup holds them."),
+  helpImageReader: board("Only for chats whose AI cannot see photos: this preset describes them."),
   helpDeleteAfter: board("Voice messages, their text, photos and files, once the AI has read them."),
   helpDashboards: board("For charts of your own. Empty opens the Hub's."),
 

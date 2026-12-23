@@ -237,7 +237,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
   fileWait: "helpFileWait", fastRead: "helpFastRead", recentFor: "helpRecentFor", slowRead: "helpSlowRead", channelRead: "helpChannelRead",
   retryStart: "helpRetryStart", retryMost: "helpRetryMost", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow",
   lookAgainEvery: "helpLookAgainEvery", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength",
-  failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint",
+  imageReader: "helpImageReader", failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint",
   seatKeep: "helpSeatKeep", timeZone: "helpTimeZone", spendPeriod: "helpSpendPeriod", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
   installSteps: "helpInstallSteps", voiceNotes: "helpVoiceNotes", backups: "helpBackups", repairTries: "helpRepairTries",
   repairWaits: "helpRepairWaits", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", repairsADay: "helpRepairsADay",
@@ -250,7 +250,7 @@ const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
 };
 
 /** The settings whose name, choices and section's introduction say all there is, which show no help line. */
-const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "imageReader", "mostSeats"]);
+const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "mostSeats"]);
 
 /** The help line Settings shows for a setting: none where its name says it, else the Board's shorter one, or its own. */
 export const settingHelp = (key: SettingKey): LineKey | undefined => NO_HELP.has(key) ? undefined : BOARD_HELP[key] ?? SETTINGS[key].about;
