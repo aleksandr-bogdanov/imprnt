@@ -15,25 +15,16 @@ public struct ProgressScene: Hashable, Sendable {
   public enum Moment: Int, CaseIterable, Sendable, Comparable {
     case sent, started, first, second, third, writing, replied, after
     public static func < (a: Moment, b: Moment) -> Bool { a.rawValue < b.rawValue }
-    /// The step of the example a still picture of the work shows.
-    public static let working = Moment.third
-    /// How long a playing picture stays on it, in seconds: about eight for a whole reply.
+    /// How long a playing picture stays on it, in seconds: about seven until the last, where it stops.
     public var hold: Double {
       switch self {
       case .sent, .started, .writing: 0.7
-      case .first, .second, .third: 1.1
+      case .first, .second, .third: 1.2
       case .replied: 0.9
-      case .after: 1.6
+      case .after: 0
       }
     }
-    public var title: String {
-      switch self {
-      case .sent: Lines.macProgressBefore
-      case .started, .first, .second, .third, .writing: Lines.macProgressDuring
-      case .replied: Lines.macProgressReply
-      case .after: Lines.macProgressAfter
-      }
-    }
+    public var part: ProgressPart { self < .replied ? .working : .after }
     fileprivate var key: String { String(describing: self) }
   }
 
@@ -49,11 +40,7 @@ public struct ProgressScene: Hashable, Sendable {
       get { switch s { case .whileWorking: whileWorking; case .detail: detail; case .afterAnswer: afterAnswer } }
       set { switch s { case .whileWorking: whileWorking = newValue; case .detail: detail = newValue; case .afterAnswer: afterAnswer = newValue } }
     }
-    public func with(_ s: Setting, _ value: String) -> Choices { var c = self; c[s] = value; return c }
-
     public var emoji: Bool { whileWorking == "reaction" }
-    /// Whether keeping the card leaves more than its one line.
-    public var keepsMore: Bool { ProgressScene.card(with(.afterAnswer, "keep"), .after) != ProgressScene.card(with(.afterAnswer, "line"), .after) }
   }
 
   public struct Card: Hashable, Sendable {
@@ -68,11 +55,10 @@ public struct ProgressScene: Hashable, Sendable {
     self.choices = choices; self.platform = platform; self.moment = moment
   }
 
-  static func card(_ c: Choices, _ m: Moment) -> Card? {
-    said[[c.whileWorking, c.detail, m.key].joined(separator: "/") + (m == .after ? "/" + c.afterAnswer : "")]
+  /// What stays is a choice of its own, whatever showed while the agent worked: nothing, the done line, or every step.
+  public var card: Card? {
+    moment == .after ? Self.said["card/trail/after/" + choices.afterAnswer] : Self.said[[choices.whileWorking, choices.detail, moment.key].joined(separator: "/")]
   }
-
-  public var card: Card? { Self.card(choices, moment) }
   /// With an emoji the first line the Hub posts comes once the reply has landed, so it stands under it.
   public var cardBelow: Bool { choices.emoji }
   /// The emoji while the Hub works: a reaction on Discord, a message of its own on Telegram (PC11).
@@ -81,74 +67,47 @@ public struct ProgressScene: Hashable, Sendable {
   public var replied: Bool { moment >= .replied }
   public var stopTitle: String { Self.stop }
 
-  /// The picture in words, for VoiceOver.
-  public var spoken: String {
-    let shown = [emoji, card.map { $0.lines.joined(separator: ", ") }].compactMap { $0 }
-    return moment.title + ": " + (shown.isEmpty ? (moment == .after ? Lines.macProgressNothing : Lines.macSampleTyping) : shown.joined(separator: ", "))
+  /// What the choice in force shows at this moment, in the chat's own words, a line each.
+  public var lines: [String] {
+    let shown = (emoji.map { [$0] } ?? []) + (card?.lines ?? [])
+    return shown.isEmpty ? [Lines.macProgressNothing] : shown
   }
 }
 
-/// The three choices as two questions: what shows while the agent works, an emoji or the card at one of its levels of
-/// detail, and what stays after the reply. A level means nothing without the card, so it is no question of its own.
-public enum ProgressAnswer {
-  public static let emoji = "reaction"
-  public static func working(_ c: ProgressScene.Choices) -> String { c.emoji ? emoji : c.detail }
-  /// The answers worth offering among those the Board has: not the time alone, and the engine's raw events only where
-  /// they are asked for. One already chosen is offered whatever it is, so it is seen and kept.
-  public static func offered(_ details: [String], now: ProgressScene.Choices, raw: Bool) -> [String] {
-    details.filter { ($0 != "off" && ($0 != "everything" || raw)) || $0 == working(now) }
-  }
-  /// What picking it sets: an emoji leaves the level as it was, for the day the card comes back.
-  public static func set(working value: String) -> [ProgressScene.Setting: String] {
-    value == emoji ? [.whileWorking: "reaction"] : [.whileWorking: "card", .detail: value]
-  }
-}
-
-/// The example reply as a short film in two parts, each decided by one question and with one moment that shows its
-/// answer standing still.
+/// The two questions of Progress in chat, each a stretch of the example reply: what shows while the agent works, an
+/// emoji or the card at one of its levels of detail, and what stays after the reply. A level means nothing without the
+/// card, so it is no question of its own.
 public enum ProgressPart: CaseIterable, Sendable, Identifiable {
   case working, after
   public var id: Self { self }
   public var title: String { self == .working ? Lines.macProgressDuring : Lines.macProgressAfter }
-  public var still: ProgressScene.Moment { self == .working ? .working : .after }
-  public var moments: [ProgressScene.Moment] { ProgressScene.Moment.allCases.filter { ($0 >= .replied) == (self == .after) } }
-  /// How much of the part has passed, from 0 to 1, that many seconds into the film.
-  public func filled(at seconds: Double) -> Double {
-    let start = ProgressScene.Moment.film(until: moments[0])
-    return min(max((seconds - start) / (moments.reduce(0) { $0 + $1.hold }), 0), 1)
-  }
-}
+  /// The moment that shows its answer standing still.
+  public var still: ProgressScene.Moment { self == .working ? .third : .after }
+  /// The moment from which a changed answer shows.
+  public var start: ProgressScene.Moment { self == .working ? .started : .writing }
+  public var settings: [ProgressScene.Setting] { self == .working ? [.whileWorking, .detail] : [.afterAnswer] }
 
-extension ProgressScene.Moment {
-  /// The seconds of film before it.
-  public static func film(until m: Self) -> Double { allCases.filter { $0 < m }.reduce(0) { $0 + $1.hold } }
-  /// The seconds of film once it has passed.
-  public var end: Double { Self.film(until: self) + hold }
-}
+  public func answer(_ c: ProgressScene.Choices) -> String { self == .after ? c.afterAnswer : c.emoji ? "reaction" : c.detail }
 
-/// A named look, all three choices at once.
-public enum ProgressStyle: String, CaseIterable, Sendable, Identifiable {
-  case quiet, standard, detailed
-  public var id: String { rawValue }
-  public var choices: ProgressScene.Choices {
+  /// The answers worth offering, given the levels the Board has: not the time alone, and the engine's raw events only
+  /// where they are asked for. One already chosen is offered whatever it is, so it is seen and kept.
+  public func offered(_ details: [String], now: ProgressScene.Choices, raw: Bool) -> [String] {
     switch self {
-    case .quiet: .init(whileWorking: "reaction", afterAnswer: "remove")
-    case .standard: .init()
-    case .detailed: .init(detail: "trail")
+    case .working: ["reaction"] + details.filter { ($0 != "off" && ($0 != "everything" || raw)) || $0 == answer(now) }
+    case .after: ["remove", "line", "keep"]
     }
   }
-  public var title: String {
+
+  /// What picking it sets: an emoji leaves the level as it was, for the day the card comes back.
+  public func set(_ value: String) -> [ProgressScene.Setting: String] {
     switch self {
-    case .quiet: Lines.macProgressQuiet
-    case .standard: Lines.macProgressStandard
-    case .detailed: Lines.macProgressDetailed
+    case .working: value == "reaction" ? [.whileWorking: value] : [.whileWorking: "card", .detail: value]
+    case .after: [.afterAnswer: value]
     }
   }
-  /// The style the choices are, whatever a level an emoji hides, or a kept card's one line called one line.
-  public static func of(_ c: ProgressScene.Choices) -> ProgressStyle? {
-    allCases.first { s in
-      ProgressAnswer.working(s.choices) == ProgressAnswer.working(c)
-        && ProgressScene.card(s.choices, .after) == ProgressScene.card(c, .after)
-    }
+
+  /// The part in words, for VoiceOver.
+  public func spoken(_ c: ProgressScene.Choices) -> String {
+    title + ": " + ProgressScene(c, on: .discord, at: still).lines.joined(separator: ", ")
   }
 }

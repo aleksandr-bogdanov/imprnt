@@ -167,7 +167,7 @@ private struct ChatSettings: View {
   @Environment(AppModel.self) private var app
   let model: PageModel
   let view: ChatView
-  @AppStorage(ChatProgressDesign.key) private var progressDesign = ChatProgressDesign.today
+  @AppStorage(ProgressDesign.key) private var progressDesign = ProgressDesign.recommended
 
   var body: some View {
     Form {
@@ -193,11 +193,7 @@ private struct ChatSettings: View {
       }
       if let progress = view.progress {
         Section {
-          if progressDesign == .today {
-            rows(progress)
-          } else {
-            ProgressRows(design: progressDesign.design, form: ProgressForm(app: app, model: model, form: progress), chatPlatform: platform, narrow: true)
-          }
+          ProgressRows(design: progressDesign, form: ProgressForm(app: app, model: model, form: progress), platform: platform)
         } header: { Text(verbatim: Lines.macSectionStatusInChat) }
       }
     }

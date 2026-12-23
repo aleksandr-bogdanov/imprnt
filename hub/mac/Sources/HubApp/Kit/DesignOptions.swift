@@ -35,7 +35,7 @@ extension DesignChoice {
 struct DesignOptions: Commands {
   /// A bundle made to try the designs opens on the recommended ones, until something else is picked.
   static func startRecommended() {
-    let areas: [any DesignChoice.Type] = [SidebarDesign.self, ProgressDesign.self, ChatProgressDesign.self]
+    let areas: [any DesignChoice.Type] = [SidebarDesign.self, ProgressDesign.self]
     UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues: areas.map { ($0.key, $0.recommendedValue) }))
   }
 
@@ -45,7 +45,6 @@ struct DesignOptions: Commands {
       Divider()
       DesignPicker<SidebarDesign>()
       DesignPicker<ProgressDesign>()
-      DesignPicker<ChatProgressDesign>()
     }
   }
 }
@@ -67,16 +66,15 @@ struct DesignPicker<Choice: DesignChoice>: View {
 private struct DesignPresets: View {
   @AppStorage(SidebarDesign.key) private var sidebar = SidebarDesign.today
   @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
-  @AppStorage(ChatProgressDesign.key) private var chatProgress = ChatProgressDesign.today
 
   var body: some View {
-    preset(Lines.macDesignPresetRecommended, .recommended, .recommended, .recommended)
-    preset(Lines.macDesignPresetToday, .today, .today, .today)
+    preset(Lines.macDesignPresetRecommended, .recommended, .recommended)
+    preset(Lines.macDesignPresetToday, .today, .today)
   }
 
-  private func preset(_ name: String, _ s: SidebarDesign, _ p: ProgressDesign, _ c: ChatProgressDesign) -> some View {
-    Toggle(isOn: Binding(get: { sidebar == s && progress == p && chatProgress == c }, set: { _ in
-      progress = p; chatProgress = c; sidebar = s
+  private func preset(_ name: String, _ s: SidebarDesign, _ p: ProgressDesign) -> some View {
+    Toggle(isOn: Binding(get: { sidebar == s && progress == p }, set: { _ in
+      progress = p; sidebar = s
     })) { Text(verbatim: name) }
   }
 }

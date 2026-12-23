@@ -134,14 +134,14 @@ struct SettingsSections: View {
   var query = ""
   @AppStorage("hubSettings.fine") private var fine = false
   @Environment(\.foldsOpen) private var foldsOpen
-  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.today
+  @AppStorage(ProgressDesign.key) private var progress = ProgressDesign.recommended
   /// The sections whose Advanced is unfolded.
   @State private var open: Set<String> = []
 
   /// Progress in chat in the design under trial; while a search filters rows, its rows are plain.
   private func pictured(_ part: Part) -> ProgressForm? {
-    guard progress != .today, query.isEmpty, part.id == "settings:chats:card", let row = part.basic.first else { return nil }
-    return ProgressForm(app: app, model: row.model, form: row.form)
+    guard query.isEmpty, part.id == "settings:chats:card", let row = part.basic.first else { return nil }
+    return ProgressForm(app: app, model: row.model, form: row.form, readOnly: row.readOnly)
   }
 
   /// A row a search keeps: its name, its help or its value, as its choices word it, holds the words typed.
@@ -203,14 +203,12 @@ struct SettingsSections: View {
       let pictures = pictured(part)
       if !part.basic.isEmpty || !folded.isEmpty || (part.grafana && !searching && grafanaWarns) {
         Section {
-          if let pictures { ProgressRows(design: progress, form: pictures).disabled(part.basic[0].readOnly) }
+          if let pictures { ProgressRows(design: progress, form: pictures) }
           rows(part.basic.filter { pictures == nil || ProgressScene.Setting(rawValue: $0.id) == nil })
           if !folded.isEmpty { fold(part, folded) }
           if part.grafana { Grafana(status: app.page(Place.status.path!)) }
         } header: {
           SectionHead(title: part.title, about: intro(part)).id("section-" + part.id)
-        } footer: {
-          if let note = pictures.flatMap(progress.note) { Text(verbatim: note).foregroundStyle(.secondary) }
         }
       }
     }

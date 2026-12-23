@@ -16,49 +16,39 @@ import Testing
   }
 
   @Test func anEmojiShowsNoCardUntilTheReplyAndTheLineStandsUnderIt() {
-    for detail in Self.details {
-      let c = Choices(whileWorking: "reaction", detail: detail)
-      let working = ProgressScene(c, on: .telegram, at: .working), after = ProgressScene(c, on: .telegram, at: .after)
-      #expect(working.card == nil && working.emoji != nil)
-      #expect(after.emoji == nil && after.card?.lines.count == 1 && after.cardBelow)
-      #expect(ProgressScene(c.with(.afterAnswer, "remove"), on: .telegram, at: .after).card == nil)
+    let c = Choices(whileWorking: "reaction", afterAnswer: "line")
+    let working = ProgressScene(c, on: .telegram, at: .third), after = ProgressScene(c, on: .telegram, at: .after)
+    #expect(working.card == nil && working.emoji != nil)
+    #expect(after.emoji == nil && after.card?.lines.count == 1 && after.cardBelow)
+  }
+
+  @Test func whatStaysIsTheSameWhateverShowedBefore() {
+    let stays = { (c: Choices) in ProgressScene(c, on: .discord, at: .after).card?.lines.count }
+    for before in [Choices(), Choices(detail: "trail"), Choices(whileWorking: "reaction")] {
+      var c = before
+      let counts = ["remove", "line", "keep"].map { c.afterAnswer = $0; return stays(c) }
+      #expect(counts == [nil, 1, 5])
     }
+    #expect(ProgressScene(Choices(afterAnswer: "remove"), on: .discord, at: .after).lines == [Lines.macProgressNothing])
   }
 
-  @Test func aKeptCardIsMoreThanOneLineOnlyWhereItHasMoreToKeep() {
-    #expect(Self.details.map { Choices(detail: $0).keepsMore } == [false, false, true, true, true])
-    #expect(Self.details.allSatisfy { !Choices(whileWorking: "reaction", detail: $0).keepsMore })
-  }
-
-  @Test func twoQuestionsSetTheSettingsTheyStandFor() {
-    #expect(ProgressAnswer.set(working: "reaction") == [.whileWorking: "reaction"])
-    #expect(ProgressAnswer.set(working: "trail") == [.whileWorking: "card", .detail: "trail"])
-    #expect(ProgressAnswer.working(Choices(whileWorking: "reaction", detail: "full")) == "reaction")
+  @Test func eachPartSetsTheSettingsItStandsFor() {
+    #expect(ProgressPart.working.set("reaction") == [.whileWorking: "reaction"])
+    #expect(ProgressPart.working.set("trail") == [.whileWorking: "card", .detail: "trail"])
+    #expect(ProgressPart.after.set("line") == [.afterAnswer: "line"])
+    #expect(ProgressPart.working.answer(Choices(whileWorking: "reaction", detail: "full")) == "reaction")
+    #expect(ProgressPart.allCases.flatMap(\.settings) == ProgressScene.Setting.allCases)
+    #expect(ProgressPart.allCases.allSatisfy { $0.still.part == $0 && $0.start <= $0.still })
   }
 
   @Test func theWorkOffersFourAnswersAndKeepsOneAlreadyChosen() {
-    let offered = { (c: Choices, raw: Bool) in ProgressAnswer.offered(Self.details, now: c, raw: raw) }
-    #expect(offered(Choices(), false) == ["actions", "full", "trail"])
-    #expect(offered(Choices(), true) == ["actions", "full", "trail", "everything"])
-    #expect(offered(Choices(detail: "off"), false) == ["off", "actions", "full", "trail"])
-    #expect(offered(Choices(detail: "everything"), false) == ["actions", "full", "trail", "everything"])
+    let offered = { (c: Choices, raw: Bool) in ProgressPart.working.offered(Self.details, now: c, raw: raw) }
+    #expect(offered(Choices(), false) == ["reaction", "actions", "full", "trail"])
+    #expect(offered(Choices(), true) == ["reaction", "actions", "full", "trail", "everything"])
+    #expect(offered(Choices(detail: "off"), false) == ["reaction", "off", "actions", "full", "trail"])
+    #expect(offered(Choices(detail: "everything"), false) == ["reaction", "actions", "full", "trail", "everything"])
     // A level an emoji hides is not the choice in force.
-    #expect(offered(Choices(whileWorking: "reaction", detail: "off"), false) == ["actions", "full", "trail"])
-  }
-
-  @Test func theTrackFillsOnePartAfterTheOther() {
-    let film = ProgressScene.Moment.after.end, reply = ProgressScene.Moment.film(until: .replied)
-    #expect(ProgressPart.working.moments + ProgressPart.after.moments == ProgressScene.Moment.allCases)
-    #expect(ProgressPart.allCases.map { $0.filled(at: 0) } == [0, 0])
-    #expect(ProgressPart.allCases.map { $0.filled(at: reply) } == [1, 0])
-    #expect(ProgressPart.allCases.map { $0.filled(at: film) } == [1, 1])
-    #expect(ProgressPart.allCases.allSatisfy { $0.moments.contains($0.still) })
-  }
-
-  @Test func aStyleIsKnownByItsLook() {
-    for s in ProgressStyle.allCases { #expect(ProgressStyle.of(s.choices) == s) }
-    #expect(ProgressStyle.of(Choices(afterAnswer: "line")) == .standard)
-    #expect(ProgressStyle.of(Choices(detail: "full")) == nil)
+    #expect(offered(Choices(whileWorking: "reaction", detail: "off"), false) == ["reaction", "actions", "full", "trail"])
   }
 
   @Test func onePickSendsSeveralSettingsAndTheRestAsTheBoardHasThem() throws {

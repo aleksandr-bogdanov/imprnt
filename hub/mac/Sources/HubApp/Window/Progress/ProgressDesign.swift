@@ -1,161 +1,151 @@
 import HubKit
 import SwiftUI
 
-// Progress in chat, in each of the designs under trial. A page draws the section with the design as a value; each is
-// a set of rows in the page's own form section, over the same settings.
+// Progress in chat as rows of a form's section, in each design under trial: the household's page and a chat's side panel
+// draw the same rows. Every control is the Mac's own; only the picture of the chat is drawn by hand (ChatPicture).
+//
+// - preview: two rows like any other, and a disclosure row under them that opens the preview.
+// - popover: one row that says both choices, and a button that opens the preview with the choices under it.
+// - words: two rows, each with what the chat would say as its caption.
 
 enum ProgressDesign: String, DesignChoice {
-  case today, twoQuestions, storyboard, preview, tiles, styles, rows, popover, timeline, compare
+  case preview, popover, words
 
-  static let recommended = timeline
+  static let recommended = preview
+  static let today = preview
   static let area = Lines.macSectionStatusInChat
   static let key = "design.progress"
 
   var title: String {
     switch self {
-    case .today: Lines.macDesignToday
-    case .twoQuestions: Lines.macDesignTwoQuestions
-    case .storyboard: Lines.macDesignStoryboard
     case .preview: Lines.macDesignPreview
-    case .tiles: Lines.macDesignTiles
-    case .styles: Lines.macDesignStyles
-    case .rows: Lines.macDesignRows
     case .popover: Lines.macDesignPopover
-    case .timeline: Lines.macDesignTimeline
-    case .compare: Lines.macDesignCompare
+    case .words: Lines.macDesignWords
     }
   }
-
-  /// A line under the section where the choices leave one without effect; the two questions, however drawn, never do.
-  @MainActor func note(_ form: ProgressForm) -> String? {
-    [.today, .twoQuestions, .storyboard, .styles, .timeline].contains(self) ? nil : form.note
-  }
-}
-
-/// The same in a chat's inspector, 340 points wide, where only these keep their pictures readable.
-enum ChatProgressDesign: String, DesignChoice {
-  case today, twoQuestions, storyboard, timeline
-
-  static let recommended = timeline
-  static let area = Lines.macDesignChatProgress
-  static let key = "design.chatProgress"
-
-  var design: ProgressDesign {
-    switch self {
-    case .today: .today
-    case .twoQuestions: .twoQuestions
-    case .storyboard: .storyboard
-    case .timeline: .timeline
-    }
-  }
-  var title: String { design.title }
 }
 
 struct ProgressRows: View {
   let design: ProgressDesign
   let form: ProgressForm
-  /// The chat's platform; on the household's page, which has chats on both, the person picks which to see.
-  var chatPlatform: ProgressScene.Platform?
-  var narrow = false
-  @AppStorage("progress.platform") private var shownIn = ProgressScene.Platform.discord
+  /// The chat's platform; on the household's page, which has chats on both, the preview offers both.
+  var platform: ProgressScene.Platform?
 
   var body: some View {
-    let platform = chatPlatform ?? shownIn
-    Group {
-      switch design {
-      case .today: ForEach(ProgressScene.Setting.allCases, id: \.self) { ProgressPopUp(form: form, setting: $0) }
-      case .twoQuestions: TwoQuestions(form: form, platform: platform, narrow: narrow)
-      case .storyboard: Storyboard(form: form, platform: platform, narrow: narrow)
-      case .preview: LivePreview(form: form, platform: platform)
-      case .tiles: AllTiles(form: form, platform: platform)
-      case .styles: Styles(form: form, platform: platform)
-      case .rows: PlayRows(form: form, platform: platform)
-      case .popover: PopoverRows(form: form, platform: platform)
-      case .timeline: Timeline(form: form, platform: platform, narrow: narrow)
-      case .compare: Compare(form: form, platform: platform)
-      }
-      if design != .today {
-        if let follows = form.follows {
-          Toggle(isOn: Binding(get: { follows }, set: { form.follow($0) })) { Text(verbatim: Lines.macUseHouseholdDefault) }
-            .disabled(form.busy)
-        }
-        if chatPlatform == nil {
-          Picker(selection: $shownIn) {
-            ForEach(ProgressScene.Platform.allCases) { Text(verbatim: $0.title).tag($0) }
-          } label: {
-            Text(verbatim: Lines.macProgressShownIn)
-          }
-          .pickerStyle(.segmented)
-        }
-        if let refused = form.refused { NoticeLine(notice: refused) }
-      }
+    switch design {
+    case .preview: PreviewBelow(form: form, platform: platform)
+    case .popover: PreviewPopover(form: form, platform: platform)
+    case .words: ForEach(ProgressPart.allCases) { ProgressRow(form: form, part: $0, example: true) }
     }
   }
 }
 
-/// One of the three settings as its stock pop-up menu row; the card's detail is dimmed while an emoji shows no card.
-struct ProgressPopUp: View {
+/// One question as its row, drawn and behaving as ApplyRow does a choice: the name, the stock pop-up menu, the
+/// household's value in secondary text while it is followed, and Use Household Default at the menu's end.
+struct ProgressRow: View {
   let form: ProgressForm
-  let setting: ProgressScene.Setting
+  let part: ProgressPart
+  /// Whether the row's caption says what the chat would.
+  var example = false
+  var picked: () -> Void = {}
+  @AppStorage("hubSettings.fine") private var fine = false
 
   var body: some View {
-    if let input = form.input(setting) {
-      ApplyRow(model: form.model, form: form.form, input: input)
-        .disabled(setting == .detail && form.choices.emoji)
-    }
-  }
-}
-
-/// A picture to pick, as Appearance's in System Settings: a stock button whose label is the picture and its name, the
-/// picked one ringed in the accent colour, in grey while a chat only follows it.
-struct PictureTile<Picture: View>: View {
-  let title: String
-  let picked: Bool
-  var follows = false
-  /// The picture in words, read by VoiceOver after the name.
-  let spoken: String
-  let action: () -> Void
-  @ViewBuilder let picture: Picture
-
-  var body: some View {
-    Button(action: action) {
-      VStack(spacing: 5) {
-        picture
-          .padding(3)
-          .overlay { RoundedRectangle(cornerRadius: 11).strokeBorder(picked ? (follows ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.tint)) : AnyShapeStyle(.clear), lineWidth: 3) }
-        Text(verbatim: title).font(.callout).fontWeight(picked ? .semibold : .regular).multilineTextAlignment(.center)
+    let follows = form.follows(part)
+    VStack(alignment: .leading, spacing: example ? 0 : 4) {
+      LabeledContent {
+        Picker(selection: Binding(get: { follows ? ProgressForm.household : part.answer(form.choices) }, set: { form.pick(part, $0); picked() })) {
+          ForEach(form.offered(part, raw: fine), id: \.self) { Text(verbatim: form.name(part, $0)).tag($0) }
+          if form.canFollow {
+            Divider()
+            Text(verbatim: Lines.macUseHouseholdDefault).tag(ProgressForm.household)
+          }
+        } label: {
+          Text(verbatim: part.title)
+        } currentValueLabel: {
+          if follows { Text(verbatim: form.name(part)).foregroundStyle(.secondary) } else { Text(verbatim: form.name(part)) }
+        }
+        .labelsHidden()
+      } label: {
+        HStack(spacing: 6) {
+          Text(verbatim: part.title)
+          if form.applying(part) { ProgressView().controlSize(.small) }
+        }
       }
-      .contentShape(.rect)
+      .disabled(form.locked)
+      .contextMenu {
+        if form.differs(part) {
+          Button { form.reset(part); picked() } label: { Text(verbatim: Lines.macResetToDefault) }.disabled(form.locked)
+        }
+      }
+      // Under the whole row, not in its label, so a side panel does not break its lines.
+      if example {
+        Text(verbatim: Lines.macProgressExample(shown: ProgressScene(form.choices, on: .discord, at: part.still).lines.joined(separator: "\n")))
+          .font(.caption).foregroundStyle(.secondary)
+      }
+      if let refused = form.refused(part) { NoticeLine(notice: refused) }
     }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(verbatim: title))
-    .accessibilityValue(Text(verbatim: spoken))
-    .accessibilityAddTraits(picked ? [.isSelected] : [])
   }
 }
 
-/// Tiles of one size, three to a row, two in the inspector.
-struct TileGrid<Inner: View>: View {
-  var narrow = false
-  @ViewBuilder let inner: Inner
+/// Two rows, and Preview under them, closed until it is asked for. Opening it plays the reply once, and a choice
+/// changed while it is open plays the part it changes.
+private struct PreviewBelow: View {
+  let form: ProgressForm
+  let platform: ProgressScene.Platform?
+  @Environment(\.progressStage) private var stage
+  @State private var open = false
+  @State private var run: ProgressRun?
 
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10, alignment: .top), count: narrow ? 2 : 3), spacing: 12) { inner }
+    ForEach(ProgressPart.allCases) { part in
+      ProgressRow(form: form, part: part) { if open { run = .next(run, from: part.start) } }
+    }
+    Fold(isExpanded: Binding(get: { open }, set: { open = $0; run = $0 ? .next(run) : nil })) {
+      ProgressPreview(choices: form.choices, platform: platform, run: $run)
+    } label: {
+      Text(verbatim: Lines.macProgressPreview)
+    }
+    .onAppear { if stage.open { open = true } }
   }
 }
 
-/// A question over its answers in pictures.
-struct Question<Inner: View>: View {
-  let title: String
-  @ViewBuilder let inner: Inner
+/// One row that says both choices, and Change, which opens them beside the preview.
+private struct PreviewPopover: View {
+  let form: ProgressForm
+  let platform: ProgressScene.Platform?
+  @State private var open = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(verbatim: title)
-      inner
+    LabeledContent {
+      Button { open = true } label: { Text(verbatim: Lines.macProgressChange) }
+        // In a side panel it opens over the conversation, where there is room for it.
+        .popover(isPresented: $open, arrowEdge: platform == nil ? .bottom : .leading) { ProgressPopover(form: form, platform: platform) }
+    } label: {
+      let working = Lines.macProgressWorkingLine(choice: form.name(.working)), after = Lines.macProgressAfterLine(choice: form.name(.after))
+      VStack(alignment: .leading, spacing: 2) {
+        Text(verbatim: working).foregroundStyle(form.follows(.working) ? .secondary : .primary)
+        Text(verbatim: after).foregroundStyle(form.follows(.after) ? .secondary : .primary)
+      }
     }
-    .padding(.vertical, 4)
-    .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text(verbatim: title))
+  }
+}
+
+/// The preview over the two rows it shows, so a menu that opens never covers it. It plays as it opens.
+struct ProgressPopover: View {
+  let form: ProgressForm
+  let platform: ProgressScene.Platform?
+  @State private var run: ProgressRun?
+
+  var body: some View {
+    Form {
+      Section { ProgressPreview(choices: form.choices, platform: platform, run: $run) }
+      Section { ForEach(ProgressPart.allCases) { part in ProgressRow(form: form, part: part) { run = .next(run, from: part.start) } } }
+    }
+    .formStyle(.grouped)
+    .scrollDisabled(true)
+    .fixedSize(horizontal: false, vertical: true)
+    .frame(width: 440)
+    .onAppear { run = .next(nil) }
   }
 }
