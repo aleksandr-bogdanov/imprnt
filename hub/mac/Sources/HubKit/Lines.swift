@@ -263,14 +263,6 @@ public enum Lines {
   public static let macProgressPause = "Pause"
   public static let macProgressNothing = "Nothing stays in the chat."
   public static let macProgressEmoji = "Hourglass emoji"
-  public static func macProgressWorkingLine(choice: String) -> String { "\(choice) while working" }
-  public static func macProgressAfterLine(choice: String) -> String { "\(choice) after the reply" }
-  public static func macProgressExample(shown: String) -> String { "For example: \(shown)" }
-  public static let macProgressChange = "Change..."
-  public static let macDesignOptions = "Design Options"
-  public static let macDesignPreview = "Two rows and a preview that opens under them"
-  public static let macDesignPopover = "One row, changed beside a preview in a popover"
-  public static let macDesignWords = "Two rows with an example in words"
   public static let macColProgram = "App"
   public static let macStopped = "Stopped"
   public static let macFilter = "Filter"

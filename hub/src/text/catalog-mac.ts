@@ -314,17 +314,6 @@ export const MAC_LINES = {
   macProgressPause: board("Pause"),
   macProgressNothing: board("Nothing stays in the chat."),
   macProgressEmoji: board("Hourglass emoji"),
-  // Both choices in one row, a line each: "Current step while working", "One line after the reply".
-  macProgressWorkingLine: board("{choice} while working"),
-  macProgressAfterLine: board("{choice} after the reply"),
-  macProgressExample: board("For example: {shown}"),
-  macProgressChange: board("Change..."),
-
-  // The temporary Design Options menu, never in a release: each design under trial by a plain name.
-  macDesignOptions: board("Design Options"),
-  macDesignPreview: board("Two rows and a preview that opens under them"),
-  macDesignPopover: board("One row, changed beside a preview in a popover"),
-  macDesignWords: board("Two rows with an example in words"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("App"),

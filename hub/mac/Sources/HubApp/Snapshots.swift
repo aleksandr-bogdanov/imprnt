@@ -41,13 +41,9 @@ import SwiftUI
     var search: String? = nil
     /// The page's own kept choices, such as Household settings' Common or All.
     var defaults: [String: Any] = [:]
-    /// The setting Household settings scrolls to, the choices of Progress in chat shown there, and the seconds after which a
-    /// playing picture is taken, one file each.
+    /// The setting Household settings goes to, as Open Quickly does, and the choices of Progress in chat shown as if picked.
     var setting: String? = nil
     var progress: ProgressScene.Choices? = nil
-    var times: [Double] = []
-    /// Whether the picture is drawn dark as well as light.
-    var dark = true
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -199,7 +195,7 @@ import SwiftUI
       shots.append(Shot(name: "hub-settings-picked-advanced", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "stallTime"))
       // Deepgram picked with no key.
       shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
-      shots += try progressShots(settings: page("settings-chats"), chat: page("chat-own"))
+      if case .chat(let own) = try page("chat-own") { shots += progressShots(own: own.chat) }
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
@@ -223,7 +219,7 @@ import SwiftUI
         print(search.map { "search=failed " + $0 } ?? "search=ok")
         let only = UserDefaults.standard.string(forKey: "only")?.split(separator: ",").map(String.init)
         for shot in shots where only?.contains(where: shot.name.hasPrefix) ?? true {
-          for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] where shot.dark || look == "light" {
+          for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             await draw(shot, appearance: appearance, to: out.appendingPathComponent("\(shot.name)-\(look).png"))
           }
         }
@@ -246,8 +242,8 @@ import SwiftUI
     app.chatsQuery = shot.search ?? ""
     app.chatsScope = shot.search == nil ? .chats : .messages
     for (key, value) in shot.defaults { UserDefaults.standard.set(value, forKey: key) }
-    // A design under trial is this picture's alone, never the next one's or the app's own.
-    defer { for key in [ProgressDesign.key, "progress.platform"] { UserDefaults.standard.removeObject(forKey: key) } }
+    // The preview's platform is this picture's alone, never the next one's.
+    defer { UserDefaults.standard.removeObject(forKey: "progress.platform") }
     if let choices = shot.progress { show(choices, chat: shot.chat) }
     defer { if shot.progress != nil { show(nil, chat: shot.chat) } }
     // A page given its own answer starts clean, with no press line left by the shared pieces' picture.
@@ -260,7 +256,9 @@ import SwiftUI
     hosting.sceneBridgingOptions = [.toolbars, .title]
     // A sheet is drawn as the sheet it is, at the size it takes; a page in the window's.
     let size = shot.sheet ? hosting.fittingSize : NSSize(width: shot.width ?? size.width, height: shot.height ?? size.height)
-    let window = TallWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: shot.sheet ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
+    // A titled window is never taller than the screen, so a longer page is drawn with no title bar.
+    let bare = shot.sheet || size.height > 2000
+    let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: bare ? [.borderless] : [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                           backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
     window.appearance = NSAppearance(named: appearance)
@@ -269,31 +267,20 @@ import SwiftUI
     // Off every screen: drawn and laid out, never seen.
     window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
     window.orderFrontRegardless()
-    // A window is never taller than the screen: the section asked for is scrolled to, as Open Quickly does.
     if let setting = shot.setting {
       try? await Task.sleep(for: .seconds(0.4))
       app.setting = setting
       // The whole page may unfold before it scrolls.
       try? await Task.sleep(for: .seconds(2))
     }
-    func take(_ file: URL) {
-      guard let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() else { return }
+    try? await Task.sleep(for: .seconds(1.5))
+    if let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() {
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)
-    }
-    if shot.times.isEmpty {
-      try? await Task.sleep(for: .seconds(1.5))
-      take(file)
-    } else {
-      let started = ContinuousClock.now
-      for (i, t) in shot.times.enumerated() {
-        try? await Task.sleep(until: started + .seconds(t))
-        take(file.deletingLastPathComponent().appendingPathComponent(file.deletingPathExtension().lastPathComponent + "-\(i + 1).png"))
-      }
     }
     window.close()
   }
 
-  /// Choices of Progress in chat shown as if picked, on Hub settings or a chat's page, and nothing sent; nil puts the
+  /// Choices of Progress in chat shown as if picked, on Household settings or a chat's page, and nothing sent; nil puts the
   /// Board's back.
   private static func show(_ choices: ProgressScene.Choices?, chat: Int?) {
     let model = AppModel.shared.page(chat.map { "/chats/\($0)" } ?? Place.settingsTabs[0])
@@ -309,54 +296,31 @@ import SwiftUI
     }
   }
 
-  /// Progress in chat in each design under trial, on Household settings and in a chat's side panel: at rest and open, and
-  /// the preview as it really plays, a file for each time.
-  private static func progressShots(settings: Page, chat: Page) throws -> [Shot] {
-    guard case .settings(let tab) = settings, case .chat(let own) = chat, let card = tab.groups.first(where: { $0.id == "settings:chats:card" }) else { throw CocoaError(.coderReadCorrupt) }
+  /// Progress in chat on Household settings and in a chat's side panel: closed, and with its preview open.
+  private static func progressShots(own: Int) -> [Shot] {
     let app = AppModel.shared
-    let form = ProgressForm(app: app, model: app.page(tab.base.path), form: card)
-    let usual = ProgressScene.Choices(afterAnswer: "line"), steps = ProgressScene.Choices(detail: "trail", afterAnswer: "line")
-    let emoji = ProgressScene.Choices(whileWorking: "reaction", afterAnswer: "remove")
-    let play: [Double] = [1.1, 2.0, 3.2, 4.4, 5.3, 6.0, 7.2]
+    let steps = ProgressScene.Choices(detail: "trail"), emoji = ProgressScene.Choices(whileWorking: "reaction", afterAnswer: "trail")
     var shots: [Shot] = []
-    func page(_ name: String, _ design: ProgressDesign, _ choices: ProgressScene.Choices, on platform: ProgressScene.Platform = .discord, stage: ProgressStage = .init(), whole: Bool = false, times: [Double] = []) {
-      shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: whole ? 3400 : 1000,
-                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, ProgressDesign.key: design.rawValue, "progress.platform": platform.rawValue], setting: whole ? nil : "whileWorking", progress: choices, times: times))
+    func window(_ moment: ProgressScene.Moment?) -> AnyView { AnyView(MainWindow().environment(app).environment(\.progressMoment, moment)) }
+    func page(_ name: String, _ choices: ProgressScene.Choices, at moment: ProgressScene.Moment? = nil, on platform: ProgressScene.Platform = .discord) {
+      shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: window(moment), height: 1000,
+                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices))
     }
-    func panel(_ name: String, _ design: ProgressDesign, chat: Int, _ choices: ProgressScene.Choices? = nil, stage: ProgressStage = .init()) {
-      shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: AnyView(MainWindow().environment(app).environment(\.progressStage, stage)), height: 1000,
-                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, ProgressDesign.key: design.rawValue], progress: choices))
+    func panel(_ name: String, chat: Int, _ choices: ProgressScene.Choices? = nil, at moment: ProgressScene.Moment? = nil) {
+      shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: window(moment), height: 1000, progress: choices))
     }
-    for d in ProgressDesign.allCases {
-      page("\(d.rawValue)-rest", d, usual)
-      page("\(d.rawValue)-page", d, usual, whole: true)
-      // A chat that follows the household, then one with choices of its own.
-      panel("\(d.rawValue)-follows", d, chat: 5)
-      panel("\(d.rawValue)-own", d, chat: own.chat, steps)
-    }
-    for m in [ProgressScene.Moment.third, .after] {
-      let at = m == .after ? "after" : "working", stage = ProgressStage(open: true, moment: m)
-      page("preview-open-" + at, .preview, usual, stage: stage)
-      page("preview-steps-" + at, .preview, steps, stage: stage)
-      page("preview-emoji-" + at, .preview, emoji, on: .telegram, stage: stage)
-      page("preview-emoji-steps-" + at, .preview, .init(whileWorking: "reaction", afterAnswer: "trail"), stage: stage)
-      page("preview-telegram-" + at, .preview, steps, on: .telegram, stage: stage)
-      panel("preview-open-" + at, .preview, chat: 5, stage: stage)
-      panel("preview-own-open-" + at, .preview, chat: own.chat, steps, stage: stage)
-      shots.append(Shot(name: "progress-popover-open-" + at, view: AnyView(ProgressPopover(form: form, platform: nil).environment(app).environment(\.progressStage, stage)), progress: usual, sheet: true))
-    }
-    for words in ["progress", "step"] {
-      let page = NavigationStack { HubSettingsScreen(query: words) }.environment(app)
-      shots.append(Shot(name: "progress-search-" + words, view: AnyView(page), progress: .init(afterAnswer: "trail")))
-    }
-    shots.append(Shot(name: "progress-quickly", view: AnyView(OpenQuickly(query: "progress").environment(app)), sheet: true))
-    page("play", .preview, steps, stage: .init(open: true, plays: true), times: play)
-    page("words-steps", .words, .init(detail: "trail"))
+    page("closed", .init())
+    page("working", steps, at: .third)
+    page("after", steps, at: .after)
+    page("emoji-working", emoji, at: .third, on: .telegram)
+    page("emoji-after", emoji, at: .after, on: .telegram)
+    // A chat that follows the household, then one with choices of its own.
+    panel("closed", chat: 5)
+    panel("own", chat: own, steps, at: .after)
+    let found = NavigationStack { HubSettingsScreen(query: "progress") }.environment(app)
+    shots.append(Shot(name: "progress-search", view: AnyView(found)))
     // What Reduce Motion has in the player's place.
-    let stills = ProgressStills(choices: steps, platform: .discord).padding(16)
-    shots.append(Shot(name: "progress-still", view: AnyView(stills.frame(width: 560)), sheet: true))
-    // A chat on an engine that knows no efforts, beside chat-overview, whose engine does.
-    shots.append(Shot(name: "chat-overview-no-effort", place: .chats, chat: own.chat, tab: "overview"))
+    shots.append(Shot(name: "progress-still", view: AnyView(ProgressStills(choices: steps, platform: .discord).padding(16).frame(width: 560)), sheet: true))
     return shots
   }
 }
@@ -446,11 +410,6 @@ extension Snapshots {
     await settle(800)
     return app.chat == hit.chatId ? nil : "picked=\(hit.chatId) shown=\(app.chat.map(String.init) ?? "none")"
   }
-}
-
-/// A window as tall as its picture asks: a titled one is otherwise cut to the screen when it is ordered in.
-private final class TallWindow: NSWindow {
-  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 /// The window as the window server composed it: a view's own drawing leaves out what SwiftUI hands straight to layers,

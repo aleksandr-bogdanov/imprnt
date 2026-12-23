@@ -1,6 +1,5 @@
 // Builds the Mac app (MA03): one bundle for Apple silicon and Intel Macs, signed ad hoc, at hub/mac/dist/imprnt Hub.app.
-//   bun hub/mac/scripts/bundle.ts [--design-options]
-// With --design-options the app has the Design Options menu, for comparing designs, never for a release.
+//   bun hub/mac/scripts/bundle.ts
 import { chmodSync, cpSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { linesSwift, LINES_FILE } from "./lines.ts";
@@ -10,8 +9,6 @@ const MAC = join(import.meta.dir, "..");
 const APP = join(MAC, "dist", "imprnt Hub.app");
 const NAME = "imprnt Hub";
 
-const design = process.argv.includes("--design-options") ? ["-Xswiftc", "-DDESIGN_OPTIONS"] : [];
-
 const run = (args: string[]) => {
   const p = Bun.spawnSync(args, { cwd: MAC, stdout: "inherit", stderr: "inherit" });
   if (p.exitCode !== 0) throw new Error(`${args.join(" ")} ended with ${p.exitCode}`);
@@ -19,7 +16,7 @@ const run = (args: string[]) => {
 
 // The app's words are the catalog's, as of this build.
 writeFileSync(LINES_FILE, linesSwift());
-run(["swift", "build", "-c", "release", "--arch", "arm64", "--arch", "x86_64", "--product", "HubApp", ...design]);
+run(["swift", "build", "-c", "release", "--arch", "arm64", "--arch", "x86_64", "--product", "HubApp"]);
 const built = Bun.spawnSync(["swift", "build", "-c", "release", "--arch", "arm64", "--arch", "x86_64", "--show-bin-path"], { cwd: MAC }).stdout.toString().trim();
 
 rmSync(APP, { recursive: true, force: true });

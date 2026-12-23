@@ -12,16 +12,9 @@ struct ProgressRun: Hashable {
   static func next(_ last: ProgressRun?, from: ProgressScene.Moment = .sent) -> ProgressRun { ProgressRun(count: (last?.count ?? 0) + 1, from: from) }
 }
 
-/// What the pictures of the app's views ask of a preview, which nothing else sets: to be open, and to play or to stand
-/// at a moment.
-struct ProgressStage {
-  var open = false
-  var plays = false
-  var moment: ProgressScene.Moment?
-}
-
 extension EnvironmentValues {
-  @Entry var progressStage = ProgressStage()
+  /// The moment a preview stands open at, for the pictures of the app's views; nothing else sets it.
+  @Entry var progressMoment: ProgressScene.Moment?
 }
 
 struct ProgressPreview: View {
@@ -30,7 +23,7 @@ struct ProgressPreview: View {
   let platform: ProgressScene.Platform?
   @Binding var run: ProgressRun?
   @Environment(\.accessibilityReduceMotion) private var still
-  @Environment(\.progressStage) private var stage
+  @Environment(\.progressMoment) private var stands
   @AppStorage("progress.platform") private var shownIn = ProgressScene.Platform.discord
   @State private var moment = ProgressScene.Moment.after
 
@@ -83,7 +76,7 @@ struct ProgressPreview: View {
       self.run = nil
     }
     .onAppear {
-      if let m = stage.moment { moment = m; run = nil } else if stage.plays { run = .next(run) }
+      if let stands { moment = stands }
       // Opened to play, it starts on the first moment, not on the last.
       if let run { moment = run.from }
     }

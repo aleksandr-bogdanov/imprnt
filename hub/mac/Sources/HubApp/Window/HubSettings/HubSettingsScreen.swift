@@ -66,7 +66,6 @@ private struct SettingsForm: View {
   @Binding var advanced: Bool
   @Binding var fine: Bool
   let query: String
-  @AppStorage(ProgressDesign.key) private var progressDesign = ProgressDesign.recommended
   /// The sections whose Advanced a person set the other way than the switch at the top: all start as it says.
   @State private var turned: Set<String> = []
 
@@ -147,7 +146,7 @@ private struct SettingsForm: View {
         ForEach(parts) { part in
           Section {
             if let progress = part.progress {
-              if query.isEmpty { ProgressRows(design: progressDesign, form: progress) }
+              if query.isEmpty { ProgressRows(form: progress) }
               else { ForEach(part.questions) { ProgressRow(form: progress, part: $0) } }
             }
             rows(part.rows)
