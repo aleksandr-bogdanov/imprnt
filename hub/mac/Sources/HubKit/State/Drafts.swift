@@ -69,6 +69,8 @@ public struct Drafts: Sendable, Hashable {
   public mutating func applied(_ input: String, in form: String, sent: [String]?) {
     guard var draft = forms[form] else { return }
     if draft.values[input] == sent { draft.values[input] = nil }
+    // The page's forms share one version, which this apply moved: what waits in another form goes with the new one.
+    for (id, other) in forms where other.version == draft.version { forms[id]?.version = nil }
     draft.version = nil
     forms[form] = draft.values.isEmpty ? nil : draft
   }

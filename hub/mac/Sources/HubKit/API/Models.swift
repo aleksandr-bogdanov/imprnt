@@ -1034,6 +1034,19 @@ public enum Page: Decodable, Sendable, Hashable {
     default: self = .unsupported(base)
     }
   }
+  /// A form of the page by its id, among those whose settings apply one by one: as the last answer left it.
+  public func form(_ id: String) -> BoardForm? {
+    let forms: [BoardForm?] = switch self {
+    case .chat(let v): v.forms
+    case .settings(let v): v.groups
+    case .machines(let v): v.machines.flatMap { [$0.rename, $0.slots?.form] }
+    case .person(let v): [v.rename, v.quiet?.form, v.harvest]
+    case .agents(let v): [v.machine]
+    case .backup(let v): [v.settings]
+    default: []
+    }
+    return forms.compactMap { $0 }.first { $0.id == id }
+  }
   public var base: Base {
     switch self {
     case .status(let v): v.base

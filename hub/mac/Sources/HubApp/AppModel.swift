@@ -260,8 +260,9 @@ struct Waiting: Identifiable {
   }
 
   /// Puts a Board's answers and this Mac's programs in place with nothing behind them, for pictures of the views: with
-  /// no client nothing reads or presses, and this Mac's Hub program is never run.
-  func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?) {
+  /// no client nothing reads or presses, and this Mac's Hub program is never run. A test gives a client of its own.
+  func stage(address: BoardAddress, meta: Meta, summary: Summary?, services: ServicesAnswer?, client: BoardClient? = nil) {
+    self.client = client
     self.address = address; self.meta = meta; self.summary = summary; summaryAt = .now
     self.services = services
     staged = true

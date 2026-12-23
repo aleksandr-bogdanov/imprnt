@@ -39,6 +39,8 @@ struct Reveal: Equatable {
   var opened = false
 
   private var gate = ReadGate()
+  /// The last of the page's settings being applied: the next waits for it.
+  private var applying: Task<Void, Never>?
   private var everRead = false
   private unowned let app: AppModel
 
@@ -154,6 +156,26 @@ struct Reveal: Equatable {
     }
     // What waits for a person may have changed: the menu bar and notifications follow at once.
     await app.look()
+  }
+
+  /// Applies one setting as the person left it. A page's settings share one version, so they go one after another, each
+  /// with the form as the last answer left it. A value the Board already holds sends nothing: a stepper moved up and
+  /// back, or a second change taken with the first.
+  func apply(_ input: Input, in form: BoardForm, source: String, key: String, then: @escaping @MainActor () -> Void) {
+    let before = applying
+    applying = Task {
+      await before?.value
+      let form = view?.form(form.id) ?? form
+      let input = form.inputs.first { $0.name == input.name } ?? input
+      guard drafts.changed(input, in: form) else {
+        drafts.discard(input, in: form)
+        said[source] = nil
+        return
+      }
+      guard let action = drafts.submit(form, only: input) else { return }
+      await press(action, source: source, form: key, input: input.name)
+      then()
+    }
   }
 
   private func take(_ answer: Answer, from source: String?, form: String? = nil, revision: Int? = nil, applied: (name: String, sent: [String]?)? = nil) {

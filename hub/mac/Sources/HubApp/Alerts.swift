@@ -14,8 +14,8 @@ import HubKit
   private var categories: [String: UNNotificationCategory] = [:]
   private var settling: Task<Void, Never>?
   private var center: UNUserNotificationCenter? {
-    // The notification centre needs the app's bundle: a bare build has none.
-    Bundle.main.bundleIdentifier == nil ? nil : UNUserNotificationCenter.current()
+    // The notification centre needs the app's bundle: a bare build and a test have none.
+    Bundle.main.bundleURL.pathExtension == "app" ? UNUserNotificationCenter.current() : nil
   }
 
   func start(app: AppModel) {
