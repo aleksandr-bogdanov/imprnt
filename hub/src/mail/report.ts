@@ -4,6 +4,8 @@ import { LIMITS } from "../chat/app.ts";
 import { householdName } from "../chat/names.ts";
 import { listed, storeAnswer, toGeneral, type ChatRow } from "../chat/posts.ts";
 import { readSettings } from "../settings/settings.ts";
+import type { Said } from "../store/store.ts";
+import { said } from "../text/said.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { MailDeps, Mailbox, MailRow } from "./boxes.ts";
 import type { Content } from "./content.ts";
@@ -121,6 +123,18 @@ async function lineOf(sql: SQL, m: MailRow): Promise<Line> {
   if (m.chat !== null) return line("mailLines", { ...slots, chat: safe((await chatName(sql, Number(m.chat))) ?? "") });
   const [folder] = await sql`select name from mail_folders where mailbox = ${m.mailbox} and path = ${m.folder}` as { name: string }[];
   return line("mailLineFiled", { ...slots, folder: safe(folder?.name ?? "") });
+}
+
+/** Lists in the Mail chat, once each, the new mails that wait while their reader may not run (ML47). */
+export async function waits(d: MailDeps, person: number, why: Said): Promise<void> {
+  await d.sql.begin(async (tx) => {
+    const [mine] = await tx`select c.* from mail_people p join chats c on c.id = p.chat where p.person = ${person} and c.state = 'open' and c.gone_at is null` as ChatRow[];
+    const mails = await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'new' and not m.waits_told and m.gone_at is null order by m.arrived_at, m.id for update of m` as MailRow[];
+    if (!mine || !mails.length) return;
+    const all = mails.map((m) => line("mailWaitingOne", { sender: senderOf(m), subject: subjectOf(m) }));
+    await post(tx, mine, "mailWaiting", "wait", mails.map((m) => Number(m.id)), line("mailWaiting", { n: mails.length, reason: said(why), mails: listed(all) }), d.clock.now());
+    await tx`update mails set waits_told = true where id = any(${tx.array(mails.map((m) => Number(m.id)), "bigint")})`;
+  });
 }
 
 /**

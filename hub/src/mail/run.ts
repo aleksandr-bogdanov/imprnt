@@ -1,9 +1,12 @@
 import type { ChatApp, Platform } from "../chat/app.ts";
+import { toGeneral } from "../chat/posts.ts";
 import { readSettings } from "../settings/settings.ts";
 import { answerAsked } from "./asked.ts";
-import { dayOf, lines, redraw, report } from "./report.ts";
+import type { Said } from "../store/store.ts";
+import { dayOf, lines, redraw, report, waits } from "./report.ts";
 import { choices, mailChat, promptOf, read, readerOf, type ReadDeps } from "./reader.ts";
-import { enter, look, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
+import { count, countDue, mailWarnings } from "./check.ts";
+import { boxName, enter, look, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { contentOf, placeOf } from "./content.ts";
 import { firstRead, firstReadDue } from "./first.ts";
 import { fileMails, lookAgain, toFile } from "./file.ts";
@@ -22,12 +25,14 @@ const TOGETHER = 20;
 
 export class MailRuns {
   /** Until when a person's reading waits, for a plan, a login or a full machine. */
-  private readonly held = new Map<number, number>();
+  private readonly held = new Map<number, { until: number; why: Said | null }>();
   constructor(private readonly d: RunDeps) {}
 
   /** Answers what the chats ask, and starts a round for each person with a mailbox, none twice at once. */
   async tick(once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
     await answerAsked(this.d, once);
+    // What Status warns of changes with every answer and every move, so it is brought up to date each time.
+    await mailWarnings(this.d, (person) => this.held.get(person)?.why ?? null);
     once("mail-posts", () => redraw(this.d, this.d.apps));
     for (const person of new Set((await mailboxes(this.d.sql)).filter((b) => b.state === "on").map((b) => b.person))) once(`mail:${person}`, () => this.round(person));
   }
@@ -45,7 +50,13 @@ export class MailRuns {
         if (!(e instanceof MailError)) throw e;
         await open.get(box.id)?.close().catch(() => {});
         open.delete(box.id);
-        await d.sql`update mailboxes set away_since = coalesce(away_since, ${d.clock.now()}), away_why = ${e.message}, refused = ${e.trouble === "refused"}, tried_at = ${d.clock.now()} where id = ${box.id}`;
+        const refused = e.trouble === "refused", now = d.clock.now(), why = e.message;
+        await d.sql.begin(async (tx) => {
+          const [was] = await tx`select refused from mailboxes where id = ${box.id} for update` as { refused: boolean }[];
+          await tx`update mailboxes set away_since = coalesce(away_since, ${now}), away_why = ${why}, refused = ${refused}, tried_at = ${now} where id = ${box.id}`;
+          // Told once, until its host takes a password again (ML45).
+          if (refused && was && !was.refused) await toGeneral(tx, d.apps, box.person, "mailRefusedLine", { host: box.host, mailbox: boxName(box) }, now);
+        });
         return null;
       }
     };
@@ -61,6 +72,7 @@ export class MailRuns {
             await d.sql`update mailboxes set tried_at = ${now} where id = ${id}`;
             if ((await at(box, (imap) => look(d, box, imap))) !== null) await d.sql`update mailboxes set looked_at = ${d.clock.now()}, away_since = null, away_why = null, refused = false where id = ${id}`;
             box = (await mailbox(d.sql, id))!;
+            if (box.away_since === null && countDue(box, d.clock.now())) await at(box, (imap) => count(d, box, imap));
           }
           const retry = new Date(d.clock.now().getTime() - every);
           if (box.away_since === null && await toFile(d.sql, box, retry)) worked = (await at(box, (imap) => fileMails(d, box, imap, retry, stopped))) ?? false;
@@ -80,9 +92,9 @@ export class MailRuns {
     const { d } = this;
     for (const box of await mailboxes(d.sql, person)) {
       if (box.state !== "on" || box.away_since !== null || !(await firstReadDue(d.sql, box))) continue;
-      if (box.read_state === "asked" && (this.held.get(person) ?? 0) > d.clock.now().getTime()) continue;
+      if (box.read_state === "asked" && (this.held.get(person)?.until ?? 0) > d.clock.now().getTime()) continue;
       const did = await at(box, (imap) => firstRead(d, box, imap));
-      if (did === "held") this.held.set(person, d.clock.now().getTime() + HELD_MS);
+      if (typeof did === "object" && did) this.held.set(person, { until: d.clock.now().getTime() + HELD_MS, why: did.waits });
       else if (did) return true;
     }
     return false;
@@ -92,7 +104,7 @@ export class MailRuns {
   private async readNext(person: number, at: <T>(box: Mailbox, work: (imap: Imap) => Promise<T>) => Promise<T | null>, every: number): Promise<boolean> {
     const { d } = this;
     const now = d.clock.now();
-    if ((this.held.get(person) ?? 0) > now.getTime()) return false;
+    if ((this.held.get(person)?.until ?? 0) > now.getTime()) return false;
     const chat = await mailChat(d.sql, person);
     const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)}) order by m.arrived_at, m.id limit 1` as MailRow[];
@@ -112,9 +124,11 @@ export class MailRuns {
     const choice = await choices(d.sql, box);
     const answer = await read(d, chat, setup, await promptOf(d.sql, box, m, content, choice, dayOf(now, s.timeZone)), choice);
     if ("waits" in answer) {
-      this.held.set(person, now.getTime() + HELD_MS);
+      this.held.set(person, { until: now.getTime() + HELD_MS, why: answer.waits });
+      if (answer.waits) await waits(d, person, answer.waits);
       return false;
     }
+    this.held.delete(person);
     if ("verdict" in answer) await report(d, d.apps, box, m, answer.verdict, content);
     else await d.sql`update mails set state = 'unread' where id = ${m.id} and state = 'new'`;
     return true;

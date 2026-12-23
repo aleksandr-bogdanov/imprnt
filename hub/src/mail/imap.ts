@@ -228,6 +228,13 @@ export class Imap {
     return (await this.run(`UID SEARCH UID ${from}:*`)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v)))).filter((u) => u >= from).sort((a, b) => a - b);
   }
 
+  /** The numbers of a folder's mails that arrived on this day or later, in the host's own time. */
+  async since(path: string, day: Date): Promise<number[]> {
+    await this.open(path, false);
+    const said = `${day.getUTCDate()}-${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][day.getUTCMonth()]}-${day.getUTCFullYear()}`;
+    return (await this.run(`UID SEARCH SINCE ${said}`)).filter((r) => words(r[1]).toUpperCase() === "SEARCH").flatMap((r) => r.slice(2).map((v) => Number(words(v))));
+  }
+
   /** The numbers of a folder's mails that hold every one of these words, anywhere in them, as the host finds them. */
   async search(path: string, find: string[]): Promise<number[]> {
     await this.open(path, false);

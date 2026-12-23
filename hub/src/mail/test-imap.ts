@@ -194,6 +194,8 @@ export class FakeImap {
     const within = (set: string) => { const wanted = set.split(",").map((p) => p.split(":").map((x) => x === "*" ? last : Number(x))); return all.filter(([u]) => wanted.some(([a = 0, b = a]) => u >= Math.min(a, b) && u <= Math.max(a, b))); };
     const search = /^UID SEARCH UID (\S+)$/i.exec(command);
     if (search) { say(`* SEARCH${within(search[1]!).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
+    const since = /^UID SEARCH SINCE (\d+-\w{3}-\d{4})$/i.exec(command);
+    if (since) { say(`* SEARCH${all.filter(([, m]) => m.at >= new Date(`${since[1]!.replaceAll("-", " ")} UTC`)).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
     const text = /^UID SEARCH (?:CHARSET UTF-8 )?(TEXT .*)$/i.exec(command);
     if (text) {
       const wanted = [...text[1]!.matchAll(/TEXT (?:"([^"]*)"|\u0001(\S+))/g)].map((m) => (m[1] ?? m[2])!.toLowerCase());

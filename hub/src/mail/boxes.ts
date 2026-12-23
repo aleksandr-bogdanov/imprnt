@@ -5,6 +5,7 @@ import type { Clock } from "../clock.ts";
 import type { Home } from "../home.ts";
 import type { Log } from "../log.ts";
 import { readValue, removeSecret, setSecret, writeValue } from "../secrets/store.ts";
+import { settleWarnings } from "../store/store.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { Imap, MailError, type Folder, type Head, type Server } from "./imap.ts";
 import { envelope, printOf } from "./parse.ts";
@@ -15,7 +16,7 @@ import { envelope, printOf } from "./parse.ts";
 export interface Mailbox {
   id: number; person: number; host: string; port: number; sign_in: string; addresses: string[]; state: "on" | "paused";
   read_state: "none" | "asked" | "proposed" | "answered"; connected_at: Date; tried_at: Date | null; looked_at: Date | null;
-  away_since: Date | null; away_why: string | null; refused: boolean; question: number | null; counted_at: Date | null; received: number; reported: number;
+  away_since: Date | null; away_why: string | null; refused: boolean; question: number | null; counted_at: Date | null; received: number; reported: number; waiting: number;
 }
 
 export interface MailDeps { sql: SQL; home: Home; clock: Clock; machine: string; log: Log }
@@ -40,6 +41,9 @@ export const passwordOf = (box: { person: number; id: number }): string => `mail
 
 /** How a mailbox is called everywhere a person reads it: its first address. */
 export const boxName = (box: { addresses: string[] }): string => box.addresses[0]!;
+
+/** What a warning about a mailbox is about: it also says whose page has what to do. */
+export const subjectOf = (box: Mailbox): string => `${box.person}/${box.id}`;
 
 /** Signs in to a mailbox with its own password. */
 export async function enter(home: Home, box: Mailbox): Promise<Imap> {
@@ -119,6 +123,7 @@ export async function removeMailbox(d: MailDeps, box: Mailbox): Promise<void> {
   const name = passwordOf(box);
   await removeSecret(d.sql, d.home, d.machine, name, async (tx) => { await tx`delete from mailboxes where id = ${box.id}`; });
   await d.sql`delete from secrets where name = ${name}`;
+  await settleWarnings(d.sql, d.machine, ["mail-missed"], [], d.clock.now(), subjectOf(box));
 }
 
 /**
@@ -132,6 +137,7 @@ export async function look(d: MailDeps, box: Mailbox, imap: Imap): Promise<numbe
   const rows = new Map((await sql`select * from mail_folders where mailbox = ${box.id}` as { path: string; base: number; validity: number; next: number; messages: number }[]).map((r) => [r.path, r]));
   // Read back without its records, as after a restore of the notes alone: what is there now is not new.
   const afresh = rows.size === 0;
+  if (afresh) await sql`update mailboxes set connected_at = ${d.clock.now()} where id = ${box.id}`;
   for (const f of folders) {
     const s = await imap.state(f.path);
     let row = rows.get(f.path);

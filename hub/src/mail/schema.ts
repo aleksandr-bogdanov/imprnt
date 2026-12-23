@@ -31,6 +31,7 @@ export const MAIL_SCHEMA = [
      counted_at timestamptz,
      received integer not null default 0,
      reported integer not null default 0,
+     waiting integer not null default 0,
      unique (person, host, sign_in))`,
   // Which chat lists every mail of a person, and which preset reads it, null for their own default (ML05 ML21).
   `create table if not exists mail_people (
@@ -137,4 +138,4 @@ export const MAIL_SCHEMA = [
 /** The mailboxes, and what their people said. */
 export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_memory"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
-export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves"];
+export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_requests"];

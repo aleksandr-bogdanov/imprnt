@@ -8,8 +8,9 @@ import { runTurn, type TurnDeps } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
 import { findPreset, presetFor, presetId } from "../engines/presets.ts";
 import { vaultPath } from "../home.ts";
-import { gated, quotaHold, withLogin, type Admitted } from "../logins/state.ts";
+import { gated, waitCause, withLogin, type Admitted } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
+import type { Said } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
 import type { MailDeps, Mailbox, MailRow } from "./boxes.ts";
 import { marked, markedMail, type Content } from "./content.ts";
@@ -103,19 +104,20 @@ export function verdictOf(answer: string, choice: Choice): Verdict | null {
   return { who, want, deadline, recommendation, chat: chat?.id ?? null, folder: folder?.path ?? null, need: v.need as Need, spam: v.spam, unsure: v.unsure as Verdict["unsure"] };
 }
 
-export type Reading = { verdict: Verdict } | { none: true } | { waits: { until: Date | null } };
+export type Reading = { verdict: Verdict } | { none: true } | { waits: Said | null };
 
 /**
  * Reads one mail: a run with no tool of any kind, as a job of the Mail chat, through the gate every engine run passes. An
  * answer that is no verdict is asked for once more (ML16). `waits` when the plan's background threshold, the login, the
- * key or the provider holds it now (ML47), or the machine has no room; the mail is then as unread as before.
+ * key or the provider holds it now, with that as the reason (ML47), or the machine has no room, with none; the mail is
+ * then as unread as before.
  */
 export async function read(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, choice: Choice): Promise<Reading> {
   const got = await twice(d, chat, setup, prompt, (answer) => verdictOf(answer, choice));
   return "is" in got ? { verdict: got.is } : got;
 }
 
-type Read<T> = { is: T } | { none: true } | { waits: { until: Date | null } };
+type Read<T> = { is: T } | { none: true } | { waits: Said | null };
 
 async function twice<T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string, is: (answer: string) => T | null): Promise<Read<T>> {
   for (let i = 0; i < 2; i++) {
@@ -132,7 +134,7 @@ export const answerOf = <T>(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt:
   twice(d, chat, setup, prompt, (answer) => { const v = jsonIn(answer); return v && is(v); });
 
 /** One tool-less run and its answer, whose own record of the talk goes as it ends, since it holds the mail (ML18). */
-async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string): Promise<string | { waits: { until: Date | null } }> {
+async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string): Promise<string | { waits: Said | null }> {
   const stop = new AbortController();
   const end = () => stop.abort();
   d.signal?.addEventListener("abort", end, { once: true });
@@ -149,7 +151,7 @@ async function ask(d: ReadDeps, chat: ChatRow, setup: Admitted, prompt: string):
     const r = ran?.done;
     if (r?.session) await eraseSession(d.home, preset.engine, r.session, { programs: d.turn.programs, clock: d.clock });
     if (r?.ended === "answered") return r.text;
-    return { waits: { until: (await quotaHold(d.sql, setup, "mail", d.clock.now()))?.until ?? null } };
+    return { waits: await waitCause(d.sql, readSettings(d.home.settings), chat, d.clock.now(), "mail", setup) };
   } finally {
     d.signal?.removeEventListener("abort", end);
     if (folder) rmSync(folder, { recursive: true, force: true });

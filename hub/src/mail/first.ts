@@ -5,6 +5,7 @@ import { listed, storeAnswer, type ChatRow } from "../chat/posts.ts";
 import type { Preset } from "../engines/presets.ts";
 import { priceOn } from "../logins/cost.ts";
 import { readSettings } from "../settings/settings.ts";
+import type { Said } from "../store/store.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } from "./boxes.ts";
 import { contentOf, marked, placeOf } from "./content.ts";
@@ -42,15 +43,15 @@ export async function firstReadCost(d: Pick<MailDeps, "sql" | "home" | "clock">,
 const folderNames = async (sql: SQL, box: number): Promise<{ path: string; name: string; role: string | null }[]> => await sql`select path, name, role from mail_folders where mailbox = ${box} order by path` as { path: string; name: string; role: string | null }[];
 const mayHold = (role: string | null): boolean => role === null || role === "archive" || role === "all";
 
-/** One step of a mailbox's first read; whether there is more to do now, or until when its reader is held. */
-export async function firstRead(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | "held"> {
+/** One step of a mailbox's first read; whether there is more to do now, or why its reader waits. */
+export async function firstRead(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
   if (box.read_state === "asked") return await readPart(d, box, imap);
   if (box.read_state === "proposed") return await carryOut(d, box, imap);
   return await undoPart(d, box, imap);
 }
 
 /** Reads the next part of the old mails; once none is left, evens out the folders and proposes them. */
-async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | "held"> {
+async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
   const { sql } = d;
   const chat = await mailChat(sql, box.person);
   const setup = await readerOf(d, box.person);
@@ -80,7 +81,7 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
     return out;
   };
   const got = await answerOf(d, chat, setup, prompt, sorted);
-  if ("waits" in got) return "held";
+  if ("waits" in got) return got;
   await sql.begin(async (tx) => {
     for (const m of mails) {
       const plan = "none" in got ? null : got.is.get(Number(m.id)) ?? null;
@@ -121,7 +122,7 @@ async function shownPlan(sql: SQL, box: Mailbox, platform: Platform): Promise<st
 }
 
 /** Evens out the names the parts gave, once, and asks the one question (ML08). Nothing to move is no question. */
-async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolean | "held"> {
+async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolean | { waits: Said | null }> {
   const { sql } = d;
   const setup = (await readerOf(d, box.person))!;
   const moves = (await planLines(sql, box.id)).filter((l) => l.suggested !== null);
@@ -133,7 +134,7 @@ async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolea
     const prompt = [line("mailEvenTask"), "", line("mailReaderFolders"), ...there.map(marked), "", line("mailEvenDrafts"),
       ...drafts.map((n) => marked(line("mailEvenDraft", { folder: n, mails: moves.filter((l) => l.suggested === n).reduce((s, l) => s + l.mails, 0), example: moves.find((l) => l.suggested === n)!.example }))), "", line("mailReaderEnd")].join("\n");
     const got = await answerOf(d, chat, setup, prompt, (v) => Object.entries(v).every(([a, b]) => drafts.includes(a) && typeof b === "string" && (there.includes(b) || (NAME.test(b) && !taken.includes(b.trim().toLowerCase())))) ? new Map(Object.entries(v) as [string, string][]) : null);
-    if ("waits" in got) return "held";
+    if ("waits" in got) return got;
     if ("is" in got) await sql.begin(async (tx) => { for (const [a, b] of got.is) if (a !== b) await tx`update mails set plan = ${named(there, b)} where mailbox = ${box.id} and plan = ${a} and state = 'old'`; });
   }
   await sql.begin(async (tx) => {

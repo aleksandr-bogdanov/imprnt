@@ -65,6 +65,7 @@ import { backupData, backupPage, backupPress, type BackupBoard, type Pressed as 
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
+import { mailStatus } from "../mail/check.ts";
 import { chatToolsSection, httpsWords, personTools, resultPage, toolCallback, toolNoteHtml, toolPress, toolResult, toolRowOf, type ToolSaid } from "../tools/board.ts";
 import { retireUnbound, signInFor, tokenFor, toolsOf } from "../tools/logins.ts";
 import { changeRules, rulesBody, type RulesOutcome } from "../zone/board.ts";
@@ -341,13 +342,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // The questions waiting for a yes, as the summary lists them, and each provider's use as values (BD69).
       const asked = api.askItems(page, await storedMachineCards(q, clock.now(), settings.goneAfter), up ? await api.grafanaAsks(q) : [], clock.now());
       const usage = api.apiCall.getStore() ? await usageOf(q, current, clock.now()) : undefined;
-      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch, asked, usage };
+      return { warnings: await warnings(q), mail: await mailStatus(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch, asked, usage };
     });
     const shown = shownWarnings(stored, store?.warnings ?? []);
     // Each answer is drawn from its own read: another look at Status while this one waits on Grafana changes only `held`.
     const view = held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
-      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
+      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { mail: store.mail, costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };

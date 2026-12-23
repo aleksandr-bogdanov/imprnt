@@ -41,6 +41,8 @@ export const WARNING_NAMES = {
   repairPermissionOff: ["repairProblemTitle", "repairOffValue"], repairTooOften: ["repairPartOnTitle", "repairOftenValue"],
   repairKeychain: ["keychainTitle", "keychainValue"], repairEngineLogin: ["engineLoginTitle", "engineLoginValue"],
   repairDiskFull: ["diskTitle", "diskFullValue"], repairDiskFullSending: ["diskTitle", "diskFullValue"],
+  mailMissedWhat: ["mailTitle", "mailMissedValue"], mailAwayWhat: ["mailTitle", "mailAwayValue"], mailNoChatWhat: ["mailTitle", "mailNoChatValue"],
+  mailInboxWhat: ["mailTitle", "mailInboxValue"],
   backupRemovalFailed: ["removalTitle", "removalValue"],
 } as const satisfies Partial<Record<LineKey, readonly [LineKey, LineKey]>>;
 
