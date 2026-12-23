@@ -143,23 +143,27 @@
       },
       "inputs": [
         {
-          "id": "whileWorking",
-          "name": "whileWorking",
-          "label": "Progress in chat",
+          "id": "detail",
+          "name": "detail",
+          "label": "While working",
           "kind": "choice",
           "value": [
             ""
           ],
-          "tip": "Show a live progress display or only a message reaction.",
-          "resolved": "card",
+          "tip": "How much detail the status card shows while the AI works.",
+          "resolved": "actions",
           "choices": [
             {
-              "value": "card",
-              "label": "Status card"
+              "value": "actions",
+              "label": "Current step"
             },
             {
-              "value": "reaction",
-              "label": "Hourglass emoji"
+              "value": "full",
+              "label": "Current step with details"
+            },
+            {
+              "value": "trail",
+              "label": "Every step"
             },
             {
               "value": "",
@@ -189,43 +193,6 @@
             {
               "value": "trail",
               "label": "Every step"
-            },
-            {
-              "value": "",
-              "label": "Use household default"
-            }
-          ]
-        },
-        {
-          "id": "detail",
-          "name": "detail",
-          "label": "Status card detail",
-          "kind": "choice",
-          "value": [
-            ""
-          ],
-          "tip": "How much detail the status card shows while the AI works.",
-          "resolved": "actions",
-          "choices": [
-            {
-              "value": "off",
-              "label": "Time only"
-            },
-            {
-              "value": "actions",
-              "label": "Current step"
-            },
-            {
-              "value": "full",
-              "label": "Current step with details"
-            },
-            {
-              "value": "trail",
-              "label": "Every step"
-            },
-            {
-              "value": "everything",
-              "label": "Everything"
             },
             {
               "value": "",

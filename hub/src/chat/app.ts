@@ -165,10 +165,10 @@ export interface ChatApp {
   post(place: string, text: string, opts?: Shape): Promise<Posted>;
   /** Edits one of the Hub's messages in place: its text and its buttons, none removing them (PC02 AP15). */
   edit(place: string, id: string, text: string, opts?: Shape): Promise<Posted>;
-  /** Deletes one of the Hub's messages (PC11 PC12). */
+  /** Deletes one of the Hub's messages (PC12). */
   remove(place: string, id: string): Promise<Done>;
-  /** Puts the bot's reaction on a message, or takes it off (PC11). */
-  react(place: string, id: string, emoji: string, on: boolean): Promise<Done>;
+  /** Takes the bot's own reaction off a message. */
+  unreact(place: string, id: string, emoji: string): Promise<Done>;
   /** Answers a press: quietly, or with a note only the person who pressed sees (AP04). */
   answerPress(press: Press, note?: string): Promise<void>;
   /** Answers a press by showing it taken: its button says so and no other can be pressed, with nothing read first. */

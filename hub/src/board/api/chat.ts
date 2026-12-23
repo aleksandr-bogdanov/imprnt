@@ -6,7 +6,7 @@ import { effectiveSetup } from "../../logins/state.ts";
 import type { Machine } from "../../prerequisites.ts";
 import { CHAT_HARVEST_LIMIT, suggested } from "../settings/amounts.ts";
 import { unitOf } from "../units.ts";
-import { afterChoices, DETAILS, SETTINGS, WHILE_WORKING, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, SETTINGS, compactionText, harvestModeOf, parseCompaction, type Settings } from "../../settings/settings.ts";
 import type { LineKey } from "../../text/catalog.ts";
 import type { Download } from "../../voice/board.ts";
 import { time, type Page } from "../html.ts";
@@ -138,18 +138,18 @@ function agentOf(page: Page, d: ChatPageData, s: Settings): ChatView["agent"] {
   };
 }
 
-/** Its own choices for While it works, After the answer and Detail, or the default for an empty one, offered last (PC20 BD75). */
-const PROGRESS_TIPS: Record<"whileWorking" | "afterAnswer" | "detail", LineKey> = { whileWorking: "chatWhileWorkingTip", afterAnswer: "chatAfterAnswerTip", detail: "chatDetailTip" };
+/** Its own choices for While working and After the reply, or the default for an empty one, offered last (PC20 BD75). */
+const PROGRESS_TIPS: Record<"detail" | "afterAnswer", LineKey> = { detail: "chatDetailTip", afterAnswer: "chatAfterAnswerTip" };
 
 function progressOf(page: Page, d: ChatPageData, s: Settings): Form {
-  const c = d.chat as ChatPageData["chat"] & { while_working?: string | null; after_answer?: string | null; detail?: string | null };
-  const input = (key: "whileWorking" | "afterAnswer" | "detail", value: string | null | undefined, choices: readonly string[]): Input => ({
+  const c = d.chat as ChatPageData["chat"] & { after_answer?: string | null; detail?: string | null };
+  const input = (key: "detail" | "afterAnswer", value: string | null | undefined, choices: readonly string[]): Input => ({
     id: key, name: key, label: ln(page, SETTINGS[key].label), kind: "choice", value: [value ?? ""],
     tip: ln(page, PROGRESS_TIPS[key]), resolved: String(s[key]),
     choices: [...choices.map((v) => ({ value: v, label: ln(page, CHOICE_NAMES[v]!) })), { value: "", label: ln(page, "buttonHouseholdDefault") }],
   });
   return { id: "progress", title: ln(page, "chatProgressHeading"), about: ln(page, "chatProgressAbout"), apply: true, submit: save(page, `/chats/${c.id}/progress`),
-    inputs: [input("whileWorking", c.while_working, WHILE_WORKING), input("afterAnswer", c.after_answer, afterChoices(c.after_answer, s.afterAnswer)), input("detail", c.detail, DETAILS)] };
+    inputs: [input("detail", c.detail, DETAILS), input("afterAnswer", c.after_answer, AFTER_ANSWER)] };
 }
 
 /** Its setup as it really runs (BD35 BD36 BD37 BD29). */

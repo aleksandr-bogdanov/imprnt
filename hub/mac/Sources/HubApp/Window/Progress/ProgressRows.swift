@@ -5,26 +5,34 @@ import SwiftUI
 // each question, and a preview that opens under them. Every control is the Mac's own; only the picture of the chat is
 // drawn by hand (ChatPicture).
 
-/// Two rows, and Preview under them, closed until it is asked for. Opening it plays the reply once, and a choice
-/// changed while it is open plays the part it changes.
+/// Two rows, and Preview under them, as the person last left it: on the household's page it starts open, on its still
+/// picture; in a chat's panel closed, where a picture would draw the eye from the other settings. Opening it plays the
+/// reply once, and a choice changed while it is open plays the part it changes.
 struct ProgressRows: View {
   let form: ProgressForm
   /// The chat's platform; on the household's page, which has chats on both, the preview offers both.
-  var platform: ProgressScene.Platform?
+  let platform: ProgressScene.Platform?
   @Environment(\.progressMoment) private var stands
-  @State private var open = false
+  @AppStorage private var kept: Bool
   @State private var run: ProgressRun?
+
+  init(form: ProgressForm, platform: ProgressScene.Platform? = nil) {
+    self.form = form
+    self.platform = platform
+    _kept = AppStorage(wrappedValue: platform == nil, platform == nil ? "progress.preview.household" : "progress.preview.chat")
+  }
+
+  private var open: Bool { kept || stands != nil }
 
   var body: some View {
     ForEach(ProgressPart.allCases) { part in
       ProgressRow(form: form, part: part) { if open { run = .next(run, from: part.start) } }
     }
-    Fold(isExpanded: Binding(get: { open }, set: { open = $0; run = $0 ? .next(run) : nil })) {
+    Fold(isExpanded: Binding(get: { open }, set: { kept = $0; run = $0 ? .next(run) : nil })) {
       ProgressPreview(choices: form.choices, platform: platform, run: $run)
     } label: {
       Text(verbatim: Lines.macProgressPreview)
     }
-    .onAppear { if stands != nil { open = true } }
   }
 }
 
@@ -34,15 +42,13 @@ struct ProgressRow: View {
   let form: ProgressForm
   let part: ProgressPart
   var picked: () -> Void = {}
-  @AppStorage("hubSettings.advanced") private var advanced = false
-  @AppStorage("hubSettings.fine") private var fine = false
 
   var body: some View {
     let follows = form.follows(part)
     VStack(alignment: .leading, spacing: 4) {
       LabeledContent {
-        Picker(selection: Binding(get: { follows ? ProgressForm.household : part.answer(form.choices) }, set: { form.pick(part, $0); picked() })) {
-          ForEach(form.offered(part, raw: advanced && fine), id: \.self) { Text(verbatim: form.name(part, $0)).tag($0) }
+        Picker(selection: Binding(get: { follows ? ProgressForm.household : form.choices[part.setting] }, set: { form.pick(part, $0); picked() })) {
+          ForEach(form.offered(part), id: \.self) { Text(verbatim: form.name(part, $0)).tag($0) }
           if form.canFollow {
             Divider()
             Text(verbatim: Lines.macUseHouseholdDefault).tag(ProgressForm.household)

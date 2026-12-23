@@ -194,10 +194,9 @@ test("[CT04][CT03][CT08][MS11] a chat asked to read a few files, its machine res
   expect(read).not.toContain("was cut off");
 }, SLOW);
 
-test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, asks with Carry on and Leave it, naming what broke and the last action in plain words, its card says the turn stopped even with Reaction only; Carry on carries it on once", async () => {
+test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, asks with Carry on and Leave it, naming what broke and the last action in plain words, its card says the turn stopped; Carry on carries it on once", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  await h.sql`update chats set while_working = 'reaction' where id = ${recipes.id}`;
   driven(h, [{ tool: "Read", input: { file_path: "menu.md" } }, { tool: "Write", input: { file_path: "plan.md", content: "Soup" } }]);
   const m = h.discord.say(recipes.place, "111", "Write the plan");
   expect(await until(h, async () => (await actionsOf(h, m.id)).length === 2)).toBe(true);
@@ -208,7 +207,7 @@ test("[CT09][CT11] a chat asked to write a file, its Hub restarted half way, ask
   const shown = questionPost(h, q.platform_id);
   expect(shown.text).toBe(catalogLine("cutAsks", { agent: "Claude Code", broke: catalogLine("brokeHubStopped"), effects: catalogLine("cutActions", { n: "2", action: catalogLine("actionChange", { target: "plan.md" }) }) }));
   expect(shown.buttons.map((b) => b.label)).toEqual(["Carry on", "Leave it"]);
-  // The message's card: PC's "Turn stopped" line with what broke, though the chat shows no card while it works.
+  // The message's card: PC's "Turn stopped" line with what broke.
   expect(await until(h, async () => !!(await h.card(m.id)))).toBe(true);
   expect((await h.card(m.id))!.text).toContain(catalogLine("leadStopped"));
   expect((await h.card(m.id))!.text).toContain(catalogLine("cardStopped", { cause: catalogLine("causeCutOff", { broke: catalogLine("brokeHubStopped") }) }));
@@ -285,10 +284,9 @@ test("[CT04][CT06] a turn that only read, stopped on request, does not carry on 
   expect(await carryOns(h)).toBe(0);
 }, SLOW);
 
-test("[CT05][CT09] a turn carries on by itself at most once in a row: cut off again while carrying on, the chat asks, and the original message's card, updated again, says the turn stopped, with Reaction only too", async () => {
+test("[CT05][CT09] a turn carries on by itself at most once in a row: cut off again while carrying on, the chat asks, and the original message's card, updated again, says the turn stopped", async () => {
   const { h, mara } = await household();
   const recipes = await h.chat(mara.id, "discord", "Recipes");
-  await h.sql`update chats set while_working = 'reaction' where id = ${recipes.id}`;
   driven(h, [{ tool: "Read", input: { file_path: "a.md" } }]);
   const m = h.discord.say(recipes.place, "111", "Read it");
   expect(await until(h, async () => (await actionsOf(h, m.id)).length === 1)).toBe(true);

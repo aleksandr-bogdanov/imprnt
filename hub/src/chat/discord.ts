@@ -9,8 +9,7 @@ import { forGood, HUB_LINES, LIMITS, PlatformError, type Button, type Done, type
 // gateway topic: "Any events not listed means it's not associated with an intent").
 
 /**
- * The rights the Hub needs in each channel it uses, as Discord's permission bits (Discord's permissions topic): Add
- * Reactions for Reaction only's ⏳, which Create Reaction needs when no one reacted with that emoji yet (PC11).
+ * The rights the Hub needs in each channel it uses, as Discord's permission bits (Discord's permissions topic).
  */
 const VIEW_RIGHT: [Right, bigint] = ["view", 1n << 10n];
 const CHANNEL_RIGHTS: [Right, bigint][] = [
@@ -18,7 +17,6 @@ const CHANNEL_RIGHTS: [Right, bigint][] = [
   ["send", 1n << 11n],
   ["history", 1n << 16n],
   ["files", 1n << 15n],
-  ["reactions", 1n << 6n],
 ];
 /**
  * The rights it needs to make chats, move them and set who writes in archived ones (IH28): on the server, and in
@@ -35,7 +33,7 @@ const SERVER_RIGHTS: [Right, bigint][] = [
  */
 const GUILD_RIGHTS: [Right, bigint][] = [["audit", 1n << 7n]];
 /**
- * The thread rights an archived chat grants the bot in its own overwrite, as it denies them to everyone else (IH28):
+ * The rights in threads and to react that an archived chat grants the bot in its own overwrite, as it denies them to everyone else (IH28):
  * on the server, since Discord lets a bot allow or deny only permissions it has in the guild or the parent channel
  * (Discord's channel resource, Edit Channel Permissions), with its Manage Roles overwrite exception.
  */
@@ -43,6 +41,7 @@ const THREAD_RIGHTS: [Right, bigint][] = [
   ["threadsPublic", 1n << 35n],
   ["threadsPrivate", 1n << 36n],
   ["threadsSend", 1n << 38n],
+  ["reactions", 1n << 6n],
 ];
 const ADMINISTRATOR = 1n << 3n;
 /**
@@ -244,9 +243,9 @@ export class Discord implements ChatApp {
     }
   }
 
-  /** Create Reaction and Delete Own Reaction, the emoji URL-encoded (Discord's message resource). */
-  async react(place: string, id: string, emoji: string, on: boolean): Promise<Done> {
-    try { await this.call(on ? "PUT" : "DELETE", `/channels/${place}/messages/${id}/reactions/${encodeURIComponent(emoji)}/@me`, undefined, undefined, false); return "done"; } catch (e) {
+  /** Delete Own Reaction, the emoji URL-encoded (Discord's message resource). */
+  async unreact(place: string, id: string, emoji: string): Promise<Done> {
+    try { await this.call("DELETE", `/channels/${place}/messages/${id}/reactions/${encodeURIComponent(emoji)}/@me`, undefined, undefined, false); return "done"; } catch (e) {
       return e instanceof RateLimited ? e.posted() : forGood(e) ? "refused" : "failed";
     }
   }

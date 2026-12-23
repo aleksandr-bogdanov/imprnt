@@ -64,8 +64,8 @@ test("[VN26] a file the agent made, and any other file on its machine, goes out 
   await h.run(5);
   expect(h.discord.postedFiles(dc!.place).map((x) => [x.name, x.text])).toEqual([["report.pdf", "written by the engine\n"], ["elsewhere.txt", "from the machine"]]);
   expect((await h.sql`select name from uploads`).map((r: any) => r.name)).toEqual(["report.pdf", "elsewhere.txt"]);
-  // What the tool told the agent, as the engine reported it.
-  const told = JSON.stringify((await h.sql`select reported from cards`)[0].reported);
+  // What the tool told the agent, which the test engine repeats.
+  const told = JSON.stringify((await h.sql`select events from turn_records`)[0].events);
   expect(told).toContain(line("mcpSendStored", { name: "report.pdf" }));
 }, SLOW);
 

@@ -177,7 +177,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | CLI, the default model key ✅ | install: {setup} is paid per token on OpenRouter. Paste an OpenRouter key from an account with credit; no Claude or ChatGPT subscription is needed: | `IH07` |
-| CLI, while the AI works ✅ | install: answer card or hourglass, or press Enter for {now}: | `IH38` |
+| CLI, while the AI works ✅ | install: answer step, details or steps, or press Enter for {now}: | `IH38` |
 | CLI, after the reply ✅ | install: answer nothing, line or steps, or press Enter for {now}: | `IH38` |
 | CLI, the first person ✅ | install: who runs this install? Your Discord account and server numbers, or Telegram account number: | `IH27` |
 | CLI, the name to use ✅ | install: what name should the Hub use for this person? Press Enter for {name}: | `IH26` `IH27` |

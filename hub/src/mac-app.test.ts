@@ -121,5 +121,5 @@ test.skipIf(!swift)("[MA12] a sign-in that ends while the mouse is held in its c
 test.skipIf(!swift)("[MA24] Status as values: what needs a person counted as the menu counts it, each plan's windows and key's spend, each machine's facts", () => suite("StatusRows"), 600_000);
 test.skipIf(!swift)("[MA27][MA30] the conversation: older pages add to it, a read again changes only what differs, attachments decode, copy by their names and are kept in their own folder", () => suite("Transcript"), 600_000);
 test.skipIf(!swift)("[BD61][MA24] the app decodes the API's real answers, and an unknown kind opens in the browser", () => suite("Decoding"), 600_000);
-test.skipIf(!swift)("[PC10][PC12][PC17] the pictures of Progress in chat: each choice's own look, and the choices that look the same", () => suite("Progress"), 600_000);
+test.skipIf(!swift)("[PC12][PC17] the pictures of Progress in chat: each choice's own look, and the same choices everywhere", () => suite("Progress"), 600_000);
 test.skipIf(!swift)("[MA20][MA21] this Mac's programs as the Hub's command says them, and a log followed as it grows", () => suite("Services"), 600_000);

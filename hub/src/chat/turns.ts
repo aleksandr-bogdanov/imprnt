@@ -23,7 +23,7 @@ import { AGENT_KINDS, KIND_NAMES, PLATFORM_NAMES } from "./intake.ts";
 import { describePhoto, photoReader, readerSubject } from "../voice/images.ts";
 import { storeUploads } from "../voice/send.ts";
 import { keepsTurn, lateWords, pendingVoices, voiceLines } from "../voice/words.ts";
-import { cardEvent, cardReported, openCard } from "./cards.ts";
+import { cardEvent, openCard } from "./cards.ts";
 import { storeAnswer, storeLine, type ChatRow } from "./posts.ts";
 import { CHARS_PER_TOKEN } from "./harvest.ts";
 import { cutOff, madeIn, openRecord, recordLeft } from "./cutoff.ts";
@@ -362,11 +362,9 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
       if (!acked) { acked = true; write("acked"); stamps = stamps.then(() => handOver(sql, message.id, handover)); }
       if (!started && step) { started = true; write("started"); }
     };
-    // Each event as the engine reported it, beside the steps, for Everything (PC17).
-    const onReported = (raw: Record<string, unknown>) => { if (message.kind === "person") stamps = stamps.then(() => cardReported(sql, message.id, raw)); };
-    const result = kept ? await runSessionTurn(deps.turn, deps.sessions!, input, SESSIONS[preset.engine], onEvent, onReported)
-      : preset.engine === "claude-code" ? await runTurn(deps.turn, input, DRIVERS[preset.engine], onEvent, (dir) => { turnDir = dir; }, onReported)
-      : await runOnce(deps.turn, input, SESSIONS[preset.engine], onEvent, (dir) => { turnDir = dir; }, onReported);
+    const result = kept ? await runSessionTurn(deps.turn, deps.sessions!, input, SESSIONS[preset.engine], onEvent)
+      : preset.engine === "claude-code" ? await runTurn(deps.turn, input, DRIVERS[preset.engine], onEvent, (dir) => { turnDir = dir; })
+      : await runOnce(deps.turn, input, SESSIONS[preset.engine], onEvent, (dir) => { turnDir = dir; });
     await stamps;
     await afterTurnSync({ sql, clock, signal, machine: deps.machine, programs: deps.turn.programs, home: deps.turn.home }, chat.person, before);
     // A refused login, a used-up plan, no credit or a failing provider holds the message: it waits, its card says why,

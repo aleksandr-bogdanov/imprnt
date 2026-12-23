@@ -262,7 +262,6 @@ public enum Lines {
   public static let macProgressPlay = "Play"
   public static let macProgressPause = "Pause"
   public static let macProgressNothing = "Nothing stays in the chat."
-  public static let macProgressEmoji = "Hourglass emoji"
   public static let macColProgram = "App"
   public static let macStopped = "Stopped"
   public static let macFilter = "Filter"
