@@ -38,14 +38,14 @@ flowchart TD
 
 - **The Hub on each machine** starts and ends its chats' agents and counts its slots. The **main machine** keeps the settings. The engine plays no part, so every engine gets the same rules ([`X12`](000-everywhere.md)).
 - **The Board, a chat's page:** the **Kept running / Per message** switch.
-- **The Board, Settings:** under **Household defaults**, **General chats** and **Other chats**, each **Stay active** or **Stop after each reply**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
+- **The Board, Settings:** under **Household defaults**, **General chats** and **All other chats**, each **Keep ready** or **Load when needed**, and one card per machine with **Concurrent chats**, its **recommended number** and a **Use {n}** button.
 - **The Board, Status:** a warning when a machine is set to more chats than its recommended number, with a **Use {n}** button.
 - No CLI and no MCP tool. A person can also ask any chat in plain words to change a setting. It changes after **Approve** ([`AP13`](212-approve.md)), see [`EN15`](207-engines-and-presets.md).
 
 ## Which chats stay running?
 
-- Each chat is **Stay active** or **Stop after each reply**. The switch is on the chat's own Board page. ✅ `SL01`
-- The household has **two defaults**: one for the **General chats**, Stay active unless changed, and one for **other chats** (`SL03`). A chat follows its kind's default until its own switch is set, and its page shows what that gives it in grey ([`BD75`](218-the-board.md)): Stay active on a General, Stop after each reply on any other chat while the household keeps these; **Use household default** makes it follow again. ✅ `SL02`
+- Each chat is **Keep ready** or **Load when needed**. The switch is on the chat's own Board page. ✅ `SL01`
+- The household has **two defaults**: one for the **General chats**, Keep ready unless changed, and one for **other chats** (`SL03`). A chat follows its kind's default until its own switch is set, and its page shows what that gives it in grey ([`BD75`](218-the-board.md)): Keep ready on a General, Load when needed on any other chat while the household keeps these; **Use household default** makes it follow again. ✅ `SL02`
 - Every other chat follows the **household default**, Per message unless Settings changes it. Each chat's own switch overrides it. ✅ `SL03`
 - A kept-running chat's agent **starts before its first message**. When something that kept it from starting ends, it starts with no message. ✅ `SL04`
 - A kept-running chat's agent is **never stopped** to make room, and never under memory pressure. **If** it ends, it starts again at once and resumes the conversation ([`EN33`](207-engines-and-presets.md)). ✅ `SL05`
@@ -66,7 +66,7 @@ flowchart TD
 - A chat that uses more than its **own memory limit** is stopped. A kept-running chat starts again immediately, a per-message chat with its next message. ✅ `SL26`
 - A short helper process a chat's engine starts, such as a session export, **never takes the place of the chat's own process** in the memory count. 🔲 `SL26`
 - **If** the kept-running chats alone use more memory than the machine has left after everything else at its highest point, the Board shows a warning. ✅ `SL24`
-- Stopping a chat over its memory limit is a **Hub permission**, **Stop chats when memory is full**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
+- Stopping a chat over its memory limit is a **Hub permission**, **Stop chats over their limit**, on by default. **When** it is off, the Hub leaves the chat running and warns instead ([`X08`](000-everywhere.md)). ⚠️ [`X08`](000-everywhere.md)
 - Per-message chats, workers, council seats and harvests **share the slots** that kept-running chats do not hold. See [`WK`](209-workers.md), [`CO`](210-councils.md), [`HV`](104-harvest.md). **When** a person's message needs a slot and a running harvest holds the only slot left, the harvest **stops and runs again later** ([`HV39`](104-harvest.md)). The harvest before a compact by setting **never stops**: its chat is full, so a message waits for it ([`HV32`](104-harvest.md) [`CH49`](204-chats.md)). ✅ `SL17`
 
 ## What if every slot is taken?
@@ -91,8 +91,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | Board, chat waits for a slot ⚠️ | Waiting for memory | `SL20` |
 | Board, kept-running chat over its own limit | Restarting: memory limit reached | `SL26` |
 | Board, per-message chat over its own limit | Stopped: memory limit reached | `SL26` |
-| Board, chat page, Keep running ✅ | Stay active: keeps the agent ready between replies for faster responses, using memory continuously | `SL01` |
-| Board, chat page, Start per message ✅ | Stop after each reply: starts the agent for each message and frees memory afterwards | `SL06` |
+| Board, chat page, Keep running ✅ | Keep ready: the AI stays in memory between messages, so replies start a few seconds sooner | `SL01` |
+| Board, chat page, Start per message ✅ | Load when needed: the AI loads for each message and frees its memory afterwards | `SL06` |
 | Board, machine card ✅ | Recommended: {n}. About {size} MB per chat on {engine}, {free} free at the busiest, measured over {days} days · button **Use {n}** | `SL28` |
 | Board, machine card, first days ✅ | Recommended: {n}, a first estimate from {days} days · button **Use {n}** | `SL28` |
 | Board, holds for memory ✅ | Held answers for memory {k} times this week | `SL15` |
@@ -104,8 +104,8 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Agent activity ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Stop after each reply | Board Settings |
-| Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household's default for its kind: General chats Stay active, other chats Stop after each reply | each chat, Board |
+| Agent activity ✅ | Whether a chat's agent stays running between messages, for every chat without its own choice (`SL03`). | Load when needed | Board Settings |
+| Kept running ✅ | Keeps this chat's agent running between messages, with a slot of its own (`SL01`). | the household's default for its kind: General chats Keep ready, other chats Load when needed | each chat, Board |
 | Concurrent chats | How many agents one machine runs at the same time. Must be at least 1 chat per active chat plus spare slots, and never below the minimum. | 5 | each machine, Board Settings |
 | Reserved free memory ✅ | Memory the recommended number leaves free (`SL28`). | 1 GB | each machine, Board Settings |
 | Spare slots ⚠️ | Places a machine keeps free beyond its kept-running chats (`SL09`). | 1 | each machine, Board Settings |

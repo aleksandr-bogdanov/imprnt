@@ -245,7 +245,7 @@ export async function superPass(d: RepairRuntimeDeps, st: SuperState): Promise<{
       // a machine being retired admits none, so nothing of it starts (IH30).
       const done = asJob(sql, { chat: null, kind: "repair", label: line("jobRepair"), machine: d.machine, at: now, cancellable: false, holder: SUPERVISOR }, stop, async () => {
         if (checkRun) await runCheck({ home: d.home, tailscale: d.tailscale, clock: d.clock, machine: d.machine, log: d.log, programs: d.programs });
-        // The chart facts past the Chart history go at each check run of the main machine (GF18).
+        // The chart facts past the Keep chart history for go at each check run of the main machine (GF18).
         if (checkRun && !joinedTo(d.home)) await expireChartFacts(sql);
         await observe(d, { ...o, signal: stop.signal }, looked, checkRun);
         // What only a person can fix, said in plain words at each check run (SR16).

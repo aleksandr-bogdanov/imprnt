@@ -3,8 +3,9 @@ import { secretTitle } from "../../secrets/list.ts";
 import { line } from "../../text/catalog.ts";
 import type { Page } from "../html.ts";
 import { hiddenFields } from "../settings/agents.ts";
-import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, UNITS, ZONES } from "../settings/fields.ts";
-import { asked, COMPACTION_MODES, MEASURES, OFFERS, voiceNote, waitParts, WHEN, ZERO } from "../settings/amounts.ts";
+import { ADVANCED_SETTINGS, choiceLine, defaultText, formGroups, householdPreset, imageReaderChoices, settingHelp, shownValue, SWITCHES, textOffers, unitKey, ZONES } from "../settings/fields.ts";
+import { asked, COMPACTION_MODES, MEASURES, OFFERS, suggested, voiceNote, waitParts, WHEN, ZERO } from "../settings/amounts.ts";
+import { unitOf } from "../units.ts";
 import type { SettingsView } from "../settings/view.ts";
 import { link, ln, press } from "./parts.ts";
 import type { Fact, Form, Input, SettingInput, SettingsTabView } from "./types.ts";
@@ -32,7 +33,7 @@ function settingInput(page: Page, key: SettingKey, v: SettingsView): SettingInpu
   if (key === "harvestTime") return { ...base, kind: "time" };
   if (key === "compaction") return { ...base, kind: "modes", modes: compactionModes(page) };
   const kind = valueKind(key);
-  if (kind.kind === "whole") return { ...base, kind: "number", ...(UNITS[kind.bad] ? { unit: ln(page, UNITS[kind.bad]!) } : {}), ...(MEASURES[kind.bad] ? { measure: MEASURES[kind.bad]! } : {}), ...(OFFERS[key] ? { suggestions: offered(page, key) } : {}), ...(kind.min === undefined ? {} : { min: kind.min }), ...(kind.max === undefined ? {} : { max: kind.max }) };
+  if (kind.kind === "whole") return { ...base, kind: "number", ...(unitKey(key, kind.bad) ? unitOf(page, unitKey(key, kind.bad)!) : {}), ...(MEASURES[kind.bad] ? { measure: MEASURES[kind.bad]! } : {}), ...(OFFERS[key] ? { suggestions: offered(page, key) } : {}), ...(kind.min === undefined ? {} : { min: kind.min }), ...(kind.max === undefined ? {} : { max: kind.max }) };
   if (kind.kind === "choice") {
     const choices = kind.choices.map((c) => ({ value: c, label: choiceLine(key, c) ? ln(page, choiceLine(key, c)!) : c }));
     // A value no choice names, read from the file, stays chosen so a save keeps it (BD46).
@@ -52,14 +53,14 @@ function waitInputs(page: Page, v: SettingsView): SettingInput[] {
   const was = waitParts(defaultText(key));
   return now.map((w, i) => ({
     id: w.name, name: w.name, key: w.name, label: ln(page, w.last ? "repairWaitFrom" : "repairWaitBefore", { attempt: w.attempt }), kind: "number", value: [w.value], default: (was[i] ?? was.at(-1)!).value,
-    help: ln(page, settingHelp(key)!), advanced: true, unit: ln(page, "unitMinutes"), measure: "minutes", suggestions: offered(page, key), min: 1, max: 10_080,
+    help: ln(page, settingHelp(key)!), advanced: true, ...unitOf(page, "unitMinutes"), measure: "minutes", suggestions: offered(page, key), min: 1, max: 10_080,
   }));
 }
 
 /** Compaction's ways as an input's modes (CH49). */
 export const compactionModes = (page: Page): NonNullable<Input["modes"]> => COMPACTION_MODES.map(({ mode, label, amount: a }) => ({
   value: mode, label: ln(page, label),
-  ...(a ? { amount: { label: ln(page, a.label), unit: ln(page, a.unit), ...(a.measure ? { measure: a.measure } : {}), min: a.min, ...(a.max ? { max: a.max } : {}), start: a.start, suggestions: a.offers.map((n) => ({ value: String(n) })) } } : {}),
+  ...(a ? { amount: { label: ln(page, a.label), ...unitOf(page, a.unit), ...(a.measure ? { measure: a.measure } : {}), min: a.min, ...(a.max ? { max: a.max } : {}), start: a.start, suggestions: suggested(a.offers) } } : {}),
 }));
 
 /** Deepgram's key as Keys and accounts sets it, on the row that misses it. */
@@ -86,14 +87,14 @@ function install(page: Page, v: SettingsView): NonNullable<SettingsTabView["inst
 }
 
 /**
- * The Chats tab's Agent section: the household's default preset, applied with the presets' own press, which moves the
+ * The Chats tab's Default preset section: the household's default preset, applied with the presets' own press, which moves the
  * chats that follow it and leaves the rest (EN37), and answered with this tab. It has no default of its own to go back to.
  */
 function agentGroup(page: Page, v: SettingsView): SettingsTabView["groups"][number] {
   const { value, choices } = householdPreset(v.agents);
   return {
-    id: "settings:chats:agent", title: ln(page, "macSectionAgent"), apply: true, version: v.version,
-    inputs: [{ id: "preset", name: "preset", label: ln(page, "chatEngine"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"),
+    id: "settings:chats:agent", title: ln(page, "settingsGroupPreset"), about: ln(page, "aboutPreset"), apply: true, version: v.version,
+    inputs: [{ id: "preset", name: "preset", label: ln(page, "settingsGroupPreset"), kind: "choice", value: [value], help: ln(page, "householdPresetAbout"),
       choices: choices.map(([id, name]) => ({ value: id, label: name })) }],
     submit: press("save", ln(page, "saveBarSave"), "/presets/household", { ...hiddenFields(v), chats: "new", from: "chats" }),
   };

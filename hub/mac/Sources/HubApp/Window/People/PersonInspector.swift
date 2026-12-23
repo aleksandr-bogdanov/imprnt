@@ -69,7 +69,7 @@ struct PersonInspector: View {
     if let tools = view.tools {
       Section {
         Button { app.account = "tools:\(person)"; app.go(.accounts) } label: {
-          Text(verbatim: Lines.macToolLoginsCount(n: String(tools.logins.count)))
+          Text(verbatim: tools.logins.count == 1 ? Lines.macToolLoginsCountOne : Lines.macToolLoginsCount(n: String(tools.logins.count)))
         }
         .buttonStyle(.link)
         .help(tools.about)

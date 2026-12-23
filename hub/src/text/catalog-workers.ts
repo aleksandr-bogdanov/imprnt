@@ -102,12 +102,12 @@ export const WORKER_LINES = {
   mcpWorkerMachineAway: board("{machine} cannot run a worker now. These machines can: {machines}"),
   mcpWorkerNotHere: board("A worker cannot start workers, councils or messages."),
   // Settings (WK12 WK14 WK35).
-  settingFinishedHelpers: board("Delete finished worker folders"),
-  settingFinishedHelpersAbout: board("Deletes a worker's folder as soon as it finishes. Failed or stopped worker folders are kept for the time set in Keep failed worker logs for"),
-  settingFailedHelperDays: board("Keep failed worker logs for"),
+  settingFinishedHelpers: board("Delete finished workers' files"),
+  settingFinishedHelpersAbout: board("Deletes a worker's files as soon as it finishes. A failed or stopped worker's are kept for the time set in Keep failed workers' files for"),
+  settingFailedHelperDays: board("Keep failed workers' files for"),
   settingFailedHelperDaysAbout: board("How long to keep a failed or stopped worker's folder before deleting it."),
-  settingQuietLine: board("Quiet worker alert"),
+  settingQuietLine: board("Report a silent worker after"),
   settingQuietLineAbout: board("Posts a message in the chat if a worker produces no output for this long, without stopping it."),
-  settingLongAttemptLine: board("Long attempt alert"),
+  settingLongAttemptLine: board("Report a long attempt after"),
   settingLongAttemptLineAbout: board("Posts a message in the chat if a single attempt runs for this long, without stopping it."),
 } as const satisfies Record<string, Entry>;

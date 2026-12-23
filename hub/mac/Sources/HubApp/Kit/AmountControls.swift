@@ -10,7 +10,9 @@ struct AmountRow<Label: View>: View {
   let title: String
   let offers: [Choice]
   let worded: (String) -> String
-  let unit: String?
+  let unit: (String) -> String?
+  /// The household's value an empty one follows, for a chat's own amount (BD75).
+  var follow: String?
   /// The stored value; setting it applies it.
   let value: Binding<String>
   @ViewBuilder let label: () -> Label
@@ -35,8 +37,11 @@ struct AmountRow<Label: View>: View {
         ForEach(values, id: \.self) { v in Text(verbatim: worded(v)).tag(v) }
         Divider()
         Text(verbatim: Lines.macCustom).tag(Self.customTag)
+        if follow != nil { Text(verbatim: Lines.macUseHouseholdDefault).tag("") }
       } label: {
         Text(verbatim: title)
+      } currentValueLabel: {
+        if custom { Text(verbatim: Lines.macCustom) } else if let follow, value.wrappedValue.isEmpty { Text(verbatim: worded(follow)).foregroundStyle(.secondary) } else { Text(verbatim: worded(value.wrappedValue)) }
       }
       .labelsHidden()
     } label: {
@@ -51,7 +56,7 @@ struct AmountRow<Label: View>: View {
           .frame(width: 90)
           .focused($typing)
           .onAppear { typing = true }
-        if let unit { Text(verbatim: unit).foregroundStyle(.secondary) }
+        if let unit = unit(value.wrappedValue) { Text(verbatim: unit).foregroundStyle(.secondary) }
       }
     }
   }
@@ -83,7 +88,7 @@ struct ModesRow<Label: View>: View {
       label()
     }
     if let amount = input.modes.first(where: { $0.value == mode })?.amount {
-      AmountRow(title: amount.label, offers: amount.suggestions, worded: amount.worded, unit: amount.unit,
+      AmountRow(title: amount.label, offers: amount.suggestions, worded: amount.worded, unit: { amount.unit(beside: $0) },
                 value: Binding(get: { Input.mode(of: value.wrappedValue).1 }, set: { value.wrappedValue = mode + " " + $0 })) {
         Text(verbatim: amount.label).foregroundStyle(.secondary)
       }

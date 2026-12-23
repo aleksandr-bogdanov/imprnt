@@ -9,7 +9,7 @@ import type { Told } from "./requests.ts";
 
 // When a machine syncs (SY10 SY22 SY23, decision 3): every second it reads the store for requests made for it, which a
 // turn's end, a nudge, Sync now and the Sync tool each write; the main machine turns each run that sent changes into a
-// nudge for every other machine; and once Sync interval has passed since its last full run, it runs over every copy.
+// nudge for every other machine; and once Extra sync every has passed since its last full run, it runs over every copy.
 // While the Vault sync permission is off no run happens and the Board says so (SY19).
 
 export function startSync(d: SyncDeps & { log?: Log }): { idle(): Promise<void>; stop(): Promise<void> } {

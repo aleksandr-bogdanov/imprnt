@@ -28,7 +28,7 @@ export const SLOT_LINES = {
   settingMarginAbout: board("Used to calculate the recommended limit"),
   settingOwnLimit: board("Memory limit per chat"),
   settingOwnLimitAbout: board("Stops any chat using more memory than this. Leave empty for no limit"),
-  settingOverMemoryChats: board("Stop chats when memory is full"),
+  settingOverMemoryChats: board("Stop chats over their limit"),
   settingOverMemoryChatsAbout: board("Stop a chat when it exceeds its memory limit: on or off. When off, the Hub leaves it running and shows a warning."),
   badSlots: board("must be a whole number from {min} chats to {max} chats"),
   badMegabytes: board("must be a whole number from {min} MB to {max} MB"),
@@ -48,8 +48,8 @@ export const SLOT_LINES = {
   slotsAboveTodo: board("Click Use to apply the recommended limit."),
   // Status, the kept-running chats alone use more than the machine has left (SL24).
   slotsKeptWhat: board("Active chats on {machine} use {used} MB, exceeding the {room} MB available at peak usage."),
-  slotsKeptTodo: board("Change a chat to Stop after each reply on its page."),
+  slotsKeptTodo: board("Change a chat to Load when needed on its page."),
   // Status, a chat over its own memory limit while Over-memory chats is off (SL26 X08).
-  overMemoryWhat: board("{chat} on {machine} is using {used} MB (limit {limit} MB) and is still running because Stop chats when memory is full is off."),
-  overMemoryTodo: board("Turn on Stop chats when memory is full in Settings > Household, or raise the machine's memory limit per chat."),
+  overMemoryWhat: board("{chat} on {machine} is using {used} MB (limit {limit} MB) and is still running because Stop chats over their limit is off."),
+  overMemoryTodo: board("Turn on Stop chats over their limit in Settings > Household, or raise the machine's memory limit per chat."),
 } as const satisfies Record<string, Entry>;

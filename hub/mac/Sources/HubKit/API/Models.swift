@@ -116,7 +116,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   /// One of the ways of a `modes` input.
   public struct Mode: Decodable, Sendable, Hashable { public var value: String; public var label: String; public var amount: Amount? }
   /// The number a way takes: what a pick of it starts with, and its usual values.
-  public struct Amount: Decodable, Sendable, Hashable { public var label: String; public var unit: String; public var measure: String?; public var start: Int; public var suggestions: [Choice] }
+  public struct Amount: Decodable, Sendable, Hashable { public var label: String; public var unit: String; public var unitOne: String?; public var measure: String?; public var start: Int; public var suggestions: [Choice] }
   /// The other input of the form, and the values of it, under which this one does something.
   public struct When: Decodable, Sendable, Hashable { public var input: String; public var values: [String] }
   /// Why the pick cannot work now, and the form that puts it right.
@@ -129,6 +129,8 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
   public var choices: [Choice]
   public var suggestions: [Choice]
   public var unit: String?
+  /// The unit beside 1.
+  public var unitOne: String?
   /// What a number measures: "seconds" to "years", or "percent".
   public var measure: String?
   public var modes: [Mode]
@@ -156,7 +158,7 @@ public struct Input: Decodable, Sendable, Hashable, Identifiable {
     kind = Kind(rawValue: c.string("kind")) ?? .unsupported
     value = c.list("value"); choices = c.list("choices"); suggestions = c.list("suggestions")
     measure = c.optional("measure"); modes = c.list("modes"); when = c.optional("when"); note = c.optional("note")
-    unit = c.optional("unit"); min = c.optional("min"); max = c.optional("max")
+    unit = c.optional("unit"); unitOne = c.optional("unitOne"); min = c.optional("min"); max = c.optional("max")
     placeholder = c.optional("placeholder"); help = c.optional("help"); typed = c.optional("typed")
     changed = c.value("changed", false); tip = c.optional("tip"); resolved = c.optional("resolved")
     key = c.optional("key"); defaultValue = c.optional("default"); advanced = c.value("advanced", false)

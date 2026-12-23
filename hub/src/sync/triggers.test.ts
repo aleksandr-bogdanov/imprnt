@@ -22,7 +22,7 @@ function settings(file: string, changes: Record<string, unknown>): void {
   writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), ...changes }));
 }
 
-releaseTest("[SY19] the Vault sync permission is on by default, a setting on the Board; off, no run happens and the Board warns, until it is on again", async () => {
+releaseTest("[SY19] the permission to keep notes in sync is on by default, a setting on the Board; off, no run happens and the Board warns, until it is on again", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");
@@ -45,7 +45,7 @@ releaseTest("[SY19] the Vault sync permission is on by default, a setting on the
   expect(await warnings(r.h.sql)).toEqual([]);
 }, SLOW);
 
-releaseTest("[SY10] every Sync interval each machine runs by itself, so a change reaches it with no nudge; a tick before that runs nothing", async () => {
+releaseTest("[SY10] at every extra sync each machine runs by itself, so a change reaches it with no nudge; a tick before that runs nothing", async () => {
   const r = await syncRig();
   const mara = await r.person("Mara Lind", "111");
   const attic = await r.added("attic");

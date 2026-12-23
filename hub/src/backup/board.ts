@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { SQL } from "bun";
 import type { Page } from "../board/html.ts";
 import { confirm, dot, esc, field, layout, refused, s as said, section, t, time, toast } from "../board/html.ts";
+import { unitSpan } from "../board/units.ts";
 import { DEFAULTS, ON_OFF, readSettings, saveSettings, underSettingsLock, SETTING_KEYS, SETTINGS, type SettingKey, type Settings } from "../settings/settings.ts";
 import { settleWarnings, warnings, type Said } from "../store/store.ts";
 import { machineShown } from "../sync/copies.ts";
@@ -33,9 +34,15 @@ export const SWITCHES = BACKUP_KEYS.filter((k) => (ON_OFF as readonly unknown[])
  * pad, its form sent with no browser check, so the server's own refusal is the only one.
  */
 export const UNITS: Partial<Record<SettingKey, LineKey>> = {
-  backupDailyKeep: "backupUnitCopies", backupFullKeep: "backupUnitCopies", backupFirstRetry: "backupUnitMinutes",
-  backupLongestRetry: "backupUnitMinutes", backupCheckPeriod: "backupUnitDays", backupWarningTime: "backupUnitHours",
+  backupDailyKeep: "unitCopies", backupFullKeep: "unitCopies", backupFirstRetry: "unitMinutes",
+  backupLongestRetry: "unitMinutes", backupCheckPeriod: "unitDays", backupWarningTime: "unitHours",
 };
+
+/** What a time setting does, for the page and the API, which show its unit beside its value; the install's list says it in words. */
+const HELP: Partial<Record<SettingKey, LineKey>> = {
+  backupFirstRetry: "helpBackupFirstRetry", backupLongestRetry: "helpBackupLongestRetry", backupCheckPeriod: "helpBackupCheckPeriod", backupWarningTime: "helpBackupWarningTime",
+};
+export const backupHelp = (k: SettingKey): LineKey => HELP[k] ?? SETTINGS[k].about;
 
 /** The lines that only confirm a press: they fade; a failure, a refusal or a restore's outcome stays to be read. */
 const FADES = () => new Set<string>([line("settingsSaved"), line("backupNowAsked"), line("backupRetried"), line("backupYandexSent")]);
@@ -48,7 +55,7 @@ export const PERIODS = ["1 week", "2 weeks", "1 month", "3 months"];
 /** A setting's field: a switch is a box to tick (its press maps an unticked box to off), a time a time, a number a number. */
 function settingField(page: Page, k: SettingKey, value: string): string {
   const label = t(page, SETTINGS[k].label);
-  const about = t(page, SETTINGS[k].about);
+  const about = t(page, backupHelp(k));
   if (SWITCHES.includes(k)) {
     return `<div class="field bk-switch"><label><input type="checkbox" id="${k}" name="${k}" value="on"${value === "on" ? " checked" : ""}> ${label}</label><p class="hint">${about}</p></div>`;
   }
@@ -56,7 +63,7 @@ function settingField(page: Page, k: SettingKey, value: string): string {
   const control = k === "backupTime" ? `<input id="${k}" name="${k}" type="time" value="${esc(value)}" class="short">`
     : k === "backupZone" ? `<input id="${k}" name="${k}" value="${esc(value)}" list="bk-zones" autocomplete="off">`
     : k === "backupFullPeriod" ? `<input id="${k}" name="${k}" value="${esc(value)}" list="bk-periods" autocomplete="off" class="short">`
-    : unit ? `<div class="with-unit"><input id="${k}" name="${k}" value="${esc(value)}" type="number" inputmode="numeric" min="1" step="1" class="short"><span class="unit">${t(page, unit)}</span></div>`
+    : unit ? `<div class="with-unit"><input id="${k}" name="${k}" value="${esc(value)}" type="number" inputmode="numeric" min="1" step="1" class="short">${unitSpan(page, unit, value)}</div>`
     : `<input id="${k}" name="${k}" value="${esc(value)}">`;
   return field(k, label, control, about);
 }

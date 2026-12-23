@@ -376,7 +376,7 @@ test("[GF07][GF11][GF13] every table and drop-down shows names, never ids; answe
   expect(chats.map((x) => x.chat)).toEqual(["General · Mara Lind"]);
 }, SLOW);
 
-test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one click, however old; history moved to the backups keeps its numbers for the Chart history, and its link says the date it moved", async () => {
+test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one click, however old; history moved to the backups keeps its numbers for the Keep chart history for, and its link says the date it moved", async () => {
   const r = await rig();
   const p = await r.h.person("Mara Lind", { discord: "111" });
   const chat = Number(p.discord!.id);
@@ -399,7 +399,7 @@ test("[GF12][GF18][GF19] a slow answer opens its message on the Board with one c
   expect((await r.h.sql`select round(to_delivered_s)::int as s from hub_v1_answers where board_path = ${`/messages/${id}`}` as { s: number }[])).toEqual([{ s: 600 }]);
   expect((await r.h.sql`select count(*)::int as n from hub_v1_turns` as { n: number }[])[0]!.n).toBe(1);
   expect((await b.get(`/messages/${id}`)).text).toContain(line("grafanaMoved", { date: "2026-11-30 09:00" }));
-  // After the Chart history setting both its answer's and its turns' numbers leave the charts, by the one boundary.
+  // After the Keep chart history for setting both its answer's and its turns' numbers leave the charts, by the one boundary.
   set(r.h.t.home, { chartHistory: "1" });
   await r.h.sql`update messages set moved_at = now() - interval '2 years' where id = ${id}`;
   await r.h.sql`update chats set history_moved_at = now() - interval '2 years' where id = ${chat}`;

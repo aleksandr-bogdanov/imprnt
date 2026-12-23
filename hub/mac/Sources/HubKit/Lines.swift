@@ -96,7 +96,6 @@ public enum Lines {
   public static let macSaveAgain = "Save Again"
   public static let macClose = "Close"
   public static func macMinutes(n: String) -> String { "\(n) min" }
-  public static let macUnitMinutes = "min"
   public static let macUnderMinute = "under 1 min"
   public static let macWaiting = "Waiting"
   public static func macHours(h: String) -> String { "\(h) h" }
@@ -120,6 +119,7 @@ public enum Lines {
   public static let macLastAnswer = "Last reply"
   public static let macLastAnswerHelp = "Model used for the last reply"
   public static let macPermissions = "Agent permissions"
+  public static let macRulesCountOne = "1 rule"
   public static func macRulesCount(n: String) -> String { "\(n) rules" }
   public static let macAllowed = "Allowed"
   public static let macToolServers = "Connected tools"
@@ -130,7 +130,7 @@ public enum Lines {
   public static let macCustom = "Custom"
   public static let macSortBy = "Sort By"
   public static let macSectionAgent = "Agent"
-  public static let macSectionVault = "Vault"
+  public static let macSectionVault = "Notes and harvest"
   public static let macSectionStatusInChat = "Progress in chat"
   public static let macTook = "Duration"
   public static let macDay = "Date"
@@ -216,6 +216,7 @@ public enum Lines {
   public static let macSetup = "Setup"
   public static let macQuietHours = "Quiet hours"
   public static let macPlugins = "Plugins"
+  public static let macToolLoginsCountOne = "1 tool account"
   public static func macToolLoginsCount(n: String) -> String { "\(n) tool accounts" }
   public static let macNewPlugin = "Add Plugin"
   public static let macAddPerson = "Add Person"
@@ -287,5 +288,4 @@ public enum Lines {
   public static func statusQuotaWho(person: String) -> String { "\(person)'s account" }
   public static let secretBackupKeyNotesName = "Notes backup key"
   public static let secretBackupKeyChatsName = "Chats backup key"
-  public static let unitMinutes = "minutes"
 }

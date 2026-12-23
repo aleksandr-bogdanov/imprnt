@@ -43,6 +43,11 @@
     for (const k of names) if ((was[k] || []).join("\n") !== (now[k] || []).join("\n")) n++;
     return n;
   };
+  // The word beside a number is singular beside 1.
+  document.addEventListener("input", (e) => {
+    const unit = e.target.closest(".with-unit")?.querySelector("[data-one]");
+    if (unit) unit.textContent = unit.getAttribute(e.target.value === "1" ? "data-one" : "data-many");
+  });
   const forms = [...document.querySelectorAll("form[data-bar], form[data-group]")];
   const first = new Map(forms.map((f) => [f, state(f)]));
   let leaving = false;

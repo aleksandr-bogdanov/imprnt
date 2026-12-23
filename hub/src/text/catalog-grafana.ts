@@ -48,13 +48,13 @@ export const GRAFANA_LINES = {
   grafanaUpdateAsked: board("Already asked. Choose on Status."),
 
   // Page 217's settings.
-  settingGrafanaPort: board("Grafana port"),
+  settingGrafanaPort: board("Charts port"),
   settingGrafanaPortAbout: board("The network port for Grafana, or the next free port if this one is in use."),
-  settingChartHistory: board("Chart history"),
+  settingChartHistory: board("Keep chart history for"),
   settingChartHistoryAbout: board("Years to keep chart data after chat history moves to backups."),
-  settingGrafanaMemory: board("Grafana memory limit"),
+  settingGrafanaMemory: board("Charts memory limit"),
   settingGrafanaMemoryAbout: board("Maximum memory for Grafana, in MB."),
-  settingGrafanaFrontMemory: board("Grafana web server memory limit"),
+  settingGrafanaFrontMemory: board("Charts web server memory limit"),
   settingGrafanaFrontMemoryAbout: board("Maximum memory for Grafana's web server, in MB."),
 
   // The dashboards' words, which replace each {{t:key}} in their files as they are made ready, and the words the

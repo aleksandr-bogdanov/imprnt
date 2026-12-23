@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, 
 import { join } from "node:path";
 import { doneAll, onDone } from "../test-home.ts";
 import { setting } from "../chat/test-chats.ts";
+import { backupHelp } from "./board.ts";
 import { testBoard } from "../board/test-board.ts";
 import { line } from "../text/catalog.ts";
 import { SETTING_KEYS, SETTINGS } from "../settings/settings.ts";
@@ -220,7 +221,7 @@ test("[BK06][BK12][BK08] the page says the counts it keeps and when both copies 
   expect(page.text).not.toContain("Both copies are off");
   for (const k of SETTING_KEYS.filter((k) => SETTINGS[k].where === "backup")) {
     expect(page.text).toContain(line(SETTINGS[k].label));
-    expect(page.text).toContain(line(SETTINGS[k].about));
+    expect(page.text).toContain(line(backupHelp(k)));
   }
   // The two copies and Back up secrets are switches: a box not ticked is off.
   for (const k of ["backupDaily", "backupFull", "backupSecrets"]) expect(page.html).toMatch(new RegExp(`<input type="checkbox" id="${k}" name="${k}" value="on"`));

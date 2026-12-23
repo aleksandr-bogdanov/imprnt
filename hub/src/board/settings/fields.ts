@@ -7,6 +7,7 @@ import { ln } from "../api/parts.ts";
 import { CHOICE_NAMES } from "../pages.ts";
 import { DEEPGRAM_MODELS } from "../../voice/recognizer.ts";
 import { asked, COMPACTION_MODES, voiceNote, waitParts, WHEN } from "./amounts.ts";
+import { unitFor, unitSpan } from "../units.ts";
 import type { SettingsView, Tab } from "./view.ts";
 
 // The household's settings as Settings draws them: one row per setting with its name, its control and what it does in
@@ -22,29 +23,29 @@ export interface SettingsGroup { id: string; label: LineKey; about?: LineKey; ke
 
 // Two tabs of settings by subject, each section holding what a person changes and, after it, its advanced tuning
 // (ADVANCED_SETTINGS), which shows only when asked for. The household's defaults of what a chat's own Settings sets come
-// first, under the sections and names that chat's Settings gives them: Agent (its preset, drawn apart as it saves with
-// the presets), Activity, Vault and Progress in chat. Sections of tuning alone follow those a person changes.
+// first, under the names that chat's Settings gives them: Default preset (drawn apart as it saves with the presets),
+// Between messages, Notes and harvest, and Progress in chat. Sections of tuning alone follow those a person changes.
 export const CHATS_GROUPS: SettingsGroup[] = [
-  { id: "activity", label: "chatKeptHeading", keys: ["keptRunningGeneral", "keptRunning"] },
-  { id: "harvest", label: "macSectionVault", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
-  { id: "card", label: "macSectionStatusInChat", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
-  { id: "history", label: "chatsGroupHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
-  { id: "voice", label: "settingsGroupVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
-  { id: "reading", label: "settingsGroupReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
-  { id: "cutoff", label: "settingsGroupCutOff", keys: ["carryOnInARow", "lookAgainEvery"] },
-  { id: "between", label: "settingsGroupBetweenChats", keys: ["hopLimit", "chainLimit", "messageLength"] },
-  { id: "workers", label: "settingsGroupWorkers", keys: ["failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats"] },
+  { id: "activity", label: "chatKeptHeading", about: "aboutActivity", keys: ["keptRunningGeneral", "keptRunning"] },
+  { id: "harvest", label: "macSectionVault", about: "aboutHarvest", keys: ["harvestMode", "harvestTime", "harvestLimit", "harvestSilence", "harvestBehind"] },
+  { id: "card", label: "macSectionStatusInChat", about: "aboutCard", keys: ["whileWorking", "afterAnswer", "detail", "editPace", "idleTime"] },
+  { id: "history", label: "chatsGroupHistory", about: "aboutHistory", keys: ["compaction", "oldHistory", "chatHistoryDays", "historyHours", "historyMessages", "historySize", "suggestShare", "deletePreviewTime"] },
+  { id: "voice", label: "settingsGroupVoice", about: "aboutVoice", keys: ["recognizer", "imageReader", "deleteAfter", "recognizerModel", "pieceLength", "retryWait", "retryWindow"] },
+  { id: "reading", label: "settingsGroupReading", about: "aboutReading", keys: ["fileWait", "fastRead", "recentFor", "slowRead", "channelRead", "retryStart", "retryMost", "triesBeforeTelling"] },
+  { id: "cutoff", label: "settingsGroupCutOff", about: "aboutCutOff", keys: ["carryOnInARow", "lookAgainEvery"] },
+  { id: "between", label: "settingsGroupBetweenChats", about: "aboutBetween", keys: ["hopLimit", "chainLimit", "messageLength"] },
+  { id: "workers", label: "settingsGroupWorkers", about: "aboutWorkers", keys: ["failedHelperDays", "quietLine", "longAttemptLine", "checkpoint", "seatKeep", "mostSeats"] },
 ];
 
 const HOUSEHOLD: SettingsGroup[] = [
   { id: "time", label: "householdGroupTime", keys: ["timeZone", "spendPeriod"] },
-  { id: "permissions", label: "householdGroupRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups", "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
-  { id: "housekeeping", label: "householdGroupHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
-  { id: "sync", label: "settingsGroupSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
-  { id: "providers", label: "advGroupProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry"] },
-  { id: "checks", label: "advGroupChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
-  { id: "joining", label: "settingsGroupMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
-  { id: "dashboards", label: "navDashboards", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
+  { id: "permissions", label: "householdGroupRepairs", about: "aboutRepairs", keys: ["ownPrograms", "stuckWork", "installSteps", "voiceNotes", "backups", "repairTries", "repairWaits", "stallTime", "commandLimit", "repairsADay", "connectionWait"] },
+  { id: "housekeeping", label: "householdGroupHousekeeping", about: "aboutHousekeeping", keys: ["ownMessages", "finishedHelpers", "overMemoryChats", "vaultSync"] },
+  { id: "sync", label: "settingsGroupSync", about: "aboutSync", keys: ["syncInterval", "noticeAfter", "longestRun", "sendTries"] },
+  { id: "providers", label: "advGroupProviders", about: "aboutProviders", keys: ["providerRetry", "failuresBeforeTelling", "loginLinkLife", "creditRetry"] },
+  { id: "checks", label: "advGroupChecks", about: "aboutChecks", keys: ["checkEvery", "freshCheckAfter", "logLevel"] },
+  { id: "joining", label: "settingsGroupMachines", about: "aboutMachines", keys: ["joinKeyLife", "goneAfter", "diskNeeded"] },
+  { id: "dashboards", label: "settingsGroupCharts", about: "aboutCharts", keys: ["dashboards", "grafanaPort", "chartHistory", "grafanaMemory", "grafanaFrontMemory"] },
 ];
 
 /** The Household tab's groups: every Board setting no section names lands under Other, so none is ever missing. */
@@ -86,10 +87,14 @@ export const ADVANCED_SETTINGS = new Set<SettingKey>([
 ]);
 
 /** The word beside a whole number, from the refusal its setting names. */
-export const UNITS: Partial<Record<WholeBad, LineKey>> = {
+const UNITS: Partial<Record<WholeBad, LineKey>> = {
   badMinutes: "unitMinutes", badSeconds: "unitSeconds", badHours: "unitHours", badDays: "unitDays", badMessages: "unitMessages", badPercent: "unitPercent",
   badTries: "unitTries", badCopies: "unitCopies", badCharacters: "unitCharacters", badSeats: "unitSeats", badYears: "unitYears", badMegabytes: "unitMegabytes", badGigabytes: "unitGigabytes",
 };
+
+/** The word beside a setting's whole number: its own where the number counts something else than its kind's name. */
+const COUNTS: Partial<Record<SettingKey, LineKey>> = { carryOnInARow: "unitTimes", repairsADay: "unitTimes", failuresBeforeTelling: "unitFailures" };
+export const unitKey = (key: SettingKey, bad: WholeBad): LineKey | undefined => COUNTS[key] ?? UNITS[bad];
 
 /** The name of each word a closed setting takes, as a person reads it. The status card's choices are named as on a chat's page. */
 const CHOICE_LINES: Record<string, LineKey> = {
@@ -110,7 +115,7 @@ const typedAttrs = `autocomplete="off" autocapitalize="off" spellcheck="false"`;
 
 /** A whole number with its unit beside it; new attributes sit before the name, as a refused draft puts its value last. */
 export const numberInput = (page: Page, id: string, name: string, value: string | number, unit: LineKey | null, range: { min?: number; max?: number } = {}, extra = "") =>
-  `<div class="with-unit"><input id="${id}" type="number" inputmode="numeric"${range.min === undefined ? "" : ` min="${range.min}"`}${range.max === undefined ? "" : ` max="${range.max}"`} step="1"${extra} name="${name}" value="${esc(value)}">${unit ? `<span class="unit">${t(page, unit)}</span>` : ""}</div>`;
+  `<div class="with-unit"><input id="${id}" type="number" inputmode="numeric"${range.min === undefined ? "" : ` min="${range.min}"`}${range.max === undefined ? "" : ` max="${range.max}"`} step="1"${extra} name="${name}" value="${esc(value)}">${unit ? unitSpan(page, unit, value) : ""}</div>`;
 
 /** A switch: a box, and after it an off of the same name, so an unticked box still posts off; the first value wins. */
 export const switchControl = (page: Page, id: string, name: string, on: boolean, label: string, disabled = false) =>
@@ -182,7 +187,7 @@ function settingControl(page: Page, key: SettingKey, value: string, a: Agents, s
     return { group: false, control: `<select id="timeZone" name="timeZone">${groups}</select><button type="button" class="quiet js-only" data-zone>${t(page, "zoneUseBrowser")}</button>` };
   }
   const kind = valueKind(key);
-  if (kind.kind === "whole") return { group: false, control: numberInput(page, key, key, value, UNITS[kind.bad] ?? null, { min: kind.min, max: kind.max }) };
+  if (kind.kind === "whole") return { group: false, control: numberInput(page, key, key, value, unitKey(key, kind.bad) ?? null, { min: kind.min, max: kind.max }) };
   if (kind.kind === "choice") {
     const options: [string, string][] = kind.choices.map((c) => [c, choiceLine(key, c) ? t(page, choiceLine(key, c)!) : esc(c)]);
     // A value no choice names, typed and refused or read from the file, stays chosen so a save keeps it (BD46).
@@ -224,22 +229,28 @@ export function composeTyped(form: { get(name: string): unknown }, typed: Partia
 
 /** The Board's shorter help line of a setting, for one whose install description reads too long beside its control. */
 const BOARD_HELP: Partial<Record<SettingKey, LineKey>> = {
-  checkEvery: "helpCheckEvery", freshCheckAfter: "helpFreshCheckAfter", logLevel: "helpLogLevel", fileWait: "helpFileWait", fastRead: "helpFastRead",
-  recentFor: "helpRecentFor", slowRead: "helpSlowRead", retryStart: "helpRetryStart", retryMost: "helpRetryMost", whileWorking: "helpWhileWorking",
-  afterAnswer: "helpAfterAnswer", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime", pieceLength: "helpPieceLength",
-  retryWait: "helpRetryWait", channelRead: "helpChannelRead", deletePreviewTime: "helpDeletePreviewTime", providerRetry: "helpProviderRetry",
-  loginLinkLife: "helpLoginLinkLife", creditRetry: "helpCreditRetry",
-  harvestTime: "helpHarvestTime", harvestSilence: "helpHarvestSilence", harvestLimit: "helpHarvestLimit", spendPeriod: "helpSpendPeriod", finishedHelpers: "helpFinishedHelpers",
-  keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", overMemoryChats: "helpOverMemoryChats", ownPrograms: "helpOwnPrograms",
-  ownMessages: "helpOwnMessages", installSteps: "helpInstallSteps",
-  diskNeeded: "helpDiskNeeded", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", connectionWait: "helpConnectionWait",
-  chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",
-  compaction: "helpCompaction", deleteAfter: "helpDeleteAfter", chatHistoryDays: "helpChatHistoryDays", recognizer: "helpRecognizer",
-  historyHours: "helpHistoryHours", historyMessages: "helpHistoryMessages", historySize: "helpHistorySize", suggestShare: "helpSuggestShare", retryWindow: "helpRetryWindow", recognizerModel: "helpRecognizerModel", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow", lookAgainEvery: "helpLookAgainEvery", failuresBeforeTelling: "helpFailuresBeforeTelling", failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint", seatKeep: "helpSeatKeep", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength", syncInterval: "helpSyncInterval", noticeAfter: "helpNoticeAfter", longestRun: "helpLongestRun", sendTries: "helpSendTries", joinKeyLife: "helpJoinKeyLife", goneAfter: "helpGoneAfter", repairTries: "helpRepairTries", repairWaits: "helpRepairWaits", repairsADay: "helpRepairsADay", grafanaPort: "helpGrafanaPort", imageReader: "helpImageReader", dashboards: "helpDashboards",
+  keptRunningGeneral: "helpKeptRunningGeneral", keptRunning: "helpKeptRunning", harvestTime: "helpHarvestTime", harvestLimit: "helpHarvestLimit",
+  harvestSilence: "helpHarvestSilence", harvestBehind: "helpHarvestBehind", detail: "helpDetail", editPace: "helpEditPace", idleTime: "helpIdleTime",
+  oldHistory: "helpOldHistory", chatHistoryDays: "helpChatHistoryDays", historyHours: "helpHistoryHours", historyMessages: "helpHistoryMessages",
+  historySize: "helpHistorySize", suggestShare: "helpSuggestShare", deletePreviewTime: "helpDeletePreviewTime", deleteAfter: "helpDeleteAfter",
+  recognizerModel: "helpRecognizerModel", pieceLength: "helpPieceLength", retryWait: "helpRetryWait", retryWindow: "helpRetryWindow",
+  fileWait: "helpFileWait", fastRead: "helpFastRead", recentFor: "helpRecentFor", slowRead: "helpSlowRead", channelRead: "helpChannelRead",
+  retryStart: "helpRetryStart", retryMost: "helpRetryMost", triesBeforeTelling: "helpTriesBeforeTelling", carryOnInARow: "helpCarryOnInARow",
+  lookAgainEvery: "helpLookAgainEvery", hopLimit: "helpHopLimit", chainLimit: "helpChainLimit", messageLength: "helpMessageLength",
+  failedHelperDays: "helpFailedHelperDays", quietLine: "helpQuietLine", longAttemptLine: "helpLongAttemptLine", checkpoint: "helpCheckpoint",
+  seatKeep: "helpSeatKeep", timeZone: "helpTimeZone", spendPeriod: "helpSpendPeriod", ownPrograms: "helpOwnPrograms", stuckWork: "helpStuckWork",
+  installSteps: "helpInstallSteps", voiceNotes: "helpVoiceNotes", backups: "helpBackups", repairTries: "helpRepairTries",
+  repairWaits: "helpRepairWaits", stallTime: "helpStallTime", commandLimit: "helpCommandLimit", repairsADay: "helpRepairsADay",
+  connectionWait: "helpConnectionWait", ownMessages: "helpOwnMessages", finishedHelpers: "helpFinishedHelpers", overMemoryChats: "helpOverMemoryChats",
+  vaultSync: "helpVaultSync", syncInterval: "helpSyncInterval", noticeAfter: "helpNoticeAfter", longestRun: "helpLongestRun",
+  sendTries: "helpSendTries", providerRetry: "helpProviderRetry", failuresBeforeTelling: "helpFailuresBeforeTelling",
+  loginLinkLife: "helpLoginLinkLife", creditRetry: "helpCreditRetry", checkEvery: "helpCheckEvery", freshCheckAfter: "helpFreshCheckAfter",
+  logLevel: "helpLogLevel", joinKeyLife: "helpJoinKeyLife", goneAfter: "helpGoneAfter", diskNeeded: "helpDiskNeeded", dashboards: "helpDashboards",
+  grafanaPort: "helpGrafanaPort", chartHistory: "helpChartHistory", grafanaMemory: "helpGrafanaMemory", grafanaFrontMemory: "helpGrafanaFrontMemory",
 };
 
-/** The basic settings whose name says what they do, which show no help line beside it. */
-const NO_HELP = new Set<SettingKey>(["vaultSync", "stuckWork", "oldHistory", "voiceNotes", "backups", "timeZone"]);
+/** The settings whose name, choices and section's introduction say all there is, which show no help line. */
+const NO_HELP = new Set<SettingKey>(["harvestMode", "whileWorking", "afterAnswer", "compaction", "recognizer", "imageReader", "mostSeats"]);
 
 /** The help line Settings shows for a setting: none where its name says it, else the Board's shorter one, or its own. */
 export const settingHelp = (key: SettingKey): LineKey | undefined => NO_HELP.has(key) ? undefined : BOARD_HELP[key] ?? SETTINGS[key].about;
@@ -252,7 +263,8 @@ function defaultWords(page: Page, key: SettingKey): string {
   const d = defaultText(key);
   if (!d) return t(page, "settingsNone");
   const kind = valueKind(key);
-  if (kind.kind === "whole" && UNITS[kind.bad]) return `${esc(d)} ${t(page, UNITS[kind.bad]!)}`;
+  const unit = kind.kind === "whole" ? unitKey(key, kind.bad) : undefined;
+  if (unit) return `${esc(d)} ${t(page, unitFor(unit, d))}`;
   if (key === "repairWaits") return `${esc(d)} ${t(page, "unitMinutes")}`;
   return typedName(page, key, d);
 }

@@ -107,7 +107,7 @@ private struct ChatOverview: View {
   private func permissions(_ list: [ChatView.Overview.Permission]) -> some View {
     let rules = PermissionRules(list: list)
     return LabeledContent {
-      Button { rulesOpen = true } label: { Text(verbatim: Lines.macRulesCount(n: String(list.count))) }
+      Button { rulesOpen = true } label: { Text(verbatim: list.count == 1 ? Lines.macRulesCountOne : Lines.macRulesCount(n: String(list.count))) }
         .buttonStyle(.link)
         .popover(isPresented: $rulesOpen, arrowEdge: .leading) { rules }
     } label: {

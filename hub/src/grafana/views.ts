@@ -3,7 +3,7 @@
 // never changes or drops one, which `create or replace view` refuses anyway. Names, never ids (GF07); every time
 // counted from when the person sent the message, as the platform gives it (GF11); a day starts at midnight in the
 // household's time zone, which the main machine keeps in `hub_zone` (GF06); the numbers of history that moved to the
-// backups stay for the Chart history setting (GF18). Every view is made at each install and restore with the schema.
+// backups stay for the Keep chart history for setting (GF18). Every view is made at each install and restore with the schema.
 
 import { CATALOG } from "../text/catalog.ts";
 
@@ -26,7 +26,7 @@ export const VIEW_SCHEMA = [
      zone text not null,
      chart_years integer not null)`,
   `insert into hub_zone (zone, chart_years) values ('UTC', 2) on conflict (one) do nothing`,
-  // Each machine's health reading at each check, kept for the Chart history (GF06 GF10 GF18).
+  // Each machine's health reading at each check, kept for the Keep chart history for (GF06 GF10 GF18).
   `create table if not exists health_samples (
      machine text not null,
      at timestamptz not null,
@@ -75,7 +75,7 @@ export const VIEW_SCHEMA = [
    select z.zone, (now() at time zone z.zone)::date as today, z.chart_years from hub_zone z`,
   // Each person's message with its stamps and the waits worked out from them: to the Hub, to the ack, to the start of
   // the turn and to the delivered answer, each from the time the person sent it (GF11 MS06). Its numbers stay for the
-  // Chart history after its text moved to the backups, the one boundary every chart fact keeps (GF18). A message not
+  // Keep chart history for after its text moved to the backups, the one boundary every chart fact keeps (GF18). A message not
   // answered waits until now, so it counts as slow, never as missing (GF11). Its machine is where its turn ran.
   `create or replace view hub_v1_answers as
    select ${CHAT_NAME} as chat,
@@ -97,7 +97,7 @@ export const VIEW_SCHEMA = [
         left join machines ma on ma.machine = coalesce(tr.machine, c.machine) cross join hub_zone z
    where m.kind = 'person' and (m.moved_at is null or m.moved_at > now() - make_interval(years => z.chart_years))`,
   // Each engine turn with its tokens and what it cost, by chat, person, machine and day (GF06 GF08), kept for the
-  // same Chart history after the history it belongs to moved (GF18): a message's turn from that message's own move,
+  // same Keep chart history for after the history it belongs to moved (GF18): a message's turn from that message's own move,
   // so a chat's still-live messages keep their numbers; a turn with no message from its chat's first move after it.
   // Its person is who sent the message it answers, as in hub_v1_answers, else the chat's own person; its machine is
   // where it ran. A cost on a plan is at API prices (LG19): `pays` tells a plan from a key. A turn whose engine never

@@ -82,11 +82,11 @@ Each repair names its permission in the list of [`X08`](000-everywhere.md).
 - **When** the last try fails, the Board shows **one warning**: the problem, the tries, the last cause. Its fold lists each try with its time, and the next try. A service-manager failure keeps its reported cause, or its exit code when it gives no words; a generic failure alone neither asks for administrator access nor counts as a Board gap. sudo refusing the Mac service helper is not generic: it is a gap asking for the services install with an administrator ([`IH04`](200-install-hub.md)). ✅ `SR11`
 - After the warning, the Hub tries **once per check run**. ✅ `SR12`
 - **If** a part stops after each start, the warning **quotes its last error** from that part’s log. On macOS, the program opens this log as the Hub account; launchd opens no log path. Early database startup errors reach the same log. ⚠️ `SR13`
-- **If** a try works, the Board's **history list gets one line**, with no warning. **When** the same repair on the same part works **more times in one day** than the **Daily repair limit** setting (5 by default), the Board shows **one warning** that says how many times today. The warning goes the first day the same repair runs fewer times than the setting ([`X06`](000-everywhere.md)). ✅ `SR14`
+- **If** a try works, the Board's **history list gets one line**, with no warning. **When** the same repair on the same part works **more times in one day** than the **Warn when a repair repeats** setting (5 by default), the Board shows **one warning** that says how many times today. The warning goes the first day the same repair runs fewer times than the setting ([`X06`](000-everywhere.md)). ✅ `SR14`
 
 ## What needs a person?
 
-- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Minimum free disk space** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
+- **If** only a person can fix a problem, the warning says what to do there: press **Sign in** for a missing or expired engine login, **unlock that Mac** for a locked keychain, the program that needs the **admin password** (only after sudo’s non-interactive attempt says a password is required), the **install run again at that machine's terminal** when its macOS service helper cannot be set up without one, or the **free space and the limit** of a full disk. That limit is the **Warn below free space of** setting, compared with the disk's real free space. When vault copies on their way to other machines are waiting on the disk, the warning names their size and says the Hub removes them itself, within about **Longest run on one copy**, so the person knows how much space comes back ([`BD03`](218-the-board.md)). The Hub deletes nothing. A problem a person cannot fix from the Board or a chat is a gap ([`X03`](000-everywhere.md) [`X16`](000-everywhere.md)). ⚠️ `SR16`
 
 ## What if code is not certain?
 
@@ -130,12 +130,12 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 
 | Setting | What it does | Default | Where |
 |---|---|---|---|
-| Repair attempts ✅ | How many times the Hub tries a repair before it warns (`SR30`). | 3 | Board |
-| Delay between attempts ✅ | The wait before the second try, and before the third and any later one, each set by itself (`SR30`). | 5 minutes, 30 minutes | Board |
-| Unresponsive timeout ✅ | How long a part, or a chat's silent model, may show no sign of life before the Hub restarts it (`SR05`). | 30 minutes | Board |
-| Tool timeout ✅ | How long one tool command of a chat may run before the Hub restarts the chat (`SR05`). | 2 hours | Board |
-| Daily repair limit ✅ | How many times one repair on one part may work in a day before the Board warns (`SR14`). | 5 | Board |
-| Reconnect delay ✅ | How long a chat connection may be down or silent before the Hub repairs it (`SR34`). | 5 minutes | Board |
+| Attempts before warning ✅ | How many times the Hub tries a repair before it warns (`SR30`). | 3 | Board |
+| Wait between attempts ✅ | The wait before the second try, and before the third and any later one, each set by itself (`SR30`). | 5 minutes, 30 minutes | Board |
+| A reply hangs after ✅ | How long a part, or a chat's silent model, may show no sign of life before the Hub restarts it (`SR05`). | 30 minutes | Board |
+| Longest single command ✅ | How long one tool command of a chat may run before the Hub restarts the chat (`SR05`). | 2 hours | Board |
+| Warn when a repair repeats ✅ | How many times one repair on one part may work in a day before the Board warns (`SR14`). | 5 | Board |
+| Reconnect after silence of ✅ | How long a chat connection may be down or silent before the Hub repairs it (`SR34`). | 5 minutes | Board |
 
 ## Acceptance tests
 

@@ -40,7 +40,7 @@ const showAdvanced = (page: Page, on: boolean) =>
   `<label class="show-adv"><input type="checkbox" id="show-advanced" data-advanced${on ? " checked" : ""}>${t(page, "macShowAdvanced")}</label>`;
 
 /**
- * The Chats tab's Agent section: the household's default preset, its own form as it saves with the presets, for new
+ * The Chats tab's Default preset section: the household's default preset, its own form as it saves with the presets, for new
  * chats only; the answer comes back to this section.
  */
 function agentSection(page: Page, v: SettingsView): string {
@@ -48,9 +48,9 @@ function agentSection(page: Page, v: SettingsView): string {
   if (!v.agents.presets.length) return "";
   const hidden = Object.entries({ ...hiddenFields(v), chats: "new", from: "chats" }).map(([k, x]) => `<input type="hidden" name="${esc(k)}" value="${esc(x)}">`).join("");
   const select = `<select id="household-preset" name="preset">${choices.map(([id, name]) => `<option value="${esc(id)}"${id === value ? " selected" : ""}>${esc(name)}</option>`).join("")}</select>`;
-  const row = `<div class="srow" id="set-household"><div class="srow-t"><label class="srow-l" for="household-preset">${t(page, "chatEngine")}</label><p class="hint">${t(page, "householdPresetAbout")}</p></div><div class="srow-c">${select}</div></div>`;
+  const row = `<div class="srow" id="set-household"><div class="srow-t"><label class="srow-l" for="household-preset">${t(page, "settingsGroupPreset")}</label><p class="hint">${t(page, "householdPresetAbout")}</p></div><div class="srow-c">${select}</div></div>`;
   const save = v.copy ? "" : `<div class="actions group-save"><button type="submit" formaction="/presets/household#agent" formnovalidate>${t(page, "settingsSave")}</button></div>`;
-  const body = `<h2 class="sgrp-h">${t(page, "macSectionAgent")}</h2><div class="sgrp-b">${row}</div>${save}`;
+  const body = `<h2 class="sgrp-h">${t(page, "settingsGroupPreset")}</h2><p class="hint">${t(page, "aboutPreset")}</p><div class="sgrp-b">${row}</div>${save}`;
   return `<form method="post" action="/presets/household" class="sgrp" id="agent" data-group data-land="agent">${hidden}${v.copy ? `<fieldset disabled class="plain">${body}</fieldset>` : body}</form>`;
 }
 
