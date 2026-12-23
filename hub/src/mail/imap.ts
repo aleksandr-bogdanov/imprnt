@@ -313,7 +313,10 @@ export class Imap {
     const there = () => seen(to, () => this.uids(to, since));
     let at = await there();
     const here = (await seen(from, () => [uid])) !== null;
-    if (at === null) {
+    // On Gmail a folder is a label, so a move to one the mail has already only takes the other off. An expunge there may
+    // put the mail in the trash, if its person set it so.
+    const labels = this.abilities.has("X-GM-EXT-1");
+    if (at === null || (labels && here && !stays)) {
       if (!here) return null;
       await this.open(from, true);
       const moves = this.abilities.has("MOVE") && !stays;

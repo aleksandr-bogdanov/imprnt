@@ -9,6 +9,7 @@ import { said } from "../text/said.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import type { MailDeps, Mailbox, MailRow } from "./boxes.ts";
 import type { Content } from "./content.ts";
+import { folderName, foldersOf } from "./map.ts";
 import { threadOf, type Verdict } from "./reader.ts";
 
 // What the Hub posts about a mail, and where (ML19 ML20 ML21 ML22 ML23 ML24 ML25): the reader's words, with the real
@@ -84,7 +85,7 @@ export async function report(d: MailDeps, apps: Apps, box: Mailbox, m: MailRow, 
     if (now?.state !== "new") return;
     const [mine] = await tx`select c.* from mail_people p join chats c on c.id = p.chat where p.person = ${box.person}` as ChatRow[];
     if (!mine) return;
-    const folders = await tx`select path, name, role from mail_folders where mailbox = ${box.id}` as { path: string; name: string; role: string | null }[];
+    const folders = await foldersOf(tx, box);
     const spam = folders.find((f) => f.role === "spam")?.path ?? null;
     const unsureChat = v.unsure === "chat" || v.unsure === "both";
     // One the person or the host already put aside stays there, so nobody is asked for its folder (ML31).
@@ -121,8 +122,8 @@ async function lineOf(sql: SQL, m: MailRow): Promise<Line> {
   if (m.state === "unread") return line("mailLineUnread", slots);
   if ((m.verdict as Verdict).spam) return line("mailLineSpam", slots);
   if (m.chat !== null) return line("mailLines", { ...slots, chat: safe((await chatName(sql, Number(m.chat))) ?? "") });
-  const [folder] = await sql`select name from mail_folders where mailbox = ${m.mailbox} and path = ${m.folder}` as { name: string }[];
-  return line("mailLineFiled", { ...slots, folder: safe(folder?.name ?? "") });
+  const [box] = await sql`select id, person from mailboxes where id = ${m.mailbox}` as { id: number; person: number }[];
+  return line("mailLineFiled", { ...slots, folder: safe((m.folder && await folderName(sql, box!, m.folder)) ?? "") });
 }
 
 /** Lists in the Mail chat, once each, the new mails that wait while their reader may not run (ML47). */
@@ -148,7 +149,7 @@ export async function moved(d: MailDeps, box: Mailbox, m: MailRow, v: Verdict, c
     const live = !["old", "own"].includes(m.state);
     if (fresh || m.state === "unread") await tx`update mail_posts set stale = true where mail = ${m.id} and kind in ('report', 'line')`;
     if (fresh) {
-      const name = folder ? (await tx`select name from mail_folders where mailbox = ${box.id} and path = ${folder}` as { name: string }[])[0]?.name ?? null : null;
+      const name = folder ? await folderName(tx, box, folder) : null;
       await post(tx, fresh, "mailReport", "report", [m.id], reportText(fresh.platform, zone, m, v, c, { folder: name, more: [] }), d.clock.now());
     }
     await tx`update mails set chat = ${v.chat}, folder = ${v.folder}, verdict = ${v}, asks = false, tried_at = null, told = ${folder !== null},

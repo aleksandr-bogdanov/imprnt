@@ -1,40 +1,47 @@
 import type { SQL } from "bun";
 import { MailError, type Imap } from "./imap.ts";
-import type { MailDeps, Mailbox } from "./boxes.ts";
+import { look, type MailDeps, type Mailbox } from "./boxes.ts";
+import { foldersOf } from "./map.ts";
 import { printOf } from "./parse.ts";
 import type { Verdict } from "./reader.ts";
 
 // Moving mail (ML31 to ML34): a mail leaves the inbox only once every post about it has landed, to a folder its mailbox
-// has. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
+// has or its person named. Each move is written down before it is made and never made twice, and nothing here deletes a mail.
 
 /** The mails of a mailbox whose posts have all landed and whose folder is known, not tried in vain since `after`. */
 const FILEABLE = (sql: SQL, { id: box, read_state }: Mailbox, after: Date, answered = read_state === "answered") => sql`
   select m.id from mails m where m.mailbox = ${box} and m.state = 'reported' and m.listed and (m.told or ${answered}) and m.folder is not null and m.gone_at is null and (m.tried_at is null or m.tried_at <= ${after})
     and not exists (select 1 from mail_posts x join posts p on p.id = x.post where x.mail = m.id and p.delivered_at is null) order by m.arrived_at, m.id`;
 
-/** Moves one mail between two folders of its mailbox, and keeps where it is now. Null when it is not in `from` any more. */
-export async function moveMail(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: { path: string; uid: number }, to: string, proposal: number | null = null): Promise<number | null> {
+/** Moves one mail between two folders of its mailbox, and keeps where it is now; `keeps` leaves it in `from` too. Null when it is not in `from` any more. */
+export async function moveMail(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: { path: string; uid: number }, to: string, proposal: number | null = null, keeps = false): Promise<number | null> {
   // One move at a time in a mailbox: the loop's and one a person asks for never copy the same mail twice.
   const before = moving.get(box.id);
   let free!: () => void;
   moving.set(box.id, new Promise<void>((r) => { free = r; }));
   await before;
-  try { return await moveNow(d, box, imap, mail, from, to, proposal); } finally { free(); }
+  try { return await moveNow(d, box, imap, mail, from, to, proposal, keeps); } finally { free(); }
 }
 const moving = new Map<number, Promise<void>>();
 
-async function moveNow(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: { path: string; uid: number }, to: string, proposal: number | null): Promise<number | null> {
+async function moveNow(d: MailDeps, box: Mailbox, imap: Imap, mail: number, from: { path: string; uid: number }, to: string, proposal: number | null, keeps: boolean): Promise<number | null> {
   const { sql } = d;
   if (!(await sql`select 1 from mail_places where mail = ${mail} and mailbox = ${box.id} and path = ${from.path} and uid = ${from.uid}`).length) return null;
+  // A folder of the person's map that this mailbox has no mail in yet is made with its first one (ML48).
+  const missing = (await foldersOf(sql, box)).find((f) => f.missing && f.path === to);
+  if (missing) {
+    if (!(await imap.folders()).some((f) => f.path === to)) await imap.create(missing.name);
+    await look(d, box, imap);
+  }
   // Gmail's All Mail holds every mail: one given a folder from there stays there too.
-  const stays = (await sql`select 1 from mail_folders where mailbox = ${box.id} and path = ${from.path} and role = 'all'`).length > 0;
+  const stays = keeps || (await sql`select 1 from mail_folders where mailbox = ${box.id} and path = ${from.path} and role = 'all'`).length > 0;
   const print = (await sql`select print from mails where id = ${mail}` as { print: string }[])[0]!.print;
   // A try that broke off is gone on with from where it began, so its copy is found and no second one is made.
   let move = (await sql`select id, since from mail_moves where mail = ${mail} and from_path = ${from.path} and to_path = ${to} and done_at is null order by id desc limit 1` as { id: number; since: number }[])[0];
   if (!move) {
     const there = (await sql`select uid from mail_places where mail = ${mail} and mailbox = ${box.id} and path = ${to} limit 1` as { uid: number }[])[0];
     const since = there ? Number(there.uid) : (await imap.state(to)).next;
-    move = (await sql`insert into mail_moves (mail, from_path, to_path, since, proposal, asked_at) values (${mail}, ${from.path}, ${to}, ${since}, ${proposal}, ${d.clock.now()}) returning id, since` as { id: number; since: number }[])[0]!;
+    move = (await sql`insert into mail_moves (mail, from_path, to_path, since, proposal, was_there, asked_at) values (${mail}, ${from.path}, ${to}, ${since}, ${proposal}, ${!!there}, ${d.clock.now()}) returning id, since` as { id: number; since: number }[])[0]!;
   }
   const uid = await imap.move(from.path, from.uid, to, Number(move.since), (head) => printOf(head) === print, stays);
   await sql.begin(async (tx) => {
@@ -92,10 +99,10 @@ export const toFile = async (sql: SQL, box: Mailbox, retryAfter: Date): Promise<
 /** Undoes a mail's last move (ML34): back to where it was, where it stays. Gives the folder, or null when there is none to undo. */
 export async function undoMove(d: MailDeps, box: Mailbox, imap: Imap, mail: number): Promise<string | null> {
   const { sql } = d;
-  const [move] = await sql`select id, from_path, to_path from mail_moves where mail = ${mail} and done_at is not null and undone_at is null order by id desc limit 1` as { id: number; from_path: string; to_path: string }[];
+  const [move] = await sql`select id, from_path, to_path, was_there from mail_moves where mail = ${mail} and done_at is not null and undone_at is null order by id desc limit 1` as { id: number; from_path: string; to_path: string; was_there: boolean }[];
   if (!move) return null;
   const [at] = await sql`select uid from mail_places where mail = ${mail} and mailbox = ${box.id} and path = ${move.to_path}` as { uid: number }[];
-  if (!at || (await moveMail(d, box, imap, mail, { path: move.to_path, uid: Number(at.uid) }, move.from_path)) === null) return null;
+  if (!at || (await moveMail(d, box, imap, mail, { path: move.to_path, uid: Number(at.uid) }, move.from_path, null, move.was_there)) === null) return null;
   // The way back is no move of its own to undo.
   await sql`update mail_moves set undone_at = ${d.clock.now()} where mail = ${mail} and undone_at is null and id >= ${move.id}`;
   return move.from_path;

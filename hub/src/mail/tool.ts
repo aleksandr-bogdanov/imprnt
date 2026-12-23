@@ -20,11 +20,12 @@ export const MAIL_TOOL: HubTool = {
   inputSchema: {
     type: "object",
     properties: {
-      action: { type: "string", enum: ["find", "open", "attachment", "move", "undo", "handled", "memory", "remember", "forget", "plan", "replan"], description: line("mcpMailAction") },
+      action: { type: "string", enum: ["find", "open", "attachment", "move", "undo", "handled", "memory", "remember", "forget", "plan", "replan", "map", "place", "unplace"], description: line("mcpMailAction") },
       mail: { type: "integer", description: line("mcpMailMail") },
       words: text(line("mcpMailWords")), from: text(line("mcpMailFrom")), to: text(line("mcpMailTo")), name: text(line("mcpMailName")),
       folder: text(line("mcpMailFolder")), chat: text(line("mcpMailChat")), about: text(line("mcpMailRemember")), says: text(line("mcpMailSays")),
       now: text(line("mcpMailNow")), suggested: text(line("mcpMailSuggested")), mailbox: text(line("mcpMailBox")),
+      archive: { type: "boolean", description: line("mcpMailArchive") }, closed: { type: "boolean", description: line("mcpMailClosed") },
     },
     required: ["action"],
     additionalProperties: false,

@@ -11,6 +11,7 @@ import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } fro
 import { contentOf, marked, placeOf } from "./content.ts";
 import { moveMail } from "./file.ts";
 import { MailError, type Imap } from "./imap.ts";
+import { entryWords, FOLDER_NAME, foldersOf, matterChats, mayHold } from "./map.ts";
 import { answerOf, mailChat, readerOf, type ReadDeps } from "./reader.ts";
 import { safe } from "./report.ts";
 
@@ -24,9 +25,6 @@ const PART = 40, PART_WHOLE = 8;
 const FIRST_LINES = 200, WHOLE = 3_000;
 /** How many mails are moved before the loop looks for new mail again. */
 const MOVES = 50;
-/** What a folder may be called: no sign any host uses to put one folder in another, and nothing a post would lose. */
-const NAME = /^[^\\/|.*%"&<>`~_#[\]\x00-\x1f]{1,40}$/;
-
 /** The old mails a first read is about: not spam, not trash. */
 const OLD = (sql: SQL, box: number) => sql`select m.id from mails m where m.mailbox = ${box} and m.state = 'old' and m.gone_at is null
   and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id and (f.role is null or f.role not in ('spam', 'trash')))`;
@@ -41,7 +39,6 @@ export async function firstReadCost(d: Pick<MailDeps, "sql" | "home" | "clock">,
 }
 
 const folderNames = async (sql: SQL, box: number): Promise<{ path: string; name: string; role: string | null }[]> => await sql`select path, name, role from mail_folders where mailbox = ${box} order by path` as { path: string; name: string; role: string | null }[];
-const mayHold = (role: string | null): boolean => role === null || role === "archive" || role === "all";
 
 /** One step of a mailbox's first read; whether there is more to do now, or why its reader waits. */
 export async function firstRead(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
@@ -61,7 +58,10 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
   const whole = next.plan_state === "open";
   const mails = await sql`select * from mails where id in (${OLD(sql, box.id)}) and plan_state is not distinct from ${next.plan_state} order by arrived_at desc, id desc limit ${whole ? PART_WHOLE : PART}` as MailRow[];
   const there = await folderNames(sql, box.id);
-  const names = [...new Set([...there.filter((f) => mayHold(f.role)).map((f) => f.name), ...(await sql`select distinct plan from mails where mailbox = ${box.id} and plan is not null order by plan` as { plan: string }[]).map((p) => p.plan)])];
+  // With a map of the person's own, its folders and those already there are all there is to choose from (ML48).
+  const places = (await foldersOf(sql, box)).filter((f) => mayHold(f.role));
+  const map = places.filter((f) => f.entry);
+  const names = map.length ? places.map((f) => f.name) : [...new Set([...there.filter((f) => mayHold(f.role)).map((f) => f.name), ...(await sql`select distinct plan from mails where mailbox = ${box.id} and plan is not null order by plan` as { plan: string }[]).map((p) => p.plan)])];
   const shown: string[] = [], from = new Map<number, string>();
   for (const [i, m] of mails.entries()) {
     const place = (await placeOf(sql, m.id))!;
@@ -69,14 +69,18 @@ async function readPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean 
     const c = await contentOf(imap, place, whole ? WHOLE : FIRST_LINES, whole);
     shown.push(marked([line("mailSortMail", { number: i + 1, sender: m.sender_name, address: m.sender, subject: m.subject, date: new Date(m.arrived_at).toISOString().slice(0, 10), folder: there.find((f) => f.path === place.path)?.name ?? "" }), c?.text ?? ""].join("\n")));
   }
-  const prompt = [line("mailSortTask"), "", line(whole ? "mailSortFormWhole" : "mailSortForm"), "", line("mailReaderFolders"), ...(names.length ? names.map(marked) : [line("mailReaderNone")]), "", line("mailSortMails"), ...shown, "", line("mailReaderEnd")].join("\n");
+  const chats = await matterChats(sql, box.person);
+  const words = (name: string): string => { const e = map.find((f) => f.name === name)?.entry ?? null; return [name, ...(e ? entryWords(e, chats.find((c) => c.id === e.chat)?.name ?? null) : [])].join(". "); };
+  const prompt = [line(map.length ? "mailSortTaskMap" : "mailSortTask"), "", line(whole ? "mailSortFormWhole" : "mailSortForm"), ...(map.length ? [] : [line("mailSortNew")]), "", line("mailReaderFolders"), ...(names.length ? names.map((n) => marked(words(n))) : [line("mailReaderNone")]), "", line("mailSortMails"), ...shown, "", line("mailReaderEnd")].join("\n");
   const taken = there.filter((f) => !mayHold(f.role)).map((f) => f.name.toLowerCase());
   const sorted = (v: Record<string, unknown>): Map<number, string | null> | null => {
     const out = new Map<number, string | null>();
     for (const [i, m] of mails.entries()) {
       const said = v[String(i + 1)];
-      if (said !== null && (typeof said !== "string" || taken.includes(said.trim().toLowerCase()) || (said !== "?" && !names.includes(said) && !NAME.test(said)))) return null;
-      out.set(Number(m.id), said === null ? null : named(names, said));
+      if (said !== null && (typeof said !== "string" || taken.includes(said.trim().toLowerCase()) || (said !== "?" && !names.includes(named(names, said)) && (map.length > 0 || !FOLDER_NAME.test(said))))) return null;
+      // Kept by the name its host has for it, as the archive of a map is All Mail on Gmail.
+      const place = typeof said === "string" ? map.find((f) => f.name === named(names, said)) : undefined;
+      out.set(Number(m.id), said === null ? null : there.find((f) => f.path === place?.path)?.name ?? named(names, said));
     }
     return out;
   };
@@ -121,19 +125,19 @@ async function shownPlan(sql: SQL, box: Mailbox, platform: Platform): Promise<st
   return out.join("\n");
 }
 
-/** Evens out the names the parts gave, once, and asks the one question (ML08). Nothing to move is no question. */
+/** Evens out the names the parts gave, once, unless they are the person's own, and asks the one question (ML08). Nothing to move is no question. */
 async function propose(d: ReadDeps, box: Mailbox, chat: ChatRow): Promise<boolean | { waits: Said | null }> {
   const { sql } = d;
   const setup = (await readerOf(d, box.person))!;
   const moves = (await planLines(sql, box.id)).filter((l) => l.suggested !== null);
   const drafts = [...new Set(moves.map((l) => l.suggested!))];
-  if (drafts.length > 1) {
+  if (drafts.length > 1 && !(await foldersOf(sql, box)).some((f) => f.entry)) {
     const all = await folderNames(sql, box.id);
     const there = all.filter((f) => mayHold(f.role)).map((f) => f.name);
     const taken = all.filter((f) => !mayHold(f.role)).map((f) => f.name.toLowerCase());
     const prompt = [line("mailEvenTask"), "", line("mailReaderFolders"), ...there.map(marked), "", line("mailEvenDrafts"),
       ...drafts.map((n) => marked(line("mailEvenDraft", { folder: n, mails: moves.filter((l) => l.suggested === n).reduce((s, l) => s + l.mails, 0), example: moves.find((l) => l.suggested === n)!.example }))), "", line("mailReaderEnd")].join("\n");
-    const got = await answerOf(d, chat, setup, prompt, (v) => Object.entries(v).every(([a, b]) => drafts.includes(a) && typeof b === "string" && (there.includes(b) || (NAME.test(b) && !taken.includes(b.trim().toLowerCase())))) ? new Map(Object.entries(v) as [string, string][]) : null);
+    const got = await answerOf(d, chat, setup, prompt, (v) => Object.entries(v).every(([a, b]) => drafts.includes(a) && typeof b === "string" && (there.includes(b) || (FOLDER_NAME.test(b) && !taken.includes(b.trim().toLowerCase())))) ? new Map(Object.entries(v) as [string, string][]) : null);
     if ("waits" in got) return got;
     if ("is" in got) await sql.begin(async (tx) => { for (const [a, b] of got.is) if (a !== b) await tx`update mails set plan = ${named(there, b)} where mailbox = ${box.id} and plan = ${a} and state = 'old'`; });
   }
@@ -154,7 +158,7 @@ export async function replan(d: MailDeps, box: Mailbox, a: { now?: string; sugge
   const { sql } = d;
   const there = await folderNames(sql, box.id);
   const to = a.to.toLowerCase() === line("mailStays") ? null : named(there.filter((f) => mayHold(f.role)).map((f) => f.name), a.to);
-  if (to !== null && (there.some((f) => !mayHold(f.role) && f.name.toLowerCase() === to.toLowerCase()) || (!there.some((f) => f.name === to) && !NAME.test(to)))) return line("mailBadFolder");
+  if (to !== null && (there.some((f) => !mayHold(f.role) && f.name.toLowerCase() === to.toLowerCase()) || (!there.some((f) => f.name === to) && !FOLDER_NAME.test(to)))) return line("mailBadFolder");
   return await sql.begin(async (tx) => {
     const [open] = await tx`select q.id from questions q where q.id = ${box.question} and q.state = 'open' for update` as { id: number }[];
     if (!open) return line("mailNoPlan");
@@ -256,12 +260,12 @@ async function undoPart(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
   const { sql } = d;
   const [q] = await sql`select * from questions where kind = 'mail-folders-undo' and state = 'approved' and done_at is null and (subject->>'box')::bigint = ${box.id} order by id limit 1` as QuestionRow[];
   if (!q) return false;
-  const moves = await sql`select v.id, v.mail, v.from_path, v.to_path, p.uid from mail_moves v left join mail_places p on p.mail = v.mail and p.path = v.to_path
-                          where v.proposal = ${Number(q.subject!.of)} and v.done_at is not null and v.undone_at is null order by v.id desc limit ${MOVES}` as { id: number; mail: number; from_path: string; to_path: string; uid: number | null }[];
+  const moves = await sql`select v.id, v.mail, v.from_path, v.to_path, v.was_there, p.uid from mail_moves v left join mail_places p on p.mail = v.mail and p.path = v.to_path
+                          where v.proposal = ${Number(q.subject!.of)} and v.done_at is not null and v.undone_at is null order by v.id desc limit ${MOVES}` as { id: number; mail: number; from_path: string; to_path: string; was_there: boolean; uid: number | null }[];
   for (const m of moves) {
     if (d.signal?.aborted) return false;
     if (m.uid !== null) {
-      try { await moveMail(d, box, imap, Number(m.mail), { path: m.to_path, uid: Number(m.uid) }, m.from_path); } catch (e) {
+      try { await moveMail(d, box, imap, Number(m.mail), { path: m.to_path, uid: Number(m.uid) }, m.from_path, null, m.was_there); } catch (e) {
         if (!(e instanceof MailError) || e.trouble !== "no") throw e;
         await sql`update mails set left_why = ${e.message} where id = ${m.mail}`;
       }

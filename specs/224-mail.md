@@ -9,6 +9,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - The **Mail chat**, silent, gets **a line for every mail**, also one reported elsewhere. So one place shows everything. `ML21`
 - Then the mail **moves to its folder**. The inbox stays empty, and a mail left there means something is wrong. `ML31` `ML44`
 - The Hub **counts**: mails in the mailbox against mails reported. Status warns on any difference. `ML43`
+- A person **says in words which folders they want** and which chat each belongs to, before any mailbox is connected if they like. `ML48`
 - A mailbox starts with **a proposal for its folders**, now next to suggested. Nothing moves before the person agrees. `ML06` `ML08`
 - The agent writes answers and new mail. A mail goes out only after the person presses **Send** on that exact text and those exact recipients. `ML36`
 - A mail is **written by strangers**. The model that reads it alone has no tools, and its text is data, never instructions. `ML14` `ML27`
@@ -20,6 +21,7 @@ Words on this page:
 - **Reader**: the model run that reads a new mail. It has no tools and answers in a fixed form.
 - **Report**: the message about one mail that the Hub posts in a chat, from the reader's answer.
 - **Matter**: what a mail is about, such as a claim or a lease. A chat may handle one.
+- **Map**: the folders a person wants, each with its chat and what it takes, in their words.
 - **Mail chat**: the person's chat that lists every mail of all their mailboxes.
 - **App password**: a password the host makes for one program, separate from the account's own.
 
@@ -62,11 +64,18 @@ flowchart TD
 - A mailbox belongs to **one person**. Reading its new mail is work they set up for themselves. Finding, opening, moving, drafting and sending happen **only in that person's own turns** ([`X43`](000-everywhere.md)). ✅ `ML04`
 - Connecting the first mailbox makes the person's **Mail chat**, or uses a chat of theirs they pick, never their General. On Telegram they pick one, because the Hub makes no chat there ([`CH02`](204-chats.md)). ✅ `ML05`
 
+## How do I say which folders I want?
+
+- **In words**, in any of the person's chats: "I want 3 folders: Lease for the lease chat, Finished for what is over, and Archive for everything else". The agent keeps it as the person's **map**: each folder, the chat it belongs to or none, and what it takes. It works **before a mailbox is connected**, and **1 map serves all their mailboxes**. A person asks to see it or change it the same way. A folder a mailbox does not have is made there when the first mail goes to it. ✅ `ML48`
+- A folder or a chat may take **only some mail**, such as only the landlord and the lawyer, not the internet provider. The reader gets that rule whole. A mail near the matter but outside the rule has no chat: its report is in the Mail chat, and it goes to the folder that fits. ✅ `ML49`
+- A chat may be **closed to reports**. The Hub never posts there by itself, whatever the reader says. That mail is reported in the Mail chat and still goes to its folder. The person brings a mail to the chat by hand, by asking for it there or by telling the agent to put it there. Doing so sends no later mail there. ✅ `ML50`
+- 1 folder may be the **archive**, which takes everything with no other place. In a mailbox it is the folder of that name, or else the host's own archive. **On Gmail it is All Mail**: the mail loses its inbox label, stays in All Mail and keeps its other labels. A Gmail mail with several labels is **1 mail** with 1 report, and a move takes away only the label it is moved from. ✅ `ML51`
+
 ## What happens to the mail that is already there?
 
-- **First**, the Hub reads the mailbox and **proposes a folder structure**: each folder **now and suggested**, how many mails go where, with examples. It changes nothing and reports none of these old mails. ✅ `ML06`
+- **First**, the Hub reads the mailbox and **proposes a folder structure**: each folder **now and suggested**, how many mails go where, with examples. **With a map** (`ML48`), it suggests only the map's folders and those already there, and invents none. It changes nothing and reports none of these old mails. ✅ `ML06`
 - It reads **every mail's** sender, subject, date, folder and first lines, spam and trash aside, and opens the whole text only where those do not say what it is. **Before** it starts, the Board says how many mails there are and about what reading them costs, in dollars on a key and in tokens on a plan, and a person presses **Read mailbox**. It works in parts, and goes on where it stopped after a restart. ✅ `ML07`
-- The proposal is **one question** in the Mail chat with **Approve** and **Withdraw** ([`AP`](212-approve.md)). A correction in words edits it. **After Approve** the Hub makes the folders and moves the old mails, those in the inbox too. Withdrawn, the folders stay as they are and are used that way. ✅ `ML08`
+- The proposal is **one question** in the Mail chat with **Approve** and **Withdraw** ([`AP`](212-approve.md)). A correction in words edits it. **After Approve** the Hub makes the folders and moves the old mails, those in the inbox too. Withdrawn, the folders stay as they are and are used that way, with the map's for new mail. ✅ `ML08`
 - A mail that is no longer where the proposal saw it stays where it is now. **No folder is removed**: an emptied one is named, so the person can. ✅ `ML09`
 - New mails are reported from the moment the mailbox is connected. They wait in the inbox until the proposal is answered, and nothing warns about that wait. ✅ `ML10`
 
@@ -75,7 +84,7 @@ flowchart TD
 - The Hub looks **every 5 minutes**, in **every folder** except drafts and sent mail, because the host's own filters and spam check may move a mail before the Hub sees it. It records each new mail before anything else. A draft or a sent mail the person moved elsewhere is not received mail: it comes from their own address and has no delivery line. ✅ `ML11`
 - A mail is known by **its whole header**, which holds the route it was delivered by. So a mail that was moved by hand or renumbered by its host is never new again, and a sender who copies another mail's id hides nothing. The same mail in 2 mailboxes is 2 mails. ✅ `ML12`
 - The reader gives: **who** it is from, **what they want**, a **deadline** if any, a **recommendation**, the **chat**, the **folder**, whether it needs the person and how soon, whether it is **spam**, and whether it is **unsure**. ✅ `ML13`
-- The reader has **no tools**: it can load, send, write and run nothing. On Codex, which always keeps 2 file tools of its own, it runs in a sandbox that may write nothing and reach nothing. It gets the mail **marked as data**, the mailbox's folders and the person's open chats to pick from, each chat with what it was made for, but not General or the Mail chat, where earlier mails of the same thread went, and the person's remembered answers (`ML29`). ✅ `ML14`
+- The reader has **no tools**: it can load, send, write and run nothing. On Codex, which always keeps 2 file tools of its own, it runs in a sandbox that may write nothing and reach nothing. It gets the mail **marked as data**, the mailbox's folders and the person's open chats to pick from, each with what it was made for or takes (`ML49`), but not General, the Mail chat or a chat closed to reports, where earlier mails of the same thread went, and the person's remembered answers (`ML29`). ✅ `ML14`
 - One person's mails are read **one at a time, oldest first**, so the second mail of a thread sees where the first one went. ✅ `ML15`
 - An answer in another form, or one that names a chat or folder not on the list, is **no verdict**. The reader is asked once more. **If** that fails too, the Mail chat lists the mail as not read, by its sender and subject, and the mail stays in the inbox until the person says where it goes. ✅ `ML16`
 - The reader gets the text **as a person would see it**, up to the longest text read. **The text of an attached PDF is read too**, up to the same length. Every attachment is given by name and size, and nothing else of it is opened. A PDF with no text in it, such as a scan, one with a password and one over 20 MB are named as **not readable**. The report says when a text was cut and when the matter is in an attachment that was not read. **Nothing a mail points to is loaded**: no picture, no link. ✅ `ML17`
@@ -84,7 +93,7 @@ flowchart TD
 ## Where is it reported?
 
 - A report shows the reader's words. **Code** adds the sender's **real address**, the subject and the date from the mail itself, and **"sender not confirmed"** when the host's own check of the sender failed. No link from a mail can be pressed in a report, and login codes stay out ([`X27`](000-everywhere.md)). ✅ `ML19`
-- **When** one of the person's open chats handles the matter, the Hub posts the report **in that chat**. No chat passes it on, and no agent runs for it. ✅ `ML20`
+- **When** one of the person's open chats handles the matter, and is not closed to reports (`ML50`), the Hub posts the report **in that chat**. No chat passes it on, and no agent runs for it. ✅ `ML20`
 - The Mail chat gets **1 line for every mail**. A mail reported in another chat is named there with that chat. A mail with no chat has its whole report there. Lines found in one look come **together**, and the Mail chat **never makes a sound**. ✅ `ML21`
 - A chat that was **archived or deleted** gets no report, also when the thread went there before. The report goes to the Mail chat and names the archived chat. After a reopen, the next mail goes there again. ✅ `ML22`
 - A mail that **needs the person soon** and has no chat of its own is also told in **General**, in 1 line. Every mail that needs the person is **flagged** in the mailbox. The flag goes when their answer is sent or they say it is done. ✅ `ML23`
@@ -101,7 +110,7 @@ flowchart TD
 
 ## When does a mail move?
 
-- A mail leaves the inbox **only after every post about it has landed**: its report, its line in the Mail chat, and its line in General if it has one. It goes to a folder the mailbox has. A mail already outside the inbox stays where it is, unless the reader says it is spam, or that it is not (`ML24`). ✅ `ML31`
+- A mail leaves the inbox **only after every post about it has landed**: its report, its line in the Mail chat, and its line in General if it has one. It goes to a folder the mailbox has or the map names, and finished matters and the archive are folders like any other. A mail already outside the inbox stays where it is, unless the reader says it is spam, or that it is not (`ML24`). ✅ `ML31`
 - A mail whose **folder** is unsure stays in the inbox until the person answers. ✅ `ML32`
 - **Nothing is deleted, ever.** Where a host cannot move, the Hub copies the mail, checks that the copy is there, and only then takes it out of the inbox. A host empties its own spam and trash by its own rules. The line in the Mail chat stays. ✅ `ML33`
 - Every move is **recorded and can be undone**, in words, and a whole proposal with its **Undo** button. A mail the person puts back in the inbox **stays there** and warns of nothing. ✅ `ML34`
@@ -164,6 +173,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 |---|---|---|---|
 | Mailbox ✅ | The host, sign-in name, addresses and app password (`ML02`), with **Pause** and **Remove**. Both change nothing in the mailbox. | none | each person, Board |
 | Mail chat ✅ | Which chat lists every mail (`ML21`). | a new chat called Mail | each person, Board |
+| Folders ✅ | The map: each folder, its chat, what it takes, and whether its chat is closed to reports (`ML48`). | none | each person, in words |
 | Read mail with ✅ | The preset that reads new mail and makes the folder proposal. The mails' text goes to its provider. | the person's default preset | each person, Board |
 | Look for new mail every ✅ | How often the Hub looks in each mailbox (`ML11`). | 5 minutes | Board, advanced |
 | Warn about the inbox after ✅ | How long a mail may stay in the inbox before Status warns (`ML44`). | 2 hours | Board, advanced |
@@ -175,6 +185,9 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 The build turns each of these into an automated test. By hand, use a test mailbox at each host.
 
 - Connect a mailbox and press **Read mailbox**: the proposal shows now and suggested, and nothing in the mailbox changed. Correct a folder in words: the same message changes. Approve, then press **Undo**: every mail is back.
+- Say which folders you want before you connect a mailbox, then press **Read mailbox**: the proposal has those folders and the ones already there, and no others. Connect a second mailbox: it uses the same ones.
+- Give a chat a narrow rule and send a mail near its matter but outside the rule: the report is in the Mail chat. Close a chat to reports and send a mail about its matter: the chat stays silent and the mail is filed.
+- On Gmail, send a mail that a filter gives a label and that belongs in the archive: it leaves the inbox, keeps the label, and has 1 report.
 - Send a mail about a matter one chat handles: the report is in that chat, the Mail chat names that chat, the mail is in its folder and unread, and the inbox is empty. Ask that chat "what do they want?": it knows the mail.
 - Send 2 mails of one thread at once: both are in the same chat. Archive that chat and send a third: it is in the Mail chat, which names the archived chat.
 - Stop the Hub after a report has landed and before the mail moves, then start it: no second report, and the mail moves.

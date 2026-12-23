@@ -223,8 +223,9 @@ export class FakeImap {
       }
       return "OK done";
     }
+    // This Gmail account is set to put what is expunged in the trash.
     const expunge = /^UID EXPUNGE (\S+)$/i.exec(command);
-    if (expunge) { for (const [, m] of within(expunge[1]!)) if (m.flags.delete("\\Deleted")) this.leave(m, open); return "OK done"; }
+    if (expunge) { for (const [, m] of within(expunge[1]!)) if (m.flags.delete("\\Deleted")) { if (this.kind === "gmail") this.enter(m, "[Gmail]/Trash"); else this.leave(m, open); } return "OK done"; }
     return "BAD unknown command";
   }
 

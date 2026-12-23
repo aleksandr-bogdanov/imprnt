@@ -103,7 +103,8 @@ export const MAIL_SCHEMA = [
      primary key (mail, post))`,
   `create index if not exists mail_posts_post on mail_posts (post)`,
   // Each move, written before it is made with the number its folder would give next, so one that broke off is found
-  // done or done once (ML33 ML34). \`proposal\` is the question whose Approve asked for it.
+  // done or done once (ML33 ML34). \`proposal\` is the question whose Approve asked for it,
+  // \`was_there\` that the mail had that folder already, as one with several labels may, so an Undo leaves it that one.
   `create table if not exists mail_moves (
      id bigserial primary key,
      mail bigint not null references mails(id) on delete cascade,
@@ -111,6 +112,7 @@ export const MAIL_SCHEMA = [
      to_path text not null,
      since bigint not null,
      proposal bigint,
+     was_there boolean not null default false,
      asked_at timestamptz not null,
      done_at timestamptz,
      undone_at timestamptz)`,
@@ -122,6 +124,17 @@ export const MAIL_SCHEMA = [
      says text not null,
      at timestamptz not null,
      unique (person, about))`,
+  // The person's own map of their mail, the same for all their mailboxes: a folder by its name, the chat it belongs to, and
+  // what it takes in their words. With no folder it is about the chat alone. `archive` takes what fits nowhere else;
+  // `closed` keeps the Hub's own reports out of its chat (ML48 to ML51).
+  `create table if not exists mail_map (
+     id bigserial primary key,
+     person integer not null references people(id) on delete cascade,
+     folder text,
+     chat bigint references chats(id) on delete set null,
+     takes text not null default '',
+     archive boolean not null default false,
+     closed boolean not null default false)`,
   // What a chat asks of its person's mailboxes, for the main machine to answer; gone once read, since an answer may
   // hold a mail's text (ML04 ML18).
   `create table if not exists mail_requests (
@@ -136,6 +149,6 @@ export const MAIL_SCHEMA = [
 ];
 
 /** The mailboxes, and what their people said. */
-export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_memory"];
+export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_memory", "mail_map"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
 export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_requests"];

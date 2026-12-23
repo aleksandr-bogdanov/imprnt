@@ -2,7 +2,6 @@ import type { SQL } from "bun";
 import { rmSync } from "node:fs";
 import { asJob } from "../chat/jobs.ts";
 import { eraseSession } from "../chat/lifecycle.ts";
-import { householdName } from "../chat/names.ts";
 import type { ChatRow } from "../chat/posts.ts";
 import { runTurn, type TurnDeps } from "../engines/driver.ts";
 import { DRIVERS } from "../engines/engines.ts";
@@ -13,6 +12,7 @@ import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { line } from "../text/catalog.ts";
 import type { MailDeps, Mailbox, MailRow } from "./boxes.ts";
+import { entryWords, foldersOf, mapOf, matterChats, mayHold } from "./map.ts";
 import { marked, markedMail, type Content } from "./content.ts";
 
 // The reader (ML13 to ML16): one run of a model that gets one mail, marked as data, and answers in a fixed form. It has
@@ -31,7 +31,7 @@ export interface Verdict {
   unsure: "no" | "chat" | "folder" | "both";
 }
 
-export interface Choice { chats: { id: number; name: string; about: string }[]; folders: { path: string; name: string }[] }
+export interface Choice { chats: { id: number; name: string; about: string; takes: string }[]; folders: { path: string; name: string; says: string }[] }
 
 export interface ReadDeps extends MailDeps { turn: TurnDeps; signal?: AbortSignal }
 
@@ -50,14 +50,19 @@ export async function mailChat(sql: SQL, person: number): Promise<ChatRow | null
   return (await sql`select c.* from mail_people p join chats c on c.id = p.chat where p.person = ${person} and c.person = p.person and c.state = 'open' and c.gone_at is null` as ChatRow[])[0] ?? null;
 }
 
-/** What a mail may be given to: the person's open chats but General and the Mail chat, each with what it was made for, and the mailbox's folders. */
+/**
+ * What a mail may be given to: the person's open chats but General, the Mail chat and those closed to reports, each with
+ * what it was made for and what the person's map says it takes; and the mailbox's folders with the map's own.
+ */
 export async function choices(sql: SQL, box: Mailbox): Promise<Choice> {
-  const chats = await sql`select c.id, c.name, c.general, c.platform, p.name as person_name,
-                            coalesce((select m.text from messages m where m.chat = c.id and m.kind = 'brief' order by m.id limit 1), (select m.text from messages m where m.chat = c.id and m.kind = 'person' order by m.id limit 1), '') as about
-                          from chats c join people p on p.id = c.person where c.person = ${box.person} and c.state = 'open' and c.gone_at is null and not c.general
-                            and c.id is distinct from (select chat from mail_people where person = ${box.person}) order by c.id` as { id: number; name: string; general: boolean; platform: string; person_name: string; about: string }[];
-  const folders = await sql`select path, name from mail_folders where mailbox = ${box.id} and (role is null or role in ('archive', 'all')) order by path` as { path: string; name: string }[];
-  return { chats: chats.map((c) => ({ id: Number(c.id), name: householdName(c, c.person_name), about: c.about.replace(/\s+/g, " ").slice(0, 300) })), folders: folders.map((f) => ({ path: f.path, name: f.name })) };
+  const map = await mapOf(sql, box.person);
+  const all = await matterChats(sql, box.person);
+  const chats = all.filter((c) => !map.some((e) => e.closed && e.chat === c.id));
+  const nameOf = (id: number | null) => all.find((c) => c.id === id)?.name ?? null;
+  return {
+    chats: chats.map((c) => ({ ...c, takes: map.filter((e) => e.chat === c.id && e.takes).map((e) => e.takes).join(" ") })),
+    folders: (await foldersOf(sql, box)).filter((f) => mayHold(f.role)).map((f) => ({ path: f.path, name: f.name, says: entryWords(f.entry, nameOf(f.entry?.chat ?? null)).join(" ") })),
+  };
 }
 
 /** Where earlier mails of a mail's thread went, the newest first: by the mails it says it answers, or that answer it (ML14). */
@@ -70,8 +75,8 @@ export async function threadOf(sql: SQL, m: MailRow): Promise<{ chat: number | n
 /** What the reader is handed: the form, the lists, what is known of this sender or thread, and the mail marked as data. */
 export async function promptOf(sql: SQL, box: Mailbox, m: MailRow, c: Content, choice: Choice, today: string): Promise<string> {
   const person = (await sql`select name from people where id = ${box.person}` as { name: string }[])[0]!.name;
-  const chats = choice.chats.map((x, i) => line(x.about ? "mailReaderChat" : "mailReaderChatBare", { number: i + 1, chat: x.name, about: x.about }));
-  const folders = choice.folders.map((x, i) => line("mailReaderFolder", { number: i + 1, folder: x.name }));
+  const chats = choice.chats.map((x, i) => [line(x.about ? "mailReaderChat" : "mailReaderChatBare", { number: i + 1, chat: x.name, about: x.about }), ...(x.takes ? [line("mailMapTakes", { takes: x.takes })] : [])].join(" "));
+  const folders = choice.folders.map((x, i) => [line("mailReaderFolder", { number: i + 1, folder: x.name }), ...(x.says ? [x.says] : [])].join(" "));
   const thread = (await threadOf(sql, m)).map((t) => line("mailReaderThread", { chat: choice.chats.find((x) => x.id === t.chat)?.name ?? line("mailReaderNone"), folder: choice.folders.find((f) => f.path === t.folder)?.name ?? line("mailReaderNone") }));
   const said = (await sql`select about, says from mail_memory where person = ${box.person} order by at desc limit 100` as { about: string; says: string }[]).map((x) => marked(line("mailReaderSaid", { about: x.about, says: x.says })));
   return [
