@@ -24,6 +24,7 @@ import { describePhoto, photoReader, readerSubject } from "../voice/images.ts";
 import { storeUploads } from "../voice/send.ts";
 import { keepsTurn, lateWords, pendingVoices, voiceLines } from "../voice/words.ts";
 import { cardEvent, openCard } from "./cards.ts";
+import { cardTexts } from "./steps.ts";
 import { storeAnswer, storeLine, type ChatRow } from "./posts.ts";
 import { CHARS_PER_TOKEN } from "./harvest.ts";
 import { cutOff, madeIn, openRecord, recordLeft } from "./cutoff.ts";
@@ -352,9 +353,10 @@ async function turn(deps: TurnLoopDeps, chat: ChatRow, next: { message: MessageR
     const zone = sharedFolder(deps.turn.home, vault);
     let usedShared = false;
     const input = { preset, model, prompt, person: String(chat.person), vault, session: fresh ? null : chat.session, ...(chat.session_login ? { sessionLogin: chat.session_login } : {}), ...(fresh ? {} : await madeIn(sql, chat)), chat: chat.id, message: Number(message.id), record, job, ...(chosen.login ? { login: chosen.login } : {}), signal, ...asker };
+    const forCard = cardTexts();
     const onEvent = (e: TurnEvent) => {
       // Every step the engine takes goes onto the card, in order; only a tool or a text is a step on it (PC04).
-      if (message.kind === "person") { const at = clock.now(); stamps = stamps.then(() => cardEvent(sql, message.id, e, at)); }
+      if (message.kind === "person") { const at = clock.now(), step = forCard(e); stamps = stamps.then(() => cardEvent(sql, message.id, step, at)); }
       if (zone && e.kind === "tool" && /imprnt/.test(e.name) && namesZone(e.input, zone)) usedShared = true;
       const step = e.kind === "text" || e.kind === "tool" || (e.kind === "end" && e.ok && !!e.text?.trim());
       if (e.kind === "end" && !step) return;

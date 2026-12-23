@@ -1,4 +1,6 @@
-import { cleaned, redact } from "../secrets/redact.ts";
+import { cleaned } from "../secrets/redact.ts";
+import { detailOf, stepsOf, trailOf, type CardEvent } from "./steps.ts";
+export { clean, stepLine, type CardEvent } from "./steps.ts";
 export { cleaned, redact } from "../secrets/redact.ts";
 import type { SQL } from "bun";
 import type { Clock } from "../clock.ts";
@@ -21,9 +23,6 @@ import { readerSubject } from "../voice/images.ts";
 // (PC02). The turn writes what the engine really did (PC04); the posting side renders the card from the store with the
 // choices as they are now (PC21) and posts or edits it, beside the answer's posts and never in their way (PC09).
 
-/** One step of the engine, as the card keeps it: a tool with what it was given, or a text (PC04). */
-export interface CardEvent { kind: "tool" | "text"; name?: string; input?: Record<string, unknown> }
-
 export interface CardRow {
   message: number; chat: number; started_at: Date | null; events: CardEvent[]; last_step_at: Date | null;
   reason: Said | null; reason_limit: string | null; spoke: string[]; stop_asked: boolean;
@@ -41,7 +40,10 @@ export async function openCard(sql: SQL, chat: number, message: number, at: Date
             on conflict (message) do update set started_at = excluded.started_at`;
 }
 
-/** One step of the engine onto its card, a tool or a text (PC04): nothing else ever adds one. */
+/**
+ * One step of the engine onto its card, a tool or a text (PC04): nothing else ever adds one. A text comes as
+ * `cardTexts` keeps it, and one that goes on takes the place of its shorter self.
+ */
 export async function cardEvent(sql: SQL, message: number, e: TurnEvent, at: Date): Promise<void> {
   // A tool's end is a sign of life and ends its own command's clock, and is no step of its own (SR05).
   if (e.kind === "toolEnd") {
@@ -51,12 +53,16 @@ export async function cardEvent(sql: SQL, message: number, e: TurnEvent, at: Dat
     return;
   }
   if (e.kind !== "tool" && e.kind !== "text") return;
-  const kept: CardEvent = e.kind === "tool" ? { kind: "tool", name: e.name, ...(e.input ? { input: e.input } : {}) } : { kind: "text" };
+  const kept: CardEvent = e.kind === "tool" ? { kind: "tool", name: e.name, ...(e.input ? { input: e.input } : {}) } : { kind: "text", text: e.text, ...(e.message !== undefined ? { message: e.message } : {}) };
   // A tool's start starts its own command's clock, by the engine's ID of it, kept while it runs; a plan's update is no
   // command, and a tool reported only once it ran has no ID to wait for.
   // One the engine gives no ID gets the Hub's own, ordered by its start, so it has its clock all the same (SR05).
   const command = e.kind === "tool" && e.name !== "update_plan" ? e.id ?? `hub:${at.toISOString()}:${Math.random().toString(36).slice(2, 8)}` : null;
-  await sql`update cards set events = events || ${JSON.stringify(cleaned([kept]))}::text::jsonb, last_step_at = ${at},
+  const step = JSON.stringify(cleaned([kept]));
+  const goesOn = kept.message ?? null;
+  await sql`update cards set events = case when ${goesOn}::text is not null and events @> jsonb_build_array(jsonb_build_object('message', ${goesOn}::text))
+              then (select jsonb_agg(case when x->>'message' = ${goesOn} then ${step}::text::jsonb->0 else x end order by n) from jsonb_array_elements(events) with ordinality as t(x, n))
+              else events || ${step}::text::jsonb end, last_step_at = ${at},
             commands = case when ${command}::text is null then commands else commands || jsonb_build_object(${command}::text, ${at.toISOString()}::text) end where message = ${message}`;
 }
 
@@ -86,63 +92,6 @@ export function duration(ms: number): string {
   return m % 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${Math.floor(m / 60)}h`;
 }
 
-/** A tool's name without the engine's way of naming an MCP server's tool: Claude Code's and Codex's `mcp__server__tool`, OpenCode's `server_tool`. */
-function toolOf(name: string): { server: string | null; tool: string } {
-  const mcp = name.match(/^mcp__(.+?)__(.+)$/);
-  if (mcp) return { server: mcp[1]!, tool: mcp[2]! };
-  const open = name.match(/^(imprnt|hub)_(.+)$/);
-  return open ? { server: open[1]!, tool: open[2]! } : { server: null, tool: name };
-}
-
-const SHELL = new Set(["Bash", "shell", "bash"]);
-const READ = new Set(["Read", "read"]);
-const EDIT = new Set(["Edit", "MultiEdit", "NotebookEdit", "edit", "apply_patch", "patch"]);
-const WRITE = new Set(["Write", "write"]);
-const SEARCH = new Set(["Glob", "Grep", "LS", "glob", "grep", "list"]);
-const WEB = new Set(["WebSearch", "WebFetch", "web_search", "webfetch", "websearch"]);
-const PLAN = new Set(["TodoWrite", "todowrite", "update_plan"]);
-
-/** What one step is, in the card's words (PC17): its name for each engine's tools, Core's vault tools by what they do. */
-export function stepLine(e: CardEvent): Line {
-  if (e.kind === "text") return line("stepReply");
-  const { server, tool } = toolOf(e.name ?? "");
-  if (server === "imprnt") {
-    if (tool === "search") return typeof e.input?.open === "string" ? line("stepVaultNote", { note: clean(e.input.open) }) : line("stepVaultSearch");
-    if (tool === "save") return line("stepVaultSave");
-    if (tool === "undo") return line(typeof e.input?.commit === "string" && e.input.commit ? "stepVaultUndo" : "stepVaultHistory");
-    return line("stepTool");
-  }
-  if (server) return line("stepTool");
-  if (SHELL.has(tool)) return line("stepShell");
-  if (READ.has(tool)) return line("stepRead");
-  if (EDIT.has(tool)) return line("stepEdit");
-  if (WRITE.has(tool)) return line("stepWrite");
-  if (SEARCH.has(tool)) return line("stepSearch");
-  if (WEB.has(tool)) return line("stepWeb");
-  if (PLAN.has(tool)) return line("stepPlan");
-  return line("stepTool");
-}
-
-/** What a step was given that a person recognizes: the command, the file, the search, the address, the note. */
-const DETAIL_FIELDS = ["command", "file_path", "filePath", "notebook_path", "path", "pattern", "query", "url", "question", "open"];
-
-/**
- * A link, and anything shaped like a token: a long run of letters and digits, a known key's prefix, a bearer or a
- * password value, a quoted one whole, escaped quotes inside it included.
- */
-/** Links and anything shaped like a token removed, on one line, as a step's detail shows it (PC18). */
-export const clean = (text: string): string => redact(text).replace(/\s+/g, " ").trim();
-
-/** The detail of a step, cleaned (PC18); a long one is cut. */
-export function detailOf(e: CardEvent, most = 300): string | null {
-  if (e.kind !== "tool" || !e.input) return null;
-  let raw: string | undefined;
-  for (const f of DETAIL_FIELDS) if (typeof e.input[f] === "string" && e.input[f]) { raw = e.input[f] as string; break; }
-  if (raw === undefined) return null;
-  const c = clean(raw);
-  return c ? (c.length > most ? `${c.slice(0, most - 3)}...` : c) : null;
-}
-
 export interface Choices { afterAnswer: AfterAnswer; detail: Detail }
 
 /** A chat's choices: its own where it has one, else the global default (PC20), read at every edit (PC21). */
@@ -151,35 +100,32 @@ export const choicesOf = (chat: { after_answer: string | null; detail: string | 
   detail: (chat.detail as Detail | null) ?? s.detail,
 });
 
-/** The steps as lines that fit in one message: the newest kept, with how many earlier ones were left out (PC19). */
-function fitted(lines: string[], room: number): string[] {
+/** The lines that fit in one message: the newest kept, with how many earlier steps were left out (PC19). */
+function fitted(lines: { text: string; count: number }[], room: number): string[] {
   const kept: string[] = [];
   let size = 0;
   for (let i = lines.length - 1; i >= 0; i--) {
-    const cost = lines[i]!.length + 5;
+    const cost = lines[i]!.text.length + 5;
     if (size + cost > room) {
-      kept.unshift(line("cardEarlier", { count: i + 1 }));
+      kept.unshift(line("cardEarlier", { count: lines.slice(0, i + 1).reduce((n, l) => n + l.count, 0) }));
       break;
     }
     size += cost;
-    kept.unshift(lines[i]!);
+    kept.unshift(lines[i]!.text);
   }
   return kept;
 }
 
 /** The card's body under its first line, by the detail level (PC17 PC18 PC19). */
-function body(card: Pick<CardRow, "events">, detail: Detail, room: number, done: boolean): string[] {
-  const steps = card.events;
-  if (detail === "actions" || detail === "full") {
-    // Once done, the last step is the last real action: the reply itself is the answer, already there.
-    const last = done ? steps.filter((e) => e.kind === "tool").at(-1) ?? steps.at(-1) : steps.at(-1);
-    if (!last) return [];
-    const out = done ? [line("cardLast", { step: stepLine(last) })] : [];
-    const d = detail === "full" ? detailOf(last) : null;
-    if (d) out.push(line("cardDetail", { detail: d }));
-    return fitted(out, room);
-  }
-  return fitted(steps.map((e) => { const d = detailOf(e, 200); return d ? line("cardTrailStepWith", { step: stepLine(e), detail: d }) : line("cardTrailStep", { step: stepLine(e) }); }), room);
+function body(steps: ReturnType<typeof stepsOf>, detail: Detail, room: number, done: boolean): string[] {
+  if (detail === "trail") return fitted(trailOf(steps), room);
+  // Once over, the last step is the last real action, before any words after it.
+  const last = (done ? steps.filter((s) => s.tool).at(-1) : undefined) ?? steps.at(-1);
+  if (!last) return [];
+  const out = done ? [line("cardLast", { step: last.words })] : [];
+  const d = detail === "full" ? detailOf(last) : null;
+  if (d) out.push(line("cardDetail", { detail: d }));
+  return fitted(out.map((text) => ({ text, count: 1 })), room);
 }
 
 /** Where a message stands, for its card. */
@@ -219,7 +165,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const heading = (text: string) => text.length <= room - 80 ? text : `${text.slice(0, Math.max(0, room - 83)).replace(/[\uD800-\uDBFF]$/, "")}...`;
   const withReason = (first: string) => heading(reason ? line("cardThen", { first, then: reason }) : first);
   const tools = card.events.filter((e) => e.kind === "tool").length;
-  const steps = card.events;
+  const steps = stepsOf(card.events, f.message.answer, phase === "stopped" || phase === "failed");
   const stop: Button[] = [{ id: `stop:${card.message}`, label: line("buttonStop"), kind: "no" }];
   if (phase === "withdrawn") return { lead: line("leadWithdrawn"), text: line("cardWithdrawn"), buttons: [], state: phase, final: true };
   if (phase === "waiting") {
@@ -234,15 +180,15 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const time = since(card.started_at) ;
   if (phase === "working" || phase === "answered") {
     const last = steps.at(-1);
-    let first = !last || c.detail === "trail" ? line("cardWorking", { time }) : line("cardStep", { step: stepLine(last), time });
+    let first = !last || c.detail === "trail" ? line("cardWorking", { time }) : line("cardStep", { step: last.words, time });
     const quiet = now.getTime() - new Date(card.last_step_at ?? card.started_at ?? f.message.received_at).getTime();
     if (quiet >= s.idleTime * 60_000) first = line("cardThen", { first, then: line("cardIdle", { ago: duration(quiet) }) });
     // The whole first line, its wait reason included, comes off the room before the steps are fitted (PC19).
     const head = withReason(first);
-    const lines = [head, ...body(card, c.detail, room - head.length, false)];
+    const lines = [head, ...body(steps, c.detail, room - head.length, false)];
     return { text: lines.join("\n"), buttons: phase === "working" ? stop : [], state: `${phase}:${card.reason?.key ?? ""}`, final: false };
   }
-  const whole = (text: string, detail = c.detail) => { const head = heading(text); return [head, ...body(card, detail, room - head.length, true)].join("\n"); };
+  const whole = (text: string, detail = c.detail) => { const head = heading(text); return [head, ...body(steps, detail, room - head.length, true)].join("\n"); };
   if (phase === "stopped") {
     const cause = card.stop_cause === "archived" ? line("causeArchived") : card.stop_cause?.startsWith("broke") ? line("causeCutOff", { broke: line(card.stop_cause as LineKey) }) : line("causeStopPressed");
     return { lead: line("leadStopped"), text: whole(line("cardStopped", { cause })), buttons: [], state: phase, final: true };
@@ -255,7 +201,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const doneTime = duration(new Date(ended ?? now).getTime() - new Date(card.started_at ?? f.message.received_at).getTime());
   const doneLine = tools === 0 ? line("cardDone", { time: doneTime }) : tools === 1 ? line("cardDoneOneCall", { time: doneTime }) : line("cardDoneCalls", { time: doneTime, count: tools });
   // An answer with no real step is the empty-answer line: the card ends with it under done.
-  const empty = steps.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
+  const empty = card.events.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
   // What stays has its own level, whatever showed while it worked, (PC12).
   const left = c.afterAnswer === "trail" ? whole(doneLine, "trail") : doneLine;
   return { text: [left, ...empty].join("\n"), buttons: [], state: "done", final: true };

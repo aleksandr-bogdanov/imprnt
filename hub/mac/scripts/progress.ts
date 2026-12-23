@@ -15,16 +15,17 @@ const at = (seconds: number) => new Date(START + seconds * 1000);
 
 /** The example's steps, as an engine gives them. */
 const STEPS: CardEvent[] = [
-  { kind: "tool", name: "mcp__imprnt__search", input: { query: line("macSampleVault") } },
-  { kind: "tool", name: "Read", input: { file_path: line("macSampleFile") } },
+  { kind: "tool", name: "mcp__imprnt__search", input: { question: line("macSampleVault") } },
+  { kind: "tool", name: "mcp__calendar__get_event", input: { title: line("macSampleEvent") } },
+  { kind: "text", text: line("macSampleNote") },
   { kind: "tool", name: "WebSearch", input: { query: line("macSampleWeb") } },
-  { kind: "text" },
+  { kind: "text", text: line("macSampleReply") },
 ];
 
 /** The moments the card changes: each routine edit an edit pace apart, the last when the reply has landed. */
 const MOMENTS = [
-  { id: "started", now: 0, steps: 0 }, { id: "first", now: 10, steps: 1 }, { id: "second", now: 20, steps: 2 }, { id: "third", now: 30, steps: 3 },
-  { id: "writing", now: 40, steps: 4 }, { id: "replied", now: 42, steps: 4 }, { id: "after", now: 42, steps: 4 },
+  { id: "started", now: 0, steps: 0 }, { id: "first", now: 10, steps: 1 }, { id: "second", now: 20, steps: 2 }, { id: "third", now: 30, steps: 4 },
+  { id: "writing", now: 40, steps: 5 }, { id: "replied", now: 42, steps: 5 }, { id: "after", now: 42, steps: 5 },
 ];
 
 export function progressSwift(): string {

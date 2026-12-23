@@ -42,16 +42,16 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   let go = driven(h, [{ tool: "Bash", input: { command: "du -sh photos" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "How big?");
-  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running a command · \d+s\n-# ↳ du -sh photos$/);
   // Mid-turn, General's own page picks Every step, and then the default again: each shows at the next update.
   expect((await b.post(`${general}/progress`, { detail: "trail", afterAnswer: "" })).text).toContain(line("settingsSaved"));
-  expect(await cardUntil(h, m.id, (t) => t.includes("•"))).toMatch(/^-# working · \d+s\n-# • running shell command: du -sh photos$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes("•"))).toMatch(/^-# working · \d+s\n-# • running a command: du -sh photos$/);
   expect((await b.post(`${general}/progress`, { detail: "", afterAnswer: "" })).text).toContain(line("settingsSaved"));
-  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running shell command · \d+s\n-# ↳ du -sh photos$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes("↳"))).toMatch(/^-# running a command · \d+s\n-# ↳ du -sh photos$/);
   // Mid-turn, the Settings page goes back to Actions, and Remove after the answer: the next edit shows it, and the
   // answer leaves what is chosen when it lands.
   expect((await b.post("/settings", { version: readSettings(h.t.home.settings).version, detail: "actions", afterAnswer: "remove" })).text).toContain(line("settingsSaved"));
-  expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running shell command · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => !t.includes("↳"))).toMatch(/^-# running a command · \d+s$/);
   go([{ text: "4 GB." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);
@@ -64,7 +64,7 @@ test("[PC20][PC21] the Board's Settings page sets the global default and a chat'
   await runUntil(h, g.id, (r) => r.started_at !== null);
   await stepIn(h, g.id);
   await h.run(2, ["turn"]);
-  expect((await h.card(g.id))!.text).toMatch(/^-# working · \d+s\n-# • running shell command: ls$/);
+  expect((await h.card(g.id))!.text).toMatch(/^-# working · \d+s\n-# • running a command: ls$/);
   go([{ text: "Forty." }]);
   await runUntil(h, g.id, (r) => r.delivered_at !== null);
   await h.run(2);
@@ -85,12 +85,12 @@ test("[PC24] every choice and every detail level works in every chat, whoever's 
   let go = driven(h, [{ tool: "mcp__imprnt__search", input: { open: "people/sam-okafor" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "What did Sam say?").id;
-  expect(await cardUntil(h, m, (t) => t.includes("↳"))).toMatch(/^-# reading vault note people\/sam-okafor · \d+s\n-# ↳ people\/sam-okafor$/);
+  expect(await cardUntil(h, m, (t) => t.includes("vault note"))).toMatch(/^-# reading vault note sam-okafor · \d+s$/);
   go([{ text: "Noted." }]);
   await runUntil(h, m, (r) => r.delivered_at !== null);
   go = driven(h, [{ tool: "mcp__imprnt__search", input: { open: "people/mara-lind" } }, { tool: "Grep", input: { pattern: "garden" } }]);
   const s = String(h.telegram.say(502, 502, "What did Mara say?").message_id);
-  expect(await cardUntil(h, s, (t) => t.includes("garden"))).toMatch(/^working · \d+s\n• reading vault note people\/mara-lind: people\/mara-lind\n• searching files: garden$/);
+  expect(await cardUntil(h, s, (t) => t.includes("garden"))).toMatch(/^working · \d+s\n• reading vault note mara-lind\n• searching files: garden$/);
   go([{ text: "Noted." }]);
   await runUntil(h, s, (r) => r.delivered_at !== null);
 }, SLOW);
@@ -104,7 +104,7 @@ test("[PC29] during quiet hours the card of a person's own message comes through
   const go = driven(h, [{ tool: "WebSearch", input: { query: "trains" } }]);
   await h.start();
   const m = h.discord.say(dc!.place, "111", "When is the next train?");
-  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# using the web · \d+s$/);
+  expect(await cardUntil(h, m.id, (t) => t.includes(line("stepWeb")))).toMatch(/^-# searching the web · \d+s$/);
   go([{ tool: "WebFetch", input: { url: "https://rail.example/times" } }, { text: "At 9:40." }]);
   await runUntil(h, m.id, (r) => r.delivered_at !== null);
   await h.run(2);

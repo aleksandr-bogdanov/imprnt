@@ -45,6 +45,11 @@ flowchart TD
 - Each message gets **one card**, edited in place. No second card is posted for the same message, also after a Hub restart. ✅ `PC02`
 - **When** a turn starts, the card appears **immediately**. ⚠️ `PC03`
 - The card shows the **current step**, taken only from **real events** of the engine. Nothing is invented, and no timer adds a step. ✅ `PC04`
+- A step says **what the agent does**, in the same words at every level and on every platform. ✅ `PC17`
+  - A **command** is the plain description the agent gave with it. **When** the engine gives none, it is "running a command".
+  - **Core's and the Hub's own tools**, and the engine's tools for files and the web, have words of their own.
+  - **Any other tool** is "{App}: {what}", made from the name of its server and its own name by one rule, with no list of apps: `update_task` of `whenful` is "Whenful: updating a task". Only a step with no name at all is "using a tool".
+- What the agent **says between two steps** is a step too: the first part of its words, in quotes. The Hub posts it nowhere else. The text the agent ends on is **its answer**: it has no line on the card, because the answer is there already. While the turn runs, the newest text gets its line once another step follows it. A turn that ended with no answer keeps its last words. ✅ `PC31`
 - A routine change edits the card at most once per **edit pace** (10 s by default). A change of state edits it immediately. ✅ `PC05`
 - **If** no step comes for the **idle time** (2 minutes by default), the card adds "idle {ago}". ⚠️ `PC07`
 - The card is a **small grey line** on Discord and an **italic line** on Telegram, which has no grey. A stopped turn or an undelivered answer gets a **bold lead** on both. ⚠️ `PC26`
@@ -67,8 +72,9 @@ flowchart TD
 - A choice an older Hub offered becomes the one in its place, **once**, for the household and for each chat with a choice of its own. While working, an hourglass and the time alone become Current step, and every engine event becomes Every step. After the reply, any level with steps or details becomes Every step. A card that was kept as it was becomes the one line where it showed the current step or an hourglass, and Every step where it showed more. ✅ `PC12` `PC17`
 - A **⏳** an older Hub posted for a turn, on the person's message on Discord or as a message of its own on Telegram, is **cleared** at the next update of that message's card. One the platform no longer lets the bot clear holds up nothing. ✅ `PC11`
 - A **stopped turn** and an **undelivered answer** always show the whole card, whatever the choice. ✅ `PC16`
-- **Current step with details** shows the real command, search or file. Links and anything shaped like a token are removed first. ✅ `PC18`
-- **Every step** keeps **every step** as its own line. **When** they hold more than fits in 1 message, the card keeps the **newest** steps, with "… {count} earlier steps" above them. The heading is shortened too when needed, including a long note name or wait reason. The card never spills into a second message. ✅ `PC19`
+- **Current step with details** adds what the step was given: the search, the file, the title, name, question or text a tool got, or the command where the agent described none. A file is shown by its name, not its whole path, and a vault note by its name without its folder. Links and anything shaped like a token are removed first, from the agent's own words too, and a long text is cut. ✅ `PC18`
+- **Every step** has **one line a step**. Steps in a row with the same words are **one line**: what the first was given, and how many more came. The count in the done line stays the number of tool calls. ✅ `PC32`
+- **When** the lines of Every step hold more than fits in 1 message, the card keeps the **newest** steps, with "… {count} earlier steps" above them, each step of a folded line counted. The heading is shortened too when needed, including a long note name or wait reason. The card never spills into a second message. ✅ `PC19`
 - The Board's **Settings** page sets the **global default**. A chat's page can set **its own** choice, or follow the default. The Mac app shows a preview of one reply under them ([`MA24`](223-mac-app.md)). ✅ `PC20`
 - A new choice works **from the card's next update**, also for an answer already running, with no restart. A While working choice changed during a turn shows on the next edit, and an After the reply choice changed during a turn decides what is left when the answer lands. ✅ `PC21`
 - Every choice works in **every chat**. Nothing is held back by whose chat it is. ⚠️ `PC24`
@@ -81,14 +87,18 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | When | The line | ID |
 |---|---|---|
 | Before the first step, and above Every step | working · 40s | `PC17` |
-| Current step, a step | running shell command · 1m 10s (also: reading a file, editing a file, writing a file, searching the vault, reading vault note {note}, saving to the vault, looking at recent vault changes, undoing a vault change, searching files, using the web, updating its plan, using a tool, writing a reply) | `PC17` |
-| Current step with details, a step | running shell command · 1m 10s, and under it ↳ the command | `PC18` |
-| Every step, each step | • running shell command, with the command | `PC19` |
+| Current step, a step | reading a file · 1m 10s (also: editing a file, writing a file, searching files, searching the web, reading a web page, updating its plan, searching the vault, reading vault note {note}, saving to the vault) | `PC17` |
+| Current step, a command | {the agent's description of it} · 1m 10s, or running a command · 1m 10s | `PC17` |
+| Current step, another app's tool | Whenful: updating a task · 1m 10s | `PC17` |
+| Current step with details, a step | reading a file · 1m 10s, and under it ↳ garden.md | `PC18` |
+| Every step, each step | • Whenful: updating a task: Water the plants | `PC19` |
+| Every step, words between steps | • "{the first part of them}" | `PC31` |
+| Every step, the same step in a row | • Whenful: updating a task: Water the plants and 5 more, or • updating its plan, 3 times | `PC32` |
 | Every step, card full | … {count} earlier steps | `PC19` |
 | No step for the idle time | {step} · 26m · idle 9m | `PC07` |
 | Done, one line | done · 1m 10s · 3 tool calls | `PC13` |
 | While the turn runs | button **Stop** | `PC30` |
-| Done, Every step after the reply | done · 1m 10s · 3 tool calls, and under it one line a step: • running shell command, with the command | `PC12` |
+| Done, Every step after the reply | done · 1m 10s · 3 tool calls, and under it one line a step: • reading a file: garden.md | `PC12` |
 | Turn stopped ([`CT`](206-cut-off-turn.md)) | **Interrupted.** {cause}. Pick what to do next below. | `PC16` |
 | Turn over, outcome unknown ([`CT`](206-cut-off-turn.md)) | **No longer active.** The outcome is not confirmed here · {time} | `PC16` |
 | Session gone ([`CT`](206-cut-off-turn.md)) | **not running right now** · waiting to be picked up again · {time} | `PC16` |
@@ -111,7 +121,8 @@ The build turns each of these into an automated test.
 - Ask a chat for **something slow**, such as a web search: the card shows each step, then **done** with the time.
 - Update a Hub whose chat shows ⏳ for a running turn: the ⏳ goes, and the chat shows the current step from then on.
 - Choose **Every step** after the reply: the done line stays with every step of the turn under it.
-- Set **Every step** and ask for 3 searches: the card lists each one on its own line.
+- Set **Every step** and ask for a file, 3 searches in a row and a command: the card has one line for each kind, and the searches' line says "and 2 more".
+- Let the agent say something, run a command and then answer: its first words are on the card in quotes, and the answer is not.
 - Ask a chat for something slow, and switch While working from Current step to Current step with details on the Board while it works: the card's next update shows the real command.
 - Set quiet hours that start now and ask a chat for something slow: the card shows each step and the answer comes, with no wait for quiet hours to end. Make the answer fail to post: the card with the bold lead shows too.
 - Ask a chat to run a command that sleeps for an hour, and press **Stop** on its card: the command and the turn end, the card shows the stopped turn, and the chat asks before anything runs again.
@@ -125,5 +136,6 @@ The build turns each of these into an automated test.
 - Progress in chat as Status card or Hourglass emoji, `PC10`, and the card that Hourglass emoji still showed for a wait or a stopped turn, `PC27` → every chat shows the status card, `PC17` (23 Dec)
 - Status card detail with Time only and Everything beside the three levels → While working, with Current step, Current step with details and Every step, `PC17` (23 Dec)
 - After the reply with Current step with details and Everything where already chosen → Nothing, One line and Every step everywhere, `PC12` (23 Dec)
+- One line for each step under Every step, `PC19`; "using a tool" for another app's tool and "writing a reply" for any text, `PC17` → the same steps in a row fold, `PC32`; the app and what it does, `PC17`; the words themselves, and none for the answer, `PC31` (23 Dec)
 
 </details>

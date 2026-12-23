@@ -70,7 +70,7 @@ test("[MS13][MS14][MS07] each sender's own late limits, also in another person's
   expect((await h.card(s.id))!.text).not.toContain("the Hub took it in");
   expect(await warningsOf(h, "late-message")).toEqual([]);
   await h.run(2, ["turn"]);
-  expect((await h.card(s.id))!.text).toMatch(/^running shell command · \d+s · the agent is thinking$/);
+  expect((await h.card(s.id))!.text).toMatch(/^running a command · \d+s · the agent is thinking$/);
   // The Board counts as the card does: no step for Sam's step limit is a late message too.
   expect((await warningsOf(h, "late-message")).map((w) => w.what)).toEqual([{ key: "lateWhat", slots: { chat: "family group", stamp: { key: "stampStep" } } }]);
   writeFileSync(join(h.t.root, "end.json"), JSON.stringify([{ text: "Hi." }]));

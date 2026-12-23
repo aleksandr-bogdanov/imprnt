@@ -709,11 +709,11 @@ test("[MS15] a provider's failure stays on the card through its retry, until a t
   expect((await h.card(m.id))?.text ?? "").toMatch(lineLike("waitLastTry"));
   // The retry streams a reply and then waits on its model: the provider has not yet answered a try.
   const release = join(h.t.root, "retry-result.json");
-  h.script({ steps: [{ text: "Trying again." }, { wait: release }] });
+  h.script({ steps: [{ text: "Trying again." }, { tool: "bash", input: { command: "ls" } }, { wait: release }] });
   h.t.clock.advance(5 * 60_000);
   for (let i = 0; i < 20 && h.t.engines.calls().length < 2; i++) await h.run(1, ["turn"]);
   expect(h.t.engines.calls()).toHaveLength(2);
-  expect(await cardUntil(h, m.id, (text) => text.includes(line("stepReply")), 20)).toContain(line("stepReply"));
+  expect(await cardUntil(h, m.id, (text) => text.includes(line("stepShell")), 20)).toContain(line("stepShell"));
   expect((await h.message(m.id)).held).toBeNull();
   await h.run(3, ["turn"]);
   expect((await h.card(m.id))!.text).toContain(line("turnProviderReason", { reason: "Rate limited upstream" }));

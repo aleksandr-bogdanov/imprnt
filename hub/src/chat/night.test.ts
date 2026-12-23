@@ -43,7 +43,7 @@ test("[SE04][X27] engine credentials are removed before card, turn and worker ev
       { call: { server: "hub", tool: "hub_worker", arguments: { action: "start", task: "Find soup" } } }] });
   h.discord.say(chat.place, "111", "Find soup with a worker");
   expect(await until(h, async () => (await h.sql`select 1 from workers where state = 'done'`).length > 0, 180)).toBe(true);
-  for (const rows of [await h.sql`select events, reported from cards`, await h.sql`select events from turn_records`, await h.sql`select reported_events from workers`]) {
+  for (const rows of [await h.sql`select events from cards`, await h.sql`select events from turn_records`, await h.sql`select reported_events from workers`]) {
     const stored = JSON.stringify(rows);
     expect(stored).toContain("ordinary detail");
     expect(stored).not.toContain(secret);
@@ -271,7 +271,7 @@ test("[SE04][X27][CT01] streamed credentials are absent from stored events and r
   const recovered = replayed(record.events, { presetId: "test", engine: "opencode", model: preset.model });
   expect(recovered.text).toBe('password="" ordinary ending');
   expect((await h.message(message.id)).answer).toBe(recovered.text);
-  for (const rows of [await h.sql`select events from turn_records where chat = ${chat.id}`, await h.sql`select reported from cards where chat = ${chat.id}`]) {
+  for (const rows of [await h.sql`select events from turn_records where chat = ${chat.id}`, await h.sql`select events from cards where chat = ${chat.id}`]) {
     expect(JSON.stringify(rows)).not.toMatch(/invented|private|phrase/);
     expect(JSON.stringify(rows)).toContain("ordinary ending");
   }
@@ -504,8 +504,8 @@ for (const kept of [false, true]) test(`[SE04][X27][PC18] reasoning filtering pr
   expect((await h.message(m.id)).answer).toBe("Saved.");
   const records = await h.sql`select events from turn_records where chat = ${chat.id}`;
   expect(replayed(records[0].events, { presetId: "test", engine: "opencode", model: OPEN_REVIEW.model }).text).toBe("Saved.");
-  const cards = await h.sql`select events, reported from cards where chat = ${chat.id}`;
-  expect(JSON.stringify(cards)).toContain("thinking");
+  const cards = await h.sql`select events from cards where chat = ${chat.id}`;
+  expect(JSON.stringify(cards)).toContain("Saved.");
   for (const stored of [records, cards, await h.said("discord", chat.place)]) {
     expect(JSON.stringify(stored)).not.toContain(secret);
   }
