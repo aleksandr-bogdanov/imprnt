@@ -117,6 +117,7 @@ test.skipIf(!swift)("[MA05] finding the Board: this Mac first, then the online T
 test.skipIf(!swift)("[MA06][MA07] the client: reads and presses only through the API, a press sent once and only to a Board that answered, and why a Board does not answer", () => suite("Client"), 600_000);
 test.skipIf(!swift)("[MA12][MA26] drafts and place: what was typed survives a read again with its form's version, a read begun before a press is dropped, the reader keeps their place", () => suite("Drafts"), 600_000);
 test.skipIf(!swift)("[MA12] a setting's row: a save under a press in its field lets the press end, saves go one after another, a value moved and moved back sends nothing", () => suite("ApplyRow"), 600_000);
+test.skipIf(!swift)("[MA12] a sign-in that ends while the mouse is held in its code field lets the press end", () => suite("LoginSheet"), 600_000);
 test.skipIf(!swift)("[MA24] Status as values: what needs a person counted as the menu counts it, each plan's windows and key's spend, each machine's facts", () => suite("StatusRows"), 600_000);
 test.skipIf(!swift)("[MA27][MA30] the conversation: older pages add to it, a read again changes only what differs, attachments decode, copy by their names and are kept in their own folder", () => suite("Transcript"), 600_000);
 test.skipIf(!swift)("[BD61][MA24] the app decodes the API's real answers, and an unknown kind opens in the browser", () => suite("Decoding"), 600_000);
