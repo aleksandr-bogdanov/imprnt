@@ -264,6 +264,8 @@ import SwiftUI
     if let setting = shot.setting {
       try? await Task.sleep(for: .seconds(0.4))
       app.setting = setting
+      // The whole page may unfold before it scrolls.
+      try? await Task.sleep(for: .seconds(2))
     }
     try? await Task.sleep(for: .seconds(1.5))
     if let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() {

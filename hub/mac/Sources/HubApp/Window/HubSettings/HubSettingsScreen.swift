@@ -39,10 +39,13 @@ struct HubSettingsScreen: View {
     .searchable(text: $query)
     .navigationTitle(Place.hubSettings.title)
     .navigationSubtitle(readOnly ?? "")
-    // A setting picked in Open Quickly, once the tabs are read: one of the fine-tuning needs both switches.
+    // A setting picked in Open Quickly, once the tabs are read: one of the fine-tuning needs both switches, and one in a
+    // section of advanced settings alone the first.
     .onChange(of: [app.setting ?? "", String(tabs.count)], initial: true) {
       guard let key = app.setting else { return }
-      if tabs.contains(where: { $0.1.groups.contains { g in g.inputs.contains { $0.key == key && $0.fine } } }) { advanced = true; fine = true }
+      guard let group = tabs.flatMap(\.1.groups).first(where: { $0.inputs.contains { $0.key == key } }) else { return }
+      if group.inputs.contains(where: { $0.key == key && $0.fine }) { advanced = true; fine = true }
+      if group.inputs.allSatisfy({ $0.advanced || $0.fine }) { advanced = true }
     }
     // Both tabs share one settings version: a save on one leaves the other read with the old one, so it is read
     // again and the next change there is not refused as stale.
@@ -107,7 +110,8 @@ private struct SettingsForm: View {
                     folded: rows.filter { $0.input.advanced && !$0.input.fine } + rows.filter(\.input.fine), grafana: group.id == "settings:household:dashboards")
       }
     }
-    .filter { !$0.rows.isEmpty || !$0.folded.isEmpty || ($0.grafana && query.isEmpty && grafanaWarns) }
+    // A section of advanced rows alone is not worth its heading while they are folded: it shows with the first switch.
+    .filter { !$0.rows.isEmpty || (!$0.folded.isEmpty && (advanced || !query.isEmpty)) || ($0.grafana && query.isEmpty && grafanaWarns) }
   }
 
   var body: some View {
