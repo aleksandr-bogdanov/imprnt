@@ -118,7 +118,7 @@ private struct SettingsForm: View {
             if !part.folded.isEmpty { fold(part) }
             if part.grafana { Grafana(status: status) }
           } header: {
-            SectionHead(title: part.title, about: part.about)
+            SectionHead(title: part.title, about: part.about).id("section-" + part.id)
           }
         }
         ForEach(tabs, id: \.1.tab) { model, view in
@@ -148,14 +148,15 @@ private struct SettingsForm: View {
       }
       .formStyle(.grouped)
       .overlay { if !query.isEmpty && parts.isEmpty { ContentUnavailableView.search(text: query) } }
-      // The setting picked in Open Quickly, once its tab is read and its toggle on: its fold opens, and its row, laid out,
-      // is scrolled to.
+      // The setting picked in Open Quickly, once its tab is read and its toggle on: its fold opens, and its section comes
+      // to the top. A form scrolls to a section's heading, never to a row by its id.
       .onChange(of: app.setting.flatMap { key in parts.contains { ($0.rows + $0.folded).contains { $0.id == key } } ? key : nil }, initial: true) { _, key in
         guard let key else { return }
-        if let part = parts.first(where: { $0.folded.contains { $0.id == key } }) { open.insert(part.id) }
+        guard let part = parts.first(where: { ($0.rows + $0.folded).contains { $0.id == key } }) else { return }
+        if part.folded.contains(where: { $0.id == key }) { open.insert(part.id) }
         Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(150))
-          withAnimation { proxy.scrollTo("setting-" + key, anchor: .center) }
+          withAnimation { proxy.scrollTo("section-" + part.id, anchor: .top) }
           app.setting = nil
         }
       }
@@ -172,7 +173,6 @@ private struct SettingsForm: View {
         }
       }
       .disabled(row.readOnly)
-      .id("setting-" + row.id)
     }
   }
 

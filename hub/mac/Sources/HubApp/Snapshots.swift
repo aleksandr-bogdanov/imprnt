@@ -41,6 +41,8 @@ import SwiftUI
     var search: String? = nil
     /// The page's own kept choices, such as Household settings' Common or All.
     var defaults: [String: Bool] = [:]
+    /// The setting Household settings goes to, as Open Quickly does.
+    var setting: String? = nil
     /// A sheet: drawn at its own size, not the window's.
     var sheet = false
   }
@@ -187,6 +189,8 @@ import SwiftUI
       let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
       shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
       shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
+      // A setting far down the page, one of the fine-tuning, picked in Open Quickly.
+      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.fine": false], setting: "goneAfter"))
       shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
@@ -255,6 +259,10 @@ import SwiftUI
     // Off every screen: drawn and laid out, never seen.
     window.setFrameOrigin(NSPoint(x: -20_000, y: -20_000))
     window.orderFrontRegardless()
+    if let setting = shot.setting {
+      try? await Task.sleep(for: .seconds(0.4))
+      app.setting = setting
+    }
     try? await Task.sleep(for: .seconds(1.5))
     if let image = windowImage(CGRect.null, 1 << 3, CGWindowID(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue() {
       try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: file)
