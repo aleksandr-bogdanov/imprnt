@@ -1,8 +1,7 @@
 import HubKit
 import SwiftUI
 
-// A drawing of a chat at one moment (PC10 PC11 PC12 PC17 PC26): the person's message, the status card or the emoji, and
-// the reply, as Discord or Telegram shows them. Drawn by hand, as no control of the Mac shows another app's messages.
+// A drawing of a chat at one moment (PC12 PC17 PC26): the person's message, the status card and the reply, as Discord or Telegram shows them. Drawn by hand, as no control of the Mac shows another app's messages.
 
 struct ChatPicture: View {
   let choices: ProgressScene.Choices
@@ -56,21 +55,11 @@ private struct Discord: View {
     VStack(alignment: .leading, spacing: 10) {
       post(name: Lines.macSampleYou, symbol: "person.fill", tint: .indigo) {
         words(Lines.macSampleAsk)
-        if let emoji = scene.emoji {
-          HStack(spacing: 4) {
-            Text(verbatim: emoji)
-            Text(verbatim: "1").foregroundStyle(.secondary)
-          }
-          .font(.system(size: 11))
-          .padding(.horizontal, 6).padding(.vertical, 2)
-          .background(Color.accentColor.opacity(0.14), in: .rect(cornerRadius: 6))
-        }
       }
       if card != nil || scene.replied {
         post(name: Lines.macSampleAgent, symbol: "sparkle", tint: .teal) {
-          if let card, !scene.cardBelow { small(card) }
+          if let card { small(card) }
           if scene.replied { words(Lines.macSampleReply) }
-          if let card, scene.cardBelow { small(card) }
         }
       }
       Spacer(minLength: 0)
@@ -106,8 +95,7 @@ private struct Discord: View {
   }
 }
 
-/// Telegram: bubbles, the person's on the trailing side, the card in italics with Stop as a button under its bubble,
-/// the emoji a message of its own.
+/// Telegram: bubbles, the person's on the trailing side, the card in italics with Stop as a button under its bubble.
 private struct Telegram: View {
   let scene: ProgressScene
 
@@ -120,14 +108,10 @@ private struct Telegram: View {
       }
       .frame(maxWidth: .infinity)
       bubble(mine: true) { words(Lines.macSampleAsk) }.frame(maxWidth: .infinity, alignment: .trailing)
-      if let emoji = scene.emoji {
-        bubble { Text(verbatim: emoji).font(.system(size: 13)) }
-      }
-      if let card, !scene.cardBelow { italic(card) }
+      if let card { italic(card) }
       if scene.replied {
         bubble { words(Lines.macSampleReply) }
       }
-      if let card, scene.cardBelow { italic(card) }
     }
   }
 

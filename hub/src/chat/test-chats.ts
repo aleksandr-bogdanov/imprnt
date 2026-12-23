@@ -173,26 +173,32 @@ export function driven(h: ChatHome, first: object[]): (rest: object[]) => void {
   return (rest) => writeFileSync(file, JSON.stringify(rest));
 }
 
+/**
+ * Moves the clock a second at a time, letting turns run on, until `ok` holds, and whether it does. An engine takes real
+ * time, more of it on a busy machine than a second of the clock is given: past `most` seconds each is given a quarter
+ * of a real one, so a slow start is no failure.
+ */
+export async function clockUntil(h: ChatHome, ok: () => boolean | Promise<boolean>, most = 60, but: TaskKind[] = ["turn"]): Promise<boolean> {
+  for (let i = 0; i < most + 40; i++) {
+    if (await ok()) return true;
+    await h.run(1, but);
+    await Bun.sleep(i < most ? 20 : 250);
+  }
+  return await ok();
+}
+
 /** Moves the clock while the turn runs, until the message's row meets `ok`. */
 export async function runUntil(h: ChatHome, id: string, ok: (row: any) => boolean, most = 60): Promise<any> {
-  for (let i = 0; i < most; i++) {
-    const row = await h.message(id);
-    if (row && ok(row)) return row;
-    await h.run(1, ["turn"]);
-    await Bun.sleep(20);
-  }
-  return await h.message(id);
+  let row: any;
+  await clockUntil(h, async () => { row = await h.message(id); return !!row && ok(row); }, most);
+  return row;
 }
 
 /** Runs until the card shows something `ok` holds for, moving the clock a second at a time. */
 export async function cardUntil(h: ChatHome, id: string, ok: (text: string) => boolean, most = 60): Promise<string> {
-  for (let i = 0; i < most; i++) {
-    const c = await h.card(id);
-    if (c && ok(c.text)) return c.text;
-    await h.run(1, ["turn"]);
-    await Bun.sleep(20);
-  }
-  return (await h.card(id))?.text ?? "";
+  let text = "";
+  await clockUntil(h, async () => { text = (await h.card(id))?.text ?? ""; return !!text && ok(text); }, most);
+  return text;
 }
 
 /** Waits in real time until the message's card holds a tool step from the engine. */

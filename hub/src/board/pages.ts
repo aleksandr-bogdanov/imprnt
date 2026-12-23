@@ -1,6 +1,6 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { atLeast } from "../log.ts";
-import { afterChoices, DETAILS, SETTINGS, WHILE_WORKING, type Level, type Settings } from "../settings/settings.ts";
+import { AFTER_ANSWER, DETAILS, SETTINGS, type Level, type Settings } from "../settings/settings.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
@@ -388,15 +388,14 @@ export function notFoundPage(page: Page, path?: string): string {
 
 /** One of the household's people, as the store lists them, with what is set for them there (IH26 X26). */
 /** One chat as its Board page shows it: its own progress choices (PC20) and Stop for its running turn (PC30). */
-export interface ChatView { id: number; name: string; while_working: string | null; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; before?: string; after?: string; downloads?: Download[];
+export interface ChatView { id: number; name: string; after_answer: string | null; detail: string | null; running: boolean; notice?: Line; before?: string; after?: string; downloads?: Download[];
   /** The presses beside its name after Stop: Resume, Reopen or Restart, as its state offers them. */ head?: string }
 
 /** What each choice of a chat's own does, in the words of the choices its select shows. */
 
-/** Each choice's name as a person reads it (PC10 PC12 PC17). */
+/** Each choice's name as a person reads it (PC12 PC17). */
 export const CHOICE_NAMES: Record<string, LineKey> = {
-  card: "choiceCard", reaction: "choiceReaction", line: "choiceLine", remove: "choiceRemove",
-  off: "choiceOff", actions: "choiceActions", full: "choiceFull", trail: "choiceTrail", everything: "choiceEverything",
+  actions: "choiceActions", full: "choiceFull", trail: "choiceTrail", remove: "choiceRemove", line: "choiceLine",
 };
 
 /** The notices of a press on a chat's page that say it did not happen: they stay until the page is read again. */
@@ -406,17 +405,17 @@ export const saysLine = (notice: string, key: LineKey) => new RegExp(`^${line(ke
 
 /**
  * A chat's page: beside its name its state, Stop while a turn runs (PC30) and Restart (BD59); then what needs a person,
- * an index of its cards, its history on the left and, on the right, its setup, its Agent card, its own choice for While it works, After the answer and Detail, or
+ * an index of its cards, its history on the left and, on the right, its setup, its Agent card, its own choice for While working and After the reply, or
  * the default (PC20), its setup forms, its tools, slowest answers and downloads. The parts come from chats.ts, marked
  * where each goes.
  */
 export function chatPage(page: Page, c: ChatView, s: Settings): string {
   if (c.notice !== undefined) toast(page, esc(c.notice), CHAT_REFUSALS.some((k) => saysLine(c.notice!, k)));
   // Each follows the household's default until the chat picks its own, shown in grey while it does (PC20 BD75).
-  const select = (key: "whileWorking" | "afterAnswer" | "detail", column: "while_working" | "after_answer" | "detail", choices: readonly string[]) =>
+  const select = (key: "detail" | "afterAnswer", column: "detail" | "after_answer", choices: readonly string[]) =>
     field(key, t(page, SETTINGS[key].label), followSelect(page, key, key, c[column] ?? null, !c[column], "", t(page, CHOICE_NAMES[String(s[key])]!), choices.map((v) => [v, t(page, CHOICE_NAMES[v]!)] as const)));
   const form = card(`<h2>${t(page, "chatProgressHeading")}</h2><p class="hint">${t(page, "chatProgressAbout")}</p><form method="post" action="/chats/${c.id}/progress#progress">` +
-    select("whileWorking", "while_working", WHILE_WORKING) + select("afterAnswer", "after_answer", afterChoices(c.after_answer, s.afterAnswer)) + select("detail", "detail", DETAILS) +
+    select("detail", "detail", DETAILS) + select("afterAnswer", "after_answer", AFTER_ANSWER) +
     `<div class="row"><button type="submit" class="pri">${t(page, "settingsSave")}</button></div></form>`, "chat-progress", "progress");
   // Stop and Restart are emergency buttons: one press each, beside the state, Restart set apart from Stop (BD59). Stop
   // shows exactly while a turn runs; with none, nothing is said, as the state beside it already says so.

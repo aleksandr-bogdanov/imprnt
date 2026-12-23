@@ -296,26 +296,24 @@ import SwiftUI
     }
   }
 
-  /// Progress in chat on Household settings and in a chat's side panel: closed, and with its preview open.
+  /// Progress in chat on Household settings and in a chat's side panel: as each first opens, then with its preview at a moment.
   private static func progressShots(own: Int) -> [Shot] {
     let app = AppModel.shared
-    let steps = ProgressScene.Choices(detail: "trail"), emoji = ProgressScene.Choices(whileWorking: "reaction", afterAnswer: "trail")
+    let steps = ProgressScene.Choices(detail: "trail", afterAnswer: "trail")
     var shots: [Shot] = []
     func window(_ moment: ProgressScene.Moment?) -> AnyView { AnyView(MainWindow().environment(app).environment(\.progressMoment, moment)) }
     func page(_ name: String, _ choices: ProgressScene.Choices, at moment: ProgressScene.Moment? = nil, on platform: ProgressScene.Platform = .discord) {
       shots.append(Shot(name: "progress-" + name, place: .hubSettings, view: window(moment), height: 1000,
-                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, "progress.platform": platform.rawValue], setting: "whileWorking", progress: choices))
+                        defaults: ["hubSettings.advanced": false, "hubSettings.fine": false, "progress.platform": platform.rawValue, "progress.preview.household": true], setting: "detail", progress: choices))
     }
     func panel(_ name: String, chat: Int, _ choices: ProgressScene.Choices? = nil, at moment: ProgressScene.Moment? = nil) {
-      shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: window(moment), height: 1000, progress: choices))
+      shots.append(Shot(name: "progress-panel-" + name, place: .chats, chat: chat, tab: "settings", view: window(moment), height: 1000, defaults: ["progress.preview.chat": false], progress: choices))
     }
-    page("closed", .init())
+    page("opens", .init())
     page("working", steps, at: .third)
-    page("after", steps, at: .after)
-    page("emoji-working", emoji, at: .third, on: .telegram)
-    page("emoji-after", emoji, at: .after, on: .telegram)
+    page("after", steps, at: .after, on: .telegram)
     // A chat that follows the household, then one with choices of its own.
-    panel("closed", chat: 5)
+    panel("opens", chat: 5)
     panel("own", chat: own, steps, at: .after)
     let found = NavigationStack { HubSettingsScreen(query: "progress") }.environment(app)
     shots.append(Shot(name: "progress-search", view: AnyView(found)))

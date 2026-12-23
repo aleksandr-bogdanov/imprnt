@@ -82,9 +82,9 @@ async function step(deps: InstallDeps, sql: SQL): Promise<boolean> {
 
 /** The install's two questions about progress in chat, each with an example of every choice, and the word that picks it. */
 const PROGRESS = [
-  { key: "whileWorking", about: ["installWorkingHeader", "installWorkingCard", "installWorkingHourglass"], ask: "installWorkingAsk", words: { card: "card", hourglass: "reaction" } },
+  { key: "detail", about: ["installWorkingHeader", "installWorkingStep", "installWorkingDetails", "installWorkingSteps"], ask: "installWorkingAsk", words: { step: "actions", details: "full", steps: "trail" } },
   { key: "afterAnswer", about: ["installAfterHeader", "installAfterNothing", "installAfterLine", "installAfterSteps"], ask: "installAfterAsk", words: { nothing: "remove", line: "line", steps: "trail" } },
-] as const satisfies { key: "whileWorking" | "afterAnswer"; about: LineKey[]; ask: LineKey; words: Record<string, string> }[];
+] as const satisfies { key: "detail" | "afterAnswer"; about: LineKey[]; ask: LineKey; words: Record<string, string> }[];
 
 /** One of them, asked until its answer is a choice; Enter keeps what is set. True when it changed the setting, null when the install stops here. */
 async function progressChoice(deps: InstallDeps, sql: SQL, q: (typeof PROGRESS)[number]): Promise<boolean | null> {

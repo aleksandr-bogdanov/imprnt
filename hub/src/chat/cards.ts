@@ -5,7 +5,7 @@ import type { Clock } from "../clock.ts";
 import type { TurnEvent } from "../engines/driver.ts";
 import { presetFor } from "../engines/presets.ts";
 import type { Log } from "../log.ts";
-import { allowed, readSettings, type AfterAnswer, type Detail, type Settings, type WhileWorking } from "../settings/settings.ts";
+import { allowed, readSettings, type AfterAnswer, type Detail, type Settings } from "../settings/settings.ts";
 import { settleWarnings, warningKey, type Finding, type Said } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { mediaWait } from "../voice/words.ts";
@@ -25,7 +25,7 @@ import { readerSubject } from "../voice/images.ts";
 export interface CardEvent { kind: "tool" | "text"; name?: string; input?: Record<string, unknown> }
 
 export interface CardRow {
-  message: number; chat: number; started_at: Date | null; events: CardEvent[]; reported: string[]; last_step_at: Date | null;
+  message: number; chat: number; started_at: Date | null; events: CardEvent[]; last_step_at: Date | null;
   reason: Said | null; reason_limit: string | null; spoke: string[]; stop_asked: boolean;
   platform_id: string | null; shown: string | null; shown_state: string | null; edited_at: Date | null; tries: number; next_try_at: Date | null;
   removed: boolean; hourglass: string | null; settled: boolean; stop_cause: string | null; commands?: Record<string, string>;
@@ -58,11 +58,6 @@ export async function cardEvent(sql: SQL, message: number, e: TurnEvent, at: Dat
   const command = e.kind === "tool" && e.name !== "update_plan" ? e.id ?? `hub:${at.toISOString()}:${Math.random().toString(36).slice(2, 8)}` : null;
   await sql`update cards set events = events || ${JSON.stringify(cleaned([kept]))}::text::jsonb, last_step_at = ${at},
             commands = case when ${command}::text is null then commands else commands || jsonb_build_object(${command}::text, ${at.toISOString()}::text) end where message = ${message}`;
-}
-
-/** One event as the engine reported it, kept whole beside the steps for Everything (PC17): as its text, its order of fields kept. */
-export async function cardReported(sql: SQL, message: number, event: Record<string, unknown>): Promise<void> {
-  await sql`update cards set reported = reported || ${JSON.stringify([JSON.stringify(cleaned(event))])}::text::jsonb where message = ${message}`;
 }
 
 /** The messages whose card asked to stop their turn: the turn's machine ends each one's engine (PC30). */
@@ -138,7 +133,7 @@ const DETAIL_FIELDS = ["command", "file_path", "filePath", "notebook_path", "pat
 /** Links and anything shaped like a token removed, on one line, as a step's detail shows it (PC18). */
 export const clean = (text: string): string => redact(text).replace(/\s+/g, " ").trim();
 
-/** The detail of a step, cleaned (PC18); a long one is cut on Full and Trail, which may shorten, never on Everything. */
+/** The detail of a step, cleaned (PC18); a long one is cut. */
 export function detailOf(e: CardEvent, most = 300): string | null {
   if (e.kind !== "tool" || !e.input) return null;
   let raw: string | undefined;
@@ -148,14 +143,10 @@ export function detailOf(e: CardEvent, most = 300): string | null {
   return c ? (c.length > most ? `${c.slice(0, most - 3)}...` : c) : null;
 }
 
-/** One event as the engine reported it, one line (PC17 Everything): nothing merged or shortened, links and tokens removed. */
-const eventLine = (reported: string): string => JSON.stringify(cleaned(JSON.parse(reported)));
-
-export interface Choices { whileWorking: WhileWorking; afterAnswer: AfterAnswer; detail: Detail }
+export interface Choices { afterAnswer: AfterAnswer; detail: Detail }
 
 /** A chat's choices: its own where it has one, else the global default (PC20), read at every edit (PC21). */
-export const choicesOf = (chat: { while_working: string | null; after_answer: string | null; detail: string | null }, s: Settings): Choices => ({
-  whileWorking: (chat.while_working as WhileWorking | null) ?? s.whileWorking,
+export const choicesOf = (chat: { after_answer: string | null; detail: string | null }, s: Settings): Choices => ({
   afterAnswer: (chat.after_answer as AfterAnswer | null) ?? s.afterAnswer,
   detail: (chat.detail as Detail | null) ?? s.detail,
 });
@@ -177,9 +168,8 @@ function fitted(lines: string[], room: number): string[] {
 }
 
 /** The card's body under its first line, by the detail level (PC17 PC18 PC19). */
-function body(card: Pick<CardRow, "events" | "reported">, detail: Detail, room: number, done: boolean): string[] {
+function body(card: Pick<CardRow, "events">, detail: Detail, room: number, done: boolean): string[] {
   const steps = card.events;
-  if (detail === "off") return [];
   if (detail === "actions" || detail === "full") {
     // Once done, the last step is the last real action: the reply itself is the answer, already there.
     const last = done ? steps.filter((e) => e.kind === "tool").at(-1) ?? steps.at(-1) : steps.at(-1);
@@ -189,10 +179,7 @@ function body(card: Pick<CardRow, "events" | "reported">, detail: Detail, room: 
     if (d) out.push(line("cardDetail", { detail: d }));
     return fitted(out, room);
   }
-  if (detail === "trail") {
-    return fitted(steps.map((e) => { const d = detailOf(e, 200); return d ? line("cardTrailStepWith", { step: stepLine(e), detail: d }) : line("cardTrailStep", { step: stepLine(e) }); }), room);
-  }
-  return fitted(card.reported.map((e) => line("cardTrailStep", { step: eventLine(e) })), room);
+  return fitted(steps.map((e) => { const d = detailOf(e, 200); return d ? line("cardTrailStepWith", { step: stepLine(e), detail: d }) : line("cardTrailStep", { step: stepLine(e) }); }), room);
 }
 
 /** Where a message stands, for its card. */
@@ -221,15 +208,13 @@ function phaseOf(f: Facts, tellAfter: number): Phase {
 }
 
 /**
- * What the card says now: null when it shows nothing (Reaction only, with no wait to explain, PC10 PC27). The card
- * says done only once the platform took every part of the answer (PC08); a stopped turn and an undelivered answer show
+ * What the card says now: null while the message waits with nothing to explain. The card says done only once the platform took every part of the answer (PC08); a stopped turn and an undelivered answer show
  * the whole card with a bold lead whatever the choice (PC16).
  */
 export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: number): View | null {
   const { card } = f;
   const phase = phaseOf(f, s.triesBeforeTelling);
   const since = (at: Date | null) => duration(now.getTime() - new Date(at ?? f.message.received_at).getTime());
-  const reaction = c.whileWorking === "reaction";
   const reason = card.reason ? said(card.reason) : null;
   const heading = (text: string) => text.length <= room - 80 ? text : `${text.slice(0, Math.max(0, room - 83)).replace(/[\uD800-\uDBFF]$/, "")}...`;
   const withReason = (first: string) => heading(reason ? line("cardThen", { first, then: reason }) : first);
@@ -238,7 +223,7 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const stop: Button[] = [{ id: `stop:${card.message}`, label: line("buttonStop"), kind: "no" }];
   if (phase === "withdrawn") return { lead: line("leadWithdrawn"), text: line("cardWithdrawn"), buttons: [], state: phase, final: true };
   if (phase === "waiting") {
-    if (!reason && (reaction || !card.platform_id)) return null;
+    if (!reason && !card.platform_id) return null;
     // While the message waits for a machine that is out of touch, the person who sent it can withdraw it (MS32).
     const buttons: Button[] = card.reason_limit === "machine" && !f.message.acked_at ? [{ id: `withdraw:${card.message}`, label: line("buttonWithdrawMessage"), kind: "no" }] : [];
     // While its media comes, the card's line is that wait with its time (VN21).
@@ -248,10 +233,8 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const ended = phase === "done" ? f.posts.deliveredAt : null;
   const time = since(card.started_at) ;
   if (phase === "working" || phase === "answered") {
-    // Reaction only shows no card while it works: a card already there goes at its next update (PC10 PC21).
-    if (reaction && !reason) return null;
     const last = steps.at(-1);
-    let first = c.detail === "off" || !last || c.detail === "trail" || c.detail === "everything" ? line("cardWorking", { time }) : line("cardStep", { step: stepLine(last), time });
+    let first = !last || c.detail === "trail" ? line("cardWorking", { time }) : line("cardStep", { step: stepLine(last), time });
     const quiet = now.getTime() - new Date(card.last_step_at ?? card.started_at ?? f.message.received_at).getTime();
     if (quiet >= s.idleTime * 60_000) first = line("cardThen", { first, then: line("cardIdle", { ago: duration(quiet) }) });
     // The whole first line, its wait reason included, comes off the room before the steps are fitted (PC19).
@@ -266,7 +249,6 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   }
   if (phase === "undelivered") return { lead: line("leadNotDelivered"), text: whole(line("cardNotDelivered", { time })), buttons: [], state: phase, final: false };
   if (phase === "failed") {
-    if (reaction && !card.platform_id) return null;
     return { text: whole(line("cardEnded", { time })), buttons: [], state: phase, final: true };
   }
   // Done: the time runs to the moment the platform took the last part (PC08 PC13).
@@ -274,8 +256,8 @@ export function viewOf(f: Facts, c: Choices, s: Settings, now: Date, room: numbe
   const doneLine = tools === 0 ? line("cardDone", { time: doneTime }) : tools === 1 ? line("cardDoneOneCall", { time: doneTime }) : line("cardDoneCalls", { time: doneTime, count: tools });
   // An answer with no real step is the empty-answer line: the card ends with it under done.
   const empty = steps.length === 0 && !f.message.answer ? [line("cardEmptyAnswer")] : [];
-  // What stays has its own level, whatever showed while it worked, an hourglass included (PC12).
-  const left = c.afterAnswer === "line" || c.afterAnswer === "remove" ? doneLine : whole(doneLine, c.afterAnswer);
+  // What stays has its own level, whatever showed while it worked, (PC12).
+  const left = c.afterAnswer === "trail" ? whole(doneLine, "trail") : doneLine;
   return { text: [left, ...empty].join("\n"), buttons: [], state: "done", final: true };
 }
 
@@ -359,14 +341,14 @@ export async function reasonFor(sql: SQL, m: { id: number; chat: number; acked_a
 /**
  * Keeps one chat's cards up: each open message's wait reason, spoken once per limit (MS14 MS16); each card rendered
  * from the store with the choices as they are now and posted or edited as needed, a routine change at most once per
- * Edit pace and a change of state at once (PC05); Reaction only's ⏳ (PC11); and Remove's deletion once the done
- * line has landed (PC12).
+ * Edit pace and a change of state at once (PC05); a ⏳ an older Hub posted, cleared; and Remove's deletion once the
+ * done line has landed (PC12).
  */
 export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   const { sql, clock } = deps;
   const read = readSettings(deps.settingsFile);
   const s = read.settings;
-  const chat = (await sql`select * from chats where id = ${chatId}` as (ChatRow & { while_working: string | null; after_answer: string | null; detail: string | null })[])[0];
+  const chat = (await sql`select * from chats where id = ${chatId}` as (ChatRow & { after_answer: string | null; detail: string | null })[])[0];
   const app = chat && deps.apps[chat.platform];
   // Where the bot lacks a right, nothing is posted there, a card neither (IH15).
   if (!chat || !app || !chat.place || chat.gone_at || (await blocked(sql, chat.platform, chat.place))) return;
@@ -422,7 +404,7 @@ export async function keepCards(deps: CardDeps, chatId: number): Promise<void> {
   }
 }
 
-async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_working: string | null; after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date): Promise<void> {
+async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { after_answer: string | null; detail: string | null }, m: { id: number; platform_id: string; outcome: string | null; answer: string | null; delivered_at: Date | null; received_at: Date; acked_at: Date | null }, card: CardRow, s: Settings, now: Date): Promise<void> {
   const { sql } = deps;
   if (card.next_try_at && new Date(card.next_try_at) > now) return;
   const posts = await sql`select count(*)::int as n, count(*) filter (where delivered_at is null)::int as open, max(delivered_at) as last,
@@ -449,27 +431,15 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_wo
     await done(r);
   }, post)).ok;
   const took = (done: Done): Posted => typeof done === "object" ? done : (done === "done" ? { ok: true, id: "" } : { ok: false, cause: line("sendRefused"), unsure: false });
-  // Reaction only: ⏳ on the person's message on Discord, a message that is just ⏳ on Telegram, while the turn runs
-  // (PC11). It goes once the answer has landed or the turn ended, or once the chat is set back to the card (PC21).
-  const working = card.started_at !== null && m.outcome === null && !facts.posts.delivered;
-  const glass = c.whileWorking === "reaction" && working;
   // Editing or removing what the Hub already posted, its ⏳ and its card, is the Its own messages permission (X08):
   // off, what is there stays as it is, and self-repair warns of a ⏳ left after the answer (SR07).
   const keep = allowed(deps.settingsFile, "ownMessages");
-  const reactionBlocked = app.platform === "discord" && (await sql`select 1 from warnings where kind = 'bot-feature-rights'
-    and key like ${`%:discord:%:${chat.place}:reactions`}`).length > 0;
-  if (glass && !card.hourglass && !reactionBlocked) {
-    const telegram = app.platform === "telegram";
-    const ok = await sent(async () => (telegram ? await app.post(chat.place, line("cardHourglass")) : took(await app.react(chat.place, m.platform_id, line("cardHourglass"), true))), async (r) => {
-      card.hourglass = telegram ? r.id : "reaction";
-      await sql`update cards set hourglass = ${card.hourglass} where message = ${m.id}`;
-    }, telegram);
-    if (!ok) return;
-  } else if (!glass && card.hourglass && keep) {
+  if (card.hourglass && keep) {
+    // On Discord a reaction on the person's message, on Telegram a message of its own.
     // A ⏳ the platform refuses for good to take away, such as Telegram's message after 48 hours, is given up; one that
     // failed for now is tried again at the card's next try. Neither holds up the card itself (PC12 PC16).
     await sent(async () => {
-      const gone = card.hourglass === "reaction" ? await app.react(chat.place, m.platform_id, line("cardHourglass"), false) : await app.remove(chat.place, card.hourglass!);
+      const gone = card.hourglass === "reaction" ? await app.unreact(chat.place, m.platform_id, line("cardHourglass")) : await app.remove(chat.place, card.hourglass!);
       return took(gone === "refused" ? "done" : gone);
     }, async () => {
       card.hourglass = null;
@@ -499,10 +469,10 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_wo
       Object.assign(card, { platform_id: r.id, shown: want, shown_state: view.state });
     };
     if (!card.platform_id) {
-      // Steps posted anew under the reply, as after an hourglass, come without a sound: the reply has just made one.
-      const steps = view.state === "done" && c.afterAnswer !== "line" && c.afterAnswer !== "remove";
+      // Steps first posted under the reply, as when a refused card held them back, come without a sound: the reply has just made one.
+      const steps = view.state === "done" && c.afterAnswer === "trail";
       if (!(await sent(() => app.post(chat.place, view.text, steps ? { ...shape, silent: true } : shape), shown, true))) return;
-    } else if (card.platform_id && !card.removed && want !== card.shown && keep) {
+    } else if (!card.removed && want !== card.shown && keep) {
       const routine = card.shown_state === view.state;
       if (routine && card.edited_at && now.getTime() - new Date(card.edited_at).getTime() < s.editPace * 1000) return;
       if (!(await sent(() => app.edit(chat.place, card.platform_id!, view.text, shape), shown))) return;
@@ -510,15 +480,8 @@ async function keepCard(deps: CardDeps, app: ChatApp, chat: ChatRow & { while_wo
     if (remove && keep && card.platform_id && !card.removed && card.shown === want) {
       if (!(await sent(async () => took(await app.remove(chat.place, card.platform_id!)), async () => { card.removed = true; await sql`update cards set removed = true where message = ${m.id}`; }))) return;
     }
-  } else if (card.platform_id && !card.removed && keep) {
-    // Reaction only chosen while the card shows: the card goes, and comes back as a new one if the card is chosen again (PC21).
-    if (!(await sent(async () => took(await app.remove(chat.place, card.platform_id!)), async () => {
-      card.platform_id = null;
-      await sql`update cards set platform_id = null, shown = null, shown_state = null where message = ${m.id}`;
-    }))) return;
   }
-  // Settled only once nothing is left to do to it: a card still to remove, or still showing after Reaction only was
-  // chosen, is not.
+  // Settled only once nothing is left to do to it: a card still to remove is not.
   const gone = card.platform_id === null || card.removed;
   const final = view ? view.final && (gone || (card.shown === want && !remove)) : (m.outcome !== null || facts.posts.delivered) && gone;
   if (final && !card.hourglass) await sql`update cards set settled = true where message = ${m.id}`;

@@ -313,7 +313,6 @@ export const MAC_LINES = {
   macProgressPlay: board("Play"),
   macProgressPause: board("Pause"),
   macProgressNothing: board("Nothing stays in the chat."),
-  macProgressEmoji: board("Hourglass emoji"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.
   macColProgram: board("App"),

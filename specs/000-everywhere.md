@@ -84,7 +84,7 @@ Words on this page:
 |---|---|---|
 | Restart the Hub's programs | Start, stop or remove its own programs on a machine when they are in the wrong state | on |
 | Stop replies that hang | Restart a stuck chat, reply or voice note. The Hub never sends a message again once it knows the message landed. A post whose landing is unknown may show twice, and the chat line says so | on |
-| Tidy status messages | Edit or remove its own status lines and reactions, to keep them current | on |
+| Tidy status messages | Edit or remove its own status lines, to keep them current | on |
 | Download failed files again | Fetch a voice note again when the first fetch failed | on |
 | Replace missing parts | Run its own install step again for Grafana, or create a vault copy, zone copy or database that is missing. It never replaces one that exists ([`SR08`](215-self-repair.md)) | on |
 | Retry failed backups | Run a failed backup again | on |

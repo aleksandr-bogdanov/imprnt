@@ -48,7 +48,7 @@
             "id": "slots:pi",
             "title": "pi",
             "apply": true,
-            "version": "9e72c5a752bd6705",
+            "version": "3be554f960630251",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -163,7 +163,7 @@
                   "pi"
                 ],
                 "version": [
-                  "9e72c5a752bd6705"
+                  "3be554f960630251"
                 ]
               },
               "style": "default"
@@ -215,7 +215,7 @@
             "id": "slots:mac",
             "title": "mac",
             "apply": true,
-            "version": "9e72c5a752bd6705",
+            "version": "3be554f960630251",
             "inputs": [
               {
                 "id": "maxWorking",
@@ -330,7 +330,7 @@
                   "mac"
                 ],
                 "version": [
-                  "9e72c5a752bd6705"
+                  "3be554f960630251"
                 ]
               },
               "style": "default"
@@ -403,7 +403,7 @@
                 "studio"
               ],
               "request": [
-                "9637ac37-9314-49c4-9a26-9906ba276475"
+                "f40424fd-16c3-48b7-8f01-921eb1ada612"
               ]
             },
             "style": "default"
@@ -419,7 +419,7 @@
               "studio"
             ],
             "request": [
-              "9637ac37-9314-49c4-9a26-9906ba276475"
+              "f40424fd-16c3-48b7-8f01-921eb1ada612"
             ]
           },
           "style": "quiet",

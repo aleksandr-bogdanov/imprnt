@@ -85,8 +85,8 @@ export class Telegram implements ChatApp {
     }
   }
 
-  /** Reaction only on Telegram is a message of its own (PC11), so the bot puts no reaction here. */
-  async react(): Promise<Done> { return "refused"; }
+  /** The bot puts no reaction here. */
+  async unreact(): Promise<Done> { return "refused"; }
 
   /** answerCallbackQuery: with a text, a notification only the person who pressed sees (Bot API: answerCallbackQuery). */
   async answerPress(press: Press, note?: string): Promise<void> {

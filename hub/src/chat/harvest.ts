@@ -118,6 +118,15 @@ export async function unharvested(sql: SQL, chat: { id: number; harvested_to: nu
   return (await talkOf(sql, chat, Number.MAX_SAFE_INTEGER, 1)).length > 0;
 }
 
+/** The last message of a chat's talk before the first one still waiting for its answer, or its last one when none waits (CH43). */
+export const answeredTo = async (sql: SQL, chat: number): Promise<number> =>
+  Number((await sql`select coalesce((select min(id) - 1 from messages where chat = ${chat} and (kind in ('person', 'brief') or kind = any(${sql.array(REPORTS, "text")})) and answer is null and outcome is null),
+                                    (select max(id) from messages where chat = ${chat}), 0) as n` as { n: string }[])[0]!.n);
+
+/** Whether a harvest now would read anything: talk still being answered is due, and is the next harvest's to read (HV01). */
+export const harvestable = async (sql: SQL, chat: { id: number; harvested_to: number | string | null }): Promise<boolean> =>
+  (await talkOf(sql, chat, await answeredTo(sql, chat.id), 1)).length > 0;
+
 /**
  * The size of a chat's conversation in tokens: the context its engine reported for the chat's last turn, else, when the
  * engine reported none, the conversation's stored text since it last started fresh.

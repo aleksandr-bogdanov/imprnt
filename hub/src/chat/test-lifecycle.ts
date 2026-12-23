@@ -12,7 +12,7 @@ import { CATEGORY } from "./discord.ts";
 import { onlyBotWrites } from "./people.ts";
 import type { ChatRow, HarvestFailure } from "./posts.ts";
 import { openApps, type TaskKind } from "./runtime.ts";
-import { chatHome, type ChatHome } from "./test-chats.ts";
+import { chatHome, clockUntil, type ChatHome } from "./test-chats.ts";
 import type { Harvested, Harvester, Talk } from "./harvest.ts";
 import type { Setup } from "./setup.ts";
 import type { Preset } from "../engines/presets.ts";
@@ -78,15 +78,7 @@ export async function tool(ctx: McpContext, name: string, args: Record<string, u
 }
 
 /** Moves the clock a second at a time until `ok` holds. */
-export async function until(h: ChatHome, ok: () => Promise<boolean> | boolean, most = 60, but: TaskKind[] = ["turn"]): Promise<boolean> {
-  for (let i = 0; i < most; i++) {
-    if (await ok()) return true;
-    // A turn may wait on its engine: the clock moves on without waiting for it, as a person's time does.
-    await h.run(1, but);
-    await Bun.sleep(10);
-  }
-  return await ok();
-}
+export const until = (h: ChatHome, ok: () => Promise<boolean> | boolean, most = 60, but: TaskKind[] = ["turn"]): Promise<boolean> => clockUntil(h, ok, most, but);
 
 /** A question's message as Discord shows it now. */
 export function questionPost(h: ChatHome, platformId: string): { id: string; text: string; buttons: { label: string; id: string }[] } {

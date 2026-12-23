@@ -2593,9 +2593,11 @@
   },
   "PC10": {
     "page": "202-progress.md",
-    "heading": "What can a person choose?",
-    "unit": "H4",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "PC11": {
     "page": "202-progress.md",
@@ -2705,9 +2707,11 @@
   },
   "PC27": {
     "page": "202-progress.md",
-    "heading": "What can a person choose?",
-    "unit": "H4",
-    "test": "auto"
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
   },
   "PC28": {
     "page": "202-progress.md",

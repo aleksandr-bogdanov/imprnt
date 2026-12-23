@@ -8,7 +8,7 @@ import SwiftUI
 // value, and opens the fold that holds a match; Open Quickly opens the fold of the row it picks, and turns on the switches
 // that row needs. Each setting applies as it is changed, its group
 // saved with its tab and the settings version (P3); the tabs share that version, so a save on one reads the other again.
-// Progress in chat shows its three settings as its two questions (ProgressRows), the rest of its rows as any section.
+// Progress in chat shows its two settings as its two questions (ProgressRows), the rest of its rows as any section.
 // The Charts section carries Grafana's warnings from Status, with their presses, Install among them while Docker is
 // missing: Status is their home, read again here, never opened (BD65).
 
@@ -101,7 +101,7 @@ private struct SettingsForm: View {
     var questions: [ProgressPart] = []
 
     func holds(_ key: String) -> Bool {
-      (rows + folded).contains { $0.id == key } || questions.contains { $0.settings.contains { $0.rawValue == key } }
+      (rows + folded).contains { $0.id == key } || questions.contains { $0.setting.rawValue == key }
     }
   }
 

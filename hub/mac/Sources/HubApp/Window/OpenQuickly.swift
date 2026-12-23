@@ -77,9 +77,9 @@ struct OpenQuickly: View {
     }
     let settings: [Target] = query.isEmpty ? [] : Place.settingsTabs.flatMap { path -> [Target] in
       guard case .settings(let v)? = app.page(path).view else { return [] }
-      return v.groups.flatMap { g in g.inputs.filter { g.asks($0) && $0.name != ProgressScene.Setting.detail.rawValue }.map { i in
-        // The settings of Progress in chat go by the names of its two rows, the level of detail being one of them.
-        Target(id: "setting:" + (i.key ?? i.name), title: ProgressPart.allCases.first { $0.settings.contains { $0.rawValue == i.name } }?.title ?? i.label, detail: g.title, symbol: Place.hubSettings.symbol, place: .hubSettings, setting: i.key ?? i.name)
+      return v.groups.flatMap { g in g.inputs.filter { g.asks($0) }.map { i in
+        // The settings of Progress in chat go by the names of its two rows.
+        Target(id: "setting:" + (i.key ?? i.name), title: ProgressPart.allCases.first { $0.setting.rawValue == i.name }?.title ?? i.label, detail: g.title, symbol: Place.hubSettings.symbol, place: .hubSettings, setting: i.key ?? i.name)
       } }
     }
     let words = query.split(separator: " ").map(String.init)

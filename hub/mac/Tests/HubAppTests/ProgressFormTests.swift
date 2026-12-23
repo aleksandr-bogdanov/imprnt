@@ -62,16 +62,16 @@ private final class ChatsBoard: Transport, @unchecked Sendable {
       guard case .settings(let view)? = model.view else { throw CancellationError() }
       return ProgressForm(app: app, model: model, form: try XCTUnwrap(view.groups.first { $0.id == "settings:chats:card" }))
     }
-    let picked = ProgressScene.Choices(whileWorking: "reaction", detail: "trail", afterAnswer: "trail")
+    let picked = ProgressScene.Choices(detail: "full", afterAnswer: "trail")
     try form().pick(.working, "trail")
     while model.pressing.isEmpty { try await Task.sleep(for: .milliseconds(5)) }
     XCTAssertFalse(try form().locked)
     try form().pick(.after, "trail")
-    try form().pick(.working, "reaction")
+    try form().pick(.working, "full")
     XCTAssertEqual(try form().choices, picked)
     for _ in 0..<300 where board.posted.count < 3 || !model.drafts.forms.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
-    XCTAssertEqual(board.posted.map { [$0["whileWorking"], $0["detail"], $0["afterAnswer"]].map { $0?.first ?? "" } },
-                   [["card", "trail", "line"], ["card", "trail", "trail"], ["reaction", "trail", "trail"]])
+    XCTAssertEqual(board.posted.map { [$0["detail"], $0["afterAnswer"]].map { $0?.first ?? "" } },
+                   [["trail", "line"], ["trail", "trail"], ["full", "trail"]])
     XCTAssertTrue(model.drafts.forms.isEmpty)
     XCTAssertEqual(try form().choices, picked)
   }

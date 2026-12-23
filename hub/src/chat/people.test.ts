@@ -50,16 +50,17 @@ function household(): { t: TestHome; discord: FakeDiscord; telegram: FakeTelegra
 
 test("[IH38] the install asks what a chat shows while the AI works and after the reply once the chat apps are there and before the first person; Enter keeps what is set, a word sets it, any other answer is asked again", async () => {
   const { t, telegram } = household();
-  const choices = () => { const s = readSettings(t.home.settings).settings; return [s.whileWorking, s.afterAnswer]; };
+  const choices = () => { const s = readSettings(t.home.settings).settings; return [s.detail, s.afterAnswer]; };
   // Stopped before the first person, so the next run asks again.
   const kept = await t.install(["main", "", "telegram", telegram.token, "", ""]);
-  const asks = [line("installWorkingAsk", { now: "card" }), line("installAfterAsk", { now: "line" }), line("installFirstPerson")];
+  const asks = [line("installWorkingAsk", { now: "step" }), line("installAfterAsk", { now: "line" }), line("installFirstPerson")];
   expect(kept.said.filter((l) => (asks as string[]).includes(l))).toEqual(asks);
+  expect(kept.said).toContain(line("installWorkingDetails"));
   expect(kept.said).toContain(line("installAfterSteps"));
-  expect(choices()).toEqual(["card", "line"]);
-  const set = await t.install(["main", "", "hourglass", "all", "Steps", "telegram 502", "", "n"]);
+  expect(choices()).toEqual(["actions", "line"]);
+  const set = await t.install(["main", "", "details", "all", "Steps", "telegram 502", "", "n"]);
   expect(set.said.filter((l) => l === line("installAfterAsk", { now: "line" }))).toHaveLength(2);
-  expect(choices()).toEqual(["reaction", "trail"]);
+  expect(choices()).toEqual(["full", "trail"]);
   // With people there, it asks nothing.
   expect((await t.install(["main", ""])).said).not.toContain(line("installWorkingHeader"));
 }, 300_000);
