@@ -1825,8 +1825,8 @@
             "default": "12",
             "advanced": true,
             "kind": "number",
-            "unit": "seats",
-            "unitOne": "seat",
+            "unit": "members",
+            "unitOne": "member",
             "min": 1,
             "max": 100
           }
