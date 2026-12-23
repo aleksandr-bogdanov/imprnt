@@ -20,19 +20,25 @@ export interface RunDeps extends ReadDeps { apps: Partial<Record<Platform, ChatA
 
 /** How long a held reader waits before it is asked for again. */
 const HELD_MS = 60_000;
+/** How often what Status warns of is brought up to date. */
+const WARN_MS = 60_000;
 /** The most mails read before their lines are listed, so a long queue does not hold up the first ones' filing. */
 const TOGETHER = 20;
 
 export class MailRuns {
   /** Until when a person's reading waits, for a plan, a login or a full machine. */
   private readonly held = new Map<number, { until: number; why: Said | null }>();
+  private warnedAt = -Infinity;
   constructor(private readonly d: RunDeps) {}
 
   /** Answers what the chats ask, and starts a round for each person with a mailbox, none twice at once. */
   async tick(once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
     await answerAsked(this.d, once);
-    // What Status warns of changes with every answer and every move, so it is brought up to date each time.
-    await mailWarnings(this.d, (person) => this.held.get(person)?.why ?? null);
+    const now = this.d.clock.now().getTime();
+    if (now - this.warnedAt >= WARN_MS) {
+      this.warnedAt = now;
+      await mailWarnings(this.d, (person) => this.held.get(person)?.why ?? null);
+    }
     once("mail-posts", () => redraw(this.d, this.d.apps));
     for (const person of new Set((await mailboxes(this.d.sql)).filter((b) => b.state === "on").map((b) => b.person))) once(`mail:${person}`, () => this.round(person));
   }
@@ -53,7 +59,7 @@ export class MailRuns {
         const refused = e.trouble === "refused", now = d.clock.now(), why = e.message;
         await d.sql.begin(async (tx) => {
           const [was] = await tx`select refused from mailboxes where id = ${box.id} for update` as { refused: boolean }[];
-          await tx`update mailboxes set away_since = coalesce(away_since, ${now}), away_why = ${why}, refused = ${refused}, tried_at = ${now} where id = ${box.id}`;
+          await tx`update mailboxes set away_since = coalesce(away_since, ${now}), away_why = ${why}, refused = refused or ${refused}, tried_at = ${now} where id = ${box.id}`;
           // Told once, until its host takes a password again (ML45).
           if (refused && was && !was.refused) await toGeneral(tx, d.apps, box.person, "mailRefusedLine", { host: box.host, mailbox: boxName(box) }, now);
         });
@@ -65,17 +71,19 @@ export class MailRuns {
         worked = false;
         const every = readSettings(d.home.settings).settings.mailLook * 60_000;
         for (const { id } of await mailboxes(d.sql, person)) {
-          let box = (await mailbox(d.sql, id))!;
+          const box = await mailbox(d.sql, id);
           if (!box || box.state !== "on") continue;
           const now = d.clock.now();
           if (box.tried_at === null || now.getTime() - new Date(box.tried_at).getTime() >= every) {
             await d.sql`update mailboxes set tried_at = ${now} where id = ${id}`;
             if ((await at(box, (imap) => look(d, box, imap))) !== null) await d.sql`update mailboxes set looked_at = ${d.clock.now()}, away_since = null, away_why = null, refused = false where id = ${id}`;
-            box = (await mailbox(d.sql, id))!;
-            if (box.away_since === null && countDue(box, d.clock.now())) await at(box, (imap) => count(d, box, imap));
           }
+          // Read again: the look may have ended out of reach, or the mailbox been removed on the Board meanwhile.
+          const seen = await mailbox(d.sql, id);
+          if (!seen || seen.away_since !== null) continue;
+          if (seen.looked_at !== null && countDue(seen, d.clock.now())) await at(seen, (imap) => count(d, seen, imap));
           const retry = new Date(d.clock.now().getTime() - every);
-          if (box.away_since === null && await toFile(d.sql, box, retry)) worked = (await at(box, (imap) => fileMails(d, box, imap, retry, stopped))) ?? false;
+          if (await toFile(d.sql, seen, retry)) worked = (await at(seen, (imap) => fileMails(d, seen, imap, retry, stopped))) ?? false;
         }
         const unlisted = Number((await d.sql`select count(*) as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and not m.listed and m.state in ('reported', 'unread')` as { n: number }[])[0]!.n);
         const readOne = unlisted < TOGETHER && !stopped() && await this.readNext(person, at, every);

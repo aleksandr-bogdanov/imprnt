@@ -47,14 +47,12 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
     what: { key: "mailMissedWhat", slots: { mailbox: boxName(box), n: never.length, mails: [...never.slice(0, 5).map((m) => m.who), ...(never.length > 5 ? ["..."] : [])].join(", ") } }, todo: { key: "mailMissedTodo" }, facts: [] }] : [], at, subjectOf(box));
 }
 
-/** How long a mail has waited while its person could be told of it: quiet hours do not count (ML44). */
-function waited(from: Date, to: Date, quiet: string | null, zone: string): number {
-  if (!quiet) return to.getTime() - from.getTime();
+/** Whether a mail has waited this long while its person could be told of it: quiet hours do not count (ML44). */
+function late(from: Date, to: Date, limit: number, quiet: string | null, zone: string): boolean {
   const STEP = 5 * 60_000;
-  let ms = 0;
-  // A mail that waited a week is late whatever its nights were.
-  for (let at = Math.max(from.getTime(), to.getTime() - 7 * DAY_MS); at < to.getTime(); at += STEP) if (!inQuiet(quiet, new Date(at), zone)) ms += Math.min(STEP, to.getTime() - at);
-  return ms;
+  let left = limit;
+  for (let at = from.getTime(); at < to.getTime() && left > 0; at += STEP) if (!quiet || !inQuiet(quiet, new Date(at), zone)) left -= Math.min(STEP, to.getTime() - at);
+  return left <= 0;
 }
 
 /** Brings Status to how the mail is now (ML44 ML45 ML46). `held` is why a person's reader waits, if it does. */
@@ -76,7 +74,7 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
                              and exists (select 1 from mail_places x join mail_folders f on f.mailbox = x.mailbox and f.path = x.path where x.mail = m.id and f.role = 'inbox')` as { state: string; asks: boolean; told: boolean; folder: string | null; left_why: string | null; found_at: Date; quiet: string | null; unposted: boolean }[];
     const why = new Map<string, { n: number; reason: Said }>();
     for (const m of rows) {
-      if (waited(new Date(m.found_at), now, m.quiet, s.timeZone) < s.mailInbox * 60_000) continue;
+      if (!late(new Date(m.found_at), now, s.mailInbox * 60_000, m.quiet, s.timeZone)) continue;
       const reason: Said | null = m.state === "new" ? held(box.person) ?? { key: "mailWhyUnread" } : m.state === "unread" ? { key: "mailWhyNoVerdict" } : m.unposted ? { key: "mailWhyUnposted" } : m.asks || m.folder === null ? { key: "mailWhyAsks" }
         // Until the first proposal is answered that is where new mail waits (ML10).
         : box.read_state !== "answered" && !m.told ? null : m.left_why ? { key: "mailWhyHost", slots: { reason: m.left_why } } : { key: "mailWhyUnmoved" };
