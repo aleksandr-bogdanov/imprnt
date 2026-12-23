@@ -654,15 +654,15 @@
           "help": "Enter one council per line: name, colon, then seats as preset | machine | angle separated by semicolons."
         },
         {
-          "id": "seats",
-          "name": "seats",
+          "id": "members",
+          "name": "members",
           "label": "Default seats",
           "kind": "number",
           "value": [
             "2"
           ],
-          "unit": "seats",
-          "unitOne": "seat",
+          "unit": "members",
+          "unitOne": "member",
           "min": 1,
           "max": 100,
           "placeholder": "Default: 3 seats",
