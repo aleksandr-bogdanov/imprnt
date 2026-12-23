@@ -183,7 +183,7 @@
             },
             {
               "value": "full",
-              "label": "Current step in full"
+              "label": "Current step with details"
             },
             {
               "value": "trail",

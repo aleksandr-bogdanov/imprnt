@@ -420,7 +420,7 @@ const LINES = {
   choiceRemove: board("Remove it"),
   choiceOff: board("Time only"),
   choiceActions: board("Current step"),
-  choiceFull: board("Current step in full"),
+  choiceFull: board("Current step with details"),
   choiceTrail: board("Every step"),
   choiceEverything: board("Everything"),
   chatStopHeading: board("Current reply"),
