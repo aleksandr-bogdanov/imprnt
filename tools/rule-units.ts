@@ -8,7 +8,7 @@
 // Rules stated only under "With the hub" need no entry: the index makes them "hub" by itself, until a Hub unit's brief
 // names them. A Hub page's rules take the unit HUB_PAGES gives their page or section, unless UNITS names the ID.
 
-/** The Hub's build units, in build order (the orchestrator's plan); 216 and 220 are "later". */
+/** The Hub's build units, in build order (the orchestrator's plan); 216, 220 and 224 are "later". */
 export const HUB_UNITS = ["H1", "H2", "H3", "H4", "H5", "H5b", "H5c", "H6", "H7", "H8", "H8b", "H9", "H9b", "H10", "H11", "H11b", "H11c", "H12", "H13", "H14", "H15", "H16"] as const;
 export type HubUnit = (typeof HUB_UNITS)[number];
 
@@ -147,4 +147,5 @@ export const HUB_PAGES: Record<string, { unit: UnitMapping["unit"]; sections?: R
   "221-shared-zone.md": { unit: "H11c" },
   "222-hub-plugins.md": { unit: "H14" },
   "223-mac-app.md": { unit: "H16" },
+  "224-mail.md": { unit: "later" },
 };

@@ -37,7 +37,7 @@ Words on this page:
 ## Where does it live?
 
 - Every page of imprnt Core and of the Hub. A feature page cites a rule here by its ID, for example `X03`.
-- **Core's pages** are 100 to 109, and each ends with a section on what changes **with the Hub**: everything above it is Core alone. **The Hub's pages** are 200 to 222.
+- **Core's pages** are 100 to 109, and each ends with a section on what changes **with the Hub**: everything above it is Core alone. **The Hub's pages** are 200 to 224.
 - This page covers both products. A rule that names the Hub, a chat line or the Board applies only with the Hub. Every other rule applies to Core alone too.
 - A feature page owns only its own rules.
 - **Pages state first principles.** They are evergreen and readable by anyone: no dates of talks, no quotes, no bugs. A bug is a place where the code breaks a rule, and it lives in its ticket. 📐 `X28`
