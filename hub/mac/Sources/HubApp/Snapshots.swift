@@ -331,7 +331,11 @@ import SwiftUI
     window("rows-open", .rows, full, stage: .init(open: .detail))
     window("play-preview", .preview, trail, stage: .init(plays: true), times: play)
     window("play-preview-emoji", .preview, emoji, stage: .init(plays: true), times: play)
-    for m in [ProgressScene.Moment.sent, .first, .third, .replied, .after] { window("timeline-at\(m.rawValue)", .timeline, full, stage: .init(moment: m)) }
+    for m in [ProgressScene.Moment.working, .after] { window("timeline-\(m == .after ? "after" : "working")", .timeline, trail, stage: .init(moment: m)) }
+    window("timeline-play", .timeline, trail, stage: .init(plays: true), times: play)
+    window("timeline-emoji", .timeline, emoji, on: .telegram)
+    // A choice no longer offered, seen and kept.
+    window("timeline-off", .timeline, .init(detail: "off"))
     for s in ProgressScene.Setting.allCases {
       shots.append(Shot(name: "progress-popover-" + s.rawValue, view: AnyView(ChoicesPopover(form: form, setting: s, platform: .discord).environment(app)), progress: full, sheet: true))
     }
@@ -339,9 +343,12 @@ import SwiftUI
     shots.append(Shot(name: "progress-play-compare", view: AnyView(CompareSheet(form: form, platform: .discord).environment(app).environment(\.progressStage, .init(plays: true))), times: play, sheet: true))
     shots.append(Shot(name: "progress-still", view: AnyView(StillPair(choices: full, platform: .discord).frame(width: 560, height: 240).padding(16)), sheet: true))
     // The inspector: a chat that follows the household, then one with choices of its own.
-    for d in [ChatProgressDesign.twoQuestions, .storyboard] {
+    for d in ChatProgressDesign.allCases where d != .today {
       for (name, id) in [("follows", 5), ("own", own.chat)] {
-        shots.append(Shot(name: "progress-inspector-\(d.rawValue)-\(name)", place: .chats, chat: id, tab: "settings", height: 1200, defaults: [ChatProgressDesign.key: d.rawValue], progress: name == "own" ? full : nil, dark: d == .recommended))
+        for m in d == .timeline ? [ProgressScene.Moment.working, .after] : [.working] {
+          shots.append(Shot(name: "progress-inspector-\(d.rawValue)-\(name)" + (m == .after ? "-after" : ""), place: .chats, chat: id, tab: "settings", view: AnyView(MainWindow().environment(app).environment(\.progressStage, .init(moment: m))), height: 1200,
+                            defaults: [ChatProgressDesign.key: d.rawValue], progress: name == "own" ? full : nil, dark: d == .recommended))
+        }
       }
     }
     return shots

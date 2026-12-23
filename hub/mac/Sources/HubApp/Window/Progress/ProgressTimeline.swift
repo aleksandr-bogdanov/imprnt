@@ -34,17 +34,16 @@ struct Timeline: View {
         .frame(maxWidth: PlayingPicture.width)
         .frame(height: narrow ? 190 : 222)
       HStack(alignment: .top, spacing: narrow ? 8 : 14) {
-        if !still {
-          Button { play(ProgressScene.Moment.allCases) } label: { Label(Lines.macProgressPlay, systemImage: "play.fill").labelStyle(.iconOnly) }
-            .help(Lines.macProgressPlay)
-        }
+        if !narrow { PlayButton { play(ProgressScene.Moment.allCases) }.labelStyle(.iconOnly).help(Lines.macProgressPlay).controlSize(.regular) }
         part(.working, now) {
           WorkingMenu(form: form, offered: ProgressAnswer.offered(form.values(.detail).map(\.value), now: now, raw: fine)) { pick($0, .working) }
         }
         part(.after, now) { AfterMenu(form: form) { pick($0, .after) } }
-          .frame(width: narrow ? 96 : 170)
+          .frame(width: narrow ? 100 : 170)
       }
       .controlSize(narrow ? .small : .regular)
+      // A side panel has no room for it before the track: the longest answer would be cut.
+      if narrow { PlayButton { play(ProgressScene.Moment.allCases) } }
     }
     .frame(maxWidth: .infinity)
     .padding(.vertical, 4)

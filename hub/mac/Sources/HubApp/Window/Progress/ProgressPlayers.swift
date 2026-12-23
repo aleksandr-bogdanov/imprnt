@@ -73,12 +73,13 @@ struct AfterMenu: View {
   }
 }
 
+/// A menu's value, in the Mac's own secondary label colour while it is followed: a small menu ignores the relative style.
 private struct FollowedValue: View {
   let name: String
   let follows: Bool
 
   var body: some View {
-    if follows { Text(verbatim: name).foregroundStyle(.secondary) } else { Text(verbatim: name) }
+    if follows { Text(verbatim: name).foregroundStyle(Color(nsColor: .secondaryLabelColor)) } else { Text(verbatim: name) }
   }
 }
 
