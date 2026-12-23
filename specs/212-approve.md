@@ -61,7 +61,7 @@ flowchart TD
 - **Sharing** a note, or taking it back, after the person asks, and a harvest's offer to share a linked note too: the page [`SZ`](221-shared-zone.md). Its button says **Share**.
 - A **Vault Maintenance** proposal: the page [`VU`](109-vault-maintenance.md). Its buttons say **Yes** and **No**.
 - A flow may name its buttons in its own words, such as **Share**, or **Yes** and **No**. **Every rule on this page holds for them**: one message, only the person who asked, the first press final. ✅ `AP20`
-- Messages to people outside the household come later, as plugins, each one sent only after a yes on a button ([`X08`](000-everywhere.md)).
+- Messages to people outside the household come later: a mail is the page [`ML`](224-mail.md), other ways are plugins. Each one is sent only after a yes on a button ([`X08`](000-everywhere.md)).
 - A question with more than one choice, such as a stopped turn's, has **a button for each choice** ([`X10`](000-everywhere.md)): the page [`CT`](206-cut-off-turn.md).
 
 ## How does a person approve?
