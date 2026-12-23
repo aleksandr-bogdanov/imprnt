@@ -288,8 +288,9 @@ export const MAC_LINES = {
   // Household settings (MA24): one form of the Board's Chats and Household settings, their advanced rows shown when asked.
   macShowAdvanced: board("Show advanced settings"),
   macAdvanced: board("Advanced"),
-  macShowFine: board("Show fine-tuning settings"),
-  macShowFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
+  macShowAllAdvanced: board("Show all advanced settings"),
+  macIncludeFine: board("Include fine-tuning settings"),
+  macIncludeFineAbout: board("Timers, limits and a few switches. The Hub works well without touching them."),
   macResetToDefault: board("Reset to Default"),
 
   // Hub programs (MA21): the programs as a table, the selected one's log below.

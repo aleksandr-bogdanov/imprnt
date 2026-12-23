@@ -184,14 +184,16 @@ import SwiftUI
           shots.append(Shot(name: "presets-made", view: AnyView(PresetInspector(model: app.page("/settings/agents"), row: made, machine: nil).frame(width: 340).environment(app))))
         }
       }
-      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.fine": false]))
-      // Tall enough to show every section with its fold open, then the fine-tuning too, and Deepgram picked with no key.
-      let unfolded = AnyView(MainWindow().environment(app).environment(\.foldsOpen, true))
-      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, view: unfolded, height: 4000, defaults: ["hubSettings.fine": false]))
-      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, view: unfolded, height: 5200, defaults: ["hubSettings.fine": true]))
-      // A setting far down the page, one of the fine-tuning, picked in Open Quickly.
-      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.fine": false], setting: "goneAfter"))
-      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
+      // Tall enough to show every section: as it opens, with every Advanced open, then with the fine-tuning too.
+      shots.append(Shot(name: "hub-settings-whole", place: .hubSettings, height: 2600, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-advanced", place: .hubSettings, height: 4000, defaults: ["hubSettings.advanced": true, "hubSettings.fine": false]))
+      shots.append(Shot(name: "hub-settings-fine", place: .hubSettings, height: 5200, defaults: ["hubSettings.advanced": true, "hubSettings.fine": true]))
+      // A setting far down the page, one of the fine-tuning, picked in Open Quickly; then an advanced one.
+      shots.append(Shot(name: "hub-settings-picked", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "goneAfter"))
+      shots.append(Shot(name: "hub-settings-picked-advanced", place: .hubSettings, defaults: ["hubSettings.advanced": false, "hubSettings.fine": false], setting: "stallTime"))
+      // Deepgram picked with no key.
+      shots.append(Shot(name: "hub-settings-voice", place: .hubSettings, height: 1130, page: try page("press-settings-voice"), defaults: ["hubSettings.advanced": false, "hubSettings.fine": false]))
       shots.append(Shot(name: "programs", place: .programs))
       if case .chats(let chats) = try page("chats"), case .chat(let chat) = try page("chat-open") {
         let model = app.page(chat.base.path)
