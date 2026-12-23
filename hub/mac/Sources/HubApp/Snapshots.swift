@@ -339,14 +339,15 @@ import SwiftUI
       page("preview-open-" + at, .preview, usual, stage: stage)
       page("preview-steps-" + at, .preview, steps, stage: stage)
       page("preview-emoji-" + at, .preview, emoji, on: .telegram, stage: stage)
+      page("preview-emoji-steps-" + at, .preview, .init(whileWorking: "reaction", afterAnswer: "trail"), stage: stage)
       page("preview-telegram-" + at, .preview, steps, on: .telegram, stage: stage)
       panel("preview-open-" + at, .preview, chat: 5, stage: stage)
       panel("preview-own-open-" + at, .preview, chat: own.chat, steps, stage: stage)
       shots.append(Shot(name: "progress-popover-open-" + at, view: AnyView(ProgressPopover(form: form, platform: nil).environment(app).environment(\.progressStage, stage)), progress: usual, sheet: true))
     }
-    for words in ["progress", "every step"] {
+    for words in ["progress", "step"] {
       let page = NavigationStack { HubSettingsScreen(query: words) }.environment(app)
-      shots.append(Shot(name: "progress-search-" + words.replacingOccurrences(of: " ", with: "-"), view: AnyView(page), progress: .init(afterAnswer: "trail")))
+      shots.append(Shot(name: "progress-search-" + words, view: AnyView(page), progress: .init(afterAnswer: "trail")))
     }
     shots.append(Shot(name: "progress-quickly", view: AnyView(OpenQuickly(query: "progress").environment(app)), sheet: true))
     page("play", .preview, steps, stage: .init(open: true, plays: true), times: play)
