@@ -206,6 +206,9 @@ struct LoginSheet: View {
   let model: PageModel
   let login: String
   @State private var code = ""
+  /// The form that asked for the code last. Its field stays for as long as the sheet is open, whatever the Board says
+  /// meanwhile: the Mac never sees the end of a mouse press in a field taken away under it, and the app hangs.
+  @State private var asked: BoardForm?
 
   var body: some View {
     let view: ProviderView? = if case .provider(let v)? = model.view { v } else { nil }
@@ -216,6 +219,17 @@ struct LoginSheet: View {
         StateMark(state: row.pending == nil ? row.state : .on, line: row.line)
         if let failed = row.failed { QuietLine(text: failed) }
         if let p = row.pending { pending(p) }
+      }
+      let form = row?.pending?.codeForm
+      if let shown = form ?? asked, let submit = shown.submit {
+        HStack {
+          TextField(text: $code) { Text(verbatim: shown.title) }
+          PressButton(action: submit.with("code", code), model: model, source: login + "/code")
+            .disabled(code.isEmpty || form == nil)
+        }
+        .onChange(of: form, initial: true) { _, now in
+          if let now { asked = now } else { code = "" }
+        }
       }
       SaidLine(model: model, source: login + "/code")
       SaidLine(model: model, source: login + "/cancel")
@@ -239,13 +253,6 @@ struct LoginSheet: View {
       Button { NSWorkspace.shared.open(url) } label: { Label(Lines.macOpenSignIn, systemImage: "arrow.up.forward.square") }
         .buttonStyle(.borderedProminent)
       if let line = p.codeLine { Text(markdown: line).textSelection(.enabled) }
-      if let form = p.codeForm, let submit = form.submit {
-        HStack {
-          TextField(text: $code) { Text(verbatim: form.title) }
-          PressButton(action: submit.with("code", code), model: model, source: login + "/code")
-            .disabled(code.isEmpty)
-        }
-      }
     } else if !p.checking {
       HStack(spacing: 8) {
         ProgressView().controlSize(.small)
