@@ -19,7 +19,7 @@ export interface Held { all: string[]; provider: string[]; providerNames: string
  * What only a provider can end: a plan login signed in there, a key a person typed, the backup's destination login
  * (SE16); and the backup keys, which only new ones end. What the Hub made for one machine alone, it ends itself.
  */
-const PROVIDER = new Set(["plan-login", "key", "tool-key", "tool-login", "bot", "backup-key", "backup-login"]);
+const PROVIDER = new Set(["plan-login", "key", "tool-key", "tool-login", "bot", "backup-key", "backup-login", "mailbox"]);
 
 export async function heldOn(sql: SQL, home: Home, machine: string): Promise<Held> {
   const main = (await sql`select machine from machines where kind = 'main' limit 1` as { machine: string }[])[0]?.machine ?? machine;

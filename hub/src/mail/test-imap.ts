@@ -98,7 +98,7 @@ export class FakeImap {
     this.enter(m, folder);
   }
   /** A person's own move, by hand in their mail program. */
-  carry(subject: string, from: string, to: string): void { const m = this.find(subject, from); this.leave(m, from); this.enter(m, to); }
+  carry(subject: string, from: string, to: string): void { const m = this.find(subject, from); this.enter(m, to); this.leave(m, from); }
   /** The subjects in a folder, in the order it holds them. */
   in(folder: string): string[] { return this.list(folder).map(([, m]) => this.subject(m)); }
   find(subject: string, folder?: string): Mail { const m = this.mails.find((x) => this.subject(x) === subject && (!folder || x.in.has(folder))); if (!m) throw new Error(`no mail ${subject}`); return m; }

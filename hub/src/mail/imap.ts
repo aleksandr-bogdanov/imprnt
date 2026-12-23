@@ -171,7 +171,7 @@ export class Imap {
   private async run(command: string, no: MailTrouble = "no"): Promise<Value[][]> {
     if (this.broken) throw this.broken;
     const tag = `a${++this.tag}`;
-    this.socket.write(`${tag} ${command}\r\n`);
+    this.socket.write([tag, command].join(" ") + "\r\n");
     const out: Value[][] = [];
     for (;;) {
       const r = await this.response();

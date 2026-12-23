@@ -1,4 +1,5 @@
 import type { SQL } from "bun";
+import { MAIL_TABLES } from "../mail/schema.ts";
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { COUNCIL_TABLES } from "../councils/schema.ts";
@@ -38,7 +39,7 @@ export async function ticksOf(sql: SQL, machine: string): Promise<Ticks> {
  * The tables whose rows hold the chats' text, and those that point at them: the chats archive's part of the database.
  * The notes part is replayed first, so no table outside this list may point at one in it.
  */
-export const CHAT_TABLES = ["messages", "posts", "uploads", "cards", "turn_records", "strangers", "voices", "questions", "files", "tool_asks", "message_holds", "message_waits", "memory_holds", "workers", "worker_files", ...COUNCIL_TABLES];
+export const CHAT_TABLES = ["messages", "posts", "uploads", "cards", "turn_records", "strangers", "voices", "questions", "files", "tool_asks", "message_holds", "message_waits", "memory_holds", "workers", "worker_files", ...COUNCIL_TABLES, ...MAIL_TABLES];
 
 /** The engines' own login files beside their sessions (EN18): secrets, never in the chats archive. */
 export const LOGIN_FILES = [".credentials.json", "auth.json"];
