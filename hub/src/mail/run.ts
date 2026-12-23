@@ -1,0 +1,103 @@
+import type { ChatApp, Platform } from "../chat/app.ts";
+import { readSettings } from "../settings/settings.ts";
+import { dayOf, lines, report } from "./report.ts";
+import { choices, mailChat, promptOf, read, readerOf, type ReadDeps } from "./reader.ts";
+import { enter, look, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
+import { contentOf, placeOf } from "./content.ts";
+import { fileMails, lookAgain, toFile } from "./file.ts";
+import { MailError, type Imap } from "./imap.ts";
+
+// The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
+// a time, reporting it and filing what was reported (ML11 ML15 ML31). Every step is written down as it is done, so a
+// round that stops anywhere is gone on with by the next one.
+
+export interface RunDeps extends ReadDeps { apps: Partial<Record<Platform, ChatApp>> }
+
+/** How long a held reader waits before it is asked for again. */
+const HELD_MS = 60_000;
+/** The most mails read before their lines are listed, so a long queue does not hold up the first ones' filing. */
+const TOGETHER = 20;
+
+export class MailRuns {
+  /** Until when a person's reading waits, for a plan, a login or a full machine. */
+  private readonly held = new Map<number, number>();
+  constructor(private readonly d: RunDeps) {}
+
+  /** Starts a round for each person with a mailbox, none twice at once. */
+  async tick(once: (key: string, work: () => Promise<unknown>) => void): Promise<void> {
+    for (const person of new Set((await mailboxes(this.d.sql)).filter((b) => b.state === "on").map((b) => b.person))) once(`mail:${person}`, () => this.round(person));
+  }
+
+  async round(person: number): Promise<void> {
+    const { d } = this;
+    const open = new Map<number, Imap>();
+    const stopped = () => d.signal?.aborted ?? false;
+    /** Works in a mailbox on this round's one connection to it; one that fails is over, and its mailbox waits for the next look. */
+    const at = async <T>(box: Mailbox, work: (imap: Imap) => Promise<T>): Promise<T | null> => {
+      try {
+        if (!open.has(box.id)) open.set(box.id, await enter(d.home, box));
+        return await work(open.get(box.id)!);
+      } catch (e) {
+        if (!(e instanceof MailError)) throw e;
+        await open.get(box.id)?.close().catch(() => {});
+        open.delete(box.id);
+        await d.sql`update mailboxes set away_since = coalesce(away_since, ${d.clock.now()}), away_why = ${e.message}, refused = ${e.trouble === "refused"}, tried_at = ${d.clock.now()} where id = ${box.id}`;
+        return null;
+      }
+    };
+    try {
+      for (let worked = true; worked && !stopped();) {
+        worked = false;
+        const every = readSettings(d.home.settings).settings.mailLook * 60_000;
+        for (const { id } of await mailboxes(d.sql, person)) {
+          let box = (await mailbox(d.sql, id))!;
+          if (!box || box.state !== "on") continue;
+          const now = d.clock.now();
+          if (box.tried_at === null || now.getTime() - new Date(box.tried_at).getTime() >= every) {
+            await d.sql`update mailboxes set tried_at = ${now} where id = ${id}`;
+            if ((await at(box, (imap) => look(d, box, imap))) !== null) await d.sql`update mailboxes set looked_at = ${d.clock.now()}, away_since = null, away_why = null, refused = false where id = ${id}`;
+            box = (await mailbox(d.sql, id))!;
+          }
+          const retry = new Date(d.clock.now().getTime() - every);
+          if (box.away_since === null && await toFile(d.sql, box, retry)) worked = (await at(box, (imap) => fileMails(d, box, imap, retry, stopped))) ?? false;
+        }
+        const unlisted = Number((await d.sql`select count(*) as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and not m.listed and m.state in ('reported', 'unread')` as { n: number }[])[0]!.n);
+        const readOne = unlisted < TOGETHER && !stopped() && await this.readNext(person, at, every);
+        const listed = !readOne && unlisted > 0 && await lines(d, person);
+        worked ||= readOne || listed;
+      }
+    } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
+  }
+
+  /** Reads and reports the person's oldest new mail (ML15); false when there is none, or none can be read now. */
+  private async readNext(person: number, at: <T>(box: Mailbox, work: (imap: Imap) => Promise<T>) => Promise<T | null>, every: number): Promise<boolean> {
+    const { d } = this;
+    const now = d.clock.now();
+    if ((this.held.get(person) ?? 0) > now.getTime()) return false;
+    const chat = await mailChat(d.sql, person);
+    const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and m.gone_at is null
+                              and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)}) order by m.arrived_at, m.id limit 1` as MailRow[];
+    if (!chat || !m) return false;
+    const setup = await readerOf(d, person);
+    if (!setup) return false;
+    const box = (await mailbox(d.sql, Number(m.mailbox)))!;
+    const s = readSettings(d.home.settings).settings;
+    const place = await placeOf(d.sql, m.id);
+    const content = place && await at(box, (imap) => contentOf(imap, place, s.mailText));
+    if (!content) {
+      // Not where the records say, or its mailbox broke off: read after the next look.
+      if (place) await lookAgain(d.sql, box.id, place.path);
+      await d.sql`update mails set tried_at = ${now} where id = ${m.id}`;
+      return true;
+    }
+    const choice = await choices(d.sql, box);
+    const answer = await read(d, chat, setup, await promptOf(d.sql, box, m, content, choice, dayOf(now, s.timeZone)), choice);
+    if ("waits" in answer) {
+      this.held.set(person, now.getTime() + HELD_MS);
+      return false;
+    }
+    if ("verdict" in answer) await report(d, d.apps, box, m, answer.verdict, content);
+    else await d.sql`update mails set state = 'unread' where id = ${m.id} and state = 'new'`;
+    return true;
+  }
+}

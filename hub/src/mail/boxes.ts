@@ -192,6 +192,6 @@ async function record(d: MailDeps, box: Mailbox, f: Folder, base: number, heads:
 /** A mail as its records hold it. */
 export interface MailRow {
   id: number; mailbox: number; print: string; sender_name: string; sender: string; subject: string; message_id: string | null; refs: string[]; confirmed: boolean;
-  arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "reported" | "filed"; tries: number; verdict: unknown; chat: number | null; folder: string | null;
-  asks: boolean; waits_told: boolean; tried_at: Date | null; left_why: string | null; flagged: boolean; gone_at: Date | null;
+  arrived_at: Date; found_at: Date; state: "old" | "own" | "new" | "unread" | "reported" | "filed"; verdict: unknown; chat: number | null; folder: string | null;
+  asks: boolean; listed: boolean; waits_told: boolean; tried_at: Date | null; left_why: string | null; flagged: boolean; gone_at: Date | null;
 }

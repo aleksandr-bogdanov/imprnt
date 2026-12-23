@@ -1,3 +1,4 @@
+import { MAIL_POSTS } from "../mail/schema.ts";
 import type { SQL } from "bun";
 import type { Refusal, Window } from "../engines/driver.ts";
 import { isAgentMessage, speakerOf } from "../messages/messages.ts";
@@ -45,9 +46,9 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
 export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing", "lineHarvestAfterAll",
   "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
-/** The Hub's posts a harvest never reads. */
+/** The Hub's posts a harvest never reads: a harvest has tools and no person beside it, so what a mail says is none of its talk (ML30). */
 export const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
-  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES];
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES, ...MAIL_POSTS];
 
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;

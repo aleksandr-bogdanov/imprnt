@@ -1,6 +1,11 @@
+import type { LineKey } from "../text/catalog.ts";
+
 // The store's part for page 224: each person's mailboxes, the folders of each as last looked at, a record of each mail
 // with where it lies, its reports and its moves, and what a person said about where mail belongs. Never a mail's text
 // (ML18). Spread into the one schema, so it runs at every install.
+
+/** The Hub's posts that hold a stranger's words, or a model's about them: no agent takes them as talk (ML27 ML30). */
+export const MAIL_POSTS: LineKey[] = ["mailReport", "mailLines", "mailNeedsYou", "mailWaiting", "mailRefusedLine"];
 
 export const MAIL_SCHEMA = [
   // `state` is on or paused. `away_since` is when a mailbox was last not reached, with why in the host's words, and
@@ -58,11 +63,11 @@ export const MAIL_SCHEMA = [
      arrived_at timestamptz not null,
      found_at timestamptz not null,
      state text not null,
-     tries integer not null default 0,
      verdict jsonb,
      chat bigint,
      folder text,
      asks boolean not null default false,
+     listed boolean not null default false,
      waits_told boolean not null default false,
      tried_at timestamptz,
      left_why text,

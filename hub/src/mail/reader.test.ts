@@ -59,7 +59,7 @@ test("[ML14] the reader runs with no tool and no server, and gets the mail marke
   expect(await read(d, chat, setup, p, choice)).toMatchObject({ verdict: { chat: choice.chats[0]!.id, folder: "Flat" } });
   const [call] = h.t.engines.calls();
   expect(call!.args[call!.args.indexOf("--tools") + 1]).toBe("");
-  expect(JSON.stringify(call!.config ?? {})).not.toContain("hub");
+  expect((call!.config as { mcp: object }).mcp).toEqual({});
   // Its own record of the talk holds the mail, so it goes with the run.
   expect(existsSync(h.t.work) ? readdirSync(h.t.work) : []).toEqual([]);
 });

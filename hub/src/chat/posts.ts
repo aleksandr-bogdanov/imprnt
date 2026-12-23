@@ -52,7 +52,7 @@ const LOGIN_TYPES: [LineKey, LineKey][] = [
 const TOOL_TYPES: [LineKey, LineKey][] = [["lineToolBroken", "typeToolBroken"], ["lineToolMissing", "typeToolMissing"], ["lineToolBack", "typeToolBack"]];
 
 /** The lines General gets: only what needs the person and cannot wait (X40). Every other warning stays on the Board. */
-export const GENERAL_LINES: ReadonlySet<LineKey> = new Set(["lineStranger", "lineOutage", "lineNotDelivered", "lineMaybeLanded", "lineSlotsKeptFull", "lineSyncFailing", "lineMessageHeldGone", "councilGeneral", "lineBackupNoGood", "lineBackupWorks", "lineSecretsGone", ...LOGIN_TYPES.map(([k]) => k), ...TOOL_TYPES.map(([k]) => k)]);
+export const GENERAL_LINES: ReadonlySet<LineKey> = new Set(["lineStranger", "lineOutage", "lineNotDelivered", "lineMaybeLanded", "lineSlotsKeptFull", "lineSyncFailing", "lineMessageHeldGone", "councilGeneral", "lineBackupNoGood", "lineBackupWorks", "lineSecretsGone", "mailNeedsYou", "mailRefusedLine", ...LOGIN_TYPES.map(([k]) => k), ...TOOL_TYPES.map(([k]) => k)]);
 
 /** Every kind of line the Hub posts in a chat, with the words a person marks it important by on the Board (X26). */
 export const LINE_TYPES: [LineKey, LineKey][] = [
@@ -61,6 +61,7 @@ export const LINE_TYPES: [LineKey, LineKey][] = [
   ["lineSlotsKeptFull", "typeSlotsKeptFull"], ...LOGIN_TYPES, ...TOOL_TYPES,
   ["lineSyncFailing", "typeSyncFailing"], ["lineSharedStale", "typeSharedStale"], ["lineSecretsGone", "typeSecretsGone"],
   ["lineBackupNoGood", "typeBackupNoGood"], ["lineBackupWorks", "typeBackupWorks"],
+  ["mailReport", "typeMailReport"], ["mailLines", "typeMailLines"], ["mailNeedsYou", "typeMailNeedsYou"], ["mailRefusedLine", "typeMailRefused"],
 ];
 
 /** A line that matters gets a bold lead (MS23). */
@@ -217,7 +218,7 @@ export async function chatsToPost(sql: SQL): Promise<number[]> {
 export async function postChat(deps: PostDeps, id: number): Promise<void> {
   const { sql, clock } = deps;
   const s = readSettings(deps.settingsFile).settings;
-  const chat = (await sql`select c.*, p.quiet, p.important from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[] })[])[0];
+  const chat = (await sql`select c.*, p.quiet, p.important, exists (select 1 from mail_people m where m.chat = c.id) as silent from chats c join people p on p.id = c.person where c.id = ${id}` as (ChatRow & { quiet: string | null; important: string[]; silent: boolean })[])[0];
   const app = chat && deps.apps[chat.platform];
   // A chat not made yet, or whose channel is gone, has nowhere to post: its posts wait (CH34 CH37).
   if (!chat || !app || !chat.place || chat.gone_at || (await blocked(sql, chat.platform, chat.place))) return;
@@ -228,7 +229,7 @@ export async function postChat(deps: PostDeps, id: number): Promise<void> {
     const own = p.kind === "answer" && p.message_kind === "person" && p.sender === chat.person;
     if (quiet && !own && !chat.important.includes(p.kind)) continue;
     if (new Date(p.next_try_at) > clock.now()) break;
-    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage" })), async (r) => {
+    const r = await send(deps, chat, Number(p.tries), async () => (p.upload ? app.postUpload(chat.place, await uploadOf(sql, Number(p.upload)), p.text) : p.file ? app.postFile(chat.place, p.file, p.text, app.hubLine(line("lineAsFile"))) : app.post(chat.place, p.text, { formatted: p.kind === "answer" || p.kind === "lineAgentMessage", ...(chat.silent ? { silent: true } : {}) })), async (r) => {
       if (!r.ok && r.deferred) { await sql`update posts set next_try_at = ${r.next} where id = ${p.id}`; return; }
       if (!r.ok && r.refused) {
         // The chat hears a message is missing, in a short line of the catalog's. That line refused too is only logged,
