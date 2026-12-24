@@ -198,7 +198,9 @@ export const MAIL_SCHEMA = [
   // old mail that runs was asked for, null when none does, and a mail's `backlog_at` when the one that took it was (ML65).
   `alter table mail_people drop column if exists log`,
   `alter table mail_people add column if not exists debug boolean not null default false`,
+  // `backlog_rank` is its place in the order the person asked for.
   `alter table mails add column if not exists backlog_at timestamptz`,
+  `alter table mails add column if not exists backlog_rank int`,
   `alter table mail_people add column if not exists batch timestamptz`,
   // Filing is a switch, off until a person turns it on, and no trial run comes before it. An old mail a batch only showed
   // is left for the next one, which files it.

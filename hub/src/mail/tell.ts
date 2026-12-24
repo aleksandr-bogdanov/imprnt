@@ -114,7 +114,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
   return await d.sql.begin(async (tx) => {
     const mine = await mailChat(tx, person);
     if (!mine) return false;
-    const mails = (await tx`select m.*, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.arrived_at, m.id for update of m` as (MailRow & { files: boolean })[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
+    const mails = (await tx`select m.*, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.backlog_rank nulls first, m.arrived_at, m.id for update of m` as (MailRow & { files: boolean })[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
     if (!mails.length) return false;
     const at = d.clock.now();
     const matters = await mattersOf(tx, person);

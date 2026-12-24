@@ -1,0 +1,31 @@
+{
+  "about": "A person asked, and the answer went out already.",
+  "expect": {
+    "asks": [
+      "know",
+      "nothing"
+    ],
+    "kind": "letter",
+    "sure": "yes"
+  },
+  "told": {
+    "place": "archive",
+    "live": null,
+    "has": [
+      "Robin"
+    ],
+    "not": [
+      "Reply by"
+    ]
+  },
+  "fake": {
+    "asks": "know",
+    "by": null,
+    "kind": "letter",
+    "say": "Robin asked if you come on Saturday."
+  },
+  "facts": {
+    "first": true,
+    "answered": true
+  }
+}

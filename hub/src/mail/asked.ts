@@ -11,7 +11,7 @@ import { mayWrite, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { nextOld } from "./debug.ts";
-import { envelope } from "./parse.ts";
+import { envelope, tidy } from "./parse.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { asWritten, draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
@@ -320,7 +320,7 @@ async function show(d: ReadDeps, person: number, chat: number, box: Mailbox, was
   if ("why" in got) texts.push(got.why);
   else {
     const { m, c } = got, words = asWritten(to.platform, [c.text || line("mailShowEmpty"), ...c.attachments.map((x) => line("mailShowFile", { name: x.name }))].join("\n\n"));
-    const parts = splitAnswer(`${asWritten(to.platform, m.subject)}\n\n${words}`, room).map((p) => p.text);
+    const parts = splitAnswer(`${asWritten(to.platform, [m.subject, line("mailShowFrom", { name: tidy(m.sender_name), address: `(${m.sender})`, date: dayWords(new Date(m.arrived_at), readSettings(d.home.settings).settings.timeZone) }).replace(/ {2,}/g, " ")].join("\n"))}\n\n${words}`, room).map((p) => p.text);
     texts.push(...parts.slice(0, MOST_SHOWN).map((p) => quote + p));
     if (parts.length > MOST_SHOWN || c.cut) texts.push(line("mailShowRest"));
   }

@@ -29,15 +29,17 @@ const zoneOf = (d: ReadDeps): string => readSettings(d.home.settings).settings.t
 export const openFor = (d: ReadDeps, open: Awaited<ReturnType<typeof openMails>>): Open[] => open.map((o) => ({ id: Number(o.id), line: o.line!, arrived: dayIn(new Date(o.arrived_at), zoneOf(d)), by: o.answer!.by, matter: o.matter_name }));
 
 /** All the reader is told beside a mail. */
-export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, head: Buffer | null, open: Open[]): Promise<Context> {
+export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, head: Buffer | null, open: Open[], answered = false): Promise<Context> {
   const { sql } = d;
   const own = (await sql`select addresses from mailboxes where person = ${box.person}` as { addresses: string[] }[]).flatMap((b) => b.addresses);
   const [{ name }] = await sql`select name from people where id = ${box.person}` as [{ name: string }];
   // Earlier mails of its own thread: those it says it answers, and those that answer the same.
-  const thread = (await sql`select line from mails where mailbox = ${box.id} and id <> ${m.id} and line is not null and arrived_at <= ${m.arrived_at}
-                             and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")}) order by arrived_at desc limit 5` as { line: string }[]).map((r) => r.line);
+  // Of an old mail also the later ones told already, which may have settled it (ML65).
+  const thread = (await sql`select line, arrived_at > ${m.arrived_at} as later from mails where mailbox = ${box.id} and id <> ${m.id} and line is not null and state <> 'unread' and (arrived_at <= ${m.arrived_at} or ${m.backlog_at !== null})
+                             and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")}) order by arrived_at desc limit 5` as { line: string; later: boolean }[]).map((r) => r.later ? line("mailReaderLater", { line: r.line }) : r.line);
   const facts: Facts = {
     ...await factsOf(sql, box.person, { id: Number(m.id), sender: m.sender, arrived_at: m.arrived_at, message_id: m.message_id }, head && envelope(head, own, box.host).replyTo, own, c.links),
+    answered: answered || (m.backlog_at !== null && !!m.message_id && (await sql`select 1 from mails o join mailboxes b on b.id = o.mailbox where b.person = ${box.person} and o.state = 'own' and ${m.message_id} = any(o.refs) and o.arrived_at >= ${m.arrived_at} limit 1`).length > 0),
     runs: c.attachments.filter((a) => a.runs).map((a) => a.name.slice(0, 80)), unread: c.attachments.filter((a) => !a.read && !a.runs).map((a) => a.name.slice(0, 80)),
   };
   return { person: name, today: dayIn(d.clock.now(), zoneOf(d)), own, matters: await mattersOf(sql, box.person), open, thread, ...await closest(sql, box.person, m), facts };
@@ -57,6 +59,10 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   const address = m.sender || line("mailNoSender");
   if (false_) before.push(line(false_, { address }));
   if (!false_) {
+    if (x.facts.answered) {
+      before.push(line("mailAnswered"));
+      if (a.needs === "reply") Object.assign(a, { asks: "know", by: null, needs: null } satisfies Partial<Answer>);
+    }
     // A day already past is as near as one can be.
     if (a.asks === "act" && a.by !== null && a.by !== "now" && a.by < x.today) a.by = "now";
     // A mail that says bank details changed comes with the warning before everything it asks (ML54).

@@ -32,8 +32,10 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   // Of a mail that deceives, gives orders or was not read only its address is shown: the rest is its sender's words (ML40 ML53).
   const bare = !a || m.proof === "failed" || a.orders || a.kind === "junk";
   const who = (!bare && unlinked(tidy(m.sender_name).slice(0, 60)).replace(/[*`~|<>[\]\\]/g, "").trim()) || address;
-  const from = fact(platform, line("mailDebugFrom"), dayIn(came, zone) === dayIn(now, zone) ? who : `${who}, ${shortDay(came, zone, now)}`);
-  if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
+  const today = dayIn(came, zone) === dayIn(now, zone), day = shortDay(came, zone, now);
+  // The line names its sender already, so one its host proved is not named again.
+  const from = bare || m.proof !== "proven" ? [fact(platform, line("mailDebugFrom"), today ? who : `${who}, ${day}`)] : today ? [] : [fact(platform, line("mailDebugArrived"), day)];
+  if (!a || !c.place) return [bold(platform, line("mailDebugUnread")), ...from, fact(platform, line("mailDebugNotRead"), line("mailDebugOpen"))].join("\n");
   const needs = a.asks === "act", place = folderOf(matters, a, c.place);
   // What has a line of its own below is not said twice.
   const words = c.line.replace(`${line("mailDoubt")} `, "").replace(` ${line("mailUnproven", { address })}`, "");
@@ -42,7 +44,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
     needs ? bold(platform, words) : words,
     // An answer from before the reader named the step has none.
     ...(needs ? [`${bold(platform, `${key}:`)} ${line(NEEDS[a.needs ?? "check"])}`] : []),
-    from,
+    ...from,
     fact(platform, line(c.files && !needs ? "mailDebugGoes" : "mailDebugBelongs"), needs ? line("mailDebugOnceDone", { place }) : place),
     ...(c.home ? [fact(platform, line("mailDebugToldIn"), c.home)] : []),
     ...(m.proof === "failed" ? [fact(platform, line("mailDebugCareful"), line("mailDebugFake"))] : m.proof === "unknown" && (a.asks !== "nothing" || a.kind === "junk") ? [fact(platform, line("mailDebugCareful"), line("mailDebugUnproven"))] : []),
@@ -79,7 +81,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch): Promise<{ 
     // One told before is told afresh: what was said and asked of it then is over.
     for (const m of which) await retire(tx, Number(m.id), "again", now);
     await tx`delete from mail_posts where mail = any(${take})`;
-    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, until = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false where id = any(${take}) returning id`).length;
+    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, until = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false, backlog_rank = array_position(${take}, id) - 1 where id = any(${take}) returning id`).length;
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
     return took ? { text: line("mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
   });
@@ -103,7 +105,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     const need = all.filter((m) => m.live === "act").length, left = await count(tx, LEFT(tx, person));
     const facts: [string, string | number][] = [
       [line("mailOldArrived"), first === last ? first : line("mailOldDays", { from: first, to: last })], ...[...places].sort((a, b) => b[1] - a[1]),
-      ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []), [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay")] as [string, string]] : []),
+      ...(need ? [[line("mailOldNeed"), need] as [string, number]] : []), [line("mailOldLeft"), left], ...(left ? [[line("mailOldMore"), line("mailOldSay", { n: all.length })] as [string, string]] : []),
     ];
     await post(tx, chat, "typeMailLine", "log", [], [line(all.some((m) => m.files) ? "mailOldFiled" : "mailOldDone", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n"), now);
   });

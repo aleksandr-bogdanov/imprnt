@@ -13,7 +13,7 @@ import { answerIn, promptOf, type Context, type ReadDeps, type Answer } from "./
 import { cases, verdict, type Case } from "./test-cases.ts";
 import { FakeImap, signedIn } from "./test-imap.ts";
 
-const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, runs: [], unread: [] };
+const NO_FACTS: Facts = { first: false, replies: null, links: [], self: false, answered: false, runs: [], unread: [] };
 const TODAY = "2026-03-02";
 const MATTERS = [{ id: null, chat: 1, name: "flat", about: "The lease, the landlord and repairs", takes: "", folder: null, closed: false }];
 

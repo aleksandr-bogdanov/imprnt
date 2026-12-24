@@ -1,0 +1,32 @@
+{
+  "about": "A newsletter full of terms is told in everyday words.",
+  "expect": {
+    "asks": [
+      "know",
+      "nothing"
+    ],
+    "kind": "reading",
+    "sure": "yes"
+  },
+  "told": {
+    "live": null,
+    "loud": false,
+    "has": [
+      "Soil Letters"
+    ],
+    "not": [
+      "Glomeromycota",
+      "AMF",
+      "irregularis",
+      "rbuscular"
+    ]
+  },
+  "fake": {
+    "asks": "know",
+    "kind": "reading",
+    "say": "Soil Letters: bought soil fungi help only in poor or freshly dug beds."
+  },
+  "facts": {
+    "first": true
+  }
+}

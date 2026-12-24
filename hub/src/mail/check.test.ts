@@ -44,7 +44,8 @@ test("[ML43] once a day every mail the host received since is counted afresh aga
   expect((await mailStatus(h.sql))[0]).toMatchObject({ received: 2, reported: 1, waiting: 0 });
   expect(await warned()).toEqual([line("mailMissedWhat", { mailbox: me, n: 1, mails: "office@example.com" })]);
   await after(6);
-  expect((await h.said("discord", log.place)).filter((t) => t.includes("The office says hello.")).length).toBe(2);
+  // One, Two, and Two once more.
+  expect((await h.said("discord", log.place)).filter((t) => t.includes("The office says hello.")).length).toBe(3);
   await after(24 * 60);
   expect((await mailStatus(h.sql))[0]).toMatchObject({ received: 2, reported: 2, waiting: 0 });
   expect(await warned()).toEqual([]);

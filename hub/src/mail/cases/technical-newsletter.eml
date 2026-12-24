@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; technical
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=soil-letters.example
+From: Soil Letters <weekly@soil-letters.example>
+To: me@example.org
+Subject: Mycorrhizal inoculation: AMF versus ECM
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <technical@soil-letters.example>
+List-Unsubscribe: <https://soil-letters.example/off?u=5512>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+This week: when is it worth adding fungi to your soil? Arbuscular mycorrhizal fungi (AMF, Glomeromycota) help most
+vegetables take up phosphorus. Ectomycorrhizal species (ECM) suit birch and pine. In trials, adding either paid off only
+in poor or freshly dug soil. In a bed with living roots all year the fungi were there already, and the bought powder
+changed nothing. We compare Rhizophagus irregularis, Funneliformis mosseae and Pisolithus tinctorius.

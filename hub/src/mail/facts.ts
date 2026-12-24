@@ -13,6 +13,8 @@ export interface Facts {
   links: string[];
   /** It says it is from the person themselves. */
   self: boolean;
+  /** The person answered it since. Known of an old mail alone: what becomes of a new one is followed (ML23 ML65). */
+  answered: boolean;
   /** A key that names the program only: what it carries that can only be run, and what could not be read. */
   runs: string[]; unread: string[];
 }
@@ -25,7 +27,7 @@ export function ownerOf(host: string): string {
 }
 
 /** What the person's earlier mails say about this one's sender. */
-export async function factsOf(sql: SQL, person: number, mail: { id: number; sender: string; arrived_at: Date; message_id: string | null }, replyTo: string | null, own: string[], links: string[]): Promise<Omit<Facts, "runs" | "unread">> {
+export async function factsOf(sql: SQL, person: number, mail: { id: number; sender: string; arrived_at: Date; message_id: string | null }, replyTo: string | null, own: string[], links: string[]): Promise<Omit<Facts, "runs" | "unread" | "answered">> {
   const domain = domainOf(mail.sender);
   return {
     first: !(await sql`select 1 from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.id <> ${mail.id} and m.arrived_at <= ${mail.arrived_at} and lower(m.sender) = ${mail.sender.toLowerCase()} limit 1`).length,

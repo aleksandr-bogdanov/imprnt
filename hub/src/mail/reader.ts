@@ -73,7 +73,7 @@ type Shown = Pick<MailRow, "sender_name" | "sender" | "subject" | "arrived_at" |
 function factLines(m: Shown, f: Facts): string[] {
   return [
     line(m.proof === "proven" ? "mailFactProven" : m.proof === "failed" ? "mailFactFailed" : "mailFactUnknown"),
-    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []),
+    ...(f.self ? [line("mailFactSelf")] : []), ...(f.first ? [line("mailFactFirst")] : []), ...(f.answered ? [line("mailFactAnswered")] : []),
     ...(f.replies ? [line("mailFactReplies", { domain: f.replies })] : []), ...(f.links.length ? [line("mailFactLinks", { hosts: f.links.join(", ") })] : []),
     ...(f.runs.length ? [line("mailFactRuns", { names: f.runs.join(", ") })] : []), ...(f.unread.length ? [line("mailFactUnread", { names: f.unread.join(", ") })] : []),
   ].map((l) => marked(tidy(l)));

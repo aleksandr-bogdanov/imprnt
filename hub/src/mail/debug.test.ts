@@ -34,12 +34,12 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
   // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
-  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Moved to:** Lease\n-# **Told in:** flat"]);
-  expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **From:** Office\n-# **Moved to:** Rubbish"]);
-  expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **From:** Office\n-# **Belongs in:** Receipts, once you're done"]);
+  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **Moved to:** Lease\n-# **Told in:** flat"]);
+  expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **Moved to:** Rubbish"]);
+  expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **Belongs in:** Receipts, once you're done"]);
   expect(of("Send the form.").length).toBe(1);
   expect(of("Send the form.")[0]).toContain("**Send the form.**\n**Needs you by 1 Jun 2027:** Send documents\n");
-  expect(of("Odd.")[0]).toContain("Odd.\n-# **From:** Office\n");
+  expect(of("Odd.")[0]).toContain("Odd.\n");
   expect(of("Odd.")[0]).toEndWith("\n-# **Not sure:** What this mail wants from you");
   // What gives orders shows none of its sender's words.
   expect(all.join("\n")).not.toContain("Secret words");
@@ -81,7 +81,7 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   const all = (await said(log)).join("\n");
   for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
-  expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay")}`);
+  expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
   // Its day was over long before anybody asked: no sound, then or later.
   await days(8);
   expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
@@ -154,3 +154,19 @@ test("[ML65] a batch takes any old mail in any order: the oldest, by words, days
   expect(await taken({ number: 1, again: true, order: "oldest", from: "2026-10-01" })).toEqual(["Old 1"]);
   expect((await said(log)).filter((t) => t.includes("Number 1.")).length).toBe(2);
 }, 90_000);
+
+test("[ML65] a batch is told in the order asked for, an old mail its person answered says so and asks for no answer, and its reader knows what came after it", async () => {
+  const s = await mailSet("icloud", { files: false, setUp: (f) => {
+    f.put("INBOX", mail({ subject: "Question", id: "q1", lines: [PROVEN] }), new Date("2026-10-01T10:00:00Z"), { flags: ["\\Answered"] });
+    f.put("INBOX", mail({ subject: "Again", id: "q2", lines: [PROVEN, "References: <q1@example.com>"] }), new Date("2026-10-02T10:00:00Z"));
+    f.put("INBOX", mail({ subject: "Other", id: "q3", lines: [PROVEN] }), new Date("2026-10-03T10:00:00Z"));
+  } });
+  const { h, log, look, said, prompts, use, id } = s;
+  reads(h, { Question: verdict({ asks: "act", needs: "reply", say: "Kim, do you come?" }), Again: verdict({ asks: "act", needs: "reply", say: "Bring a cake?" }), Other: verdict({ say: "Something else." }) });
+  const told = async (args: Record<string, unknown>) => { const before = (await said(log)).length; await use({ action: "old", ...args }); await h.run(12); await look(2); return (await said(log)).slice(before, -1); };
+  expect(await told({ number: 3 })).toEqual(["Something else.", "Bring a cake?", "You replied. Kim, do you come?"]);
+  expect((await told({ number: 3, order: "oldest", again: true })).at(-1)).toBe("Something else.");
+  await told({ mails: [await id("Question")] });
+  const last = prompts().at(-1)!;
+  expect([last.includes(line("mailFactAnswered")), last.includes(line("mailReaderLater", { line: "Bring a cake?" }))]).toEqual([true, true]);
+}, 60_000);

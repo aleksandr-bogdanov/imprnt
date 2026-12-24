@@ -173,7 +173,7 @@ export class MailRuns {
     const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)})
                               and (m.backlog_at is null or not exists (select 1 from mails x join mailboxes y on y.id = x.mailbox where y.person = ${person} and x.state = 'judged' and x.backlog_at is null))
-                              order by m.backlog_at is not null, m.arrived_at, m.id limit 1` as MailRow[];
+                              order by m.backlog_at is not null, m.backlog_rank / ${TOGETHER}, m.arrived_at, m.id limit 1` as MailRow[];
     if (!chat || !m) return false;
     const reader = await readerOf(d, person);
     if (!reader) return false;
@@ -205,8 +205,9 @@ export class MailRuns {
       return true;
     }
     const { c, head, answered } = content;
-    const open = await openMails(d.sql, box.person);
-    const x = await contextOf(d, box, m, c, head, openFor(d, open));
+    // An old mail may be read after a newer one, and says nothing new about that.
+    const open = (await openMails(d.sql, box.person)).filter((o) => m.backlog_at === null || new Date(o.arrived_at) <= new Date(m.arrived_at));
+    const x = await contextOf(d, box, m, c, head, openFor(d, open), answered);
     const wait = async (why: Said | null): Promise<boolean> => {
       this.held.set(box.person, { until: now.getTime() + HELD_MS, why });
       if (why) await waits(d, box.person, why);
@@ -218,9 +219,7 @@ export class MailRuns {
     if ("failed" in got) { await this.failed(m, got.failed); return true; }
     if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-    // Of what they sent before the mailbox was connected the Hub knows nothing, so an old mail's own mark says that it waits for no answer (ML65).
-    const answer = answered && got.is.answer.needs === "reply" ? { ...got.is.answer, asks: "know" as const, by: null, needs: null } : got.is.answer;
-    const o = await outcomeOf(d, box, m, c, x, answer, row);
+    const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
     await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));
     return true;
   }
