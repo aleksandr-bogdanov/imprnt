@@ -7,8 +7,7 @@ import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { said } from "../text/said.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { LOOK_MS, mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
-import { mayWrite } from "./file.ts";
+import { LOOK_MS, type MailDeps, type MailRow } from "./boxes.ts";
 import { debugOf, detailed } from "./debug.ts";
 import { mailChat } from "./reader.ts";
 import { unlinked } from "./parse.ts";
@@ -93,9 +92,9 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     const matters = await mattersOf(tx, person);
     const lines: { id: number; text: string }[] = [];
     const adverts: MailRow[] = [];
-    const debug = await debugOf(tx, person), boxes = await mailboxes(tx, person);
+    const debug = await debugOf(tx, person);
     // What the Mail chat shows of a mail. Its matter's chat and a sound have its line alone.
-    const shown = (m: MailRow): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place, live: m.live, until: m.until && new Date(m.until), ping: m.pings[0] ? new Date(m.pings[0]) : null }, matters, boxes.some((b) => b.id === Number(m.mailbox) && mayWrite(b)), s.timeZone) : m.line!;
+    const shown = (m: MailRow): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place }, matters, mine.platform, s.timeZone, at) : m.line!;
     for (const m of mails) {
       const a = m.answer!;
       const matter = matters.find((c) => c.chat !== null && c.chat === a.chat && !c.closed);
@@ -218,7 +217,7 @@ export async function taps(d: MailDeps): Promise<void> {
       const general = await entryChat(tx, Number(q.person));
       if (general) await post(tx, general, "mailNotMe", "told", [mail], line("mailNotMe"), now, false);
       // It stays open, to be done with once the account is theirs again.
-      await tx`update mails set live = 'act', pings = '{}' where id = ${mail}`;
+      await tx`update mails set live = 'act', until = null, pings = '{}' where id = ${mail}`;
       return;
     }
     await endMail(tx, mail, q.kind === "mail-alarm" || q.state === "approved" ? "done" : q.state === "chosen" ? "kept" : "dropped", now);
@@ -276,8 +275,10 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     const mine = await mailChat(tx, person);
     const mails = await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'unread' and not m.listed and m.gone_at is null order by m.arrived_at, m.id for update of m` as MailRow[];
     if (!mine) return;
+    const zone = readSettings(d.home.settings).settings.timeZone, debug = await debugOf(tx, person);
     for (const m of mails) {
-      await post(tx, mine, "mailUnread", "line", [Number(m.id)], line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), readSettings(d.home.settings).settings.timeZone) }), d.clock.now());
+      const text = debug ? detailed(m, { answer: null, line: "", place: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
+      await post(tx, mine, "mailUnread", "line", [Number(m.id)], text, d.clock.now());
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }
   });

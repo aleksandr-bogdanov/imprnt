@@ -54,8 +54,8 @@ test("[ML23] a mail to act on now pings in General after 1 more look, once more 
   expect([f.in("INBOX"), f.in("Receipts"), [...f.find("Pay").flags]]).toEqual([[], ["Pay"], []]);
 });
 
-test("[ML23] a later day pings a week before and on its eve, in the matter's chat, at 9 in the morning; and 7 days after it the mail leaves with a word", async () => {
-  const { h, f, flat, log, general, look, days, comes, said, loud } = await mailSet();
+test("[ML23] a later day pings a week before and on its eve, in the matter's chat, at 9 in the morning; and the mail stays after its day until its person is done", async () => {
+  const { h, f, flat, general, look, days, comes, said, loud, presses } = await mailSet();
   const by = addDays(dayIn(h.t.clock.now(), "UTC"), 20);
   reads(h, { Lease: verdict({ asks: "act", by, matter: 1, say: "Sign the lease." }) });
   comes("Lease");
@@ -69,8 +69,10 @@ test("[ML23] a later day pings a week before and on its eve, in the matter's cha
   expect(loud(flat).length).toBe(2);
   await days(7);
   expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
-  await days(2);
-  expect((await said(log)).at(-1)).toBe(line("mailQLeft", { line: "Sign the lease." }));
+  await days(35);
+  expect([f.in("INBOX"), loud(flat).length]).toEqual([["Lease"], 2]);
+  await presses(flat, "Sign the lease.", line("buttonMailDone"));
+  await look();
   expect([f.in("INBOX"), f.in("Archive"), loud(general)]).toEqual([[], ["Lease"], []]);
 });
 
