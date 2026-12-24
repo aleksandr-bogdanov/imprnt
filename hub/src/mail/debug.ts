@@ -65,8 +65,9 @@ const BATCH = 50, MOST_BATCH = 200;
 export interface Batch { number?: unknown; from?: number[] | null; folder?: string; oldest?: boolean; again?: boolean }
 
 /** Makes old mails new ones, the next that are left unless the person named others, but not while a batch still runs. */
-export async function nextOld(d: MailDeps, person: number, b: Batch): Promise<{ text: Line } | { why: Line }> {
-  if (!await mailChat(d.sql, person)) return { why: line("mailPickChat") };
+export async function nextOld(d: MailDeps, person: number, b: Batch, from: number): Promise<{ text: Line } | { why: Line }> {
+  const told = await mailChat(d.sql, person);
+  if (!told) return { why: line("mailPickChat") };
   return await d.sql.begin(async (tx) => {
     await tx`select 1 from mail_people where person = ${person} for update`;
     const waiting = await count(tx, WAITING(tx, person));
@@ -84,7 +85,7 @@ export async function nextOld(d: MailDeps, person: number, b: Batch): Promise<{ 
     await tx`delete from mail_posts where mail = any(${take})`;
     const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, until = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false, backlog_rank = array_position(${take}, id) - 1 where id = any(${take}) returning id`).length;
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
-    return took ? { text: line("mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
+    return took ? { text: line(told.id === from ? "mailOldStartedHere" : "mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
   });
 }
 

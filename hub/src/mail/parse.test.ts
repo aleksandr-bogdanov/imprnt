@@ -75,11 +75,16 @@ test("HTML gives the words a person sees, and a broken or hostile page keeps its
   expect(plainText(htmlText('<p style="font-size:0">hid</p><p style="font-size:0.9em">seen</p><span hidden>hid</span>'))).toBe("seen");
   expect(plainText(htmlText('<td style="font-size:0px">gap<div style="font-size:16px">Sale <b>ends</b> Friday</div>gap</td> after'))).toBe("Sale ends Friday\nafter");
   expect(plainText(htmlText('<p style="display:none">never closed'))).toBe("never closed");
+  // Boxes in boxes end 1 line, and a row of a list reads as 1.
+  expect(plainText(htmlText("<div><div>Dear Ms,</div></div><div><br></div><div>here is it.<br></div><table><tr><td><table><tr><td><div>Disk</div><div>Qty 2</div></td><td><p>$0.22</p><p>$0.11 each</p></td></tr></table></td></tr><tr><td>Total</td><td>$0.22</td></tr></table>")))
+    .toBe("Dear Ms,\n\nhere is it.\nDisk $0.22\nQty 2 $0.11 each\nTotal $0.22");
   expect(plainText(htmlText("5 < 6 and 7 > 6"))).toBe("5 < 6 and 7 > 6");
   const from = performance.now();
   htmlText('<a "'.repeat(80_000) + ">");
   htmlText("<div hidden>".repeat(60_000));
   htmlText("<!--".repeat(80_000));
+  htmlText("<tr><td>x".repeat(40_000) + "</td></tr>".repeat(40_000));
+  htmlText("<div>".repeat(80_000));
   expect(performance.now() - from).toBeLessThan(3000);
 });
 

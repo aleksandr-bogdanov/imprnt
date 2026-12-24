@@ -137,7 +137,7 @@ flowchart TD
 
 ## How do I get less of it?
 
-- Under every mail is the button **Show mail**. A press posts the mail's sender, its own text and the names of its attachments in that chat, silently, fetched afresh from any host. **Keys are taken out and links are cut to their host**, as for an agent. A long mail takes at most 3 messages, and the rest is in the person's mail app. A mail that gives orders to an assistant is not shown. ✅ `ML67`
+- Under every mail is the button **Show mail**. A press posts the mail's sender, its own text laid out as its mail program shows it, with each row of a list on one line, and the names of its attachments in that chat, silently, fetched afresh from any host. **Keys are taken out and links are cut to their host**, as for an agent. A long mail takes at most 3 messages, and the rest is in the person's mail app. A mail that gives orders to an assistant is not shown. ✅ `ML67`
 - Under an advert whose sender's list can be left is the button **Unsubscribe**. A press sends the 1 request that the mail's header names for it, over https and to a public address. **Never a link in the mail's text.** No button for a sender nobody proved, for a mail the reader doubts, or for a sender who **ever sent something that asked for more**. ✅ `ML59`
 
 ## How does the agent send a mail?

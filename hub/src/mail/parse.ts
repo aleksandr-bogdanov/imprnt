@@ -229,7 +229,28 @@ const entities = (s: string): string => s.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA
 });
 
 const UNSEEN = new Set(["script", "style", "head", "title", "template", "noscript", "svg"]);
-const LINES = new Set(["br", "p", "div", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "hr", "section", "article", "header", "footer", "pre"]);
+const LINES = new Set(["div", "tr", "li", "table", "section", "article", "header", "footer"]);
+/** Those a mail program also leaves space around. */
+const SPACED = new Set(["p", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "hr", "pre"]);
+/** Signs for a space around and a <br>, until it is known what they come to together. */
+const SPACE = "\x01", BREAK = "\x02";
+/** How deep rows of tables are followed: a mail built of more is not worth its time. */
+const MOST_ROWS = 50;
+
+/** One row's cells: side by side, line for line, when each is as short as in a list of prices, else one under the other. */
+function rowText(cells: string[]): string {
+  const full = cells.filter((c) => /[^ \n\x01\x02]/.test(c));
+  if (full.length < 2) return full[0] ?? "";
+  const lines = full.map((c) => c.split(/[\n\x01\x02]/).map((l) => l.trim()).filter(Boolean)), most = Math.max(...lines.map((l) => l.length));
+  return most > 3 ? full.join("\n") : Array.from({ length: most }, (_, i) => lines.flatMap((l) => l[i] ?? []).join(" ")).join("\n");
+}
+
+/** A page's lines as it shows them: any number of boxes end 1 line, and only a space around or an empty line of its own leaves one free. */
+const linesOf = (s: string): string => s.replace(/[ \n\x01\x02]+/g, (run) => {
+  const first = run.indexOf(BREAK), line = run.indexOf("\n");
+  if (run.includes(SPACE) || (first >= 0 && ((line >= 0 && line < first) || run.includes(BREAK, first + 1)))) return "\n\n";
+  return first >= 0 || line >= 0 ? "\n" : " ";
+});
 const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|mso-hide\s*:\s*all|(?:max-height|opacity)\s*:\s*0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:;|!|$)/i;
 const SIZE = /(?:^|[;\s])font-size\s*:\s*([^;!]+)/gi, NO_SIZE = /^0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*$/i;
 
@@ -270,14 +291,21 @@ export function htmlText(html: string): string {
   const tags = tagsOf(html);
   // Text of size 0 is not seen, but a child with a size of its own is: newsletters set 0 on their columns to close the gaps between them.
   const sizes: { end: number; none: boolean }[] = [];
-  let out = "", at = 0;
+  // The rows it is in now, each with its cells so far; the first is the page itself.
+  const rows: { end: number; cells: string[] }[] = [{ end: Infinity, cells: [""] }];
+  const add = (s: string) => { const c = rows.at(-1)!.cells; c[c.length - 1] += s; };
+  html = html.replace(/[\x01\x02]/g, "");
+  let at = 0;
   for (let i = 0; i < tags.length; i++) {
     const t = tags[i]!;
-    if (!sizes.at(-1)?.none) out += html.slice(at, t.from).replace(/\s+/g, " ");
+    if (!sizes.at(-1)?.none) add(html.slice(at, t.from).replace(/\s+/g, " "));
     while (sizes.length && sizes.at(-1)!.end <= i) sizes.pop();
     at = t.to;
-    if (LINES.has(t.name)) out += "\n";
-    else if (t.name === "td" || t.name === "th") out += " ";
+    while (rows.at(-1)!.end <= i) { const text = rowText(rows.pop()!.cells); add(text); }
+    if (LINES.has(t.name)) add("\n");
+    else if (SPACED.has(t.name)) add(SPACE);
+    else if (t.name === "br") add(BREAK);
+    else if (t.name === "td" || t.name === "th") { if (rows.length > 1 && !t.closes) rows.at(-1)!.cells.push(""); else add(" "); }
     // One that never ends hides nothing, so no broken mail loses its text.
     if (!t.name || t.closes || t.end < 0) continue;
     const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(t.attributes);
@@ -285,12 +313,15 @@ export function htmlText(html: string): string {
     if (!UNSEEN.has(t.name) && !HIDDEN.test(css) && !/(?:^|\s)hidden(?:\s|=|$)/i.test(t.attributes)) {
       const size = [...css.matchAll(SIZE)].at(-1)?.[1];
       if (size !== undefined) sizes.push({ end: t.end, none: NO_SIZE.test(size.trim()) });
+      if (t.name === "tr" && rows.length <= MOST_ROWS) rows.push({ end: t.end, cells: [""] });
       continue;
     }
     i = t.end;
     at = tags[i]!.to;
   }
-  return entities(out + html.slice(at).replace(/\s+/g, " "));
+  while (rows.length > 1) { const text = rowText(rows.pop()!.cells); add(text); }
+  add(html.slice(at).replace(/\s+/g, " "));
+  return entities(linesOf(rows[0]!.cells[0]!));
 }
 
 /** The hosts a text's or a page's links lead to, in order. */

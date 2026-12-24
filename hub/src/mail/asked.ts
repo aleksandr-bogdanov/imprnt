@@ -68,7 +68,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   }
   const boxes = await mailboxes(sql, person);
   if (!boxes.length) return { why: line("mailAskNone") };
-  if (a.action === "old") return await old(d, person, boxes, a);
+  if (a.action === "old") return await old(d, person, chat, boxes, a);
   if (a.action === "find") return await find(d, boxes, a);
   if (a.action === "check") return await spotCheck(d, person);
   if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? []);
@@ -105,13 +105,13 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
 }
 
 /** Takes old mails of any kind the person names: by number, or by words, days, folder and which end first (ML65). */
-async function old(d: ReadDeps, person: number, boxes: Mailbox[], a: Asked): Promise<Got> {
+async function old(d: ReadDeps, person: number, chat: number, boxes: Mailbox[], a: Asked): Promise<Got> {
   const named = Array.isArray(a.mails) ? a.mails.filter((n): n is number => Number.isInteger(n)) : [];
   const folder = said(a.folder).toLowerCase();
   if (folder && !(await d.sql`select 1 from mail_folders where mailbox = any(${d.sql.array(boxes.map((b) => Number(b.id)), "bigint")}) and lower(name) = ${folder}`).length) return { why: line("mailOldNoFolder", { folder: said(a.folder) }) };
   let from: number[] | null = named.length ? named : null, missed: string[] = [];
   if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a, false); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
-  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0 });
+  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0 }, chat);
   return "why" in got ? { why: [got.why, ...missed].join("\n") as Line } : { text: [got.text, ...missed].join("\n") };
 }
 

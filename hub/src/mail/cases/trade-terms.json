@@ -1,0 +1,32 @@
+{
+  "about": "A firm's own terms are explained, and its amounts written the one way.",
+  "expect": {
+    "asks": "act",
+    "needs": [
+      "pay",
+      "decide"
+    ],
+    "sure": "yes"
+  },
+  "told": {
+    "live": "act",
+    "has": [
+      "Namesquare",
+      "18.40"
+    ],
+    "not": [
+      "Redemption",
+      "18,40"
+    ]
+  },
+  "fake": {
+    "asks": "act",
+    "by": "2026-03-09",
+    "needs": "pay",
+    "kind": "notice",
+    "say": "Namesquare: harbour-choir.example runs out on 9 March unless you pay \u20ac18.40 for a year."
+  },
+  "facts": {
+    "first": true
+  }
+}

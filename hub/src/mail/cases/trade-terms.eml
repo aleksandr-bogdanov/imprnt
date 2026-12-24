@@ -1,0 +1,14 @@
+Received: from mx.example by mx.example.org; terms
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=namesquare.example
+From: Namesquare <billing@namesquare.example>
+To: me@example.org
+Subject: harbour-choir.example runs out in 7 days
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <terms@namesquare.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hello Kim,
+
+harbour-choir.example runs out on 9 March 2026. Renewal: 18,40 EUR for 1 year.
+If it is not renewed it enters the Redemption Grace Period: it stops working, and recovering it costs a further 75,00 EUR.
