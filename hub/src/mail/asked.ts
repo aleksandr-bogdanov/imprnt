@@ -10,6 +10,7 @@ import { contextOf, keyOut } from "./judge.ts";
 import { nextOld } from "./debug.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
+import { draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
 import { dayWords, endMail, post, tellIn } from "./tell.ts";
 import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
@@ -29,7 +30,7 @@ export async function answerAsked(d: ReadDeps, once: (key: string, work: () => P
   for (const r of await d.sql`select id, person, chat, asked from mail_requests where got is null order by id` as { id: number; person: number; chat: number; asked: Asked }[]) {
     once(`mail-asked:${r.id}`, async () => {
       let got: Got;
-      try { got = await done(d, Number(r.person), r.asked); } catch (e) {
+      try { got = await done(d, Number(r.person), Number(r.chat), r.asked); } catch (e) {
         if (!(e instanceof MailError)) { d.log.write("error", "logMailFailed", { reason: String(e) }); got = { why: line("mailAskFailed") }; }
         else got = { why: line("mailAskAway", { reason: e.message }) };
       }
@@ -46,7 +47,7 @@ async function inside<T>(d: MailDeps, box: Mailbox, work: (imap: Imap) => Promis
 
 const said = (v: unknown): string => typeof v === "string" ? v.trim() : "";
 
-async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
+async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promise<Got> {
   const { sql } = d;
   const now = d.clock.now();
   const says = said(a.says).replace(/\s+/g, " ").slice(0, 500);
@@ -88,6 +89,11 @@ async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
       await sql`update mails set live = 'hand', inboxed = true, ended = null, ended_at = null where id = ${id}`;
       const [folder] = await sql`select name from mail_folders where mailbox = ${box.id} and path = ${back}` as { name: string }[];
       return { text: line("mailAskBack", { folder: folder?.name ?? back }) };
+    }
+    case "draft": {
+      // Whether a mail gives orders is known only once it was read.
+      const read = !unseen(m) ? m : mayRead(m) ? await inside(d, box, (imap) => readFirst(d, box, m, imap)) : null;
+      return read ? await draftAnswer(d, person, chat, box, read, said(a.text)) : { why: line("mailAskNotRead") };
     }
     case "move": return await move(d, person, box, m, a, says);
     default: return { why: line("mailAskWhat") };

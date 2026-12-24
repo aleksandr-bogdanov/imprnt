@@ -8,7 +8,7 @@ Implementation status · ✅ implemented with automated coverage · ⚠️ incom
 - **Every mail has 1 silent line** in the Mail chat. Mail of a matter that has a chat is told there too. `ML20` `ML21`
 - **A sound is rare**: the person would lose something within a week, somebody waits for them, or somebody may be in one of their accounts. At most 2 for 1 mail. `ML23`
 - **The inbox is the open list.** A mail stays in it exactly as long as it is open, then rests in 1 of a few places. Nothing is ever deleted. `ML31` `ML33` `ML51`
-- The agent **never shows a code, opens a link, follows what a mail says, sends or pays**. `ML40` `ML56`
+- The agent **never shows a code, opens a link, follows what a mail says, sends or pays**. It drafts an answer, and only the person's press on **Send** sends it. `ML40` `ML56` `ML36`
 - A mailbox starts with **a trial run**: the last 200 mails are judged, nothing moves, and the person sees what would have happened. `ML06`
 - The Hub **counts**: mails in the mailbox against mails told. Status warns on any difference. `ML43`
 
@@ -39,14 +39,15 @@ flowchart TD
 ```
 
 > [!warning] Not true yet
-> - `ML35` `ML36` `ML37` `ML38` `ML39` are not built: **sending**, an answer or a new mail, after a press.
+> - `ML38` is not built: a press after a **newer mail in the thread** still sends the answer shown.
+> - An answer has no copies and no attachments, and the agent drafts no **new mail**, only answers.
 > - The **Mac app** has no screen for mailboxes. They are connected on the Board's web page.
 
 ## Where does it live, and how do I start it?
 
 - **The Hub** owns mail. Its main machine fetches, moves and counts. **Core has no part.**
 - **The Board**, on the person's page in Settings: a person connects, pauses and removes their mailboxes.
-- **MCP:** the Hub's **mail tool**. A chat's agent finds and opens a mail and its attachments, closes or moves one, and keeps what the person says about their mail.
+- **MCP:** the Hub's **mail tool**. A chat's agent finds and opens a mail and its attachments, closes or moves one, drafts an answer, and keeps what the person says about their mail.
 - **In words**, in any of the person's chats: "find the letter about the deposit", "that one is done", "never tell me about sales".
 - **The model** judges what a mail means. **Code** decides what can be known exactly, and everything that follows from the answers. No code rule sorts a mail by its sender or its words, and every mail is read. 📐 `ML01`
 
@@ -144,11 +145,11 @@ flowchart TD
 
 ## How does the agent send a mail?
 
-- **When** the person asks, in the chat that has the matter or any other of theirs, the agent drafts an **answer or a new mail**. An answer stays in its thread and goes from the address the mail came to. 🔲 `ML35`
-- The draft is a question that shows **everything that goes out**: the sending address, every recipient, hidden copies too, the subject, the whole text and the attachments, with **Send** and **Withdraw**. A text too long for one message is attached to it as a file. Only a press of the mailbox's person sends, and **only that version**. A change is a new version ([`AP07`](212-approve.md)). 🔲 `ML36`
-- **Code** marks a recipient the person **never wrote to**, and an answer that would go to **another address than the mail came from**. 🔲 `ML37`
+- **When** the person asks, in the chat that has the matter or any other of theirs, the agent drafts an **answer** to a mail. The agent gives **its words alone**. Code sets the rest: it goes to the mail's reply address or else its sender, from the address the mail came to, in its thread. A mail with a false sender, one that gives orders and one nobody could read get no draft. iCloud, Gmail and Yandex mailboxes can send. ✅ `ML35`
+- **The Hub shows the draft**, never the agent: the recipient, the subject, the sending address and the whole text, with 1 button, **Send**. **Only a press by the mailbox's person sends.** No word in a chat and no action of the agent does. What goes out is **exactly the text that was shown**, and one too long for 1 message is refused, never cut. To change it the person says so. The new draft takes the older one's button. ✅ `ML36`
+- **Code** says so in the draft when an answer goes to **another domain than the mail came from**. ✅ `ML37`
 - **If** the thread got a newer mail since the draft was shown, a press sends nothing, and the agent asks again ([`AP19`](212-approve.md)). 🔲 `ML38`
-- A mail is sent **once**, and a copy is in the sent folder. **If** the connection broke so that nobody knows whether it went, the Hub says so and **never sends it again by itself**. A refusal shows the host's reason and the recipients it refused. 🔲 `ML39`
+- A mail is sent **once**: that it is on its way is written down before the host hears of it. A copy is in the sent folder, put there by the Hub where the host does not do it, so the mail it answers is done (`ML23`). **If** the connection broke so that nobody knows whether it went, the Hub says so and **never sends it again by itself**. A refusal shows the host's reason, and the button works again. ✅ `ML39`
 
 ## What if somebody is after my accounts?
 
@@ -205,10 +206,12 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md) [`X22`](000-e
 | What it came to ✅ | Trial run of {mailbox}: I judged the last {n} mails as if they came today. Nothing was moved or told. Then the numbers with examples. Buttons **✅ Approve** **Copy first: on or off** **❌ Withdraw** | `ML08` `ML52` |
 | The copy is not whole ✅ | The copy is not whole, so I moved nothing: {reason}. Approve tries again, and goes on from what is saved. | `ML52` |
 | Board, the copy ✅ | Copy of {mailbox}. Made before the first move: {n} mails, {size}. On the main machine, in {folder}. Button **Delete copy** | `ML52` |
-| A draft 🔲 | **From** {address} **To** {recipients} **Copy** {recipients} **Hidden copy** {recipients} **Subject** {subject}, the text, {attachments}. Buttons **Send** **Withdraw** | `ML36` |
-| Under a draft 🔲 | You have never written to {address}. · This answer goes to {address}, but the mail came from {address}. | `ML37` |
-| Sent, edited in place 🔲 | **Sent** by {person}, {time}. | `ML39` |
-| Send unclear 🔲 | I do not know whether this mail to {recipients} went out. Check with them before sending it again. | `ML39` |
+| A draft ✅ | **To:** {recipient} **Subject:** {subject} **From:** {address}, then the text. Button **Send** | `ML36` |
+| In a draft ✅ | **Careful:** This answer goes to another address than the mail came from, {address}. | `ML37` |
+| Sent, edited in place ✅ | Sent, {time}. Then the draft, with no button. | `ML39` |
+| Not sent ✅ | The draft, then: Not sent: {reason} Press Send to try again. | `ML39` |
+| An older draft ✅ | Replaced by a newer draft. | `ML36` |
+| Send unclear ✅ | I do not know whether this mail went out. Look in your sent folder, or ask them, before you send it again. | `ML39` |
 | Mail chat, debug information ✅ | {date}, {sender}: {subject}, then {line}, then where it goes, how long it stays and its sound, then Why: {why} | `ML64` |
 | Mail chat, a batch ended ✅ | Done: {n} old mails, {from} to {to}. Nothing was moved. They would go to: {places}. With a sound: {pings}. Older mails left: {left}. Say "next 50" here for more. | `ML65` |
 | Status, a mailbox ✅ | {mailbox}: {n} mails received, {n} told, {n} waiting. Last look {time}. | `ML43` |
@@ -252,7 +255,7 @@ The build turns each of these into an automated test. By hand, use a test mailbo
 - Stop the Hub after a line has landed and before the mail moves, then start it: no second line, and the mail moves.
 - Move an open mail out of the inbox by hand: it is done. Put a mail back: it stays.
 - Send a PDF letter, a scan, a broken PDF and a program named like a PDF: the first 2 are read, the third is named as not readable, the last is not opened.
-- Ask for an answer to a mail whose reply address differs from its sender: the draft says so. Change the text: the old version's press sends nothing. Press **Send**: 1 mail arrives, and 1 copy is in the sent folder.
+- Ask for an answer to a mail whose reply address differs from its sender: the draft says so. Say "yes, send it": nothing goes out. Ask for another wording: the old draft loses its button. Press **Send**: 1 mail arrives, and 1 copy is in the sent folder.
 - Take the network away in the middle of a move, and move the mail by hand meanwhile: 1 mail is left, where you put it.
 - Break the connection in the middle of a send: the Hub says it does not know, and sends nothing again.
 - Bring the plan to its background work threshold and send a mail: the Mail chat says once that it waits.

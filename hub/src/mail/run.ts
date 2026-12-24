@@ -15,6 +15,7 @@ import { contextOf, keyOut, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { dayIn } from "./rules.ts";
 import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { sendDrafts } from "./send.ts";
 import { batchStep, trialDue, trialStep } from "./trial.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
@@ -50,6 +51,7 @@ export class MailRuns {
       await mailWarnings(d, (person) => this.held.get(person)?.why ?? null);
     }
     const people = [...new Set((await mailboxes(d.sql)).filter((b) => b.state === "on").map((b) => b.person))];
+    once("mail-sent", () => sendDrafts(d));
     once("mail-told", async () => {
       await taps(d);
       await landed(d.sql);

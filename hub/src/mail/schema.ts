@@ -164,6 +164,21 @@ export const MAIL_SCHEMA = [
      asked_at timestamptz not null,
      done_at timestamptz,
      undone_at timestamptz)`,
+  // An answer to a mail, exactly as it goes out: `text` is what was shown (ML36). `state`: shown, with its button; replaced
+  // by a newer one; sending, from before its host hears of it; sent, once the host took it; unclear, when nobody can tell.
+  `create table if not exists mail_drafts (
+     id bigserial primary key,
+     mail bigint not null references mails(id) on delete cascade,
+     question bigint references questions(id) on delete set null,
+     sender text not null,
+     recipient text not null,
+     subject text not null,
+     answers text,
+     refs text[] not null,
+     text text not null,
+     message_id text not null,
+     state text not null,
+     at timestamptz not null)`,
   // What a person said about their mail in their own words, given to the reader (ML29). A case is about 1 mail, by what it
   // was and who sent it. One with no mail is a wish about all of it.
   `create table if not exists mail_words (
@@ -230,6 +245,6 @@ export const MAIL_SCHEMA = [
 /** The mailboxes, and what their people said. */
 export const MAILBOX_TABLES = ["mailboxes", "mail_people", "mail_words", "mail_matters", "mail_left", "mail_saves"];
 /** What was in the mailboxes, which points at the chats' posts: with the chats in a backup, and read anew without them. */
-export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves"];
+export const MAIL_TABLES = ["mail_folders", "mails", "mail_places", "mail_posts", "mail_moves", "mail_drafts"];
 /** What is on its way between a chat and the mailboxes. It may hold a mail's text, so no backup takes its rows (ML18). */
 export const MAIL_PASSING = ["mail_requests"];
