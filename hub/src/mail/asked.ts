@@ -1,5 +1,5 @@
 import { readSettings } from "../settings/settings.ts";
-import { line } from "../text/catalog.ts";
+import { line, type Line } from "../text/catalog.ts";
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf } from "./content.ts";
@@ -65,7 +65,7 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   }
   const boxes = await mailboxes(sql, person);
   if (!boxes.length) return { why: line("mailAskNone") };
-  if (a.action === "old") return await nextOld(d, person, a.number);
+  if (a.action === "old") return await old(d, person, boxes, a);
   if (a.action === "find") return await find(d, boxes, a);
   if (a.action === "check") return await spotCheck(d, person);
   if (a.action === "leave") return await leave(d, person, boxes, said(a.sender));
@@ -100,12 +100,30 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   }
 }
 
+/** Takes old mails of any kind the person names: by number, or by words, days, folder and which end first (ML65). */
+async function old(d: ReadDeps, person: number, boxes: Mailbox[], a: Asked): Promise<Got> {
+  const named = Array.isArray(a.mails) ? a.mails.filter((n): n is number => Number.isInteger(n)) : [];
+  const folder = said(a.folder).toLowerCase();
+  if (folder && !(await d.sql`select 1 from mail_folders where mailbox = any(${d.sql.array(boxes.map((b) => Number(b.id)), "bigint")}) and lower(name) = ${folder}`).length) return { why: line("mailOldNoFolder", { folder: said(a.folder) }) };
+  let from: number[] | null = named.length ? named : null, missed: string[] = [];
+  if (!from && (said(a.words) || said(a.from) || said(a.to))) { const got = await search(d, boxes, a, false); from = got.rows.map((m) => Number(m.id)); missed = got.missed; }
+  const got = await nextOld(d, person, { number: a.number, from, folder, oldest: a.order === "oldest", again: a.again === true || named.length > 0 });
+  return "why" in got ? { why: [got.why, ...missed].join("\n") as Line } : { text: [got.text, ...missed].join("\n") };
+}
+
 /**
  * Mails by words in their sender or subject, as recorded, or anywhere in them, as their host finds them. A search can
  * spell a code out letter by letter, so a mail with a key is found by its sender and its masked subject alone, and one
  * nobody has read is read first, or found by its sender alone (ML56).
  */
 async function find(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
+  const { rows, more, missed } = await search(d, boxes, a, true);
+  const out = await listOf(d, rows.slice(0, MOST_FOUND));
+  return { text: [out.length ? line("mailAskData") : line("mailAskNothing"), ...out, ...(more || rows.length > MOST_FOUND ? [line("mailAskMore")] : []), ...missed].join("\n") };
+}
+
+/** The mails a search is about, the newest first. What it is `told` to an agent is held to what may be shown; a batch reads each one itself. */
+async function search(d: ReadDeps, boxes: Mailbox[], a: Asked, told: boolean): Promise<{ rows: MailRow[]; more: boolean; missed: string[] }> {
   const { sql } = d;
   const words = said(a.words).split(/\s+/).filter(Boolean).slice(0, 8), low = sql.array(words.map((w) => w.toLowerCase()), "text");
   const day = (v: unknown): Date | null => /^\d{4}-\d{2}-\d{2}$/.test(said(v)) ? new Date(said(v)) : null;
@@ -127,6 +145,7 @@ async function find(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
           const uids = await imap.search({ path: f.path, validity: Number(f.validity) }, words);
           for (const m of await sql`select m.* from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = any(${sql.array(uids, "bigint")}) and ${within}` as MailRow[]) if (!found.has(Number(m.id))) hits.set(Number(m.id), m);
         }
+        if (!told) { for (const [id, m] of hits) found.set(id, m); return; }
         const unread = [...hits.values()].filter((m) => !m.answer && mayRead(m) && m.state !== "unread").sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
         more ||= unread.length > MOST_READ;
         for (const m of unread.slice(0, MOST_READ)) hits.set(Number(m.id), await readFirst(d, box, m, imap) ?? m);
@@ -139,8 +158,7 @@ async function find(d: ReadDeps, boxes: Mailbox[], a: Asked): Promise<Got> {
     }
   }
   const rows = [...found.values()].sort((a, b) => Number(new Date(b.arrived_at)) - Number(new Date(a.arrived_at)));
-  const out = await listOf(d, rows.slice(0, MOST_FOUND));
-  return { text: [out.length ? line("mailAskData") : line("mailAskNothing"), ...out, ...(more || rows.length > MOST_FOUND ? [line("mailAskMore")] : []), ...missed].join("\n") };
+  return { rows, more, missed };
 }
 
 /** Mails as an agent lists them. One nobody read shows no subject, since that may hold a key (ML56). */

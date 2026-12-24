@@ -7,7 +7,7 @@ import { tidy, unlinked } from "./parse.ts";
 import { mailChat, type Answer } from "./reader.ts";
 import { dayIn, type Needs, type Place } from "./rules.ts";
 import { matterOf, mattersOf, placeWords, type Matter } from "./takes.ts";
-import { dayWords, post } from "./tell.ts";
+import { dayWords, post, retire } from "./tell.ts";
 
 // Debug information under a mail's line (ML64): what it needs, who sent it, where it belongs and what is off with it. It
 // only repeats what was decided. And the batches in which a person has their old mail go the way of new mail (ML65).
@@ -50,7 +50,7 @@ export function detailed(m: MailRow, c: Came, matters: Matter[], platform: Platf
   ].join("\n");
 }
 
-/** The mail from before the mailbox was connected that no batch took yet, the newest first, but junk, trash and what the person sent (ML65). */
+/** The mail from before the mailbox was connected that no batch took yet, but junk, trash and what the person sent (ML65). */
 const LEFT = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'old' and m.gone_at is null and not m.bare
   and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id and (f.role is null or f.role not in ('spam', 'trash', 'sent', 'drafts')))`;
 const WAITING = (sql: SQL, person: number) => sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.backlog_at is not null and m.state in ('new', 'judged') and m.gone_at is null`;
@@ -58,18 +58,30 @@ const count = async (sql: SQL, from: ReturnType<typeof LEFT>): Promise<number> =
 
 const BATCH = 50, MOST_BATCH = 200;
 
-/** Makes the next old mails new ones, unless a batch still runs. */
-export async function nextOld(d: MailDeps, person: number, wanted: unknown): Promise<{ text: Line } | { why: Line }> {
+/** Which old mails a batch takes: `from` these alone, in this folder, the oldest first, and `again` those told before too. */
+export interface Batch { number?: unknown; from?: number[] | null; folder?: string; oldest?: boolean; again?: boolean }
+
+/** Makes old mails new ones, the next that are left unless the person named others, but not while a batch still runs. */
+export async function nextOld(d: MailDeps, person: number, b: Batch): Promise<{ text: Line } | { why: Line }> {
   if (!await mailChat(d.sql, person)) return { why: line("mailPickChat") };
   return await d.sql.begin(async (tx) => {
     await tx`select 1 from mail_people where person = ${person} for update`;
     const waiting = await count(tx, WAITING(tx, person));
     if (waiting) return { why: line("mailOldRuns", { n: waiting }) };
-    const most = Number.isInteger(wanted) && (wanted as number) > 0 ? Math.min(wanted as number, MOST_BATCH) : BATCH;
+    const most = Number.isInteger(b.number) && (b.number as number) > 0 ? Math.min(b.number as number, MOST_BATCH) : BATCH, ids = tx.array(b.from ?? [], "bigint"), named = !!b.from;
+    // Junk and trash are taken only by that folder's name; what the person sent never is.
+    const which = await tx`select m.id from mails m join mailboxes x on x.id = m.mailbox where x.person = ${person} and m.gone_at is null and not m.bare and (m.state = 'old' or (${!!b.again} and m.state in ('told', 'unread')))
+                             and (not ${named} or m.id = any(${ids})) and exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = m.id
+                               and (case when ${b.folder ?? ""} <> '' then lower(f.name) = ${b.folder ?? ""} else f.role is null or f.role not in ('spam', 'trash') end) and (f.role is null or f.role not in ('sent', 'drafts')))
+                             order by case when ${!!b.oldest} then m.arrived_at end, m.arrived_at desc, m.id desc limit ${most}` as { id: number }[];
+    const take = tx.array(which.map((m) => Number(m.id)), "bigint");
     const now = d.clock.now();
-    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null where id in (select m.id ${LEFT(tx, person)} order by m.arrived_at desc, m.id desc limit ${most}) returning id`).length;
+    // One told before is told afresh: what was said and asked of it then is over.
+    for (const m of which) await retire(tx, Number(m.id), "again", now);
+    await tx`delete from mail_posts where mail = any(${take})`;
+    const took = (await tx`update mails set state = 'new', backlog_at = ${now}, tries = 0, tried_at = null, live = null, until = null, pings = '{}', pinged = 0, item = null, ended = null, ended_at = null, filed_at = null, reported_at = null, listed = false where id = any(${take}) returning id`).length;
     if (took) await tx`update mail_people set batch = ${now} where person = ${person}`;
-    return took ? { text: line("mailOldStarted", { n: took }) } : { why: line("mailOldNone") };
+    return took ? { text: line("mailOldStarted", { n: took }) } : { why: line(named || b.folder ? "mailOldNoSuch" : "mailOldNone") };
   });
 }
 

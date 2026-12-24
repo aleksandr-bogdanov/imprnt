@@ -127,3 +127,31 @@ test("[ML65] an old mail that cannot be read is told so like a new one, and the 
   expect(all).toContain("**Not read:** 1");
   expect(await s.use({ action: "old" })).toEqual({ text: line("mailOldNone"), refused: true });
 });
+
+test("[ML65] a batch takes any old mail in any order: the oldest, by words, days or folder, single ones, and those sorted before", async () => {
+  const s = await mailSet("icloud", { files: false, setUp: old(5, (f) => { f.folder("Jobs"); f.put("Jobs", mail({ subject: "Offer", id: "offer", lines: [PROVEN] }), new Date("2026-09-01T10:00:00Z")); f.put("Deleted Messages", mail({ subject: "Gone", id: "gone" })); }) });
+  const { h, f, person, log, look, said, prompts, use, id } = s;
+  reads(h, Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`Old ${n}`, verdict({ kind: "receipt", asks: "nothing", say: `Number ${n}.` })]).concat([["Offer", verdict({ say: "An offer." })]])));
+  await setFiling(h.deps, person, true, false);
+  h.t.clock.advance(1_000);
+  const taken = async (args: Record<string, unknown>) => {
+    const before = prompts().length, got = await use({ action: "old", ...args });
+    // The clock moves on only once what was begun has ended.
+    await h.run(12);
+    await look(3);
+    return got.refused ? got.text : prompts().slice(before).map((p) => /Subject: (.*)/.exec(p)![1]!);
+  };
+  expect(await taken({ number: 1, order: "oldest", from: "2026-10-01" })).toEqual(["Old 1"]);
+  expect(await taken({ words: "Old 3" })).toEqual(["Old 3"]);
+  expect(await taken({ from: "2026-10-04", to: "2026-10-04" })).toEqual(["Old 4"]);
+  expect(await taken({ folder: "jobs" })).toEqual(["Offer"]);
+  expect(await taken({ folder: "Nowhere" })).toBe(line("mailOldNoFolder", { folder: "Nowhere" }));
+  expect(await taken({ words: "Old 3" })).toBe(line("mailOldNoSuch"));
+  expect([f.in("INBOX").sort(), f.in("Receipts").sort()]).toEqual([["Old 2", "Old 5"], ["Old 1", "Old 3", "Old 4"]]);
+  // Sorted afresh, a mail is told again and leaves the folder the Hub put it in.
+  reads(h, { "Old 3": verdict({ kind: "advert", asks: "nothing", say: "An advert after all." }), "Old 1": verdict({ kind: "receipt", asks: "nothing", say: "Number 1." }) });
+  expect(await taken({ mails: [await id("Old 3")] })).toEqual(["Old 3"]);
+  expect([f.in("Receipts").sort(), f.in("Rubbish"), f.in("Deleted Messages")]).toEqual([["Old 1", "Old 4"], ["Old 3"], ["Gone"]]);
+  expect(await taken({ number: 1, again: true, order: "oldest", from: "2026-10-01" })).toEqual(["Old 1"]);
+  expect((await said(log)).filter((t) => t.includes("Number 1.")).length).toBe(2);
+}, 90_000);
