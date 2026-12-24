@@ -38,7 +38,7 @@ const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", 
 registerKind("mail-open", { ...own, look: pressed, settled: settled({ approved: "mailQDone" }) });
 registerKind("mail-alarm", { ...own, look: pressed, settled: settled({ approved: "mailQNotMe", withdrawn: "mailQMe" }) });
 registerKind("mail-which", { ...own, look: pressed, settled: (q) => q.state === "open" ? null : line("mailQWhich", { line: q.shows, chat: q.answer ?? line("mailWhichNone") }) });
-registerKind("mail-all", { ...own, settled: (q) => q.state === "approved" ? line("mailQAll", { line: q.shows }) : null });
+registerKind("mail-all", { ...own, settled: (q) => q.state === "approved" ? line(q.buttons[0]!.label === line("buttonMailAll") ? "mailQAll" : "mailQOthers", { line: q.shows }) : null });
 // It asks nothing: a mail told with the one it waits with.
 registerKind("mail-told", { ...own, look: pressed, settled: settled({}) });
 
@@ -117,10 +117,11 @@ export async function joinMail(tx: SQL, mail: number, into: number, how: "closed
   await retire(tx, mail, how, at);
 }
 
-/** Asks for the 1 press that ends every mail of a batch that only waits to be seen (ML65). */
-export async function askAll(d: MailDeps, tx: SQL, chat: ChatRow, person: number, batch: Date, shows: string): Promise<void> {
-  const id = await ask(kindDeps(d, tx), { chat: chat.id, person, kind: "mail-all", shows, buttons: [{ label: line("buttonMailAll"), role: "approve" }] }, d.clock.now());
-  await tx`update questions set subject = ${{ what: line("mailWhat"), batch: new Date(batch).toISOString(), silent: true } satisfies MailSubject}, buttons = ${JSON.stringify([{ label: line("buttonMailAll"), role: "approve" }])}::text::jsonb where id = ${id}`;
+/** Asks for the 1 press that ends every mail of a batch that only waits to be seen: all of them, or, where some need their person, the `others` by their number (ML65). */
+export async function askAll(d: MailDeps, tx: SQL, chat: ChatRow, person: number, batch: Date, shows: string, others: number | null): Promise<void> {
+  const label = others === null ? line("buttonMailAll") : line("buttonMailOthers", { n: others });
+  const id = await ask(kindDeps(d, tx), { chat: chat.id, person, kind: "mail-all", shows, buttons: [{ label, role: "approve" }] }, d.clock.now());
+  await tx`update questions set subject = ${{ what: line("mailWhat"), batch: new Date(batch).toISOString(), silent: true } satisfies MailSubject}, buttons = ${JSON.stringify([{ label, role: "approve" }])}::text::jsonb where id = ${id}`;
 }
 
 /** Whether 1 press can leave an advert's list: its sender never sent anything that mattered (ML59). */
@@ -161,12 +162,13 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       const chat = homes.has(m.id) ? (await tx`select * from chats where id = ${a.chat}` as ChatRow[])[0]! : null;
       // Told inside the message of the mail it adds to, when both came with this look.
       const lead = m.item !== null && a.effect === "adds" ? mails.find((x) => x.id === m.item) : undefined;
-      const same = mails.filter((x) => x.item === m.id && x.answer!.effect === "adds");
+      const waits = m.live !== null && m.live !== "with";
+      // One that waits by itself has a message and a Got it of its own, whatever it adds to.
+      const same = mails.filter((x) => x.item === m.id && x.answer!.effect === "adds" && x.live === "with");
       const words = [m.line!, ...same.map((x) => x.line!)].join("\n");
       const loud = sounds(m);
       const home = lead && sounds(lead) && m.live !== "with" ? undefined : homes.get(lead?.id ?? m.id);
-      const waits = m.live !== null && m.live !== "with";
-      if (chat && !lead) {
+      if (chat && (!lead || waits)) {
         // What pings with this look is asked with that sound, and not before it.
         if (waits && !loud) await asks(d, tx, chat, person, "mail-open", "line", m.id, words, await open(tx, m), true, same.map((x) => x.id));
         else if (!loud) await asks(d, tx, chat, person, "mail-told", "line", m.id, words, [], true, same.map((x) => x.id));
@@ -179,7 +181,7 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       }
       // One from a batch asks with no sound, since its day is over.
       else if (m.live === "alarm" && !m.pings.length) await asks(d, tx, mine, person, "mail-alarm", "line", m.id, line("mailWasItYou", { line: m.line! }), ALARM(), true);
-      else if (waits && !lead && m.live !== "alarm") await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), await open(tx, m), true);
+      else if (waits && m.live !== "alarm") await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), await open(tx, m), true);
       // Each has a message of its own, so a reply to it is about that mail.
       else await asks(d, tx, mine, person, "mail-told", "line", m.id, shown(m), [], true);
     }

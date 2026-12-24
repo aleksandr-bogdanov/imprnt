@@ -84,7 +84,7 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   const all = (await said(log)).join("\n");
   for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
-  expect((await said(log)).at(-1)).toBe(`${line("mailOldDone", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Seen", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
+  expect((await said(log)).at(-1)).toBe(`${line("mailOldDone", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Seen", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Still need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay", { n: 5 })}`);
   // Its day was over long before anybody asked: no sound, then or later.
   await days(8);
   expect([log, flat, general].map((c) => loud(c).filter((t) => !t.startsWith("-# waiting")))).toEqual([[], [], []]);
@@ -183,7 +183,7 @@ test("[ML31] [ML65] nothing leaves the inbox before Got it: 1 press ends a mail,
   expect(f.in("INBOX").length).toBe(5);
   await presses(log, "Old shoes.", line("buttonMailGotIt")); await look();
   expect([f.in("INBOX").length, f.in("Seen")]).toEqual([4, ["Old 4"]]);
-  await presses(log, "5 old mails", line("buttonMailAll")); await look();
+  await presses(log, "5 old mails", line("buttonMailOthers", { n: 4 })); await look();
   expect([f.in("INBOX"), f.in("Newsletters"), f.in("Receipts")]).toEqual([["Old 1"], ["Old 2"], ["Old 3"]]);
   expect((await said(log)).filter((t) => t.startsWith("Done: ")).length).toBe(4);
   // With each pressed by itself, the 1 press for all goes with the last.
@@ -192,6 +192,16 @@ test("[ML31] [ML65] nothing leaves the inbox before Got it: 1 press ends a mail,
   await look(3);
   for (const words of ["Old one waits", "Old garden news."]) await presses(log, words, line("buttonMailGotIt"));
   await look();
-  expect((await said(log)).filter((t) => t.includes("2 old mails")).at(-1)).toStartWith("Got it for all: ");
+  expect((await said(log)).filter((t) => t.includes("2 old mails")).at(-1)).toStartWith(line("mailQOthers", { line: "" }));
   expect((await said(log)).filter((t) => t.includes("Old one waits")).at(-1)).toContain("**Moved to:** Archive");
 }, 60_000);
+
+test("[ML22] [ML65] a mail that needs its person has a Got it of its own, also when it adds to another that came with it", async () => {
+  const s = await mailSet("icloud", { waits: true });
+  const { h, f, log, look, comes, presses } = s, act = (say: string, more = {}) => verdict({ asks: "act", by: null, needs: "pay", say, ...more });
+  reads(h, { Declined: act("The bank declined 500 euro."), Owed: act("500 euro are owed.", { joins: 1, effect: "adds" }) });
+  comes("Declined"); comes("Owed"); await look(2);
+  for (const words of ["declined 500", "are owed"]) await presses(log, words, line("buttonMailGotIt"));
+  await look();
+  expect(f.in("INBOX")).toEqual([]);
+});

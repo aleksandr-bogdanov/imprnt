@@ -109,7 +109,7 @@ export async function endBatch(d: MailDeps, person: number): Promise<void> {
     ];
     const words = [line(all.some((m) => m.files) ? "mailOldDone" : "mailOldDoneOff", { n: all.length }), ...facts.map(([key, value]) => fact(chat.platform, key, value))].join("\n");
     // 1 press for all that only wait to be seen; what needs its person has its own (ML65).
-    if (all.some((m) => m.live === "read")) await askAll(d, tx, chat, person, batch, words);
+    if (all.some((m) => m.live === "read")) await askAll(d, tx, chat, person, batch, words, all.some((m) => m.live !== null && m.live !== "read" && m.live !== "with") ? all.filter((m) => m.live === "read").length : null);
     else await post(tx, chat, "typeMailLine", "log", [], words, now);
   });
 }
