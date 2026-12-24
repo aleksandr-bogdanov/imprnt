@@ -2,7 +2,7 @@ import type { SQL } from "bun";
 import { householdName } from "../chat/names.ts";
 import { line, type Line } from "../text/catalog.ts";
 import type { Mailbox } from "./boxes.ts";
-import { folderPath } from "./imap.ts";
+import { folderPath, NAMED_ROLES } from "./imap.ts";
 import type { Place } from "./rules.ts";
 
 // A person's matters (ML48 to ML50): each has a name, what it takes in their words, and a chat it is told in, a folder its
@@ -39,13 +39,17 @@ export async function takesText(sql: SQL, person: number): Promise<string> {
 }
 
 const PLACES = { receipts: "mailPlaceReceipts", newsletters: "mailPlaceNewsletters", archive: "mailPlaceArchive", rubbish: "mailPlaceRubbish" } as const;
-/** The folder names that are not a matter's to take. */
-const taken = (name: string): boolean => [...Object.values(PLACES).map((k) => String(line(k))), "INBOX"].some((n) => n.toLowerCase() === name.toLowerCase());
+/** The folder names that are not a matter's to take: the common places, and what hosts call the folders they use themselves, since they empty some of them. */
+async function taken(sql: SQL, person: number, name: string): Promise<boolean> {
+  const n = name.toLowerCase();
+  if ([...Object.values(PLACES).map((k) => String(line(k))), "INBOX", "Outbox", "All Mail", "Starred", "Important"].some((x) => x.toLowerCase() === n) || n in NAMED_ROLES) return true;
+  return (await sql`select 1 from mail_folders f join mailboxes b on b.id = f.mailbox where b.person = ${person} and f.role is not null and lower(f.name) = ${n}`).length > 0;
+}
 
 /** Sets a matter, whole, by its chat, or by its folder when it has none; gives why not. */
 export async function setMatter(sql: SQL, person: number, a: { chat: string; folder: string; takes: string; closed: boolean }): Promise<Line | null> {
   const all = await mattersOf(sql, person);
-  if (a.folder && (!FOLDER_NAME.test(a.folder) || taken(a.folder))) return line("mailBadFolder");
+  if (a.folder && (!FOLDER_NAME.test(a.folder) || await taken(sql, person, a.folder))) return line("mailBadFolder");
   if (!a.chat) {
     if (!a.folder) return line("mailAskWhat");
     if (!a.takes) return line("mailTakesNeeded");

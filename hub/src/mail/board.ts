@@ -8,6 +8,7 @@ import { ln, press } from "../board/api/parts.ts";
 import type { Form, Input } from "../board/api/types.ts";
 import type { MailView } from "../board/api/types-accounts.ts";
 import { controlHtml, esc, t, type Page } from "../board/html.ts";
+import { when } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import { boxName, changePassword, connectMailbox, HOSTS, MAIL_PORT, mailbox, mailboxes, removeMailbox, type MailDeps, type Mailbox } from "./boxes.ts";
@@ -61,7 +62,7 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
         controls: [
           ...(first.start ? [press("read", ln(page, "buttonReadMailbox"), "/mail/read", fields, "primary")] : []),
           b.state === "paused" ? press("resume", ln(page, "buttonMailResume"), "/mail/resume", fields) : press("pause", ln(page, "buttonMailPause"), "/mail/pause", fields),
-          press("remove", ln(page, "settingRemove"), "/mail/remove", fields, "danger", { confirm: ln(page, "confirmRemoveMailbox", { mailbox: boxName(b) }) }),
+          press("remove", ln(page, "settingRemove"), "/mail/remove", fields, "danger", { confirm: await leaves(sql, page, b) }),
         ],
         password: { id: `mail-password:${b.id}`, title: ln(page, "mailPasswordChange"), inputs: [text("password", line("mailPasswordLabel"), line("mailPasswordAbout"), "secret")], submit: press("password", ln(page, "settingsSave"), "/mail/password", fields) },
       };
@@ -95,6 +96,12 @@ export async function mailView(d: Pick<MailDeps, "sql" | "home" | "clock">, page
   };
 }
 
+/** What Remove asks: with what would be forgotten while it is still open or untold. */
+async function leaves(sql: SQL, page: Page, b: Mailbox): Promise<string> {
+  const [n] = await sql`select count(*) filter (where live is not null and live <> 'with')::int as open, count(*) filter (where reported_at is null and state in ('new', 'unread', 'judged', 'told'))::int as untold from mails where mailbox = ${b.id} and gone_at is null` as { open: number; untold: number }[];
+  return n!.open || n!.untold ? ln(page, "confirmRemoveMailboxOpen", { mailbox: boxName(b), open: n!.open, untold: n!.untold }) : ln(page, "confirmRemoveMailbox", { mailbox: boxName(b) });
+}
+
 /** Where a mailbox's trial run is, with what it would cost before it starts (ML07). */
 async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, reads: Parameters<typeof trialCost>[2]): Promise<{ line: Line; start?: true }> {
   if (b.trial === "asked") {
@@ -103,6 +110,7 @@ async function firstOf(d: Pick<MailDeps, "sql" | "home" | "clock">, b: Mailbox, 
   }
   if (b.trial === "proposed") {
     const [q] = await d.sql`select 1 from questions where id = ${b.question} and state = 'open'`;
+    if (!q && b.wait_until && new Date(b.wait_until) > d.clock.now()) return { line: line("mailSaveWaits", { time: when(new Date(b.wait_until), readSettings(d.home.settings).settings.timeZone) }) };
     return { line: line(q || b.saves !== "first" ? "mailReadProposed" : "mailSaveGoing") };
   }
   if (b.trial === "answered") return { line: line("mailReadDone") };
@@ -177,7 +185,7 @@ export async function pressMail(d: MailDeps, path: string, text: (name: string) 
     const made = await connectMailbox(d, person, { host: known ?? server ?? "", port: known || port === undefined ? MAIL_PORT : Number(port), signIn: text("signIn"), addresses: text("addresses").split(/[\s,;]+/), password: text("password") });
     if ("why" in made) return refused(line("mailNotConnected", { reason: made.why }));
     const name = boxName((await mailbox(sql, made.id))!);
-    return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : done(line("mailConnected", { mailbox: name }));
+    return !mine && !(await pickChat(d, person, text("chat"))) ? { notice: line("mailPickChat"), refused: true } : done(line(known === HOSTS.gmail ? "mailConnectedGmail" : "mailConnected", { mailbox: name }));
   }
   if (act === "choose") {
     const preset = text("preset"), second = text("second");

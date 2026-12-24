@@ -39,6 +39,8 @@ export interface Answer {
   /** Who is to be paid, as the mail calls them. */
   payee: string | null;
   sure: "yes" | "matter" | "mail";
+  /** Its host found the sender false and the reader calls it junk. */
+  fake?: boolean;
   say: string;
   /** Bank accounts that differ from the payee's earlier ones, until its person has dealt with them. */
   ibans?: string[];

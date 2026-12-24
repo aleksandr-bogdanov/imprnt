@@ -1,5 +1,6 @@
 import type { SQL } from "bun";
-import { existsSync, mkdirSync, readFileSync, rmSync, statfsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { closeSync, existsSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, statfsSync } from "node:fs";
 import { join } from "node:path";
 import { linkFree, personFolder, writeInHome, type Home } from "../home.ts";
 import { line, type Line } from "../text/catalog.ts";
@@ -11,14 +12,18 @@ import { MailError, type Folder, type Imap, type Numbered } from "./imap.ts";
 // file, and a list that says where it lay, its labels and its marks. It lies in the person's private folder beside their
 // vault, which no backup takes, and any mail program can read it without the Hub.
 
-interface SaveRow { id: number; person: number; mailbox: number | null; name: string; folder: string; mails: number; bytes: number; done_at: Date | null }
+interface SaveRow { id: number; person: number; mailbox: number | null; name: string; folder: string; mails: number; bytes: number; day_bytes: number; done_at: Date | null }
 
 /** A line of the list. `path`, `validity` and `uid` are the host's own names for the mail, so a copy that stopped goes on. */
-interface Saved extends Numbered { file: string; folder: string; labels: string[]; read: boolean; flagged: boolean; flags: string[]; arrived: string; bytes: number; uid: number }
+interface Saved extends Numbered { file: string; folder: string; labels: string[]; read: boolean; flagged: boolean; flags: string[]; arrived: string; bytes: number; sha256: string; uid: number }
 
 const LIST = "list.jsonl";
 /** How many mails are saved before the loop looks for new mail again. */
 const SOME = 50;
+/** What a copy fetches from Gmail before it waits a day: Google suspends an account that takes 2,500 MB a day by IMAP. */
+const GMAIL_DAY_BYTES = 1.5 * 1024 ** 3;
+/** On how many tries in a row the connection may break on 1 mail before the copy says that its host does not give it. */
+const TRIES = 3;
 
 /** The folders that hold every mail once: on Gmail, where a folder is a label, All Mail with spam and trash. */
 function holding(all: Folder[]): Folder[] {
@@ -26,9 +31,13 @@ function holding(all: Folder[]): Folder[] {
   return open.some((f) => f.role === "all") ? open.filter((f) => ["all", "spam", "trash"].includes(f.role ?? "")) : open;
 }
 
-export async function sizeOf(imap: Imap): Promise<{ mails: number; bytes: number }> {
-  const all = { mails: 0, bytes: 0 };
-  for (const f of holding(await imap.folders())) { const s = await imap.sizes(f.path); all.mails += s.mails; all.bytes += s.bytes; }
+/** What a mailbox holds; without the bytes when its host will not say, since that is no reason not to save it. */
+export async function sizeOf(imap: Imap): Promise<{ mails: number; bytes: number | null }> {
+  const all: { mails: number; bytes: number | null } = { mails: 0, bytes: 0 };
+  for (const f of holding(await imap.folders())) {
+    all.mails += (await imap.state(f.path)).messages;
+    if (all.bytes !== null) { const n = await imap.bytesOf(f.path).catch((e) => { if (e instanceof MailError && e.trouble === "no") return null; throw e; }); all.bytes = n === null ? null : all.bytes + n; }
+  }
   return all;
 }
 
@@ -42,6 +51,16 @@ function listOf(home: Home, folder: string): Saved[] {
   if (text && !text.endsWith("\n")) writeInHome(home, file, "\n", { append: true });
   return text.split("\n").flatMap((l) => { try { return [JSON.parse(l) as Saved]; } catch { return []; } });
 }
+/** The list of each copy that goes on, so it is read from the disk once. `mended`: files that did not hold were fetched again already. */
+const going = new Map<number, { list: Saved[]; last: number; mended: boolean }>();
+
+/** Has the disk itself hold a file, also when the machine loses its power. */
+function onDisk(path: string): void { const f = openSync(path, "r+"); try { fsyncSync(f); } finally { closeSync(f); } }
+/** Whether a saved mail is on the disk as it was fetched, by its size and its hash (ML52). */
+async function holds(folder: string, m: Saved): Promise<boolean> {
+  const file = Bun.file(join(folder, m.file));
+  return (await file.exists()) && file.size === m.bytes && createHash("sha256").update(new Uint8Array(await file.arrayBuffer())).digest("hex") === m.sha256;
+}
 const nameOf = (m: Numbered & { uid: number }): string => `${m.path}\n${m.validity}\n${m.uid}`;
 
 /**
@@ -49,6 +68,15 @@ const nameOf = (m: Numbered & { uid: number }): string => `${m.path}\n${m.validi
  * cannot be whole. A host out of reach is thrown, and the copy goes on once it is back.
  */
 export async function saveSome(d: MailDeps, box: Mailbox, imap: Imap): Promise<Line | null> {
+  let goes = false;
+  try { const why = await some(d, box, imap); goes = why === null; return why; } finally {
+    // However it stopped, the next step starts from what the disk holds then.
+    const row = goes ? null : await rowOf(d.sql, box.id);
+    if (row) going.delete(row.id);
+  }
+}
+
+async function some(d: MailDeps, box: Mailbox, imap: Imap): Promise<Line | null> {
   const { sql, home } = d;
   try {
     let row = await rowOf(sql, box.id);
@@ -59,42 +87,75 @@ export async function saveSome(d: MailDeps, box: Mailbox, imap: Imap): Promise<L
     const { folder } = row;
     if (linkFree(home.root, folder) === "refused") return line("mailSaveNotWritten", { reason: "EPERM" });
     mkdirSync(join(folder, "mails"), { recursive: true, mode: 0o700 });
-    const list = listOf(home, folder);
-    let last = Number(/(\d+)\.eml$/.exec(list.at(-1)?.file ?? "")?.[1] ?? 0);
-    const had = new Map(list.map((m) => [nameOf(m), m]));
-    if (!list.length) {
+    if (!going.has(row.id)) { const list = listOf(home, folder); going.set(row.id, { list, last: Math.max(0, ...list.map((m) => Number(/(\d+)\.eml$/.exec(m.file)?.[1] ?? 0))), mended: false }); }
+    const copy = going.get(row.id)!;
+    const had = new Map(copy.list.map((m) => [nameOf(m), m]));
+    if (!had.size) {
       // With a tenth to spare for the list and the disk's own share of so many files.
       const { bytes } = await sizeOf(imap), disk = statfsSync(folder), free = Number(disk.bavail) * Number(disk.bsize);
-      if (free < bytes * 1.1) return line("mailSaveNoRoom", { size: sizeWords(bytes), free: sizeWords(free) });
+      if (bytes !== null && free < bytes * 1.1) return line("mailSaveNoRoom", { size: sizeWords(bytes), free: sizeWords(free) });
     }
-    let saved = 0;
+    let saved = 0, there = 0, gone = 0, today = Number(row.day_bytes);
     const whole: Saved[] = [];
+    // Written down after each step, however it ends.
+    const step = async () => { if (saved) onDisk(join(folder, LIST)); await sql`update mail_saves set day_bytes = ${today}, stuck = null, tries = 0 where id = ${row!.id}`; };
     for (const f of holding(await imap.folders())) {
       const at: Numbered = { path: f.path, validity: (await imap.state(f.path)).validity };
       const uids = await imap.uids(at);
       if (!uids) return null;
+      there += uids.length;
       for (const uid of uids) {
         const known = had.get(nameOf({ ...at, uid }));
         if (known) { whole.push(known); continue; }
-        if (saved >= SOME) return null;
-        const m = await imap.whole({ ...at, uid });
-        // Gone since it was listed, or not given: the count below tells which.
-        if (!m) continue;
+        if (saved >= SOME) { await step(); return null; }
+        if (imap.gmail && today >= GMAIL_DAY_BYTES) {
+          today = 0;
+          await step();
+          await sql`update mailboxes set wait_until = ${new Date(d.clock.now().getTime() + 86_400_000)} where id = ${box.id}`;
+          return null;
+        }
+        const m = await imap.whole({ ...at, uid }).catch(async (e) => {
+          if (!(e instanceof MailError) || e.trouble === "no") throw e;
+          const name = nameOf({ ...at, uid });
+          const [n] = await sql`update mail_saves set tries = case when stuck = ${name} then tries + 1 else 1 end, stuck = ${name}, day_bytes = ${today} where id = ${row!.id} returning tries` as { tries: number }[];
+          if (n!.tries < TRIES) throw e;
+          await sql`update mail_saves set stuck = null, tries = 0 where id = ${row!.id}`;
+          throw new MailError("no", e.message);
+        });
+        // Gone since it was listed: the next round counts without it.
+        if (!m) { gone++; continue; }
         const marks = m.flags.map((x) => x.toLowerCase());
-        const one: Saved = { file: `mails/${String(++last).padStart(6, "0")}.eml`, folder: f.name, labels: m.labels, read: marks.includes("\\seen"), flagged: marks.includes("\\flagged"), flags: m.flags, arrived: m.at, bytes: m.raw.length, uid, ...at };
+        const one: Saved = { file: `mails/${String(++copy.last).padStart(6, "0")}.eml`, folder: f.name, labels: m.labels, read: marks.includes("\\seen"), flagged: marks.includes("\\flagged"), flags: m.flags, arrived: m.at, bytes: m.raw.length, sha256: createHash("sha256").update(m.raw).digest("hex"), uid, ...at };
         writeInHome(home, join(folder, one.file), m.raw, { mode: 0o600 });
+        onDisk(join(folder, one.file));
         // Only now is it saved: a file with no line is written over.
         writeInHome(home, join(folder, LIST), `${JSON.stringify(one)}\n`, { append: true });
+        copy.list.push(one);
         whole.push(one);
         saved++;
+        today += one.bytes;
       }
     }
-    // Each folder is counted again at its host, and each file read back from the disk by its size.
-    const there = await sizeOf(imap);
-    const good = whole.filter((m) => statSync(join(folder, m.file), { throwIfNoEntry: false })?.size === m.bytes);
-    if (good.length !== there.mails) return saved && good.length === whole.length ? null : line("mailSaveCounts", { n: there.mails, saved: good.length });
+    await step();
+    // What this step saved is counted at the host once more before the copy is whole.
+    if (saved || gone) return null;
+    // Each file is read back from the disk. One that does not hold is fetched again, once.
+    const bad = new Set<Saved>();
+    for (const m of whole) if (!(await holds(folder, m))) bad.add(m);
+    if (whole.length !== there || (bad.size && copy.mended)) return line("mailSaveCounts", { n: there, saved: whole.length - bad.size });
+    if (bad.size) {
+      copy.mended = true;
+      copy.list = copy.list.filter((m) => !bad.has(m));
+      const fresh = join(folder, `${LIST}.new`);
+      writeInHome(home, fresh, copy.list.map((m) => `${JSON.stringify(m)}\n`).join(""), { mode: 0o600 });
+      onDisk(fresh);
+      renameSync(fresh, join(folder, LIST));
+      for (const m of bad) rmSync(join(folder, m.file), { force: true });
+      return null;
+    }
+    going.delete(row.id);
     await sql.begin(async (tx) => {
-      await tx`update mail_saves set done_at = ${d.clock.now()}, mails = ${good.length}, bytes = ${good.reduce((n, m) => n + m.bytes, 0)} where id = ${row.id}`;
+      await tx`update mail_saves set done_at = ${d.clock.now()}, mails = ${whole.length}, bytes = ${whole.reduce((n, m) => n + m.bytes, 0)} where id = ${row!.id}`;
       await tx`update mailboxes set saves = 'done' where id = ${box.id}`;
     });
     return null;

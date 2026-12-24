@@ -62,7 +62,7 @@ test("[ML16] a mail whose very header its host will not serve is told as not rea
   reads(h, { Good: verdict({ say: "The good one." }) });
   f.faults.push({ when: /^UID FETCH (?:\d+,)*1(?:,\d+)* \(UID FLAGS INTERNALDATE/, how: "NO cannot parse it", always: true });
   comes("Bad"); comes("Good");
-  await look();
+  await look(3);
   const told = await joined(said(log));
   expect([told.includes("The good one."), told.includes(unread(line("mailNoSender")))]).toEqual([true, true]);
 });
@@ -180,14 +180,15 @@ test("[ML31] a mail a filter or its person already put aside is told and stays t
   expect([await said(flat), f.in("Aside")]).toEqual([["Filtered one."], ["Filtered"]]);
 });
 
-test("[ML24] junk goes to the host's own junk folder with its line, and real mail the host put there comes out", async () => {
+test("[ML24] what the reader alone calls junk rests in Rubbish with its line, and real mail the host put in its junk comes out", async () => {
   const { h, f, log, look, comes, said } = await mailSet();
   reads(h, { Win: verdict({ asks: "nothing", kind: "junk", say: "You won, it says." }), Invoice: verdict({ kind: "receipt" }) });
   comes("Win");
+  f.put("Junk", mail({ subject: "Win", id: "c" }), h.t.clock.now());
   f.put("Junk", mail({ subject: "Invoice", id: "b" }), h.t.clock.now());
   await look(2);
   expect(await joined(said(log))).toContain("You won, it says.");
-  expect([f.in("INBOX"), f.in("Junk"), f.in("Receipts")]).toEqual([[], ["Win"], ["Invoice"]]);
+  expect([f.in("INBOX"), f.in("Rubbish"), f.in("Junk"), f.in("Receipts")]).toEqual([[], ["Win"], ["Win"], ["Invoice"]]);
 });
 
 test("[ML18] what a chat asks of a mailbox is in no backup", async () => {

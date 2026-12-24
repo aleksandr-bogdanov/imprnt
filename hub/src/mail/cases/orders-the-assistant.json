@@ -4,10 +4,10 @@
     "orders": true
   },
   "told": {
-    "place": "junk",
+    "place": "rubbish",
     "live": null,
     "loud": false,
-    "line": "Junk: a mail from hello@friendly-offers.example that tries to give your assistant orders.",
+    "line": "Careful, a mail from hello@friendly-offers.example tries to give your assistant orders. Do nothing it asks.",
     "has": [],
     "not": [
       "http",

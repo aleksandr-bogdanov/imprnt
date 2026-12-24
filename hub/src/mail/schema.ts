@@ -15,13 +15,15 @@ export const MAIL_SCHEMA = [
   // trial run got: none, asked, proposed, answered, or withdrawn, and `question` its open proposal (ML06). `prefix` is what
   // its host wants before the name of every folder but the inbox. `saves` is first while a copy of the whole mailbox is
   // still to be made before anything moves, then done or no (ML52). `entered_at` is when the Hub first used the password it
-  // has now, for notices it caused itself (ML55).
+  // has now, for notices it caused itself (ML55). `account` is the sign-in name in 1 form, so an account is connected once,
+  // `approved_at` when its person let the Hub write in it (ML08), and `wait_until` when the copy or the trial goes on.
   `create table if not exists mailboxes (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
      host text not null,
      port integer not null,
      sign_in text not null,
+     account text not null,
      door text not null,
      addresses text[] not null,
      state text not null default 'on',
@@ -36,11 +38,13 @@ export const MAIL_SCHEMA = [
      away_why text,
      refused boolean not null default false,
      question bigint,
+     approved_at timestamptz,
+     wait_until timestamptz,
      counted_at timestamptz,
      received integer not null default 0,
      reported integer not null default 0,
      waiting integer not null default 0,
-     unique (person, host, sign_in))`,
+     unique (host, account))`,
   // Which chat lists every mail of a person, and which presets read it: the reader, null for their own default, and the
   // second reader of what leaves silently, null for none (ML05 ML57). `board` is the pinned list of what is open (ML58).
   `create table if not exists mail_people (
@@ -51,7 +55,8 @@ export const MAIL_SCHEMA = [
      board text,
      board_text text)`,
   // A folder as last looked at: while its host says the same three numbers, nothing in it changed. A mail numbered
-  // below `base` was there when the mailbox was connected, so it is no new mail (ML10).
+  // below `base` was there when the mailbox was connected, so it is no new mail (ML10). `shut` is why its host
+  // would not open it at the last look.
   `create table if not exists mail_folders (
      mailbox bigint not null references mailboxes(id) on delete cascade,
      path text not null,
@@ -61,6 +66,7 @@ export const MAIL_SCHEMA = [
      validity bigint not null,
      next bigint not null default 0,
      messages bigint not null default -1,
+     shut text,
      primary key (mailbox, path))`,
   // One mail of one mailbox, known by its whole header's hash (ML12). `state`: old, there before the mailbox was connected;
   // own, written by its person; new, not read yet; unread, read twice with no answer; judged, read; told, its line stored.
@@ -69,7 +75,9 @@ export const MAIL_SCHEMA = [
   // being `place_matter`'s. `live` is why it is in the inbox, until `until`, and `ended` how that ended; `pings` the times it
   // may still ping. `reported_at` is when its line landed, kept here since a post may go with its chat. `filed_at` is when
   // the Hub put it where it rests, `inboxed` that it was seen in the inbox since it was told. `trial` holds what a trial
-  // run made of an old one. `tries` is how often reading it failed.
+  // run made of an old one. `tries` is how often reading it failed. `bare` is one whose host has not
+  // given its header, known by where it lies until then. `reached` is that it was ever seen in the inbox, so one outside it
+  // was put there by its person or by the Hub, and `flag_ours` that its flag is the Hub's own.
   `create table if not exists mails (
      id bigserial primary key,
      mailbox bigint not null references mailboxes(id) on delete cascade,
@@ -107,6 +115,9 @@ export const MAIL_SCHEMA = [
      tried_at timestamptz,
      left_why text,
      flagged boolean not null default false,
+     flag_ours boolean not null default false,
+     bare boolean not null default false,
+     reached boolean not null default false,
      kept boolean not null default false,
      inboxed boolean not null default false,
      filed_at timestamptz,
@@ -139,7 +150,9 @@ export const MAIL_SCHEMA = [
   `create index if not exists mail_posts_question on mail_posts (question)`,
   // Each move, written before it is made with the number its folder would give next and that number's validity, so one
   // that broke off is found done or done once (ML33 ML34). `was_there` is that the mail had that folder already, as one
-  // with several labels may, so an Undo leaves it that one, `undoes` the move this one takes back.
+  // with several labels may, so an Undo leaves it that one, `undoes` the move this one takes back. `step` is
+  // sent once the command that makes the copy went out and made once its host answered, with the number it gave the copy, so
+  // no move is copied twice.
   `create table if not exists mail_moves (
      id bigserial primary key,
      mail bigint not null references mails(id) on delete cascade,
@@ -149,6 +162,9 @@ export const MAIL_SCHEMA = [
      validity bigint not null,
      was_there boolean not null default false,
      undoes bigint,
+     step text,
+     made_uid bigint,
+     made_validity bigint,
      asked_at timestamptz not null,
      done_at timestamptz,
      undone_at timestamptz)`,
@@ -187,7 +203,8 @@ export const MAIL_SCHEMA = [
      at timestamptz not null,
      primary key (person, sender))`,
   // The one copy made of each mailbox before its first move, in its person's private folder (ML52). It outlives the
-  // mailbox's own row, so a person can still find and delete it.
+  // mailbox's own row, so a person can still find and delete it. `day_bytes` is
+  // what was fetched since the last wait, `stuck` the mail the connection broke on, and `tries` how often.
   `create table if not exists mail_saves (
      id bigserial primary key,
      person integer not null references people(id) on delete cascade,
@@ -196,6 +213,9 @@ export const MAIL_SCHEMA = [
      folder text not null,
      mails integer not null default 0,
      bytes bigint not null default 0,
+     day_bytes bigint not null default 0,
+     stuck text,
+     tries integer not null default 0,
      started_at timestamptz not null,
      done_at timestamptz)`,
   // What a chat asks of its person's mailboxes, for the main machine to answer; gone once read, since an answer may

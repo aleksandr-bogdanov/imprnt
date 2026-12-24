@@ -8,10 +8,13 @@
 import { connect, createServer, type Server as NetServer, type Socket } from "node:net";
 import { folderPath, Imap } from "./imap.ts";
 
+// Where real hosts may be less kind than this one is by itself, each unkindness is a switch of its own (`Unkind`).
+
 //   other   every folder sits under "INBOX.", none has a flag, MOVE is offered but no expunge of one mail alone
 export type HostKind = "icloud" | "gmail" | "yandex" | "other";
 
-interface Mail { raw: Buffer; at: Date; flags: Set<string>; in: Map<string, number>; sent?: true; draft?: true }
+interface Mail { raw: Buffer; at: Date; flags: Set<string>; in: Map<string, number>; sent?: true; draft?: true; /** Shown only once the host was sent this many commands. */ from?: number }
+interface Session { in: boolean; open: string | null; write: boolean; view: Set<number>; was: string }
 interface Box { flags: string[]; validity: number; next: number }
 
 const START: Record<HostKind, { delimiter: string; before: string; after: string; boxes: Record<string, string[]> }> = {
@@ -71,7 +74,24 @@ function piece(raw: string): Piece {
   return { body, kids: [], structure: `(${str(main)} ${str(sub)} ${parameters(rest)} ${str(of("content-id"))} NIL ${str(of("content-transfer-encoding") ?? "7BIT")} ${body.length}${lines} NIL ${disposition ? `(${str(disposition)} ${parameters(named)})` : "NIL"} NIL NIL)` };
 }
 
+interface Unkind {
+  /** A line the host adds to the header of a copy. */ stamps?: boolean;
+  /** A copy shows only after this many more commands. */ late?: number;
+  /** A copy's number is not said (COPYUID). */ mute?: boolean;
+  /** Mails left out of every answer about headers, by their subjects; `batches` only where more than 1 mail is asked for. */ omits?: string[]; batches?: boolean;
+  /** Folders left out of the list. */ hides?: string[];
+  /** A search leaves out the last mail. */ short?: boolean;
+  /** MOVE is not offered. */ noMove?: boolean;
+  /** A mail's bytes come in this many pieces, each this many ms after the last. */ slow?: { pieces: number; ms: number };
+  /** STATUS of the folder that is open says what was so when it was opened. */ stale?: boolean;
+}
+
 export class FakeImap {
+  unkind: Unkind = {};
+  /** The host's clock, by which a mail arrives. */
+  now = (): Date => new Date("2026-01-05T10:00:00Z");
+  /** The folders a mail program that shows only these would show. */
+  readonly subscribed = new Set<string>();
   readonly boxes = new Map<string, Box>();
   mails: Mail[] = [];
   /** Every command it was sent, without its tag; a sign-in without its password. */
@@ -100,7 +120,7 @@ export class FakeImap {
 
   folder(name: string): void { this.boxes.set(under(this.kind) + folderPath(name), { flags: [], validity: this.validity++, next: 1 }); }
   /** Puts a mail in a folder, as a delivery, a filter or a person's own program does. */
-  put(folder: string, raw: string | Buffer, at = new Date("2026-01-05T10:00:00Z"), more: { sent?: true; draft?: true; flags?: string[] } = {}): void {
+  put(folder: string, raw: string | Buffer, at = this.now(), more: { sent?: true; draft?: true; flags?: string[] } = {}): void {
     const m: Mail = { raw: typeof raw === "string" ? Buffer.from(raw, "utf8") : raw, at, flags: new Set(more.flags ?? []), in: new Map(), ...(more.sent ? { sent: true } : {}), ...(more.draft ? { draft: true } : {}) };
     this.mails.push(m);
     this.enter(m, folder);
@@ -119,7 +139,9 @@ export class FakeImap {
   }
 
   private subject(m: Mail): string { return /^Subject: (.*?)\r?$/m.exec(m.raw.toString("utf8"))?.[1] ?? ""; }
-  private list(folder: string): [number, Mail][] { return this.mails.filter((m) => m.in.has(folder)).map((m) => [m.in.get(folder)!, m] as [number, Mail]).sort((a, b) => a[0] - b[0]); }
+  /** What a host does by itself with what lay in its own junk and trash for long. */
+  empties(): void { for (const [path, b] of this.boxes) if (["Junk", "Deleted Messages"].includes(path) || b.flags.some((f) => ["\\Junk", "\\Trash"].includes(f))) for (const [, m] of this.list(path)) this.leave(m, path); }
+  private list(folder: string): [number, Mail][] { return this.mails.filter((m) => m.in.has(folder) && (m.from ?? 0) <= this.commands.length).map((m) => [m.in.get(folder)!, m] as [number, Mail]).sort((a, b) => a[0] - b[0]); }
   private enter(m: Mail, folder: string): number {
     const b = this.boxes.get(folder);
     if (!b) throw new Error(`no folder ${folder}`);
@@ -143,7 +165,8 @@ export class FakeImap {
     const say = (s: string) => socket.write(Buffer.from(s + "\r\n", "latin1"));
     say("* OK ready");
     let inbox = "", waiting = "", held = "";
-    const session = { in: false, open: null as string | null, write: false, view: new Set<number>() };
+    const session: Session = { in: false, open: null, write: false, view: new Set<number>(), was: "" };
+    let line = Promise.resolve();
     socket.on("data", (d) => {
       waiting += d.toString("utf8");
       for (let end = waiting.indexOf("\r\n"); end >= 0; end = waiting.indexOf("\r\n")) {
@@ -160,15 +183,21 @@ export class FakeImap {
         if (fault && !fault.always) this.faults.splice(at, 1);
         if (fault?.how === "before") return void socket.destroy();
         if (fault && fault.how !== "after") { say(`${tag} ${fault.how}`); continue; }
-        const answer = this.kind === "icloud" && command.endsWith(" ") ? "BAD unexpected space at the end of line" : this.answer(command, session, say);
+        const slow = / BODY\.PEEK\[\]/.test(command) ? this.unkind.slow : undefined, held_: string[] = [];
+        const answer = this.kind === "icloud" && command.endsWith(" ") ? "BAD unexpected space at the end of line" : this.answer(command, session, slow ? (s) => held_.push(s) : say);
         if (fault?.how === "after") return void socket.destroy();
+        if (slow) {
+          const all = Buffer.from([...held_, `${tag} ${answer}`, ""].join("\r\n"), "latin1"), n = Math.ceil(all.length / slow.pieces);
+          line = line.then(async () => { for (let i = 0; i < all.length; i += n) { socket.write(all.subarray(i, i + n)); await Bun.sleep(slow.ms); } });
+          continue;
+        }
         say(`${tag} ${answer}`);
         if (command === "LOGOUT") socket.end();
       }
     });
   }
 
-  private answer(command: string, session: { in: boolean; open: string | null; write: boolean; view: Set<number> }, say: (s: string) => void): string {
+  private answer(command: string, session: Session, say: (s: string) => void): string {
     const names = [...command.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]!.replace(/\\(.)/g, "$1"));
     const verb = /^(UID )?\S+/.exec(command)![0].toUpperCase();
     if (verb === "LOGIN") {
@@ -176,11 +205,11 @@ export class FakeImap {
       session.in = true;
       return "OK signed in";
     }
-    if (verb === "CAPABILITY") { say(`* CAPABILITY ${START[this.kind][session.in ? "after" : "before"]}`); return "OK done"; }
+    if (verb === "CAPABILITY") { say(`* CAPABILITY ${START[this.kind][session.in ? "after" : "before"].split(" ").filter((a) => a !== "MOVE" || !this.unkind.noMove).join(" ")}`); return "OK done"; }
     if (verb === "LOGOUT") { say("* BYE bye"); return "OK bye"; }
     if (!session.in) return "BAD sign in first";
     if (verb === "NAMESPACE") { say(`* NAMESPACE (("${under(this.kind)}" "${START[this.kind].delimiter}")) NIL NIL`); return "OK done"; }
-    if (verb === "LIST") { for (const [path, b] of this.boxes) say(`* LIST (${b.flags.join(" ")}) "${START[this.kind].delimiter}" ${str(path)}`); return "OK done"; }
+    if (verb === "LIST") { for (const [path, b] of this.boxes) if (!this.unkind.hides?.includes(path)) say(`* LIST (${b.flags.join(" ")}) "${START[this.kind].delimiter}" ${str(path)}`); return "OK done"; }
     if (verb === "CREATE") {
       const path = names[0]!;
       if (this.boxes.has(path)) return "NO [ALREADYEXISTS] it exists";
@@ -189,11 +218,14 @@ export class FakeImap {
       this.boxes.set(path, { flags: [], validity: this.validity++, next: 1 });
       return "OK made";
     }
+    if (verb === "SUBSCRIBE") { this.subscribed.add(names[0]!); return "OK done"; }
     if (["STATUS", "SELECT", "EXAMINE"].includes(verb)) {
       const b = this.boxes.get(names[0]!);
       if (!b || b.flags.includes("\\Noselect")) { session.open = null; return "NO [NONEXISTENT] no such folder"; }
       const n = this.list(names[0]!).length;
-      if (verb === "STATUS") { say(`* STATUS ${str(names[0])} (MESSAGES ${n} UIDNEXT ${b.next} UIDVALIDITY ${b.validity})`); return "OK done"; }
+      const now = `(MESSAGES ${n} UIDNEXT ${b.next} UIDVALIDITY ${b.validity})`;
+      if (verb === "STATUS") { say(`* STATUS ${str(names[0])} ${this.unkind.stale && session.open === names[0] ? session.was : now}`); return "OK done"; }
+      session.was = now;
       Object.assign(session, { open: names[0]!, write: verb === "SELECT", view: new Set(this.list(names[0]!).map(([u]) => u)) });
       say(`* ${n} EXISTS`); say("* FLAGS (\\Seen \\Flagged \\Deleted)"); say(`* OK [UIDVALIDITY ${b.validity}] valid`); say(`* OK [UIDNEXT ${b.next}] next`);
       return `OK [READ-${session.write ? "WRITE" : "ONLY"}] open`;
@@ -204,9 +236,11 @@ export class FakeImap {
     const last = all[all.length - 1]?.[0] ?? 0;
     const within = (set: string) => { const wanted = set.split(",").map((p) => p.split(":").map((x) => x === "*" ? last : Number(x))); return all.filter(([u]) => wanted.some(([a = 0, b = a]) => u >= Math.min(a, b) && u <= Math.max(a, b))); };
     const search = /^UID SEARCH UID (\S+)$/i.exec(command);
-    if (search) { say(`* SEARCH${within(search[1]!).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
+    if (search) { say(`* SEARCH${within(search[1]!).slice(0, this.unkind.short && search[1]!.includes("*") ? -1 : undefined).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
     const since = /^UID SEARCH SINCE (\d+-\w{3}-\d{4})$/i.exec(command);
     if (since) { say(`* SEARCH${all.filter(([, m]) => m.at >= new Date(`${since[1]!.replaceAll("-", " ")} UTC`)).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
+    const before = /^UID SEARCH BEFORE (\d+-\w{3}-\d{4})$/i.exec(command);
+    if (before) { say(`* SEARCH${all.filter(([, m]) => m.at < new Date(`${before[1]!.replaceAll("-", " ")} UTC`)).map(([u]) => ` ${u}`).join("")}`); return "OK done"; }
     const text = /^UID SEARCH (?:CHARSET UTF-8 )?(TEXT .*)$/i.exec(command);
     if (text) {
       const wanted = [...text[1]!.matchAll(/TEXT (?:"([^"]*)"|\u0001(\S+))/g)].map((m) => (m[1] ?? m[2])!.toLowerCase());
@@ -216,7 +250,8 @@ export class FakeImap {
     const fetch = /^UID FETCH (\S+) \((.*)\)$/i.exec(command);
     if (fetch) {
       if (/ X-GM-/.test(fetch[2]!) && this.kind !== "gmail") return "BAD unknown item";
-      for (const [u, m] of within(fetch[1]!)) say(`* ${all.findIndex(([x]) => x === u) + 1} FETCH (${this.fetch(m, u, open, fetch[2]!)})`);
+      const some = within(fetch[1]!), out = (m: Mail) => fetch[2]!.includes("[HEADER]") && this.unkind.omits?.includes(this.subject(m)) && !(this.unkind.batches && some.length === 1);
+      for (const [u, m] of some) if (!out(m)) say(`* ${all.findIndex(([x]) => x === u) + 1} FETCH (${this.fetch(m, u, open, fetch[2]!)})`);
       return "OK done";
     }
     if (!session.write) return "NO [READ-ONLY] opened to read";
@@ -226,13 +261,21 @@ export class FakeImap {
     if (take) {
       const to = names[0]!;
       if (!this.boxes.has(to)) return "NO [TRYCREATE] no such folder";
-      for (const [, m] of within(take[2]!)) {
-        const moves = take[1]!.toUpperCase() === "MOVE";
-        if (moves) { this.enter(m, to); this.leave(m, open); }
-        else if (this.kind === "gmail") this.enter(m, to);
-        else { const copy: Mail = { ...m, flags: new Set(m.flags), in: new Map() }; this.mails.push(copy); this.enter(copy, to); }
+      const moves = take[1]!.toUpperCase() === "MOVE", given: [number, number][] = [];
+      for (const [u, m] of within(take[2]!)) {
+        if (moves) { given.push([u, this.enter(m, to)]); this.leave(m, open); }
+        else if (this.kind === "gmail") given.push([u, this.enter(m, to)]);
+        else {
+          const { stamps, late } = this.unkind;
+          const copy: Mail = { ...m, ...(stamps ? { raw: Buffer.concat([Buffer.from(`X-Host-Copied: ${this.mails.length}\r\n`), m.raw]) } : {}), ...(late ? { from: this.commands.length + late } : {}), flags: new Set(m.flags), in: new Map() };
+          this.mails.push(copy);
+          given.push([u, this.enter(copy, to)]);
+        }
       }
-      return "OK done";
+      const said = given.length && !this.unkind.mute && this.kind !== "other" ? `[COPYUID ${this.boxes.get(to)!.validity} ${given.map(([a]) => a).join(",")} ${given.map(([, b]) => b).join(",")}] ` : "";
+      // RFC 6851 has it before the end of a MOVE, RFC 4315 with the end of a COPY.
+      if (moves && said) { say(`* OK ${said}moved`); return "OK done"; }
+      return `OK ${said}done`;
     }
     // This Gmail account is set to put what is expunged in the trash.
     const expunge = /^UID EXPUNGE (\S+)$/i.exec(command);
@@ -268,7 +311,7 @@ export class FakeImap {
 }
 
 /** An open connection to a fake host, signed in without the keeper of passwords. */
-export async function signedIn(f: FakeImap, password = f.password): Promise<Imap> {
+export async function signedIn(f: FakeImap, silence?: number): Promise<Imap> {
   const socket = connect({ host: f.at.host, port: f.at.port });
   const got: Buffer[] = [];
   let wake: (() => void) | null = null, ended = false;
@@ -277,7 +320,7 @@ export async function signedIn(f: FakeImap, password = f.password): Promise<Imap
   for (const e of ["close", "error"]) socket.on(e, () => { ended = true; tell(); });
   const read = async (): Promise<Buffer | null> => { while (!got.length) { if (ended) return null; await new Promise<void>((r) => { wake = r; }); } return got.shift()!; };
   await read();
-  socket.write(`t LOGIN "${f.name}" "${password}"\r\n`);
+  socket.write(`t LOGIN "${f.name}" "${f.password}"\r\n`);
   await read();
-  return await Imap.over({ first: Buffer.alloc(0), read, write: (s) => { socket.write(s); }, close: () => { socket.destroy(); } });
+  return await Imap.over({ first: Buffer.alloc(0), read, write: (s) => { socket.write(s); }, close: () => { socket.destroy(); } }, silence);
 }

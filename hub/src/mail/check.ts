@@ -18,8 +18,8 @@ const DAY_MS = 86_400_000;
 export const countDue = (box: Mailbox, now: Date): boolean => box.counted_at === null || now.getTime() - new Date(box.counted_at).getTime() >= DAY_MS;
 
 /**
- * The daily count (ML43): every mail its host shows as received since the mailbox was connected, by its own header,
- * against those whose report landed. Its folders are the host's, listed now, never the records'.
+ * The daily count (ML43): every mail its host's search names as received since the mailbox was connected, by its own
+ * header, against those whose report landed. One whose header is not given counts too, by where it lies. Its folders are the host's, listed now, never the records'.
  */
 export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void> {
   const { sql } = d;
@@ -27,9 +27,13 @@ export async function count(d: MailDeps, box: Mailbox, imap: Imap): Promise<void
   const there = new Map<string, { path: string; who: string }>();
   for (const f of (await imap.folders()).filter((f) => f.opens && !["sent", "drafts", "view"].includes(f.role ?? ""))) {
     const { at, uids } = await imap.since(f.path, new Date(since.getTime() - DAY_MS));
-    await imap.heads(at, uids, (heads) => {
+    await imap.heads(at, uids, async (heads) => {
       for (const h of heads) {
-        if (!h.head || !h.at) continue;
+        if (!h.head || !h.at) {
+          const [m] = await sql`select m.print, m.sender, m.arrived_at, m.state from mail_places p join mails m on m.id = p.mail where p.mailbox = ${box.id} and p.path = ${f.path} and p.uid = ${h.uid}` as { print: string; sender: string; arrived_at: Date; state: string }[];
+          if (!m || (m.state !== "old" && new Date(m.arrived_at) >= since)) there.set(m?.print ?? `${f.path} ${at.validity} ${h.uid}`, { path: f.path, who: m?.sender || line("mailNoSender") });
+          continue;
+        }
         const e = envelope(h.head, box.addresses);
         if (e.received && h.at >= since) there.set(printOf(h.head), { path: f.path, who: e.sender.address.slice(0, 120) || line("mailNoSender") });
       }
@@ -80,10 +84,12 @@ export async function mailWarnings(d: MailDeps, held: (person: number) => Said |
       why.set(reason.key, { n: (why.get(reason.key)?.n ?? 0) + 1, reason });
     }
     for (const [key, { n, reason }] of why) findings.push({ kind: "mail-untold", subject: `${subjectOf(box)}:${key}`, what: { key: "mailUntoldWhat", slots: { mailbox, n, time: time(s.mailUntold), reason } }, todo: { key: "mailUntoldTodo" }, facts: [] });
-    const [stuck] = await sql`select count(*)::int as n, max(left_why) as why from mails where mailbox = ${box.id} and state = 'told' and live is null and filed_at is null and left_why is not null and gone_at is null` as { n: number; why: string | null }[];
+    for (const f of await sql`select path, name, shut from mail_folders where mailbox = ${box.id} and shut is not null order by path` as { path: string; name: string; shut: string }[]) findings.push({ kind: "mail-folder", subject: `${subjectOf(box)}:${f.path}`,
+      what: { key: "mailFolderWhat", slots: { mailbox, folder: f.name, reason: f.shut } }, todo: { key: "mailFolderTodo" }, facts: [] });
+    const [stuck] = await sql`select count(*)::int as n, max(left_why) as why from mails where mailbox = ${box.id} and (state = 'told' or kept) and live is null and filed_at is null and left_why is not null and gone_at is null` as { n: number; why: string | null }[];
     if (stuck!.n) findings.push({ kind: "mail-unfiled", subject: subjectOf(box), what: { key: "mailUnfiledWhat", slots: { mailbox, n: stuck!.n, reason: stuck!.why! } }, todo: { key: "mailUnfiledTodo" }, facts: [] });
   }
-  await settleWarnings(sql, d.machine, ["mail-away", "mail-chat", "mail-untold", "mail-unfiled"], findings, now);
+  await settleWarnings(sql, d.machine, ["mail-away", "mail-chat", "mail-untold", "mail-unfiled", "mail-folder"], findings, now);
 }
 
 export interface MailStatus { id: number; mailbox: string; paused: boolean; received: number; reported: number; waiting: number; looked: Date | null }

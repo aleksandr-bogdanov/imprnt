@@ -51,8 +51,9 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   const before: Line[] = [], after: Line[] = [];
   const arrivedAt = new Date(m.arrived_at);
   // A sender the host disproved, or one that only claims to be the person, asks for nothing: it is told, and why (ML53).
+  // The host's own junk, which it empties by itself, takes only what both the host and the reader found false (ML24).
   const false_ = m.proof === "failed" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
-  if (false_) Object.assign(a, { asks: "nothing", by: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, way: null, sure: "yes", bank: false } satisfies Partial<Answer>);
+  if (false_) Object.assign(a, { fake: m.proof === "failed" && said.kind === "junk", asks: "nothing", by: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, way: null, sure: "yes", bank: false } satisfies Partial<Answer>);
   if (false_) before.push(line(false_, { address: m.sender }));
   let payees: string[] = [];
   if (!false_) {
@@ -96,7 +97,7 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   return { answer: a, judged, matter: own?.id ?? null, lead, payees, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
 }
 
-export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, sure: a.sure !== "mail" });
+export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, sure: a.sure !== "mail" });
 
 /** What the rules make of an outcome, as the mail's row keeps it. */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number) {
@@ -124,7 +125,7 @@ export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, 
     const matter = r.place === "matter" ? r.place_matter ?? (await tx`select place_matter from mails where id = ${r.item}` as { place_matter: number | null }[])[0]?.place_matter ?? null : null;
     // The one it would wait with may have ended while this one was read.
     const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? null : r.live;
-    await tx`update mails set state = 'judged', answer = ${o.answer}, mask = ${keys.length ? maskOf(c, keys) : null}, line = ${o.line}, subject = ${keyOut(m.subject, keys)}, item = ${r.item}, chat = ${o.answer.chat}, place = ${r.place}, place_matter = ${matter},
+    await tx`update mails set state = 'judged', answer = ${o.answer}, mask = ${keys.length ? maskOf(c, keys) : null}, line = ${o.line}, subject = ${keyOut(m.subject, keys)}, item = ${r.item}, chat = ${o.answer.chat}, place = case when kept then place else ${r.place} end, place_matter = case when kept then place_matter else ${matter}::bigint end,
                live = ${live}, until = ${r.until}, pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
     if (o.lead && o.answer.effect === "closes") await end(tx, o.lead.id, "closed");
     if (o.lead && o.answer.effect === "replaces") await end(tx, o.lead.id, "replaced");

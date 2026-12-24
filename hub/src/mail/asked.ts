@@ -5,7 +5,7 @@ import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
 import { attachmentBytes, contentOf, marked, markedMail, masked, MOST_FILE_BYTES, placeOf } from "./content.ts";
 import { publicHost } from "./facts.ts";
-import { undoMove } from "./file.ts";
+import { mayWrite, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
 import { envelope } from "./parse.ts";
 import { mailChat, type ReadDeps } from "./reader.ts";
@@ -198,12 +198,13 @@ async function move(d: MailDeps, person: number, box: Mailbox, m: MailRow, a: As
     if (chat) await tellIn(d, tx, person, id, chat);
     if (to) {
       await endMail(tx, id, "done", now);
-      await tx`update mails set state = 'told', place = ${to.place}, place_matter = ${to.matter}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
+      // One nobody read yet is still read and told: this says only where it lies.
+      await tx`update mails set place = ${to.place}, place_matter = ${to.matter}, kept = true, filed_at = null, tried_at = null where id = ${id}`;
     }
     if (says) await addCase(tx, person, m, says, now);
   });
   if (!to) return { text: line("mailAskInChat", { chat: chat!.name }) };
-  return { text: line(box.trial === "answered" ? "mailAskMoved" : "mailAskUnsaved", { folder: said(a.folder) }) };
+  return { text: line(mayWrite(box) ? "mailAskMoved" : "mailAskUnsaved", { folder: said(a.folder) }) };
 }
 
 /** The one request that leaves a list. No redirect is followed and no address inside the household's network is called, since a stranger chose it. */

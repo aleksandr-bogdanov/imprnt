@@ -54,10 +54,10 @@ export async function factsOf(sql: SQL, person: number, mail: { id: number; send
   const earlier = sql`from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.id <> ${mail.id} and m.arrived_at <= ${mail.arrived_at} and m.sender <> ''`;
   const seen = (await sql`select 1 ${earlier} and lower(m.sender) = ${mail.sender.toLowerCase()} limit 1`).length > 0;
   // Junk teaches nobody who the known senders are.
-  const known = (await sql`select distinct lower(split_part(m.sender, '@', 2)) as d ${earlier} and m.place is distinct from 'junk' and m.proof is distinct from 'failed'` as { d: string }[]).map((r) => r.d).filter(Boolean);
+  const known = (await sql`select distinct lower(split_part(m.sender, '@', 2)) as d ${earlier} and m.answer->>'kind' is distinct from 'junk' and m.proof is distinct from 'failed'` as { d: string }[]).map((r) => r.d).filter(Boolean);
   const to = e.to ?? null;
   // An address is one sender's when each of its first mails came from there; one that everybody writes to is nobody's.
-  const had = to ? (await sql`select lower(split_part(m.sender, '@', 2)) as d ${earlier} and m.sent_to = ${to} and m.place is distinct from 'junk'` as { d: string }[]).map((r) => ownerOf(r.d)) : [];
+  const had = to ? (await sql`select lower(split_part(m.sender, '@', 2)) as d ${earlier} and m.sent_to = ${to} and m.answer->>'kind' is distinct from 'junk'` as { d: string }[]).map((r) => ownerOf(r.d)) : [];
   const given = had.length >= 3 && new Set(had).size === 1 && had[0] !== ownerOf(domain) ? had[0]! : null;
   return {
     first: !seen, replies: e.replyTo && ownerOf(domainOf(e.replyTo)) !== ownerOf(domain) ? domainOf(e.replyTo) : null,

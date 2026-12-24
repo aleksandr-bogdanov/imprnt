@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { contentsOf } from "../backup/contents.ts";
 import type { ChatRow } from "../chat/posts.ts";
@@ -109,7 +109,7 @@ test("[ML52] a mail its host counts and does not give, or a file cut on the disk
   const { f, question, presses, moved } = await set("icloud", (f) => { f.put("INBOX", mail({ subject: "One", id: "1" })); f.put("INBOX", mail({ subject: "Two", id: "2" })); });
   f.faults.push({ when: /^UID FETCH 2 \(UID FLAGS (?!INTERNALDATE (?:X-GM-LABELS )?BODY\.PEEK\[HEADER)/, how: "OK done", always: true });
   await presses(line("buttonApprove"));
-  expect(question().content).toContain(line("mailSaveCounts", { n: 2, saved: 1 }));
+  expect(question().content).toContain(line("mailSaveHost", { reason: "the host holds the mail and does not give it" }));
   expect(moved()).toBe(false);
 });
 
@@ -166,4 +166,50 @@ test("[ML52] the person's page says where the copy is and deletes it, also once 
   const fields = save!.controls![0] as unknown as { path: string; fields: Record<string, string[]> };
   expect((await pressMail(h.deps, fields.path, (n) => fields.fields[n]?.[0] ?? ""))?.notice).toBe(line("mailUnsaved", { mailbox: "me@example.org" }));
   expect([existsSync(folder), (await mailView(h.deps, page, person)).saves]).toEqual([false, undefined]);
+});
+
+const WHOLE = /BODY\.PEEK\[\]/;
+
+test("[ML52] a saved file that does not hold any more, by its size or its hash, is fetched again", async () => {
+  const { h, f, box, folder, presses, look, list } = await set("icloud", (f) => { for (const i of [1, 2, 3]) f.put("INBOX", mail({ subject: `M${i}`, id: `${i}` })); });
+  f.faults.push({ when: /^UID FETCH 3 .*BODY\.PEEK\[\]/, how: "NO busy" });
+  await presses(line("buttonApprove"));
+  const file = (n: number) => join(folder, "mails", `00000${n}.eml`), was = readFileSync(file(2));
+  writeFileSync(file(1), "");
+  writeFileSync(file(2), Buffer.concat([Buffer.from("x"), was.subarray(1)]));
+  await presses(line("buttonApprove")); await look();
+  expect((await mailbox(h.sql, box.id))!.saves).toBe("done");
+  const raws = f.mails.map((m) => m.raw.toString("latin1")).sort();
+  expect(list().map((m) => readFileSync(join(folder, String(m.file)), "latin1")).sort()).toEqual(raws);
+});
+
+test("[ML52] a host that will not say how large the mailbox is still has it saved", async () => {
+  const { h, f, box, presses, look, question } = await set("icloud", (f) => { f.put("INBOX", mail({ subject: "One", id: "1" })); f.faults.push({ when: /RFC822\.SIZE/, how: "NO too much", always: true }); });
+  expect(question().content).toContain(line("mailSizeUnknown"));
+  await presses(line("buttonApprove")); await look();
+  expect((await mailbox(h.sql, box.id))!.saves).toBe("done");
+});
+
+test("[ML52] a mail the line always breaks on is named after a few looks, and the sign-ins stay one a look", async () => {
+  const { h, f, box, presses, look, question } = await set("icloud", (f) => { f.put("INBOX", mail({ subject: "One", id: "1" })); });
+  f.faults.push({ when: WHOLE, how: "before", always: true });
+  await presses(line("buttonApprove"));
+  const before = f.commands.filter((c) => c.startsWith("LOGIN")).length;
+  await look(); await look();
+  expect(f.commands.filter((c) => c.startsWith("LOGIN")).length - before).toBeLessThan(8);
+  expect(question().content).toContain("The copy is not whole");
+  expect((await mailbox(h.sql, box.id))!.saves).toBe("first");
+});
+
+test("[ML52] from Gmail the copy takes no more in a day than Google gives, and goes on the day after", async () => {
+  const { h, f, box, presses, look } = await set("gmail", (f) => { f.put("INBOX", mail({ subject: "One", id: "1" })); });
+  f.faults.push({ when: WHOLE, how: "before" });
+  await presses(line("buttonApprove"));
+  await h.sql`update mail_saves set day_bytes = ${2 * 1024 ** 3}`;
+  await look(); await look();
+  const fetched = () => f.commands.filter((c) => WHOLE.test(c)).length, was = fetched();
+  expect([(await mailbox(h.sql, box.id))!.saves, was]).toEqual(["first", 1]);
+  h.t.clock.advance(86_400_000);
+  await look(); await look();
+  expect([(await mailbox(h.sql, box.id))!.saves, fetched()]).toEqual(["done", 2]);
 });

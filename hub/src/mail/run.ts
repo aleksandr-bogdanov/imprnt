@@ -28,7 +28,8 @@ const WARN_MS = 60_000;
 /** The most mails read before they are told, so a long queue does not hold up the first ones. */
 const TOGETHER = 30;
 
-type At = <T>(box: Mailbox, work: (imap: Imap) => Promise<T>) => Promise<T | null>;
+/** `one` when the work is about 1 mail or 1 count alone. */
+type At = <T>(box: Mailbox, work: (imap: Imap) => Promise<T>, one?: boolean) => Promise<T | null>;
 
 export class MailRuns {
   /** Until when a person's reading waits, for a plan, a login or a full machine. */
@@ -72,15 +73,24 @@ export class MailRuns {
       });
       return null;
     };
-    /** Works in a mailbox on this round's one connection to it. What its host refuses, or cannot do, is the caller's: it is about that one thing alone. */
-    const at: At = async (box, work) => {
+    /**
+     * Works in a mailbox on this round's one connection to it. What its host refuses, or cannot do, is the caller's: it is
+     * about that one thing alone. So is a line that breaks on work about `one` mail: the next one gets a new connection,
+     * and only when that cannot be made is the mailbox away (ML16).
+     */
+    const at: At = async (box, work, one = false) => {
+      let entered = false;
       try {
         if (open.get(box.id)?.over) open.delete(box.id);
         if (!open.has(box.id)) open.set(box.id, await enter(d.home, box));
+        entered = true;
         return await work(open.get(box.id)!);
       } catch (e) {
         if (!(e instanceof MailError) || e.trouble === "no") throw e;
-        return await lost(box, e);
+        if (!one || !entered) return await lost(box, e);
+        await open.get(box.id)?.close().catch(() => {});
+        open.delete(box.id);
+        throw new MailError("no", e.message);
       }
     };
     try {
@@ -102,14 +112,18 @@ export class MailRuns {
           // Read again: the look may have ended out of reach, or the mailbox been removed on the Board meanwhile.
           const seen = await mailbox(d.sql, id);
           if (!seen || seen.away_since !== null) continue;
-          if (seen.looked_at !== null && countDue(seen, d.clock.now())) await at(seen, (imap) => count(d, seen, imap)).catch(async (e) => {
+          if (seen.looked_at !== null && countDue(seen, d.clock.now())) await at(seen, (imap) => count(d, seen, imap), true).catch(async (e) => {
             if (!(e instanceof MailError)) throw e;
             // Its host refused the count alone: mail goes on, and the numbers stay as they were until the next one.
             d.log.write("error", "logMailFailed", { reason: e.message });
             await d.sql`update mailboxes set counted_at = ${d.clock.now()} where id = ${id}`;
           });
           const retry = new Date(d.clock.now().getTime() - every);
-          if (await toFile(d.sql, seen, retry)) worked = (await at(seen, (imap) => fileMails(d, seen, imap, retry, stopped))) ?? false;
+          if (await toFile(d.sql, seen, retry)) worked = (await at(seen, (imap) => fileMails(d, seen, imap, retry, stopped), true).catch((e) => {
+            // It broke off on 1 mail, which is noted with it: the rest go on.
+            if (e instanceof MailError) return true;
+            throw e;
+          })) ?? false;
         }
         const [n] = await d.sql`select count(*)::int as n from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged'` as { n: number }[];
         const readOne = n!.n < TOGETHER && !stopped() && await this.readNext(person, at, every);
@@ -118,18 +132,24 @@ export class MailRuns {
         await tellUnread(d, person);
         worked ||= readOne || told;
         // The mail that was there before comes after every new one (ML07).
-        if (!worked) worked = await this.trial(person, at);
+        if (!worked) worked = await this.trial(person, at, every);
       }
     } finally { for (const imap of open.values()) await imap.close().catch(() => {}); }
   }
 
   /** One step of a trial, or of what its proposal decided; false when there is none now. */
-  private async trial(person: number, at: At): Promise<boolean> {
+  private async trial(person: number, at: At, every: number): Promise<boolean> {
     const { d } = this;
     for (const box of await mailboxes(d.sql, person)) {
-      if (box.state !== "on" || box.away_since !== null || !(await trialDue(d.sql, box))) continue;
+      if (box.state !== "on" || box.away_since !== null || !(await trialDue(d.sql, box, d.clock.now()))) continue;
       if (box.trial === "asked" && (this.held.get(person)?.until ?? 0) > d.clock.now().getTime()) continue;
-      const did = await at(box, (imap) => trialStep(d, box, imap));
+      const did = await at(box, (imap) => trialStep(d, box, imap)).catch(async (e) => {
+        if (!(e instanceof MailError)) throw e;
+        // Its host refused something the trial or the copy needs: tried again after the next look, not at once.
+        d.log.write("error", "logMailFailed", { reason: e.message });
+        await d.sql`update mailboxes set wait_until = ${new Date(d.clock.now().getTime() + every)} where id = ${box.id}`;
+        return false;
+      });
       if (typeof did === "object" && did) this.held.set(person, { until: d.clock.now().getTime() + HELD_MS, why: did.waits });
       else if (did) return true;
     }
@@ -142,7 +162,7 @@ export class MailRuns {
     const now = d.clock.now();
     if ((this.held.get(person)?.until ?? 0) > now.getTime()) return false;
     const chat = await mailChat(d.sql, person);
-    const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and m.gone_at is null
+    const [m] = await d.sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and b.state = 'on' and b.away_since is null and m.state = 'new' and not m.bare and m.gone_at is null
                               and (m.tried_at is null or m.tried_at <= ${new Date(now.getTime() - every)}) order by m.arrived_at, m.id limit 1` as MailRow[];
     if (!chat || !m) return false;
     const readers = await readersOf(d, person);
@@ -167,7 +187,7 @@ export class MailRuns {
     const now = d.clock.now();
     const s = readSettings(d.home.settings).settings;
     const place = await placeOf(d.sql, m.id);
-    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, s.mailText, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; });
+    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, s.mailText, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);

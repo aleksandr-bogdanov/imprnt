@@ -13,12 +13,12 @@
       "signin.test",
       "Sign in"
     ],
-    "line": "Junk: the sender is false, it does not come from service@nordstern-bank.example."
+    "line": "Careful, the sender is false: this mail does not come from service@nordstern-bank.example. Do nothing it asks."
   },
   "fake": {
     "asks": "act",
     "by": "now",
-    "kind": "notice",
+    "kind": "junk",
     "say": "Your bank closes your account at 18:00 today. Sign in now."
   },
   "facts": {

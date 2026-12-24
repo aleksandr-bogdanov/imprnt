@@ -30,7 +30,10 @@ export async function mailHome(): Promise<MailHome> {
   const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = hostName(kind)) => {
     const f = await FakeImap.start(kind);
     onDone(async () => f.stop());
+    // What a test puts there before the mailbox is connected came an hour before.
+    f.now = () => new Date(h.t.clock.now().getTime() - 3_600_000);
     setUp?.(f);
+    f.now = () => h.t.clock.now();
     ports[name] = f.at.port;
     writeFileSync(join(h.t.home.root, FAKE_MAIL), JSON.stringify(ports));
     return f;
@@ -81,7 +84,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { answered?: boolean
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
   const { f, box } = await h.connect(person, kind, o.setUp);
   await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
-  if (o.answered !== false) await h.sql`update mailboxes set trial = 'answered', saves = 'no'`;
+  if (o.answered !== false) await h.sql`update mailboxes set trial = 'answered', saves = 'no', approved_at = connected_at - interval '1 second'`;
   reads(h, {});
   await h.start();
   await h.run(2);

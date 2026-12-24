@@ -48,8 +48,9 @@ export async function startTrial(sql: SQL, box: Mailbox): Promise<boolean> {
   });
 }
 
-/** Whether a mailbox's trial has a step to take now. */
-export async function trialDue(sql: SQL, box: Mailbox): Promise<boolean> {
+/** Whether a mailbox's trial, or the copy its answer asked for, has a step to take now. */
+export async function trialDue(sql: SQL, box: Mailbox, now: Date): Promise<boolean> {
+  if (box.wait_until !== null && new Date(box.wait_until) > now) return false;
   return box.trial === "asked" || (box.trial === "proposed" && (await sql`select 1 from questions where id = ${box.question} and state = 'open'`).length === 0);
 }
 
@@ -70,7 +71,12 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   const keep = (t: Trial) => sql`update mails set trial = ${t} where id = ${m.id}`;
   const none: Trial = { answer: null, line: "", place: null, live: false, until: null, pings: 0, item: null };
   const place = await placeOf(sql, m.id);
-  const c = place && await contentOf(imap, place, s.mailText, d.sees ?? null).catch((e) => { if (e instanceof MailError && e.trouble !== "no") throw e; return null; });
+  const c = place && await contentOf(imap, place, s.mailText, d.sees ?? null).catch(async (e) => {
+    if (!(e instanceof MailError)) return null;
+    // The line broke on this one: the trial goes on without it, once the mailbox answers again.
+    if (e.trouble !== "no") { await keep(none); throw e; }
+    return null;
+  });
   if (!c) { await keep(none); return true; }
   const at = new Date(m.arrived_at);
   const before = await sql`select * from mails where mailbox = ${box.id} and trial->>'live' = 'true' and trial->>'until' > ${at.toISOString()} order by arrived_at desc limit 40` as MailRow[];
@@ -92,7 +98,7 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
 }
 
 /** What a proposal says of the copy made first (ML52): whether, how much it is, and why the last one is not whole. */
-interface Save { save?: boolean; mails?: number; bytes?: number; why?: string }
+interface Save { save?: boolean; mails?: number; /** Null when its host does not say. */ bytes?: number | null; why?: string }
 const saveOf = (s: Subject | null): Save => { const { save, mails, bytes, why } = (s ?? {}) as Save; return { ...(save === undefined ? {} : { save, mails: mails!, bytes: bytes! }), ...(why ? { why } : {}) }; };
 const sizeIfFirst = async (box: Mailbox, imap: Imap): Promise<Save> => box.saves === "first" ? { save: true, ...await sizeOf(imap) } : {};
 
@@ -121,7 +127,7 @@ async function shown(sql: SQL, box: Mailbox, platform: Platform, save: Save): Pr
   const items = new Map<number, number>();
   for (const m of all) if (m.trial.answer!.chat === null && m.trial.answer!.matter === null && m.trial.answer!.kind === "letter") { const of = m.trial.item ?? Number(m.id); items.set(of, (items.get(of) ?? 0) + 1); }
   for (const [id, n] of [...items].filter(([, n]) => n >= 3).slice(0, 3)) { const of = all.find((m) => Number(m.id) === id); if (of) out.push(line("mailTrialMatter", { n, line: of.trial.line.slice(0, 160) })); }
-  const end = ["", line("mailTrialPlaces"), ...(save.why ? ["", line("mailSaveFailed", { reason: save.why })] : []), ...(save.save === undefined ? [] : ["", save.save ? line("mailSaveOn", { n: save.mails!, size: sizeWords(save.bytes!) }) : line("mailSaveOff")])].join("\n");
+  const end = ["", line("mailTrialPlaces"), ...(save.why ? ["", line("mailSaveFailed", { reason: save.why })] : []), ...(save.save === undefined ? [] : ["", save.save ? line("mailSaveOn", { n: save.mails!, size: save.bytes === null || save.bytes === undefined ? line("mailSizeUnknown") : sizeWords(save.bytes) }) : line("mailSaveOff")])].join("\n");
   while (out.length > 1 && out.join("\n").length + end.length > LIMITS[platform].text - 300) out.pop();
   return `${out.join("\n")}\n${end}`;
 }
@@ -148,13 +154,15 @@ async function carryOut(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
   const { sql } = d;
   const [q] = await sql`select * from questions where id = ${box.question}` as QuestionRow[];
   if (q?.state === "open") return false;
-  if (q?.state !== "approved") { await sql`update mailboxes set trial = 'withdrawn', question = null where id = ${box.id}`; return true; }
+  if (q?.state !== "approved") { await sql`update mailboxes set trial = 'withdrawn', approved_at = null, question = null where id = ${box.id}`; return true; }
+  // From the first Approve on, however long the copy takes.
+  await sql`update mailboxes set approved_at = coalesce(approved_at, ${q.decided_at}) where id = ${box.id}`;
   if (box.saves === "first") {
     if (q.subject?.save === false) { await noSave(d, box); return true; }
     const why = await saveSome(d, box, imap);
     if (why === null) return true;
     const chat = await mailChat(sql, box.person);
-    if (chat) await propose(d, box, Number(chat.id), { save: true, ...await sizeOf(imap), why }, q);
+    if (chat) await propose(d, box, Number(chat.id), { ...saveOf(q.subject), save: true, why }, q);
     return chat !== null;
   }
   for (const place of COMMON) {
@@ -167,7 +175,7 @@ async function carryOut(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean>
   await sql.begin(async (tx) => {
     for (const name of reads) await addWish(tx, box.person, line("mailWishReads", { name }), d.clock.now());
     await tx`update questions set done_at = ${d.clock.now()}, version = version + 1 where id = ${q.id}`;
-    await tx`update mailboxes set trial = 'answered', question = null where id = ${box.id}`;
+    await tx`update mailboxes set trial = 'answered', wait_until = null, question = null where id = ${box.id}`;
     await tx`update mails set trial = null where mailbox = ${box.id}`;
   });
   return true;
