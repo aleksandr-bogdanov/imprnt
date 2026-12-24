@@ -3,13 +3,15 @@ import SwiftUI
 
 // The selected person (MA24), from their own page: Setup (their name, renamed on Return; Runs on, saved together with
 // Save; harvest, applied as it changes; councils, saved with Save; and their tool logins, selected on Accounts), Quiet
-// hours (applied as they change, the late warnings folded), and Plugins (each with its switch for all chats and for each
+// hours (applied as they change, the late warnings folded), Mail (their mailboxes with their presses, how their mail is
+// read, saved with Save, and a new mailbox in a sheet), and Plugins (each with its switch for all chats and for each
 // chat, Edit, and New Plugin, each in a sheet).
 
 struct PersonInspector: View {
   static let tabs = [
     InspectorTab(id: "setup", title: Lines.macSetup),
     InspectorTab(id: "quiet", title: Lines.macQuietHours),
+    InspectorTab(id: "mail", title: Lines.mailHeading),
     InspectorTab(id: "plugins", title: Lines.macPlugins),
   ]
 
@@ -25,6 +27,7 @@ struct PersonInspector: View {
         Form {
           switch tab {
           case "quiet": quiet(view, model)
+          case "mail": mail(view, model)
           case "plugins": plugins(view, model)
           default: setup(view, model)
           }
@@ -102,6 +105,26 @@ struct PersonInspector: View {
     }
   }
 
+  // MARK: - Mail
+
+  @ViewBuilder private func mail(_ view: PersonView, _ model: PageModel) -> some View {
+    if let mail = view.mail {
+      ForEach(mail.boxes) { box in
+        MailItem(item: box.item, model: model) {
+          if let form = box.password { Button { editing = form } label: { Text(verbatim: form.title) } }
+        }
+      }
+      if let choose = mail.choose { SaveSection(model: model, form: choose) }
+      ForEach(mail.saves) { MailItem(item: $0, model: model) { EmptyView() } }
+      Section {
+        if let empty = mail.empty { QuietLine(text: empty) }
+        if let connect = mail.connect { Button { editing = connect } label: { Text(verbatim: connect.title) } }
+      } footer: {
+        QuietLine(text: mail.about)
+      }
+    }
+  }
+
   // MARK: - Plugins
 
   @ViewBuilder private func plugins(_ view: PersonView, _ model: PageModel) -> some View {
@@ -145,6 +168,26 @@ struct PersonInspector: View {
     var shown = input
     shown.label = label
     return ApplyRow(model: model, form: form, input: shown)
+  }
+}
+
+/// A mailbox, or a copy of one: its state with its first line, its other lines, and its presses.
+private struct MailItem<Extra: View>: View {
+  let item: Item
+  let model: PageModel
+  @ViewBuilder var extra: () -> Extra
+
+  var body: some View {
+    Section {
+      StateMark(state: item.state, line: item.lines.first).textSelection(.enabled)
+      ForEach(item.lines.dropFirst(), id: \.self) { QuietLine(text: $0) }
+      ControlsRow(controls: item.controls, owner: item.id, model: model)
+      extra()
+    } header: {
+      Text(verbatim: item.title)
+    } footer: {
+      if let subtitle = item.subtitle { QuietLine(text: subtitle) }
+    }
   }
 }
 

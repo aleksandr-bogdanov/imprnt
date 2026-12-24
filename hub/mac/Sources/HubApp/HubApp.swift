@@ -121,7 +121,7 @@ struct HubCommands: Commands {
       .keyboardShortcut("i", modifiers: [.option, .command])
       .disabled(inspector == nil)
       if let inspector, inspector.tabs.count > 1 {
-        ForEach(Array(inspector.tabs.prefix(3).enumerated()), id: \.element.id) { i, tab in
+        ForEach(Array(inspector.tabs.prefix(4).enumerated()), id: \.element.id) { i, tab in
           Button(tab.title) { inspector.select(tab.id); inspector.shown.wrappedValue = true }
             .keyboardShortcut(KeyEquivalent(Character(String(i + 1))), modifiers: [.option, .command])
         }

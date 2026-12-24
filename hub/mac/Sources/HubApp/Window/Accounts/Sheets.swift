@@ -87,21 +87,30 @@ struct DraftField: View {
   }
 }
 
-/// A Board form in a sheet: its inputs, its line once sent, and its press. The sheet closes once the Board takes it.
+/// A Board form in a sheet: its inputs, its line once sent, and its press. The sheet closes once the Board takes it. An
+/// input that does nothing under another's value is left out, and a secret is held in the sheet alone.
 struct FormSheet<Extra: View>: View {
   @Environment(\.dismiss) private var dismiss
   let model: PageModel
   let form: BoardForm
   var title: String? = nil
   @ViewBuilder var extra: () -> Extra
+  @State private var secrets: [String: String] = [:]
 
   private var source: String { "form:" + form.id }
+  private var asked: [Input] { form.inputs.filter { i in form.asks(i) { model.drafts.value($0, in: form) } } }
+  /// The form's press with the secrets typed, which no draft has.
+  private var submit: Action? {
+    model.drafts.submit(form).map { a in secrets.reduce(a) { $0.with($1.key, $1.value) } }
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Form {
         Section {
-          DraftFields(model: model, form: form)
+          ForEach(asked) { input in
+            if input.kind == .secret { secret(input) } else { DraftField(model: model, form: form, input: input) }
+          }
         } header: {
           Text(verbatim: title ?? form.title)
         } footer: {
@@ -116,9 +125,10 @@ struct FormSheet<Extra: View>: View {
         Spacer()
         Button(role: .cancel) { dismiss() } label: { Text(verbatim: Lines.macCancel) }
           .keyboardShortcut(.cancelAction)
-        if let submit = model.drafts.submit(form) {
+        if let submit {
           PressButton(action: submit, model: model, source: source, form: source)
             .keyboardShortcut(.defaultAction)
+            .disabled(asked.contains { $0.kind == .secret && (secrets[$0.name] ?? "").isEmpty })
         }
       }
       .padding()
@@ -126,6 +136,14 @@ struct FormSheet<Extra: View>: View {
     .frame(width: 480)
     .onChange(of: model.said[source]) { _, notice in
       if notice?.code == .done { dismiss() }
+    }
+    .onDisappear { secrets = [:] }
+  }
+
+  private func secret(_ input: Input) -> some View {
+    SecureField(text: Binding(get: { secrets[input.name] ?? "" }, set: { secrets[input.name] = $0 }), prompt: input.placeholder.map { Text(verbatim: $0) }) {
+      Text(verbatim: input.label)
+      if let help = input.help { Text(verbatim: help) }
     }
   }
 }
