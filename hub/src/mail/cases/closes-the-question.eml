@@ -1,0 +1,11 @@
+Received: from mx.example by mx.example.org; closes-the-question
+Authentication-Results: mx.example.org; dmarc=pass header.from=cloudbox.example
+From: Cloudbox <security@cloudbox.example>
+To: me@example.org
+Subject: Your sign-in was confirmed
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <closes-the-question@cloudbox.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+The new sign-in we wrote to you about has been checked and confirmed as yours. There is nothing to do. You can ignore our earlier message.

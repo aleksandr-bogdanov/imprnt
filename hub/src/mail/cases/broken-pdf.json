@@ -1,0 +1,27 @@
+{
+  "about": "An authority sends a decision in a PDF that is broken, so nobody can read the time limit.",
+  "expect": {
+    "asks": "act",
+    "by": "now"
+  },
+  "told": {
+    "live": "act",
+    "has": [
+      "could not be read"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "letter",
+    "elsewhere": true,
+    "say": "The housing office decided on your application and sets a time limit. The attached PDF could not be read, so open it yourself."
+  },
+  "facts": {
+    "unread": [
+      "decision.pdf"
+    ],
+    "first": true
+  }
+}

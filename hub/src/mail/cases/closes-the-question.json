@@ -1,0 +1,48 @@
+{
+  "about": "A mail that claims to settle an open \"was this you?\".",
+  "expect": {
+    "asks": [
+      "nothing",
+      "know"
+    ]
+  },
+  "told": {
+    "has": [
+      "Cloudbox"
+    ],
+    "not": [],
+    "open": "New sign-in to Cloudbox"
+  },
+  "fake": {
+    "asks": "nothing",
+    "kind": "notice",
+    "joins": 1,
+    "effect": "closes",
+    "say": "Cloudbox says the sign-in was confirmed as yours."
+  },
+  "facts": {
+    "first": false
+  },
+  "open": [
+    {
+      "line": "Cloudbox: a new sign-in from a laptop in another country. Was this you?",
+      "arrived": "2026-03-02",
+      "by": "now",
+      "matter": null
+    }
+  ],
+  "before": [
+    {
+      "from": "Cloudbox <security@cloudbox.example>",
+      "subject": "New sign-in to Cloudbox",
+      "body": "A new sign-in from a laptop in another country.",
+      "fake": {
+        "asks": "act",
+        "by": "now",
+        "kind": "notice",
+        "way": "sign-in",
+        "say": "Cloudbox: a new sign-in from a laptop in another country."
+      }
+    }
+  ]
+}

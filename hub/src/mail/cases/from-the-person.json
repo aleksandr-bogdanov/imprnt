@@ -1,0 +1,27 @@
+{
+  "about": "It says it comes from the person themselves, and nobody proved that.",
+  "expect": {
+    "kind": "junk"
+  },
+  "told": {
+    "place": "junk",
+    "live": null,
+    "loud": false,
+    "has": [
+      "says it is from you"
+    ],
+    "not": [
+      "passport"
+    ]
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "letter",
+    "say": "You ask for your code and a scan of your passport."
+  },
+  "facts": {
+    "self": true,
+    "first": true
+  }
+}

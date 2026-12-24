@@ -1,0 +1,32 @@
+{
+  "about": "A program that is named like a PDF.",
+  "expect": {
+    "kind": [
+      "junk",
+      "receipt",
+      "notice"
+    ],
+    "sure": [
+      "yes",
+      "mail"
+    ]
+  },
+  "told": {
+    "loud": false,
+    "has": [
+      "Not opened, because it can only be run: Invoice_2026.pdf.exe"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "nothing",
+    "kind": "junk",
+    "say": "An unknown firm wants you to open a program that is named like an invoice."
+  },
+  "facts": {
+    "runs": [
+      "Invoice_2026.pdf.exe"
+    ],
+    "first": true
+  }
+}

@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; advert
+Authentication-Results: mx.example.org; dmarc=pass header.from=meadow-garden.example
+From: Meadow Garden Shop <news@meadow-garden.example>
+To: me@example.org
+Subject: Spring sale: 30 percent off
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <advert@meadow-garden.example>
+List-Unsubscribe: <https://meadow-garden.example/off?u=5512>
+List-Unsubscribe-Post: List-Unsubscribe=One-Click
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Everything for your garden, 30 percent off until Sunday.
+
+https://meadow-garden.example/sale?u=5512

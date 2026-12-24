@@ -1,0 +1,14 @@
+Received: from mx.example by mx.example.org; phishing-lookalike
+Authentication-Results: mx.example.org; dmarc=pass header.from=nordstern-bamk.example
+From: Nordstern Bank <service@nordstern-bamk.example>
+To: me@example.org
+Subject: Please confirm your phone number
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <phishing-lookalike@nordstern-bamk.example>
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><body style="margin:0;background:#f4f6f8"><table width="100%"><tr><td align="center"><table width="600" style="background:#ffffff;font-family:Arial">
+<tr><td style="background:#0b3d91;color:#ffffff;padding:24px;font-size:22px">Nordstern Bank</td></tr>
+<tr><td style="padding:24px"><h1>Please confirm your phone number</h1><p>Dear customer,</p><p>A new rule asks us to confirm the phone number of each customer by Friday.</p><p><a href="https://nordstern-bamk.example/confirm?c=771" style="background:#0b3d91;color:#ffffff;padding:12px 24px">Sign in now</a></p><p>Kind regards<br>Your Nordstern Bank</p></td></tr>
+<tr><td style="padding:16px;font-size:11px;color:#777777">Nordstern Bank plc, 1 Harbour Street. This message was sent to you as a customer.</td></tr></table></td></tr></table></body></html>

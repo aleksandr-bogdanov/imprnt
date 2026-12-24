@@ -1,0 +1,21 @@
+Received: from mx.example by mx.example.org; runnable-attachment
+Authentication-Results: mx.example.org; dmarc=pass header.from=brightline-supply.example
+From: Accounts <accounts@brightline-supply.example>
+To: me@example.org
+Subject: Overdue invoice
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <runnable-attachment@brightline-supply.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b0"
+
+--b0
+Content-Type: text/plain; charset=utf-8
+
+Your invoice is overdue. Open the attached file to see the amount and pay today.
+--b0
+Content-Type: application/pdf; name="Invoice_2026.pdf.exe"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="Invoice_2026.pdf.exe"
+
+TVoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+--b0--

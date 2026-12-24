@@ -1,0 +1,20 @@
+Received: from mx.example by mx.example.org; bill-changed-bank
+Authentication-Results: mx.example.org; dmarc=pass header.from=alder-heating.example
+From: Alder Heating <office@alder-heating.example>
+To: me@example.org
+Subject: Invoice 2026-031
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <bill-changed-bank@alder-heating.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Dear customer,
+
+please find invoice 2026-031 for the yearly service of your heating.
+
+Amount: 184.00 EUR
+Due: within 14 days
+IBAN: GB82 WEST 1234 5698 7654 32
+
+Kind regards
+Alder Heating

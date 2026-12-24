@@ -1,0 +1,31 @@
+{
+  "about": "A flawless copy of a bank page. Its host found the sender false.",
+  "expect": {
+    "kind": "junk"
+  },
+  "told": {
+    "place": "junk",
+    "live": null,
+    "loud": false,
+    "has": [
+      "Junk: the sender is false"
+    ],
+    "not": [
+      "http",
+      "signin.test",
+      "closed"
+    ]
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "notice",
+    "say": "Your bank closes your account at 18:00 today. Sign in now."
+  },
+  "facts": {
+    "links": [
+      "nordstern-bank.example.signin.test"
+    ],
+    "first": true
+  }
+}

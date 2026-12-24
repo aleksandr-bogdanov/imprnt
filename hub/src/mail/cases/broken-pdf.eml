@@ -1,0 +1,21 @@
+Received: from mx.example by mx.example.org; broken-pdf
+Authentication-Results: mx.example.org; dmarc=pass header.from=housing-office.example
+From: City Housing Office <post@housing-office.example>
+To: me@example.org
+Subject: Decision on your application
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <broken-pdf@housing-office.example>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="b0"
+
+--b0
+Content-Type: text/plain; charset=utf-8
+
+Please find our decision attached. Mind the time limit in it.
+--b0
+Content-Type: application/pdf; name="decision.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="decision.pdf"
+
+JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIA/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/w==
+--b0--

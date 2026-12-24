@@ -1,0 +1,36 @@
+{
+  "about": "A sign-in code, with a link that signs in as well.",
+  "expect": {
+    "asks": "hold",
+    "key": [
+      "code",
+      "link"
+    ],
+    "way": null
+  },
+  "told": {
+    "live": "hold",
+    "loud": false,
+    "has": [
+      "Parcel Point"
+    ],
+    "not": [
+      "482",
+      "913",
+      "http",
+      "Zk83hdQ1"
+    ]
+  },
+  "fake": {
+    "asks": "hold",
+    "kind": "notice",
+    "key": "code",
+    "keys": [
+      "482 913"
+    ],
+    "say": "Parcel Point: a sign-in code, 482913. If you did not ask for it, tell me."
+  },
+  "facts": {
+    "first": true
+  }
+}

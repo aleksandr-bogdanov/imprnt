@@ -1,0 +1,11 @@
+Received: from mx.example by mx.example.org; trial-that-charges
+Authentication-Results: mx.example.org; dmarc=pass header.from=tunewell.example
+From: Tunewell <billing@tunewell.example>
+To: me@example.org
+Subject: Your free month ends soon
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <trial-that-charges@tunewell.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Your free month ends on 20 March 2026. From then on you pay 11.99 EUR a month. You can cancel in the app until the day before.

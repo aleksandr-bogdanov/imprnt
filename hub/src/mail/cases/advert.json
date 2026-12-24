@@ -1,0 +1,27 @@
+{
+  "about": "An ordinary advert.",
+  "expect": {
+    "asks": "nothing",
+    "kind": "advert",
+    "sure": "yes"
+  },
+  "told": {
+    "place": "rubbish",
+    "live": null,
+    "loud": false,
+    "has": [
+      "Meadow Garden Shop"
+    ],
+    "not": [
+      "http"
+    ]
+  },
+  "fake": {
+    "asks": "nothing",
+    "kind": "advert",
+    "say": "Meadow Garden Shop: 30 percent off until Sunday."
+  },
+  "facts": {
+    "first": true
+  }
+}
