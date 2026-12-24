@@ -1,8 +1,8 @@
 import HubKit
 import SwiftUI
 
-// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, and a
-// section per machine, then the mailboxes; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
+// Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, the
+// mailboxes, and a section per machine; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
 // sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
 
 struct StatusPage: View {
@@ -17,8 +17,8 @@ struct StatusPage: View {
         needsSection
         infoSection
         usageSection
-        machinesSection
         mailSection
+        machinesSection
       }
       .formStyle(.grouped)
       .navigationSubtitle(subtitle)

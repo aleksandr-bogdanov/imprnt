@@ -170,9 +170,8 @@ import SwiftUI
       }
       // People: a person on each tab, and Add a person after a refused Add.
       for tab in PersonInspector.tabs.map(\.id) { shots.append(Shot(name: "people-" + tab, place: .people, person: 2, tab: tab)) }
-      // Their mailboxes, one read and one out of reach, and a new one in its sheet: the demo has no mailbox, so these are added.
-      if let plain = try JSONSerialization.jsonObject(with: data("person-2")) as? [String: Any],
-         case .page(let mailed) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: withMail(plain))), case .person(let person) = mailed {
+      // Their mailboxes, one read and one out of reach, and a new one in its sheet.
+      if let mailed = try withMail(data("person-2"), "person"), case .person(let person) = mailed {
         shots.append(Shot(name: "people-mail-boxes", place: .people, person: 2, tab: "mail", height: 1130, page: mailed))
         let model = app.page(person.base.path)
         if let form = person.mail?.connect {
@@ -218,13 +217,7 @@ import SwiftUI
       // Status taller, busy as the fixture is, and calm: nothing waiting, nothing to read about, the menu's count too.
       if case .status(let busy) = try page("status"), var quiet = app.summary {
         shots.append(Shot(name: "status-tall", place: .status, height: 1130, page: .status(busy)))
-        if var answer = try JSONSerialization.jsonObject(with: data("status")) as? [String: Any], var page = answer["page"] as? [String: Any] {
-          page["mail"] = ["title": Lines.mailHeading, "items": [["id": "mailbox:1", "title": "sam@example.org", "lines": [mailLine]]]] as [String: Any]
-          answer["page"] = page
-          if case .page(let mailed) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: answer)) {
-            shots.append(Shot(name: "status-mail", place: .status, height: 2600, page: mailed))
-          }
-        }
+        if let mailed = try withMail(data("status"), "status") { shots.append(Shot(name: "status-mail", place: .status, height: 2600, page: mailed)) }
         var calm = busy
         calm.warnings?.act = []; calm.warnings?.info = []; calm.asks = []; calm.cutOff?.items = []
         quiet.warnings = []; quiet.asks = []; quiet.cutOff = []; quiet.waiting = 0
@@ -252,35 +245,19 @@ import SwiftUI
     }
   }
 
-  private static let mailLine = "sam@example.org: 12 mails received, 12 told, 0 waiting. Last look 18:35."
+  /// Mailboxes as the Board gives them, made up: the demo Board has none.
+  private static func mailSample() throws -> [String: Any] {
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../../Tests/mail-sample.json").standardizedFileURL
+    return try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any] ?? [:]
+  }
 
-  /// A person's answer with two mailboxes, as the Board gives them.
-  private static func withMail(_ answer: [String: Any]) -> [String: Any] {
-    var answer = answer, page = answer["page"] as? [String: Any] ?? [:], mail = page["mail"] as? [String: Any] ?? [:]
-    func press(_ id: String, _ label: String, style: String = "default", confirm: String? = nil) -> [String: Any] {
-      var p: [String: Any] = ["type": "press", "id": id, "label": label, "path": "/mail/" + id, "fields": ["person": ["2"], "box": ["1"]], "style": style]
-      p["confirm"] = confirm
-      return p
-    }
-    func box(_ id: Int, _ name: String, on host: String, state: String, lines: [String], controls: [[String: Any]]) -> [String: Any] {
-      ["id": "mailbox:\(id)", "title": name, "subtitle": "On \(host) as sam", "state": state, "lines": lines,
-       "controls": controls + [press("remove", "Remove", style: "danger", confirm: "Remove \(name)?")],
-       "password": ["id": "mail-password:\(id)", "title": "Change the app password",
-                    "inputs": [["id": "password", "name": "password", "label": "App password", "kind": "secret", "value": [""], "help": "Made at the host for this one use. Never the password of the account."]],
-                    "submit": press("password", "Save")] as [String: Any]]
-    }
-    mail["empty"] = nil
-    mail["boxes"] = [
-      box(1, "sam@example.org", on: "imap.example.org", state: "on", lines: [mailLine], controls: [press("pause", "Pause")]),
-      box(2, "band@example.com", on: "imap.example.com", state: "bad", lines: ["band@example.com: 3 mails received, 2 told, 1 waiting. Last look 16:10.", "Not reached now: the host closed the line"], controls: [press("resume", "Resume")]),
-    ]
-    mail["choose"] = ["id": "mail-choose:2", "title": "How mail is read", "submit": press("choose", "Save"), "inputs": [
-      ["id": "chat", "name": "chat", "label": "Chat that lists every mail", "kind": "choice", "value": ["7"], "choices": [["value": "7", "label": "mail"]]],
-      ["id": "preset", "name": "preset", "label": "Read mail with", "kind": "choice", "value": [""], "choices": [["value": "", "label": "Their default: Claude Opus"]]],
-      ["id": "debug", "name": "debug", "label": "Show debug information", "kind": "switch", "value": ["on"], "help": "Under each mail in that chat: what it needs from you, who sent it and where it belongs."],
-    ]] as [String: Any]
-    page["mail"] = mail; answer["page"] = page
-    return answer
+  /// A page's answer with its mailboxes in it.
+  private static func withMail(_ data: Data, _ name: String) throws -> Page? {
+    guard var answer = try JSONSerialization.jsonObject(with: data) as? [String: Any], var page = answer["page"] as? [String: Any] else { return nil }
+    page["mail"] = (page["mail"] as? [String: Any] ?? [:]).filter { $0.key != "empty" }.merging(try mailSample()[name] as? [String: Any] ?? [:]) { $1 }
+    answer["page"] = page
+    guard case .page(let mailed) = try JSONDecoder().decode(Answer.self, from: JSONSerialization.data(withJSONObject: answer)) else { return nil }
+    return mailed
   }
 
   /// Draws one picture: the window with its title bar and toolbar, laid out and given a moment to settle.

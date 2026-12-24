@@ -94,14 +94,10 @@ import Testing
     #expect(plain.mail?.boxes.isEmpty == true && plain.mail?.empty != nil && plain.mail?.choose == nil)
     let server = try #require(connect.inputs.first { $0.name == "server" })
     #expect(!connect.asks(server) && connect.asks(server) { _ in ["other"] })
-    let mail = try JSONDecoder().decode(MailView.self, from: json("""
-      {"title":"Mail","about":"","boxes":[{"id":"mailbox:1","title":"sam@example.org","state":"bad","lines":["a","b"],
-        "controls":[{"type":"press","id":"pause","label":"Pause","path":"/mail/pause","fields":{"box":["1"]},"style":"default"}],
-        "password":{"id":"mail-password:1","title":"Change","inputs":[{"id":"password","name":"password","label":"App password","kind":"secret","value":[""]}],
-          "submit":{"type":"press","id":"password","label":"Save","path":"/mail/password","fields":{},"style":"default"}}}]}
-      """))
-    #expect(mail.boxes.map(\.item.state) == [.bad] && mail.boxes[0].item.controls.count == 1 && mail.boxes[0].password?.inputs.first?.kind == .secret)
-    #expect(mail.choose == nil && mail.connect == nil && mail.saves.isEmpty)
+    let sample = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("../mail-sample.json").standardizedFileURL
+    let mail = try #require(try JSONDecoder().decode([String: MailView].self, from: Data(contentsOf: sample))["person"])
+    #expect(mail.boxes.map(\.item.state) == [.on, .bad] && mail.boxes[0].item.controls.count == 2 && mail.boxes[0].password?.inputs.first?.kind == .secret)
+    #expect(mail.choose?.inputs.last?.kind == .switch && mail.connect == nil && mail.saves.isEmpty)
   }
 
   @Test func boxesPostAsThePage() throws {

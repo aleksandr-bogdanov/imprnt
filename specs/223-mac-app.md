@@ -143,7 +143,7 @@ Every line comes from the text catalog ([`X18`](000-everywhere.md)). The Board's
 | A chat's Settings | Agent · Between messages · Notes and harvest · Progress in chat; a followed value in grey · **Use Household Default** · **Reset to Default** | `MA24` |
 | A chat's conversation | **Show older messages** · **Copy Message** · **Copy Conversation** · No messages yet | `MA24` `MA27` |
 | An attachment the Board did not send | Could not open {name}: the Board did not send it. | `MA30` |
-| Status's sections | Needs you · For information · Usage; a section per machine, by its name; Mail | `MA24` |
+| Status's sections | Needs you · For information · Usage · Mail; a section per machine, by its name | `MA24` |
 | Status's usage | 5 hours {percent} percent · Week {percent} percent · Resets {time} · {spent}, {period} · nearly full; its totals {spent} spent ({atApi} at API rates) | `MA24` |
 | Background tasks, its sections and columns | Running · Earlier · Time · What · Kind; on request Chat · Machine · Took · Cost · **Older** | `MA24` |
 | Background tasks, its kinds and filter | Answer · Worker · Council · Warning · Seen · Cleared · Event; **Show** All · Agents · Events | `MA24` |
