@@ -146,7 +146,7 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
   await s.look();
   const at = (words: string) => h.discord.messages.find((m) => m.channel_id === flat.place && m.content.includes(words))!;
   const labels = (words: string) => (at(words).components ?? []).flatMap((r: any) => r.components).map((b: any) => b.label);
-  expect([labels("if you come"), labels("5 euro")]).toEqual([[line("buttonMailReply"), line("buttonMailGotIt")], [line("buttonMailGotIt")]]);
+  expect([labels("if you come"), labels("5 euro")]).toEqual([[line("buttonMailReply"), line("buttonMailGotIt"), line("buttonMailShow")], [line("buttonMailGotIt"), line("buttonMailShow")]]);
   expect((await s.said(log)).join("\n")).not.toContain("The club");
 
   const fee = await s.id("Fee"), wanted = line("mailReplyWanted", { mail: fee }), runs = () => s.prompts().filter((p) => p.includes(wanted));
@@ -158,7 +158,7 @@ test("[ML66] [ML21] [ML36] Reply starts the agent of the mail's own chat once, w
   expect(runs().length).toBe(1);
   expect(runs()[0]).toContain("| Do you come on Sunday?");
   // It is still open, with its buttons.
-  expect(labels("if you come")).toEqual([line("buttonMailReply"), line("buttonMailGotIt")]);
+  expect(labels("if you come")).toEqual([line("buttonMailReply"), line("buttonMailGotIt"), line("buttonMailShow")]);
 
   await s.use({ action: "draft", mail: fee, text: "Yes." }, flat);
   await h.run(3);

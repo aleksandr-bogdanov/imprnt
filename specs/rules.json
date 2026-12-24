@@ -7953,5 +7953,11 @@
     "heading": "How does the agent send a mail?",
     "unit": "H17",
     "test": "auto"
+  },
+  "ML67": {
+    "page": "224-mail.md",
+    "heading": "How do I get less of it?",
+    "unit": "H17",
+    "test": "auto"
   }
 }

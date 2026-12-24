@@ -1,8 +1,11 @@
+import { LIMITS } from "../chat/app.ts";
+import type { ChatRow } from "../chat/posts.ts";
+import { splitAnswer } from "../chat/split.ts";
 import { readSettings } from "../settings/settings.ts";
 import { line, type Line } from "../text/catalog.ts";
 import type { Asked, Got } from "./ask.ts";
 import { boxName, enter, mailbox, mailboxes, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
-import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf } from "./content.ts";
+import { attachmentBytes, contentOf, marked, markedMail, masked, maskOf, MOST_FILE_BYTES, MOST_TEXT, placeOf, type Content } from "./content.ts";
 import { publicHost } from "./facts.ts";
 import { mayWrite, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
@@ -10,7 +13,7 @@ import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judg
 import { nextOld } from "./debug.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
-import { draftAnswer } from "./send.ts";
+import { asWritten, draftAnswer } from "./send.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
 import { dayWords, endMail, post, tellIn } from "./tell.ts";
 import { addCase, addWish, dropWords, saidWords, wordsOf } from "./words.ts";
@@ -68,7 +71,6 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   if (a.action === "old") return await old(d, person, boxes, a);
   if (a.action === "find") return await find(d, boxes, a);
   if (a.action === "check") return await spotCheck(d, person);
-  if (a.action === "leave") return await leave(d, person, boxes, said(a.sender));
   if (a.action === "texts") return await texts(d, person, (a.mails as number[]) ?? []);
   // Everything else is about one mail, of this person's own.
   const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where m.id = ${Number.isInteger(a.mail) ? a.mail as number : 0} and b.person = ${person} and m.gone_at is null` as MailRow[];
@@ -77,6 +79,8 @@ async function done(d: ReadDeps, person: number, chat: number, a: Asked): Promis
   const id = Number(m.id);
   switch (a.action) {
     case "open": return await texts(d, person, [id]);
+    case "show": return await show(d, person, chat, box, m);
+    case "leave": return await leave(d, person, box, m);
     case "attachment": return await attachment(d, box, m, said(a.name));
     case "remember": await addCase(sql, person, m, says, now); return { text: line("mailAskRemembered") };
     case "done": case "drop":
@@ -281,16 +285,45 @@ export const leaveAt = async (url: string, isPublic = publicHost): Promise<boole
   && await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "List-Unsubscribe=One-Click", redirect: "manual", signal: AbortSignal.timeout(15_000) }).then((r) => r.ok, () => false);
 
 /** Takes the person off a sender's list, by the one request its newest mail names for that (RFC 8058) and nothing else in it (ML59). */
-async function leave(d: MailDeps, person: number, boxes: Mailbox[], sender: string): Promise<Got> {
-  const { sql } = d;
-  const [m] = await sql`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and lower(m.sender) = ${sender} and m.leaves and m.proof = 'proven' and m.gone_at is null order by m.arrived_at desc limit 1` as MailRow[];
-  const place = m && await placeOf(sql, m.id);
-  const url = place ? await inside(d, boxes.find((b) => b.id === Number(m.mailbox))!, async (imap) => { const head = await imap.part(place, "HEADER", 1024 * 1024); return envelope(head, [], "").leave; }) : null;
+async function leave(d: MailDeps, person: number, box: Mailbox, m: MailRow): Promise<Got> {
+  const { sql } = d, sender = m.sender.toLowerCase();
+  // A second press, or another mail of a list left already.
+  if ((await sql`select 1 from mail_left where person = ${person} and sender = ${sender}`).length) return { text: "" };
+  const place = m.leaves && m.proof === "proven" ? await placeOf(sql, m.id) : null;
+  const url = place ? await inside(d, box, async (imap) => { const head = await imap.part(place, "HEADER", 1024 * 1024); return envelope(head, [], "").leave; }) : null;
   const ok = url !== null && await leaveAt(url);
   await sql.begin(async (tx) => {
     if (ok) await tx`insert into mail_left (person, sender, at) values (${person}, ${sender}, ${d.clock.now()}) on conflict do nothing`;
     const mine = await mailChat(tx, person);
     if (mine) await post(tx, mine, "typeMailTold", "told", [], line(ok ? "mailLeft" : "mailNotLeft", { address: sender }), d.clock.now());
   });
+  return { text: "" };
+}
+
+/** The most messages a shown mail may take. */
+const MOST_SHOWN = 3;
+
+/** Shows a mail's text in the chat where its person pressed for it: as an agent gets it, so with no key and no link in full, but for the person to read (ML67). */
+async function show(d: ReadDeps, person: number, chat: number, box: Mailbox, was: MailRow): Promise<Got> {
+  const [to] = await d.sql`select * from chats where id = ${chat} and state = 'open' and gone_at is null` as ChatRow[];
+  if (!to) return { text: "" };
+  const got = await inside(d, box, async (imap): Promise<{ why: Line } | { m: MailRow; c: Content }> => {
+    const m = unseen(was) && mayRead(was) ? await readFirst(d, box, was, imap) : was;
+    if (!m || unseen(m)) return { why: line("mailShowNot") };
+    if (m.answer!.orders) return { why: line("mailShowOrders") };
+    const place = await placeOf(d.sql, m.id), whole = place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null);
+    const c = whole && m.mask ? masked(whole, m.mask) : whole;
+    return c ? { m, c } : { why: line("mailShowNot") };
+  });
+  const quote = to.platform === "discord" ? ">>> " : "", room = LIMITS[to.platform].text - 100;
+  const texts: string[] = [];
+  if ("why" in got) texts.push(got.why);
+  else {
+    const { m, c } = got, words = asWritten(to.platform, [c.text || line("mailShowEmpty"), ...c.attachments.map((x) => line("mailShowFile", { name: x.name }))].join("\n\n"));
+    const parts = splitAnswer(`${asWritten(to.platform, m.subject)}\n\n${words}`, room).map((p) => p.text);
+    texts.push(...parts.slice(0, MOST_SHOWN).map((p) => quote + p));
+    if (parts.length > MOST_SHOWN || c.cut) texts.push(line("mailShowRest"));
+  }
+  await d.sql.begin(async (tx) => { for (const t of texts) await post(tx, to, "typeMailTold", "log", [Number(was.id)], t, d.clock.now()); });
   return { text: "" };
 }

@@ -157,6 +157,7 @@ test("[ML31] [ML46] a line lost with its chat before it landed is told again in 
   const next = await h.chat(person, "discord", "post");
   await h.sql`update mail_people set chat = ${next.id}`;
   await h.sql`delete from posts where chat = ${log.id}`;
+  await h.sql`delete from questions where chat = ${log.id}`;
   await look(2);
   expect([await said(next), f.in("INBOX"), f.in("Archive")]).toEqual([["The rent is due."], [], ["Rent"]]);
 });

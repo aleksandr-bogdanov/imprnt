@@ -33,15 +33,20 @@ const settled = (over: Partial<Record<QuestionRow["state"], LineKey>>) => (q: Qu
 };
 // The mail loop acts on each press: it alone knows the mailbox. So a kind here runs nothing itself.
 const own = { ownTool: true as const, async run() {}, pendingStates: ["chosen", "withdrawn"] as QuestionRow["state"][] };
-registerKind("mail-open", { ...own, look: (deps, row) => answerWanted(deps.sql, row, deps.clock.now()), settled: settled({ approved: "mailQDone", chosen: "mailQKept", withdrawn: "mailQDropped" }) });
-registerKind("mail-alarm", { ...own, settled: settled({ approved: "mailQNotMe", withdrawn: "mailQMe" }) });
-registerKind("mail-which", { ...own, settled: (q) => q.state === "open" ? null : line("mailQWhich", { line: q.shows, chat: q.answer ?? line("mailWhichNone") }) });
-registerKind("mail-adverts", { ownTool: true, settled: (q) => q.state === "open" ? null : line("mailAdverts", { names: listed((q.subject as unknown as { names: string[] }).names) }),
-  async look(deps, row, index) {
-    const sender = ((row.subject as { senders?: string[] } | null)?.senders ?? [])[index];
-    // Done by the loop, which reads the address for it from the mail itself (ML59).
-    if (sender) await deps.sql`insert into mail_requests (person, chat, asked, asked_at) values (${row.person}, ${row.chat}, ${{ action: "leave", sender }}, ${deps.clock.now()})`;
-  } });
+registerKind("mail-open", { ...own, look: pressed, settled: settled({ approved: "mailQDone", chosen: "mailQKept", withdrawn: "mailQDropped" }) });
+registerKind("mail-alarm", { ...own, look: pressed, settled: settled({ approved: "mailQNotMe", withdrawn: "mailQMe" }) });
+registerKind("mail-which", { ...own, look: pressed, settled: (q) => q.state === "open" ? null : line("mailQWhich", { line: q.shows, chat: q.answer ?? line("mailWhichNone") }) });
+// It asks nothing: a mail told with what can be done about it.
+registerKind("mail-told", { ...own, look: pressed, settled: settled({}) });
+
+/** What a look at a mail's message does: its text, an answer, or leaving its sender's list. Nothing of it is decided. */
+async function pressed(deps: { sql: SQL; clock: { now(): Date } }, row: QuestionRow, index: number): Promise<void> {
+  const label = row.buttons[index]?.label, mail = (row.subject as MailSubject).mail;
+  if (label === line("buttonMailReply")) return await answerWanted(deps.sql, row, deps.clock.now());
+  const action = label === line("buttonMailShow") ? "show" : label === line("buttonMailLeave") ? "leave" : null;
+  // Done by the loop, which alone reaches the mailbox (ML59 ML67).
+  if (action) await deps.sql`insert into mail_requests (person, chat, asked, asked_at) values (${row.person}, ${row.chat}, ${{ action, mail }}, ${deps.clock.now()})`;
+}
 
 const OPEN = (a: Answer | null): Choice[] => [...(a?.asks === "act" && a.needs === "reply" ? [{ label: line("buttonMailReply"), role: "look" as const }] : []), { label: line("buttonMailGotIt"), role: "approve" }];
 const ALARM = (): Choice[] => [{ label: line("buttonMailMe"), role: "withdraw" }, { label: line("buttonMailNotMe"), role: "approve" }];
@@ -66,8 +71,8 @@ export async function post(tx: SQL, chat: ChatRow, kind: LineKey, as: "line" | "
 }
 
 /** Asks about a mail with its buttons, in place of what was asked about it before. */
-async function asks(d: MailDeps, tx: SQL, chat: ChatRow, person: number, kind: "mail-open" | "mail-alarm" | "mail-which", as: "line" | "told", mail: number, shows: string, buttons: Choice[], silent: boolean, with_: number[] = []): Promise<void> {
-  const most = LIMITS[chat.platform].text - 300;
+async function asks(d: MailDeps, tx: SQL, chat: ChatRow, person: number, kind: "mail-open" | "mail-alarm" | "mail-which" | "mail-told", as: "line" | "told", mail: number, shows: string, own: Choice[], silent: boolean, with_: number[] = []): Promise<void> {
+  const most = LIMITS[chat.platform].text - 300, buttons: Choice[] = [...own, { label: line("buttonMailShow"), role: "look" }];
   const id = await ask(kindDeps(d, tx), { chat: chat.id, person, kind, shows: shows.slice(0, most), buttons }, d.clock.now());
   // Its own buttons are all it has: Withdraw means nothing for a mail.
   await tx`update questions set subject = ${{ what: line("mailWhat"), mail, silent } satisfies MailSubject}, buttons = ${JSON.stringify(buttons)}::text::jsonb where id = ${id}`;
@@ -77,7 +82,7 @@ async function asks(d: MailDeps, tx: SQL, chat: ChatRow, person: number, kind: "
 /** Takes the buttons off what was asked about a mail, in 1 chat or in all, with how it ended. */
 export async function retire(tx: SQL, mail: number, how: How, at: Date, chat: number | null = null): Promise<void> {
   await tx`update questions set state = 'expired', decided_at = ${at}, done_at = ${at}, subject = subject || ${JSON.stringify({ ended: how })}::text::jsonb, version = version + 1
-           where state = 'open' and kind in ('mail-open', 'mail-alarm', 'mail-which') and (subject->>'mail')::bigint = ${mail} and (${chat}::bigint is null or chat = ${chat})`;
+           where state = 'open' and kind in ('mail-open', 'mail-alarm', 'mail-which', 'mail-told') and (subject->>'mail')::bigint = ${mail} and (${chat}::bigint is null or chat = ${chat})`;
 }
 
 /** Ends a mail's stay, with that of each mail that stays for it. */
@@ -90,7 +95,13 @@ export async function endMail(tx: SQL, mail: number, how: How, at: Date): Promis
   await retire(tx, mail, how, at);
 }
 
-const isAdvert = (m: MailRow): boolean => m.answer!.asks === "nothing" && m.live === null && m.place === "rubbish" && m.answer!.kind === "advert" && m.line === m.answer!.say;
+/** The button to leave an advert's list, where one press can and its sender never sent anything that mattered (ML59). */
+async function leaving(tx: SQL, person: number, m: MailRow): Promise<Choice[]> {
+  if (m.answer!.asks !== "nothing" || m.live !== null || m.answer!.kind !== "advert" || !m.leaves || m.proof !== "proven" || m.answer!.sure !== "yes") return [];
+  const [no] = await tx`select 1 from mails x join mailboxes b on b.id = x.mailbox where b.person = ${person} and lower(x.sender) = ${m.sender.toLowerCase()} and x.answer->>'asks' <> 'nothing'
+                        union all select 1 from mail_left where person = ${person} and sender = ${m.sender.toLowerCase()} limit 1`;
+  return no ? [] : [{ label: line("buttonMailLeave"), role: "look" }];
+}
 
 /** The most a sound for a mail of today may still be away: one held until the morning. */
 const SOON_MS = 86_400_000;
@@ -103,15 +114,13 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
   return await d.sql.begin(async (tx) => {
     const mine = await mailChat(tx, person);
     if (!mine) return false;
-    const mails = (await tx`select m.* from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.arrived_at, m.id for update of m` as MailRow[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
+    const mails = (await tx`select m.*, b.approved_at is not null as files from mails m join mailboxes b on b.id = m.mailbox where b.person = ${person} and m.state = 'judged' order by m.arrived_at, m.id for update of m` as (MailRow & { files: boolean })[]).map((m) => ({ ...m, id: Number(m.id), item: m.item === null ? null : Number(m.item) }));
     if (!mails.length) return false;
     const at = d.clock.now();
     const matters = await mattersOf(tx, person);
-    const lines: { id: number; text: string }[] = [];
-    const adverts: MailRow[] = [];
     const debug = await debugOf(tx, person);
     // What the Mail chat shows of a mail. Its matter's chat and a sound have its line alone.
-    const shown = (m: MailRow, home: string | null = null): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place, home }, matters, mine.platform, s.timeZone, at) : m.line!;
+    const shown = (m: MailRow & { files: boolean }, home: string | null = null): string => debug ? detailed(m, { answer: m.answer, line: m.line!, place: m.place, home, files: m.files && m.live === null }, matters, mine.platform, s.timeZone, at) : m.line!;
     const sounds = (m: MailRow): boolean => m.pings.some((p) => dayIn(new Date(p), s.timeZone) <= dayIn(at, s.timeZone));
     const homes = new Map<number, string>();
     for (const m of mails) {
@@ -131,14 +140,9 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       if (chat && !lead) {
         // What pings with this look is asked with that sound, and not before it.
         if (waits && !loud) await asks(d, tx, chat, person, "mail-open", "line", m.id, words, OPEN(a), true, same.map((x) => x.id));
-        else if (!loud) await post(tx, chat, "typeMailTold", "line", [m.id, ...same.map((x) => x.id)], words, at);
+        else if (!loud) await asks(d, tx, chat, person, "mail-told", "line", m.id, words, [], true, same.map((x) => x.id));
       }
       if (a.sure === "matter" && matters.length) await asks(d, tx, mine, person, "mail-which", "line", m.id, line("mailWhich", { line: shown(m) }), [...matters.slice(0, 5).map((c): Choice => ({ label: c.name.slice(0, 60), role: "choice" })), { label: line("mailWhichNone"), role: "withdraw" }], true);
-      else if (isAdvert(m)) {
-        adverts.push(m);
-        // The day's shared line keeps the buttons to unsubscribe, so its debug information stands on its own.
-        if (debug) await post(tx, mine, "typeMailLine", "log", [m.id], shown(m), at);
-      }
       // A sound tells what waits with its mail, and no other that adds to it.
       else if (home) {
         // Told at home. Here is only a copy, for debug information, with no button.
@@ -147,15 +151,9 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
       // One from a batch asks with no sound, since its day is over.
       else if (m.live === "alarm" && !m.pings.length) await asks(d, tx, mine, person, "mail-alarm", "line", m.id, line("mailWasItYou", { line: m.line! }), ALARM(), true);
       else if (waits && !lead && m.live !== "alarm") await asks(d, tx, mine, person, "mail-open", "line", m.id, shown(m), OPEN(a), true);
-      else lines.push({ id: m.id, text: shown(m) });
+      // Each has a message of its own, so a reply to it and its buttons are about that mail.
+      else await asks(d, tx, mine, person, "mail-told", "line", m.id, shown(m), await leaving(tx, person, m), true);
     }
-    while (lines.length) {
-      const some = [lines.shift()!];
-      // With debug information each has its own post, so a reply to it is about that mail.
-      while (!debug && lines.length && [...some, lines[0]!].map((l) => l.text).join("\n").length <= LIMITS[mine.platform].text) some.push(lines.shift()!);
-      await post(tx, mine, "typeMailLine", "line", some.map((l) => l.id), some.map((l) => l.text).join("\n"), at);
-    }
-    if (adverts.length) await advertLine(d, tx, mine, person, adverts, dayIn(at, s.timeZone));
     await tx`update mails set state = 'told', listed = true where id = any(${tx.array(mails.map((m) => m.id), "bigint")})`;
     // A matter that keeps coming with no chat of its own is offered one, once (ML60).
     for (const item of new Set(mails.filter((m) => m.item !== null).map((m) => m.item!))) {
@@ -165,37 +163,6 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     }
     return true;
   });
-}
-
-/** The most names 1 day's line has a button for: a message holds 25. */
-const MOST_NAMES = 20;
-
-/** The day's adverts share 1 line, edited as they come, with a button to leave each list that can be left (ML59). */
-async function advertLine(d: MailDeps, tx: SQL, mine: ChatRow, person: number, mails: MailRow[], day: string): Promise<void> {
-  const name = (m: MailRow) => unlinked(m.sender_name.slice(0, 40).trim()) || m.sender || line("mailNoSender");
-  const mayLeave = async (m: MailRow): Promise<boolean> => m.leaves && m.proof === "proven" && m.answer!.sure === "yes"
-    // Never for one who ever sent something that mattered, nor one left already.
-    && !(await tx`select 1 from mails x join mailboxes b on b.id = x.mailbox where b.person = ${person} and lower(x.sender) = ${m.sender.toLowerCase()} and x.answer->>'asks' <> 'nothing' limit 1`).length
-    && !(await tx`select 1 from mail_left where person = ${person} and sender = ${m.sender.toLowerCase()}`).length;
-  const [before] = await tx`select * from questions where chat = ${mine.id} and kind = 'mail-adverts' and state = 'open' and subject->>'day' = ${day} order by id desc limit 1` as QuestionRow[];
-  const old = (before?.subject ?? { names: [], senders: [] }) as unknown as { names: string[]; senders: string[] };
-  const names = [...new Set([...old.names, ...mails.map(name)])], senders = [...old.senders], buttons: Choice[] = before?.buttons ?? [];
-  for (const m of mails) {
-    const s = m.sender.toLowerCase();
-    if (senders.length < MOST_NAMES && !senders.includes(s) && await mayLeave(m)) { senders.push(s); buttons.push({ label: line("buttonMailLeave", { sender: name(m) }).slice(0, 80), role: "look" }); }
-  }
-  const shows = line(senders.length ? "mailAdvertsLeave" : "mailAdverts", { names: listed(names) }).slice(0, LIMITS[mine.platform].text - 300);
-  const subject = { what: line("mailWhat"), day, names, senders, silent: true };
-  let id = before ? Number(before.id) : 0, version = before ? Number(before.version) + 1 : 1;
-  if (before) await tx`update questions set shows = ${shows}, subject = ${subject}, buttons = ${JSON.stringify(buttons)}::text::jsonb, version = ${version} where id = ${id}`;
-  else {
-    // The day before's names lose their buttons, so one message alone offers them.
-    await tx`update questions set state = 'expired', decided_at = ${d.clock.now()}, done_at = ${d.clock.now()}, version = version + 1 where chat = ${mine.id} and kind = 'mail-adverts' and state = 'open'`;
-    id = await ask(kindDeps(d, tx), { chat: mine.id, person, kind: "mail-adverts", shows, buttons }, d.clock.now());
-    // It asks nothing, so it has no Withdraw either.
-    await tx`update questions set subject = ${subject}, buttons = ${JSON.stringify(buttons)}::text::jsonb where id = ${id}`;
-  }
-  for (const m of mails) await tx`insert into mail_posts (mail, question, version, kind) values (${m.id}, ${id}, ${version}, 'line')`;
 }
 
 /** Makes the sounds that are due (ML23), but not in quiet hours: the first one, and one more while its mail is still open. */
@@ -264,7 +231,7 @@ export async function tellIn(d: MailDeps, tx: SQL, person: number, mail: number,
   const open = m.live !== null && m.live !== "with";
   const to = matter.chat !== null ? (await tx`select * from chats where id = ${matter.chat}` as ChatRow[])[0]! : open ? await mailChat(tx, person) : null;
   if (to && open) await asks(d, tx, to, person, "mail-open", "told", mail, m.line!, OPEN(m.answer), true);
-  else if (to) await post(tx, to, "typeMailTold", "told", [mail], m.line!, now);
+  else if (to) await asks(d, tx, to, person, "mail-told", "told", mail, m.line!, [], true);
   const place = m.answer.kind === "advert" || m.answer.kind === "junk" || m.place === "newsletters" ? null : matter.folder ? "matter" : m.place === "matter" ? "archive" : null;
   await tx`update mails set chat = ${matter.chat}, answer = answer || ${JSON.stringify({ chat: matter.chat, matter: matter.id })}::text::jsonb where id = ${mail}`;
   // It goes there also when it was put away already: that is its person's own word.
@@ -309,8 +276,8 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     if (!mine) return;
     const zone = readSettings(d.home.settings).settings.timeZone, debug = await debugOf(tx, person);
     for (const m of mails) {
-      const text = debug ? detailed(m, { answer: null, line: "", place: null, home: null }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
-      await post(tx, mine, "mailUnread", "line", [Number(m.id)], text, d.clock.now());
+      const text = debug ? detailed(m, { answer: null, line: "", place: null, home: null, files: false }, [], mine.platform, zone, d.clock.now()) : line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), zone) });
+      await asks(d, tx, mine, person, "mail-told", "line", Number(m.id), text, [], true);
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }
   });

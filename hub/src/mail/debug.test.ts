@@ -34,8 +34,8 @@ test("[ML64] with debug information on, each mail in the Mail chat says what it 
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
   // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
-  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Belongs in:** Lease\n-# **Told in:** flat"]);
-  expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **From:** Office\n-# **Belongs in:** Rubbish"]);
+  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Moved to:** Lease\n-# **Told in:** flat"]);
+  expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **From:** Office\n-# **Moved to:** Rubbish"]);
   expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **From:** Office\n-# **Belongs in:** Receipts, once you're done"]);
   expect(of("Send the form.").length).toBe(1);
   expect(of("Send the form.")[0]).toContain("**Send the form.**\n**Needs you by 1 Jun 2027:** Send documents\n");
@@ -79,9 +79,8 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
   expect(["Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => f.in(p))).toEqual([["Old 2"], ["Old 3"], ["Old 4"], ["Old 5"]]);
   expect(await said(flat)).toEqual(["Old lease letter."]);
   const all = (await said(log)).join("\n");
-  for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt."]) expect(all.split(words).length).toBe(2);
+  for (const words of ["Old one waits for an answer.", "Old garden news.", "Old shop receipt.", "Old shoes."]) expect(all.split(words).length).toBe(2);
   expect(all).not.toContain("Old lease letter.");
-  expect(all).toContain(line("mailAdverts", { names: "Office" }).slice(0, 20));
   expect((await said(log)).at(-1)).toBe(`${line("mailOldFiled", { n: 5 })}\n-# **Arrived:** 1 Oct to 5 Oct\n${["Archive", "Newsletters", "Receipts", "Rubbish", "Lease"].map((p) => `-# **${p}:** 1`).join("\n")}\n-# **Need you:** 1\n-# **Old mails left:** 1\n-# **For more:** ${line("mailOldSay")}`);
   // Its day was over long before anybody asked: no sound, then or later.
   await days(8);

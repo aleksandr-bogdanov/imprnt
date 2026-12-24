@@ -50,8 +50,8 @@ test("[ML59] the unsubscribe is 1 request to a public address that follows nothi
 
 test("[ML59] an advert's list is left with 1 press, by the address in its header alone, and never offered for a sender who once asked for something", async () => {
   const { h, log, look, comes, presses, said } = await mailSet();
-  const ad = verdict({ asks: "nothing", kind: "advert", say: "Cheap hats." });
-  reads(h, { Ad: ad, Shoes: ad, Fee: verdict({ asks: "act", by: null, say: "Pay." }), "Fee ad": ad });
+  const ad = verdict({ asks: "nothing", kind: "advert", say: "Cheap." });
+  reads(h, { Ad: verdict({ asks: "nothing", kind: "advert", say: "Cheap hats." }), Shoes: ad, Fee: verdict({ asks: "act", by: null, say: "Pay." }), "Fee ad": ad });
   const header = (u: string) => ["Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=example.com", `List-Unsubscribe: <https://${u}/off?u=1>`, "List-Unsubscribe-Post: List-Unsubscribe=One-Click"];
   comes("Fee", { from: "Club <club@example.com>" });
   await look();
@@ -59,9 +59,9 @@ test("[ML59] an advert's list is left with 1 press, by the address in its header
   comes("Fee ad", { from: "Club <club@example.com>", lines: header("two.example.com") });
   comes("Shoes", { from: "Shoes <shoes@example.com>" });
   await look();
-  const q = h.discord.messages.filter((m) => m.channel_id === log.place && m.content.startsWith("Adverts")).at(-1)!;
-  expect(q.components!.flatMap((r: any) => r.components).map((b: any) => b.label)).toEqual([line("buttonMailLeave", { sender: "Hats" })]);
-  await presses(log, "Adverts", line("buttonMailLeave", { sender: "Hats" }));
+  const buttons = h.discord.messages.filter((m) => m.channel_id === log.place && m.content.startsWith("Cheap")).map((m) => [m.content, ...m.components!.flatMap((r: any) => r.components).map((b: any) => b.label)]);
+  expect(buttons.sort()).toEqual([["Cheap hats.", line("buttonMailLeave"), line("buttonMailShow")], ["Cheap.", line("buttonMailShow")], ["Cheap.", line("buttonMailShow")]]);
+  await presses(log, "Cheap hats.", line("buttonMailLeave"));
   for (let i = 0; i < 20 && !(await said(log)).some((t) => t.includes("hats@example.com")); i++) { await h.run(1); await Bun.sleep(50); }
   // The example host is not on the public network, so nothing is sent to it.
   expect(await said(log)).toContain(line("mailNotLeft", { address: "hats@example.com" }));
@@ -98,6 +98,7 @@ test("[ML55] a changed password that would close an open mail still asks, and wh
 
 test("[ML19] no line holds a link, however a sender dresses its address, its name or its file", async () => {
   const { h, f, look, comes } = await mailSet();
+  await h.sql`update mail_people set debug = true`;
   reads(h, { Bad: verdict({ asks: "act", by: "now", say: "Your account needs a check at https://evil.example/x." }), Ad: verdict({ asks: "nothing", kind: "advert", say: "Hats." }) });
   const file = multipart("mixed", ["Content-Type: text/plain\r\n\r\nHello", 'Content-Type: application/octet-stream; name="[x](https://evil.example/r).exe"\r\nContent-Disposition: attachment; filename="[x](https://evil.example/r).exe"\r\n\r\nMZ']);
   comes("Bad", { from: "Shop <https://evil.example/verify?@evil.example>", lines: [], ...file });

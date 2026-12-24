@@ -23,16 +23,16 @@ for (const kind of ["icloud", "gmail", "yandex"] as HostKind[]) test(`[ML11] [ML
   expect([(await said(flat)).length, h.t.engines.calls().length]).toEqual([1, 1]);
 });
 
-test("[ML21] every mail has 1 silent line, those of a look come together, and the day's adverts share one line that is edited", async () => {
+test("[ML21] every mail has 1 silent line, each in a message of its own", async () => {
   const { h, log, look, comes, said, loud } = await mailSet();
   const ad = (say: string) => verdict({ asks: "nothing", kind: "advert", say });
   reads(h, { One: verdict({ say: "First thing." }), Two: verdict({ say: "Second thing." }), Shoes: ad("Shoes are cheap."), Hats: ad("Hats are cheap.") });
   comes("One"); comes("Two"); comes("Shoes", { from: "Shoe Shop <news@example.com>" });
   await look();
-  expect(await said(log)).toEqual(["First thing.\nSecond thing.", line("mailAdverts", { names: "Shoe Shop" })]);
+  expect(await said(log)).toEqual(["First thing.", "Second thing.", "Shoes are cheap."]);
   comes("Hats", { from: "Hat Shop <hats@example.com>" });
   await look();
-  expect((await said(log)).filter((t) => t.startsWith("Adverts"))).toEqual([line("mailAdverts", { names: "Shoe Shop and Hat Shop" })]);
+  expect((await said(log)).at(-1)).toBe("Hats are cheap.");
   expect(loud(log)).toEqual([]);
 });
 

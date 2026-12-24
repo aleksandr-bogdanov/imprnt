@@ -204,7 +204,7 @@ export const MAIL_SCHEMA = [
   // is left for the next one, which files it.
   `alter table mailboxes alter column saves set default 'no', drop column if exists trial, drop column if exists question`,
   `update mailboxes set saves = 'no' where saves = 'first' and approved_at is null`,
-  `delete from questions where kind = 'mail-trial'`,
+  `delete from questions where kind in ('mail-trial', 'mail-adverts')`,
   `alter table mails drop column if exists trial, drop column if exists logged`,
   `update mails set backlog_at = null where state = 'old' and backlog_at is not null`,
   // The senders its person asked to be taken off the list of (ML59).

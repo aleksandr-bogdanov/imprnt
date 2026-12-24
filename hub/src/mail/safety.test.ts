@@ -118,14 +118,15 @@ test("[ML08] while filing is off nothing is written in the mailbox; switched on,
 });
 
 test("[ML31] a mail its person took out of the inbox stays where they put it, junk or not", async () => {
-  const { h, f, look, comes } = await mailSet();
+  const { h, f, log, look, comes } = await mailSet();
   reads(h, { Mine: verdict(), Real: verdict() });
-  await h.sql`update people set quiet = '00:00-23:59'`;
+  // It leaves only once its line landed, which leaves its person time to move it.
+  h.discord.failing = { status: 500, times: 1_000, channel: log.place! };
   comes("Mine"); await look(2);
   f.carry("Mine", "INBOX", "Junk");
   f.put("Junk", mail({ subject: "Real", id: "real" }));
   await look();
-  await h.sql`update people set quiet = null`;
+  h.discord.failing = null;
   await look(3);
   expect([f.in("Junk"), f.in("Archive")]).toEqual([["Mine"], ["Real"]]);
 });
