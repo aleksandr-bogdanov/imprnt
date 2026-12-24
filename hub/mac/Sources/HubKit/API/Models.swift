@@ -922,9 +922,12 @@ public struct EngineOffer: Decodable, Sendable, Hashable, Identifiable {
 /// who uses it, the household's default and its presses, Remove, and what keeps it from running.
 public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
   public struct Efforts: Decodable, Sendable, Hashable {
-    public var model: String; public var choices: [Choice]
-    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); model = c.string("model"); choices = c.list("choices") }
+    /// `price`: what the model costs, in one line, where the preset is paid by key and it is known.
+    public var model: String; public var choices: [Choice]; public var price: String?
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); model = c.string("model"); choices = c.list("choices"); price = c.optional("price") }
   }
+  /// Dollars per million tokens, in and out.
+  public struct Price: Decodable, Sendable, Hashable { public var line: String; public var input: Double; public var output: Double }
   public struct Person: Decodable, Sendable, Hashable {
     public var id: Int; public var name: String; public var role: String
     public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); id = c.value("id", 0); name = c.string("name"); role = c.string("role") }
@@ -953,6 +956,7 @@ public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
   public var provider: String
   public var model: String
   public var effort: String
+  public var price: Price?
   public var form: BoardForm?
   public var more: [String]
   public var efforts: [Efforts]
@@ -965,7 +969,7 @@ public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
   public init(from decoder: Decoder) throws {
     let c = try decoder.container(keyedBy: AnyKey.self)
     id = c.string("id"); name = c.string("name"); engine = c.string("engine"); engineLine = c.string("engineLine"); pays = c.string("pays"); paysLine = c.string("paysLine")
-    provider = c.string("provider"); model = c.string("model"); effort = c.string("effort"); form = c.optional("form"); more = c.list("more"); efforts = c.list("efforts")
+    provider = c.string("provider"); model = c.string("model"); effort = c.string("effort"); price = c.optional("price"); form = c.optional("form"); more = c.list("more"); efforts = c.list("efforts")
     usedBy = c.optional("usedBy"); household = c.optional("household"); remove = c.optional("remove"); problems = c.list("problems"); offers = c.list("offers"); links = c.list("links")
   }
   /// The efforts a model takes, as its card offers them.

@@ -230,6 +230,8 @@ public enum Lines {
   public static let macNoMatch = "No matches"
   public static let macColPays = "Billing"
   public static let macColEffort = "Effort"
+  public static let macColPrice = "Price per 1M tokens"
+  public static let macPrice = "Price"
   public static let macColChats = "Chats"
   public static let macColDefault = "Default"
   public static let macPaysPlan = "Subscription"

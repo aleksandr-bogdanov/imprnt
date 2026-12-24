@@ -133,6 +133,7 @@ export const BOARD_RAIL_LINES = {
   presetFallbackFor: board("Fallback for"),
   presetChats: board("Active chats"),
   setupPrice: board("${input} in · ${output} out per 1M tokens"),
+  setupPriceShort: board("${input} in · ${output} out"),
   setupNoPrice: board("Unknown"),
   removeDefault: board("Make another preset the household default before removing this one"),
   presetMadeBy: board("Made by"),

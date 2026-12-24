@@ -275,6 +275,8 @@ export const MAC_LINES = {
   // AI presets (MA24): the presets as a table, one in the inspector, and the sheet that adds one.
   macColPays: board("Billing"),
   macColEffort: board("Effort"),
+  macColPrice: board("Price per 1M tokens"),
+  macPrice: board("Price"),
   macColChats: board("Chats"),
   macColDefault: board("Default"),
   macPaysPlan: board("Subscription"),

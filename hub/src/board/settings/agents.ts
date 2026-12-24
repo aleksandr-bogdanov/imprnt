@@ -115,7 +115,11 @@ export function effortsFor(v: SettingsView, p: { engine: Engine; provider?: stri
 }
 
 /** A model's price in one short line, in dollars per million tokens. */
-const priceWords = (page: Page, price: { input: number; output: number } | undefined) => price ? t(page, "setupPrice", { input: money(price.input), output: money(price.output) }) : t(page, "setupNoPrice");
+const priceWords = (page: Page, price: { input: number; output: number } | undefined) => price ? t(page, "setupPrice", pricePair(price)) : t(page, "setupNoPrice");
+/** The two amounts of a price, as its lines name them. */
+export const pricePair = (price: { input: number; output: number }): { input: string; output: string } => ({ input: money(price.input), output: money(price.output) });
+/** What a model paid by key costs: by its provider's list, else as the settings hold it. */
+export const priceFor = (v: SettingsView, p: { provider?: string; model: string }): { input: number; output: number } | undefined => known(v, p)?.price ?? v.agents.prices.find((x) => x.model === p.model);
 
 const byName = (a: string, b: string): number => a.localeCompare(b, "en", { sensitivity: "base", numeric: true });
 /** OpenRouter's models but `loose` ones, by maker, both in the order of their names (EN26). */
@@ -174,7 +178,7 @@ function editForm(page: Page, v: SettingsView, p: Preset, i: number): string {
     row(t(page, "presetModel"), modelControl(page, v, p, own("model")), own("model")) +
     row(t(page, "presetEffort"), effortSelect(page, own("effort"), effortsFor(v, p, p.effort), p.effort), own("effort")) +
     row(t(page, "presetPays"), pays) +
-    (p.pays === "key" ? row(t(page, "presetPrice"), `<span data-price-now>${priceWords(page, known(v, p)?.price ?? v.agents.prices.find((x) => x.model === p.model))}</span>`) : "") +
+    (p.pays === "key" ? row(t(page, "presetPrice"), `<span data-price-now>${priceWords(page, priceFor(v, p))}</span>`) : "") +
     usedBy(page, v, p) +
     `<details class="more" data-opens="setup-${esc(id)}"><summary>${t(page, "detailsOpen")}</summary><div class="more-body">` +
     field(own("description"), t(page, "presetDescription"), `<input id="${own("description")}" name="description" value="${esc(typedName(p, known(v, p)?.name))}" placeholder="${esc(generatedName(p, known(v, p)?.name))}" data-name="${esc(nameForm(p))}">`, t(page, "nameHint")) +

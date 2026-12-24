@@ -374,7 +374,10 @@ export interface PresetRow {
   /** Its own compaction as typed; none follows the household's (CH49). Who asked a chat for it, by the person's id, and when it was made (EN34). */
   compaction?: string; madeBy?: number; madeAt?: ISO;
   form: Form; more: string[];
-  efforts: { model: string; choices: { value: string; label: string }[] }[];
+  /** By model; `price`: what it costs, in one line, for a preset paid by key where it is known. */
+  efforts: { model: string; choices: { value: string; label: string }[]; price?: string }[];
+  /** Dollars per million tokens, for a preset paid by key whose model has a known price; `line` names both. */
+  price?: { line: string; input: number; output: number };
   usedBy: { people: { id: number; name: string; role: "default" | "fallback" }[]; chats: number; lines: Fact[] };
   household: { is: boolean; line: string; ask?: string; controls: Action[] };
   remove: { line: string; control?: Action };

@@ -21,6 +21,7 @@ struct PresetInspector: View {
           ForEach(form.inputs.filter { !row.more.contains($0.name) }) { input in
             if input.name != "model-other" || model.drafts.value(field("model", in: form) ?? input, in: form).first == "" {
               ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped(input, in: form, model: model, efforts: row.efforts), applies: false)
+              if input.name == "effort" { ModelPrice(model: model, form: form, efforts: row.efforts) }
             }
           }
           Fold(isExpanded: $more) {
@@ -143,8 +144,9 @@ struct AddPresetSheet: View {
         }
         if let form = picked?.form {
           Section {
-            ForEach(form.inputs.filter { shows($0, in: form) }) {
-              ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped($0, in: form, model: model, efforts: picked?.efforts ?? []), applies: false)
+            ForEach(form.inputs.filter { shows($0, in: form) }) { input in
+              ApplyRow(model: model, form: form, input: EffortFollowsModel.shaped(input, in: form, model: model, efforts: picked?.efforts ?? []), applies: false)
+              if input.name == "effort" { ModelPrice(model: model, form: form, efforts: picked?.efforts ?? []) }
             }
           }
           SaidLine(model: model, source: "form:" + form.id)
@@ -165,7 +167,7 @@ struct AddPresetSheet: View {
       }
       .padding()
     }
-    .frame(width: 480, height: 560)
+    .frame(width: 480, height: 620)
   }
 
   /// A typed model shows when Other model is picked or there is no list; a pasted key when Paste a new key is.
@@ -187,6 +189,20 @@ struct AddPresetSheet: View {
   }
 }
 
+/// What the model picked costs, under its effort, where it is paid by key and the price is known (EN26).
+struct ModelPrice: View {
+  let model: PageModel
+  let form: BoardForm
+  let efforts: [PresetRow.Efforts]
+
+  var body: some View {
+    let picked = EffortFollowsModel.picked(form, model)
+    if let price = efforts.first(where: { $0.model == picked })?.price {
+      LabeledContent { Text(verbatim: price).monospacedDigit().textSelection(.enabled) } label: { Text(verbatim: Lines.macPrice) }
+    }
+  }
+}
+
 /// Effort offers what the model picked takes, and on another model keeps its value when that model takes it, else
 /// medium, else the first, as the web page does (EN25).
 struct EffortFollowsModel: ViewModifier {
@@ -194,7 +210,7 @@ struct EffortFollowsModel: ViewModifier {
   let form: BoardForm?
   let efforts: [PresetRow.Efforts]
 
-  private static func picked(_ form: BoardForm, _ model: PageModel) -> String? {
+  static func picked(_ form: BoardForm, _ model: PageModel) -> String? {
     form.inputs.first { $0.name == "model" }.map { model.drafts.value($0, in: form).first ?? "" }
   }
 

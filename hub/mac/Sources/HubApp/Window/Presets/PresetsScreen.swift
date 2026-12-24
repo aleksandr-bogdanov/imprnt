@@ -8,6 +8,8 @@ import SwiftUI
 /// A row of the table: a preset, with the values its columns sort by.
 extension PresetRow {
   var paysWord: String { pays == "plan" ? Lines.macPaysPlan : Lines.macPaysKey }
+  /// Subscriptions, which have no price of their own, before every price.
+  var priceIn: Double { price?.input ?? -1 }
   var chats: Int { usedBy?.chats ?? 0 }
   var isDefault: Int { household?.is == true ? 0 : 1 }
 }
@@ -22,6 +24,7 @@ struct PresetsScreen: View {
     ("pays", KeyPathComparator(\PresetRow.paysWord)),
     ("model", KeyPathComparator(\PresetRow.model)),
     ("effort", KeyPathComparator(\PresetRow.effort)),
+    ("price", KeyPathComparator(\PresetRow.priceIn)),
     ("chats", KeyPathComparator(\PresetRow.chats, order: .reverse)),
     ("default", KeyPathComparator(\PresetRow.isDefault)),
   ])
@@ -79,6 +82,9 @@ struct PresetsScreen: View {
       TableColumn(Lines.macColEffort, value: \.effort) { r in Text(verbatim: r.efforts(for: r.model)?.first { $0.value == r.effort }?.shown ?? r.effort) }
         .width(min: 50, ideal: 70, max: 110)
         .customizationID("effort")
+      TableColumn(Lines.macColPrice, value: \.priceIn) { Text(verbatim: $0.price?.line ?? "").monospacedDigit() }
+        .width(min: 110, ideal: 140, max: 180)
+        .customizationID("price")
       TableColumn(Lines.macColChats, value: \.chats) { Text(verbatim: String($0.chats)).monospacedDigit() }
         .width(min: 35, ideal: 40, max: 60)
         .customizationID("chats")
@@ -90,7 +96,7 @@ struct PresetsScreen: View {
     } rows: {
       ForEach(presets) { TableRow($0) }
     }
-    .collectionTable(selection: selection, copy: { ids in presets.filter { ids.contains($0.id) }.map { [$0.name, $0.engineLine, $0.paysWord, $0.model, $0.effort, String($0.chats)] } },
+    .collectionTable(selection: selection, copy: { ids in presets.filter { ids.contains($0.id) }.map { [$0.name, $0.engineLine, $0.paysWord, $0.model, $0.effort, $0.price?.line ?? "", String($0.chats)] } },
                      empty: presets.isEmpty ? .none(view.empty ?? Place.presets.title, symbol: Place.presets.symbol) : nil) { ids in
       if ids.count == 1, let row = presets.first(where: { ids.contains($0.id) }) { menu(row, model: model) }
     }
