@@ -197,14 +197,14 @@ export class MailRuns {
     const now = d.clock.now();
     const s = readSettings(d.home.settings).settings;
     const place = await placeOf(d.sql, m.id);
-    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024) }; }, true);
+    const content = place && await at(box, async (imap) => { const c = await contentOf(imap, place, MOST_TEXT, d.sees ?? null); return c && { c, head: await imap.part(place, "HEADER", 1024 * 1024), answered: m.backlog_at !== null && await imap.replied(place) }; }, true);
     if (!content) {
       // Not where the records say, or its mailbox broke off: read after the next look.
       if (place) await lookAgain(d.sql, box.id, place.path);
       await d.sql`update mails set tried_at = ${now} where id = ${m.id}`;
       return true;
     }
-    const { c, head } = content;
+    const { c, head, answered } = content;
     const open = await openMails(d.sql, box.person);
     const x = await contextOf(d, box, m, c, head, openFor(d, open));
     const wait = async (why: Said | null): Promise<boolean> => {
@@ -218,7 +218,9 @@ export class MailRuns {
     if ("failed" in got) { await this.failed(m, got.failed); return true; }
     if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
-    const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
+    // Of what they sent before the mailbox was connected the Hub knows nothing, so an old mail's own mark says that it waits for no answer (ML65).
+    const answer = answered && got.is.answer.needs === "reply" ? { ...got.is.answer, asks: "know" as const, by: null, needs: null } : got.is.answer;
+    const o = await outcomeOf(d, box, m, c, x, answer, row);
     await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));
     return true;
   }

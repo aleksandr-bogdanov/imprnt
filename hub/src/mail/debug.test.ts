@@ -97,24 +97,24 @@ test("[ML09] [ML65] a batch of old mail goes the way of new mail: each told once
 }, 60_000);
 
 test("[ML65] new mail goes before a batch, a day still to come sounds, a day that is over ends a stay, and with filing off nothing is moved", async () => {
-  const s = await mailSet("icloud", { files: false, setUp: old(3) });
+  const s = await mailSet("icloud", { files: false, setUp: old(3, (f) => f.put("INBOX", mail({ subject: "Question", id: "question" }), new Date("2026-11-01T10:00:00Z"), { flags: ["\\Answered"] })) });
   const { h, f, log, general, look, days, comes, said, loud, prompts, use } = s;
   const day = (n: number) => new Date(h.t.clock.now().getTime() + n * 86_400_000).toISOString().slice(0, 10);
-  reads(h, { "Old 1": verdict({ asks: "hold", by: day(-3), say: "Over." }), "Old 2": verdict({ asks: "act", by: day(20), say: "Pay in time." }), "Old 3": NOTHING, New: verdict({ say: "A new one." }) });
+  reads(h, { "Old 1": verdict({ asks: "hold", by: day(-3), say: "Over." }), "Old 2": verdict({ asks: "act", by: day(20), say: "Pay in time." }), "Old 3": NOTHING, Question: verdict({ asks: "act", needs: "reply", say: "Answered long ago." }), New: verdict({ say: "A new one." }) });
   comes("New");
   h.t.clock.advance(301_000);
   await use({ action: "old" });
   // The clock moves on only once what was begun has ended.
   await h.run(12);
   await look(3);
-  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Old 1", "Old 2", "Old 3"]);
+  expect(prompts().flatMap((p) => /Subject: (.*)/.exec(p)?.[1] ?? [])).toEqual(["New", "Old 1", "Old 2", "Old 3", "Question"]);
   const rows = Object.fromEntries((await h.mails()).map((m) => [m.subject, m.live]));
-  expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null });
-  expect((await said(log)).at(-1)).toContain(line("mailOldDone", { n: 3 }));
+  expect(rows).toMatchObject({ "Old 1": null, "Old 2": "act", "Old 3": null, Question: null });
+  expect((await said(log)).at(-1)).toContain(line("mailOldDone", { n: 4 }));
   expect(loud(general)).toEqual([]);
   await days(14);
   expect(loud(general)).toEqual(["Pay in time."]);
-  expect([f.in("INBOX").length, f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))]).toEqual([4, false]);
+  expect([f.in("INBOX").length, f.commands.some((c) => /^UID (COPY|MOVE|STORE)|^CREATE/.test(c))]).toEqual([5, false]);
 }, 60_000);
 
 test("[ML65] an old mail that cannot be read is told so like a new one, and the batch ends", async () => {

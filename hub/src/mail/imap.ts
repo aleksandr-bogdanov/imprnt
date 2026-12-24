@@ -367,6 +367,9 @@ export class Imap {
   /** One mail's structure (BODYSTRUCTURE), or null when it is not there any more. */
   async structure(at: Spot): Promise<Value | null> { return (await this.given(at, "BODYSTRUCTURE", "BODYSTRUCTURE"))?.get("BODYSTRUCTURE") ?? null; }
 
+  /** Whether its person answered a mail, as their mail program marks it. */
+  async replied(at: Spot): Promise<boolean> { return ((await this.given(at, "FLAGS", "FLAGS"))?.get("FLAGS") as Value[] | undefined)?.some((f) => words(f).toLowerCase() === "\\answered") ?? false; }
+
   /** A part of one mail as it was sent, its first `most` bytes. */
   async part(at: Spot, section: string, most: number): Promise<Buffer> {
     const key = `BODY[${section}]`.toUpperCase(), b = (await this.given(at, `BODY.PEEK[${section}]<0.${most}>`, key))?.get(key);
