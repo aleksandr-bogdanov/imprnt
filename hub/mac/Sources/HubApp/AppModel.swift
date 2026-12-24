@@ -485,8 +485,11 @@ struct Waiting: Identifiable {
 
   func windowOpened() {
     windowsOpen += 1
+    // A window the app brings back at a launch in the background stays behind what the person works in. Whoever opens one
+    // by hand made the app active already; it is asked again since a change of policy can lose that.
+    let active = NSApp.isActive
     NSApp.setActivationPolicy(.regular)
-    NSApp.activate(ignoringOtherApps: true)
+    if active { NSApp.activate(ignoringOtherApps: true) }
     badgeDock()
   }
 

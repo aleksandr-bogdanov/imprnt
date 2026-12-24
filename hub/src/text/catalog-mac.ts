@@ -248,7 +248,7 @@ export const MAC_LINES = {
 
   // People (MA24): the household's people as a table, a person in the inspector, a person added in a sheet.
   macColApp: board("App"),
-  macColRunsOn: board("Machine"),
+  macColRunsOn: board("Setup"),
   macColOpenChats: board("Open chats"),
   macSetup: board("Setup"),
   macQuietHours: board("Quiet hours"),

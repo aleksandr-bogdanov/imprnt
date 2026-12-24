@@ -211,7 +211,7 @@ public enum Lines {
   public static let macSignInWaits = "Waiting for the machine to start sign-in"
   public static let macDone = "Done"
   public static let macColApp = "App"
-  public static let macColRunsOn = "Machine"
+  public static let macColRunsOn = "Setup"
   public static let macColOpenChats = "Open chats"
   public static let macSetup = "Setup"
   public static let macQuietHours = "Quiet hours"
