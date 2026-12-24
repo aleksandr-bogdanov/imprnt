@@ -927,7 +927,7 @@ public struct PresetRow: Decodable, Sendable, Hashable, Identifiable {
     public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); model = c.string("model"); choices = c.list("choices"); price = c.optional("price") }
   }
   /// Dollars per million tokens, in and out.
-  public struct Price: Decodable, Sendable, Hashable { public var line: String; public var input: Double; public var output: Double }
+  public struct Price: Decodable, Sendable, Hashable { public var input: Double; public var output: Double }
   public struct Person: Decodable, Sendable, Hashable {
     public var id: Int; public var name: String; public var role: String
     public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); id = c.value("id", 0); name = c.string("name"); role = c.string("role") }

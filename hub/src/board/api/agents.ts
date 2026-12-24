@@ -106,7 +106,7 @@ function presetOf(page: Page, v: SettingsView, p: Preset, offers: Offer[]): Pres
   return {
     id, name: p.description ?? generatedName(p), engine: p.engine, engineLine: ln(page, ENGINE_NAMES[p.engine]), pays: p.pays,
     paysLine: p.pays === "plan" ? ln(page, PLAN_NAMES[p.engine] ?? "payPlan") : ln(page, "keyOfProvider", { provider: providerWords(p.provider) }),
-    provider: p.provider, model: p.model, effort: p.effort, ...(price ? { price: { line: ln(page, "setupPriceShort", pricePair(price)), input: price.input, output: price.output } } : {}), ...(p.compaction !== undefined ? { compaction: p.compaction } : {}),
+    provider: p.provider, model: p.model, effort: p.effort, ...(price ? { price: { input: price.input, output: price.output } } : {}), ...(p.compaction !== undefined ? { compaction: p.compaction } : {}),
     ...(p.madeBy !== undefined ? { madeBy: Number(p.madeBy) } : {}), ...(p.madeAt !== undefined ? { madeAt: p.madeAt } : {}), form, more,
     efforts: [...new Set([...modelChoices(v, p.engine, p.pays), p.model, ...(p.provider === "openrouter" ? v.listedModels ?? [] : []).map((m) => m.id)])].map((m) => ({ model: m, choices: efforts(effortsFor(v, { ...p, model: m }, m === p.model ? p.effort : undefined)), ...(p.pays === "key" ? priced(page, v, { ...p, model: m }) : {}) })),
     usedBy: {

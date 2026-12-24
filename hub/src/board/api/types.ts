@@ -376,8 +376,8 @@ export interface PresetRow {
   form: Form; more: string[];
   /** By model; `price`: what it costs, in one line, for a preset paid by key where it is known. */
   efforts: { model: string; choices: { value: string; label: string }[]; price?: string }[];
-  /** Dollars per million tokens, for a preset paid by key whose model has a known price; `line` names both. */
-  price?: { line: string; input: number; output: number };
+  /** Dollars per million tokens, for a preset paid by key whose model has a known price. */
+  price?: { input: number; output: number };
   usedBy: { people: { id: number; name: string; role: "default" | "fallback" }[]; chats: number; lines: Fact[] };
   household: { is: boolean; line: string; ask?: string; controls: Action[] };
   remove: { line: string; control?: Action };
