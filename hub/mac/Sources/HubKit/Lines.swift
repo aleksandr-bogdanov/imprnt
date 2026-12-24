@@ -312,4 +312,5 @@ public enum Lines {
   public static func statusQuotaWho(person: String) -> String { "\(person)'s account" }
   public static let secretBackupKeyNotesName = "Notes backup key"
   public static let secretBackupKeyChatsName = "Chats backup key"
+  public static let mailHeading = "Mail"
 }

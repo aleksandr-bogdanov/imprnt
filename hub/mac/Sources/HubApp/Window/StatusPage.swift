@@ -2,7 +2,7 @@ import HubKit
 import SwiftUI
 
 // Status, drawn natively (MA24): what needs a person, what is only for information, each plan's and key's use, and a
-// section per machine; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
+// section per machine, then the mailboxes; what happened is Activity's. Each is a value under a name, shown once; colour and a warning
 // sign only for a real risk. The rows' values and words come from HubKit's StatusRows.
 
 struct StatusPage: View {
@@ -18,6 +18,7 @@ struct StatusPage: View {
         infoSection
         usageSection
         machinesSection
+        mailSection
       }
       .formStyle(.grouped)
       .navigationSubtitle(subtitle)
@@ -107,6 +108,20 @@ struct StatusPage: View {
         } footer: {
           foot
         }
+      }
+    }
+  }
+
+  /// Each mailbox's last count, in the Board's line.
+  @ViewBuilder private var mailSection: some View {
+    if let mail = view.mail, !mail.items.isEmpty {
+      Section {
+        ForEach(mail.items) { m in
+          ForEach(m.lines, id: \.self) { Text(verbatim: $0).textSelection(.enabled) }
+            .contextMenu { CopyButton(text: m.lines.joined(separator: "\n")) }
+        }
+      } header: {
+        Text(verbatim: mail.title)
       }
     }
   }

@@ -421,6 +421,10 @@ public struct StatusView: Decodable, Sendable, Hashable {
       period = c.optional("period"); spent = c.optional("spent"); atApi = c.optional("atApi")
     }
   }
+  public struct Mail: Decodable, Sendable, Hashable {
+    public var title: String; public var items: [Item]
+    public init(from decoder: Decoder) throws { let c = try decoder.container(keyedBy: AnyKey.self); title = c.string("title"); items = c.list("items") }
+  }
   public struct History: Decodable, Sendable, Hashable {
     public var unread: String?; public var empty: String?; public var rows: [HistoryRow]; public var older: String?
     public init(from decoder: Decoder) throws {
@@ -444,6 +448,8 @@ public struct StatusView: Decodable, Sendable, Hashable {
   public var costs: Costs?
   public var history: History?
   public var foot: String?
+  /// Each mailbox with its last count; absent with none connected.
+  public var mail: Mail?
   /// The number of gaps in the history; nil when it could not be read.
   public var gaps: Int?
   public init(from decoder: Decoder) throws {
@@ -454,7 +460,7 @@ public struct StatusView: Decodable, Sendable, Hashable {
     failed = c.optional("failed"); pressedLine = c.optional("pressedLine"); controls = c.list("controls")
     topOnly = c.value("topOnly", false)
     warnings = c.optional("warnings"); asks = c.optional("asks"); cutOff = c.optional("cutOff"); providers = c.optional("providers")
-    machines = c.optional("machines"); costs = c.optional("costs"); history = c.optional("history"); foot = c.optional("foot")
+    machines = c.optional("machines"); costs = c.optional("costs"); history = c.optional("history"); foot = c.optional("foot"); mail = c.optional("mail")
   }
 
   /// The answer to Check again carries only the top of the page: the rest stays as it was shown (BD65).
