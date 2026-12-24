@@ -7,6 +7,7 @@ import { publicHost } from "./facts.ts";
 import { mayWrite, undoMove } from "./file.ts";
 import { MailError, type Imap, type Numbered } from "./imap.ts";
 import { contextOf, keyOut } from "./judge.ts";
+import { nextOld, startLog } from "./log.ts";
 import { envelope } from "./parse.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
 import { dropMatter, mattersOf, placeNamed, placeNames, setMatter, takesText } from "./takes.ts";
@@ -63,6 +64,8 @@ async function done(d: ReadDeps, person: number, a: Asked): Promise<Got> {
   }
   const boxes = await mailboxes(sql, person);
   if (!boxes.length) return { why: line("mailAskNone") };
+  if (a.action === "log") { const why = await startLog(d, person, said(a.chat)); return why ? { why } : { text: line("mailLogOn") }; }
+  if (a.action === "old") return await nextOld(d, person, a.number);
   if (a.action === "find") return await find(d, boxes, a);
   if (a.action === "check") return await spotCheck(d, person);
   if (a.action === "leave") return await leave(d, person, boxes, said(a.sender));

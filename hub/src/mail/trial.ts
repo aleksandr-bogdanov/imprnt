@@ -1,7 +1,8 @@
 import type { SQL } from "bun";
 import { LIMITS, type Platform } from "../chat/app.ts";
 import { ask, correct, registerKind, YES_OR_WITHDRAW, type KindDeps, type QuestionRow, type Subject } from "../chat/questions.ts";
-import { listed } from "../chat/posts.ts";
+import { listed, type ChatRow } from "../chat/posts.ts";
+import type { Admitted } from "../logins/state.ts";
 import type { Preset } from "../engines/presets.ts";
 import { priceOn } from "../logins/cost.ts";
 import { readSettings } from "../settings/settings.ts";
@@ -11,6 +12,7 @@ import { boxName, look, mailbox, type Mailbox, type MailDeps, type MailRow } fro
 import { contentOf, maskOf, MOST_TEXT, placeOf, sizeWords } from "./content.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, outcomeOf, rowOf } from "./judge.ts";
+import { endBatch, logMail, oldOf, type Came } from "./log.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type Answer, type Open, type ReadDeps } from "./reader.ts";
 import { unlinked } from "./parse.ts";
 import { dayIn, type Place } from "./rules.ts";
@@ -65,10 +67,31 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   const chat = await mailChat(sql, box.person);
   const setup = await readerOf(d, box.person);
   if (!chat || !setup) return false;
-  const s = readSettings(d.home.settings).settings;
   const [m] = await sql`select * from mails where id in (${TRIED(sql, box.id)}) and trial is null order by arrived_at, id limit 1` as MailRow[];
   if (!m) { await propose(d, box, Number(chat.id), await sizeIfFirst(box, imap)); return true; }
-  const keep = (t: Trial) => sql`update mails set trial = ${t} where id = ${m.id}`;
+  return await judgeOld(d, box, imap, chat, setup, m);
+}
+
+/** Judges the next mail of a batch the person asked for into the mail log (ML65). */
+export async function batchStep(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean | { waits: Said | null }> {
+  const m = await oldOf(d.sql, box.id), chat = await mailChat(d.sql, box.person), setup = await readerOf(d, box.person);
+  if (!m || !chat || !setup) return false;
+  return await judgeOld(d, box, imap, chat, setup, m, async (tx, row, came) => {
+    // Kept with the mail, so an agent opens it later without a second reading.
+    if (came.answer) await tx`update mails set answer = ${came.answer}, line = ${came.line} where id = ${m.id}`;
+    await logMail(d, tx, box.person, row, came, false);
+    await endBatch(d, tx, box.person);
+  });
+}
+
+/** Judges 1 old mail as on its own day, and stores what it came to with what `also` does. */
+async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, setup: Admitted, m: MailRow, also: (tx: SQL, m: MailRow, came: Came) => Promise<void> = async () => {}): Promise<true | { waits: Said | null }> {
+  const { sql } = d;
+  const s = readSettings(d.home.settings).settings;
+  const keep = (t: Trial) => sql.begin(async (tx) => {
+    await tx`update mails set trial = ${t} where id = ${m.id}`;
+    await also(tx, m, { answer: null, line: "", place: null, live: null, until: null, ping: null });
+  });
   const none: Trial = { answer: null, line: "", place: null, live: false, until: null, pings: 0, item: null };
   const place = await placeOf(sql, m.id);
   const c = place && await contentOf(imap, place, MOST_TEXT, d.sees ?? null).catch(async (e) => {
@@ -79,7 +102,7 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   });
   if (!c) { await keep(none); return true; }
   const at = new Date(m.arrived_at);
-  const before = await sql`select * from mails where mailbox = ${box.id} and trial->>'live' = 'true' and trial->>'until' > ${at.toISOString()} order by arrived_at desc limit 40` as MailRow[];
+  const before = await sql`select * from mails where mailbox = ${box.id} and trial->>'live' = 'true' and trial->>'until' > ${at.toISOString()} and arrived_at <= ${at} order by arrived_at desc limit 40` as MailRow[];
   const open: Open[] = before.map((b) => ({ id: Number(b.id), line: b.trial!.line, arrived: dayIn(new Date(b.arrived_at), s.timeZone), by: b.trial!.answer!.by, matter: null }));
   const x = { ...await contextOf(d, box, m, c, null, open), today: dayIn(at, s.timeZone) };
   const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
@@ -90,6 +113,7 @@ async function readOld(d: ReadDeps, box: Mailbox, imap: Imap): Promise<boolean |
   await sql.begin(async (tx) => {
     const t: Trial = { answer: o.answer, line: o.line, place: r.place, live: r.live !== null, until: r.until?.toISOString() ?? null, pings: r.pings.length, item: r.item };
     await tx`update mails set trial = ${t}, mask = ${got.is.keys.length ? maskOf(c, got.is.keys) : null}, subject = ${keyOut(m.subject, got.is.keys)} where id = ${m.id}`;
+    await also(tx, { ...m, subject: keyOut(m.subject, got.is.keys) }, { answer: o.answer, line: o.line, place: r.place, live: r.live, until: r.until, ping: r.pings[0] ?? null });
     if (o.lead && o.answer.effect !== "adds") await tx`update mails set trial = trial || '{"live":false}'::jsonb where id = ${o.lead.id}`;
   });
   return true;

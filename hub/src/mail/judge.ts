@@ -32,7 +32,7 @@ export async function contextOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   const own = (await sql`select addresses from mailboxes where person = ${box.person}` as { addresses: string[] }[]).flatMap((b) => b.addresses);
   const [{ name }] = await sql`select name from people where id = ${box.person}` as [{ name: string }];
   // Earlier mails of its own thread: those it says it answers, and those that answer the same.
-  const thread = (await sql`select line from mails where mailbox = ${box.id} and id <> ${m.id} and line is not null
+  const thread = (await sql`select line from mails where mailbox = ${box.id} and id <> ${m.id} and line is not null and arrived_at <= ${m.arrived_at}
                              and (message_id = any(${sql.array(m.refs, "text")}) or refs && ${sql.array([...m.refs, ...(m.message_id ? [m.message_id] : [])], "text")}) order by arrived_at desc limit 5` as { line: string }[]).map((r) => r.line);
   const facts: Facts = {
     ...await factsOf(sql, box.person, { id: Number(m.id), sender: m.sender, arrived_at: m.arrived_at, message_id: m.message_id }, head && envelope(head, own, box.host).replyTo, own, c.links),

@@ -7,7 +7,9 @@ import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
 import { said } from "../text/said.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
-import { LOOK_MS, type MailDeps, type MailRow } from "./boxes.ts";
+import { LOOK_MS, mailboxes, type MailDeps, type MailRow } from "./boxes.ts";
+import { mayWrite } from "./file.ts";
+import { logMail } from "./log.ts";
 import { mailChat } from "./reader.ts";
 import { unlinked } from "./parse.ts";
 import { dayIn, toldInChat } from "./rules.ts";
@@ -48,7 +50,7 @@ const ALARM = (): Choice[] => [{ label: line("buttonMailMe"), role: "withdraw" }
 const kindDeps = (d: MailDeps, sql: SQL) => ({ sql, settingsFile: d.home.settings, clock: d.clock });
 
 /** Posts words about mails in a chat and ties each mail to them. */
-export async function post(tx: SQL, chat: ChatRow, kind: LineKey, as: "line" | "told", mails: number[], text: string, at: Date, silent = true): Promise<void> {
+export async function post(tx: SQL, chat: ChatRow, kind: LineKey, as: "line" | "told" | "log", mails: number[], text: string, at: Date, silent = true): Promise<void> {
   const [row] = await tx`insert into posts (chat, kind, text, stored_at, next_try_at, silent) values (${chat.id}, ${kind}, ${text.slice(0, LIMITS[chat.platform].text)}, ${at}, ${at}, ${silent}) returning id` as { id: number }[];
   for (const m of mails) await tx`insert into mail_posts (mail, post, kind) values (${m}, ${row!.id}, ${as})`;
 }
@@ -118,6 +120,8 @@ export async function tellAll(d: MailDeps, person: number): Promise<boolean> {
     }
     if (adverts.length) await advertLine(d, tx, mine, person, adverts, dayIn(at, s.timeZone));
     await tx`update mails set state = 'told', listed = true where id = any(${tx.array(mails.map((m) => m.id), "bigint")})`;
+    const boxes = await mailboxes(tx, person);
+    for (const m of mails) await logMail(d, tx, person, m, { answer: m.answer, line: m.line!, place: m.place, live: m.live, until: m.until && new Date(m.until), ping: m.pings[0] ? new Date(m.pings[0]) : null }, boxes.some((b) => b.id === Number(m.mailbox) && mayWrite(b)));
     // A matter that keeps coming with no chat of its own is offered one, once (ML60).
     for (const item of new Set(mails.filter((m) => m.item !== null).map((m) => m.item!))) {
       const [n] = await tx`select count(*)::int as n, bool_or(chat is not null or answer->>'matter' is not null) as has from mails where item = ${item} or id = ${item}` as { n: number; has: boolean }[];
@@ -268,6 +272,7 @@ export async function tellUnread(d: MailDeps, person: number): Promise<void> {
     if (!mine) return;
     for (const m of mails) {
       await post(tx, mine, "mailUnread", "line", [Number(m.id)], line("mailUnread", { address: m.sender || line("mailNoSender"), date: dayWords(new Date(m.arrived_at), readSettings(d.home.settings).settings.timeZone) }), d.clock.now());
+      await logMail(d, tx, person, m, { answer: null, line: "", place: null, live: null, until: null, ping: null }, false);
       await tx`update mails set listed = true, live = 'hand', line = ${line("mailUnreadBoard", { address: m.sender || line("mailNoSender") })} where id = ${m.id}`;
     }
   });
