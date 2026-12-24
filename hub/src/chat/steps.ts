@@ -42,6 +42,7 @@ const OWN: Record<string, [LineKey, string?]> = {
   "hub/mail:find": ["stepMailFind", "words"], "hub/mail:open": ["stepMailOpen"], "hub/mail:attachment": ["stepMailFile", "name"], "hub/mail:done": ["stepMailDone"], "hub/mail:drop": ["stepMailDrop"],
   "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:check": ["stepMailCheck"], "hub/mail:words": ["stepMailWords"],
   "hub/mail:remember": ["stepMailRemember"], "hub/mail:forget": ["stepMailForget"], "hub/mail:matters": ["stepMailMatters"], "hub/mail:matter": ["stepMailMatter"], "hub/mail:unmatter": ["stepMailUnmatter"],
+  "hub/mail:old": ["stepMailOld"], "hub/mail:draft": ["stepMailDraft"],
 };
 
 /** What a tool was given that a person recognizes, the most telling first. */

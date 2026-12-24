@@ -62,6 +62,8 @@ export const STEP_LINES = {
   stepMailMatters: board("looking up which mail goes where"),
   stepMailMatter: board("setting which mail goes where"),
   stepMailUnmatter: board("forgetting which mail goes where"),
+  stepMailOld: board("sorting older mails"),
+  stepMailDraft: board("drafting a reply to a mail"),
   stepApp: board("{app}: {what}"),
   stepUsing: board("using {what}"),
   stepTool: board("using a tool"),
