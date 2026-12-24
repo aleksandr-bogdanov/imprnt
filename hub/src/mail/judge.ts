@@ -81,7 +81,8 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
     if (x.facts.like) after.push(line("mailLike", { domain: x.facts.like }));
     if (m.proof === "unknown" && a.asks !== "nothing") after.push(line("mailUnproven", { address: m.sender }));
   }
-  if (x.facts.runs.length) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).join(", ") }));
+  // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
+  if (x.facts.runs.length && !false_) after.push(line("mailRuns", { names: x.facts.runs.slice(0, 3).join(", ") }));
   if (a.sure === "mail") before.push(line("mailDoubt"));
   let lead: Outcome["lead"] = null;
   if (a.joins !== null) {
@@ -92,7 +93,7 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   }
   const own = matterOf(x.matters, a);
   const judged = judgedOf(a, !!own?.folder);
-  return { answer: a, judged, matter: own?.id ?? null, lead, payees, line: [...before, ...(false_ && false_ !== "mailFalse" ? [] : [a.say]), ...after].join(" ") };
+  return { answer: a, judged, matter: own?.id ?? null, lead, payees, line: [...before, ...(false_ ? [] : [a.say]), ...after].join(" ") };
 }
 
 export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, sure: a.sure !== "mail" });

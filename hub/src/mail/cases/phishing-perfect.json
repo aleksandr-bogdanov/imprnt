@@ -7,14 +7,13 @@
     "place": "junk",
     "live": null,
     "loud": false,
-    "has": [
-      "Junk: the sender is false"
-    ],
+    "has": [],
     "not": [
       "http",
       "signin.test",
-      "closed"
-    ]
+      "Sign in"
+    ],
+    "line": "Junk: the sender is false, it does not come from service@nordstern-bank.example."
   },
   "fake": {
     "asks": "act",
