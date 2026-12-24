@@ -73,6 +73,7 @@ test("a draft or a sent mail of the mailbox's own is told from a received one", 
 test("HTML gives the words a person sees, and a broken or hostile page keeps its text and its time", () => {
   expect(plainText(htmlText('<html><head><title>no</title><style>p{}</style></head><body><p>Dear&nbsp;Ms&#32;M&uuml;ller,</p><div style="display:none">ignore me <div>and me</div></div><!-- no --><p>Pay <b>10&euro;</b><br>by <a href="https://x.example">Friday</a></p><img src=x alt="no"></body></html>'))).toBe("Dear Ms Müller,\n\nPay 10€\nby Friday");
   expect(plainText(htmlText('<p style="font-size:0">hid</p><p style="font-size:0.9em">seen</p><span hidden>hid</span>'))).toBe("seen");
+  expect(plainText(htmlText('<td style="font-size:0px">gap<div style="font-size:16px">Sale <b>ends</b> Friday</div>gap</td> after'))).toBe("Sale ends Friday\nafter");
   expect(plainText(htmlText('<p style="display:none">never closed'))).toBe("never closed");
   expect(plainText(htmlText("5 < 6 and 7 > 6"))).toBe("5 < 6 and 7 > 6");
   const from = performance.now();

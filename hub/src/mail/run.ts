@@ -3,6 +3,7 @@ import { toGeneral, type ChatRow } from "../chat/posts.ts";
 import type { Admitted } from "../logins/state.ts";
 import { readSettings } from "../settings/settings.ts";
 import type { Said } from "../store/store.ts";
+import { line } from "../text/catalog.ts";
 import { answerAsked } from "./asked.ts";
 import { boxName, enter, look, LOOK_MS, mailbox, mailboxes, type Mailbox, type MailRow } from "./boxes.ts";
 import { count, countDue, mailWarnings } from "./check.ts";
@@ -210,7 +211,7 @@ export class MailRuns {
     if ("waits" in got) return await wait(got.waits);
     this.held.delete(box.person);
     if ("failed" in got) { await this.failed(m, got.failed); return true; }
-    if ("none" in got) { await d.sql`update mails set state = 'unread', subject = '' where id = ${m.id} and state = 'new'`; return true; }
+    if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
     const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
     await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));

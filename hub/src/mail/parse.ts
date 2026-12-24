@@ -229,7 +229,8 @@ const entities = (s: string): string => s.replace(/&(?:#(\d{1,7})|#[xX]([0-9a-fA
 
 const UNSEEN = new Set(["script", "style", "head", "title", "template", "noscript", "svg"]);
 const LINES = new Set(["br", "p", "div", "tr", "li", "ul", "ol", "table", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "hr", "section", "article", "header", "footer", "pre"]);
-const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|mso-hide\s*:\s*all|(?:font-size|max-height|opacity)\s*:\s*0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:;|!|$)/i;
+const HIDDEN = /display\s*:\s*none|visibility\s*:\s*hidden|mso-hide\s*:\s*all|(?:max-height|opacity)\s*:\s*0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*(?:;|!|$)/i;
+const SIZE = /(?:^|[;\s])font-size\s*:\s*([^;!]+)/gi, NO_SIZE = /^0+(?:\.0+)?(?:px|pt|em|rem|%)?\s*$/i;
 
 interface Tag { from: number; to: number; name: string; closes: boolean; attributes: string; /** The tag that ends this one, by its place in the list. */ end: number }
 
@@ -266,17 +267,25 @@ function tagsOf(html: string): Tag[] {
 /** The words an HTML mail shows a person: no hidden text, no comments, no addresses behind its links or pictures. */
 export function htmlText(html: string): string {
   const tags = tagsOf(html);
+  // Text of size 0 is not seen, but a child with a size of its own is: newsletters set 0 on their columns to close the gaps between them.
+  const sizes: { end: number; none: boolean }[] = [];
   let out = "", at = 0;
   for (let i = 0; i < tags.length; i++) {
     const t = tags[i]!;
-    out += html.slice(at, t.from).replace(/\s+/g, " ");
+    if (!sizes.at(-1)?.none) out += html.slice(at, t.from).replace(/\s+/g, " ");
+    while (sizes.length && sizes.at(-1)!.end <= i) sizes.pop();
     at = t.to;
     if (LINES.has(t.name)) out += "\n";
     else if (t.name === "td" || t.name === "th") out += " ";
     // One that never ends hides nothing, so no broken mail loses its text.
     if (!t.name || t.closes || t.end < 0) continue;
     const style = /\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(t.attributes);
-    if (!UNSEEN.has(t.name) && !(style && HIDDEN.test(entities(style[1] ?? style[2] ?? ""))) && !/(?:^|\s)hidden(?:\s|=|$)/i.test(t.attributes)) continue;
+    const css = entities(style?.[1] ?? style?.[2] ?? "");
+    if (!UNSEEN.has(t.name) && !HIDDEN.test(css) && !/(?:^|\s)hidden(?:\s|=|$)/i.test(t.attributes)) {
+      const size = [...css.matchAll(SIZE)].at(-1)?.[1];
+      if (size !== undefined) sizes.push({ end: t.end, none: NO_SIZE.test(size.trim()) });
+      continue;
+    }
     i = t.end;
     at = tags[i]!.to;
   }

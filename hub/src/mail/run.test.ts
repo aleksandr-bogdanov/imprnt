@@ -151,16 +151,18 @@ test("[ML32] unsure of the chat it asks once which, and learns; unsure of the ma
   expect(f.in("INBOX")).toEqual([]);
 });
 
-test("[ML16] an answer in no form is asked for once more, then the mail is told as not read by its sender alone, and stays", async () => {
+test("[ML16] an answer in no form is asked for once more, read again after the next look, then the mail is told as not read by its sender alone, and stays", async () => {
   const { h, f, log, look, comes, said, prompts } = await mailSet();
   reads(h, { "Your code 482913": "I would rather not.", Fine: verdict({ say: "All fine." }) });
   comes("Your code 482913"); comes("Fine");
+  await look(3);
   await look(3);
   const told = (await said(log)).join("\n");
   expect(told).toContain(line("mailUnread", { address: "office@example.com", date: "" }).split(",")[0]!);
   expect(told).toContain("All fine.");
   expect(told).not.toContain("482913");
-  expect([f.in("INBOX"), prompts().length]).toEqual([["Your code 482913"], 3]);
+  expect([f.in("INBOX"), prompts().length]).toEqual([["Your code 482913"], 5]);
+  expect(prompts().filter((p) => p.includes(line("mailReaderAgain", { fields: "JSON" }))).length).toBe(2);
 });
 
 test("[ML25] [ML31] a mail leaves only after its line landed, also when the Hub stopped in between, and is told once", async () => {
