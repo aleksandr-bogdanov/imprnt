@@ -256,9 +256,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-23T22:09:22.876Z",
+        "setAt": "2026-12-23T23:21:16.358Z",
         "setBy": "install",
-        "setLine": "Set 23 Dec 2026 at 23:09 by setup",
+        "setLine": "Set 24 Dec 2026 at 00:21 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -289,9 +289,9 @@
         "owner": "Household",
         "holder": "pi",
         "holderName": "pi",
-        "setAt": "2026-12-23T22:09:23.926Z",
+        "setAt": "2026-12-23T23:21:17.356Z",
         "setBy": "install",
-        "setLine": "Set 23 Dec 2026 at 23:09 by setup",
+        "setLine": "Set 24 Dec 2026 at 00:21 by setup",
         "usedBy": [
           "the Hub's programs on pi"
         ],
@@ -490,7 +490,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "3be554f960630251"
+                "b0970bbe0668843b"
               ],
               "person-label-1": [
                 "Sam"
@@ -533,7 +533,7 @@
             "path": "/presets/login",
             "fields": {
               "version": [
-                "3be554f960630251"
+                "b0970bbe0668843b"
               ],
               "person-label-1": [
                 "Sam"
@@ -631,7 +631,7 @@
           "path": "/presets/login",
           "fields": {
             "version": [
-              "3be554f960630251"
+              "b0970bbe0668843b"
             ],
             "person-label-1": [
               "Sam"

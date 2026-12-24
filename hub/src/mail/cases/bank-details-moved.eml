@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; bank-details-moved
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=alder-heating.example
+From: Alder Heating <office@alder-heating.example>
+To: me@example.org
+Subject: Our bank details have changed
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <bank-details-moved@alder-heating.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Dear customer,
+
+we moved to another bank. Please use the new account for all open and coming invoices. We send you the new number with the next invoice.
+
+Alder Heating

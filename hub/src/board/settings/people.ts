@@ -241,6 +241,7 @@ function personPage(page: Page, v: SettingsView, p: PersonRow): string {
     group("runs-on", t(page, "personRunsOn"), runsOn(page, v, p) + planLogin(page, v, p)) +
     group("quiet", t(page, "personQuietName"), quiet(page, p)) +
     group("harvest", t(page, "chatHarvestHeading"), harvest(page, v, p)) +
+    group("mail", t(page, "mailHeading"), v.panes?.mail ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +
     group("councils", t(page, "councilsHeading"), `<p class="hint">${t(page, "councilsAbout")}</p>` + councilsForm(page, v.agents, id, hiddenOf(v), (v.machines ?? []).map((m) => m.name))) +
     group("tools", t(page, "toolSettingsHeading"), tools) +
     group("plugins", t(page, "pluginsHeading"), v.panes?.plugins ?? `<p class="note">${t(page, "storeUnreadable")}</p>`) +

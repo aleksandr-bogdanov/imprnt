@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; plain-letter
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=hale-family.example
+From: Robin Hale <robin@hale-family.example>
+To: me@example.org
+Subject: Saturday
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <plain-letter@hale-family.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hi,
+
+are you coming on Saturday? I need to tell the restaurant by tomorrow how many we are.
+
+Robin

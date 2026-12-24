@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; sign-in-code
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=parcel-point.example
+From: Parcel Point <no-reply@parcel-point.example>
+To: me@example.org
+Subject: Your code: 482 913
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <sign-in-code@parcel-point.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Your Parcel Point code is 482 913.
+
+It works for 10 minutes. Nobody from Parcel Point will ever ask you for it.
+
+Or sign in with this link: https://parcel-point.example/in?t=Zk83hdQ1

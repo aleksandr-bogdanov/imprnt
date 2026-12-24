@@ -78,6 +78,8 @@ export class Telegram implements ChatApp {
     return !r.ok && /message is not modified/i.test(r.cause) ? { ok: true, id } : r.ok ? { ok: true, id } : r;
   }
 
+  async pin(place: string, id: string): Promise<void> { await this.call("pinChatMessage", { chat_id: place, message_id: Number(id), disable_notification: true }).catch(() => {}); }
+
   async remove(place: string, id: string): Promise<Done> {
     // A message already gone is gone; Telegram's words for it ("message to delete not found") are unverified here.
     try { await this.call("deleteMessage", { chat_id: place, message_id: Number(id) }); return "done"; } catch (e) {

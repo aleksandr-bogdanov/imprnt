@@ -59,7 +59,7 @@ export interface Kind {
    */
   ownTool?: true;
   /** What a `look` button shows, such as Show changes (X32): it runs on each press and decides nothing. */
-  look?(deps: KindDeps, row: QuestionRow): Promise<void>;
+  look?(deps: KindDeps, row: QuestionRow, index: number): Promise<void>;
   /**
    * The words its line leads with when Approved would not say what happens, such as an Undo's (AP15): while its yes
    * is carried out, once it is done, and when it could not be done. The kind's run moves the question's version on as
@@ -211,7 +211,7 @@ export async function askerOf(sql: SQL, chat: number): Promise<number | null> {
   return own[0] ? Number(own[0].person) : null;
 }
 
-export type Outcome = { decided: false; look?: QuestionRow } | { decided: true; row: QuestionRow; approve: boolean };
+export type Outcome = { decided: false; look?: QuestionRow; index?: number } | { decided: true; row: QuestionRow; approve: boolean };
 
 /**
  * One press on a question, decided in one transaction with the row held. A decided question, and one past its time,
@@ -226,7 +226,7 @@ export async function decide(deps: KindDeps, id: number, version: number, index:
     if (!row || !button || row.state !== "open" || (row.expires_at && at >= new Date(row.expires_at))) return { decided: false };
     if (person !== Number(row.person)) return { decided: false };
     // A look decides nothing, whatever the version: the question stays open with its buttons (X32).
-    if (button.role === "look") return { decided: false, look: row };
+    if (button.role === "look") return { decided: false, look: row, index };
     const set = async (state: QuestionState, answer: string | null) =>
       (await tx`update questions set state = ${state}, answer = ${answer}, by_person = ${person}, decided_at = ${at} where id = ${id} returning *` as QuestionRow[])[0]!;
     if (button.role === "withdraw") return { decided: true, row: await set("withdrawn", null), approve: false };
@@ -246,8 +246,8 @@ export async function decide(deps: KindDeps, id: number, version: number, index:
 }
 
 /** Runs what a question's own kind shows on a look press (X32). */
-export async function lookAt(deps: KindDeps, row: QuestionRow): Promise<void> {
-  await KINDS.get(row.kind)?.look?.(deps, row);
+export async function lookAt(deps: KindDeps, row: QuestionRow, index = 0): Promise<void> {
+  await KINDS.get(row.kind)?.look?.(deps, row, index);
 }
 
 /** Runs what a question's own kind runs once Approve decided it (AP21): never another kind's. */

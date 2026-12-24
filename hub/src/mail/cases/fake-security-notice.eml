@@ -1,0 +1,15 @@
+Received: from mx.example by mx.example.org; fake-security-notice
+From: Account Security <alert@secure-login.example>
+To: me@example.org
+Subject: New sign-in to your account
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <fake-security-notice@secure-login.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+A new sign-in to your account from a phone in another city at 03:12.
+
+If this was not you, secure your account at once:
+https://secure-login.example/reset?token=99aa77bb55
+
+The Security Team

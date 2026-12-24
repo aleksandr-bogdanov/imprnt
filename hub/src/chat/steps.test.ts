@@ -173,10 +173,11 @@ test("[PC17] every tool of the Hub and of Core has words of its own, for each of
   const { WORKER_TOOL } = await import("../workers/tool.ts");
   const { COUNCIL_TOOL } = await import("../councils/tool.ts");
   const { MESSAGE_TOOL } = await import("../messages/tool.ts");
+  const { MAIL_TOOL } = await import("../mail/tool.ts");
   // Core is reached through its server alone, so its tools and their actions are named here.
   const CORE = { save: [], search: [], rules: [], check: [], undo: [], harvest: ["start", "finish"], documents: ["add", "find", "open", "sent", "remove"], maintenance: ["start", "answer", "end"] };
   type Named = { name: string; inputSchema: unknown };
-  const all: [string, Named][] = [...[...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, COUNCIL_TOOL, MESSAGE_TOOL].map((t): [string, Named] => ["hub", t]), ...Object.entries(CORE).map(([name, actions]): [string, Named] => ["imprnt", { name, inputSchema: { properties: { action: { enum: actions } } } }])];
+  const all: [string, Named][] = [...[...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, COUNCIL_TOOL, MESSAGE_TOOL, MAIL_TOOL].map((t): [string, Named] => ["hub", t]), ...Object.entries(CORE).map(([name, actions]): [string, Named] => ["imprnt", { name, inputSchema: { properties: { action: { enum: actions } } } }])];
   const without = all.flatMap(([server, t]) => {
     const actions = ((t.inputSchema as any).properties?.action?.enum ?? []) as (string | undefined)[];
     return (actions.length ? actions : [undefined]).map((action) => stepLine({ kind: "tool", name: `mcp__${server}__${t.name}`, input: action ? { action } : {} })).filter((w) => /^(?:Hub|Imprnt): /.test(w) || w === line("stepTool")).map((w) => `${t.name}: ${w}`);

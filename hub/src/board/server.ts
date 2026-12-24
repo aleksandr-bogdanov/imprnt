@@ -65,6 +65,8 @@ import { backupData, backupPage, backupPress, type BackupBoard, type Pressed as 
 import type { BackupDeps } from "../backup/copy.ts";
 import { runInstall, type Runner } from "../runner.ts";
 import { said as sayOf } from "../text/said.ts";
+import { MAIL_PRESS, mailHtml, mailView, pressMail, type MailPress } from "../mail/board.ts";
+import { mailStatus } from "../mail/check.ts";
 import { chatToolsSection, httpsWords, personTools, resultPage, toolCallback, toolNoteHtml, toolPress, toolResult, toolRowOf, type ToolSaid } from "../tools/board.ts";
 import { retireUnbound, signInFor, tokenFor, toolsOf } from "../tools/logins.ts";
 import { changeRules, rulesBody, type RulesOutcome } from "../zone/board.ts";
@@ -341,13 +343,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       // The questions waiting for a yes, as the summary lists them, and each provider's use as values (BD69).
       const asked = api.askItems(page, await storedMachineCards(q, clock.now(), settings.goneAfter), up ? await api.grafanaAsks(q) : [], clock.now());
       const usage = api.apiCall.getStore() ? await usageOf(q, current, clock.now()) : undefined;
-      return { warnings: await warnings(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch, asked, usage };
+      return { warnings: await warnings(q), mail: await mailStatus(q), reports, history: await history(q, clock.now(), before, settings.logLevel), gaps: await gapCount(q), costs, cutOff, providers, retries, touch, asked, usage };
     });
     const shown = shownWarnings(stored, store?.warnings ?? []);
     // Each answer is drawn from its own read: another look at Status while this one waits on Grafana changes only `held`.
     const view = held = {
       machine, lastChecked: checked, warnings: shown, warningsUnread: store === undefined,
-      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
+      reports: store?.reports, history: store?.history.slice(0, HISTORY_PAGE), historyNext: store && store.history.length > HISTORY_PAGE ? `${store.history[HISTORY_PAGE - 1]!.stamp}~${store.history[HISTORY_PAGE - 1]!.id}` : undefined, ...(store ? { mail: store.mail, costs: store.costs, cutOff: store.cutOff, providers: store.providers, retries: store.retries, inTouch: store.touch } : {}),
       maxWorking: Object.fromEntries((store?.reports ?? []).map((r) => [r.machine, machineSlots(current, r.machine).maxWorking])), period: line("periodDays", { days: settings.spendPeriod }),
       logLevel: settings.logLevel, freshMinutes: settings.freshCheckAfter, gapsBefore: store?.gaps, settingsVersion: current.version,
     };
@@ -410,7 +412,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
   /** The presses of Settings' Agents tab the API has, each answered with the tab (MA24). */
   const AGENTS_PRESSES = new Set(["/presets/edit", "/presets/remove", "/presets/household", "/presets/machine", "/presets/add", "/engine-install"]);
   /** What a press on a part of Settings that the store draws did: a secret's, a tool's, a plugin's, the rules'. */
-  interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome }
+  interface PartPress { secrets?: SecretsView; toolNote?: string; toolSaid?: ToolSaid; plugins?: { notice?: Line; draft?: PluginDraft }; rules?: RulesOutcome; mail?: MailPress }
   const settingsView = async (extra: Partial<SettingsView> = {}, pressed: Pressed = null, confirm?: EngineConfirmation, part: PartPress = {}) => {
     // The API has Settings' Machines, Agents, Chats, Household, Keys and logins and People tabs; a press
     // answered with another tab is answered with its line (MA24).
@@ -507,6 +509,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       panes.tools = (await read((q) => personTools(q, page, r, home, person.id, person.name))) ?? "";
       const chats = (await read((q) => pluginPeople(q)))?.find((p) => p.id === person.id);
       if (chats) panes.plugins = personPlugins(page, home, chats, part.plugins?.notice, part.plugins?.draft);
+      const mail = await read((q) => mailView({ sql: q, home, clock }, page, person.id, part.mail));
+      if (mail) panes.mail = mailHtml(page, mail, part.mail);
       if (part.toolNote) panes.tools = `<div class="note" role="status"><p>${part.toolNote}</p></div>` + panes.tools;
     } else if (place.tab === "people" && !sub && part.toolNote) panes.note = `<div class="note" role="status"><p>${part.toolNote}</p></div>`;
     if (place.tab === "household" && sub === "shared-notes") {
@@ -545,8 +549,8 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const stays = part.secrets?.notice ? secretStays(got?.rows.map((d) => d.e) ?? [], part.secrets.notice) : flow.refused;
       return answer(api.keysView(page, v, got, part.secrets), said, stays);
     }
-    const said = part.toolSaid?.said || part.plugins?.notice || v.notice;
-    const stays = part.plugins?.notice ? pluginStays(home, Number(flow.sub), part.plugins.notice) : flow.refused || flow.warned || flow.invitation !== undefined || (said !== undefined && refused(said));
+    const said = part.toolSaid?.said || part.mail?.notice || part.plugins?.notice || v.notice;
+    const stays = part.mail ? part.mail.refused : part.plugins?.notice ? pluginStays(home, Number(flow.sub), part.plugins.notice) : flow.refused || flow.warned || flow.invitation !== undefined || (said !== undefined && refused(said));
     if (flow.sub === "new") return answer(api.personAddView(page, v, flow.invitation), said, stays);
     const p = flow.sub ? v.people?.find((x) => String(x.id) === flow.sub) : undefined;
     if (!p) return answer(api.peopleView(page, v), said, stays);
@@ -556,7 +560,7 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const rows = [];
       for (const s of specs) rows.push(await toolRowOf(q, page, home, s));
       const chats = (await pluginPeople(q)).find((x) => x.id === Number(p.id));
-      return { rows, https: httpsWords(page, home, specs), ...(chats ? { chats, plugins: pluginsData(home, chats) } : {}) };
+      return { rows, mail: await mailView({ sql: q, home, clock }, page, Number(p.id), part.mail), https: httpsWords(page, home, specs), ...(chats ? { chats, plugins: pluginsData(home, chats) } : {}) };
     });
     if (d === undefined) return api.errorAnswer("unavailable");
     return answer(api.personView(page, v, p, d), said, stays);
@@ -1106,6 +1110,13 @@ export async function startBoard(deps: BoardDeps): Promise<Board> {
       const typed = path === "/plugins/save" && text("fresh") === "yes" && said !== line("pluginSaved", { name: text("name") })
         ? { person: text("person"), name: text("name"), kind: text("kind"), text: text("text") } : undefined;
       return settingsView({ tab: "people", sub: text("person") }, null, undefined, { plugins: { notice: said ?? line("settingsNoStore"), ...(typed ? { draft: typed } : {}) } });
+    }
+    if (MAIL_PRESS.test(path)) {
+      const text = (name: string) => { const v = form.get(name); return typeof v === "string" ? v.trim() : ""; };
+      const did = await read((q) => pressMail({ sql: q, home, clock, machine, log }, path, text));
+      if (did === null) return missing();
+      if (did && !did.refused) log.write("info", "logSettingsSaved", { settings: line("mailHeading") });
+      return settingsView({ tab: "people", sub: text("person") }, null, undefined, { mail: did ?? { notice: line("settingsNoStore"), refused: true } });
     }
     const machinesAct = path.match(/^\/machines\/(yes|remove-pending|name|update|retire|gone|gone-preview|retire-gone|slots|slots-use)$/);
     if (machinesAct) {

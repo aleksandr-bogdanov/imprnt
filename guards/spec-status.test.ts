@@ -57,7 +57,7 @@ const unsupported = (text: string) => marked(text, "✅").filter(id => !covered.
 test("[X19] every implemented rule has a tagged test and every deferred rule stays not built", () => {
   const missing = readdirSync(specs).filter(n => n.endsWith(".md")).flatMap(name => unsupported(readFileSync(join(specs, name), "utf8")).map(id => `${name}: ${id}`));
   expect(missing).toEqual([]);
-  for (const prefix of ["216", "220", "224"]) {
+  for (const prefix of ["216", "220"]) {
     expect(marked(read(prefix), "✅")).toEqual([]);
     expect(marked(read(prefix), "⚠️")).toEqual([]);
     expect(marked(read(prefix), "🔲").length).toBeGreaterThan(0);

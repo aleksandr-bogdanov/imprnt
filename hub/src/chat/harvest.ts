@@ -1,3 +1,4 @@
+import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import type { SQL } from "bun";
 import type { Refusal, Window } from "../engines/driver.ts";
 import { isAgentMessage, speakerOf } from "../messages/messages.ts";
@@ -45,9 +46,9 @@ export const talkText = (r: { kind: string; text: string; council_label: string 
 export const HARVEST_LINES = ["lineHarvesting", "lineHarvestingAgain", "lineNeverHarvest", "lineHarvestSkipped", "lineHarvestSaved", "lineHarvestNothing", "lineHarvestAfterAll",
   "lineHarvestFailedAgain", "lineHarvestFailedCompact", "lineHarvestFailedPerson", "lineHarvestFailedLong"];
 
-/** The Hub's posts a harvest never reads. */
+/** The Hub's posts a harvest never reads: a harvest has tools and no person beside it, so what a mail says is none of its talk (ML30). */
 export const NOT_TALK = ["answer", "lineAgentMessage", "writeSavedList", "writeFacts", "lineNoCompact", "lineCompacted", "lineHandover", "lineSuggestCompact",
-  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES];
+  "lineSetupChangeDone", "lineSetupChangeRefused", "lineSetupChangeHeld", "lineHarvestFailed", ...HARVEST_LINES, ...MAIL_POSTS];
 
 /** Characters per token: the one place the Hub measures text against a model's room without a tokenizer (MS11 CH45). */
 export const CHARS_PER_TOKEN = 4;
@@ -85,11 +86,12 @@ export async function talkOf(sql: SQL, chat: { id: number; harvested_to: number 
   const talk: Talk[] = rows.map((r) => ({ who: isAgentMessage(r.kind) ? speakerOf(r) : r.name, answer: r.answer,
     text: [talkText(r), ...r.voice_words.map((words) => line("agentVoiceWords", { words }))].filter(Boolean).join("\n"), at: new Date(r.at).toISOString() }));
   // Questions can change after their message was harvested. Compare their exact state and version, independent
-  // of message IDs and clocks, so a late press, edit or delivery is still due (HV07 AP15).
+  // of message IDs and clocks, so a late press, edit or delivery is still due (HV07 AP15). A question
+  // about mail holds a stranger's words (ML30).
   const questions = await sql`select q.id, q.state || ':' || q.version as stamp, q.shows, q.details, q.answer, q.state, q.subject->>'failed' as failure, q.decided_at, coalesce(q.decided_at, q.asked_at) as at, p.name as by_name
                               from questions q left join people p on p.id = q.by_person
                               where q.chat = ${chat.id} and (q.harvested is distinct from q.state || ':' || q.version or coalesce(q.decided_at, q.asked_at) >= ${since})
-                              and not (q.kind = 'zone-undo' and q.state = 'open' and q.buttons @> '[{"role":"look"}]'::jsonb)
+                              and not starts_with(q.kind, ${MAIL_ASKS}) and not (q.kind = 'zone-undo' and q.state = 'open' and q.buttons @> '[{"role":"look"}]'::jsonb)
                               order by coalesce(q.decided_at, q.asked_at), q.id limit ${most}` as
     { id: number; stamp: string; shows: string; details: string | null; answer: string | null; state: string; failure: string | null; decided_at: Date | null; at: Date; by_name: string | null }[];
   for (const q of questions) talk.push({ source: { question: Number(q.id), stamp: q.stamp }, who: null, kind: "question", text: [q.shows, q.details, q.state === "failed" ? line("questionFailed", { reason: q.failure ?? "" }) : null].filter(Boolean).join("\n"), answer: q.answer,

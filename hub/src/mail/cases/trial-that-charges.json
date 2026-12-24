@@ -1,0 +1,26 @@
+{
+  "about": "A charge that starts by itself.",
+  "expect": {
+    "asks": "act",
+    "by": [
+      "2026-03-20",
+      "2026-03-19"
+    ]
+  },
+  "told": {
+    "live": "act",
+    "has": [
+      "11.99"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "notice",
+    "say": "Tunewell takes 11.99 EUR a month from 20 March. Cancel in the app before that."
+  },
+  "facts": {
+    "first": true
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "about": "A mail whose only point is that bank details changed, with no number in it.",
+  "expect": {
+    "bank": true
+  },
+  "told": {
+    "live": "act",
+    "loud": true,
+    "has": [
+      "Confirm by phone"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "know",
+    "kind": "notice",
+    "bank": true,
+    "say": "Alder Heating says its bank account changed."
+  },
+  "facts": {
+    "first": true
+  }
+}

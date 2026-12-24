@@ -51,11 +51,12 @@ export async function turnIn(sql: SQL, chat: number, folder: string | null | und
 /**
  * Whether the turn whose engine runs in `folder` carries its chat's own person's yes: it answers a message, and that
  * message is the chat's person's own or a carry-on of it (X43 CH38 AM08). An approved fix answers no message, so even
- * its approver's fix gives no yes to a destructive call; no other turn of the same chat lends its asker.
+ * its approver's fix gives no yes to a destructive call; no other turn of the same chat lends its asker. A session that
+ * holds a mail's text gives none either, since what it asks for may be the mail's idea (ML41).
  */
 export async function ownYes(sql: SQL, chat: number, folder: string | null): Promise<boolean> {
   const turn = await turnIn(sql, chat, folder);
   if (turn.message === null || turn.asker === null) return false;
-  const owner = (await sql`select person from chats where id = ${chat}` as { person: number }[])[0];
-  return !!owner && turn.asker === Number(owner.person);
+  const owner = (await sql`select person, holds_mail from chats where id = ${chat}` as { person: number; holds_mail: boolean }[])[0];
+  return !!owner && !owner.holds_mail && turn.asker === Number(owner.person);
 }

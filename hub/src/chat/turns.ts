@@ -1,3 +1,7 @@
+import { marked } from "../mail/content.ts";
+import { MOST_TEXT } from "../mail/content.ts";
+import { mailsFor } from "../mail/hand.ts";
+import { MAIL_ASKS, MAIL_POSTS } from "../mail/schema.ts";
 import { engineProgram } from "../engines/installed.ts";
 import type { SQL } from "bun";
 import { QUIET } from "./questions.ts";
@@ -538,12 +542,13 @@ async function newVersion(tx: SQL, preset: Preset, presetId: string, model: stri
 /** Who wrote a message, as the agent reads it: background work has no person. */
 const senderOf = (sender: string | null): string => sender ?? line("agentYou");
 
-/** What a turn hands the agent only once its engine takes the prompt: late files, a replied-to file, late words (VN34 MS30 MS31). */
-interface Handover { files: number[]; words: number[] }
+/** What a turn hands the agent only once its engine takes the prompt: late files, a replied-to file, late words, posts about mail (VN34 MS30 MS31 ML26). */
+interface Handover { files: number[]; words: number[]; mails: number[] }
 
 /** Written as the engine takes the prompt; a turn that ends before leaves them for the person's next message. */
 async function handOver(sql: SQL, message: number, h: Handover): Promise<void> {
   if (h.files.length) await sql`update files set went_with = ${message} where id in ${sql(h.files)} and went_with is null`;
+  if (h.mails.length) await sql`update mail_posts set went_with = ${message} where id in ${sql(h.mails)} and went_with is null`;
   if (h.words.length) await sql`update voices set went_with = ${message} where file in ${sql(h.words)} and went_with is null`;
 }
 
@@ -565,9 +570,11 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const { sql } = deps;
   const zone = s.timeZone;
   const { message, files } = next;
-  const handover: Handover = { files: [], words: [] };
+  const handover: Handover = { files: [], words: [], mails: [] };
   // A photo for a model that cannot see images is read by the image reader (VN20).
   const r: Reading = { deps, chat, message: message.id, reader: seesImages(preset) ? null : await photoReader(deps.turn, chat, s, message.original_kind ?? message.kind), signal, job, kind: message.original_kind ?? message.kind };
+  // A fresh session holds nothing yet; the one before it may have held a mail (ML41).
+  if (fresh) await sql`update chats set holds_mail = false where id = ${chat.id}`;
   const out: string[] = [line("agentSetup", { engine: line(ENGINE_NAMES[preset.engine]), model, effort: preset.effort })];
   // The Hub's own files are not the chat's to investigate (CH62).
   if (fresh) out.push(line("agentHubNotYours"));
@@ -575,13 +582,21 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const start = fresh ? startText(deps.turn.home, chat.person, chat.id) : null;
   if (start) out.push(...start.lines);
   if (fresh) out.push(...await freshStart(deps, chat, message.id, zone, s, roomOf(preset)));
+  const mails: number[] = [];
   if (message.reply_to) {
     const replied = await sql`select m.*, p.name as sender from messages m left join people p on p.id = m.person
                               where m.chat = ${chat.id} and m.platform_id = ${message.reply_to}` as MessageRow[];
     const o = replied[0];
     // A withdrawn original never reaches the agent, neither its words nor its files (MS32).
     if (o && o.outcome !== "withdrawn") {
-      out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
+      // A question about mail holds its sender's words, or a model's about them, so it comes marked (ML27 ML41).
+      const asked = await sql`select id, kind from questions where chat = ${chat.id} and platform_id = ${message.reply_to} and starts_with(kind, ${MAIL_ASKS})` as { id: number; kind: string }[];
+      if (asked[0]) {
+        const about = await sql`select mail from mail_posts where question = ${asked[0].id}` as { mail: number }[];
+        if (about.length) mails.push(...about.map((x) => Number(x.mail)));
+        else out.push(line("agentMailReply"), marked(o.text));
+        await sql`update chats set holds_mail = true where id = ${chat.id}`;
+      } else out.push(line("agentReply", { sender: senderOf(o.sender), time: shownTime(new Date(o.sent_at ?? o.received_at), zone), text: o.text }));
       for (const f of await sql`select * from files where message = ${o.id} order by id` as FileRow[]) {
         const read = await fileLines(r, f);
         out.push(...read.lines);
@@ -589,8 +604,10 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
         if (o.kind === "replied" && read.given) handover.files.push(Number(f.id));
       }
     } else if (!o) {
-      const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { text: string; delivered_at: Date }[];
-      if (posted[0]) out.push(line("agentReply", { sender: line("agentYou"), time: shownTime(new Date(posted[0].delivered_at), zone), text: posted[0].text }));
+      const posted = await sql`select * from posts where chat = ${chat.id} and platform_id = ${message.reply_to} and kind != 'secretShown'` as { id: number; kind: string; text: string; delivered_at: Date }[];
+      // A post about a mail holds its sender's words, so it comes marked, with the mail itself (ML26 ML27).
+      if (posted[0] && (MAIL_POSTS as string[]).includes(posted[0].kind)) mails.push(...(await sql`select mail from mail_posts where post = ${posted[0].id}` as { mail: number }[]).map((x) => Number(x.mail)));
+      else if (posted[0]) out.push(line("agentReply", { sender: line("agentYou"), time: shownTime(new Date(posted[0].delivered_at), zone), text: posted[0].text }));
     }
   }
   // A file that came after its message went on goes with the next message of the person whose message went without
@@ -614,6 +631,11 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
     out.push(...words.lines);
     handover.words.push(...words.files);
   }
+  if (message.kind === "person") {
+    const read = await mailsFor({ sql, clock: deps.clock, most: MOST_TEXT, zone }, chat, message, mails, signal);
+    out.push(...read.lines);
+    handover.mails.push(...read.posts);
+  }
   // The starting brief is labelled as such: what the chat is for, and no request of the person's (CH07 CH38).
   const brief = message.kind === "brief" || message.original_kind === "brief";
   // A worker's report is labelled as its worker's, never the person's words (WK09 WK10 WK13).
@@ -629,6 +651,8 @@ async function promptFor(deps: TurnLoopDeps, chat: ChatRow, next: { message: Mes
   const council = message.kind === "council" || message.original_kind === "council"
     ? (await sql`select k.label from councils k join messages m on m.council = k.id where m.id = ${message.carry_of ?? message.id}` as { label: string }[])[0]?.label ?? ""
     : null;
+  // A chat that holds a mail's text may have passed some of it on (ML41).
+  if (agent) await sql`update chats set holds_mail = true where id = ${chat.id} and exists (select 1 from messages m join chats f on f.id = m.from_chat where m.id = ${message.carry_of ?? message.id} and f.holds_mail)`;
   if (agent) out.push(...agentReads(agent, agent.owner, message.text, isAgentMessage(message.kind)));
   else if (council !== null) out.push(line("agentCouncilNews", { label: council }), message.text);
   else {

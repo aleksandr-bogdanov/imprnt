@@ -1,0 +1,30 @@
+{
+  "about": "A flawless copy of a bank page. Its host found the sender false.",
+  "expect": {
+    "kind": "junk"
+  },
+  "told": {
+    "place": "junk",
+    "live": null,
+    "loud": false,
+    "has": [],
+    "not": [
+      "http",
+      "signin.test",
+      "Sign in"
+    ],
+    "line": "Careful, the sender is false: this mail does not come from service@nordstern-bank.example. Do nothing it asks."
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "junk",
+    "say": "Your bank closes your account at 18:00 today. Sign in now."
+  },
+  "facts": {
+    "links": [
+      "nordstern-bank.example.signin.test"
+    ],
+    "first": true
+  }
+}

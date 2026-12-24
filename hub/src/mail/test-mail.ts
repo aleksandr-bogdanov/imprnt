@@ -1,0 +1,118 @@
+// Test-only: a Hub with chats and a person whose mailbox is a fake host's, and the few steps every mail test makes.
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { chatHome, type ChatHome } from "../chat/test-chats.ts";
+import { onDone } from "../test-home.ts";
+import { connectMailbox, enter, FAKE_MAIL, HOSTS, look, mailbox, type MailDeps, type Mailbox, type MailRow } from "./boxes.ts";
+export { verdict } from "./test-cases.ts";
+import { FakeImap, mail, type HostKind } from "./test-imap.ts";
+import type { ChatRow } from "../chat/posts.ts";
+import { ownTurn, tool } from "../chat/test-lifecycle.ts";
+import type { McpContext } from "../mcp/server.ts";
+
+const hostName = (kind: HostKind): string => kind === "other" ? "imap.example.org" : HOSTS[kind];
+
+export interface MailHome extends ChatHome {
+  deps: MailDeps;
+  /** Starts a host's server, for a mailbox connected later. */
+  host(kind: HostKind, setUp?: (f: FakeImap) => void, name?: string): Promise<FakeImap>;
+  /** Starts a host and connects a mailbox at it for a person. */
+  connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void): Promise<{ f: FakeImap; box: Mailbox }>;
+  /** One look in a mailbox, on a connection of its own. */
+  look(box: Mailbox): Promise<number>;
+  mails(where?: string): Promise<MailRow[]>;
+}
+
+export async function mailHome(): Promise<MailHome> {
+  const h = await chatHome();
+  const deps: MailDeps = { sql: h.sql, home: h.t.home, clock: h.t.clock, machine: h.t.machine, log: h.t.log };
+  const ports: Record<string, number> = {};
+  const host = async (kind: HostKind, setUp?: (f: FakeImap) => void, name: string = hostName(kind)) => {
+    const f = await FakeImap.start(kind);
+    onDone(async () => f.stop());
+    // What a test puts there before the mailbox is connected came an hour before.
+    f.now = () => new Date(h.t.clock.now().getTime() - 3_600_000);
+    setUp?.(f);
+    f.now = () => h.t.clock.now();
+    ports[name] = f.at.port;
+    writeFileSync(join(h.t.home.root, FAKE_MAIL), JSON.stringify(ports));
+    return f;
+  };
+  return Object.assign(h, {
+    deps, host,
+    async connect(person: number, kind: HostKind, setUp?: (f: FakeImap) => void) {
+      const f = await host(kind, setUp);
+      const made = await connectMailbox(deps, person, { host: hostName(kind), signIn: f.name, addresses: ["me@example.org"], password: f.password });
+      if ("why" in made) throw new Error(made.why);
+      return { f, box: (await mailbox(h.sql, made.id))! };
+    },
+    async look(box: Mailbox) {
+      const imap = await enter(h.t.home, box);
+      try { return await look(deps, box, imap); } finally { await imap.close(); }
+    },
+    async mails(state?: string) { return await h.sql`select * from mails where ${state ?? null}::text is null or state = ${state ?? null} order by arrived_at, id` as MailRow[]; },
+  });
+}
+
+/** Has the fake engine answer about each mail, by its subject; any other prompt gets `other`. */
+export function reads(h: ChatHome, by: Record<string, string>, other = "Fine."): void {
+  h.script({ cases: Object.entries(by).map(([subject, text]) => ({ when: `Subject: ${subject}\n`, steps: [{ text }] })), steps: [{ text: other }] });
+}
+
+export interface MailSet {
+  h: MailHome; f: FakeImap; box: Mailbox; person: number; general: ChatRow; flat: ChatRow; bank: ChatRow; log: ChatRow;
+  /** Moves the clock past the next look and lets everything it starts end. */
+  look(times?: number): Promise<void>;
+  /** Moves the clock this many days, then looks. */
+  days(n: number): Promise<void>;
+  /** A new mail in the inbox, on the Hub's own clock. */
+  comes(subject: string, more?: Parameters<typeof mail>[0]): void;
+  /** What stands in a chat, but the pinned list. */
+  said(c: ChatRow): Promise<string[]>;
+  /** The messages of a chat that made a sound. */
+  loud(c: ChatRow): string[];
+  id(subject: string): Promise<number>;
+  use(args: Record<string, unknown>, c?: ChatRow, ctx?: McpContext): Promise<{ text: string; refused: boolean }>;
+  /** Presses a button of the chat's newest message whose text has these words. */
+  presses(c: ChatRow, words: string, label: string): Promise<void>;
+  prompts(): string[];
+}
+/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose trial run was approved unless told. */
+export async function mailSet(kind: HostKind = "icloud", o: { answered?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
+  const h = await mailHome();
+  const { id: person, discord } = await h.person("Kim", { discord: "1" });
+  const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
+  const { f, box } = await h.connect(person, kind, o.setUp);
+  await h.sql`insert into mail_people (person, chat) values (${person}, ${log.id})`;
+  if (o.answered !== false) await h.sql`update mailboxes set trial = 'answered', saves = 'no', approved_at = connected_at - interval '1 second'`;
+  reads(h, {});
+  await h.start();
+  await h.run(2);
+  const look = async (times = 1) => { for (let i = 0; i < times; i++) { h.t.clock.advance(301_000); await h.run(5); } };
+  return {
+    h, f, box, person, general: discord!, flat, bank, log, look,
+    days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },
+    comes: (subject, more = {}) => { f.put("INBOX", mail({ subject, id: subject.replace(/\W/g, ""), lines: [kind === "gmail" ? PROVEN.replace("dmarc.icloud.com", "mx.google.com") : PROVEN], ...more }), h.t.clock.now()); },
+    said: async (c) => (await h.said("discord", c.place)).filter((t) => !t.startsWith("Open now:")),
+    loud: (c) => h.discord.messages.filter((m) => m.channel_id === c.place && m.author.bot && m.flags !== 4096).map((m) => m.content),
+    id: async (subject) => Number((await h.sql`select id from mails where subject = ${subject}` as { id: number }[])[0]!.id),
+    async use(args, c = log, ctx) {
+      let got: { text: string; refused: boolean } | null = null;
+      const asked = tool(ctx ?? await ownTurn(h, c.id, person), "mail", args).then((r) => { got = r; });
+      for (let i = 0; i < 150 && !got; i++) { await h.run(1, ["turn"]); await Bun.sleep(20); }
+      await asked;
+      return got!;
+    },
+    async presses(c, words, label) {
+      const all = h.discord.messages.filter((m) => m.channel_id === c.place && m.content.includes(words) && (m.components ?? []).length);
+      const button = all.at(-1)?.components!.flatMap((r: any) => r.components).find((b: any) => b.label === label);
+      if (!button) throw new Error(`no button ${label} on ${words}: ${JSON.stringify(h.discord.messages.filter((m) => m.channel_id === c.place).map((m) => m.content))}`);
+      void h.discord.press(all.at(-1)!.id, "1", button.custom_id);
+      await Bun.sleep(100);
+      await h.run(8);
+    },
+    prompts: () => h.t.engines.calls().map((c) => c.stdin || c.args.join(" ")),
+  };
+}
+/** What a host writes when it proved the sender of the example domain. */
+export const PROVEN = "Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=example.com";

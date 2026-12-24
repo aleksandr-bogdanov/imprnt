@@ -11,6 +11,7 @@ import { CHAT_TOOL_NAMES, CHAT_TOOLS, chatTool } from "./chat-tools.ts";
 import { WORKER_TOOL, workerTool } from "../workers/tool.ts";
 import { MESSAGE_TOOL, messageTool } from "../messages/tool.ts";
 import { COUNCIL_TOOL, councilTool } from "../councils/tool.ts";
+import { MAIL_TOOL, mailTool } from "../mail/tool.ts";
 import { SECRET_TOOL, secretTool } from "../secrets/chat.ts";
 import { turnOwner } from "../messages/messages.ts";
 import { askSync, type Told } from "../sync/requests.ts";
@@ -114,7 +115,7 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
     }
     case "ping": return ok({});
     // A worker's server offers the Ask tool alone: a worker starts no workers, councils or messages (WK19 WK34).
-    case "tools/list": return ok({ tools: ctx?.worker != null || ctx?.harvest ? HUB_TOOLS.filter((t) => t.name === "ask") : [...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL] });
+    case "tools/list": return ok({ tools: ctx?.worker != null || ctx?.harvest ? HUB_TOOLS.filter((t) => t.name === "ask") : [...HUB_TOOLS, ...CHAT_TOOLS, WORKER_TOOL, MESSAGE_TOOL, COUNCIL_TOOL, SECRET_TOOL, MAIL_TOOL] });
     case "tools/call": {
       if (ctx?.harvest && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpHarvestNotHere") }], isError: true });
       if (ctx?.worker != null && params.name !== "ask") return ok({ content: [{ type: "text", text: line("mcpWorkerNotHere") }], isError: true });
@@ -131,6 +132,10 @@ export function answer(msg: unknown, ctx?: McpContext): Answer | null | Promise<
       if (params.name === SECRET_TOOL.name) {
         const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
         return secretTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
+      }
+      if (params.name === MAIL_TOOL.name) {
+        const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;
+        return mailTool(ctx, args).then(ok, () => ({ jsonrpc: "2.0", id, error: { code: -32603, message: line("mcpAskFailed") } }));
       }
       if (params.name === WORKER_TOOL.name) {
         const args = (params.arguments && typeof params.arguments === "object" ? params.arguments : {}) as Record<string, unknown>;

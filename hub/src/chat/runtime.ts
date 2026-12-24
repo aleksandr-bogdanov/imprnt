@@ -1,3 +1,4 @@
+import { MailRuns } from "../mail/run.ts";
 import type { SQL } from "bun";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -356,6 +357,7 @@ export function startChats(given: ChatsDeps): Chats {
   const post = { sql, clock, apps: deps.apps, log: deps.log, settingsFile: deps.home.settings, machine: deps.machine, posted };
   const cut = { sql, clock, machine: deps.machine, apps: deps.apps, settingsFile: deps.home.settings, boot: deps.turn.boot ?? bootId, ending: ending.signal, work: deps.turn.work, programs: deps.turn.programs, bun: deps.turn.hub.bun };
   const life: LifeDeps = { home: deps.home, sql, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, harvester: deps.harvester ?? coreHarvester(deps.turn), ending: ending.signal };
+  const mail = new MailRuns({ sql, home: deps.home, clock, machine: deps.machine, log: deps.log, apps: deps.apps, turn: deps.turn, signal: AbortSignal.any([ending.signal, abort.signal]) });
   const mainState = { lastRead: -Infinity };
   const harvestState: { behindAt?: number } = {};
   const lifeTasks = new Set<string>();
@@ -407,6 +409,8 @@ export function startChats(given: ChatsDeps): Chats {
         await usageLines({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });
         // Tool logins: one renewer, their links and their lines, on the main machine (LG31 LG34 LG36 LG42).
         await toolLogins({ sql, clock, machine: deps.machine, home: deps.home, apps: deps.apps });
+        // Each person's new mail, found, read, reported and filed (ML11).
+        await mail.tick(lifeOnce);
         // A code pasted for a plan login that ended goes from the store (LG06 LG07 SE04).
         await endedCodes(sql, deps.home, clock.now());
         await retiredGone(cut);

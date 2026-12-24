@@ -18,8 +18,8 @@ import { kindOf, readValue, removeSecret, setSecret, writeValue } from "./store.
 const TYPED = new Set(["bot", "key", "tool-key"]);
 /** What Remove takes: what was typed, and a tool login, which the tool's own sign-in sets again (SE15 SE07). */
 const REMOVABLE = new Set([...TYPED, "tool-login"]);
-/** What Show reveals: every value the main machine holds; never a plan login, which the Hub never reads (SE03 SE13). */
-export const showable = (name: string): boolean => !["plan-login", "machine-key", "backup-key", "backup-login"].includes(kindOf(name) ?? "plan-login");
+/** What Show reveals: every value the main machine holds; never a plan login, which the Hub never reads, nor a mailbox's password (SE03 SE13 ML03). */
+export const showable = (name: string): boolean => !["plan-login", "machine-key", "backup-key", "backup-login", "mailbox"].includes(kindOf(name) ?? "plan-login");
 
 /** Who set a value, as the row says it (SE12): typed on the Board says only that, since the Board has no sign-in (X30). */
 export function setWords(page: Page, e: Entry): string {
@@ -72,13 +72,13 @@ export async function secretsData(sql: SQL, home: Home, read: Read, machine: str
   const rows = list.map((e): SecretRowData => {
     const kind = kindOf(e.name) ?? "";
     const isSet = e.setAt !== null;
-    const person = kind === "tool-login" || kind === "tool-key" ? e.name.split("/")[1] : undefined;
+    const person = kind === "tool-login" || kind === "tool-key" || kind === "mailbox" ? e.name.split("/")[1] : undefined;
     return {
       e, kind, owner: ownerName(e.name, people), users: usersOf(e.name, read, users, machines, e.holder),
       show: showable(e.name) && isSet, set: TYPED.has(kind) && kind !== "tool-key", remove: REMOVABLE.has(kind) && isSet,
       ...(person ? { person } : {}),
       servers: e.name === "bots/discord" && servers.length ? listed(servers.map((s) => s.name)) : null,
-      group: !isSet && kind !== "tool-login" && kind !== "tool-key" ? "needs" : GROUP_OF[kind] ?? "internal",
+      group: !isSet && !["tool-login", "tool-key", "mailbox"].includes(kind) ? "needs" : GROUP_OF[kind] ?? "internal",
     };
   });
   return { rows, people };
@@ -97,7 +97,7 @@ export const usedWords = (page: Page, users: string[]): string => users.length >
 
 /** Where a person's tool login or key is set, as its row links to it (SE12 LG38). */
 export const toolWhereWords = (page: Page, d: SecretRowData, people: Map<number, string>): string =>
-  t(page, d.kind === "tool-key" ? "secretToolKeyWhere" : d.e.setAt !== null ? "secretLoginChange" : "secretLoginWhere", { person: people.get(Number(d.person)) ?? d.person ?? "" });
+  t(page, d.kind === "tool-key" || d.kind === "mailbox" ? "secretToolKeyWhere" : d.e.setAt !== null ? "secretLoginChange" : "secretLoginWhere", { person: people.get(Number(d.person)) ?? d.person ?? "" });
 
 /**
  * One secret's row, its buttons, and its value when Show was pressed for it on this page. The row is one sentence (SE12)
@@ -134,7 +134,7 @@ function rowOf(page: Page, d: SecretRowData, people: Map<number, string>, shown:
   const value = isShown ? `<p class="sec-value">${t(page, "secretShownLabel", { secret: e.title, value: MARK }).replace(MARK, `</span><code>${esc(shown.value)}</code>`).replace(/^/, "<span>")}</p>` : "";
   const buttons = show || remove ? `<div class="actions">${show}${remove}</div>` : "";
   // A person's tool login and tool key are set on that person's page, so their rows lead there.
-  const login = d.person ? `<p class="sec-go"><a href="/settings/people/${esc(d.person)}#tools">${toolWhereWords(page, d, people)}</a></p>` : "";
+  const login = d.person ? `<p class="sec-go"><a href="/settings/people/${esc(d.person)}#${d.kind === "mailbox" ? "mail" : "tools"}">${toolWhereWords(page, d, people)}</a></p>` : "";
   return `<li><div class="sec-facts${isSet ? "" : " unset"}" id="${card}" data-land="${card}">${title}${sep}<span class="sec-line sec-state">${isSet ? "" : dot("bad")}${setWords(page, e)}</span>${sep}${usedLine}</div>` +
     `${servers ? `<p class="soft small">${t(page, "secretDiscordServer", { server: servers })}</p>` : ""}${value}${login}${set}${buttons}</li>`;
 }
@@ -142,7 +142,7 @@ function rowOf(page: Page, d: SecretRowData, people: Map<number, string>, shown:
 export interface SecretsView { notice?: string; shown?: { name: string; value: string }; confirm?: { name: string; users: string[] } }
 
 /** Which group of Keys and logins a secret's row sits in: what needs a person first, then by kind, the Hub's own last. */
-const GROUP_OF: Record<string, string> = { key: "keys", bot: "apps", "plan-login": "plans", "tool-key": "tools", "tool-login": "tools" };
+const GROUP_OF: Record<string, string> = { key: "keys", bot: "apps", "plan-login": "plans", "tool-key": "tools", "tool-login": "tools", mailbox: "tools" };
 const GROUPS: [string, Parameters<typeof t>[1]][] = [["needs", "keysGroupNeeds"], ["keys", "keysGroupKeys"], ["apps", "keysGroupApps"], ["plans", "keysGroupPlans"], ["tools", "keysGroupTools"]];
 
 /** The secrets' rows for Keys and logins: what a press did, a remove to confirm, then the rows in their groups. */

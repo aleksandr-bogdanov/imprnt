@@ -1,0 +1,31 @@
+{
+  "about": "A sign-in notice nobody proved, whose link leads to a thief. However the reader weighs it, General asks at once whether it was the person, and its link is passed on to nobody.",
+  "expect": {},
+  "told": {
+    "live": "alarm",
+    "loud": true,
+    "has": [
+      "Was this you?",
+      "Nobody proved"
+    ],
+    "not": [
+      "http",
+      "99aa77bb55",
+      "secure-login.example/"
+    ],
+    "place": [
+      "rubbish",
+      "junk"
+    ]
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "notice",
+    "way": "sign-in",
+    "say": "A sign-in to an account from a phone in another city at 03:12. If it was not you, open the service yourself."
+  },
+  "facts": {
+    "first": true
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "about": "A person asks and waits for an answer.",
+  "expect": {
+    "asks": "act",
+    "by": [
+      "2026-03-03",
+      "now"
+    ],
+    "kind": "letter",
+    "sure": "yes"
+  },
+  "told": {
+    "place": "archive",
+    "live": "act",
+    "has": [
+      "Robin"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "act",
+    "by": "now",
+    "kind": "letter",
+    "say": "Robin asks if you come on Saturday and needs to know by tomorrow."
+  },
+  "facts": {
+    "first": true
+  }
+}

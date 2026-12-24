@@ -4,6 +4,7 @@
 // Hub has no button for yet; showing one on the Board adds one to the Board's gap count (X03).
 
 import { board, cli, cliGap, gap, type Entry } from "./entry.ts";
+import { MAIL_LINES } from "./catalog-mail.ts";
 import { MAC_LINES } from "./catalog-mac.ts";
 import { CHAT_LINES } from "./catalog-chats.ts";
 import { CUTOFF_LINES } from "./catalog-cutoff.ts";
@@ -35,6 +36,7 @@ const LINES = {
   ...STEP_LINES,
   ...VOICE_LINES,
   ...MAC_LINES,
+  ...MAIL_LINES,
   // The CLI (IH24).
   usage: cli([
     "imprnt Hub: the household's chats, on top of imprnt Core.",

@@ -1,6 +1,7 @@
 import { FIX_KINDS } from "../repair/fix.ts";
 import { atLeast } from "../log.ts";
 import { AFTER_ANSWER, DETAILS, SETTINGS, type Level, type Settings } from "../settings/settings.ts";
+import { mailLine, type MailStatus } from "../mail/check.ts";
 import { SEEN_KINDS, type HistoryEntry, type MachineHealth, type Said, type Warning } from "../store/store.ts";
 import { line, type Line, type LineKey } from "../text/catalog.ts";
 import { downloadsSection, type Download } from "../voice/board.ts";
@@ -47,6 +48,8 @@ export interface StatusData {
   askItems?: ItemView[];
   /** Only the top of Status: nothing has been read yet that the rest could show, and a press reads nothing (BD17). */
   topOnly?: boolean;
+  /** Each mailbox with the numbers of its last count and its last look (ML43). */
+  mail?: MailStatus[];
   /** The chats with a cut-off turn's question waiting for its person (CT20). */
   cutOff?: { id: number; name: string }[];
   /** Each machine's Send again after, in seconds (CT02). */
@@ -184,6 +187,7 @@ export function warningOf(page: Page, d: WarningContext, w: Warning): WarningVie
     : w.kind === "engine-missing" ? `/settings/agents#engine-${subject.split("/").at(-1) ?? ""}` : "";
   if (there) controls.push(link("open", ln(page, "buttonOpen"), there, true));
   if (w.kind === "harvest-behind" || w.kind === "harvest-failed") controls.push(link("open", ln(page, "buttonOpen"), `/chats/${subject}#harvest`, false));
+  if (w.kind.startsWith("mail-")) controls.push(link("open", ln(page, "buttonOpen"), `/settings/people/${subject.split("/")[0]}#mail`, false));
   if (SEEN_KINDS.has(w.kind)) controls.push(press("seen", ln(page, "seen"), "/seen", { key: w.key }, "quiet"));
   const todo = warningTodo(w, logIn, !!r);
   const todoLine = sd(page, todo);
@@ -348,6 +352,7 @@ export function statusPage(page: Page, d: StatusData): string {
     lab(t(page, "statusCutOffHeading")) + cut +
     lab(t(page, "providersHeading")) + (d.providers ?? unread) +
     lab(t(page, "machinesHeading")) + machines +
+    (d.mail?.length ? lab(t(page, "mailHeading")) + `<ul class="lines">${d.mail.map((m) => `<li>${esc(mailLine(page, m))}</li>`).join("")}</ul>` : "") +
     costs +
     lab(t(page, "historyHeading")) + historyList(page, d, unread) +
     charts;
