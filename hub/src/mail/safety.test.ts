@@ -167,7 +167,7 @@ test("[ML24] the host's junk, which it empties, gets a mail only when the host a
   f.put("INBOX", mail({ subject: "Host", id: "2", lines: [failed] }));
   f.put("INBOX", mail({ subject: "Reader", id: "3", lines: [PROVEN] }));
   await look(3);
-  expect([f.in("INBOX"), f.in("Junk"), f.in("Rubbish")]).toEqual([[], ["Both"], ["Host", "Reader"]]);
+  expect([f.in("INBOX"), f.in("Junk"), f.in("Seen")]).toEqual([[], ["Both"], ["Host", "Reader"]]);
   f.empties();
   expect(f.mails.length).toBe(2);
 });

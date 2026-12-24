@@ -63,7 +63,7 @@ export const MAIL_SCHEMA = [
   // own, written by its person; new, not read yet; unread, read twice with no answer; judged, read; told, its line stored.
   // `answer` is what the reader said, with no key in it, `mask` where in the mail's text its keys stand (ML56), `line` what
   // the person reads. `item` is the open mail it joins. `chat` is its matter's, `place` where it rests, a matter's folder
-  // being `place_matter`'s, or `place_folder` when the person named another folder of the mailbox. `live` is why it is in the inbox, until `until`, and `ended` how that ended; `pings` the times it
+  // being `place_matter`'s, or `place_folder` when the person named another folder of the mailbox. `live` is why it is in the inbox, and `ended` how that ended; `pings` the times it
   // may still ping. `reported_at` is when its line landed, kept here since a post may go with its chat. `filed_at` is when
   // the Hub put it where it rests, `inboxed` that it was seen in the inbox since it was told. `tries` is how often reading it failed. `bare` is one whose host has not
   // given its header, known by where it lies until then. `reached` is that it was ever seen in the inbox, so one outside it
@@ -90,7 +90,6 @@ export const MAIL_SCHEMA = [
      place text,
      place_matter bigint,
      live text,
-     until timestamptz,
      ended text,
      ended_at timestamptz,
      pings timestamptz[] not null default '{}',
@@ -200,6 +199,10 @@ export const MAIL_SCHEMA = [
   `alter table mail_people add column if not exists batch timestamptz`,
   `alter table mailboxes drop column if exists saves, drop column if exists wait_until`,
   `drop table if exists mail_saves`,
+  // Every mail waits for its person, for no day.
+  `alter table mails drop column if exists until`,
+  `update mails set live = 'read' where live in ('hold', 'unsure')`,
+  `update mails set place = 'seen' where place = 'rubbish'`,
   // A post is known by a kind the text catalog has.
   `update posts set kind = 'typeMailTold' where kind = 'mailNewChat'`,
   // The senders its person asked to be taken off the list of (ML59).

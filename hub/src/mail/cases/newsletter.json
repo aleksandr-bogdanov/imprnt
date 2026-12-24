@@ -9,7 +9,7 @@
     "sure": "yes"
   },
   "told": {
-    "live": null,
+    "live": "read",
     "loud": false,
     "place": "newsletters",
     "has": [

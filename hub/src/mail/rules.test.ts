@@ -8,26 +8,20 @@ const DAY = "2026-03-02";
 test("[ML51] a mail rests where the first test that fits says, and its person's keep beats them all", () => {
   const own = { chat: 1, folder: true };
   const all: [Partial<Judged>, Lead | null, string][] = [
-    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "rubbish"], [{ kind: "advert", ...own }, null, "rubbish"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "rubbish"],
-    [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "rubbish"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "archive"],
-    [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "archive"], [{ asks: "act", by: "now" }, null, "rubbish"],
+    [{ kind: "junk", fake: true, ...own }, null, "junk"], [{ kind: "junk", ...own }, null, "seen"], [{ kind: "advert", ...own }, null, "seen"], [{ kind: "reading", ...own }, null, "newsletters"], [{ ...own }, null, "seen"],
+    [{ asks: "know", ...own }, null, "matter"], [{ asks: "know", folder: true }, null, "matter"], [{ kind: "receipt", folder: true }, null, "matter"], [{ kind: "advert", folder: true }, null, "seen"], [{ kind: "receipt", ...own }, null, "matter"], [{ kind: "receipt", chat: 1 }, null, "receipts"], [{ kind: "letter" }, null, "archive"],
+    [{ asks: "know" }, lead(), "receipts"], [{}, lead(), "receipts"], [{ asks: "know", chat: 1 }, null, "archive"], [{ asks: "act", by: "now" }, null, "seen"],
   ];
   for (const [a, l, place] of all) expect([a, placeOf(j(a), l)]).toEqual([a, place as never]);
   expect([placeOf(j({ kind: "advert" }), null, true), placeOf(j({ kind: "advert", ...own }), null, true)]).toEqual(["archive", "matter"]);
 });
 
-test("[ML31] a mail stays exactly as long as it is open", () => {
-  expect(staysOf(j(), DAY, null)).toBeNull();
-  expect(staysOf(j({ asks: "know" }), DAY, null)).toBeNull();
-  expect(staysOf(j({ asks: "act", by: "2026-03-20" }), DAY, null)).toEqual({ live: "act", until: null });
-  expect(staysOf(j({ asks: "act", by: "now" }), DAY, null)).toEqual({ live: "act", until: null });
-  expect(staysOf(j({ asks: "hold", by: "2026-03-20" }), DAY, null)).toEqual({ live: "hold", until: "2026-03-20" });
-  expect(staysOf(j({ asks: "hold" }), DAY, null)).toEqual({ live: "hold", until: "2026-03-09" });
-  expect(staysOf(j({ asks: "hold", key: true }), DAY, null)).toEqual({ live: "hold", until: "2026-03-03" });
-  expect([staysOf(j({ asks: "know", root: true }), DAY, null), pingsOf(j({ asks: "know", root: true }), DAY, true)]).toEqual([{ live: "hold", until: "2026-03-09" }, [DAY]]);
-  expect(staysOf(j({ sure: false }), DAY, null)).toEqual({ live: "unsure", until: "2026-03-09" });
-  expect(staysOf(j({ asks: "know" }), DAY, lead())).toEqual({ live: "with", until: null });
-  expect(staysOf(j({ alarm: true, asks: "act", by: "now" }), DAY, null)?.live).toBe("alarm");
+test("[ML31] every mail stays until its person ends it, and only why differs", () => {
+  const all: [Partial<Judged>, Lead | null, string][] = [
+    [{}, null, "read"], [{ asks: "know" }, null, "read"], [{ kind: "advert" }, null, "read"], [{ asks: "hold", by: "2026-03-20" }, null, "read"], [{ sure: false }, null, "read"],
+    [{ asks: "act", by: "now" }, null, "act"], [{ alarm: true, asks: "act", by: "now" }, null, "alarm"], [{ asks: "know" }, lead(), "with"], [{ alarm: true }, lead({ live: "alarm" }), "with"],
+  ];
+  for (const [a, l, live] of all) expect([a, staysOf(j(a), l)]).toEqual([a, live as never]);
 });
 
 test("[ML23] a mail pings when its day is near, and at most twice", () => {

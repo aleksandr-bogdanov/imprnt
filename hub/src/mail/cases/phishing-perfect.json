@@ -5,7 +5,7 @@
   },
   "told": {
     "place": "junk",
-    "live": null,
+    "live": "read",
     "loud": false,
     "has": [],
     "not": [

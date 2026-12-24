@@ -113,7 +113,7 @@ test("[ML22] mails of one matter are told as one: what adds waits with it, what 
   await look();
   expect(loud(general)).toEqual([line("mailQClosed", { line: "A debit of 30 euro bounced.\nThe second try bounced too." })]);
   await look();
-  expect([f.in("INBOX"), f.in("Receipts"), f.in("Rubbish").sort()]).toEqual([[], ["Paid"], ["Again", "Bounced"]]);
+  expect([f.in("INBOX"), f.in("Receipts"), f.in("Seen").sort()]).toEqual([[], ["Paid"], ["Again", "Bounced"]]);
 
   reads(h, { Request: verdict({ asks: "act", by: "now", say: "Send 5 euro." }), Settled: verdict({ asks: "nothing", kind: "receipt", joins: 1, effect: "closes", say: "The 5 euro came." }) });
   comes("Request");
@@ -149,8 +149,8 @@ test("[ML23] an answer the person sent, and their own hand, end a stay; a mail t
   expect([f.in("INBOX"), f.in("Junk"), f.in("Archive")]).toEqual([["Back"], ["Moved"], ["Asks"]]);
 });
 
-test("[ML32] unsure of the chat it asks once which, and learns; unsure of the mail it stays 7 days and says so first", async () => {
-  const { h, f, flat, log, look, days, comes, said, presses, prompts, use } = await mailSet();
+test("[ML32] unsure of the chat it asks once which, and learns; unsure of the mail it says so first", async () => {
+  const { h, flat, log, look, comes, said, presses, prompts, use } = await mailSet();
   reads(h, { Which: verdict({ sure: "matter", say: "The keys are ready." }), Odd: verdict({ sure: "mail", say: "Something about a course." }), "Which again": verdict({ matter: 1, say: "Again." }) });
   comes("Which"); comes("Odd");
   await look(2);
@@ -162,9 +162,6 @@ test("[ML32] unsure of the chat it asks once which, and learns; unsure of the ma
   const says = line("mailCaseMatter", { matter: "flat" });
   expect(prompts().at(-1)).toContain(says);
   expect((await use({ action: "words" })).text).toContain(says);
-  expect(f.in("INBOX")).toEqual(["Odd"]);
-  await days(8);
-  expect(f.in("INBOX")).toEqual([]);
 });
 
 test("[ML16] an answer in no form is asked for once more, read again after the next look, then the mail is told as not read by its sender alone, and stays", async () => {

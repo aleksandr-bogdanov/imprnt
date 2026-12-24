@@ -7942,7 +7942,15 @@
   },
   "ML61": {
     "page": "224-mail.md",
-    "heading": "How do I know that nothing is missed?",
+    "heading": "Retired rules",
+    "unit": "later",
+    "test": "manual",
+    "reason": "retired: the ID appears only in a Retired line",
+    "retired": true
+  },
+  "ML62": {
+    "page": "224-mail.md",
+    "heading": "How do I get less of it?",
     "unit": "H17",
     "test": "auto"
   },

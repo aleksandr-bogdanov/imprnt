@@ -70,6 +70,8 @@ export interface Shape {
   lead?: string;
   /** Text shown folded under the message: details a person opens when they want them (X24). */
   folded?: string;
+  /** Text shown in a box of its own under the message; an empty one takes the box away on an edit. */
+  quoted?: string;
   buttons?: Button[];
   /** Posted without a notification, where a person's report setting silences a line's alert (X32). */
   silent?: boolean;
@@ -127,7 +129,8 @@ export interface Missing { place: string; rights: Right[]; unknown?: true; archi
 /**
  * What one message may hold: on Discord 2000 characters of content and 80 per button label (Discord's message
  * resource, Create Message; component reference, Button), on Telegram 4096 characters of text after entities parsing
- * (Bot API: sendMessage), whose button text has no stated limit.
+ * (Bot API: sendMessage), whose button text has no stated limit. `box` is what a box under a message holds besides: 4096
+ * characters in a Discord embed (message resource: embed limits), while Telegram counts a quote with its message.
  */
 /**
  * The largest file a bot may send, and the largest it may send as a picture, in bytes: on Discord "the default limit
@@ -150,7 +153,7 @@ export const HUB_LINES: Record<Platform, (text: string, lead?: string) => string
   telegram: (text, lead) => (lead ? `${lead} ${text}` : text),
 };
 
-export const LIMITS: Record<Platform, { text: number; label: number }> = { discord: { text: 2000, label: 80 }, telegram: { text: 4096, label: Infinity } };
+export const LIMITS: Record<Platform, { text: number; label: number; box?: number }> = { discord: { text: 2000, label: 80, box: 4096 }, telegram: { text: 4096, label: Infinity } };
 
 export interface ChatApp {
   platform: Platform;

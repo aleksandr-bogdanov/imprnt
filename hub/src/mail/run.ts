@@ -13,7 +13,7 @@ import { endBatch } from "./debug.ts";
 import { MailError, type Imap } from "./imap.ts";
 import { contextOf, keyOut, openFor, openMails, outcomeOf, settle } from "./judge.ts";
 import { answerIn, asked, mailChat, promptOf, readerOf, type ReadDeps } from "./reader.ts";
-import { drawBoard, endMail, endTold, landed, passed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
+import { drawBoard, endMail, endTold, joinMail, landed, ping, taps, tellAll, tellUnread, waits } from "./tell.ts";
 import { sendDrafts } from "./send.ts";
 
 // The mail loop of the main machine: for each person, one round after another of looking for new mail, reading it one at
@@ -53,7 +53,7 @@ export class MailRuns {
     once("mail-told", async () => {
       await taps(d);
       await landed(d.sql, d.clock.now());
-      for (const person of people) { await passed(d, person); await ping(d, person); await drawBoard(d, d.apps, person); }
+      for (const person of people) { await ping(d, person); await drawBoard(d, d.apps, person); }
     });
     for (const person of people) once(`mail:${person}`, () => this.round(person));
   }
@@ -194,7 +194,7 @@ export class MailRuns {
     if ("none" in got) { await this.failed(m, line("logMailNoAnswer", { fields: got.none.join(", ") })); return true; }
     const row = async (id: number): Promise<MailRow | null> => open.find((o) => Number(o.id) === id) ?? null;
     const o = await outcomeOf(d, box, m, c, x, got.is.answer, row);
-    await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => endMail(tx, mail, how, now));
+    await settle(d, box, m, c, o, got.is.keys, (tx, mail, how) => joinMail(tx, mail, Number(m.id), how, now));
     return true;
   }
 }
@@ -202,9 +202,10 @@ export class MailRuns {
 /** What a look showed of the person's own hand: a mail they answered or moved out of the inbox is done, one they put back stays (ML23 ML34). */
 async function followed(d: RunDeps, box: Mailbox): Promise<void> {
   const { sql } = d;
-  for (const m of await sql`select distinct coalesce(case when m.live = 'with' then m.item end, m.id) as id from mails m join mailboxes b on b.id = m.mailbox
-                              join mails o on o.state = 'own' and m.message_id = any(o.refs) and o.arrived_at >= m.arrived_at join mailboxes w on w.id = o.mailbox and w.person = b.person
-                            where b.person = ${box.person} and m.live is not null and m.live <> 'alarm' and m.state = 'told'` as { id: number }[]) await endTold(d, box.person, Number(m.id), "answered");
+  // An answer settles what waits for one. A mail that only waits to be seen may be older than the answer (ML65).
+  for (const m of await sql`select distinct m.id from mails m join mailboxes b on b.id = m.mailbox join mails o on o.state = 'own' and o.arrived_at >= m.arrived_at
+                              and exists (select 1 from mails x where (x.id = m.id or (x.item = m.id and x.live = 'with' and o.arrived_at >= x.arrived_at)) and x.message_id = any(o.refs)) join mailboxes w on w.id = o.mailbox and w.person = b.person
+                            where b.person = ${box.person} and m.live = 'act' and m.state = 'told'` as { id: number }[]) await endTold(d, box.person, Number(m.id));
   const inInbox = sql`select p.mail from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mailbox = ${box.id} and f.role = 'inbox'`;
   await sql`update mails m set inboxed = true where m.mailbox = ${box.id} and m.live is not null and not m.inboxed and m.id in (${inInbox})`;
   for (const m of await sql`select m.id from mails m where m.mailbox = ${box.id} and m.state in ('told', 'unread') and m.live is not null and m.inboxed and m.id not in (${inInbox})` as { id: number }[]) await sql.begin(async (tx) => {

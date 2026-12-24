@@ -9,9 +9,9 @@ export type Asks = "nothing" | "know" | "hold" | "act";
 /** The one step a mail wants of its person. */
 export type Needs = "reply" | "pay" | "send" | "decide" | "check";
 export type Kind = "letter" | "receipt" | "reading" | "advert" | "junk" | "notice";
-export type Place = "junk" | "rubbish" | "newsletters" | "receipts" | "archive" | "matter";
-/** Why a mail stays in the inbox: it waits for its person, for a date, for "was this you?", for a doubt to pass, with the mail it joins, or by its person's own hand. */
-export type Live = "act" | "hold" | "alarm" | "unsure" | "with" | "hand";
+export type Place = "junk" | "seen" | "newsletters" | "receipts" | "archive" | "matter";
+/** Why a mail stays in the inbox: it needs its person, waits to be seen by them, asks "was this you?", waits with the mail it joins, or is there by its person's own hand. */
+export type Live = "act" | "read" | "alarm" | "with" | "hand";
 
 export interface Judged {
   asks: Asks;
@@ -36,20 +36,20 @@ const DAY = 86_400_000;
 export const addDays = (day: string, n: number): string => new Date(Date.parse(day) + n * DAY).toISOString().slice(0, 10);
 const between = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
-/** Where a mail rests once it leaves the inbox: the first test that fits. `kept` is its person's own word and beats them all. */
+/** Where a mail rests once it leaves the inbox: the first test that fits. Seen is what was read and is not worth finding again. `kept` is its person's own word and beats them all. */
 export function placeOf(j: Judged, lead: Lead | null, kept = false): Place {
   if (kept) return j.folder ? "matter" : "archive";
   // Every host empties its own junk by itself, so what the reader alone calls junk rests where nothing is deleted.
-  if (j.kind === "junk") return j.fake ? "junk" : "rubbish";
-  if (j.kind === "advert") return "rubbish";
+  if (j.kind === "junk") return j.fake ? "junk" : "seen";
+  if (j.kind === "advert") return "seen";
   if (j.kind === "reading") return "newsletters";
   const routine = j.kind === "notice" && j.asks === "nothing";
-  if (routine && !lead) return "rubbish";
+  if (routine && !lead) return "seen";
   if (j.folder && !routine) return "matter";
   if (j.kind === "receipt") return "receipts";
   if (j.kind === "letter") return "archive";
   if (lead) return lead.place;
-  return j.chat !== null ? "archive" : "rubbish";
+  return j.chat !== null ? "archive" : "seen";
 }
 
 /** The day a mail bites: the day it came for "now", never for no date. */
@@ -58,19 +58,14 @@ const bites = (j: Judged, arrived: string): string => j.by === "now" ? arrived :
 /** Whether a mail that adds to an open one speaks for itself all the same: it brings a nearer day to act. */
 export const nearer = (j: Judged, arrived: string, lead: Lead): boolean => j.asks === "act" && bites(j, arrived) < bites(lead, lead.arrived);
 
-/** Why a mail stays, and the last day it does, null for none; null when it leaves at once. */
-export function staysOf(j: Judged, arrived: string, lead: Lead | null): { live: Live; until: string | null } | null {
-  const dated = j.by !== null && j.by !== "now";
+/** Why a mail stays. Every one does until its person ends it (ML31): a day that passed settles nothing. */
+export function staysOf(j: Judged, lead: Lead | null): Live {
   // One device is 1 question: what adds to it waits with it.
-  if (j.alarm && lead?.live === "alarm") return { live: "with", until: null };
-  if (j.alarm) return { live: "alarm", until: addDays(arrived, 30) };
-  // Only its person, or a later mail, ends what needs them: a day that passed settles nothing.
-  if (j.asks === "act") return { live: "act", until: null };
-  // What only informs about an account that opens others stays for a week too, since it makes a sound.
-  if (j.asks === "hold" || (j.root && j.asks === "know")) return { live: "hold", until: dated ? j.by! : addDays(arrived, j.key ? 1 : 7) };
-  if (lead?.live && (j.kind === "notice" || j.kind === "letter")) return { live: "with", until: null };
-  if (!j.sure) return { live: "unsure", until: addDays(arrived, 7) };
-  return null;
+  if (j.alarm) return lead?.live === "alarm" ? "with" : "alarm";
+  if (j.asks === "act") return "act";
+  // What only informs about an account that opens others speaks for itself, since it makes a sound.
+  if (j.asks === "hold" || (j.root && j.asks === "know")) return "read";
+  return lead?.live && (j.kind === "notice" || j.kind === "letter") ? "with" : "read";
 }
 
 /** The days a mail may ping, at most 2: the first, and one more only while it is still open. `own` is false for one told as part of another. */
@@ -90,8 +85,5 @@ export function pingsOf(j: Judged, arrived: string, own: boolean): string[] {
 const HOUR = "09:00";
 /** When a ping of a day goes out: one for the day a mail came goes at once, any other in the morning. */
 export const pingAt = (day: string, arrived: string, now: Date, zone: string): Date => day <= arrived ? now : timeOn(day, HOUR, zone);
-/** The end of a day, when a mail that stays until then leaves. */
-export const endOf = (day: string, zone: string): Date => timeOn(addDays(day, 1), "00:00", zone);
-
 /** Whether the chat of its matter hears of a mail: nothing routine, and never a bare key. */
 export const toldInChat = (j: Judged): boolean => j.chat !== null && j.asks !== "nothing" && !(j.key && j.asks !== "act") && !j.alarm;

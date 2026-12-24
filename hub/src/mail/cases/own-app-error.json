@@ -1,0 +1,28 @@
+{
+  "about": "An error in an app the person runs waits for them to look at it, with no day.",
+  "expect": {
+    "asks": "act",
+    "by": null,
+    "needs": "check",
+    "kind": "notice",
+    "sure": "yes"
+  },
+  "told": {
+    "live": "act",
+    "loud": false,
+    "has": [
+      "choir-planner"
+    ],
+    "not": []
+  },
+  "fake": {
+    "asks": "act",
+    "by": null,
+    "needs": "check",
+    "kind": "notice",
+    "say": "Crashwatch: calendar sync in choir-planner failed for 1 user."
+  },
+  "facts": {
+    "first": true
+  }
+}

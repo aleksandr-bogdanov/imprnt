@@ -6,7 +6,7 @@ import { keyPattern, maskOf, type Content } from "./content.ts";
 import { domainOf, factsOf, ownerOf, PROVIDERS, type Facts } from "./facts.ts";
 import { envelope, unlinked } from "./parse.ts";
 import type { Answer, Context, Open, ReadDeps } from "./reader.ts";
-import { dayIn, endOf, nearer, pingAt, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
+import { dayIn, nearer, pingAt, pingsOf, placeOf, staysOf, type Judged, type Lead } from "./rules.ts";
 import { matterOf, mattersOf } from "./takes.ts";
 import { closest } from "./words.ts";
 
@@ -18,10 +18,10 @@ const MINUTE = 60_000;
 
 export const keyOut = (s: string, keys: string[]): string => keys.reduce((t, k) => t.replace(keyPattern(k), line("mailKeyOut")), s);
 
-/** The mails that are open now, as the reader is shown them and may name. */
+/** The mails that are open now, as the reader is shown them and may name; not those that only wait to be seen. */
 export async function openMails(sql: SQL, person: number): Promise<(MailRow & { matter_name: string | null })[]> {
   return await sql`select m.*, coalesce(c.name, t.folder) as matter_name from mails m join mailboxes b on b.id = m.mailbox left join chats c on c.id = m.chat left join mail_matters t on t.id = (m.answer->>'matter')::bigint
-                   where b.person = ${person} and m.live in ('act', 'hold', 'alarm', 'unsure') and m.gone_at is null order by m.arrived_at desc, m.id desc limit 40` as (MailRow & { matter_name: string | null })[];
+                   where b.person = ${person} and (m.live in ('act', 'alarm') or (m.live = 'read' and m.answer->>'asks' = 'hold')) and m.gone_at is null order by m.arrived_at desc, m.id desc limit 40` as (MailRow & { matter_name: string | null })[];
 }
 
 const zoneOf = (d: ReadDeps): string => readSettings(d.home.settings).settings.timeZone;
@@ -100,23 +100,19 @@ const mayEnd = (m: MailRow, a: Answer, t: MailRow): boolean => t.live !== "alarm
 
 export const judgedOf = (a: Answer, folder: boolean): Judged => ({ asks: a.asks, by: a.by, kind: a.kind, fake: a.fake === true, chat: a.chat, folder, key: a.key !== null, alarm: a.way !== null, root: a.root, bank: a.bank, sure: a.sure !== "mail" });
 
-/** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today, and stays for no day that is over (ML65). */
+/** What the rules make of an outcome, as the mail's row keeps it. An `old` mail makes no sound today (ML65). */
 export function rowOf(o: Outcome, arrivedAt: Date, now: Date, zone: string, look: number, old = false) {
   const arrived = dayIn(arrivedAt, zone);
   const { judged: j, lead } = o;
   const adds = lead && o.answer.effect === "adds" ? lead : null;
-  // One that closes an open mail stays no longer than that one does.
-  const stays = o.answer.effect === "closes" ? null : staysOf(j, arrived, adds);
   // What adds to an open mail makes no sound of its own, unless it brings a nearer day, or a warning about an account or a
   // bank account. A second question about the same new device is part of the first.
   const own = !adds || (j.alarm ? adds.live !== "alarm" : j.bank || j.root || nearer(j, arrived, adds));
   const place = placeOf(j, lead && o.answer.effect !== "closes" ? lead : null);
-  const days = (stays ? pingsOf(j, arrived, own) : []).filter((day) => !old || day > dayIn(now, zone));
+  const days = (o.answer.effect === "closes" ? [] : pingsOf(j, arrived, own)).filter((day) => !old || day > dayIn(now, zone));
   // The first one waits one more look, in case the next mail settles it. A question about an account does not.
   const pings = days.map((day) => { const at = pingAt(day, arrived, now, zone); return day <= arrived && !j.alarm ? new Date(at.getTime() + look) : at; });
-  const until = stays?.until ? endOf(stays.until, zone) : null;
-  if (old && until && until <= now) return { live: null, until: null, pings: [], place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
-  return { live: stays?.live ?? null, until, pings, place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
+  return { live: staysOf(j, adds), pings, place, place_matter: place === "matter" && j.folder ? o.matter : null, item: lead?.id ?? null };
 }
 
 /** Stores what a mail came to, and what it does to the one it joins. Told later, with all of the same look (ML21). */
@@ -129,9 +125,9 @@ export async function settle(d: ReadDeps, box: Mailbox, m: MailRow, c: Content, 
     if (was?.state !== m.state) return;
     const matter = r.place === "matter" ? r.place_matter ?? (await tx`select place_matter from mails where id = ${r.item}` as { place_matter: number | null }[])[0]?.place_matter ?? null : null;
     // The one it would wait with may have ended while this one was read.
-    const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? null : r.live;
+    const live = r.live === "with" && !(await tx`select 1 from mails where id = ${r.item} and live is not null`).length ? "read" : r.live;
     await tx`update mails set state = 'judged', answer = ${o.answer}, mask = ${keys.length ? maskOf(c, keys) : null}, line = ${o.line}, subject = ${keyOut(m.subject, keys)}, item = ${r.item}, chat = ${o.answer.chat}, place = case when kept then place else ${r.place} end, place_matter = case when kept then place_matter else ${matter}::bigint end,
-               live = ${live}, inboxed = exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id} and f.role = 'inbox'), until = ${r.until}, pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
+               live = ${live}, inboxed = exists (select 1 from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id} and f.role = 'inbox'), pings = ${tx.array(r.pings.map((p) => p.toISOString()), "timestamptz")} where id = ${m.id}`;
     if (o.lead && o.answer.effect === "closes") await end(tx, o.lead.id, "closed");
     if (o.lead && o.answer.effect === "replaces") await end(tx, o.lead.id, "replaced");
   });

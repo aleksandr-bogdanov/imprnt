@@ -1,0 +1,13 @@
+Received: from mx.example by mx.example.org; watch
+Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=crashwatch.example
+From: Crashwatch <noreply@crashwatch.example>
+To: me@example.org
+Subject: New issue in choir-planner: TimeoutError
+Date: Mon, 02 Mar 2026 09:00:00 +0000
+Message-ID: <issue@crashwatch.example>
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+New issue in your project choir-planner (production)
+TimeoutError: calendar sync failed, connection timed out
+1 event, 1 user affected

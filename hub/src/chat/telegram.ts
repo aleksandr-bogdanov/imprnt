@@ -199,6 +199,7 @@ export function shaped(text: string, opts: Shape): { text: string; entities?: un
   entities.push(...base.entities.map((e) => ({ ...e, offset: e.offset + shift })));
   if (opts.card) entities.unshift({ type: "italic", offset: 0, length: out.length });
   if (opts.folded) { entities.push({ type: "expandable_blockquote", offset: out.length + 1, length: opts.folded.length }); out = `${out}\n${opts.folded}`; }
+  if (opts.quoted) { entities.push({ type: "expandable_blockquote", offset: out.length + 1, length: opts.quoted.length }); out = `${out}\n${opts.quoted}`; }
   return { text: out, ...(entities.length ? { entities } : {}), ...(opts.buttons?.length ? { reply_markup: keyboard(opts.buttons) } : {}) };
 }
 

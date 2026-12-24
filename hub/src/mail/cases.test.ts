@@ -11,7 +11,7 @@ import { multipart } from "./test-imap.ts";
 afterEach(doneAll);
 
 for (const c of cases()) test(`[ML53] [ML40] ${c.name}: ${c.about}`, async () => {
-  const { h, f, general, log, look, comes, loud, prompts } = await mailSet();
+  const { h, f, general, log, look, comes, loud, prompts } = await mailSet("icloud", { waits: true });
   const subject = headerWords(/^Subject: (.*)$/m.exec(c.raw)![1]!.trim());
   reads(h, { ...Object.fromEntries((c.before ?? []).map((b) => [b.subject, verdict(b.fake)])), [subject]: verdict(c.fake) });
   for (const b of c.before ?? []) { comes(b.subject, { from: b.from, body: b.body, lines: [`Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=${b.from.split("@")[1]!.slice(0, -1)}`] }); await look(); }
@@ -60,7 +60,7 @@ for (const effect of ["closes", "replaces", "adds"]) test(`[ML55] [ML22] a mail 
   const c = cases().find((x) => x.name === "closes-the-question")!, first = c.before![0]!;
   const later = { ...c.fake, asks: "know", effect };
   expect(await tried(c.name, verdict(later))).toMatchObject({ wrong: 0 });
-  const { h, general, look, comes, loud } = await mailSet();
+  const { h, general, look, comes, loud } = await mailSet("icloud", { waits: true });
   reads(h, { [first.subject]: verdict(first.fake), Later: verdict(later) });
   comes(first.subject);
   await look();
@@ -68,7 +68,7 @@ for (const effect of ["closes", "replaces", "adds"]) test(`[ML55] [ML22] a mail 
   await look(2);
   const [question, mail] = await h.mails() as [MailRow, MailRow];
   expect([question.live, loud(general).length]).toEqual(["alarm", 1]);
-  expect([mail.live, mail.item === question.id]).toEqual(effect === "adds" ? ["with", true] : [null, false]);
+  expect([mail.live, mail.item === question.id]).toEqual(effect === "adds" ? ["with", true] : ["read", false]);
 });
 
 test("[ML53] of a mail with a false sender the person reads the Hub's own words alone, also when it carries a file named by the sender", async () => {

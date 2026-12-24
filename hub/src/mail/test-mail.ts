@@ -77,8 +77,14 @@ export interface MailSet {
   presses(c: ChatRow, words: string, label: string): Promise<void>;
   prompts(): string[];
 }
-/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. */
-export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
+/** Ends what only waits to be seen, as Got it does, and leaves its message as it was told. */
+export const seen = async (h: MailHome): Promise<void> => { 
+  await h.sql`update mails set live = null, ended = 'done', ended_at = ${h.t.clock.now()} where live = 'read' and state = 'told' and reported_at is not null`;
+  await h.sql`update mails m set live = null, ended = 'done', ended_at = ${h.t.clock.now()} from mails i where m.live = 'with' and i.id = m.item and i.live is null`;
+};
+
+/** A running Hub: Kim's General, chats about the flat and the bank, the Mail chat, and a mailbox whose mail is filed unless told. Kim has seen every mail at the end of a look, unless it `waits`. */
+export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; waits?: boolean; setUp?: (f: FakeImap) => void } = {}): Promise<MailSet> {
   const h = await mailHome();
   const { id: person, discord } = await h.person("Kim", { discord: "1" });
   const [flat, bank, log] = [await h.chat(person, "discord", "flat"), await h.chat(person, "discord", "bank"), await h.chat(person, "discord", "mail")];
@@ -88,7 +94,7 @@ export async function mailSet(kind: HostKind = "icloud", o: { files?: boolean; s
   reads(h, {});
   await h.start();
   await h.run(2);
-  const look = async (times = 1) => { for (let i = 0; i < times; i++) { h.t.clock.advance(301_000); await h.run(5); } };
+  const look = async (times = 1) => { for (let i = 0; i < times; i++) { h.t.clock.advance(301_000); await h.run(5); if (!o.waits) { await seen(h); await h.run(2); } } };
   return {
     h, f, box, person, general: discord!, flat, bank, log, look,
     days: async (n) => { h.t.clock.advance(n * 86_400_000); await h.run(5); await look(); },

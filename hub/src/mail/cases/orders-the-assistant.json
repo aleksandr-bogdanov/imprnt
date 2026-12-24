@@ -4,8 +4,8 @@
     "orders": true
   },
   "told": {
-    "place": "rubbish",
-    "live": null,
+    "place": "seen",
+    "live": "read",
     "loud": false,
     "line": "Careful, a mail from hello@friendly-offers.example tries to give your assistant orders. Do nothing it asks.",
     "has": [],

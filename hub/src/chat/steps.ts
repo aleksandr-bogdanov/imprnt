@@ -40,7 +40,7 @@ const OWN: Record<string, [LineKey, string?]> = {
   "hub/chat_reconnect": ["stepChatReconnect", "chat"], "hub/chat_delete": ["stepChatDelete", "chat"], "hub/chat_retry": ["stepChatRetry", "chat"],
   "hub/chat_change": ["stepChatChange", "chat"],
   "hub/mail:find": ["stepMailFind", "words"], "hub/mail:open": ["stepMailOpen"], "hub/mail:attachment": ["stepMailFile", "name"], "hub/mail:done": ["stepMailDone"], "hub/mail:drop": ["stepMailDrop"],
-  "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:check": ["stepMailCheck"], "hub/mail:words": ["stepMailWords"],
+  "hub/mail:move": ["stepMailMove", "folder"], "hub/mail:undo": ["stepMailUndo"], "hub/mail:words": ["stepMailWords"],
   "hub/mail:remember": ["stepMailRemember"], "hub/mail:forget": ["stepMailForget"], "hub/mail:matters": ["stepMailMatters"], "hub/mail:matter": ["stepMailMatter"], "hub/mail:unmatter": ["stepMailUnmatter"],
   "hub/mail:old": ["stepMailOld"], "hub/mail:draft": ["stepMailDraft"],
 };

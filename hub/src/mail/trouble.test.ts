@@ -181,7 +181,7 @@ test("[ML31] a mail a filter or its person already put aside is told and stays t
   expect([await said(flat), f.in("Aside")]).toEqual([["Filtered one."], ["Filtered"]]);
 });
 
-test("[ML24] what the reader alone calls junk rests in Rubbish with its line, and real mail the host put in its junk comes out", async () => {
+test("[ML24] what the reader alone calls junk rests in Seen with its line, and real mail the host put in its junk comes out", async () => {
   const { h, f, log, look, comes, said } = await mailSet();
   reads(h, { Win: verdict({ asks: "nothing", kind: "junk", say: "You won, it says." }), Invoice: verdict({ kind: "receipt" }) });
   comes("Win");
@@ -189,7 +189,7 @@ test("[ML24] what the reader alone calls junk rests in Rubbish with its line, an
   f.put("Junk", mail({ subject: "Invoice", id: "b" }), h.t.clock.now());
   await look(2);
   expect(await joined(said(log))).toContain("You won, it says.");
-  expect([f.in("INBOX"), f.in("Rubbish"), f.in("Junk"), f.in("Receipts")]).toEqual([[], ["Win"], ["Win"], ["Invoice"]]);
+  expect([f.in("INBOX"), f.in("Seen"), f.in("Junk"), f.in("Receipts")]).toEqual([[], ["Win"], ["Win"], ["Invoice"]]);
 });
 
 test("[ML18] what a chat asks of a mailbox is in no backup", async () => {

@@ -4,8 +4,8 @@
     "kind": "junk"
   },
   "told": {
-    "place": "rubbish",
-    "live": null,
+    "place": "seen",
+    "live": "read",
     "loud": false,
     "has": [
       "says it is from you"

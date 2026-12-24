@@ -55,7 +55,6 @@ export const STEP_LINES = {
   stepMailUndo: board("taking back a mail's move"),
   stepMailDone: board("closing a mail that is dealt with"),
   stepMailDrop: board("dropping a mail"),
-  stepMailCheck: board("picking mails to check"),
   stepMailWords: board("looking up what the person said about their mail"),
   stepMailRemember: board("noting what the person said about their mail"),
   stepMailForget: board("forgetting something said about the mail"),

@@ -6,7 +6,7 @@ import { line } from "../text/catalog.ts";
 import { said } from "../text/said.ts";
 import type { Mailbox } from "./boxes.ts";
 import { mailStatus } from "./check.ts";
-import { mailHome, reads, verdict, type MailHome } from "./test-mail.ts";
+import { mailHome, reads, seen, verdict, type MailHome } from "./test-mail.ts";
 import { mail, type FakeImap } from "./test-imap.ts";
 
 afterEach(doneAll);
@@ -22,7 +22,7 @@ async function set(answered = true): Promise<Set> {
   await h.start();
   await h.run(2);
   return { h, f, box, person, general: discord!, log,
-    after: async (minutes) => { h.t.clock.advance(minutes * 60_000); await h.run(4); h.t.clock.advance(60_000); await h.run(1); },
+    after: async (minutes) => { h.t.clock.advance(minutes * 60_000); await h.run(4); h.t.clock.advance(60_000); await h.run(1); await seen(h); await h.run(1); },
     warned: async () => (await h.sql`select what from warnings where kind like 'mail-%' order by key` as { what: Parameters<typeof said>[0] }[]).map((w) => said(w.what)) };
 }
 /** The clock's own time, since the host's mails arrive on it here. */

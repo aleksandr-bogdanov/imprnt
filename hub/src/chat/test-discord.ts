@@ -9,7 +9,7 @@ import { withBytes } from "./test-telegram.ts";
 export interface FakeAttachment { id: string; filename: string; content_type: string; size: number }
 export interface FakeMessage {
   id: string; channel_id: string; type: number; author: { id: string; username: string; global_name?: string | null; bot?: boolean };
-  content: string; timestamp: string; edited_timestamp: string | null; flags: number;
+  content: string; timestamp: string; edited_timestamp: string | null; flags: number; embeds?: { description: string }[];
   attachments: FakeAttachment[];
   message_reference?: { message_id: string; channel_id: string };
   /** Leave `referenced_message` out of a reply, as Discord does when it did not fetch the original. */
@@ -551,6 +551,7 @@ export class FakeDiscord {
       }
       if (typeof body.content === "string") { if (body.content.length > 2000) return this.json({ message: "Invalid Form Body", code: 50035 }, 400); x.content = body.content; }
       if (Array.isArray(body.components)) x.components = body.components;
+      if (Array.isArray(body.embeds)) { if (body.embeds.some((e: { description: string }) => e.description.length > 4096)) return this.json({ message: "Invalid Form Body", code: 50035 }, 400); x.embeds = body.embeds; }
       x.edited_timestamp = this.now().toISOString();
       this.edits.push({ id: x.id, content: x.content, components: x.components ?? [] });
       return this.json(this.shown(x));

@@ -232,7 +232,9 @@ export class Discord implements ChatApp {
   }
 
   private body(text: string, opts: Shape): Record<string, unknown> {
-    return { content: discordContent(text, opts), ...(opts.buttons?.length ? { components: components(opts.buttons) } : {}) };
+    return { content: discordContent(text, opts), ...(opts.buttons?.length ? { components: components(opts.buttons) } : {}),
+      // An embed is the only box a message has, and holds 4096 characters beside the 2000 of the content (Discord's message resource: embed limits).
+      ...(opts.quoted === undefined ? {} : { embeds: opts.quoted ? [{ description: opts.quoted }] : [] }) };
   }
 
   async pin(place: string, id: string): Promise<void> { await this.call("PUT", `/channels/${place}/messages/pins/${id}`).catch(() => {}); }

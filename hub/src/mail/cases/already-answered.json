@@ -10,7 +10,7 @@
   },
   "told": {
     "place": "archive",
-    "live": null,
+    "live": "read",
     "has": [
       "Robin"
     ],

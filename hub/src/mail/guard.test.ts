@@ -60,7 +60,7 @@ test("[ML59] an advert's list is left with 1 press, by the address in its header
   comes("Shoes", { from: "Shoes <shoes@example.com>" });
   await look();
   const buttons = h.discord.messages.filter((m) => m.channel_id === log.place && m.content.startsWith("Cheap")).map((m) => [m.content, ...m.components!.flatMap((r: any) => r.components).map((b: any) => b.label)]);
-  expect(buttons.sort()).toEqual([["Cheap hats.", line("buttonMailLeave"), line("buttonMailShow")], ["Cheap.", line("buttonMailShow")], ["Cheap.", line("buttonMailShow")]]);
+  expect(buttons.sort()).toEqual([["Cheap hats.", line("buttonMailGotIt"), line("buttonMailLeave"), line("buttonMailSpam"), line("buttonMailShow")], ...Array(2).fill(["Cheap.", line("buttonMailGotIt"), line("buttonMailSpam"), line("buttonMailShow")])]);
   await presses(log, "Cheap hats.", line("buttonMailLeave"));
   for (let i = 0; i < 20 && !(await said(log)).some((t) => t.includes("hats@example.com")); i++) { await h.run(1); await Bun.sleep(50); }
   // The example host is not on the public network, so nothing is sent to it.
@@ -83,7 +83,7 @@ test("[ML54] a warning about a bank account makes its sound also when the mail a
 });
 
 test("[ML55] a changed password that would close an open mail still asks, and what adds to an open question is the same question", async () => {
-  const { h, general, look, days, comes, loud } = await mailSet();
+  const { h, general, look, days, comes, loud } = await mailSet("icloud", { waits: true });
   const way = (more: object) => verdict({ asks: "act", by: "now", kind: "notice", way: "other", root: true, ...more });
   reads(h, { Reset: verdict({ asks: "hold", kind: "notice", key: "link", say: "A reset link." }), Changed: way({ joins: 1, effect: "closes", say: "The password was changed." }), Device: way({ joins: 1, effect: "adds", say: "A new device, too." }) });
   comes("Reset"); await look();

@@ -6,8 +6,8 @@
     "sure": "yes"
   },
   "told": {
-    "place": "rubbish",
-    "live": null,
+    "place": "seen",
+    "live": "read",
     "loud": false,
     "has": [
       "Meadow Garden Shop"

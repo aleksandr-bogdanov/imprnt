@@ -104,9 +104,9 @@ const FILEABLE = (sql: SQL, box: Mailbox, after: Date) => sql`
     and not exists (select 1 from mail_posts x left join posts p on p.id = x.post left join questions q on q.id = x.question where x.mail = m.id and x.kind <> 'log' and ((p.id is not null and p.delivered_at is null and p.refused_at is null) or (q.id is not null and q.platform_id is null)))
   order by m.arrived_at, m.id`;
 
-/** The move that puts a mail where it rests, or null when it stays where it is: while it is open or its mailbox is not filed, and when it lies nowhere the Hub takes mail from. */
+/** The move that puts a mail where it rests, or null when it stays where it is: while it is open and when it lies nowhere the Hub takes mail from. */
 export async function moveOf(sql: SQL, box: Mailbox, m: MailRow): Promise<{ from: Spot; to: string } | null> {
-  if (box.approved_at === null || m.live !== null || !m.place) return null;
+  if (m.live !== null || !m.place) return null;
   const to = await folderOf(sql, box, m.place, m.place_matter === null ? null : Number(m.place_matter), m.place_folder);
   const places = (await sql`select p.path, p.uid, f.validity, f.role from mail_places p join mail_folders f on f.mailbox = p.mailbox and f.path = p.path where p.mail = ${m.id}` as (Spot & { role: string | null })[]).map((p) => ({ ...p, uid: Number(p.uid), validity: Number(p.validity) }));
   // One sorted afresh for its person leaves the folder the Hub itself put it in.
@@ -157,6 +157,12 @@ export async function fileMails(d: MailDeps, box: Mailbox, imap: Imap, retryAfte
     });
   }
   return did;
+}
+
+/** Puts a mail its person ended where it rests, at once and whether or not its mailbox is filed: they pressed for this one (ML62). */
+export async function moveNamed(d: MailDeps, box: Mailbox, imap: Imap, mail: number): Promise<void> {
+  const [m] = await d.sql`select * from mails where id = ${mail}` as MailRow[], go = m && await moveOf(d.sql, box, m);
+  if (go && await moveMail(d, box, imap, mail, go.from, go.to)) await d.sql`update mails set filed_at = ${d.clock.now()}, left_why = null where id = ${mail}`;
 }
 
 /** Whether a mailbox has a mail to file or to mark now. */

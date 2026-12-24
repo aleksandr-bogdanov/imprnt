@@ -38,7 +38,7 @@ export async function takesText(sql: SQL, person: number): Promise<string> {
   return said.length ? said.map((m) => line("mailTakesOne", { chat: m.name, says: takesWords(m) })).join("\n") : line("mailTakesNone");
 }
 
-const PLACES = { receipts: "mailPlaceReceipts", newsletters: "mailPlaceNewsletters", archive: "mailPlaceArchive", rubbish: "mailPlaceRubbish" } as const;
+const PLACES = { receipts: "mailPlaceReceipts", newsletters: "mailPlaceNewsletters", archive: "mailPlaceArchive", seen: "mailPlaceSeen" } as const;
 /** The folder names that are not a matter's to take: the common places, and what hosts call the folders they use themselves, since they empty some of them. */
 async function taken(sql: SQL, person: number, name: string): Promise<boolean> {
   const n = name.toLowerCase();
@@ -86,7 +86,7 @@ export async function folderOf(sql: SQL, box: Pick<Mailbox, "id" | "person" | "p
   return at ? { path: at.path, name: at.name, missing: false } : { path: box.prefix + folderPath(name), name, missing: true };
 }
 /** The folders every mailbox gets on its person's Approve. */
-export const COMMON: Place[] = ["receipts", "newsletters", "archive", "rubbish"];
+export const COMMON: Place[] = ["receipts", "newsletters", "archive", "seen"];
 
 const foldersOf = async (sql: SQL, box: Mailbox): Promise<string[]> => (await sql`select name from mail_folders where mailbox = ${box.id} and role is null order by name` as { name: string }[]).map((f) => f.name);
 

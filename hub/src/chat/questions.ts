@@ -350,7 +350,9 @@ export const QUIET = "NO_REPLY";
 // ---- Showing questions ----
 
 /** What a question's message shows now: the question, its result above it once decided, its buttons only while open (AP15). */
-export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; buttons: Button[] } {
+export function questionView(q: QuestionRow & { by_name: string | null }, zone: string): { text: string; lead?: string; folded?: string; quoted?: string; buttons: Button[] } {
+  // What a look put in the message's box goes with its buttons.
+  const box = typeof q.subject?.quoted === "string" ? { quoted: q.state === "open" ? q.subject.quoted : "" } : {};
   const folded = q.details ? { folded: q.details } : {};
   const when = q.decided_at ? shownTime(new Date(q.decided_at), zone) : "";
   const by = q.by_name ?? "";
@@ -358,9 +360,9 @@ export function questionView(q: QuestionRow & { by_name: string | null }, zone: 
   const shows = q.shows.replace(/\n+-# [^\n]*$/, "");
   const above = (text: string, lead?: string) => ({ text: `${text}\n${shows}`, ...(lead ? { lead } : {}), ...folded, buttons: [] as Button[] });
   const settled = q.state === "open" ? null : KINDS.get(q.kind)?.settled?.(q);
-  if (settled) return { text: settled, buttons: [] };
+  if (settled) return { text: settled, ...box, buttons: [] };
   switch (q.state) {
-    case "open": return { text: q.shows, ...folded, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain" })) };
+    case "open": return { text: q.shows, ...folded, ...box, buttons: q.buttons.map((b, i) => ({ id: `q:${q.id}:${q.version}:${i}`, label: b.label, kind: b.role === "approve" ? "yes" : b.role === "withdraw" ? "no" : "plain" })) };
     case "approved": {
       const leads = KINDS.get(q.kind)?.leads;
       return above(line("questionApproved", { person: by, time: when }), line(!leads ? "leadApproved" : q.done_at ? leads.done : leads.pending));
