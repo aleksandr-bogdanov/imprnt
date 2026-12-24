@@ -1,3 +1,4 @@
+import { MAIL_PRESS } from "../../mail/board.ts";
 import type { Server } from "bun";
 import { boundedBody } from "../body.ts";
 import { apiCall, answerOf, errorAnswer } from "./kit.ts";
@@ -88,7 +89,7 @@ async function answered<T>(request: Request, server: Server<T>, board: ApiBoard<
     if (!GETS.some((r) => r.test(path))) return errorAnswer("missing");
     inner = new Request(new URL(path + url.search, url).href, { headers: { host }, signal: request.signal });
   } else if (request.method === "POST") {
-    if (!POSTS.some((r) => r.test(path)) || request.headers.get("content-type")?.split(";")[0]!.trim().toLowerCase() !== "application/json") return errorAnswer("missing");
+    if (![...POSTS, MAIL_PRESS].some((r) => r.test(path)) || request.headers.get("content-type")?.split(";")[0]!.trim().toLowerCase() !== "application/json") return errorAnswer("missing");
     const bytes = await boundedBody(request);
     if (bytes === null) return errorAnswer("too-large");
     const form = formOf(bytes);

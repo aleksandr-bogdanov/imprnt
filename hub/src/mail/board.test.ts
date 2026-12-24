@@ -98,4 +98,13 @@ test("[ML08] [ML52] File my mail is a switch among the mail settings, off at fir
   expect((await shown())[1]).toBe(line("mailSaveGoing"));
   await b.post("/mail/choose", form);
   expect((await mailboxes(h.sql))[0]).toMatchObject({ approved_at: null, saves: "no" });
+  // The Mac app presses what the page offers it by the API, each with the fields it was given.
+  const m = (await page<PersonView>(b, at)).mail!;
+  const press = async (p: { path: string; fields: Record<string, string[]> }, more: Record<string, string[]> = {}) => {
+    const r = await fetch(`http://127.0.0.1:${b.port}/api/v1${p.path}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ fields: { ...p.fields, ...more } }) });
+    return { status: r.status, said: ((await r.json()) as { page?: { notice?: { said: string } } }).page?.notice?.said };
+  };
+  expect(await press(m.choose!.submit, { chat: [String(log.id)], preset: [""], file: ["on"] })).toEqual({ status: 200, said: line("settingsSaved") });
+  expect((await mailboxes(h.sql))[0]!.approved_at).not.toBeNull();
+  for (const p of [m.connect!.submit, ...m.boxes.flatMap((x) => [x.password!.submit, ...x.controls.filter((c) => c.type === "press")])]) expect([p.path, (await press(p)).status]).toEqual([p.path, 200]);
 }, 60_000);
