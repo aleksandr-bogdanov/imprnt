@@ -14,35 +14,37 @@ const old = (n: number, setUp?: (f: FakeImap) => void) => (f: FakeImap) => {
   setUp?.(f);
 };
 
-test("[ML64] with debug information on, each mail in the Mail chat says where it goes, how long it stays, its sound and why, and other chats do not", async () => {
+test("[ML64] with debug information on, each mail in the Mail chat says what it needs, who sent it, where it belongs and what is off, and other chats do not", async () => {
   const s = await mailSet();
   const { h, f, person, flat, general, log, look, comes, said, loud, presses } = s;
   await h.sql`insert into mail_matters (person, chat, folder) values (${person}, ${flat.id}, 'Lease')`;
-  const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", say });
-  reads(h, { Early: verdict({ say: "An early one." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", kind: "receipt", say: "Pay the fee." }), Form: act("Send the form."), Orders: verdict({ orders: true, say: "Secret words." }) });
+  const act = (say: string) => verdict({ asks: "act", by: "2027-06-01", needs: "send", say });
+  reads(h, { Early: verdict({ say: "An early one." }), Rent: verdict({ matter: 1, say: "The rent goes up." }), Shoes: verdict({ asks: "nothing", kind: "advert", say: "Shoes are cheap." }), Fee: verdict({ asks: "act", by: "now", needs: "pay", kind: "receipt", say: "Pay the fee." }), Form: act("Send the form."), Odd: verdict({ sure: "mail", say: "Odd." }), Orders: verdict({ orders: true, say: "Secret words." }) });
   comes("Early");
   await look();
-  expect((await said(log)).join("\n")).not.toContain("Why:");
+  expect((await said(log)).join("\n")).not.toContain("Belongs in");
   // The checkbox on the Board, beside the chat it is about.
   const b = await testBoard(h.t), form = { person: String(person), chat: String(log.id), preset: "" };
   const shown = async () => (await page<PersonView>(b, `/settings/people/${person}`)).mail!.choose!.inputs.find((i) => i.id === "debug");
   expect(await shown()).toMatchObject({ kind: "switch", value: [], label: line("mailDebugLabel") });
   await b.post("/mail/choose", { ...form, debug: "on" });
   expect(await shown()).toMatchObject({ value: ["on"] });
-  comes("Rent"); comes("Shoes"); comes("Fee"); comes("Form"); comes("Orders");
+  comes("Rent"); comes("Shoes"); comes("Fee"); comes("Form"); comes("Odd"); comes("Orders");
   await look();
   const all = await said(log), of = (words: string) => all.filter((t) => t.includes(words));
-  for (const [words, ...has] of [
-    ["The rent goes up.", ": Rent\n", line("mailDebugGoes", { place: "Lease" }), line("mailDebugLeaves"), line("mailDebugSilent"), line("mailDebugChat", { chat: "flat" }), line("mailDebugKnow"), line("mailDebugProven")],
-    ["Shoes are cheap.", line("mailDebugGoes", { place: "Rubbish" }), line("mailDebugNothing"), line("mailDebugAdvert")],
-    ["Pay the fee.", line("mailDebugGoes", { place: "Receipts" }), "Stays in the inbox until", "Sound on", `${line("mailDebugAct")} ${line("mailDebugNow")}`],
-    ["Send the form.", "Stays in the inbox until", "Why:"],
-  ] as string[][]) { expect(of(words!).length).toBe(1); for (const x of has) expect(of(words!)[0]).toContain(x); }
+  // The mail that needs its person has its line in bold and what it needs in full size. All else is small, and only what is off has a warning.
+  expect(of("The rent goes up.")).toEqual(["The rent goes up.\n-# **From:** Office\n-# **Belongs in:** Lease"]);
+  expect(of("Shoes are cheap.")).toEqual(["Shoes are cheap.\n-# **From:** Office\n-# **Belongs in:** Rubbish"]);
+  expect(of("Pay the fee.")).toEqual(["**Pay the fee.**\n**Needs you:** Pay\n-# **From:** Office\n-# **Belongs in:** Receipts, once you're done"]);
+  expect(of("Send the form.").length).toBe(1);
+  expect(of("Send the form.")[0]).toContain("**Send the form.**\n**Needs you by 1 Jun 2027:** Send documents\n");
+  expect(of("Odd.")[0]).toContain("Odd.\n-# **From:** Office\n");
+  expect(of("Odd.")[0]).toEndWith("\n-# **Not sure:** What this mail wants from you");
   // What gives orders shows none of its sender's words.
   expect(all.join("\n")).not.toContain("Secret words");
   expect(all.join("\n")).not.toContain(": Orders");
   expect(loud(log)).toEqual([]);
-  expect([...await said(flat), ...await said(general)].join("\n")).not.toContain("Why:");
+  expect([...await said(flat), ...await said(general)].join("\n")).not.toContain("Belongs in");
   await presses(log, "Send the form.", line("buttonMailDone"));
   await look();
   expect(f.in("Lease")).toEqual(["Rent"]);
@@ -66,9 +68,8 @@ test("[ML65] the next old mails are judged into the Mail chat, the newest batch 
   expect(prompts().find((p) => p.includes("Subject: Old 4"))).toContain("Today is 2026-10-04");
   const entries = async () => await said(log);
   let all = await entries();
-  expect(all.filter((t) => t.includes("Would go to")).length).toBe(2);
-  expect(all.at(-1)).toContain("Done: 2 old mails, 4 Oct 2026 to 5 Oct 2026.");
-  expect(all.at(-1)).toContain("Older mails left: 3.");
+  expect(all.filter((t) => t.includes("**Belongs in:**")).length).toBe(2);
+  expect(all.at(-1)).toBe(`${line("mailOldDone", { n: 2 })}\n-# **Arrived:** 4 Oct to 5 Oct\n-# **Archive:** 2\n-# **Need you:** 2\n-# **Old mails left:** 3\n-# **For more:** ${line("mailOldSay")}`);
   // The next batch goes on further back, and sees none of the later mail as open.
   await use({ action: "old" });
   await h.run(16);
@@ -94,7 +95,7 @@ test("[ML65] an old mail that cannot be read is named and the batch ends", async
   await s.use({ action: "old" });
   await s.h.run(12);
   const all = (await s.said(s.log)).join("\n");
-  expect(all).toContain("Could not be read.");
-  expect(all).toContain("not read 1");
+  expect(all).toContain(`**${line("mailDebugUnread")}**\n-# **From:** office@example.com, 1 Oct\n-# **Not read:** ${line("mailDebugOpen")}`);
+  expect(all).toContain("**Not read:** 1");
   expect(await s.use({ action: "old" })).toEqual({ text: line("mailOldNone"), refused: true });
 });

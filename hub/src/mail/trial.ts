@@ -90,7 +90,7 @@ async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, se
   const s = readSettings(d.home.settings).settings;
   const keep = (t: Trial) => sql.begin(async (tx) => {
     await tx`update mails set trial = ${t} where id = ${m.id}`;
-    await also(tx, m, { answer: null, line: "", place: null, live: null, until: null, ping: null });
+    await also(tx, m, { answer: null, line: "", place: null });
   });
   const none: Trial = { answer: null, line: "", place: null, live: false, until: null, pings: 0, item: null };
   const place = await placeOf(sql, m.id);
@@ -102,7 +102,7 @@ async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, se
   });
   if (!c) { await keep(none); return true; }
   const at = new Date(m.arrived_at);
-  const before = await sql`select * from mails where mailbox = ${box.id} and trial->>'live' = 'true' and trial->>'until' > ${at.toISOString()} and arrived_at <= ${at} order by arrived_at desc limit 40` as MailRow[];
+  const before = await sql`select * from mails where mailbox = ${box.id} and trial->>'live' = 'true' and (trial->>'until' > ${at.toISOString()} or (trial->>'until' is null and trial->'answer'->>'asks' = 'act')) and arrived_at <= ${at} order by arrived_at desc limit 40` as MailRow[];
   const open: Open[] = before.map((b) => ({ id: Number(b.id), line: b.trial!.line, arrived: dayIn(new Date(b.arrived_at), s.timeZone), by: b.trial!.answer!.by, matter: null }));
   const x = { ...await contextOf(d, box, m, c, null, open), today: dayIn(at, s.timeZone) };
   const got = await asked(d, chat, setup, promptOf(x, m, c), (a) => answerIn(a, x, keyOut));
@@ -113,7 +113,7 @@ async function judgeOld(d: ReadDeps, box: Mailbox, imap: Imap, chat: ChatRow, se
   await sql.begin(async (tx) => {
     const t: Trial = { answer: o.answer, line: o.line, place: r.place, live: r.live !== null, until: r.until?.toISOString() ?? null, pings: r.pings.length, item: r.item };
     await tx`update mails set trial = ${t}, mask = ${got.is.keys.length ? maskOf(c, got.is.keys) : null}, subject = ${keyOut(m.subject, got.is.keys)} where id = ${m.id}`;
-    await also(tx, { ...m, subject: keyOut(m.subject, got.is.keys) }, { answer: o.answer, line: o.line, place: r.place, live: r.live, until: r.until, ping: r.pings[0] ?? null });
+    await also(tx, { ...m, subject: keyOut(m.subject, got.is.keys) }, { answer: o.answer, line: o.line, place: r.place });
     if (o.lead && o.answer.effect !== "adds") await tx`update mails set trial = trial || '{"live":false}'::jsonb where id = ${o.lead.id}`;
   });
   return true;

@@ -51,21 +51,21 @@ export async function outcomeOf(d: ReadDeps, box: Mailbox, m: MailRow, c: Conten
   // A sender the host disproved, or one that only claims to be the person, asks for nothing: it is told, and why (ML53).
   // The host's own junk, which it empties by itself, takes only what both the host and the reader found false (ML24).
   const false_ = m.proof === "failed" ? "mailFalse" : x.facts.self && m.proof !== "proven" ? "mailFalseSelf" : a.orders ? "mailOrders" : null;
-  if (false_) Object.assign(a, { fake: m.proof === "failed" && said.kind === "junk", asks: "nothing", by: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, way: null, sure: "yes", bank: false } satisfies Partial<Answer>);
+  if (false_) Object.assign(a, { fake: m.proof === "failed" && said.kind === "junk", asks: "nothing", by: null, needs: null, kind: "junk", chat: null, matter: null, joins: null, effect: null, way: null, sure: "yes", bank: false } satisfies Partial<Answer>);
   const address = m.sender || line("mailNoSender");
   if (false_) before.push(line(false_, { address }));
   if (!false_) {
     // A day already past is as near as one can be.
     if (a.asks === "act" && a.by !== null && a.by !== "now" && a.by < x.today) a.by = "now";
     // A mail that says bank details changed comes with the warning before everything it asks (ML54).
-    if (a.bank) { Object.assign(a, { asks: "act", by: "now", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); }
+    if (a.bank) { Object.assign(a, { asks: "act", by: "now", needs: "check", kind: a.kind === "advert" ? "notice" : a.kind }); before.push(line("mailBankChanged")); }
     // What the Hub did itself at this host, in the minutes it did it, is no question (ML55).
     const since = arrivedAt.getTime() - new Date(box.entered_at).getTime();
     if ((a.way === "app-password" || a.way === "sign-in") && m.proof === "proven" && (PROVIDERS[box.host] ?? []).includes(ownerOf(domainOf(m.sender))) && since > -5 * MINUTE && since < 15 * MINUTE) {
-      Object.assign(a, { asks: "know", by: null, way: null, root: false, joins: null, effect: null, sure: "yes" } satisfies Partial<Answer>);
+      Object.assign(a, { asks: "know", by: null, needs: null, way: null, root: false, joins: null, effect: null, sure: "yes" } satisfies Partial<Answer>);
       after.push(line("mailOwnDoing"));
     }
-    if (a.way) Object.assign(a, { asks: "act", by: "now", chat: null, matter: null } satisfies Partial<Answer>);
+    if (a.way) Object.assign(a, { asks: "act", by: "now", needs: "check", chat: null, matter: null } satisfies Partial<Answer>);
     if (m.proof === "unknown" && a.asks !== "nothing") after.push(line("mailUnproven", { address }));
   }
   // Of a false one the line is the Hub's own alone: neither the reader's words nor a file's name, which its sender chose.
